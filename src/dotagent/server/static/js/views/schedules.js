@@ -214,7 +214,7 @@ function resultsText(results) {
 }
 
 /** The watched sources a form's box holds (item 2138): one a line, blank lines left out; the daemon checks each. */
-export function watchedSources(text) {
+function watchedSources(text) {
   return text
     .split("\n")
     .map((line) => line.trim())

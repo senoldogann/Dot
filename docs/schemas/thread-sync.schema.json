@@ -2288,6 +2288,14 @@
             }
           ],
           "title": "Timezone"
+        },
+        "watch": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Watch",
+          "type": "array"
         }
       },
       "required": [
