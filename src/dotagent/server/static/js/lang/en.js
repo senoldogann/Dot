@@ -90,7 +90,7 @@ const CORE = {
   "composer.teachHint": "Show Dot a task once on the Mac, and it learns to do it",
   "composer.modelOptions": "Model and options",
   "composer.boxTitle": "Type @ for apps, / for skills and commands",
-  "composer.paletteFailed": "Skills and connected apps could not be loaded: {problem}",
+  "composer.pickersFailed": "Some of the list could not be read: {problem}",
   // The Options menu: approvals, goal mode, keep going, plan first, and the picks of a message (runmodes.js,
   // picks.js).
   "options.approvals": "Approvals",
@@ -227,7 +227,6 @@ const CORE = {
   "run.forgottenTrash": "Forgotten: it waits in the trash for 30 days",
   "run.pinned": "Pinned",
   "run.readOthers": "This task read things that other people can write (web pages, mail, downloads): read each lesson before you save it.",
-  "run.btwHint": "Ask on the side: the task never sees the question.",
   // What a page could not read again, and the toast that says so (state.js readFailed).
   "readFailed.reactions": "The reactions",
   "readFailed.presence": "What is going on",
@@ -345,9 +344,6 @@ const CORE = {
   "sidebar.connectApps": "Connect apps",
   "sidebar.settings": "Settings",
   "sidebar.settingsOf": "Settings, {owner}",
-  "composer.paletteLoading": "Looking for your connected apps and plugins…",
-  "composer.nothingMatches": "Nothing matches {typed}.",
-  "composer.menuKeys": "Select · Enter/Tab to add · Esc to close",
   // The pills of a run's choices and their menus (choices.js).
   "choices.task": "Task",
   "choices.taskHint": "Do the job from start to finish on this Mac",

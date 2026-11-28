@@ -84,7 +84,7 @@ const CORE = {
   "composer.teachHint": "Bir görevi Mac'te Dot'a bir kez gösterin, yapmayı öğrensin",
   "composer.modelOptions": "Model ve seçenekler",
   "composer.boxTitle": "Uygulamalar için @, beceriler ve komutlar için / yazın",
-  "composer.paletteFailed": "Beceriler ve bağlı uygulamalar yüklenemedi: {problem}",
+  "composer.pickersFailed": "Listenin bir kısmı okunamadı: {problem}",
   // The Options menu: approvals, goal mode, keep going, plan first, and the picks of a message (runmodes.js,
   // picks.js).
   "options.approvals": "Onaylar",
@@ -221,7 +221,6 @@ const CORE = {
   "run.forgottenTrash": "Unutuldu: 30 gün çöp kutusunda bekler",
   "run.pinned": "Sabitlendi",
   "run.readOthers": "Bu görev başkalarının yazabileceği şeyleri okudu (web sayfaları, e-posta, indirmeler): her dersi kaydetmeden önce okuyun.",
-  "run.btwHint": "Yandan sorun: görev soruyu hiç görmez.",
   // What a page could not read again, and the toast that says so (state.js readFailed).
   "readFailed.reactions": "Tepkiler",
   "readFailed.presence": "Olup bitenler",
@@ -339,9 +338,6 @@ const CORE = {
   "sidebar.connectApps": "Uygulama bağla",
   "sidebar.settings": "Ayarlar",
   "sidebar.settingsOf": "Ayarlar, {owner}",
-  "composer.paletteLoading": "Bağlı uygulamalarınız ve eklentileriniz aranıyor…",
-  "composer.nothingMatches": "{typed} ile eşleşen bir şey yok.",
-  "composer.menuKeys": "Seç · eklemek için Enter/Tab · kapatmak için Esc",
   "choices.task": "Görev",
   "choices.taskHint": "İşi bu Mac'te baştan sona yapar",
   "choices.chat": "Sohbet",

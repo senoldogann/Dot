@@ -777,7 +777,7 @@ export const EN_APP = {
   "lookpicker.expression": "Expression",
   "lookpicker.colour": "Colour",
   // loops.js
-  "loops.writeLoopHowOftenAnd": "Write /loop, how often and the message: /loop 30m check the build",
+  "loops.writeLoopHowOftenAnd": "Ask again every so often: /loop 30m <message>",
   // main.js
   "main.chat": "Chat",
   "main.task": "Task",
@@ -1322,9 +1322,20 @@ export const EN_APP = {
   // slash.js
   "slash.commands": "Commands",
   "slash.skills": "Skills",
-  "slash.connectedAppName": "Connected app · {name}",
   "slash.connectedApps": "Connected apps",
   "slash.accounts": "Accounts",
+  "slash.agents": "Agents",
+  "slash.teams": "Teams",
+  "slash.chats": "Chats",
+  "slash.files": "Files of this chat",
+  "slash.oneAction": "{count} action",
+  "slash.actions": "{count} actions",
+  "slash.btwHint": "Ask a side question the run does not see",
+  "slash.sideHint": "Same as /btw",
+  "slash.loopHint": "Ask again every so often: /loop 30m <message>",
+  "slash.planHint": "Make a plan first, then do it",
+  "slash.modelHint": "Switch the model of this chat",
+  "slash.stopHint": "Stop the run at work",
   // sourcelist.js
   "sourcelist.notExtracted": "\nNot extracted:\n",
   // stagesize.js
@@ -1949,7 +1960,6 @@ export const EN_APP = {
   "firstchat.inTheSettingsFileBrowser": "In the settings file: [browser] headless = false",
   "initiativecard.toDo": "To do",
   "initiativecard.onWaitingToDo": "On · {waiting} to do",
-  "loops.askAgainEverySoOften": "Ask again every so often until it is done: /loop 30m <message>",
   "memorylife.forgetPart": "Forget {part}?",
   "memorylife.by": " by ",
   "memorylife.aTask": "a task",
