@@ -657,9 +657,8 @@ files come from the run's `attachments` event (the first message) and the `steer
 and a video is played from `GET /api/attachments/{id}/media`, which serves it in ranges so that it starts at once and
 can be moved through. The chat of a run older than the newest the phone holds shows no tiles until it is opened. The
 web page shows the same tiles in its box and over a sent message ([Runs](runs.md#tools)). The model button in the
-composer wears the provider's mark; a DeepSeek, Kimi, GLM, Qwen or MiniMax model that a gateway
-(OpenCode Go, OpenRouter, Ollama) hosts wears a neutral symbol instead of the gateway's, which for OpenCode Go is a
-plain block.
+composer wears the provider's mark; a model of OpenCode or OpenCode Go always wears OpenCode's mark, and a DeepSeek,
+Kimi, GLM, Qwen or MiniMax model that OpenRouter or Ollama hosts wears a neutral symbol instead of the gateway's.
 
 After Send, uploads show their progress and can be cancelled. If the link drops, the outbox resumes when it returns.
 The outbox keeps a video as a file of its own beside its record, so a message waiting for the link does not hold it in memory. After cancellation, tap **Try again** to retry the message; a transfer that was cut leaves no part of the file on the Mac. On the Mac, choose **+ › Add files** in the web composer
