@@ -157,11 +157,36 @@ def test_an_mcp_tool_named_to_pay_is_a_payment_and_one_that_reads_or_does_anothe
         "buy_domain",
         "refund_charge",
         "issue_refund",
-        "create_checkout_session",
         "capture_payment",
+        "make_payment",
+        "transfer_funds",
+        "wire_funds",
+        "send_money",
+        "approve_payment",
+        "authorize_payment",
+        "withdraw_funds",
+        "withdraw",
+        "charge_customer",
+        # An order is read on the side that asks (the third pre-push review of item 2140).
+        "create_payment_order",
+        "purchase_order",
+        # A verb that pays decides whatever it pays for (the second pre-push review of item 2140).
+        "pay_order",
+        "refund_order",
+        "schedule_payment",
     ):
         assert pays(name), name
     for name in (
+        # What only describes, prepares or changes a payment (the security review of item 2140).
+        "create_payment_link",
+        "add_payment_method",
+        "create_checkout_session",
+        "send_payment_reminder",
+        "update_purchase_order",
+        "set_charge_limit",
+        "charge_start",
+        "cancel_payment",
+        "withdraw_application",
         "list_charges",
         "get_payment",
         "search_transfers",

@@ -801,8 +801,8 @@ class RunGate:
         484: its chat, or its campaign's conversation): a Skip they have not taken back by writing there since refuses
         it at once, with no card; their yes to a kept question,
         unused and in time, lets this question through once, and is returned (None: neither). Only a run that keeps
-        steps reads them, and only for a step it would keep: a refusal, a question the run's reading raised and yolo,
-        which keeps no step (its questions of items 850 and 860 are asked, and refused unanswered), never come here."""
+        steps reads them, and only for a step it would keep: a refusal and a question the run's reading raised never
+        come here. A yolo run keeps its steps too (item 2140), and the one it asks is a payment."""
         parking: Parking | None = self._parking
         if parking is None:
             return None

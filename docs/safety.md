@@ -302,8 +302,9 @@ Empty by default.
    goes on its chat and to your phone, the run shows "Waiting for you" until `[policy] approval_timeout_s`, and the
    payment unanswered is refused or kept for you as `[policy] unanswered` says; it is never made without you. A
    payment is read from a control of a page or an application (below) and from the name of an MCP tool ([Extending
-   Dot](extending.md)); a command that pays through a service's API (`curl` to it) and the tools of an outside coding
-   agent Dot hands work to are not read as one. A payment under the pre-approved caps of its site (above) is a question instead of a hand-off, unless one
+   Dot](extending.md)); a command that pays through a service's API (`curl` to it), an MCP tool whose name does not say
+   it pays (an order, a trade), a page's script that presses a pay button (`browser_eval`, or JavaScript sent to a
+   browser through AppleScript) and the tools of an outside coding agent Dot hands work to are not read as one. A payment under the pre-approved caps of its site (above) is a question instead of a hand-off, unless one
    of your rules hands that step to you (item 385): the caps stand in for the money hand-off, not for your rules. A
    click is about money when its control's label asks for it: at the start of the label or of a sentence in it, after a
    stop, a dot, a bar, a dash, a colon or a new line ("Pay $19.90", "Buy", "Order now", "Lamp — $9.90 — Buy", "Öde",

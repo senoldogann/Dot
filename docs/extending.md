@@ -661,11 +661,18 @@ sends or posts (`send_email`, `slack_post_message`, `reply_to_thread`, `create_p
 server declares (`external_send` and `message_send`): it waits for a yes in every mode that asks (yours, the review
 model's in `auto`), and no rule of yours turns that off (item 429); in a chat Dot opened on its own initiative, yours
 in every mode but `yolo` (item 850). A `yolo` run sends it in every chat, its record keeping the reason (items 443 and
-2069). A tool whose name says it pays (its first verb pays, charges, purchases, buys, refunds or donates, or makes,
-sends or completes a payment, a charge, a payout, a transfer, a purchase, a checkout, a refund or a donation:
-`create_payment_intent`, `send_transfer`, `issue_refund`) is a payment whatever its server declares (`financial`): it
-is handed to you in every mode, `yolo` and free mode included, and in every run (item 2140). `git_checkout`, an order
-and a booking are no payment by their names; a payment a tool makes under another name is not read as one. Any other
+2069). A tool whose name says it pays is a payment whatever its server declares (`financial`): the first verb Dot
+knows in the name pays, charges, purchases, buys, refunds, donates or withdraws (`pay_order`, `refund_charge`), unless
+the word after it names a device, a setting or a request (`charge_start`, `withdraw_application`); or it makes, sends,
+moves, approves, authorizes, schedules or completes (create, add, submit, confirm, capture, execute, initiate, process, place, issue,
+transfer, wire) a payment, a charge, a payout, a transfer, a purchase, a checkout, a refund, a donation, money or funds
+(`create_payment_intent`, `send_transfer`, `issue_refund`, `transfer_funds`), unless the word after that only
+describes the payment (a link, a method, a reminder, a session, a limit: `create_payment_link`, `add_payment_method`).
+An order is read on the side that asks: a payment order and a purchase order are payments (`create_payment_order`,
+`purchase_order`). A first verb that reads, changes, removes, cancels, voids or archives (`list_charges`,
+`update_purchase_order`, `cancel_payment`) says it does not. Such a tool is handed to you in every mode, `yolo` and free mode included, and in
+every run (item 2140). `git_checkout`, a plain order, a trade, a swap and a booking are no payment by their names
+(`place_order`, `execute_trade`), and a payment a tool makes under another name is not read as one. Any other
 tool that its
 server declares read-only (`readOnlyHint`) is taken at its word and runs
 as a read, with no flag; any other counts as one that may change things (`destructive`) and send to the world
