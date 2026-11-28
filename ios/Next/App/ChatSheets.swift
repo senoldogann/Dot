@@ -2,8 +2,9 @@ import DotEngine
 import SwiftUI
 
 /// The chat's queue (owner's reference shots `ref-queued-sheet.png`, `ref-editing-queued.png`, §20): each queued message
-/// with a "Send now" ink pill; a tap edits it in the composer; a swipe removes it with Undo; a drag (or the VoiceOver
-/// actions Move up / Move down) reorders; a held queue offers "Resume queue".
+/// with a "Send now" ink pill; a tap edits it in the composer; a swipe removes it with Undo; "Run separately" under a
+/// message the Mac says may (item 2131) starts it now as a task of its own; a drag (or the VoiceOver actions Move up /
+/// Move down) reorders; a held queue offers "Resume queue".
 struct QueueSheet: View {
     let thread: String
     let edit: (QueuedMessageView) -> Void
@@ -12,6 +13,8 @@ struct QueueSheet: View {
     @State private var removing: Set<String> = []
     @State private var toast: ToastMessage?
     @State private var removal: [UUID: String] = [:]
+    /// The messages whose "Run separately" waits for the Mac's answer.
+    @State private var parting: Set<String> = []
 
     private var queue: QueueView? { model.chats[thread]?.view?.queue }
     private var messages: [QueuedMessageView] { (queue?.messages ?? []).filter { !removing.contains($0.id) } }
@@ -36,15 +39,18 @@ struct QueueSheet: View {
                         .listRowBackground(Color.clear)
                     }
                     ForEach(messages, id: \.id) { message in
-                        row(message)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparatorTint(Tone.separator)
-                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                            .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.l, bottom: Space.xs, trailing: Space.l))
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(String(localized: "Remove", comment: "Queue sheet: removes a queued message"), systemImage: "trash", role: .destructive) { remove(message) }
-                                    .tint(Tone.failure)
-                            }
+                        VStack(alignment: .leading, spacing: 0) {
+                            row(message)
+                            if message.separate { apartButton(message) }
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Tone.separator)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.l, bottom: Space.xs, trailing: Space.l))
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(String(localized: "Remove", comment: "Queue sheet: removes a queued message"), systemImage: "trash", role: .destructive) { remove(message) }
+                                .tint(Tone.failure)
+                        }
                     }
                     .onMove { from, to in
                         var ids: [String] = messages.map(\.id)
@@ -104,6 +110,36 @@ struct QueueSheet: View {
                 }
             }
             Button(String(localized: "Remove", comment: "Queue sheet: removes a queued message")) { remove(message) }
+        }
+    }
+
+    /// **Run separately** (item 2131): under the message's words, quiet, as a link is; the ink pill stays Send now's.
+    private func apartButton(_ message: QueuedMessageView) -> some View {
+        Button { runApart(message) } label: {
+            Label(String(localized: "Run separately", comment: "Queue sheet: starts a queued message now as a task of its own, beside the one at work"), systemImage: "arrow.triangle.branch")
+                .textRole(.footnote).fontWeight(.semibold).foregroundStyle(Tone.action)
+                .frame(minHeight: Metric.hit).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(parting.contains(message.id))
+        .accessibilityIdentifier("queue.apart")
+        .accessibilityHint(String(localized: "Starts it now as a separate task, beside the one at work", comment: "VoiceOver hint of Run separately in the queue sheet"))
+    }
+
+    /// Starts the message now as a task of its own (`POST /api/queue/{id}/move`, no task): where it went is said on the
+    /// chat's screen as a routed message is; a refusal is said here, and the message stays.
+    private func runApart(_ message: QueuedMessageView) {
+        parting.insert(message.id)
+        Task {
+            let problem: String? = await model.move(message: message.id, run: nil, to: nil, from: thread)
+            parting.remove(message.id)
+            if let problem {
+                toast = ToastMessage(
+                    id: UUID(), text: String(localized: "It did not start: \(problem)", comment: "Queue sheet: Run separately was refused; the argument is the Mac's words"),
+                    systemImage: "exclamationmark.triangle", actionTitle: nil)
+                return
+            }
+            removing.insert(message.id)
         }
     }
 

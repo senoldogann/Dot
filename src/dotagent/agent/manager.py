@@ -63,6 +63,7 @@ from dotagent.agent.lanes import (
     SplitMessage,
     TaskWords,
     is_stop_only,
+    moves_alone,
     new_task_words,
     prose_question,
     quoted_task,
@@ -2908,8 +2909,9 @@ class RunManager:
     ) -> RoutedMessage | None:
         """Send ``text``, sent to the chat (or the lane) ``thread_id`` of a chat with several tasks (item 2012, slice 2
         of item 1982's design), where it belongs; ``None`` when it goes where it went before (the caller queues it
-        there): ``[agent] chat_tasks`` is 1, the chat is an agent's, a team's, a campaign's or a delegated run's, or
-        nothing settles it. In order:
+        there): ``[agent] chat_tasks`` is 1, the chat is a team's, a campaign's or a delegated run's, or nothing
+        settles it. An agent's chat routes too (item 2131, the owner's report of 2026-11-28): its lanes are the agent's,
+        as its own runs are (:meth:`_launch_run`). In order:
 
         1. Words that are only a stop ("dur") while a task works stop every task of the chat, or, quoting one task's
            message, that task alone.
@@ -2930,7 +2932,7 @@ class RunManager:
             return None
         store: Store = self._runtime.store
         thread: ThreadRecord = await store.get_thread(thread_id)
-        if thread.team_id is not None or thread.agent_id is not None:
+        if thread.team_id is not None:
             return None
         chat_id: str = thread_id if thread.lane_of is None else thread.lane_of
         newest: list[RunRecord] = await store.list_runs(1, chat_id)
@@ -3281,16 +3283,10 @@ class RunManager:
         refused, as an edit is."""
         store: Store = self._runtime.store
         message: QueuedMessage = await store.get_queued(message_id)
-        if (
-            message.answers is not None
-            or message.picks != NO_PICKS
-            or message.once is not None
-            or message.agent_id is not None
-            or message.follow_up is not None
-        ):
+        if not moves_alone(message, (await store.get_thread(message.thread_id)).agent_id):
             raise InvalidValueError(
-                "only a plain message moves to another task: an answer, a message for one level, for an agent, with "
-                "picks or following a reaction stays where it is",
+                "only a plain message moves to another task: an answer, a message for one level, for another agent "
+                "than the chat's own, with picks or following a reaction stays where it is",
                 {"message_id": message_id, "thread_id": message.thread_id},
             )
         chat_id: str = await self._chat_of(message.thread_id)

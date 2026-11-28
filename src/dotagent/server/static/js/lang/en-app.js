@@ -983,6 +983,8 @@ export const EN_APP = {
   "queue.editInTheComposer": "Edit in the composer",
   "queue.sendToTheTaskNow": "Send to the task now, to steer it",
   "queue.nothingHereCanBeSteered": "Nothing here can be steered",
+  "queue.runSeparately": "Run separately",
+  "queue.runSeparatelyTitle": "Run now as a separate task, beside the one at work",
   "queue.steer": "Steer",
   "queue.removeQueuedMessage": "Remove queued message",
   "queue.removeFromQueue": "Remove from queue",

@@ -1339,9 +1339,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // while it works (`steers`, `other` the way ⌘⇧Enter sends), otherwise as the chat's next run, whose id is returned
   // (null for the others).
   async function deliver(text, files, other) {
-    // A chat that may hold several tasks (item 2013) sends every message through its queue, which sends it where it
-    // belongs, as the phone does: a message that starts the chat's next run then starts there, as it would have.
-    const routes = !active && tasksNow !== null && tasksNow.cap > 1 && run.agent_id === null && run.parent_run_id === null && run.campaign_id === null;
+    // A chat that may hold several tasks (item 2013), an agent's too (item 2131), sends every message through its queue,
+    // which sends it where it belongs, as the phone does: a message that starts the chat's next run then starts there.
+    const routes = !active && tasksNow !== null && tasksNow.cap > 1 && run.parent_run_id === null && run.campaign_id === null;
     if ((active && !steers(other)) || routes) {
       // The level is checked against the model's own, so the models are known first.
       await choices.ready();
