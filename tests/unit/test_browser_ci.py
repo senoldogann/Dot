@@ -63,8 +63,10 @@ def test_the_whole_suite_is_mended_by_any_smoke_test_and_by_what_deals_its_shard
     gate's parts do not run; the shards' dealer and its times decide what browser.yml runs."""
     assert browser_ci.affects_browser_suite("tests/smoke/test_activity.py")
     assert browser_ci.affects_browser_suite("src/dotagent/server/app.py")
-    assert browser_ci.affects_browser_tests("scripts/browser_shards.py")
-    assert browser_ci.affects_browser_tests(".github/browser_times.json")
+    assert browser_ci.affects_browser_suite("scripts/browser_shards.py")
+    assert browser_ci.affects_browser_suite(".github/browser_times.json")
+    assert not browser_ci.affects_browser_tests("scripts/browser_shards.py")
+    assert not browser_ci.affects_browser_tests(".github/browser_times.json")
     assert not browser_ci.affects_browser_suite("tests/unit/test_loop.py")
     assert not browser_ci.affects_browser_suite("docs/development.md")
     assert browser_ci.runs_browser_suite(["docs/development.md", "tests/smoke/test_tour.py"])

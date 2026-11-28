@@ -30,9 +30,6 @@ _ALWAYS: frozenset[str] = frozenset(
         ".github/workflows/browser.yml",
         ".github/workflows/release.yml",
         "scripts/browser_ci.py",
-        # What deals the whole suite's files to browser.yml's shards: a fix of it must start the suite again on main.
-        "scripts/browser_shards.py",
-        ".github/browser_times.json",
     }
 )
 
@@ -57,6 +54,10 @@ _NOT_IMPORTED: frozenset[str] = frozenset(
 )
 
 # The files the parts run besides the globs, and the one they import (test_browser.py) without running it whole.
+# What deals the whole suite's files to browser.yml's shards, which the gate's parts never read: a fix of it starts the
+# suite again on main, not the parts.
+_SUITE_ONLY: frozenset[str] = frozenset({"scripts/browser_shards.py", ".github/browser_times.json"})
+
 _NAMED_TESTS: frozenset[str] = frozenset(
     {
         "tests/smoke/test_secret_fields.py",
@@ -101,8 +102,8 @@ def runs_browser_tests(paths: list[str]) -> bool:
 
 def affects_browser_suite(path: str) -> bool:
     """Whether a change to ``path`` can change what the whole browser suite runs or sees: what affects the gate's parts,
-    and any file of the smoke tests, as a test of any name there may be marked browser."""
-    return affects_browser_tests(path) or path.startswith("tests/smoke/")
+    any file of the smoke tests, as a test of any name there may be marked browser, and what deals the shards."""
+    return affects_browser_tests(path) or path.startswith("tests/smoke/") or path in _SUITE_ONLY
 
 
 def runs_browser_suite(paths: list[str]) -> bool:

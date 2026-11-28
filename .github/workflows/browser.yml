@@ -28,8 +28,8 @@ concurrency:
 jobs:
   # The suite in four shards, each on a macOS runner of its own and one worker (gate.yml says why one), at once. The
   # account's five macOS runners are shared with gate.yml and ios.yml: run 46158360944, the suite on one runner, took
-  # 2h03m of tests, so four shards take about 31 minutes each, three would take 41, and four leave one runner to the
-  # gate at night. A file is the unit (its module's daemon and Chrome start once), dealt by the seconds
+  # 2h03m of tests; run 46178389546's shards recorded 101 minutes in all, so four shards hold about 25 minutes each,
+  # three would hold 34, and four leave one runner to the gate at night. A file is the unit (its module's daemon and Chrome start once), dealt by the seconds
   # .github/browser_times.json records for it (scripts/browser_shards.py): a file keeps its shard until the times are
   # recorded again, and a new file goes to the shard its path names.
   shard:
@@ -39,7 +39,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     runs-on: macos-latest
-    # About 31 minutes of tests in a shard; the bound leaves a slow runner room twice over and more.
+    # About 25 minutes of tests in a shard; the bound leaves a slow runner room twice over and more.
     timeout-minutes: 120
     env:
       DOT_HOME: ${{ github.workspace }}/.ci/home

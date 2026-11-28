@@ -513,7 +513,7 @@ jobs:
             echo "the files changed since ${red:0:7} could not be listed; the suite runs"
           fi
           if [[ "$answer" == "false" ]]; then
-            echo "nothing changed since the failed run on ${red:0:7} can affect the browser tests"
+            echo "nothing changed since the failed run on ${red:0:7} can affect the whole browser suite"
             exit 0
           fi
           # GitHub's API, asked again on a failure: three tries, ten and twenty seconds apart, then the job fails.
