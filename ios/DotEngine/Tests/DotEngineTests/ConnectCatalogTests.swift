@@ -61,6 +61,19 @@ final class ConnectCatalogTests: XCTestCase {
         XCTAssertTrue(apps.allSatisfy { $0.removals.isEmpty }, "nothing connected here has a Disconnect")
     }
 
+    func testGitHubsServerThatRunsHasItsReadOnlySwitchAndNoOtherDoes() throws {
+        // Item 2113: the daemon says `read_only` of GitHub's server added on the Connectors page alone.
+        let servers: String =
+            #"{"servers":[{"name":"github","origin":"connected","address":"https://api.githubcopilot.com/mcp/","service":"github","state":"ready","tools":["get_me"],"error":null,"link":null,"signs_in":false,"mark":null,"picks_tools":true,"plugin":null,"owner_client":false,"read_only":false},"#
+            + #"{"name":"notion","origin":"connected","address":"https://mcp.notion.com/mcp","service":"notion","state":"ready","tools":["search"],"error":null,"link":null,"signs_in":true,"mark":null,"picks_tools":true,"plugin":null}],"#
+            + #""services":[]}"#
+        let apps: [ConnectApp] = connectApps(try sources(servers: servers, vault: noVault, accounts: noAccounts))
+        XCTAssertEqual(try app(apps, "github").readOnly, ReadOnlySwitch(server: "github", on: false))
+        XCTAssertNil(try app(apps, "notion").readOnly, "a daemon says nothing of read-only for another server")
+        let leftOut: String = servers.replacingOccurrences(of: #""state":"ready","tools":["get_me"]"#, with: #""state":"left_out","tools":[]"#)
+        XCTAssertNil(try app(connectApps(try sources(servers: leftOut, vault: noVault, accounts: noAccounts)), "github").readOnly, "a server that does not run has no switch")
+    }
+
     func testConnectedWaysAccountsAndWhatDisconnectTakes() throws {
         let servers: String =
             #"{"servers":[{"name":"notion","origin":"connected","address":"https://mcp.notion.com/mcp","service":"notion","state":"ready","tools":["search"],"error":null,"link":null,"signs_in":true,"mark":null,"picks_tools":true,"plugin":null},"#
