@@ -27,6 +27,7 @@ owner gave, so it starts no more tainted than a firing without sources.
 import asyncio
 import hashlib
 import html
+import ipaddress
 import re
 import time
 from collections.abc import Mapping, Sequence
@@ -234,20 +235,42 @@ QUIET_STATUS: str = "quiet: nothing new on its watched sources"
 # ----- reading the sources (the adapters at the edge) ---------------------------------------------------------------
 
 
+class RedirectRefusedError(InvalidValueError):
+    """A watched page redirected where it is not followed (another host, another port of a local one, past the most
+    redirects): the same answer every time, so it is not tried again."""
+
+
+def _local(host: str) -> bool:
+    """Whether ``host`` names this Mac or a private network, where another port is another service."""
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        address: ipaddress.IPv4Address | ipaddress.IPv6Address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return address.is_loopback or address.is_private or address.is_link_local
+
+
+def same_place(start: httpx.URL, to: httpx.URL) -> bool:
+    """Whether a redirect from ``start`` to ``to`` is followed: the same host, and for a local host the same port too
+    (a public host may move from http to https, which changes the port)."""
+    return to.host == start.host and (to.port == start.port or not _local(start.host))
+
+
 async def _read_once(client: httpx.AsyncClient, address: str) -> str:
-    """The fingerprint of the page at ``address`` read once, following at most :data:`MOST_REDIRECTS` redirects to the
-    same host only (one to another host, such as this Mac's own ports, is not followed); an :class:`InvalidValueError`
+    """The fingerprint of the page at ``address`` read once, following at most :data:`MOST_REDIRECTS` redirects that
+    :func:`same_place` allows; a :class:`RedirectRefusedError` for one it does not, an :class:`InvalidValueError`
     saying what was answered otherwise."""
-    host: str | None = httpx.URL(address).host
+    start: httpx.URL = httpx.URL(address)
     request: httpx.Request = client.build_request("GET", address)
     for _ in range(MOST_REDIRECTS + 1):
         response: httpx.Response = await client.send(request, stream=True)
         try:
             if response.next_request is not None:
-                if response.next_request.url.host != host:
-                    raise InvalidValueError(
-                        "the page redirected to another host, which is not followed",
-                        {"source": address, "to": str(response.next_request.url.host)},
+                if not same_place(start, response.next_request.url):
+                    raise RedirectRefusedError(
+                        "the page redirected to another host or local port, which is not followed",
+                        {"source": address, "to": str(response.next_request.url.copy_with(query=None))},
                     )
                 request = response.next_request
                 continue
@@ -261,7 +284,7 @@ async def _read_once(client: httpx.AsyncClient, address: str) -> str:
             return page_print(response.headers.get("content-type", ""), bytes(body[:PAGE_BYTES]))
         finally:
             await response.aclose()
-    raise InvalidValueError(f"the page redirected more than {MOST_REDIRECTS} times", {"source": address})
+    raise RedirectRefusedError(f"the page redirected more than {MOST_REDIRECTS} times", {"source": address})
 
 
 async def _read_page(client: httpx.AsyncClient, address: str) -> str:
@@ -271,6 +294,9 @@ async def _read_page(client: httpx.AsyncClient, address: str) -> str:
     for attempt in range(1, PAGE_ATTEMPTS + 1):
         try:
             return await _read_once(client, address)
+        except RedirectRefusedError as error:
+            log.warning("watch_page_not_read", source=address, attempt=attempt, error=error.message)
+            raise
         except InvalidValueError as error:
             last = error.message.removeprefix("the page ")
         except httpx.HTTPError as error:

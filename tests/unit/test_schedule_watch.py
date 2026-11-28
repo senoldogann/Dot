@@ -1,6 +1,7 @@
 """The pure part of a schedule's watched sources (item 2138): which sources are taken, what a page's fingerprint reads,
 and the decision, whose every way to wake comes before quiet."""
 
+import httpx
 import pytest
 
 from dotagent.core.errors import InvalidValueError
@@ -16,6 +17,7 @@ from dotagent.scheduler.watch import (
     page_print,
     page_text,
     quiet_since,
+    same_place,
     watch_sources,
 )
 
@@ -71,3 +73,14 @@ def test_quiet_firings_are_counted_for_a_month() -> None:
     assert state.quiet_in_row == 2
     assert state.quiet_at == (40 * 86_400.0,)
     assert quiet_since(state, 39 * 86_400.0) == 1
+
+
+def test_a_redirect_is_followed_to_its_own_place_only() -> None:
+    def url(text: str) -> httpx.URL:
+        return httpx.URL(text)
+
+    assert same_place(url("http://example.com/a"), url("https://example.com/b"))
+    assert not same_place(url("https://example.com/a"), url("http://127.0.0.1/b"))
+    assert same_place(url("http://127.0.0.1:8000/a"), url("http://127.0.0.1:8000/b"))
+    assert not same_place(url("http://127.0.0.1:8000/a"), url("http://127.0.0.1:22/"))
+    assert not same_place(url("http://192.168.1.5/a"), url("http://192.168.1.5:8080/"))
