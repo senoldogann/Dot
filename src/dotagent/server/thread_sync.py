@@ -301,9 +301,10 @@ _PAGE_ID: re.Pattern[str] = re.compile(r"page_[A-Za-z0-9_-]{24}")
 
 
 def shown_in_conversation(events: list[EventRecord]) -> list[EventRecord]:
-    """The events a phone draws in the conversation of a run whose events it has not read: the page references whose
-    id is a stored page's (a malformed one is dropped here, not sent to every client) and the card events (the query
-    already kept only those that hold a chart). Every other kind is left out."""
+    """The events a phone draws in the conversation of a run whose events it has not read, from
+    :meth:`Store.shown_events_for_runs`: the page references whose id is shaped as a stored page's (a malformed one is
+    dropped here, not sent to every client) and the card events, which that query already narrowed to those holding a
+    chart. Every other kind is left out."""
     return [
         event
         for event in events
