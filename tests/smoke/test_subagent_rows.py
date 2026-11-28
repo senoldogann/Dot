@@ -181,6 +181,9 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                     await expect(rows.locator(".child-progress")).to_have_text(["Running sleep 300"] * len(_JOBS))
                     await expect(rows.locator(".child-word")).to_have_text(["Running"] * len(_JOBS))
                     await expect(rows.locator(".child-time").first).to_have_text(re.compile(r"^\d"))
+                    # Every helper row names its engine under its title, the provider's mark first (item 2153).
+                    await expect(rows.locator(".child-engine .helper-engine .provider-mark")).to_have_count(len(_JOBS))
+                    await expect(rows.locator(".child-engine .helper-engine-words").first).not_to_be_empty()
                     # The task's own step is the two delegates and nothing else: it has stopped for its helpers, and
                     # the capsule says so in its status ("Waiting for 2 helpers", the phone's words), with no spinner
                     # (the owner's report of 2026-11-27); the line over the composer says what the first one does.
@@ -227,10 +230,16 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                             await shown.locator("a.lineage-row .lineage-title").all_text_contents()
                         ) == sorted(_JOBS)
                         await expect(shown.locator("a.lineage-row .lineage-dot.s-running")).to_have_count(len(_JOBS))
+                        # The one helper row (item 2153): the state word, the engine and what it does now.
+                        await expect(shown.locator("a.lineage-row .helper-word")).to_have_text(["Running"] * len(_JOBS))
+                        await expect(shown.locator("a.lineage-row .helper-engine")).to_have_count(len(_JOBS))
+                        await expect(shown.locator("a.lineage-row .helper-doing")).to_have_count(len(_JOBS))
                         await page.get_by_role("tab", name="Task").click()
                         compact: Locator = page.locator(".inspector-panel:not([hidden]) .lineage")
                         await expect(compact.locator(".panel-section-title")).to_have_text("Lineage · 2 running")
                         await expect(compact.locator("a.lineage-row")).to_have_count(len(_JOBS))
+                        await expect(compact.locator("a.lineage-row .helper-engine")).to_have_count(len(_JOBS))
+                        await expect(compact.locator("a.lineage-row .helper-doing")).to_have_count(0)
                 finally:
                     await browser.close()
             # Stop stops the task, and the subagents with it.

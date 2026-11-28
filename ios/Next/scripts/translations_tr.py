@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
 # Item 2131: Run separately on a queued message.
 # Item 2126: free mode switched on from the phone, after its sheet and Face ID.
 # DotNext owner profile.
@@ -1928,6 +1929,13 @@ TR.update({"For chats that have no model of their own": "Kendi modeli olmayan so
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "~%@ + plan": "~%@ + plan",
+    "On a plan": "Bir planda",
+    "Cost unknown": "Maliyet bilinmiyor",
+    "Cost unknown (no prices yet)": "Maliyet bilinmiyor (henüz fiyat yok)",
+    "%@ tokens": "%@ token",
+    "Estimate": "Tahmin",
+    "An estimate from the models' public prices.": "Modellerin herkese açık fiyatlarından bir tahmin.",
     "Run separately": "Ayrı çalıştır",
     "Starts it now as a separate task, beside the one at work": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır",
     "It did not start: %@": "Başlamadı: %@",
