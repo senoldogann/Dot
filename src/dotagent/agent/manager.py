@@ -147,7 +147,7 @@ from dotagent.browser.attach import read_debug_endpoint
 from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, InputTally, MouseButton, ScreenHold
 from dotagent.browser.session import BrowserSession
 from dotagent.claude_code.run import run_in_claude_code
-from dotagent.config import ReconConfig, ResumeMode, TaskKind
+from dotagent.config import BrowserConfig, ReconConfig, ResumeMode, TaskKind
 from dotagent.core.errors import (
     BrowserError,
     ClaudeCodeMissing,
@@ -472,16 +472,17 @@ def goes_on_from(run: RunRecord, earlier: RunRecord) -> bool:
     )
 
 
-def keeps_current_tab(run: RunRecord, nobody_watched: bool, chat_source: str, needs: str) -> bool:
-    """Whether the chat of ``run``, once it has ended, keeps its current tab for a message that goes on
-    from it (item 696). A helper's chat does not: no message continues it. Nor does a chat that a run nobody watches
-    opened (``chat_source``: a schedule's, a watcher's, Dot's own initiative, a reply; item 1168) once such a run in it
-    ends needing nothing of the owner (``needs``, what its finish call said it needs): its tab would only hold Chrome
-    open. The owner's chat keeps it whoever ran in it last (a loop of the chat, a reply in it), and so does a run that
-    needs something, which the owner's answer goes on from."""
+def tab_kept_after_run_s(run: RunRecord, needs: str, browser: BrowserConfig) -> float:
+    """How long the current tab of the chat of ``run`` stays open once the run has ended (items 696 and 2152); its
+    other tabs close at once. No time at all for a helper's chat, which no message continues. ``tab_idle_s`` for a run
+    that ended needing something of the owner (``needs``, what its finish call said it needs: a sign-in or a code to
+    type in its page), which the owner's answer goes on from. Else ``keep_tabs_after_run_s``, 0 by default: the run is
+    done with its tabs, and every one of them closes."""
     if run.parent_run_id is not None:
-        return False
-    return not (nobody_watched and chat_source in UNWATCHED_SOURCES and not needs.strip())
+        return 0.0
+    if needs.strip():
+        return browser.tab_idle_s
+    return browser.keep_tabs_after_run_s
 
 
 def stricter_approvals(first: ApprovalMode, second: ApprovalMode) -> ApprovalMode:
@@ -5443,15 +5444,9 @@ class RunManager:
         if recorded:
             await self._trace_notes(run.id, result)
         if not self._stopping:
-            # The tabs the run left (item 696): a chat no message goes on from closes them all (a helper's, and one an
-            # unwatched run opened, item 1168), another keeps its current one for a message that goes on from it.
-            # Before the queue moves on, so that the chat's next run starts tidy.
-            # A chat deleted once the run's end was stored has no message to go on from: all its tabs close.
-            keep_current: bool = False
-            with contextlib.suppress(NotFoundError):
-                chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
-                keep_current = keeps_current_tab(run, runtime.browsers.is_unattended(run.thread_id), chat.source, needs)
-            await runtime.browsers.end_of_run(run.thread_id, keep_current=keep_current)
+            # The tabs the run left (items 696 and 2152) close, unless it ended needing the owner in one of them.
+            # Before the queue moves on, so that the chat's next run starts tidy, and never in another chat's tabs.
+            await runtime.browsers.end_of_run(run.thread_id, tab_kept_after_run_s(run, needs, runtime.config.browser))
             # And the front of the Mac goes back to the application the run took it from (item 702).
             await runtime.desktop.end_of_run(run.thread_id)
         runtime.browsers.unattended(run.thread_id, False)

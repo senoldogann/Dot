@@ -565,13 +565,17 @@ def threads_in_use(threads: Mapping[str, ThreadTabs], kept: frozenset[str]) -> l
     return [thread_id for thread_id, thread in threads.items() if thread.lock.locked() or thread_id in kept]
 
 
-def threads_to_release(threads: Mapping[str, ThreadTabs], cutoff: float, kept: frozenset[str]) -> list[str]:
-    """The chats whose tabs the idle reaper releases: unused since ``cutoff`` and not in use now, unless a run of the
-    chat is at work (``kept``): a run that waits for an answer or for a long command finds its pages as it left them."""
+def threads_to_release(threads: Mapping[str, ThreadTabs], cutoff: float, now: float, kept: frozenset[str]) -> list[str]:
+    """The chats whose tabs the idle reaper releases: unused since ``cutoff``, or, for a chat whose ended run kept its
+    tab for the owner, once that time (:attr:`ThreadTabs.release_at`) is past at ``now``, however long ago it was
+    used; and not in use now, unless a run of the chat is at work (``kept``): a run that waits for an answer or for a
+    long command finds its pages as it left them."""
     return [
         thread_id
         for thread_id, thread in threads.items()
-        if thread.last_used < cutoff and not thread.lock.locked() and thread_id not in kept
+        if (0 < thread.release_at <= now if thread.release_at else thread.last_used < cutoff)
+        and not thread.lock.locked()
+        and thread_id not in kept
     ]
 
 
@@ -1786,8 +1790,8 @@ class BrowserSession:
         released."""
         while True:
             await asyncio.sleep(_REAP_INTERVAL_S)
-            cutoff: float = time.monotonic() - self._config.tab_idle_s
-            for thread_id in threads_to_release(self._threads, cutoff, self._kept()):
+            now: float = time.monotonic()
+            for thread_id in threads_to_release(self._threads, now - self._config.tab_idle_s, now, self._kept()):
                 _log.info("browser_idle_thread_released", thread_id=thread_id)
                 try:
                     await self.release_thread(thread_id)
@@ -1931,30 +1935,44 @@ class BrowserSession:
             if closed:
                 _log.info("browser_idle_background_tabs_closed", thread_id=thread_id, tabs=len(closed))
 
-    async def end_of_run(self, thread_id: str, *, keep_current: bool) -> None:
-        """Tidy the tabs of a chat whose run has ended (item 696): every one when ``keep_current`` is false (a chat no
-        message continues: a helper's, one an unwatched run opened, item 1168), else every one but the current tab,
-        which stays for a message that goes on from it until ``tab_idle_s``. Nothing is closed while another run works
-        in the chat. Only the chat's own tabs are closed: those of other chats, at work or not, and the owner's tabs
-        are not touched."""
+    async def end_of_run(self, thread_id: str, keep_s: float) -> None:
+        """Close the tabs of a chat whose run has ended (items 696 and 2152): every one of them when ``keep_s`` is 0,
+        else every one but the current tab, which stays ``keep_s`` seconds more (a page the owner is to sign in or type
+        a code in, or one they keep to look at) and then closes, unless a call of the chat used it meanwhile. Nothing
+        is closed while a run works in the chat. Only the chat's own tabs are closed: those of other chats and tasks,
+        at work or not, and the owner's tabs are not touched."""
         thread: ThreadTabs | None = self._threads.get(thread_id)
         if thread is None or thread_id in self._kept():
             return
-        if not keep_current:
+        if keep_s == 0:
             async with thread.lock:
-                if self._threads.get(thread_id) is thread and thread_id not in self._kept():
+                if self._threads.get(thread_id) is not thread or thread_id in self._kept():
+                    return
+                teaching: object = None if self._teaching is None else self._teaching.page
+                if all(tab.page is not teaching for tab in thread.tabs):
                     await self.release_thread(thread_id)
-            _log.info("browser_run_tabs_released", thread_id=thread_id)
+                    _log.info("browser_run_tabs_released", thread_id=thread_id)
+                    return
+                # The owner is showing a task in one of the chat's tabs: that tab, and the recording with it, stays for
+                # the owner to finish; the run's others close.
+                others: list[Tab] = [tab for tab in thread.tabs if tab.page is not teaching]
+                for tab in others:
+                    url: str = tab.page.url
+                    await self._close_tab_object(thread, tab)
+                    note_closed(thread, url, "Dot closed it when the run that used it ended")
+            _log.info("browser_run_tabs_closed_but_the_taught_one", thread_id=thread_id, tabs=len(others))
             return
         async with thread.lock:
-            if self._threads.get(thread_id) is not thread or thread_id in self._kept():
+            if self._threads.get(thread_id) is not thread or thread_id in self._kept() or not thread.tabs:
                 return
             background: list[Tab] = [tab for index, tab in enumerate(thread.tabs) if index != thread.active]
             closed: list[Tab] = await self._close_background(
                 thread, background, "Dot closed it when the run that left it in the background ended"
             )
+            thread.release_at = time.monotonic() + keep_s
         if closed:
             _log.info("browser_run_background_tabs_closed", thread_id=thread_id, tabs=len(closed))
+        _log.info("browser_run_current_tab_kept", thread_id=thread_id, keep_s=keep_s)
 
     async def _close_background(self, thread: ThreadTabs, tabs: Sequence[Tab], why: str) -> list[Tab]:
         """Close ``tabs`` of ``thread``, but not its current one nor the tab a task is being shown in, note on the
@@ -2228,6 +2246,9 @@ class BrowserSession:
             await self._note_front()
             playwright: Playwright | None = self._playwright
             thread.last_used = time.monotonic()
+            # A tab a run kept for the owner is the chat's again once a call of it works there (item 2152): the end of
+            # that call's run decides when it closes.
+            thread.release_at = 0.0
             browser: Browser | None = self._browser
             try:
                 yield thread
