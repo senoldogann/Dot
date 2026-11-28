@@ -485,7 +485,9 @@ firing started ended done. Every other case starts the run as before, with a lin
 addresses alone (nothing a source holds reaches the run, so it starts no more tainted than before):
 
 - a source that could not be read (an answer other than 2xx, a timeout, a 429, no mail account, no GitHub token), each
-  page tried twice: a missed alert costs more than a model call;
+  page tried twice: a missed alert costs more than a model call. A page's redirects are followed on its own host only,
+  at most three; one to another host (this Mac's own ports, say) is not followed and counts as a source that could not
+  be read;
 - a source never read before (a new schedule, a source added);
 - a source that changed;
 - the regular look: after `[scheduler] watch_look_every - 1` quiet firings in a row (6 by default), the next one runs
