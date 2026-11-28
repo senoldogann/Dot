@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Item 2131: Run separately on a queued message.
 # Item 2126: free mode switched on from the phone, after its sheet and Face ID.
 # DotNext owner profile.
 # File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
@@ -1944,6 +1945,9 @@ TR.update({"For chats that have no model of their own": "Kendi modeli olmayan so
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "Run separately": "Ayrı çalıştır",
+    "Starts it now as a separate task, beside the one at work": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır",
+    "It did not start: %@": "Başlamadı: %@",
     "Switch on free mode?": "Serbest mod açılsın mı?",
     "No task asks you anything": "Hiçbir görev sana bir şey sormaz",
     "It holds in every chat and every mode, from the next step, until you switch it off: one tap here or on your Mac. Your Mac shows a notification that this phone switched it on.": "Bir sonraki adımdan itibaren, sen kapatana kadar her sohbette ve her modda geçerlidir: burada ya da Mac'inde tek dokunuşla kapanır. Mac'in, bu telefonun onu açtığını bir bildirimle gösterir.",

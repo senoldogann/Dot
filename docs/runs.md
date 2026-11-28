@@ -439,8 +439,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
   Deleting a chat deletes its lanes. With `chat_tasks = 1` all of this is as before.
 - Where a message goes in a chat with several tasks (item 2012, slice 2): with `chat_tasks` above 1, a message sent
-  to a chat (or one of its lanes) of Dot's own with the owner, with no agent, one-message level or picks, goes where
-  it belongs, in this order. A message that is only a stop (*dur*, *durdur*, *stop*) while a task works stops every
+  to a chat (or one of its lanes) with the owner, Dot's own or one of their agents' (item 2131: an agent's lanes are
+  the agent's, as its runs are; a team's chat is not routed), with no other agent, one-message level or picks, goes
+  where it belongs, in this order. A message that is only a stop (*dur*, *durdur*, *stop*) while a task works stops every
   task of the chat; quoting one task's message, that task alone, and nothing when that task does not work. A quote of a task's message (the Quote of the pages
   and the phone) goes to that task, found by the quoted words: steered into its run at work, else its next message.
   `/new <words>` starts a new task. With no task at work and none waiting on the owner (a question card left
@@ -458,8 +459,11 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   (`routed`). **Move** (`POST /api/queue/{id}/move`, and `POST /api/runs/{id}/move` for a task's run at work, which
   is stopped first) sends a message to another task of the same chat, as the owner's own word, or to a new task
   (`to_thread_id: null`). It is checked as a queued message is before anything moves; a message with picks, for one
-  level, for an agent, following a reaction, or answering a question card stays where it is. After a restart of the
-  daemon a queue held for a free task waits for the owner's **Resume**.
+  level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.
+  A queued message that may start so says it (`separate` in the queue's view: a plain message of a chat with
+  `chat_tasks` above 1 that is not a team's), and the pages and the phone offer **Run separately** under it, which
+  moves it to a new task (item 2131). After a restart of the daemon a queue held for a free task waits for the
+  owner's **Resume**.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
@@ -469,7 +473,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task
   offers no Move, which would stop that run. With `chat_tasks` above 1 the pages send every message of a chat of
-  Dot's own through its queue, which routes it, as the phone does. `GET /api/threads/{id}/tasks` and the chat's view
+  Dot's own or an agent's through its queue, which routes it, as the phone does. `GET /api/threads/{id}/tasks` and the chat's view
   (`tasks`) say the tasks; a thread's revision is the newest of its family's (the chat's and every lane's of it),
   since the chat's view and each lane's show the chat's tasks, so a change of any of them moves every one's view.
 - A message sent to a chat while its run works waits in the chat's queue: it starts as the chat's next
