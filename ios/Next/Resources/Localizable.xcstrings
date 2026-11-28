@@ -15615,17 +15615,6 @@
         }
       }
     },
-    "Uploading attachment %lld of %lld": {
-      "comment": "Message status during an attachment upload; arguments are the ordinal and file count",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ek yükleniyor (%1$lld / %2$lld)"
-          }
-        }
-      }
-    },
     "Usage": {
       "comment": "Settings row: the tokens of the last days",
       "localizations": {

@@ -52,7 +52,6 @@ TR: dict[str, str] = {
     "Not sent: an attachment could not be read on this phone": "Gönderilmedi: eklerden biri bu telefonda okunamadı",
     "Upload cancelled": "Yükleme iptal edildi",
     "Cancel upload": "Yüklemeyi iptal et",
-    "Uploading attachment %lld of %lld": "Ek yükleniyor (%1$lld / %2$lld)",
     "See the attachments.": "Eklere bak.",
     "OK": "Tamam",
     "Photos and videos": "Fotoğraflar ve videolar",

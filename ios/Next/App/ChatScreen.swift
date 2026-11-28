@@ -429,7 +429,13 @@ struct ChatScreen: View {
         switch item {
         case .owner(let id, let text, let delivery, let files):
             VStack(alignment: .trailing, spacing: Space.xxs) {
-                if !files.isEmpty { OwnerFilesView(files: files) }
+                if !files.isEmpty {
+                    OwnerFilesView(files: files)
+                } else if id.hasPrefix("p:"), let sent = model.sentFiles[String(id.dropFirst(2))] {
+                    // This phone's own message, before the Mac has its files: their previews at once (item 2109).
+                    let key: String = String(id.dropFirst(2))
+                    SentFilesView(files: sent.files, shares: uploadShares(of: model.outbox.first { $0.id == key }, count: sent.files.count, online: model.online))
+                }
                 OwnerMessage(text: text).modifier(OwnerMessageActions(item: id, text: text, thread: thread, toComposer: toComposer, quote: quoteMessage, tell: { toast = $0 }))
                 // "Pending" (or why it was refused) until the Mac took the message; nothing once it did (item 1927).
                 if let delivery, delivery != .delivered { deliveryLine(id: id, delivery: delivery) }
@@ -489,8 +495,8 @@ struct ChatScreen: View {
 
     @ViewBuilder private func deliveryLine(id: String, delivery: Delivery) -> some View {
         let key: String = String(id.dropFirst(2))
-        if let progress = model.outbox.first(where: { $0.id == key })?.attachmentUpload {
-            AttachmentTransferLine(key: key, progress: progress)
+        if model.outbox.first(where: { $0.id == key })?.attachmentUpload != nil {
+            AttachmentTransferLine(key: key)
         } else {
             deliveryStatus(key: key, delivery: delivery)
         }
@@ -661,10 +667,11 @@ struct ChatScreen: View {
             Task {
                 defer { keepingMessage = false }
                 let text: String = quotedWords(words.isEmpty && !files.isEmpty ? attachmentMessage() : words, quote: quoted)
-                guard await model.send(text, thread: thread, steerInto: run, files: files, picks: picks) != nil else {
+                guard let key = await model.send(text, thread: thread, steerInto: run, files: files, picks: picks) else {
                     toast = ToastMessage(id: UUID(), text: messageStorageFailure(), systemImage: "exclamationmark.triangle", actionTitle: nil)
                     return
                 }
+                model.keepSentFiles(key, attachments)
                 // A steer carries no picks, so plan first waits for a subsequent message.
                 if run == nil { planFirst = false }
                 draft = ""

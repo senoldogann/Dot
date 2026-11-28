@@ -673,6 +673,7 @@ struct BotNewChat: View {
         Task {
             defer { keepingMessage = false }
             if let key = await model.startChat(words, files: files, start: start, agent: agent) {
+                model.keepSentFiles(key, attachments)
                 notKept = false
                 model.keep(draft: "", of: AppModel.newChatDraft(agent: agent))
                 opened(key)

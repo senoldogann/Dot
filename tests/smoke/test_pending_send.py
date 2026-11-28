@@ -11,6 +11,8 @@ No network and no model service is used: the scripted model plays the runs.
 
 import asyncio
 import re
+import struct
+import zlib
 from pathlib import Path
 
 import pytest
@@ -106,6 +108,65 @@ async def test_a_sent_message_is_pending_in_the_chat_until_dot_took_it(
                 await expect(page.locator(".capsule-time").first).to_have_text(
                     re.compile(r"^(Working|Çalışıyor ·) [1-9]s$"), timeout=6000
                 )
+                await page.close()
+            finally:
+                await browser.close()
+
+
+def _png() -> bytes:
+    """A picture of 2 by 2 grey pixels, for a photo whose upload the page's route holds."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rows: bytes = b"".join(b"\x00" + b"\x80\x80\x80" * 2 for _ in range(2))
+    header: bytes = struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+async def test_a_photo_stands_in_the_message_at_once_while_it_uploads(
+    own_home: Path, tmp_path: Path, width: int
+) -> None:
+    """Item 2109: Send does not wait for a photo still going up: the photo leaves the box for the pending bubble at
+    once, a ring on it, and the message goes the moment the upload is there, carrying it."""
+    async with _served(own_home, _TURNS) as (manager, address, port):
+        run: RunRecord = await _start(manager)
+        async with asyncio.timeout(30):
+            assert (await manager.wait(run.id)).status == "done"
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, width, "en")
+                started: list[str] = []
+
+                async def held(route: Route) -> None:
+                    if route.request.method == "POST":
+                        await asyncio.sleep(_HOLD_S)
+                    await route.continue_()
+
+                async def counted(route: Route) -> None:
+                    if route.request.method == "POST":
+                        started.append(route.request.post_data or "")
+                    await route.continue_()
+
+                await page.route("**/api/attachments", held)
+                await page.route("**/api/runs", counted)
+                await page.locator('.dock input[type="file"]').set_input_files(
+                    files=[{"name": "shore.png", "mimeType": "image/png", "buffer": _png()}]
+                )
+                await _send(page, "Look at this shore")
+                shown = page.locator(".pending-send")
+                await expect(shown.locator(".sent-picture img")).to_be_visible(timeout=1500)
+                await expect(shown.locator(".media-ring")).to_be_visible()
+                await expect(shown.locator(".pending-cancel")).to_be_visible()
+                await expect(shown.locator(".bubble.user")).to_have_text("Look at this shore")
+                await expect(page.locator(".dock .attach-chip")).to_have_count(0)
+                assert started == [], "the message waited for its photo"
+                await page.screenshot(path=str(tmp_path / f"photo-pending-{width}.png"))
+                await expect(page).not_to_have_url(re.compile(f"/runs/{run.id}$"), timeout=_HOLD_S * 1000 + 6000)
+                assert len(started) == 1 and '"attachments":["att_' in started[0].replace(" ", ""), started
+                await expect(page.locator(".user-message .sent-picture").last).to_be_visible(timeout=5000)
                 await page.close()
             finally:
                 await browser.close()

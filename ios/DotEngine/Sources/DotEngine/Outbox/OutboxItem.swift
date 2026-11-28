@@ -142,6 +142,14 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
 
     public var isMessage: Bool { kind != nil }
 
+    /// How many of the message's files the Mac has kept so far (item 2109).
+    public var uploadedCount: Int {
+        switch action {
+        case .message(_, _, _, let ids, _), .steer(_, _, _, _, let ids), .newChat(_, _, let ids, _, _): ids.count
+        default: 0
+        }
+    }
+
     /// How long the daemon remembers a key (`send_once` keeps it a day): past this a message sent again could start twice
     /// if its first sending went through unseen, so it is the owner's to send again.
     public static let keyKept: Double = 23 * 3600

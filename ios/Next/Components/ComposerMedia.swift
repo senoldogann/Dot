@@ -355,17 +355,63 @@ func messageStorageFailure() -> String {
     String(localized: "The message could not be saved on this phone. Try again.", comment: "Shown when the outbox could not keep a message or attachment")
 }
 
+/// What a sent file shows in its message's bubble before the Mac has it (item 2109): the composer's preview, at once.
+struct SentFile: Identifiable {
+    let id: UUID
+    let name: String
+    let preview: UIImage?
+    let duration: Double?
+    let icon: String
+
+    init(_ attachment: ComposerAttachment) {
+        id = attachment.id
+        name = attachment.name
+        preview = attachment.preview
+        duration = attachment.duration
+        icon = attachment.icon
+    }
+}
+
+struct SentFiles {
+    let files: [SentFile]
+    let at: Date
+}
+
+/// A message's files in its bubble while it goes (item 2109): each as its tile, with a quiet ring of the share sent while
+/// it uploads, so the message stands as sent at once and no line of its own says "uploading".
+struct SentFilesView: View {
+    let files: [SentFile]
+    /// Each file's share sent, 0 to 1, or `nil` once the Mac has it (``uploadShares``).
+    let shares: [Double?]
+
+    var body: some View {
+        let row = HStack(spacing: Space.xxs) {
+            ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
+                MediaTile(
+                    preview: file.preview, duration: file.duration, playable: file.duration != nil, icon: file.icon,
+                    progress: index < shares.count ? shares[index] : nil
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(file.name)
+                .accessibilityIdentifier("owner.file.sent")
+            }
+        }
+        ViewThatFits(in: .horizontal) {
+            row
+            ScrollView(.horizontal) { row }.scrollIndicators(.hidden).defaultScrollAnchor(.trailing)
+        }
+    }
+}
+
+/// Under a message whose files are on their way: it is pending, and the upload can be stopped (the message stays for
+/// Try again).
 struct AttachmentTransferLine: View {
     let key: String
-    let progress: AttachmentUploadProgress
     @Environment(AppModel.self) private var model: AppModel
 
     var body: some View {
         HStack(spacing: Space.xs) {
-            ProgressView(value: Double(progress.percent), total: 100) {
-                Text(String(localized: "Uploading attachment \(progress.number) of \(progress.count)", comment: "Message status during an attachment upload; arguments are the ordinal and file count"))
-                    .textRole(.label)
-            }
+            Text(deliveryWords(.sending)).textRole(.label).foregroundStyle(Tone.tertiary)
             Button(String(localized: "Cancel upload", comment: "Stops the current attachment upload and keeps the message available for retry")) {
                 model.cancelUpload(key)
             }

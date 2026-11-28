@@ -664,7 +664,15 @@ composer wears the provider's mark; a DeepSeek, Kimi, GLM, Qwen or MiniMax model
 (OpenCode Go, OpenRouter, Ollama) hosts wears a neutral symbol instead of the gateway's, which for OpenCode Go is a
 plain block.
 
-After Send, uploads show their progress and can be cancelled. If the link drops, the outbox resumes when it returns.
+After Send, the message's photos and videos stand in its bubble at once, from the phone's own previews, each with a quiet
+ring of its share sent while it uploads (item 2109); under the bubble *Pending* and **Cancel upload** (no line of its own
+says "uploading"), and the message goes the moment its last file is on the Mac. The web does the same for a message that
+starts the chat's next run: Send no longer waits for its files, they leave the box for the bubble, and the message goes when
+they are there; **Cancel upload** beside *Pending* stops it and puts the words and the files back in the box, as a file
+that failed does, its chip saying why. A message the Mac
+refuses or does not answer is never left *Pending* (item 2108): 507 (the Mac's disk is below the floor Dot keeps free,
+`[store] min_free_gb`) and 413 make it *Not sent* at once, with the reason and **Try again**; another 5xx, 408 or 429 after
+three tries, no answer while the link is up after five. If the link drops, the outbox resumes when it returns.
 The outbox keeps a video as a file of its own beside its record, so a message waiting for the link does not hold it in memory. After cancellation, tap **Try again** to retry the message; a transfer that was cut leaves no part of the file on the Mac. On the Mac, choose **+ › Add files** in the web composer
 or drop the video onto it. Dot keeps uploaded videos in the run's workspace, where `watch_video` can open them.
 

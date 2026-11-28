@@ -88,6 +88,8 @@ const FOOT_WORDS = { done: t("run.footDone"), failed: t("run.footFailed"), cance
 // The approval modes a delegated run's pill names, but for the default's, which needs none.
 const NAMED_APPROVALS = new Set(["supervised", "auto", "yolo"]);
 const NEAR_BOTTOM_PX = 140;
+// What a pending message's files wait gives when the owner pressed its Cancel upload (item 2109).
+const CANCELLED = "cancelled";
 // How long a chat that opens finished keeps its foot in sight while what is above it settles (item 440).
 const SETTLE_OPEN_MS = 2500;
 // "/btw" followed by the side question; the question may span lines.
@@ -1244,15 +1246,30 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       await startLoop(typed, other);
       return;
     }
-    if (!readyToSend(attachments)) {
+    // A message that starts the chat's next run goes while its files still upload (item 2109): they leave the box for its
+    // bubble at once, and it goes the moment they are there. A steer and a queued message wait for them, as before.
+    if (active && !readyToSend(attachments)) {
       return;
     }
-    const files = attachments.ids();
+    if (!active && attachments.failed()) {
+      toast("error", t("attachments.removeTheFilesThatFailed"));
+      return;
+    }
+    const kept = active ? null : attachments.setAside();
     sending = true;
     send.disabled = true;
     // A message that starts the chat's next run is in the chat at once (item 1999): its bubble, "Pending" and the
     // agent's "Starting…", its words out of the box; a steer and a queued message have notes of their own.
-    const pending = active ? null : { node: pendingMessage(text), words: frame.takeWords() };
+    // Cancel upload stops the wait for the files: the message does not go, and its words and files are the box's again.
+    let cancelUpload = () => {};
+    const cancelled = new Promise((resolve) => {
+      cancelUpload = () => resolve(CANCELLED);
+    });
+    const uploading = kept?.some((entry) => entry.state === "uploading") === true;
+    const pending =
+      kept === null
+        ? null
+        : { node: pendingMessage(text, attachments.sentTiles(kept), uploading ? () => cancelUpload() : null), words: frame.takeWords() };
     let went = false;
     if (pending !== null) {
       pendingPlace.append(pending.node);
@@ -1261,8 +1278,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       await attemptWithFallback(
         async () => {
+          const files = kept === null ? attachments.ids() : await Promise.race([attachments.landed(kept), cancelled]);
+          if (files === CANCELLED) {
+            return;
+          }
+          pending?.node.querySelector(".pending-cancel")?.remove();
+          if (files === null) {
+            // A file did not go up: its chip, back in the box, says why.
+            throw new Error(t("attachments.removeTheFilesThatFailed"));
+          }
           const next = await deliver(text, files, other);
           went = true;
+          if (kept !== null) {
+            attachments.release(kept);
+          }
           frame.clear();
           if (next !== null) {
             goOn(`/runs/${next}`);
@@ -1282,10 +1311,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     } finally {
       sending = false;
       send.disabled = false;
-      // A send that did not go: its bubble goes, and its words are the box's again.
+      // A send that did not go: its bubble goes, and its words and files are the box's again.
       if (pending !== null && !went) {
         pending.node.remove();
         frame.giveBack(pending.words);
+        if (kept !== null) {
+          attachments.putBack(kept);
+        }
       }
     }
   }
