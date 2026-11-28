@@ -26,12 +26,12 @@ struct AnswerView: View {
     var body: some View {
         let visible: String = shown >= markdown.count ? markdown : String(markdown.prefix(shown))
         let blocks: [MarkdownBlock] = markdownBlocks(visible)
+        // As wide as its words (item 2122: Dot's bubble hugs a short answer); each caller sets the width it fills.
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 view(of: block, fading: index == blocks.count - 1 ? tail : 0)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         // A site's icon is asked for only once the answer is whole: never for the half-written address of
         // words still coming (`https://gi…` would name another site).

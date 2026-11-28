@@ -443,7 +443,9 @@ struct ChatScreen: View {
             RoutineRow(title: title, prompt: prompt)
         case .answer(let id, let text, let writing, let endedAt):
             VStack(alignment: .leading, spacing: Space.xxs) {
-                AnswerBody(markdown: text, writing: writing)
+                DotBubble(blank: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                    AnswerBody(markdown: text, writing: writing)
+                }
                 // The footer is the final answer's alone, once the run ended (plan §24): none under passing words.
                 if let endedAt, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
                     ReactionsBar(
@@ -471,7 +473,9 @@ struct ChatScreen: View {
             WorkToolRow(entry: entry)
         case .firstWords(_, let text):
             // Dot's first words as the run begins (item 2018), drawn as its short messages are.
-            AnswerBody(markdown: firstWordsText(text), writing: false)
+            DotBubble(blank: firstWordsText(text).isEmpty) {
+                AnswerBody(markdown: firstWordsText(text), writing: false)
+            }
         case .helpers(_, _, let list):
             // The run's helpers as one row where it started them, a tap away from a card of each (item 1957); the
             // capsule's people segment keeps them a tap away too.

@@ -1283,9 +1283,10 @@ string; an empty page or list stands a mark in a 36 px rounded square, a title a
 in the middle of its place (item 407); a chat is drawn as a messaging app draws one (item 832): your messages on one raised
 surface (`--msg-me`, one step off the page: lighter in dark, a shade darker in light, item 1324) on a 10 px corner with 8 by 12 px
 of room, two of yours in a row on a touch screen joined at a 4 px corner, and what Dot and its agents say, the
-answer and the lines along the way, as plain text beside the face, on no fill, on every width, a phone's too (item 854: a soft bubble until then; item
-1091 gave each a bubble of its own on a phone, and item 1335 took it away again, so that the desktop and the phone have
-one design language and only what you wrote is a box); a message a routine sent (a schedule's, a watcher's or a hook's
+answer and the lines along the way, in a quiet bubble of their own beside the face (`--msg-agent`, the same corner and
+room as yours, as wide as its words up to the column; a quiet note on the way, which reads as a note in a log, keeps no
+fill), on every width and in the iPhone app alike (item 2122, the owner's ask of 2026-11-28; items 854 and 1335 had
+these words on no fill before); the steps, the cards and the pages stand outside a bubble; a message a routine sent (a schedule's, a watcher's or a hook's
 run, item 2021) is the one box you did not write: one compact row on the same surface, a pill closed, with the
 calendar-clock mark, "Routine", the routine's title cut at its end and a chevron that unfolds its whole message; the group of the steps of a turn is one quiet line, its words
 in the muted ink with the small icon and the time, a chevron at its end; the

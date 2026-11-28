@@ -88,6 +88,8 @@ enum Metric {
     static let sendDisc: CGFloat = 30
     static let floatingControl: CGFloat = 38.5
     static let bubbleFraction: CGFloat = 0.85
+    /// Dot's bubble may be wider than the owner's: its answers are longer, and fewer lines read faster (item 2122).
+    static let answerBubbleFraction: CGFloat = 0.92
     /// A collapsed tool's expanded detail scrolls past this height.
     static let toolDetailMax: CGFloat = 210
 }

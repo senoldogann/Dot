@@ -5689,13 +5689,33 @@ dialog.modal.versions-dialog {
   color: inherit;
 }
 
-/* What Dot and its agents say, the answer and the lines along the way, as plain text beside the face, on no fill: only
-   your messages are bubbles (item 854, the owner's ask; item 832 had them in a soft bubble). The text starts where the
-   face's line does. */
+/* What Dot and its agents say, the answer and the lines along the way, in a quiet bubble of their own beside the face
+   (item 2122, the owner's ask of 2026-11-28 after another assistant's chat: "let the agent's messages have a background
+   bubble too"). The owner's words are on the right in theirs; the steps, the cards and the pages stay outside a bubble.
+   The bubble is as wide as its words, up to the column; a blank one (a reply whose first words have not come) draws
+   nothing. Items 854 and 1335 had these words on no fill; item 832 had them in a soft bubble before. */
 .answer > .prose,
 .bubble.say > .prose {
+  justify-self: start;
   max-width: 100%;
   padding: var(--space-1) 0;
+}
+
+.answer > .prose:not(:empty),
+.bubble.say > .prose:not(:empty) {
+  width: fit-content;
+  padding: var(--pad-bubble);
+  border-radius: var(--radius-bubble);
+  background: var(--msg-agent);
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+/* In Dot's bubble its code and its tables' heads are a tint of the words' ink, so that they keep their box on its
+   fill (the same as in yours). */
+.answer > .prose :is(code, .code-block, th),
+.bubble.say > .prose :is(code, .code-block, th) {
+  background: color-mix(in oklab, var(--text) 8%, transparent);
 }
 
 /* Dot's reaction on your message (item 664): a round badge on the bubble's lower left corner, as a chat shows one, away

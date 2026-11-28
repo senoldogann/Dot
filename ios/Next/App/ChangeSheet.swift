@@ -61,6 +61,7 @@ struct ChangeSheet: View {
         case .newFile(let text, .markdown) where !showsSource:
             ScrollView {
                 AnswerView(markdown: text, writing: false)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                     .padding(Space.gutter)
                     .readableColumn()

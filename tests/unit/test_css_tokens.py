@@ -470,12 +470,12 @@ def test_the_docs_name_the_easing_the_sheets_use_and_not_an_older_one() -> None:
         assert [found for found in re.findall(r"cubic-bezier\([^)]*\)", text) if found != ease.group(1)] == [], page
 
 
-def test_the_daemon_page_tells_the_conversation_once_and_with_no_bubble_on_a_phone() -> None:
+def test_the_daemon_page_tells_the_conversation_once_and_dots_one_bubble() -> None:
     """Item 1335's review: a rebase onto item 1324 left ``docs/daemon.md`` with two copies of the conversation
     paragraph, main's and a stale one from before the look (an 18 px corner, a quiet ring, 7 by 12 px of room), and
     main's still said Dot's words sit in "a soft bubble of its own" on a phone, which item 1335 took away. The page
-    says the conversation once, says no bubble round what Dot says, and tells none of the stale values; the sheet
-    agrees."""
+    says the conversation once, tells none of the stale values, and says the one bubble round what Dot says that item
+    2122 gave it on every width (the owner's ask of 2026-11-28); the sheet has no bubble of a phone's alone."""
     docs: Path = Path(__file__).resolve().parents[2] / "docs"
     text: str = (docs / "daemon.md").read_text(encoding="utf-8")
     flat: str = " ".join(text.split())
@@ -486,7 +486,8 @@ def test_the_daemon_page_tells_the_conversation_once_and_with_no_bubble_on_a_pho
     for stale in ("quiet ring", "7 by 12 px", "as iMessage draws them", "an ink bubble"):
         assert stale not in flat, stale
     assert flat.count("a chat is drawn as a messaging app draws one (item 832)") == 1
-    assert "item 1335 took it away again" in flat
+    assert flat.count("in a quiet bubble of their own beside the face") == 1
+    assert "on every width and in the iPhone app alike (item 2122" in flat
     run: str = (_CSS / "run.css").read_text(encoding="utf-8")
     bubble_on_phone: str = r"@media[^{]*max-width: 720px\)\s*\{\s*\.run-thread :is\(\.answer, \.bubble\.say\)"
     assert re.search(bubble_on_phone, run) is None
