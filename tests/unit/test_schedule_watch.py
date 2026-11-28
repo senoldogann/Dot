@@ -80,6 +80,8 @@ def test_a_redirect_is_followed_to_its_own_place_only() -> None:
         return httpx.URL(text)
 
     assert same_place(url("http://example.com/a"), url("https://example.com/b"))
+    assert same_place(url("https://example.com:8443/a"), url("https://example.com/b"))
+    assert not same_place(url("http://127.0.0.1/a"), url("https://127.0.0.1/b"))
     assert not same_place(url("https://example.com/a"), url("http://127.0.0.1/b"))
     assert same_place(url("http://127.0.0.1:8000/a"), url("http://127.0.0.1:8000/b"))
     assert not same_place(url("http://127.0.0.1:8000/a"), url("http://127.0.0.1:22/"))
