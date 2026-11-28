@@ -11,6 +11,7 @@
         case connection = "settings-mac"
         case diagnosis = "settings-diagnosis"
         case notifications = "settings-notifications"
+        case profile = "settings-profile"
         case general = "settings-general"
         case appearance = "settings-appearance"
         case chat = "settings-chat"
@@ -65,6 +66,7 @@
             case .root, .search, .stopped: nil
             case .connection, .diagnosis, .offline, .keyRefused: .mac
             case .notifications: .notifications
+            case .profile: .profile
             case .general: .general
             case .appearance: .appearance
             case .chat: .chat
