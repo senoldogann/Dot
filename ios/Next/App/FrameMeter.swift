@@ -13,6 +13,8 @@ final class FrameMeter: NSObject {
     static let shared: FrameMeter = FrameMeter()
     /// The meter of disclosure toggles (`ToggleMeter`), apart from the run's so that the two never share a count.
     static let toggles: FrameMeter = FrameMeter()
+    /// The meter of the owner's scrolls of the chat (`-DotNextScrollMeter 1`, `scripts/chart_scroll.sh`).
+    static let scrolls: FrameMeter = FrameMeter()
     private var link: CADisplayLink?
     private var last: CFTimeInterval = 0
     private var started: CFTimeInterval = 0
@@ -43,6 +45,24 @@ final class FrameMeter: NSObject {
         #else
             false
         #endif
+    }
+
+    /// Whether the chat's scrolls are measured (`-DotNextScrollMeter 1`).
+    static var measuresScrolls: Bool {
+        #if DEBUG
+            UserDefaults.standard.bool(forKey: "DotNextScrollMeter")
+        #else
+            false
+        #endif
+    }
+
+    /// Measures one scroll of the chat, from the finger's first move until it comes to rest, as a "scroll" line.
+    func scrollPhase(_ phase: ScrollPhase) {
+        switch phase {
+        case .interacting, .tracking, .decelerating, .animating: start()
+        case .idle: stop(label: "scroll " + (UserDefaults.standard.string(forKey: "DotNextScrollLabel") ?? "chat"))
+        @unknown default: stop(label: "scroll " + (UserDefaults.standard.string(forKey: "DotNextScrollLabel") ?? "chat"))
+        }
     }
 
     func start() {
