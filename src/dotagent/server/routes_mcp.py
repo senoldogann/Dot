@@ -19,6 +19,7 @@ import shlex
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
@@ -224,6 +225,13 @@ def secret_entries(service: McpService, given: Mapping[str, str]) -> dict[str, s
     broken: list[JsonValue] = [name for name in kept if len(given[name].strip().splitlines()) != 1]
     if broken:
         raise ConfigError("a secret is one line", {"service": service.id, "secrets": broken})
+    if "ADC_FILE" in kept:
+        adc = Path(given["ADC_FILE"].strip())
+        if not adc.is_absolute() or not adc.is_file():
+            raise ConfigError(
+                "enter the absolute path of the existing ADC file that Google Cloud CLI printed",
+                {"service": service.id},
+            )
     return {kept[name]: given[name].strip() for name in kept}
 
 
@@ -251,9 +259,12 @@ def service_config(service: McpService) -> McpServerConfig:
             headers=headers,
             oauth=client is not None,
             owner_client=client,
+            allow=list(service.allow),
         )
     env: dict[str, str] = {key: renamed(value) for key, value in service.env.items()}
-    return McpServerConfig(name=service.id, command=service.command, args=list(service.args), env=env)
+    return McpServerConfig(
+        name=service.id, command=service.command, args=list(service.args), env=env, allow=list(service.allow)
+    )
 
 
 def first_try(config: McpServerConfig) -> McpServerConfig:
