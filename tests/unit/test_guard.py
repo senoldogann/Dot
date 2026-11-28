@@ -170,6 +170,7 @@ def test_an_mcp_tool_named_to_pay_is_a_payment_and_one_that_reads_or_does_anothe
         # An order is read on the side that asks (the third pre-push review of item 2140).
         "create_payment_order",
         "purchase_order",
+        "pay_request",
         # A verb that pays decides whatever it pays for (the second pre-push review of item 2140).
         "pay_order",
         "refund_order",
@@ -187,6 +188,8 @@ def test_an_mcp_tool_named_to_pay_is_a_payment_and_one_that_reads_or_does_anothe
         "charge_start",
         "cancel_payment",
         "withdraw_application",
+        "charge_session",
+        "start_charge_session",
         "list_charges",
         "get_payment",
         "search_transfers",
