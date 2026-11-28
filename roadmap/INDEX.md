@@ -6,6 +6,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2124](2124.md) | built | 2026-11-28 | A product's sheet, and asking about one product |
+| [2123](2123.md) | built | 2026-11-28 | Products a run compared, as a row of cards in the chat |
 | [2122](2122.md) | built | 2026-11-28 | Dot's words in a bubble of their own, on the web and the phone |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |

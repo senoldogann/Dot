@@ -2961,7 +2961,7 @@
     },
     "ThreadView": {
       "additionalProperties": false,
-      "description": "A chat's small state at ``revision`` (module docstring). ``runs`` are its newest runs, oldest first, and\n``older`` whether older ones are left (read them with ``before``); ``newest`` is the chat's newest run's page,\n``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its\ncursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.\n``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:\ntheir page references and the card events that hold a chart.",
+      "description": "A chat's small state at ``revision`` (module docstring). ``runs`` are its newest runs, oldest first, and\n``older`` whether older ones are left (read them with ``before``); ``newest`` is the chat's newest run's page,\n``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its\ncursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.\n``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:\ntheir page references and the card events that hold a chart or products.",
       "properties": {
         "asks": {
           "items": {

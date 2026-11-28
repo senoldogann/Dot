@@ -2998,7 +2998,7 @@
     }
   },
   {
-    "description": "Draw a chart, table, choice or image gallery, or show post drafts in the conversation. Group draft alternatives in one call. Post drafts are previews only. Use draft_message for sendable email and iMessage drafts. Images must be raster files you made in the workspace. Titles and labels take up to 120 characters, a post 5,000, a table cell 240. The web UI draws cards; the phone's app and the channels do not yet, so say what matters in your answer.",
+    "description": "Draw a chart, table, choice or image gallery, or show post drafts in the conversation. Group draft alternatives in one call. Post drafts are previews only. Use draft_message for sendable email and iMessage drafts. Compare products to buy in one products card (https links, a downloaded photo each). Images must be raster files in the workspace. Titles and labels take up to 120 characters, a post 5,000, a table cell 240. The web UI draws every card, the phone's app charts and products, the channels none: say what matters in your answer.",
     "name": "show_cards",
     "parameters": {
       "additionalProperties": false,
@@ -3239,6 +3239,70 @@
                   "kind",
                   "title",
                   "images"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "currency": {
+                          "description": "ISO 4217, as EUR.",
+                          "type": "string"
+                        },
+                        "image": {
+                          "description": "Workspace raster.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "As In stock, -20%.",
+                          "type": "string"
+                        },
+                        "price": {
+                          "type": "number"
+                        },
+                        "store": {
+                          "type": "string"
+                        },
+                        "store_icon": {
+                          "description": "Workspace raster.",
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "price",
+                        "currency",
+                        "store",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 12,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "kind": {
+                    "const": "products",
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "title",
+                  "items"
                 ],
                 "type": "object"
               }

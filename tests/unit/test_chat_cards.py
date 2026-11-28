@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from dotagent.core.errors import ToolInputError
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData
-from dotagent.tools.cards import Chart, ShowCardsArgs, WorkspaceImage, _image_data
+from dotagent.tools.cards import Chart, Products, ShowCardsArgs, WorkspaceImage, _image_data
 
 
 @pytest.mark.parametrize(
@@ -124,3 +124,73 @@ def test_a_link_out_of_the_workspace_and_a_svg_are_refused(tmp_path: Path) -> No
         _image_data(WorkspaceImage(path="link.png", alt="A link"), workspace, (), ())
     with pytest.raises(UnidentifiedImageError):
         _image_data(WorkspaceImage(path="mark.svg", alt="A mark"), workspace, (), ())
+
+
+def _product(**fields: str | float) -> JsonObject:
+    item: JsonObject = {
+        "title": "Mini PC 64 GB",
+        "price": 1299.5,
+        "currency": "EUR",
+        "store": "Example Store",
+        "url": "https://shop.example/p/1?ref=dot#specs",
+    }
+    item.update(fields)
+    return item
+
+
+def test_a_products_card_keeps_its_items_in_order() -> None:
+    args: ShowCardsArgs = ShowCardsArgs.model_validate(
+        {
+            "cards": [
+                {
+                    "kind": "products",
+                    "title": "Mini PCs",
+                    "items": [_product(note="in stock"), _product(title="Second", price=0, currency="USD")],
+                }
+            ]
+        }
+    )
+    card = args.cards[0]
+    assert isinstance(card, Products)
+    assert [item.title for item in card.items] == ["Mini PC 64 GB", "Second"]
+    assert card.items[0].note == "in stock"
+    assert card.items[1].image is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://shop.example/p/1",
+        "javascript:alert(1)",
+        "https:///p/1",
+        "https://owner:secret@shop.example/p/1",
+        "https://shop.example/p 1",
+        "https://shop.example/p\n1",
+        "/p/1",
+        "https://shop.example/" + "a" * 2000,
+    ],
+)
+def test_a_product_link_must_be_a_plain_https_address(url: str) -> None:
+    with pytest.raises(ValidationError):
+        ShowCardsArgs.model_validate({"cards": [{"kind": "products", "title": "T", "items": [_product(url=url)]}]})
+
+
+@pytest.mark.parametrize(
+    ("fields", "count"),
+    [
+        ({"currency": "eur"}, 1),
+        ({"currency": "EURO"}, 1),
+        ({"price": -1}, 1),
+        ({"price": "12"}, 1),
+        ({"note": "n" * 81}, 1),
+        ({"title": ""}, 1),
+        ({}, 13),
+    ],
+)
+def test_a_products_card_refuses_bad_fields_and_more_than_twelve_items(
+    fields: dict[str, str | float], count: int
+) -> None:
+    with pytest.raises(ValidationError):
+        ShowCardsArgs.model_validate(
+            {"cards": [{"kind": "products", "title": "T", "items": [_product(**fields)] * count}]}
+        )

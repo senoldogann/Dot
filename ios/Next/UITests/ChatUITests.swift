@@ -291,6 +291,52 @@ final class ChatUITests: XCTestCase {
         }
     }
 
+    /// A products card (items 2123 and 2124): its row scrolls sideways with every card of one size (the one whose link
+    /// is not https is left out); a tap opens the product's sheet, a swipe goes to the next product, and a question asked
+    /// there is sent and closes the sheet; in the light and the dark look, and Dot's words in their bubble.
+    func testAProductsRowOpensItsSheetAndAsksAboutAProduct() {
+        for (name, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
+            let app: XCUIApplication = launch("n2-products", defaults: extra)
+            let tiles: XCUIElementQuery = app.buttons.matching(identifier: "productTile")
+            XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10), name)
+            XCTAssertEqual(tiles.count, 4, name)
+            let first: CGRect = tiles.element(boundBy: 0).frame
+            let second: CGRect = tiles.element(boundBy: 1).frame
+            XCTAssertEqual(first.size.width, second.size.width, accuracy: 1, name)
+            XCTAssertEqual(first.size.height, second.size.height, accuracy: 1, name)
+            let row: XCUIElement = app.otherElements["shownProducts"]
+            row.swipeLeft()
+            XCTAssertLessThan(tiles.element(boundBy: 0).frame.minX, first.minX, "\(name): the row scrolls sideways")
+            row.swipeRight()
+            let rowShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            rowShot.name = "products-row-\(name)"
+            rowShot.lifetime = .keepAlways
+            add(rowShot)
+
+            tiles.element(boundBy: 0).tap()
+            let ask: XCUIElement = app.textFields["productSheet.ask"]
+            XCTAssertTrue(ask.waitForExistence(timeout: 5), name)
+            XCTAssertTrue(app.staticTexts["Apple Mac mini M5 Pro 48 GB / 1 TB"].exists, name)
+            XCTAssertTrue(app.buttons["productSheet.open"].exists, name)
+            // The quote the question carries is in sight before it is sent, with the link's host and not its address.
+            let quote: XCUIElement = app.descendants(matching: .any)["productSheet.quote"]
+            XCTAssertTrue(quote.exists, name)
+            XCTAssertTrue(quote.label.contains("verkkokauppa.com"), "\(name): \(quote.label)")
+            XCTAssertFalse(quote.label.contains("https://"), "\(name): \(quote.label)")
+            let sheetShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            sheetShot.name = "products-sheet-\(name)"
+            sheetShot.lifetime = .keepAlways
+            add(sheetShot)
+            app.otherElements["productSheet"].swipeLeft()
+            XCTAssertTrue(app.staticTexts["Apple Mac mini M5 Pro 64 GB / 2 TB"].waitForExistence(timeout: 5), "\(name): a swipe shows the next product")
+            ask.tap()
+            ask.typeText("Is it quiet under load?")
+            app.buttons["productSheet.send"].tap()
+            XCTAssertTrue(ask.waitForNonExistence(timeout: 5), "\(name): a question sent closes the sheet")
+            app.terminate()
+        }
+    }
+
     /// A stored page loads in place, fits its content and opens with the same sandbox full screen.
     @MainActor
     func testAShownPageFitsTheConversationAndOpensFullScreen() throws {

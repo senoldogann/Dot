@@ -467,6 +467,10 @@ struct ChatScreen: View {
             ShownPageCard(page: page)
         case .chart(_, let chart):
             ShownChartCard(chart: chart)
+        case .products(_, let products):
+            ShownProductsCard(products: products, ask: { text in
+                await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
+            })
         case .thought(_, let text, let live):
             ThoughtRow(text: text, live: live)
         case .tool(let entry):

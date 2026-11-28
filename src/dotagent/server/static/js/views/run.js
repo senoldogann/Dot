@@ -57,6 +57,7 @@ import { messageOutline } from "../outline.js";
 import { chatLoading, emptyPanel, errorPanel, panelFold, panelSection } from "../panels.js";
 import { LAST_CHAT_KEY, openingOf, readPref, removePref } from "../prefs.js";
 import { PAGE_ANSWER_EVENT } from "../pageframe.js";
+import { PRODUCT_ASK_EVENT } from "../products.js";
 import { planBubble, planContent, planHeadView, planStep, planTargets } from "../planbubble.js";
 import { planAtEnd, planEnd } from "../planwords.js";
 import { createReactions, REACTION_EVENTS } from "../reactions.js";
@@ -2373,6 +2374,23 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     event.preventDefault();
   };
   window.addEventListener(PAGE_ANSWER_EVENT, onPageAnswer);
+  // A question asked in a product's sheet (item 2124) is a message of this chat, sent as the box sends one; a message
+  // half written in the box, or a queued one being edited, is never sent with it or lost: the sheet is told to wait.
+  const onProductAsk = (/** @type {Event} */ event) => {
+    if (frame.element.hidden) {
+      return;
+    }
+    event.preventDefault();
+    if (messageText(input.value, attachments) !== "" || queue.editing() !== null) {
+      toast("error", t("cards.finishMessage"));
+      return;
+    }
+    const detail = /** @type {CustomEvent<import("../products.js").ProductAsk>} */ (event).detail;
+    detail.taken = true;
+    input.value = detail.text;
+    attempt(() => submit(false));
+  };
+  window.addEventListener(PRODUCT_ASK_EVENT, onProductAsk);
   thread.addEventListener("scroll", onScroll, { passive: true });
   // On a phone the chat is one screen while the page is open (item 352, run.css); the frame stays while the chat goes on
   // at its next run, and goes with the page (main.js).
@@ -2596,6 +2614,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener(PAGE_ANSWER_EVENT, onPageAnswer);
+    window.removeEventListener(PRODUCT_ASK_EVENT, onProductAsk);
     thread.removeEventListener("scroll", onScroll);
     lessonCuts.disconnect();
     settling.disconnect();

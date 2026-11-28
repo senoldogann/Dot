@@ -13055,6 +13055,477 @@ dialog.teach {
   white-space: pre-wrap;
 }
 
+/* Products a run compared (item 2123): a row of cards that scrolls sideways and stops on a card, the next one peeking
+   in at the edge so the row reads as one to swipe. Each card is its photo on the paper a store's photo is shot on, the
+   title on two lines, the price and the store. The row runs out to the conversation's edge rather than in a box. */
+.chat-products {
+  min-width: 0;
+}
+
+.products-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(15rem, 72%);
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-half) var(--space-half) var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-half);
+  scrollbar-width: thin;
+}
+
+.products-row > [role="listitem"] {
+  display: grid;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.product-tile {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-quick) var(--ease), transform var(--motion-quick) var(--ease);
+}
+
+@media (hover: hover) {
+  .product-tile:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.product-tile:active {
+  transform: scale(0.98);
+}
+
+.product-tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.product-tile-photo,
+.product-sheet-photo {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.product-tile-photo {
+  aspect-ratio: 4 / 3;
+}
+
+.product-tile-photo > img,
+.product-sheet-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.product-photo-none {
+  background: var(--surface-2);
+  color: var(--faint);
+}
+
+.product-photo-none > svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* The store stands at the card's foot, so that the stores of a row line up whatever the titles' lengths. */
+.product-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.product-tile-body > .product-store {
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+
+.product-tile-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-weight: var(--weight-label);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  overflow-wrap: anywhere;
+}
+
+.product-tile-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-tile-note {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.product-store {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.product-store-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-store-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: var(--weight-title);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.product-store-mark > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A product's sheet (item 2124): at a phone's width it rises from the foot over the whole screen; on a wider window it
+   stands at the right as a side sheet, the conversation in sight beside it. Its head (Close, the store, Share) floats
+   over the photo; the products of the card swipe sideways under it; the box that asks about the product stays at the
+   foot. */
+dialog.product-sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+dialog.product-sheet::backdrop {
+  background: var(--scrim);
+}
+
+.product-sheet-panel {
+  position: absolute;
+  inset: var(--space-6) 0 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: product-sheet-rise var(--motion-slow) var(--ease-emphasis);
+}
+
+@media (min-width: 720px) {
+  .product-sheet-panel {
+    inset: var(--space-3) var(--space-3) var(--space-3) auto;
+    width: min(26rem, calc(100% - 2 * var(--space-3)));
+    border-radius: var(--radius-lg);
+    animation-name: product-sheet-slide;
+  }
+}
+
+@keyframes product-sheet-rise {
+  from {
+    translate: 0 24px;
+    opacity: 0;
+  }
+}
+
+@keyframes product-sheet-slide {
+  from {
+    translate: 24px 0;
+    opacity: 0;
+  }
+}
+
+.product-sheet-head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  pointer-events: none;
+}
+
+.product-sheet-head > * {
+  pointer-events: auto;
+}
+
+.product-round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-surface);
+  color: var(--text);
+  box-shadow: var(--shadow-seg);
+  backdrop-filter: var(--glass-blur);
+  cursor: pointer;
+}
+
+.product-round > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.product-round:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.product-round:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.product-store-chip {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--glass-surface);
+  box-shadow: var(--shadow-seg);
+  backdrop-filter: var(--glass-blur);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.product-sheet-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.product-slide {
+  display: grid;
+  grid-template-rows: minmax(12rem, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.product-sheet-photo {
+  min-height: 0;
+  padding: calc(40px + 2 * var(--space-3)) var(--space-6) var(--space-4);
+}
+
+.product-sheet-body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+}
+
+.product-sheet-body > :is(h2, p) {
+  margin: 0;
+}
+
+.product-sheet-title {
+  font-weight: var(--weight-title);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  overflow-wrap: anywhere;
+}
+
+.product-sheet-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.product-sheet-price {
+  margin-top: var(--space-2) !important;
+  font-weight: var(--weight-label);
+  font-size: var(--text-lg);
+  line-height: var(--leading-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-sheet-open {
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-top: var(--space-3);
+}
+
+.product-sheet-open > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.product-sheet-steps {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+}
+
+.product-sheet-steps > .product-round {
+  width: 32px;
+  height: 32px;
+  background: var(--surface-2);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.product-step-next > svg {
+  rotate: 180deg;
+}
+
+.product-sheet-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.product-sheet-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: background-color var(--motion-quick) var(--ease), width var(--motion-quick) var(--ease);
+}
+
+.product-sheet-dots > span[data-on] {
+  width: 16px;
+  background: var(--text);
+}
+
+.product-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-composer);
+  background: var(--field);
+  box-shadow: var(--shadow-composer);
+}
+
+/* The quote the question carries, above the box as it will be sent: a rule at its left, as a quote in a message. */
+.product-ask-quote {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-1);
+  padding: var(--space-half) 0 var(--space-half) var(--space-3);
+  border-left: 2px solid var(--border-strong);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.product-ask:focus-within {
+  box-shadow: var(--shadow-composer-focus);
+}
+
+.product-ask-box {
+  min-height: 32px;
+  padding: var(--space-1) 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--composer-size);
+  line-height: var(--leading-sm);
+  resize: none;
+}
+
+.product-ask-send {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--text);
+  color: var(--surface);
+  cursor: pointer;
+}
+
+.product-ask-send:disabled {
+  background: var(--surface-3);
+  color: var(--faint);
+  cursor: default;
+}
+
+.product-ask-send > svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-sheet-panel {
+    animation: none;
+  }
+
+  .product-tile {
+    transition: none;
+  }
+}
+
 .chat-card-actions {
   display: flex;
   flex-wrap: wrap;

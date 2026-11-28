@@ -43,6 +43,9 @@ enum Tone {
     static let failure: Color = Color(uiColor: .dynamic(\.failure))
     /// A helper at work, in the stream's helpers group (item 1957).
     static let live: Color = Color(uiColor: .dynamic(\.live))
+    /// The paper a store's product photo is shot on (item 2123): white in both looks, as the web's `--paper`, so that a
+    /// photo's own white ground meets it with no edge.
+    static let paper: Color = Color(uiColor: .white)
     static let separator: Color = Color(
         uiColor: UIColor { traits in
             let palette: Palette = Palette.of(PaletteVariant.of(traits))

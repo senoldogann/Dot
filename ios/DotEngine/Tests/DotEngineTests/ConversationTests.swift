@@ -158,6 +158,67 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", expected.id, "r:run_a"])
     }
 
+    /// A `show_cards` products card (item 2123) stands where it was shown, after a chart of the same event, live and
+    /// from the view's shown events after a cold open; an item with a link that is not https, a bad currency or a
+    /// foreign image name is left out or loses the name, and the others are numbered again.
+    func testAProductsCardStaysInItsPlaceAndItsBadItemsAreLeftOut() throws {
+        func product(_ title: String, url: String, currency: String = "EUR", image: JSONValue = .null) -> JSONValue {
+            .object([
+                "title": .string(title), "price": .int(2709), "currency": .string(currency), "store": .string("Store"),
+                "url": .string(url), "image": image, "store_icon": .null, "note": .string("In stock"),
+            ])
+        }
+        let chart: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Sales"), "chart_type": .string("bar"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1)])])]),
+        ])
+        let products: JSONValue = .object([
+            "kind": .string("products"), "title": .string("Mini PCs"),
+            "items": .array([
+                product("Plain http", url: "http://shop.example/p/1"),
+                product("Mac mini", url: "https://shop.example/p/2", image: .string("0123456789abcdef01234567.png")),
+                product("Lower case", url: "https://shop.example/p/3", currency: "eur"),
+                product("With user", url: "https://me:pw@shop.example/p/4"),
+                product("Bosgame", url: "https://shop.example/p/5", image: .string("../secret.png")),
+            ]),
+        ])
+        let shown: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array([chart, products])])
+        let card: ShownProducts = try XCTUnwrap(ShownProducts.cards(of: shown).first)
+        XCTAssertEqual(card.items.map(\.title), ["Mac mini", "Bosgame"])
+        XCTAssertEqual(card.items.map(\.id), [0, 1])
+        XCTAssertEqual(card.items.map(\.image), ["0123456789abcdef01234567.png", nil])
+        XCTAssertEqual(card.items.first?.url.absoluteString, "https://shop.example/p/2")
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Options, best value first:", []), shown,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("The first is the best value.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(
+            conversation(of: live, pending: [], streaming: true, context: .none).map(\.id),
+            ["u:run_a", "a:10", "chart:11:0", "products:11:0", "r:run_a"])
+        let cold: ChatProjection = chat(status: "done", [], pageEvents: [shown])
+        XCTAssertEqual(
+            conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "chart:11:0", "products:11:0", "r:run_a"])
+    }
+
+    /// The price and the quote a question about a product carries read as the web writes them (`products.js`): the
+    /// link's host, never its whole address.
+    func testAProductQuoteHasItsTitlePriceStoreNoteAndPage() throws {
+        let item: ShownProducts.Item = ShownProducts.Item(
+            id: 0, title: "GMKtec  EVO-X3\n128 GB", price: 3599.99, currency: "EUR", store: "GMKtec EU",
+            url: try XCTUnwrap(productLink("https://shop.example/evo-x3")), image: nil, storeIcon: nil, note: "-20%")
+        let english: Locale = Locale(identifier: "en_GB")
+        XCTAssertEqual(productPrice(2709, currency: "EUR", locale: english), "€2,709")
+        XCTAssertEqual(productPrice(3599.99, currency: "EUR", locale: english), "€3,599.99")
+        XCTAssertEqual(productPrice(2709, currency: "EUR", locale: Locale(identifier: "tr_TR")), "€2.709")
+        XCTAssertEqual(
+            productQuestion(item, words: " Is it quiet? ", locale: english),
+            "> GMKtec EVO-X3 128 GB\n> €3,599.99 · GMKtec EU · -20% · shop.example\n\nIs it quiet?")
+        XCTAssertEqual(productQuoteShown(item, locale: english), "GMKtec EVO-X3 128 GB\n€3,599.99 · GMKtec EU · -20% · shop.example")
+        XCTAssertNil(productLink("https://shop.example/a b"))
+        XCTAssertNil(productLink("javascript:alert(1)"))
+        XCTAssertNil(productLink("https:///p"))
+    }
+
     func testACachedViewWithSparsePagesKeepsTheAnswerWithoutMovingTheRunCursor() throws {
         let shown: EventRecord = event(10, "page_shown", ["page_id": .string("page_0123456789ABCDEFGHIJKLMN"), "title": .string("Sales")])
         let cold: ChatProjection = chat(status: "done", [], pageEvents: [shown])

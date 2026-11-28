@@ -6,6 +6,7 @@ import io
 import os
 from pathlib import Path
 from typing import Annotated, Literal, Self
+from urllib.parse import SplitResult, urlsplit
 
 from PIL import Image
 from pydantic import Field, StringConstraints, WithJsonSchema, model_validator
@@ -27,6 +28,8 @@ SHOW_CARDS_TOOL: str = "show_cards"
 CARDS_EVENT: str = "cards_shown"
 MAX_IMAGE_BYTES: int = 2_000_000
 MAX_IMAGE_PIXELS: int = 8_000_000
+# What the images of one card may weigh together: a products card holds up to 24 (a photo and a store icon each).
+MAX_CARD_IMAGE_BYTES: int = 12_000_000
 _MAX_MARKS: int = 60
 _MEDIA: dict[str, str] = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp", "GIF": "image/gif"}
 
@@ -46,6 +49,15 @@ type Number = Annotated[
 type ChoiceText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240), WithJsonSchema({"type": "string"})
 ]
+type Note = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80), WithJsonSchema({"type": "string"})
+]
+type Price = Annotated[
+    float, Field(strict=True, ge=0, le=1e12, allow_inf_nan=False), WithJsonSchema({"type": "number"})
+]
+type Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$"), WithJsonSchema({"type": "string"})]
+type ProductLink = Annotated[str, StringConstraints(max_length=2000), WithJsonSchema({"type": "string"})]
+type ImagePath = Annotated[str, StringConstraints(min_length=1, max_length=500), WithJsonSchema({"type": "string"})]
 
 
 class WorkspaceImage(FrozenModel):
@@ -137,9 +149,53 @@ class ImageGallery[Media](FrozenModel):
     images: tuple[Media, ...] = Field(min_length=1, max_length=4)
 
 
+def product_link(url: str) -> str:
+    """``url`` when it is an absolute https address of a named host with no user or password in it, which the owner's
+    browser opens on a tap; anything else (another scheme, a relative or a blank address) is refused."""
+    if any(character.isspace() or ord(character) < 0x20 for character in url):
+        raise ValueError("a product link has no spaces or control characters")
+    parts: SplitResult = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname or parts.username is not None or parts.password is not None:
+        raise ValueError("a product link must be an https address with a host and no user or password")
+    return url
+
+
+class Product(FrozenModel):
+    title: Label
+    price: Price
+    currency: Currency = Field(description="ISO 4217, as EUR.")
+    store: Label
+    url: ProductLink
+    image: ImagePath | None = Field(default=None, description="Workspace raster.")
+    store_icon: ImagePath | None = Field(default=None, description="Workspace raster.")
+    note: Note | None = Field(default=None, description="As In stock, -20%.")
+
+    @model_validator(mode="after")
+    def _links(self) -> Self:
+        product_link(self.url)
+        return self
+
+
+class ShownProduct(FrozenModel):
+    title: Label
+    price: Price
+    currency: Currency
+    store: Label
+    url: ProductLink
+    image: str | None
+    store_icon: str | None
+    note: Note | None
+
+
+class Products[Item](FrozenModel):
+    kind: Literal["products"]
+    title: Label
+    items: tuple[Item, ...] = Field(min_length=1, max_length=12)
+
+
 # Literal kinds make the alternatives exclusive while keeping the exported tool schema on anyOf.
-type Card = PostDraft[WorkspaceImage] | Chart | Table | Choice | ImageGallery[WorkspaceImage]
-type ShownCard = PostDraft[StoredImage] | Chart | Table | Choice | ImageGallery[StoredImage]
+type Card = PostDraft[WorkspaceImage] | Chart | Table | Choice | ImageGallery[WorkspaceImage] | Products[Product]
+type ShownCard = PostDraft[StoredImage] | Chart | Table | Choice | ImageGallery[StoredImage] | Products[ShownProduct]
 
 
 class ShowCardsArgs(ToolArgs):
@@ -184,6 +240,8 @@ def _image_data(
 
 
 async def _store_images(images: tuple[WorkspaceImage, ...], ctx: ToolContext) -> tuple[StoredImage, ...]:
+    """Each image read from the workspace and saved with the screenshots, which the clients load by name. All are read,
+    and their weight together bounded, before any is saved, so a call refused for a later image leaves nothing."""
     loaded: list[ImageData] = []
     for source in images:
         try:
@@ -197,6 +255,12 @@ async def _store_images(images: tuple[WorkspaceImage, ...], ctx: ToolContext) ->
                 "card image could not be read as a bounded PNG, JPEG, WebP or GIF",
                 {"path": source.path, "error": str(exc)},
             ) from exc
+    weight: int = sum(len(image.data_b64) * 3 // 4 for image in loaded)
+    if weight > MAX_CARD_IMAGE_BYTES:
+        raise ToolInputError(
+            f"the images of one card weigh more than {MAX_CARD_IMAGE_BYTES:,} bytes together; use smaller images",
+            {"images": len(loaded), "bytes": weight},
+        )
     names: list[str] = await ctx.runtime.store.save_images(loaded)
     return tuple(StoredImage(name=name, alt=source.alt) for name, source in zip(names, images, strict=True))
 
@@ -212,8 +276,41 @@ async def _shown(card: Card, ctx: ToolContext) -> ShownCard:
             return ImageGallery[StoredImage](
                 kind=card.kind, title=card.title, images=await _store_images(card.images, ctx)
             )
+        case Products():
+            return Products[ShownProduct](
+                kind=card.kind, title=card.title, items=await _shown_products(card.items, ctx)
+            )
         case _:
             return card
+
+
+async def _shown_products(items: tuple[Product, ...], ctx: ToolContext) -> tuple[ShownProduct, ...]:
+    """``items`` with their workspace photos and store icons saved by name, all in one bounded save, as a gallery's
+    images are: the page never loads a store's own address under Dot's content policy."""
+    wanted: list[WorkspaceImage] = [
+        WorkspaceImage(path=path, alt=alt)
+        for item in items
+        for path, alt in ((item.image, item.title), (item.store_icon, item.store))
+        if path is not None
+    ]
+    names: list[str] = [image.name for image in await _store_images(tuple(wanted), ctx)]
+    shown: list[ShownProduct] = []
+    for item in items:
+        photo: str | None = names.pop(0) if item.image is not None else None
+        icon: str | None = names.pop(0) if item.store_icon is not None else None
+        shown.append(
+            ShownProduct(
+                title=item.title,
+                price=item.price,
+                currency=item.currency,
+                store=item.store,
+                url=item.url,
+                image=photo,
+                store_icon=icon,
+                note=item.note,
+            )
+        )
+    return tuple(shown)
 
 
 def build_cards_tool() -> RegisteredTool:
@@ -245,9 +342,11 @@ def build_cards_tool() -> RegisteredTool:
             "Draw a chart, table, choice or image gallery, or show post drafts in the conversation. "
             "Group draft alternatives in one call. Post drafts are previews only. "
             "Use draft_message for sendable email and iMessage drafts. "
-            "Images must be raster files you made in the workspace. "
+            "Compare products to buy in one products card (https links, a downloaded photo each). "
+            "Images must be raster files in the workspace. "
             "Titles and labels take up to 120 characters, a post 5,000, a table cell 240. "
-            "The web UI draws cards; the phone's app and the channels do not yet, so say what matters in your answer."
+            "The web UI draws every card, the phone's app charts and products, the channels none: say what matters in "
+            "your answer."
         ),
         args_model=ShowCardsArgs,
         modes=ALL_MODES,
