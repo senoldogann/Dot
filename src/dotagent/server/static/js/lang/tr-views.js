@@ -2522,7 +2522,7 @@ export const TR_VIEWS = {
   "views.customProvider.modelsHint": "Her biri sağlayıcının verdiği kimliğiyle, neler yapabildiği ve kaç token alabildiğiyle.",
   "views.customProvider.alsoList": "Sunduğu modelleri de listele (GET /models)",
   "views.customProvider.extraHeadersHint": "İsteğe bağlı, her satıra bir tane. Buraya anahtar yazılmaz: adı anahtar ya da token gibi olan başlık reddedilir.",
-  "views.customProvider.addTitle": "Sağlayıcı ekle",
+  "views.customProvider.addTitle": "Hizmet ekle",
   "views.customProvider.changeTitle": "{name} sağlayıcısını değiştir",
   "views.customProvider.description": "OpenAI ya da Anthropic API'sini konuşan herhangi bir hizmet. Dot ona, modellerinde çalışan bir görevin gönderdiğini gönderir.",
   "views.customProvider.save": "Kaydet",

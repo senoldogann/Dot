@@ -240,7 +240,7 @@ attempts = 6
 max_concurrent = 4
 
 [providers.custom]
-# Providers you add (docs/models.md, Settings › AI services › Add provider): a server that speaks OpenAI's Chat
+# Providers you add (docs/models.md, Settings › AI services › Add a service): a server that speaks OpenAI's Chat
 # Completions ("chat"), OpenAI's Responses ("responses") or Anthropic's Messages ("messages"). The table's name is the
 # prefix of its models: "groq:llama-4-scout" for example.
 # [providers.custom.groq]
