@@ -176,7 +176,7 @@ export function productsCard(stored) {
  * @param {number} index
  * @param {HTMLElement} opener
  */
-export function openProductSheet(card, index, opener) {
+function openProductSheet(card, index, opener) {
   const opened = performance.now();
   const locale = uiLocale();
   const { items } = card;
