@@ -26,7 +26,7 @@ import { createCostCard } from "../cost.js";
 import { createDetails } from "../details.js";
 import { createDockBar } from "../dockbar.js";
 import { createDockSheets } from "../docksheet.js";
-import { CHAT_BOX_PX, composerFrame, keepDraft, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
+import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
@@ -45,7 +45,7 @@ import {
 import { dotName, faceState, faceStateAtEnd } from "../face.js";
 import { icon } from "../icons.js";
 import { createInspector } from "../inspector.js";
-import { chatLoops, LOOP_COMMAND, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
+import { chatLoops, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
 import { chatTasks } from "../tasks.js";
 import { openTasks, routedWords } from "../taskwords.js";
 import { splitQuote } from "../quotebutton.js";
@@ -90,8 +90,8 @@ const NAMED_APPROVALS = new Set(["supervised", "auto", "yolo"]);
 const NEAR_BOTTOM_PX = 140;
 // How long a chat that opens finished keeps its foot in sight while what is above it settles (item 440).
 const SETTLE_OPEN_MS = 2500;
-// "/btw" followed by the side question; the question may span lines.
-const BTW_PATTERN = /^\/btw(?:\s+([\s\S]*))?$/i;
+// "/btw" or "/side" (the phone's same command) followed by the side question; the question may span lines.
+const BTW_PATTERN = /^\/(?:btw|side)(?:\s+([\s\S]*))?$/i;
 const TITLE_CHARS = 70;
 const QUOTE_CHARS = 160;
 // What cut a run off (agent/resume.py `CutOff`), as the line that offers to resume it says it (item 299).
@@ -805,29 +805,21 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   }
 
   // ------------------------------------------------------------------------------------------------ dock
-  // The shared frame (composer.js): Enter or ⌘Enter sends, as Settings › General chooses (never plain Return on a touch screen); "/" opens the slash menu,
-  // whose one command here asks on the side; what is typed and not sent is kept for this run.
+  // The shared frame (composer.js): Enter or ⌘Enter sends, as Settings › General chooses (never plain Return on a touch screen); "/", "@" and "#"
+  // open the pickers the phone has (slash.js); what is typed and not sent is kept for this run.
   const frame = composerFrame({
     label: t("run.message"),
     boxLabel: t("run.messageFor", { name: agent !== null ? agent.name : dotName() }),
     placeholder: "",
     maxPx: CHAT_BOX_PX,
-    commands: [
-      { label: "/btw", hint: t("run.btwHint"), insert: "/btw " },
-      // The dock shows no mode on Auto (item 495): a mode is named for the chat's next messages by its command.
-      ...MESSAGE_MODES.map((option) => ({
-        label: `/${option.id}`,
-        hint: `${option.label}: ${option.hint}`,
-        insert: "",
-        run: () => choices.setMode(option.id),
-      })),
-      LOOP_COMMAND,
-    ],
+    // The dock shows no mode on Auto (item 495): a mode is named for the chat's next messages by its command.
+    commands: modeCommands(MESSAGE_MODES, (id) => choices.setMode(id)),
     send: () => submit(false),
     sendLabel: t("composer.followUp"),
     draftKey: runId,
     listener: null,
     threadId: run.thread_id,
+    filesRun: runId,
   });
   const { textarea: input, attachments, sendButton: send } = frame;
   // How much of its context budget the run's last step filled (item 222), beside the send.

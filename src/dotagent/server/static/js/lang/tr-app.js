@@ -768,7 +768,7 @@ export const TR_APP = {
   "lookpicker.expression": "İfade",
   "lookpicker.colour": "Renk",
   // loops.js
-  "loops.writeLoopHowOftenAnd": "/loop, ne sıklıkta ve mesajı yazın: /loop 30m derlemeyi kontrol et",
+  "loops.writeLoopHowOftenAnd": "Belli aralıklarla yeniden sor: /loop 30m <mesaj>",
   // main.js
   "main.chat": "Sohbet",
   "main.task": "Görev",
@@ -1311,9 +1311,20 @@ export const TR_APP = {
   // slash.js
   "slash.commands": "Komutlar",
   "slash.skills": "Beceriler",
-  "slash.connectedAppName": "Bağlı uygulama · {name}",
   "slash.connectedApps": "Bağlı uygulamalar",
   "slash.accounts": "Hesaplar",
+  "slash.agents": "Ajanlar",
+  "slash.teams": "Ekipler",
+  "slash.chats": "Sohbetler",
+  "slash.files": "Bu sohbetin dosyaları",
+  "slash.oneAction": "{count} eylem",
+  "slash.actions": "{count} eylem",
+  "slash.btwHint": "Çalışmanın görmediği bir yan soru sor",
+  "slash.sideHint": "/btw ile aynı",
+  "slash.loopHint": "Belli aralıklarla yeniden sor: /loop 30m <mesaj>",
+  "slash.planHint": "Önce bir plan yap, sonra uygula",
+  "slash.modelHint": "Bu sohbetin modelini değiştir",
+  "slash.stopHint": "Çalışan işi durdur",
   // sourcelist.js
   "sourcelist.notExtracted": "\n\\nÇıkarılamayanlar:\\n\n",
   // stagesize.js
@@ -1938,7 +1949,6 @@ export const TR_APP = {
   "firstchat.inTheSettingsFileBrowser": "Ayar dosyasında: [browser] headless = false",
   "initiativecard.toDo": "Yapılacak",
   "initiativecard.onWaitingToDo": "Açık · {waiting} yapılacak",
-  "loops.askAgainEverySoOften": "Bitene kadar zaman zaman yeniden sor: /loop 30m <mesaj>",
   "memorylife.forgetPart": "{part} unutulsun mu?",
   "memorylife.by": " · ",
   "memorylife.aTask": "bir görev",
