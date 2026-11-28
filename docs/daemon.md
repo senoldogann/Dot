@@ -448,29 +448,24 @@ most two at once.
 Nothing is sent by voice alone: you read the box and send as usual. A message whose answer was lost
 on its way back (the page says the sending failed and keeps the message) is done once when it is sent again, here and in
 the box of a run: the page sends each new message with a key of its own, and the daemon answers the same message sent
-again with what its first sending made. `/` at the start of a word opens the slash menu over the box: the commands of
-the composer (`/auto`, `/task`, `/chat`, `/research` and `/loop` here; `/btw`, the modes and `/loop` in the box of a
-run), the skills by name with their description, and each MCP server with its tools, read from the daemon as a run reads
-them (`GET /api/palette`); letters filter, the arrows move, Enter or Tab picks and Escape closes. The menu stands in
-sections with a hairline between them and no title on the page (a screen reader hears each by name: Commands, Skills,
-Actions of connected apps): a row is a line icon, the name and under it its words, cut by an ellipsis rather than wrapped (item 537,
-after Qoder's menu: a terminal in a box for a command, the arrows of a loop for `/loop`, a puzzle piece for a skill),
-and under the list stands what the keys do (a touch screen has none, so it has no such line). An MCP tool is named in
-words, its server's first, as the row of a call to it is ("Web Research · Web crawl results", not `web-research /
-mcp__web-research__web_crawl_results`; item 581), and the letters find it by those words or by the names the model calls
-it by. A skill picked is a chip under the box, a tool the chip of its server, as from the **+** (below), and the slash
-word goes; a command does its work. `@` at the start of a word opens the menu of the servers and plugins alone (item
-367, and the owner's word of 2026-10-21, item 447) — the group the menu titles **Connected apps**, the plugins: each one by
-its name and the number of its tools, filtered by the letters after it — the skills and the servers' tools, which the
-slash menu carries, are not there; a pick is a chip and the at word goes. In both menus a server, and each of its tools,
-wears the mark its service's tile in Settings › Connectors wears, in the theme's ink on that quiet tile (item 946): the service's logo, else its icon or its
-letters (DeepWiki's magnifier, Context7's C7), the plug for a service with no mark of its own, and Dot's own icon, its
-own tile as an application's is, for a server of no service (web-research, a server added by hand; item 581, on its
-tile in Settings › Connectors and its chip too); and a skill wears the puzzle piece, here and as a chip and as the row of a call to the
-`skill` tool, plain in the ink of the text (item 537; the cards of Settings › Skills keep the marks of item 477: the download arrow
-of an imported skill, the brain of a learned one; the daemon's palette says which server is of which service). An `@`
-inside a word, as in an address, opens nothing. On a phone either menu takes the room the keyboard leaves above the
-composer and scrolls inside it. A run that waits for your approval is listed under Waits for you, below the composer,
+again with what its first sending made. `/`, `@` and `#` at the start of a word open the phone's pickers over the box (DotNext's, PLAN §22; the owner's word of
+2026-11-28 that the desktop's work as the phone's): one panel, each section under its quiet uppercase header, a row its
+line icon, its name and its words cut by an ellipsis, eight rows a section at most, filtered by the letters after the
+mark (case and accents aside, by the name or the token). `/` offers Dot's commands, the phone's six in its order —
+`/btw` (a side question the run does not see), `/side` (the same), `/loop` (ask again every so often), `/plan` (make a
+plan first, then do it), `/model` (switch the chat's model), `/stop` (stop the run at work) — then the box's own (the
+modes `/auto`, `/task`, `/chat`, `/research`, which the box of a run reaches only so, and `/teach` in a chat), then the
+skills, as `GET /api/palette` lists them. `@` offers the agents (`GET /api/agents`), the teams (`GET /api/teams`), the
+other chats, newest first (`GET /api/threads`), the Google and Microsoft accounts signed in, and then, the web's own,
+the connected apps (the MCP servers with tools, by name and the number of their tools). `#` offers the files the chat's
+runs changed (`GET /api/runs/{id}/changes`), with the lines added and removed. Letters filter, the arrows move, Enter or
+Tab picks, Escape closes, a click picks; a panel with no row shows nothing. A pick puts the item's token and a space in
+the words, as the phone's tap does (`/pdf`, `@Lead-Researcher`, `@"Dentist"`, `@me@example.com`, `#~/site/ci.yml`); a
+mode or `/teach` acts at once and leaves no word. At the send the box reads the words as the phone does: a skill's, an
+account's or a connected app's token becomes a pick of the message, a chip under it, and leaves the words; `/plan` as
+the first word asks for a plan first; `/stop` and `/model` act in place of a message; an agent's, a team's, a chat's
+and a file's tokens stay in the words. An `@` inside a word, as in an address, opens nothing. On a phone the panel
+takes the room the keyboard leaves above the composer, 230 px at most, and scrolls inside it. A run that waits for your approval is listed under Waits for you, below the composer,
 and leads to its chat. While it waits the card stands at the composer's place, in one panel headed "Your answer is
 needed" (item 973, after another agent app's), on a phone and a computer alike: the panel takes the composer's place while it is
 open (but for a run at work, whose composer holds its Stop and stays under it), counts its cards when there are several and scrolls inside itself, never taller than half the window, and its
@@ -514,14 +509,13 @@ menu of **Add files**, which opens the file picker (documents, photos and screen
 sheet), and **Teach a task** in a chat (item 423, [Teaching a task](browser-and-computer-use.md#teaching-a-task)); its
 tooltip says so: "Add files or teach a task". On a phone a
 finger's tap of the **+** opens the file picker at once, so the phone's own menu of the photos, the camera, a scan and
-the files comes up with no second tap, and a finger's hold opens the menu (item 1089); **/teach** in the slash menu
-teaches a task too, on every pointer, so that no way in needs the hold. The slash menu picks **Plugins** (the MCP servers with tools) and
-**Skills**, as `GET /api/palette` lists them; the at menu picks the plugins and the Google and Microsoft accounts signed
-in (items 447 and 496: an account picked starts the run with the mail and calendar tools and names the account to its
+the files comes up with no second tap, and a finger's hold opens the menu (item 1089); **/teach** in the `/` panel
+teaches a task too, on every pointer, so that no way in needs the hold. The `/` panel's skills and the `@` panel's connected apps and the Google and Microsoft accounts signed in are the
+message's picks once it goes (items 447 and 496: an account picked starts the run with the mail and calendar tools and names the account to its
 model; one that is no longer signed in is refused). The model is told first what the chips of the message are, each
 account by its provider (the Google account …), and that the message's words mean them when they say "these" or speak
 of a plugin, an app, an account or a skill without naming it (item 947). A plugin, an account or a skill picked stands under the box as its mark and its name in a
-colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as the menus do (item 530: the
+colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as its tile in Settings › Connectors does (item 530: the
 logo, the icon or the letters, in the chip's colour on no tile, item 946), Dot's own icon for a server of no service, and for any
 server until the daemon's palette has named it (a draft kept, a message sent; the plug before item 581); the chip of an
 account names its provider with the provider's mark (Google, Microsoft; item 946), its address in its title, once the
