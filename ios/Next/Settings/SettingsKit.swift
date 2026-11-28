@@ -6,6 +6,7 @@ import UIKit
 enum SettingsPage: Hashable, Sendable {
     case mac
     case notifications
+    case profile
     case general
     case appearance
     case chat

@@ -5121,7 +5121,7 @@
       }
     },
     "Dot uses these names in chats, on the Mac and in messages it sends for you.": {
-      "comment": "General: footer under the names",
+      "comment": "Profile: footer under the names",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5254,7 +5254,7 @@
       }
     },
     "Dot's name": {
-      "comment": "General: the assistant's shown name",
+      "comment": "Profile: the assistant's shown name",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8558,7 +8558,7 @@
       }
     },
     "Names": {
-      "comment": "General section: Dot's and the owner's names",
+      "comment": "Profile section: Dot's and the owner's names",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10501,6 +10501,23 @@
         }
       }
     },
+    "Paired Mac": {
+      "comment": "Profile: label of the read-only paired Mac name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired Mac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşlenmiş Mac"
+          }
+        }
+      }
+    },
     "Pairing…": {
       "comment": "Pairing screen: the pairing is under way",
       "localizations": {
@@ -10927,6 +10944,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Üretkenlik"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "comment": "Settings: the owner’s profile page",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
           }
         }
       }
@@ -17874,7 +17908,7 @@
       }
     },
     "Your name": {
-      "comment": "General: the owner's name",
+      "comment": "Profile: the owner's name",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18243,6 +18277,23 @@
         }
       }
     },
+    "language timestamps clock queue steer confirmations voice dictation": {
+      "comment": "Settings search synonyms of General (space separated)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "language timestamps clock queue steer confirmations voice dictation"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dil saat biçimi kuyruk yönlendir onay ses dikte"
+          }
+        }
+      }
+    },
     "mac.your-tailnet.ts.net": {
       "comment": "Pairing screen: placeholder of the Mac's address field",
       "localizations": {
@@ -18276,13 +18327,19 @@
         }
       }
     },
-    "name language timestamps clock queue steer confirmations voice dictation": {
-      "comment": "Settings search synonyms of General (space separated)",
+    "name owner assistant paired mac": {
+      "comment": "Settings search synonyms of Profile (space separated)",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name owner assistant paired mac"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ad dil saat biçimi kuyruk yönlendir onay ses dikte"
+            "value": "ad isim kullanıcı asistan eşlenmiş mac"
           }
         }
       }
