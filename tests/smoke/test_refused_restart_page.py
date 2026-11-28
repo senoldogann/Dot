@@ -184,6 +184,7 @@ async def test_settings_persists_task_and_independent_check_models(own_home: Pat
             await expect_chosen(page, "Other-family check model", OTHER)
             await pick(page, "Other-family check model", "")
             await expect_chosen(page, "Other-family check model", "")
+            assert load_config(config_path()).models.check_other_family == ""
             # Automatic (item 2114): the note says what it asks for tasks on the main model, here of no known family.
             await expect(page.locator(".models-check-note")).to_contain_text("cannot tell which family")
             await page.screenshot(path=str(tmp_path / "settings-check-automatic.png"), full_page=True)

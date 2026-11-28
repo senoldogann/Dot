@@ -2,6 +2,7 @@
 
 import pytest
 
+from dotagent.agent.goal_chain import usable_candidates
 from dotagent.config import TASK_KINDS
 from dotagent.llm.roles import check_candidates, independent_model, other_family_chain
 
@@ -55,3 +56,9 @@ def test_the_check_chain_follows_the_setting(worker: str, setting: str, chain: t
 
 def test_a_single_family_leaves_its_own_runs_unchecked() -> None:
     assert other_family_chain("anthropic:claude-opus-5-5", "", ("claude_code:opus",), ("claude_code:opus",)) == ()
+
+
+def test_the_automatic_check_asks_only_models_whose_key_the_owner_has_or_the_claude_plan() -> None:
+    candidates: tuple[str, ...] = ("google:gemini-3.8-flash", "openai:gpt-6", "claude_code:opus")
+    assert usable_candidates(candidates, frozenset({"google"})) == ("google:gemini-3.8-flash", "claude_code:opus")
+    assert usable_candidates(candidates, frozenset()) == ("claude_code:opus",)

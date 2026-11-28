@@ -24,7 +24,7 @@ from dotagent.config import ProvidersConfig
 from dotagent.core.errors import ConfigError, DotError
 from dotagent.core.logs import get_logger
 from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
-from dotagent.llm.roles import ModelRoles
+from dotagent.llm.roles import OTHER_FAMILY_AUTO, ModelRoles
 from dotagent.llm.router import ModelRouter, parse_model_ref, unavailable_reason
 
 log = get_logger(__name__)
@@ -93,19 +93,27 @@ def goal_checker_with_standby(
     )
 
 
-async def usable_check_chain(
-    router: ModelRouter, roles: ModelRoles, providers: ProvidersConfig, worker: str
-) -> tuple[str, ...]:
-    """:meth:`ModelRoles.check_chain` for ``worker``, the automatic check's candidates being the owner's models whose
-    provider has the key it needs, or the owner's Claude plan (item 2114: a model the owner has keys or a plan for)."""
-    candidates: tuple[str, ...] = roles.check_candidates()
-    keyed: frozenset[str] = await keyed_providers(providers, router.custom, candidates)
-    usable: tuple[str, ...] = tuple(
+def usable_candidates(candidates: Sequence[str], keyed: Collection[str]) -> tuple[str, ...]:
+    """The ``candidates`` whose provider is one of ``keyed`` (it has the key it needs) or the owner's Claude plan, in
+    their order (item 2114: a model the owner has keys or a plan for)."""
+    return tuple(
         model
         for model in candidates
         if parse_model_ref(model).provider in keyed or parse_model_ref(model).provider == CLAUDE_CODE_PROVIDER
     )
-    return roles.check_chain(worker, usable)
+
+
+async def usable_check_chain(
+    router: ModelRouter, roles: ModelRoles, providers: ProvidersConfig, worker: str
+) -> tuple[str, ...]:
+    """:meth:`ModelRoles.check_chain` for ``worker``, the automatic check's candidates limited to
+    :func:`usable_candidates`. The keys are read (the Keychain may be) only for the automatic check: "off" and a named
+    model use no candidate."""
+    if roles.alternate_check() != OTHER_FAMILY_AUTO:
+        return roles.check_chain(worker, ())
+    candidates: tuple[str, ...] = roles.check_candidates()
+    keyed: frozenset[str] = await keyed_providers(providers, router.custom, candidates)
+    return roles.check_chain(worker, usable_candidates(candidates, keyed))
 
 
 def goal_checker_for_run(
