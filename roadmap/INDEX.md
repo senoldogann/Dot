@@ -34,6 +34,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2127](2127.md) | done | 2026-11-28 | A calendar question reads one source first: the open iPhone's calendars, then the accounts, then the Mac's Calendar |
 | [2126](2126.md) | built | 2026-11-28 | Free mode is switched on from the phone after a sheet that says what it means and Face ID |
 | [2125](2125.md) | built | 2026-11-28 | A paired phone may switch free mode on, after its confirmation, and the Mac is told |
+| [2121](2121.md) | built | 2026-11-28 | An OpenCode model's chip wears OpenCode's mark, and every known provider has a mark test |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
 | [2117](2117.md) | done | 2026-11-28 | The phone's string check names a catalog key missing from the Turkish table |
 | [2113](2113.md) | built | 2026-11-28 | GitHub's MCP server in lockdown, and read-only as the owner's switch |

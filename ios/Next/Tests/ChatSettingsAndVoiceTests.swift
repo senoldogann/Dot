@@ -78,9 +78,10 @@ final class ChatSettingsAndVoiceTests: XCTestCase {
         XCTAssertEqual(picking(opus, in: fastHigh).speed, "fast")
     }
 
-    /// The owner's phone (2026-11-27): DeepSeek through OpenCode Go wore OpenCode's mark, a plain white block in the chip.
-    func testAModelOfAFamilyWithNoMarkOnAGatewayWearsANeutralSymbolNotTheGatewaysBlock() {
-        XCTAssertEqual(modelMark(ref: "opencode_go:deepseek-v4.1-flash", provider: "opencode_go"), .symbol("sparkles"))
+    /// The owner's phone (2026-11-28): an OpenCode model showed no OpenCode icon; every OpenCode provider wears its mark.
+    func testAModelOfAFamilyWithNoMarkOnAGatewayWearsANeutralSymbolButOpenCodeWearsItsOwnMark() {
+        XCTAssertEqual(modelMark(ref: "opencode_go:deepseek-v4.1-flash", provider: "opencode_go"), .asset("provider-opencode_go"))
+        XCTAssertEqual(modelMark(ref: "opencode:kimi-k3-free", provider: "opencode"), .asset("provider-opencode_go"))
         XCTAssertEqual(modelMark(ref: "openrouter:deepseek/deepseek-v4.1-flash-1017", provider: "openrouter"), .symbol("sparkles"))
         XCTAssertEqual(modelMark(ref: "ollama:qwen3:32b", provider: "ollama"), .symbol("sparkles"))
         XCTAssertEqual(modelMark(ref: "anthropic:claude-opus-5-5", provider: "anthropic"), .asset("provider-anthropic"))
