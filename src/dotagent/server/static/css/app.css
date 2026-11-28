@@ -354,7 +354,12 @@ a {
 }
 
 /* A link to an account on a service Dot knows (the owner's look of 2026-11-28): the service's mark, the words' height,
-   before the handle or the link's words, in the link's ink; long words wrap as any link's do. */
+   before the handle or the link's words, in the link's ink; the mark stays with the first word on a wrap, and the words
+   after it wrap as any link's do. */
+.service-link-lead {
+  white-space: nowrap;
+}
+
 .service-link-mark {
   display: inline-block;
   width: 1em;

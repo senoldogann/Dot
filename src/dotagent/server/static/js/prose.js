@@ -100,7 +100,11 @@ function linkNode(part) {
     // or the words, inline; only the address the agent wrote says so, never a name in the words.
     dataset.service = pill.service;
     const mark = el("span", { class: "service-link-mark", "aria-hidden": "true" }, markContent({ logo: SERVICES[pill.service].logo, glyph: null }));
-    return el("a", { class: "msg-link service-link", href: pill.href, target: pill.target, rel: pill.rel, title: pill.href, dataset }, mark, pill.label);
+    // The mark is glued to the first word, which a line never breaks from; the words after it wrap as any link's do.
+    const space = pill.label.search(/\s/);
+    const first = space === -1 ? pill.label : pill.label.slice(0, space);
+    const rest = space === -1 ? "" : pill.label.slice(space);
+    return el("a", { class: "msg-link service-link", href: pill.href, target: pill.target, rel: pill.rel, title: pill.href, dataset }, el("span", { class: "service-link-lead" }, mark, first), rest);
   }
   return el("a", { class: "msg-link", href: pill.href, target: pill.target, rel: pill.rel, title: pill.href, dataset }, pill.label);
 }
