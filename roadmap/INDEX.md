@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2112](2112.md) | built | 2026-11-28 | Google's Workspace MCP servers (Gmail, Drive, Calendar) in the catalogue, and how the REST tools move to them |
 | [2111](2111.md) | built | 2026-11-28 | Connect an MCP server with an OAuth client the owner registered |
 | [2024](2024.md) | done | 2026-11-27 | The chat header keeps the bot's face and name; only a lasting link problem shows, in the capsule |
 | [2023](2023.md) | done | 2026-11-27 | Chat settings as native inset groups, and a capsule that says "Waiting on N helpers" only while the run waits, with no spinner |
