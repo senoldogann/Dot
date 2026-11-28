@@ -250,12 +250,13 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
                     if width < 860:
                         await page.get_by_role("button", name="Show sidebar").click()
                     sidebar = page.locator("#sidebar")
-                    # What waits stands first, as its chat's row (item 836): its last line says what waits. The dock
-                    # at the foot of the list names the group Working, with the count of what waits and what works.
-                    await expect(sidebar.locator(".side-activity-nav > .side-label")).to_have_text("Working 3")
+                    # What waits stands first, as its chat's row (item 836), under Needs you, its last line saying
+                    # so; then Working with the count of what works, at the top of the list (DotNext's sections).
+                    await expect(sidebar.locator("[data-section=waiting] > .side-label")).to_have_text("Needs you")
+                    await expect(sidebar.locator("[data-section=working] > .side-label")).to_have_text("Working 2")
                     waiting_rows: Locator = sidebar.locator("[data-section=waiting] .side-chat > a.side-run")
                     await expect(waiting_rows).to_have_count(1)
-                    await expect(waiting_rows.locator(".side-chat-waits")).to_contain_text("Waiting for you: ")
+                    await expect(waiting_rows.locator(".side-chat-waits")).to_have_text("Needs you")
                     # Working holds the chat at work (item 202), and the campaign's session, which works in a thread
                     # of its own that is not among the chats: drawn as a chat's row is, with the mark of its campaign
                     # in its first line (item 705).
@@ -266,7 +267,7 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
                     await expect(session_row).to_have_count(1)
                     await expect(session_row.locator(".side-badge")).to_have_count(1)
                     await expect(session_row.locator(".side-campaign")).to_have_count(1)
-                    await expect(session_row.locator(".side-chat-meta .side-working")).to_have_count(1)
+                    await expect(session_row.locator(".side-chat-meta .side-live")).to_have_count(1)
                     # A screen reader hears what it is once; with no menu, the row keeps its clock under the pointer.
                     session_label: str = await session_row.get_attribute("aria-label") or ""
                     assert session_label.count("a session of the campaign") == 1, session_label

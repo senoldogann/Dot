@@ -888,9 +888,8 @@ const CORE = {
   "sources.moreMany": "and {count} more pages",
   "outcome.openTask": "Open task",
   // The chat list of the sidebar (sidebar.js).
-  "side.waiting": "Waiting for you",
-  "side.waitingShort": "Waiting",
-  "side.waitingSince": "Waiting since {when}",
+  "side.needsYou": "Needs you",
+  "side.workingNow": "Working…",
   "side.settled": "Settled",
   "side.agent": "Bot",
   "side.working": "Working",
