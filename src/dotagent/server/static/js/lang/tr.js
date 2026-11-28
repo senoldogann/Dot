@@ -83,7 +83,7 @@ const CORE = {
   "composer.teach": "Görev öğret",
   "composer.teachHint": "Bir görevi Mac'te Dot'a bir kez gösterin, yapmayı öğrensin",
   "composer.modelOptions": "Model ve seçenekler",
-  "composer.boxTitle": "Uygulamalar için @, beceriler ve komutlar için / yazın",
+  "composer.boxTitle": "Komutlar ve beceriler için /, ajanlar, sohbetler ve hesaplar için @, bu sohbetin dosyaları için # yazın",
   "composer.pickersFailed": "Listenin bir kısmı okunamadı: {problem}",
   // The Options menu: approvals, goal mode, keep going, plan first, and the picks of a message (runmodes.js,
   // picks.js).
