@@ -23,6 +23,21 @@ extension ChatUITests {
         XCTAssertEqual(apart.label, "Run separately")
     }
 
+    /// A swipe's Remove takes the message out at once, with no Undo that held the removal back (item 2134).
+    @MainActor
+    func testRemoveTakesAQueuedMessageOutAtOnce() {
+        let app: XCUIApplication = launchScene("n2-queue")
+        XCTAssertTrue(app.navigationBars["Queued"].waitForExistence(timeout: 10))
+        let rows: XCUIElementQuery = app.buttons.matching(identifier: "queue.row")
+        XCTAssertEqual(rows.count, 2)
+        app.cells.element(boundBy: 0).swipeLeft()
+        let remove: XCUIElement = app.buttons["Remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 3))
+        remove.tap()
+        XCTAssertTrue(waitUntil(seconds: 3) { rows.count == 1 }, "the removed message leaves the sheet")
+        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 1), "no Undo holds the removal back")
+    }
+
     /// A message sent puts the keyboard away; a tap on the field brings it back (item 2133).
     @MainActor
     func testASentMessagePutsTheKeyboardAway() {
