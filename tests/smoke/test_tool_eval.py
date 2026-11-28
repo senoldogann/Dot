@@ -128,7 +128,8 @@ async def test_a_calendar_question_with_dot_next_open_is_offered_the_phones_cale
     request: ChatRequest = answering.requests[0]
     system: str = request.messages[0].content
     offered: set[str] = {spec.name for spec in request.tools}
-    assert "phone_calendar_events" in offered or "- phone_app:" in system
+    # Grouped, the phone's tools are named on the group's line; on the full surface they are in the tool list.
+    assert "phone_calendar_events" in offered or "(phone_calendar_events," in system
     assert "# Calendars\n" in system
     calendars: str = system.split("# Calendars\n", 1)[1].split("\n\n", 1)[0]
     assert calendars.index("phone_calendar_events") < calendars.index("apple_script")
