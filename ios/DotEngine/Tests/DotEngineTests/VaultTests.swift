@@ -179,8 +179,8 @@ final class VaultTests: XCTestCase {
     }
 
     /// 200 items are filtered and grouped in 10 ms on a Mac (the whole test, items made, on 2026-11-28). The bound is 25
-    /// times that, for a shared runner under load: it catches a search that grows by an order or more, not a smaller
-    /// slowdown, which the page's own timing (`VaultUITests`) is there for.
+    /// times that, for a shared runner under load: it catches a search that grows by an order or more; no test bounds a
+    /// smaller slowdown of the search.
     func testTwoHundredItemsAreFoundAndGroupedUnderAQuarterSecond() {
         let items: [VaultItem] = (0..<200).map { index in
             item("v\(index)", VaultKind.allCases[index % 3], label: "site\(index).example.com", username: "owner\(index)@example.com", fields: ["city": "Oulu"])

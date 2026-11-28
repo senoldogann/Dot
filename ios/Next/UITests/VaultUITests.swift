@@ -117,8 +117,9 @@ final class VaultUITests: XCTestCase {
 
     /// The page opened from its row over 200 items, five times: the time from the tap to its first group, measured by
     /// XCUITest's clock, which includes XCUITest's own tap and wait for the app to settle (not measured apart), printed
-    /// for the report. The slowest open must stay under 3 seconds: a page that drew every row at once or read the Mac
-    /// twice would pass it on a loaded runner. The five times of the first green run go in the item's record.
+    /// for the report. The slowest open must stay under 3 seconds, a bound for a page that drew every row at once or read
+    /// the Mac twice; how much of it a loaded runner's own wait takes is not measured yet. The five times of the first
+    /// green run are to be added to the item's record.
     func testTheVaultOpensOverTwoHundredItems() {
         let app: XCUIApplication = launch("settings-vault-many", extra: [])
         let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vault")).firstMatch
