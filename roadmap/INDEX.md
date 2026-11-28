@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2134](2134.md) | built | 2026-11-28 | DotNext: Remove takes a queued message out at once |
 | [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
 | [2132](2132.md) | built | 2026-11-28 | DotNext: a chat opened again starts at its end |
 | [2131](2131.md) | built | 2026-11-28 | An agent's chat runs an unrelated request beside its work, and a queued message runs separately |
