@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2159](2159.md) | done | 2026-11-29 | Main's browser run is green again: the connected-app form in plain words, two tests wait for what they check |
 | [2158](2158.md) | done | 2026-11-28 | The providers test picks the Anthropic row by its name |
 | [2157](2157.md) | done | 2026-11-28 | The phone dialogs test picks the OpenAI row by its name |
 | [2155](2155.md) | done | 2026-11-28 | Main's browser tests follow the living face, the search's finds and yolo's one question |

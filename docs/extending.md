@@ -425,7 +425,7 @@ the mode asks about as it asks about any ([Safety](safety.md)); a draft is not o
 
 **With your own OAuth client** (item 2111): a server whose authorization server registers no client (Google's, Slack's,
 Zoom's) signs in with one you register with the service. A service of the list that takes one says how to make it and
-asks for its client ID and secret in its dialog; **Add connected app** has **Sign in with an OAuth client of yours**,
+asks for its client ID and secret in its dialog; **Add connected app** has **Sign in with an app you registered with the service**,
 which asks for them, and for the scopes (separated by spaces; empty asks for every scope the server's metadata lists, as
 MCP's authorization says), beside the server's address. Either dialog shows the redirect address to register with the
 client: this page's own `/oauth/callback`, exactly. Dot keeps the ID and the secret in its `.env` (mode 0600) as
