@@ -132,9 +132,36 @@ def test_every_classifier_that_knows_a_message_goes_out_says_so() -> None:
     messaging: StepContext = StepContext(role="messaging", app="Messages", element=None, secure=False, line=None)
     assert "message_send" in assess_step(Step(action="key", key="return"), messaging, _HOME, (), ()).flags
     assert "message_send" in assess_step(Step(action="type", text="See you\n"), messaging, _HOME, (), ()).flags
-    for name in ("slack_post_message", "send_email", "reply_to_thread", "postMessage", "create_post", "add_comment"):
+    for name in (
+        "slack_post_message",
+        "send_email",
+        "reply_to_thread",
+        "postMessage",
+        "create_post",
+        "add_comment",
+        "add-comments",
+        "respond_to_event",
+        "request_access",
+        "invite_user",
+        "share_file",
+        "add_permission",
+        "requestReviewers",
+        "save_comment",
+    ):
         assert sends_messages(name), name
-    for name in ("get_post", "list_messages", "search_messages", "create_issue", "create_draft", "postgres_query"):
+    for name in (
+        "get_post",
+        "list_messages",
+        "search_messages",
+        "create_issue",
+        "create_draft",
+        "postgres_query",
+        "create_event",
+        "get_file_permissions",
+        "list_shared_drives",
+        "request_copilot_review",
+        "save_issue",
+    ):
         assert not sends_messages(name), name
 
 

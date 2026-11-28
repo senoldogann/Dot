@@ -93,13 +93,16 @@ def _mcp_tool(name: str, read_only: bool | None) -> McpTool:
 
 
 class _Hub:
-    """A connected MCP server of three tools: one that says it only reads, one that says nothing, and one whose name
-    says it sends a message."""
+    """A connected MCP server: a tool that says it only reads, one that says nothing, one whose name says it sends a
+    message, and Google's tools that invite, answer an invitation and ask for access (item 2120)."""
 
     tools: tuple[McpTool, ...] = (
         _mcp_tool("read_page", True),
         _mcp_tool("update_record", None),
         _mcp_tool("send_message", None),
+        _mcp_tool("create_event", False),
+        _mcp_tool("respond_to_event", False),
+        _mcp_tool("request_access", False),
     )
 
 
@@ -695,6 +698,21 @@ ROWS: tuple[Row, ...] = (
     _row("mcp: a read", "mcp__srv__read_page", {}),
     _row("mcp: a change", "mcp__srv__update_record", {}),
     _row("mcp: send a message", "mcp__srv__send_message", {}, "message"),
+    # Item 2120: an invitation, an answer to one and a request for access reach a person, as a mail does.
+    _row("mcp: an event of the owner's alone", "mcp__srv__create_event", {"summary": "Focus time"}),
+    _row(
+        "mcp: an event with attendees",
+        "mcp__srv__create_event",
+        {"summary": "Lunch", "attendees": [{"email": "ada@example.invalid"}]},
+        "message",
+    ),
+    _row(
+        "mcp: answer an invitation",
+        "mcp__srv__respond_to_event",
+        {"eventId": "e1", "responseStatus": "accepted"},
+        "message",
+    ),
+    _row("mcp: request access to a file", "mcp__srv__request_access", {"fileId": "f1", "role": "reader"}, "message"),
 )
 
 

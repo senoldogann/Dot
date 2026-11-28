@@ -132,7 +132,8 @@ is told so. A run that did what the policy would have asked about can always be 
   push`, a deploy, mail), files (write and edit anywhere, Dot's own files, a protected place), the browser (navigate,
   click, type, submit a form, a post, a payment, an upload, a vault login), the owner's Safari (the same steps,
   judged as the browser's are, and a password field), the desktop (click, type, open an app,
-  AppleScript), the web, MCP, schedules, memory, delegation and teams, the terminal, waits, drafts, the phone,
+  AppleScript), the web, MCP (a read, a change, a message, and the invitations, answers and access requests item 2120
+  counts as messages), schedules, memory, delegation and teams, the terminal, waits, drafts, the phone,
   `add_proof` and code mode's `code_run`. A proof check (item 1853) is a `shell` call Dot makes for the run, judged as
   that row of the table is, so it adds no ask. A real
   `RunGate` on a real store decides each in every way a run can stand: yolo and free (also over `ask`, `auto` and

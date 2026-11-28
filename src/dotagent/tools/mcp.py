@@ -53,37 +53,99 @@ def _clip(text: str, limit: int) -> str:
 
 
 # What the name of a tool says it does with a message (item 429): the first verb of the name decides, after any word
-# before it such as the name of the service (slack_post_message, gmail_send_email).
+# before it such as the name of the service (slack_post_message, gmail_send_email). An invitation, a share, an answer to
+# an invitation and a request for access reach another person as a mail does (the owner's word of 2026-11-28, item
+# 2120): their verbs send too.
 _SEND_VERBS: frozenset[str] = frozenset(
-    {"send", "reply", "forward", "post", "publish", "tweet", "retweet", "comment", "dm"}
+    {
+        "send",
+        "reply",
+        "forward",
+        "post",
+        "publish",
+        "tweet",
+        "retweet",
+        "comment",
+        "dm",
+        "invite",
+        "share",
+        "respond",
+        "rsvp",
+    }
 )
-_MAKE_VERBS: frozenset[str] = frozenset({"create", "add", "new", "write"})
 _READ_VERBS: frozenset[str] = frozenset(
     {"get", "list", "search", "read", "fetch", "find", "query", "describe", "view", "show", "count", "download"}
 )
-_MESSAGE_NOUNS: frozenset[str] = frozenset(
-    {"message", "post", "tweet", "comment", "reply", "email", "mail", "dm", "chat"}
+
+
+def _with_plurals(*nouns: str) -> frozenset[str]:
+    return frozenset({form for noun in nouns for form in (noun, f"{noun}s")})
+
+
+# What a tool that makes something makes when it is a message: a message, a post, a comment, an invitation, or a
+# share of a file with a person (a permission, a collaborator).
+_MESSAGE_NOUNS: frozenset[str] = _with_plurals(
+    "message",
+    "post",
+    "tweet",
+    "comment",
+    "reply",
+    "email",
+    "mail",
+    "dm",
+    "chat",
+    "invitation",
+    "invite",
+    "permission",
+    "collaborator",
+    "attendee",
 )
+# The verbs that send only when a word after them names what goes to a person: each with those words.
+_MAKE_VERBS: dict[str, frozenset[str]] = {
+    "create": _MESSAGE_NOUNS,
+    "add": _MESSAGE_NOUNS,
+    "new": _MESSAGE_NOUNS,
+    "write": _MESSAGE_NOUNS,
+    # Linear's tools make and change with one verb (save_comment, save_issue).
+    "save": _MESSAGE_NOUNS,
+    # Drive's request_access mails the file's owner; a request for reviewers mails them.
+    "request": _with_plurals("access", "reviewer"),
+}
+# The tools whose arguments decide whether a person hears of the call: a tool of this name, of any server, sends when
+# one of these arguments is set. Calendar's create_event and update_event invite the attendees they are given (Google
+# Calendar's MCP server mails them unless told otherwise, and puts the event in their calendars whatever it is told).
+_SENDS_WITH: dict[str, tuple[str, ...]] = {
+    "create_event": ("attendees", "attendeeEmails"),
+    "update_event": ("addedAttendees", "addedAttendeeEmails"),
+}
 _NAME_WORD: re.Pattern[str] = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
 
 
 def sends_messages(name: str) -> bool:
     """Whether the name of an MCP tool says it sends a message or posts for the owner: its first verb sends, or makes
-    a message, a post or a comment. A name with no verb this knows says nothing."""
+    a message, a post, a comment, an invitation or a share, or asks a person for access or a review. A name with no
+    verb this knows says nothing."""
     words: list[str] = [word.lower() for word in _NAME_WORD.findall(name)]
     for at, word in enumerate(words):
         if word in _SEND_VERBS:
             return True
         if word in _MAKE_VERBS:
-            return any(noun in _MESSAGE_NOUNS for noun in words[at + 1 :])
+            return any(noun in _MAKE_VERBS[word] for noun in words[at + 1 :])
         if word in _READ_VERBS:
             return False
     return False
 
 
+def sends_with(name: str, arguments: JsonObject) -> bool:
+    """Whether a call of a tool whose arguments decide it (``_SENDS_WITH``) reaches a person: one of those arguments
+    holds something. Any other tool's arguments say nothing."""
+    return any(arguments.get(argument) not in (None, "", [], {}) for argument in _SENDS_WITH.get(name, ()))
+
+
 def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
     """A tool whose name says it sends a message or posts is a message for the owner whatever its server's hints say
-    (item 429): a hint is the server's word, and a server may be wrong or hostile. Other tools that declare themselves
+    (item 429): a hint is the server's word, and a server may be wrong or hostile. So is a call whose arguments make it
+    one, such as an event with attendees (``sends_with``). Other tools that declare themselves
     read-only only look. Any other tool may change things and may reach out to the world, unless the server says it
     does not: servers that declare nothing get the careful treatment."""
     written: str = redact_secrets(dumps_compact(arguments))
@@ -92,7 +154,7 @@ def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
     # The summary shows the arguments' start alone; the owner's rules, the review and the card read them whole (the
     # code review of 2026-11-19, K3-02: a message's harmless start was approved, and all of it was sent).
     body: str = written if len(written) > _ARGUMENT_CHARS else ""
-    sends: bool = sends_messages(tool.remote_name)
+    sends: bool = sends_messages(tool.remote_name) or sends_with(tool.remote_name, arguments)
     if tool.hints.read_only is True and not sends:
         return ActionInfo(
             tool=tool.exposed_name,

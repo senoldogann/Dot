@@ -322,7 +322,9 @@ currency, so list sites that bill in one currency. Empty by default.
    and asks as a send. A field whose surroundings show no button is judged by its name alone.
 5. *The guard* (item 429): a message sent for you (`message_send`: an email, a chat or text message, a reply or a
    forward, through AppleScript, a messaging app, a Send button, an MCP tool whose name says it sends or posts, or a
-   mailer of the command line) and a post in your name (`public_post`) wait for a yes in every mode that asks, whatever
+   mailer of the command line; an MCP tool that invites, shares, answers an invitation or asks a person for access too,
+   item 2120: Google Calendar's `respond_to_event`, `create_event` with attendees and `update_event` adding some,
+   Drive's `request_access`, a tool named `invite_…`, `share_…`, `add_permission` or `request_reviewers`) and a post in your name (`public_post`) wait for a yes in every mode that asks, whatever
    your rules say: yours in `supervised` and `ask`, the review model's in `auto`, where it answers the policy's
    questions; only a rule that hands the step to you is stricter. A rule that allows it does not answer for you. A login
    filled from your 1Password (`vault_fill`, item 493, below) is guarded the same way, except that in `auto` you answer
