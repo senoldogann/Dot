@@ -650,8 +650,8 @@ _DEVTOOLS: str = (
     "Dot's Chrome also takes DevTools connections at {address} once one of your browser calls has started it: a "
     "script of yours can drive it with the Chrome DevTools Protocol for what the browser tools do not do (Playwright's "
     "connect_over_cdp with no_defaults=True, noDefaults in Node, so that Dot's downloads stay as they are; Puppeteer's "
-    "connect with defaultViewport: null). Work in tabs your script opens, and leave the tabs of the browser tools to "
-    "them."
+    "connect with defaultViewport: null). Work in tabs your script opens, leave the tabs of the browser tools and of "
+    "other runs alone, and close your script's tabs before you finish."
 )
 _SCRIPT_TOOLS: frozenset[str] = frozenset({"shell", "terminal_send"})
 # The tools that run a command; a run with neither (an agent the owner gave none) is told so (item 936).
