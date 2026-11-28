@@ -1,5 +1,6 @@
 """Routes for the queue of a chat (item 148): the messages sent while a run worked there, which start as the chat's next
-runs one after the other; each can be edited, moved, sent to the run at work now (steer) or taken out, and a queue that
+runs one after the other; each can be edited, moved, sent to the run at work now (steer), started now in place of the
+run at work (item 2106) or taken out, and a queue that
 a stop, a failure or a crash of the daemon held goes on when the owner resumes it. Each answers with the queue as it
 then is."""
 
@@ -193,6 +194,13 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         works there."""
         return await view(await ctx.manager.steer_queued(message_id))
 
+    @router.post("/queue/{message_id}/now")
+    async def send_queued_now(message_id: str) -> QueueView:
+        """Start a queued message as its chat's next run now (item 2106): the run at work there is stopped and the
+        message starts in its place, the rest of the queue after it, also in a chat with no run left; 409 for a run
+        another process drives or one still starting."""
+        return await view(await ctx.manager.send_queued_now(message_id))
+
     @router.post("/queue/{message_id}/move")
     async def move_queued(message_id: str, request: MoveRequest) -> RoutedMessage:
         """Move a message the router put in a task's queue to another task of its chat, or to a new task (item 2012,
@@ -207,7 +215,8 @@ def queue_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/threads/{thread_id}/queue/resume")
     async def resume_queue(thread_id: str) -> QueueView:
-        """Let a held queue go on: its next message starts now when no run works on the chat."""
+        """Let a held queue go on: its next message starts now when no run works on the chat, also in a chat with no
+        run left."""
         await store.get_thread(thread_id)
         await ctx.manager.resume_queue(thread_id)
         return await view(thread_id)

@@ -31,6 +31,9 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/smoke/test_queue.py::test_a_queued_message_sent_now_beside_a_run_of_another_process_is_refused_and_changes_nothing` — Send
+  now beside a run a `dotx` command drives put the message first and let the queue's hold go before it was refused
+  (item 2106's review).
 - `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
   eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
   came with Dot, a plugin or `[skills] dirs` (item 2091's review).

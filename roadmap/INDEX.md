@@ -6,6 +6,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2107](2107.md) | in progress | 2026-11-28 | A queued message sent on into the run no longer reappears under the answer |
+| [2106](2106.md) | in progress | 2026-11-28 | Send now on a queued message stops the run and starts it at once |
+| [2105](2105.md) | in progress | 2026-11-28 | The capsule over the composer drops Working and its Stop |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
 | [2095](2095.md) | done | 2026-11-28 | Desktop shell: opens at login, keeps its window's place, speaks the web UI's language, looks for updates daily |
