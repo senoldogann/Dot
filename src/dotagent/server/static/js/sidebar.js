@@ -387,16 +387,19 @@ function workRow(row, onNavigate, children, agent) {
         { class: "side-chat-text" },
         rowTop(agent, WORKING.has(row.status) ? liveMark(row.since) : null, WORKING.has(row.status) ? row.href : null),
         el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        el(
-          "span",
-          { class: "side-chat-last" },
-          campaign === null ? null : el("span", { class: "side-campaign", title: campaign, "aria-hidden": "true" }, icon("target")),
-          WORKING.has(row.status)
-            ? el("span", { class: "side-chat-words side-chat-working" }, t("side.workingNow"))
-            : detail.length === 0
-              ? null
-              : el("span", { class: "side-chat-words" }, detail.join(" · ")),
-        ),
+        // Its last line, only when it has something to say: the campaign's mark, Working…, or what it does.
+        campaign === null && !WORKING.has(row.status) && detail.length === 0
+          ? null
+          : el(
+              "span",
+              { class: "side-chat-last" },
+              campaign === null ? null : el("span", { class: "side-campaign", title: campaign, "aria-hidden": "true" }, icon("target")),
+              WORKING.has(row.status)
+                ? el("span", { class: "side-chat-words side-chat-working" }, t("side.workingNow"))
+                : detail.length === 0
+                  ? null
+                  : el("span", { class: "side-chat-words" }, detail.join(" · ")),
+            ),
       ),
     ),
   );
@@ -417,7 +420,7 @@ function waitingRow(row, onNavigate, agent) {
         class: "side-run",
         href: row.href,
         title: clip(row.title, 240),
-        "aria-label": `${clip(row.title, 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
+        "aria-label": `${clip(withoutPolicyReason(row.title), 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
         onclick: onNavigate,
       },
       el(

@@ -1241,12 +1241,6 @@ a.stage-name-link {
   animation-play-state: var(--endless);
 }
 
-/* A row whose run works says Working… in its last line, still, in the muted ink: the live mark at its right moves (a
-   shimmer on each row at work cost the list a repaint every frame, measured). */
-.side-chat-words.side-chat-working {
-  color: var(--muted);
-}
-
 /* A row that waits for you (item 836) says "Needs you" in its last line, in the text's ink and the label's weight, as
    DotNext's rows do (item 1920). */
 .side-chat-last.side-chat-waits {
