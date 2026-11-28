@@ -1319,6 +1319,7 @@ export const EN_VIEWS = {
   "views.schedules.readInTheScheduleS": "Read in the routine's time zone.",
   "views.schedules.check": "Check",
   "views.schedules.checkFirst": "Check first",
+  "views.schedules.lastWeekResults": "Last 7 days: {line}",
   "views.schedules.watchesCount": "Watches {count} sources",
   "views.schedules.runOnlyWhenSomethingChanged": "Run only when something changed",
   "views.schedules.watchLead": "Optional, a repeating schedule only. One per line: a page's address, \"mail\" or \"github\". Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.",

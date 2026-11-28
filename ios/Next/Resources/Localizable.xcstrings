@@ -18335,6 +18335,72 @@
         }
       }
     },
+    "cost unknown": {
+      "comment": "Usage: a cost with no price known",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maliyet bilinmiyor"
+          }
+        }
+      }
+    },
+    "on a plan": {
+      "comment": "Usage: a cost paid by a subscription",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abonelikle"
+          }
+        }
+      }
+    },
+    "No task ended": {
+      "comment": "Usage: no run ended in the period",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biten görev yok"
+          }
+        }
+      }
+    },
+    "%lld of %lld tasks done": {
+      "comment": "Usage: runs that ended done of those that ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld görevden %1$lld tanesi tamam"
+          }
+        }
+      }
+    },
+    "A verified result: %@ tokens, %@": {
+      "comment": "Usage: what one run that ended done cost; tokens, then dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış sonuç başına: %1$@ token, %2$@"
+          }
+        }
+      }
+    },
+    "%lld quiet runs, ~%@ tokens saved": {
+      "comment": "Usage: scheduled times that ran no model, and the tokens that saved",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sessiz çalışma, ~%2$@ token tasarruf"
+          }
+        }
+      }
+    },
     "Run only when something changed": {
       "comment": "Schedule edit: the watched sources",
       "localizations": {
@@ -18353,6 +18419,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her satıra bir tane: bir sayfanın adresi, “mail” ya da “github”. Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı seferden en az biri modeli yine de çalıştırır."
+          }
+        }
+      }
+    },
+    "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": {
+      "comment": "Schedule edit: what its results count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısızlar dahil her görevin maliyeti, tamamlanan görevlere bölünür; sessiz çalışma, izlenen kaynakları değişmediği için model çalışmayan zamanlanmış bir seferdir."
+          }
+        }
+      }
+    },
+    "Verified results": {
+      "comment": "Usage: runs that ended done and what one cost",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış sonuçlar"
           }
         }
       }

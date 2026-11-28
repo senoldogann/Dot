@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2139](2139.md) | built | 2026-11-28 | The cost of a verified result, per routine and for the week |
 | [2138](2138.md) | built | 2026-11-28 | A routine runs its model only when what it watches changed |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |

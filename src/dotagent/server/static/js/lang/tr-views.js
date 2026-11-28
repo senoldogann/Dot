@@ -1320,6 +1320,7 @@ export const TR_VIEWS = {
   "views.schedules.readInTheScheduleS": "Rutinin saat diliminde okunur.",
   "views.schedules.check": "Denetim",
   "views.schedules.checkFirst": "Önce denetle",
+  "views.schedules.lastWeekResults": "Son 7 gün: {line}",
   "views.schedules.watchesCount": "{count} kaynak izler",
   "views.schedules.runOnlyWhenSomethingChanged": "Yalnız bir şey değişince çalış",
   "views.schedules.watchLead": "İsteğe bağlı, yalnız yinelenen zamanlamada. Her satıra bir tane: bir sayfanın adresi, \"mail\" ya da \"github\". Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı seferden en az biri modeli yine de çalıştırır.",

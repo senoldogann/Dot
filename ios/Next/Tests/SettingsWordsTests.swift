@@ -126,7 +126,15 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(TaskKindRow.all.map(\.kind), ["security", "quick", "deep", "writing", "code"], "the web's order")
     }
 
-    func testTheWatchedSourcesOfABoxAreItsLines() {
+    func testTheResultsOfTasksSayWhatEndedDoneWhatAVerifiedResultCostAndWhatQuietRunsSaved() {
+        let locale: Locale = Locale(identifier: "en_US")
+        let cost: CostEstimate = CostEstimate(usd: 0.3, planModels: [], pricesAt: 1)
+        let week: RunResults = RunResults(scheduleId: nil, runs: 4, verified: 3, tokens: 3_000_000, quiet: 2, savedTokens: 1_500_000, cost: cost)
+        XCTAssertEqual(resultsWords(week, locale: locale), "3 of 4 tasks done · A verified result: 1M tokens, ~$0.10 · 2 quiet runs, ~1.5M tokens saved")
+        let none: RunResults = RunResults(scheduleId: nil, runs: 0, verified: 0, tokens: 0, quiet: 0, savedTokens: 0, cost: nil)
+        XCTAssertEqual(resultsWords(none, locale: locale), "No task ended")
+        XCTAssertEqual(perResultCost(CostEstimate(usd: 0, planModels: ["claude_code:opus"], pricesAt: 1), verified: 2), "on a plan")
+        XCTAssertEqual(perResultCost(CostEstimate(usd: nil, planModels: [], pricesAt: 1), verified: 2), "cost unknown")
         XCTAssertEqual(watchedSources(" https://a.example/x \n\nmail\n"), ["https://a.example/x", "mail"])
     }
 }
