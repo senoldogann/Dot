@@ -1730,3 +1730,13 @@ TR.update(
         "Shows the whole message": "Mesajın tamamını gösterir",
     }
 )
+
+# GitHub's read-only switch in Connect apps (item 2113).
+TR.update(
+    {
+        "Access": "Erişim",
+        "Read only": "Salt okunur",
+        "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar.",
+        "On, GitHub offers its read tools alone: Dot can look but not change anything there.": "Açıkken GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez.",
+    }
+)

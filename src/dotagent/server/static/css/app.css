@@ -2248,7 +2248,7 @@ input[type="radio"] {
 }
 
 /* An OAuth client of the owner's on the add form (item 2111): the tick that shows its fields, and the fields, spaced
-   as the form's own. */
+   as the form's own; and the label beside GitHub's read-only switch (item 2113), on the switch's line. */
 .check-row {
   display: flex;
   align-items: center;
@@ -2267,6 +2267,12 @@ input[type="radio"] {
 
 .catalogue-setup {
   margin: 0;
+}
+
+.plugin-switch-label {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 /* The mark of a service, a plugin or a skill (items 437 and 946): a quiet tile a step up from the card, its logo or

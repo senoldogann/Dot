@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2113](2113.md) | built | 2026-11-28 | GitHub's MCP server in lockdown, and read-only as the owner's switch |
 | [2112](2112.md) | built | 2026-11-28 | Google's Workspace MCP servers (Gmail, Drive, Calendar) in the catalogue, and how the REST tools move to them |
 | [2111](2111.md) | built | 2026-11-28 | Connect an MCP server with an OAuth client the owner registered |
 | [2024](2024.md) | done | 2026-11-27 | The chat header keeps the bot's face and name; only a lasting link problem shows, in the capsule |

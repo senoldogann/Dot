@@ -411,6 +411,8 @@ export const EN_VIEWS = {
   "views.connectors.clientSecretHint": "Leave it empty for a public client.",
   "views.connectors.scopes": "Scopes",
   "views.connectors.scopesHint": "Separated by spaces. Empty: those the server lists.",
+  "views.connectors.readOnly": "Read only",
+  "views.connectors.readOnlyHint": "GitHub offers its read tools alone: Dot can look but not change anything there.",
   "views.connectors.searchConnectors": "Search connectors",
   "views.connectors.connected": "Connected",
   "views.connectors.theServicesDotIsConnected": "The services Dot is connected to",
