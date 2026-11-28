@@ -385,6 +385,15 @@ export function createCatalogue(onChange) {
     }).closed;
   }
 
+  /** Switch GitHub's server (item 2113) to its read tools alone, or back to all of them; the page shows the server the
+   * daemon answers with. */
+  function setReadOnly(server, on) {
+    return busyWith(`server:${server.name}`, async () => {
+      await api.put(`/mcp/servers/${encodeURIComponent(server.name)}/read-only`, { on });
+      await refreshServers();
+    });
+  }
+
   /** Do `work` with `key` busy: what is shown is drawn again as it starts and once it is done. */
   async function busyWith(key, work) {
     busy.add(key);
@@ -553,6 +562,7 @@ export function createCatalogue(onChange) {
     add,
     connectAgain,
     switchServer,
+    setReadOnly,
     chooseTools,
     remove,
     removePlugin,
