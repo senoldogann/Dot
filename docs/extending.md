@@ -663,8 +663,8 @@ model's in `auto`), and no rule of yours turns that off (item 429); in a chat Do
 in every mode but `yolo` (item 850). A `yolo` run sends it in every chat, its record keeping the reason (items 443 and
 2069). A tool whose name says it pays is a payment whatever its server declares (`financial`): the first verb Dot
 knows in the name pays, charges, purchases, buys, refunds, donates or withdraws (`pay_order`, `refund_charge`), unless
-the word after it names a device or a setting (`charge_start`, `charge_session`), or a request taken back after
-"withdraw" (`withdraw_application`); or it makes, sends,
+the word after it names a setting (`pay_status`), a charger after "charge" (`charge_start`, `charge_session`; not
+`buy_session`) or a request taken back after "withdraw" (`withdraw_application`); or it makes, sends,
 moves, approves, authorizes, schedules or completes (create, add, submit, confirm, capture, execute, initiate, process, place, issue,
 transfer, wire) a payment, a charge, a payout, a transfer, a purchase, a checkout, a refund, a donation, money or funds
 (`create_payment_intent`, `send_transfer`, `issue_refund`, `transfer_funds`), unless the word after that only

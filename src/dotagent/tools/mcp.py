@@ -2,6 +2,7 @@
 
 import re
 import secrets
+from collections.abc import Mapping
 
 from mcp.types import CallToolResult
 from pydantic import JsonValue
@@ -161,31 +162,31 @@ _NOT_PAID: frozenset[str] = frozenset(
         "limits",
     }
 )
-# What, right after a verb that pays, says the name is of a device or a setting (an electric car's charger), not of a
-# payment: pay_order and pay_request pay, charge_start and charge_session do not.
-_NOT_PAYING: frozenset[str] = frozenset(
-    {
-        "start",
-        "stop",
-        "limit",
-        "limits",
-        "level",
-        "status",
-        "station",
-        "stations",
-        "point",
-        "points",
-        "settings",
-        "session",
-        "sessions",
-        "battery",
-        "connector",
-        "connectors",
-        "cable",
-    }
-)
-# What, right after "withdraw", says a request is taken back rather than money taken out (withdraw_application).
-_TAKEN_BACK: frozenset[str] = frozenset({"application", "applications", "claim", "claims", "request", "requests"})
+# What, right after a verb that pays, says the name is of a setting, not of a payment: pay_order and pay_request pay,
+# pay_status does not.
+_NOT_PAYING: frozenset[str] = frozenset({"limit", "limits", "level", "status", "settings"})
+# What, right after one verb that pays, says the name is of something else: after "charge" an electric car's charger
+# (charge_start, charge_session; buy_session and pay_session pay), after "withdraw" a request taken back rather than
+# money taken out (withdraw_application).
+_NOT_PAYING_AFTER: Mapping[str, frozenset[str]] = {
+    "charge": frozenset(
+        {
+            "start",
+            "stop",
+            "station",
+            "stations",
+            "point",
+            "points",
+            "session",
+            "sessions",
+            "battery",
+            "connector",
+            "connectors",
+            "cable",
+        }
+    ),
+    "withdraw": frozenset({"application", "applications", "claim", "claims", "request", "requests"}),
+}
 
 
 def _followed_by(words: list[str], at: int, those: frozenset[str]) -> bool:
@@ -219,7 +220,8 @@ def pays(name: str) -> bool:
     for at, word in enumerate(words):
         if word in _PAY_VERBS:
             return not (
-                _followed_by(words, at, _NOT_PAYING) or (word == "withdraw" and _followed_by(words, at, _TAKEN_BACK))
+                _followed_by(words, at, _NOT_PAYING)
+                or _followed_by(words, at, _NOT_PAYING_AFTER.get(word, frozenset()))
             )
         if word in _READ_VERBS or word in _NOT_MONEY_VERBS:
             return False

@@ -171,6 +171,10 @@ def test_an_mcp_tool_named_to_pay_is_a_payment_and_one_that_reads_or_does_anothe
         "create_payment_order",
         "purchase_order",
         "pay_request",
+        # A charger's words are a device's after "charge" alone (the fourth pre-push review of item 2140).
+        "buy_session",
+        "pay_session",
+        "purchase_session",
         # A verb that pays decides whatever it pays for (the second pre-push review of item 2140).
         "pay_order",
         "refund_order",
