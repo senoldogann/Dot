@@ -209,18 +209,21 @@ export function completing(text, start, caret, token) {
 /**
  * The words of a message and what it picked, as the phone's `messagePicks`: `/plan` as the first word asks for a plan
  * first and leaves the words; a skill's, an account's or (the web's) a connected app's token of the catalog becomes a
- * pick and leaves the words. Other words stay as typed, agents', teams', chats' and files' tokens among them.
+ * pick and leaves the words, with the space or line break after it, so that a token the panel put at the start of a
+ * line is a pick too. Other words stay as typed, agents', teams', chats' and files' tokens among them.
  * @param {string} words
  * @param {PickerCatalog} catalog
  * @returns {{ words: string, skills: string[], accounts: string[], apps: string[], planFirst: boolean }}
  */
 export function messagePicks(words, catalog) {
-  let parts = words.split(" ");
+  // The words and the white space between them, each a part of its own, so that a line break stays where it was.
+  const parts = words.match(/\s+|\S+/g) ?? [];
+  const blank = (part) => /^\s+$/.test(part);
   let planFirst = false;
-  const first = parts[0].toLowerCase();
-  if (first === "/plan" || first === "/plan\n") {
+  const first = parts.findIndex((part) => !blank(part));
+  if (first !== -1 && parts[first].toLowerCase() === "/plan") {
     planFirst = true;
-    parts = parts.slice(1);
+    parts.splice(first, first + 1 < parts.length && blank(parts[first + 1]) ? 2 : 1);
   }
   const byToken = (items) => new Map(items.map((item) => [item.token, item.name]));
   const kinds = [
@@ -228,20 +231,30 @@ export function messagePicks(words, catalog) {
     { names: byToken(catalog.accounts), picked: /** @type {string[]} */ ([]) },
     { names: byToken(catalog.apps), picked: /** @type {string[]} */ ([]) },
   ];
-  const kept = parts.filter((part) => {
-    for (const kind of kinds) {
-      const name = kind.names.get(part);
-      if (name !== undefined) {
-        if (!kind.picked.includes(name)) {
-          kind.picked.push(name);
-        }
-        return false;
+  const kept = [];
+  let dropSpace = false;
+  for (const part of parts) {
+    if (blank(part)) {
+      if (!dropSpace) {
+        kept.push(part);
       }
+      dropSpace = false;
+      continue;
     }
-    return true;
-  });
+    dropSpace = false;
+    const kind = kinds.find((one) => one.names.has(part));
+    if (kind === undefined) {
+      kept.push(part);
+      continue;
+    }
+    const name = kind.names.get(part);
+    if (!kind.picked.includes(name)) {
+      kind.picked.push(name);
+    }
+    dropSpace = true;
+  }
   const [skills, accounts, apps] = kinds.map((kind) => kind.picked);
-  return { words: kept.join(" ").trim(), skills, accounts, apps, planFirst };
+  return { words: kept.join("").trim(), skills, accounts, apps, planFirst };
 }
 
 /**

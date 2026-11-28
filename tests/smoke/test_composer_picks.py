@@ -905,6 +905,8 @@ async def test_the_chips_wear_the_marks_the_customize_page_wears_and_the_panels_
                         assert await _mark_of(chip_mark) == (tiles[name] if name in MARKED else DOT_MARK), name
                         chip_ground: str = await chip_mark.evaluate("(node) => getComputedStyle(node).backgroundColor")
                         assert chip_ground == "rgba(0, 0, 0, 0)", (name, chip_ground)
+                    # On a phone the chips wrap inside the box.
+                    await _fits(page, page.locator(".composer .pick-list .pick-chip"), page.locator(".composer").first)
                     await page.screenshot(path=str(tmp_path / f"chips-{width}-{scheme}.png"), animations="disabled")
                     for _ in range(len(MARKED) + 2):
                         await page.locator(".composer .pick-remove").first.click()
