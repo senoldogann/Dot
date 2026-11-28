@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 // The links and files an answer names, where its words name them (the owner, 2026-11-26): a link is its site's mark
-// and a short form (`#1012` with the GitHub mark, `senoldogan.com` with the site's icon, or the words it was written
-// with), a file its kind's symbol and its name; a tap opens the page in Safari's in-app view or the file's preview
+// and a short form (`#1012` with the GitHub mark, an account's handle with its service's mark, `senoldogan.com` with
+// the site's icon, or the words it was written with), a file its kind's symbol and its name; a tap opens the page in Safari's in-app view or the file's preview
 // sheet (`AnswerBody`). Nothing is listed under the answer.
 
 /// The mark drawn before a reference in an answer's words.
@@ -12,6 +12,8 @@ enum ReferenceMark: Hashable, Sendable {
     case github
     /// A site's own icon, by the address it is fetched for (`SiteIcons`).
     case site(URL)
+    /// The mark of a service Dot knows, before an account's handle (the owner's look of 2026-11-28).
+    case service(KnownService)
     /// A file's kind's symbol.
     case file(String)
 }
@@ -109,7 +111,12 @@ private func markLinks(_ text: inout AttributedString) {
     for run in text.runs.reversed() {
         guard let url: URL = run.link, url.scheme == "http" || url.scheme == "https", let label: InlineLinkLabel = inlineLinkLabel(url) else { continue }
         let words: String = String(text[run.range].characters)
-        let mark: ReferenceMark = label.mark == .github ? .github : .site(url)
+        let mark: ReferenceMark =
+            switch label.mark {
+            case .github: .github
+            case .service(let service): .service(service)
+            case .site: .site(url)
+            }
         if words == url.absoluteString || words.hasPrefix("http://") || words.hasPrefix("https://") {
             var short: AttributedString = AttributedString(label.text, attributes: run.attributes)
             short.link = url
@@ -179,6 +186,8 @@ struct ReferenceText: View {
             return Text(decorativeSymbol(symbol, side: side)).foregroundStyle(Tone.secondary).baselineOffset(-side * 0.12)
         case .github:
             return Text(decorativeAsset("plugin-github-icon", side: side)).foregroundStyle(Tone.text).baselineOffset(-side * 0.14)
+        case .service(let service):
+            return Text(decorativeAsset(service.logoAsset, side: side)).foregroundStyle(Tone.text).baselineOffset(-side * 0.14)
         case .site(let url):
             if let icon: UIImage = icons.icon(for: url, side: side, fetches: fetchesSiteIcons && model.engine != nil), let drawn: CGImage = icon.cgImage {
                 return Text(Image(decorative: drawn, scale: icon.scale)).baselineOffset(-side * 0.16)

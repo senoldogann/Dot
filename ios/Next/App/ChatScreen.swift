@@ -541,6 +541,7 @@ struct ChatScreen: View {
             if !entries.isEmpty {
                 AskDock(
                     entries: entries,
+                    actor: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"),
                     actions: AskDockActions(
                         decide: { ask, approve, note, remember in model.decide(ask, approve: approve, note: note, remember: remember, thread: thread) },
                         giveSecret: { ask, value in model.giveSecret(ask, value: value) },

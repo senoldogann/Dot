@@ -136,7 +136,7 @@ async def test_an_approval_card_shows_a_long_command_whole_wrapped_in_a_box_that
                     await page.goto(ui_url(host, port, TOKEN))
                     run, approval = await _asking(runtime, manager, f"Write the shelves ({width}, {scheme})")
                     await page.goto(f"{address}/#/runs/{run.id}")
-                    card: Locator = page.locator(".approval").filter(has=page.get_by_role("button", name="Deny"))
+                    card: Locator = page.locator(".approval").filter(has=page.get_by_role("button", name="Not now"))
                     target: Locator = card.get_by_label("What the action acts on")
                     await target.wait_for()
                     assert await target.text_content() == COMMAND
@@ -146,7 +146,7 @@ async def test_an_approval_card_shows_a_long_command_whole_wrapped_in_a_box_that
                     assert await card.evaluate("(card) => card.getBoundingClientRect().right <= window.innerWidth")
                     await card.scroll_into_view_if_needed()
                     await page.screenshot(path=str(tmp_path / f"target-{width}-{scheme}.png"))
-                    await card.get_by_role("button", name="Deny").click()
+                    await card.get_by_role("button", name="Not now").click()
                     async with asyncio.timeout(WAIT_S):
                         assert (await manager.wait(run.id)).status == "done"
                     assert (await runtime.store.get_approval(approval.id)).status == "denied"
@@ -173,14 +173,14 @@ async def test_an_approval_card_shows_a_page_script_whole(login_env: dict[str, s
                     assert approval.tool == "browser_eval"
                     assert SCRIPT not in approval.summary
                     await page.goto(f"{address}/#/runs/{run.id}")
-                    card: Locator = page.locator(".approval").filter(has=page.get_by_role("button", name="Deny"))
+                    card: Locator = page.locator(".approval").filter(has=page.get_by_role("button", name="Not now"))
                     script: Locator = card.get_by_label("What the action runs")
                     await script.wait_for()
                     assert await script.text_content() == SCRIPT
                     assert await card.evaluate("(card) => card.getBoundingClientRect().right <= window.innerWidth")
                     await card.scroll_into_view_if_needed()
                     await page.screenshot(path=str(tmp_path / f"script-{width}.png"))
-                    await card.get_by_role("button", name="Deny").click()
+                    await card.get_by_role("button", name="Not now").click()
                     async with asyncio.timeout(WAIT_S):
                         assert (await manager.wait(run.id)).status == "done"
                     await page.close()
@@ -277,7 +277,7 @@ async def test_an_approval_card_is_only_in_its_chat_and_leaves_it_once_allowed(
                         await page.screenshot(path=str(tmp_path / f"asking-{width}-{approved}.png"))
                         # The card stands alone: the line that asked said what it says (item 871).
                         await expect(page.locator(".timeline .note", has_text="Needs approval")).to_have_count(0)
-                        await card.get_by_role("button", name="Approve" if approved else "Deny").click()
+                        await card.get_by_role("button", name="Allow" if approved else "Not now", exact=True).click()
                         async with asyncio.timeout(WAIT_S):
                             assert (await manager.wait(run.id)).status == "done"
                         await _decided_shows(page, approved)
@@ -323,7 +323,7 @@ async def test_the_bell_leads_to_the_chat_that_asks_and_not_to_the_list_of_chats
                     await expect(page).to_have_url(re.compile(rf"#/runs/{older.id}$"))
                     card: Locator = page.get_by_label("Dot asked you").locator(".approval")
                     await expect(card).to_have_count(1)
-                    await card.get_by_role("button", name="Deny").click()
+                    await card.get_by_role("button", name="Not now").click()
                     async with asyncio.timeout(WAIT_S):
                         assert (await manager.wait(older.id)).status == "done"
                     # The newer one waits still, and the bell leads there now.

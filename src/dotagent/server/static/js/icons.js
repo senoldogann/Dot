@@ -7,6 +7,11 @@ import { svg } from "./dom.js";
 const SHAPES = {
   paperclip: [["path", { d: "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" }]],
   check: [["path", { d: "M20 6 9 17l-5-5" }]],
+  // Allow all (the grouped approval card of 2026-11-28): two checks.
+  checkCheck: [
+    ["path", { d: "M18 6 7 17l-5-5" }],
+    ["path", { d: "m22 10-7.5 7.5L13 16" }],
+  ],
   // A schedule (item 1334): a calendar with a clock.
   calendarClock: [
     ["path", { d: "M16 14v2.2l1.6 1" }],
@@ -62,6 +67,7 @@ const SHAPES = {
   chevron: [["path", { d: "m9 18 6-6-6-6" }]],
   // The way back to the chats on a phone (item 295).
   chevronLeft: [["path", { d: "m15 18-6-6 6-6" }]],
+  chevronDown: [["path", { d: "m6 9 6 6 6-6" }]],
   alert: [
     ["path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }],
     ["path", { d: "M12 9v4" }],

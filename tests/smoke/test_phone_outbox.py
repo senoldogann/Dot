@@ -261,7 +261,7 @@ async def test_an_answer_given_with_no_link_to_a_question_answered_meanwhile_say
             card = page.locator(".approval").first
             await expect(card).to_be_visible(timeout=20_000)
             await context.set_offline(True)
-            await card.get_by_role("button", name="Deny").click()
+            await card.get_by_role("button", name="Not now").click()
             await expect(page.locator(".outbox-note")).to_contain_text("Your answer is waiting to send")
             # Meanwhile it was answered on the Mac.
             pending = [a for a in await asking.runtime.store.list_approvals("pending", 20) if a.run_id == asking.run.id]

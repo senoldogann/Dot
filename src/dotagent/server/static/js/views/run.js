@@ -791,6 +791,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           onSettled: (decided) => attempt(() => questionDecided(decided)),
           leftNote: detail.campaign === null ? LEFT_IN_RUN : LEFT_IN_CAMPAIGN,
           onUseHere: null,
+          actor: chatWith,
           chat: detail.run.thread_id,
         });
         questionCards.set(question.id, card.node);
@@ -2161,6 +2162,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     onQuestionLeft: debounce(() => reconcile(), QUESTIONS_SETTLE_MS),
     // A hand-off of a browser step offers to use the page from this screen (item 475).
     onUseHere: () => computer.useHere(),
+    actor: chatWith,
     onAsk: (node) => asks.hold(node),
     onAnswered: (node) => asks.release(node),
     onHeld: (held) => {

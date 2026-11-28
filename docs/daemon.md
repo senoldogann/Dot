@@ -505,9 +505,23 @@ preset still asks for: privilege") is one plain sentence under the words ("Dot a
 rights."), and any other reason (a payment's amount and caps, a guard's why) and what the review model passed on to you
 stay under the words as they are. The card's head has no badge of the step's risk (item 1979, after the 2026-11-26
 review): what the step counts as (its chips, with no chip that the words say already, in whole words), its risk and the
-policy's own words are folded under **Details**, closed until pressed, and the command stays in view. On a phone the note has its row, and Deny and Approve share the
-next one. While a note is written, Approve says **Send note** (item 1140): the step waits until Dot read the note, and
+policy's own words are folded under **Details**, closed until pressed, and the command stays in view. On a phone the note has its row, and Not now and Allow share the
+next one. While a note is written, Allow says **Send note** (item 1140): the step waits until Dot read the note, and
 is taken only if the note still calls for it ([Safety](safety.md#safety)).
+
+A step's answers are **Not now**, which refuses it, and **Allow**, which allows it once (the owner's look of 2026-11-28,
+the same on the iPhone app's dock). On a step that may hold for the chat (not money, a credential, a login from the
+password manager, Dot's own files, a step of a chat Dot opened on its own initiative, a kept step) an arrow beside
+Allow opens **Allow once** ("Asks again next time"), **Always allow in this chat** (item 866's yes for the step's kind)
+and, while other such steps of the same run wait in the panel, **Allow all** ("Approve N actions"), which answers each
+of them by its own decision, recorded one by one as yours; a step that may not hold has no arrow and is in no Allow
+all. The panel pages through every step first ("1 / 8"), each with its own words and what it acts on. A step on a page
+of a service Dot knows by its address (X, GitHub, LinkedIn, Instagram: the services whose logo Dot carries) has the
+service's mark and name at its head and asks "Allow Dot to post on X?" (to send a message, or to act, by the step's
+flags), naming the agent the chat is with; the step's own words follow under it. A link Dot writes to an account's page
+on one of those services (`x.com/<handle>`, `github.com/<user>`, `linkedin.com/in/<name>`, `instagram.com/<user>`) shows
+the service's mark before the handle, or before the words it was written with; a post, a search or a page of the
+service's own is a plain link, and a name in the words with no address stays words.
 
 The **+** at the left of the box (item 318, after Codex's composer) adds to the message, on every pointer: it opens a
 menu of **Add files**, which opens the file picker (documents, photos and screenshots alike; a phone opens its own

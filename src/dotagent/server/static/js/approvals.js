@@ -9,7 +9,10 @@ import { clip, dateTime, el } from "./dom.js";
 import { capital, flagWords, kindWords } from "./flagwords.js";
 import { icon } from "./icons.js";
 import { t } from "./i18n.js";
+import { markContent } from "./marks.js";
+import { closeMenu, menuOpenedBy, openMenu } from "./menu.js";
 import { viaOutbox } from "./outbox.js";
+import { allowAllGroup, SERVICES, serviceAction, serviceOfUrl } from "./services.js";
 import { toastError } from "./ui.js";
 
 const STATUS_BADGE = { approved: "b-ok", denied: "b-bad", expired: "b-muted" };
@@ -70,6 +73,43 @@ export function fromEvent(runId, data) {
  * @type {WeakMap<HTMLElement, { answer: () => string, send: () => void }>}
  */
 export const questionControls = new WeakMap();
+
+/**
+ * What an approval card waiting for its answer offers to "Allow all" of a neighbour (the owner's grouped card of
+ * 2026-11-28), by the card's node: which approval it is, whether it still waits, whether the owner could also allow it
+ * always in the chat, and its own Allow once, which sends its own decision with its own note. The panel's cards are
+ * each answered by their own call, so that each is recorded as its own decision.
+ * @type {WeakMap<HTMLElement, { id: string, runId: string, pending: () => boolean, rememberable: boolean, allow: () => void }>}
+ */
+const approvalControls = new WeakMap();
+
+/**
+ * The approvals waiting in the panel beside `node` (the asks panel's list), each with its controls; only `node` itself
+ * when it stands anywhere else (a conversation, a run's page).
+ * @param {HTMLElement} node
+ */
+function neighbours(node) {
+  const list = node.closest(".asks-list");
+  const nodes = list === null ? [node] : /** @type {HTMLElement[]} */ ([...list.children]);
+  return nodes.flatMap((card) => {
+    const controls = approvalControls.get(card);
+    return controls === undefined ? [] : [{ ...controls, pending: controls.pending() }];
+  });
+}
+
+/** The question a step on a known service asks (the owner's look of 2026-11-28), "Allow Dot to post on X?", by what the
+ * policy's flags say it does. */
+function serviceQuestion(actor, service, flags) {
+  const name = SERVICES[service].name;
+  const action = serviceAction(flags);
+  if (action === "post") {
+    return t("approvals.allowActorToPostOn", { actor, service: name });
+  }
+  if (action === "message") {
+    return t("approvals.allowActorToMessageOn", { actor, service: name });
+  }
+  return t("approvals.allowActorToActOn", { actor, service: name });
+}
 
 // What joins the labels of the options chosen in one answer (`CHOICES_JOIN` of dotagent.agent.questions).
 const CHOICES_JOIN = "; ";
@@ -324,9 +364,10 @@ function keptNote(handoff, keptUntil, inCampaign) {
  * (its thread), which an answer made with no link is kept under, in order with the rest of what was done in it (item 1523);
  * a card with none keeps it under its run. `onUseHere`, where the card
  * stands beside the run's view, is offered on the hand-off of a browser step: use the page from this screen (item 475).
+ * `actor` is who the chat is with (Dot, an agent, a team), whom a step on a known service is asked for by name.
  * Returns the node and `settle(status, note)`, which turns the card into its decided form.
  */
-export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere, chat = null }) {
+export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere, actor, chat = null }) {
   const node = el("div", { class: "approval" });
   const isQuestion = approval.severity === "question";
   const isHandoff = approval.severity === "handoff";
@@ -341,11 +382,12 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
   const isKept = isLeft && approval.keptUntil !== null;
   let busy = false;
 
-  async function decide(approve, note, remember = false) {
+  async function decide(approve, note, remember) {
     if (busy) {
       return;
     }
     busy = true;
+    closeMenu();
     node.querySelectorAll("button, input").forEach((control) => {
       control.disabled = true;
     });
@@ -374,6 +416,48 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
       return;
     }
     onSettled(decided);
+  }
+
+  /**
+   * The arrow beside Allow (the owner's look of 2026-11-28), on a step that may hold: Allow once, which Allow does;
+   * Always allow in this chat (item 866's "don't ask again in this chat"); and Allow all, which allows each step waiting
+   * in the panel of this run that may hold as well, each by its own decision, every one of them paged through in the
+   * panel first if the owner will. The menu is read when it opens, so it counts what waits then.
+   * @param {HTMLButtonElement} yesButton
+   * @param {HTMLInputElement} note
+   */
+  function allowMenuButton(yesButton, note) {
+    const button = el(
+      "button",
+      { class: "btn primary approval-allow-more", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("approvals.moreWaysToAllow"), title: t("approvals.moreWaysToAllow") },
+      icon("chevronDown"),
+    );
+    button.addEventListener("click", () => {
+      if (menuOpenedBy(button)) {
+        closeMenu();
+        return;
+      }
+      const self = approvalControls.get(node);
+      const group = self === undefined ? [] : allowAllGroup({ ...self, pending: self.pending() }, neighbours(node));
+      /** @type {import("./menu.js").MenuEntry[]} */
+      const items = [{ label: t("approvals.allowOnce"), note: t("approvals.asksAgainNextTime"), icon: "check", current: true, run: () => yesButton.click() }];
+      items.push({ label: t("approvals.alwaysAllowInThisChat"), note: t("approvals.stepsOfThisKindThe"), icon: "shield", run: () => decide(true, note.value.trim(), true) });
+      if (group.length > 0) {
+        items.push({
+          label: t("approvals.allowAll"),
+          note: t("approvals.approveCountActions", { count: group.length }),
+          icon: "checkCheck",
+          run: () => {
+            for (const ask of group) {
+              ask.allow();
+            }
+          },
+        });
+      }
+      const box = button.getBoundingClientRect();
+      openMenu({ label: t("approvals.moreWaysToAllow"), items, at: { x: box.right - 280, y: box.bottom + 4 }, back: button, button });
+    });
+    return button;
   }
 
   function renderPending() {
@@ -405,7 +489,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     });
     // "Don't ask again in this chat" (item 866): on a question of the policy open now, of a step that may be
     // remembered, in a chat that is not of Dot's own initiative.
-    const remember = rememberable(approval, isQuestion || isHandoff || isLeft || isBudget) ? el("input", { type: "checkbox", class: "approval-remember-box" }) : null;
+    const remember = rememberable(approval, isQuestion || isHandoff || isLeft || isBudget);
     // An answer to a question is the options picked and what was written; it is never empty.
     const answerNow = () => chosenAnswer(choices.filter((option) => picked.has(option.label)).map((option) => option.label), note.value);
     const submit = (approve) => {
@@ -414,7 +498,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
         note.focus();
         return;
       }
-      decide(approve, answer, approve && remember !== null && remember.checked);
+      decide(approve, answer, false);
     };
     // Enter sends an answer to a question; on any other card it does nothing, so a note that says "no" never
     // approves the action (item 116).
@@ -454,10 +538,25 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     note.addEventListener("input", () => changed());
     const options = choices.length === 0 ? null : el("div", { class: `choices${several ? " several" : ""}` }, optionButtons);
     const more = typeof approval.args.more_words === "string" ? ` (+${approval.args.more_words})` : "";
-    const yes = isQuestion ? t("approvals.sendAnswer") : isHandoff ? t("approvals.iDidIt") : isBudget ? t("approvals.continueMore", { more }) : isKept ? t("approvals.allowOnce") : t("approvals.approve");
-    const no = isQuestion ? t("approvals.skip") : isHandoff ? t("approvals.skipThisStep") : isBudget ? t("approvals.stop") : isKept ? t("approvals.skip") : t("approvals.deny");
+    // A step to allow or not (the owner's look of 2026-11-28): Allow, with its other ways a press of the arrow beside
+    // it away, and Not now, which refuses it as Deny did.
+    const isStep = !isQuestion && !isHandoff && !isBudget;
+    const yes = isQuestion ? t("approvals.sendAnswer") : isHandoff ? t("approvals.iDidIt") : isBudget ? t("approvals.continueMore", { more }) : isKept ? t("approvals.allowOnce") : t("approvals.allow");
+    const no = isQuestion ? t("approvals.skip") : isHandoff ? t("approvals.skipThisStep") : isBudget ? t("approvals.stop") : isKept ? t("approvals.skip") : t("approvals.notNow");
     note.hidden = isBudget;
     const yesButton = el("button", { class: "btn primary approval-yes", type: "button", onclick: () => submit(true) }, yes);
+    if (isStep && !isLeft) {
+      approvalControls.set(node, {
+        id: approval.id,
+        runId: approval.runId,
+        pending: () => !busy && node.isConnected,
+        rememberable: remember,
+        allow: () => decide(true, note.value.trim(), false),
+      });
+    }
+    // The arrow only where it offers more than Allow: a step that may not hold (money, a credential, Dot's own files,
+    // a step of Dot's own initiative) is allowed once, by itself, and is in no Allow all either (`allowAllGroup`).
+    const allowWays = isStep && !isLeft && remember ? allowMenuButton(yesButton, note) : null;
     if (isQuestion) {
       yesButton.disabled = true;
       questionControls.set(node, { answer: answerNow, send: () => submit(true) });
@@ -471,19 +570,33 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
         yesButton.title = noted ? t("approvals.dotReadsYourNoteFirst") : "";
       });
     }
+    // A step on a page of a service Dot knows (X, GitHub, LinkedIn, Instagram): the service's mark and name head the
+    // card, and it asks in a sentence whom it allows to do what there; the step's own words stay under it.
+    const service = isStep && !isKept ? serviceOfUrl(target) : null;
+    const flags = Array.isArray(approval.args.flags) ? approval.args.flags.filter((flag) => typeof flag === "string") : [];
     node.replaceChildren(
       ...present(
-        el(
-          "div",
-          { class: "approval-head" },
-          icon(iconOf(approval.severity)),
-          el("span", null, isKept ? t("approvals.keptForYou") : isLeft ? t("approvals.dotAskedYou") : titleOf(approval.severity)),
-          el("span", { class: "spacer" }),
-          heading,
-        ),
+        service === null
+          ? el(
+              "div",
+              { class: "approval-head" },
+              icon(iconOf(approval.severity)),
+              el("span", null, isKept ? t("approvals.keptForYou") : isLeft ? t("approvals.dotAskedYou") : titleOf(approval.severity)),
+              el("span", { class: "spacer" }),
+              heading,
+            )
+          : el(
+              "div",
+              { class: "approval-head approval-service", dataset: { service } },
+              el("span", { class: "approval-service-mark", "aria-hidden": "true" }, markContent({ logo: SERVICES[service].logo, glyph: null })),
+              el("span", null, SERVICES[service].name),
+              el("span", { class: "spacer" }),
+              heading,
+            ),
+        service === null ? null : el("div", { class: "approval-question" }, serviceQuestion(actor, service, flags)),
         // A question's topic, as small capitals over its words (item 2001, "APPROVAL"), when the run gave one.
         isQuestion && typeof approval.args.header === "string" && approval.args.header !== "" ? el("div", { class: "approval-topic" }, approval.args.header) : null,
-        text === "" ? null : el("div", { class: "approval-text" }, text),
+        text === "" ? null : el("div", { class: service === null ? "approval-text" : "approval-text muted" }, text),
         why === null ? null : el("div", { class: "small muted approval-why" }, why),
         several ? el("div", { class: "small muted" }, t("approvals.chooseOneOrMoreThen")) : null,
         isLeft ? el("div", { class: "small muted" }, isKept ? keptNote(isHandoff, approval.keptUntil, approval.scopeCampaignId !== null || leftNote === LEFT_IN_CAMPAIGN) : leftNote) : null,
@@ -496,9 +609,8 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
           "div",
           { class: "approval-actions" },
           note,
-          remember === null ? null : el("label", { class: "approval-remember", title: t("approvals.stepsOfThisKindThe") }, remember, t("approvals.donTAskAgainIn")),
           el("button", { class: "btn", type: "button", onclick: () => submit(false) }, no),
-          yesButton,
+          allowWays === null ? yesButton : el("div", { class: "approval-split", role: "group", "aria-label": yes }, yesButton, allowWays),
         ),
       ),
     );
@@ -522,7 +634,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
       "aria-label": label,
     });
     const save = el("button", { class: "btn primary", type: "button", disabled: true }, t("approvals.saveSecurely"));
-    const decline = el("button", { class: "btn ghost", type: "button", onclick: () => decide(false, "") }, t("approvals.decline"));
+    const decline = el("button", { class: "btn ghost", type: "button", onclick: () => decide(false, "", false) }, t("approvals.decline"));
     // A value shorter than a card holds (item 1073: the owner typed a 4-digit code and Save did nothing, saying
     // nothing): the card says why, and a short code goes as a message instead, which Dot then sees.
     // A card left for the owner (no run waits on it): its answer reaches no run, so a short code is written in the chat,
@@ -531,7 +643,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
       ? null
       : el(
           "button",
-          { class: "btn sm", type: "button", title: t("approvals.sendItInWordsDot"), onclick: () => decide(false, value.value.trim()) },
+          { class: "btn sm", type: "button", title: t("approvals.sendItInWordsDot"), onclick: () => decide(false, value.value.trim(), false) },
           t("approvals.sendAsAMessage"),
         );
     const instead = isLeft ? t("approvals.aShortCodeAnSms") : t("approvals.aShortCodeAnSms2");

@@ -1517,6 +1517,20 @@ a.stage-name-link {
   text-align: left;
 }
 
+/* A choice that says what it does (`note`): its name over a quieter line, both wrapping rather than cut. */
+.menu-label-noted {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+}
+
+.menu-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-text);
+}
+
 .menu-detail {
   flex: none;
   color: var(--muted);

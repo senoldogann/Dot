@@ -143,9 +143,11 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    after the last one, answers that stream in (a file an answer's words name is its name after its kind's symbol, in
    the words, and opens a preview sheet, an image zoomable, a PDF's pages, a text or code, or a file's facts, with Open
    on Mac, Share and Save to Files; a link is its site's own icon before the words it was written with, a bare address
-   shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, and opens in Safari's in-app
+   shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,
+   GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
-   table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Deny, one capsule
+   table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Not now (one card that pages through a run's waiting steps, the
+   arrow beside Allow holding Allow once, Always allow in this chat and Allow all, as the web's, [The daemon](daemon.md)), one capsule
    over the composer (item 1390) whose segments are the run's status (working with its clock, waiting on you,
    waiting on N helpers, or N helpers keep working in the background once a message of yours released the run from its wait, item 1351,
    or once the run ended done and left them at work: "5 helpers", the line under the chat's title "5 helpers working" instead of
@@ -206,7 +208,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    material before it) for the floating chrome only: the composer bar, the capsule over it, the agents' chips (Dot wears its own
    face and every other agent the bot, one neutral disc whatever its id, item 1462; a ring on each that turns, once in four
    seconds, while the agent works and is amber while it waits for you), the compose and settings buttons of the title bar; the
-   Allow once and Deny of an approval are flat buttons on the loudest card in a chat; message text, cards and lists are never glass. Its icons are the web app's own, Lucide's
+   Allow and Not now of an approval are flat buttons on the loudest card in a chat; message text, cards and lists are never glass. Its icons are the web app's own, Lucide's
    (item 1461: `scripts/export_ios_icons.py` writes them from the web app's `icons.js`, so an icon the web app changes
    reaches the phone; the licence reads in Settings › About › Licences; the Live Activity and the share extension, which are
    other targets, still draw the system's symbols). What it still leaves to the web UI is in

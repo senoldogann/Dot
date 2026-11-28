@@ -37,8 +37,16 @@ export function closeMenuFrom(...roots) {
 
 /** One entry of a menu: a choice, or the line between two groups of them. */
 /** An entry has an `icon`, or a `mark` of its own in its place (a node, an agent's badge); a `detail` says more at its right
- * (a count), and `current` marks the choice that is where the owner stands now.
- * @typedef {"separator" | { label: string, icon?: string, mark?: Node, detail?: string, current?: boolean, danger?: boolean, title?: string, run: () => void }} MenuEntry */
+ * (a count), a `note` what the choice does on a quieter line under its name, and `current` marks the choice that is
+ * where the owner stands now.
+ * @typedef {"separator" | { label: string, icon?: string, mark?: Node, detail?: string, note?: string, current?: boolean, danger?: boolean, title?: string, run: () => void }} MenuEntry */
+
+/** A choice's name, with what it does under it when it says (`note`). */
+function entryLabel(item) {
+  return item.note === undefined
+    ? el("span", { class: "menu-label" }, item.label)
+    : el("span", { class: "menu-label menu-label-noted" }, el("span", null, item.label), el("span", { class: "menu-note" }, item.note));
+}
 
 /** Whether the menu open now is the one `button` opened. */
 export function menuOpenedBy(button) {
@@ -80,7 +88,7 @@ export function openMenu({ label, items, at, back, button }) {
           "aria-current": item.current === true ? "true" : null,
         },
         item.mark ?? icon(item.icon ?? "chevron"),
-        el("span", { class: "menu-label" }, item.label),
+        entryLabel(item),
         item.detail === undefined ? null : el("span", { class: "menu-detail" }, item.detail),
       );
       choice.addEventListener("click", () => {
@@ -187,7 +195,7 @@ function openSheet({ label, items, back, button }) {
         "aria-current": item.current === true ? "true" : null,
       },
       item.mark ?? icon(item.icon ?? "chevron"),
-      el("span", { class: "menu-label" }, item.label),
+      entryLabel(item),
       item.detail === undefined ? null : el("span", { class: "menu-detail" }, item.detail),
     );
     choice.addEventListener("click", () => {
