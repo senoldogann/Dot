@@ -241,10 +241,11 @@ in place (item 364), and the page scrolls to what does not fit. A section folds 
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the two new lists as `learned_today`
 and `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
-is the token's (`--radius-composer`), its edge a hairline that grows stronger under the pointer and in focus, on the
+is the token's (`--radius-composer`, the phone's pill of 27 px, item 2142), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface. While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
-the microphone and the round send, on one centre line. Longer words, a line break or a file open it: the words on top,
+the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
+action colour), on one centre line. Longer words, a line break or a file open it: the words on top,
 and under them the **+**, the model's mark with its name and, in grey, the mode when one is named, the reasoning's level
 and **Fast** (fast mode), the chevron, the ring, the microphone and the send. The empty box says **Message Dot** (by the
 name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** or **Tell the running task** while a task works,
@@ -788,8 +789,8 @@ a run with no limit of minutes or tokens shows what it has spent as it spends it
 `GET /api/runs/{id}/stats` (the same numbers as `dotx stats --run
 ID`, with `plan_window`), read again every ten seconds while the run works and once at its end. A strip under the head links the other runs
 of the same thread, and the box at the bottom queues a message for after a run that is going on, or follows up on a
-finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button in the
-danger colour with a square) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
+finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button with a
+square: in the ink in the Neutral look, the phone's, and in the danger colour in a look of its own) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
 1174 and 1320; the loops of the chat have **Stop repeating** of their own, below). The box shows no choice of what a
 send does (item 1320): while the run works a message waits in the chat's queue, **After this
 task**, where its **Steer** sends it into the run at once (see [How a run works](runs.md#how-a-run-works)), unless
