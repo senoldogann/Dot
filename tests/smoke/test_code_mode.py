@@ -41,6 +41,7 @@ total = 0
 for name in names:
     total += len(read_file(path=f"data/{name}").splitlines())
 write_file(path="data/summary.txt", content=f"{total} lines in {len(names)} files\\n")
+read_file(path="data/summary.txt")
 print(total, "lines in", len(names), "files; the folder lists", listing.count("txt"), "files")
 """
 
@@ -155,17 +156,18 @@ async def test_a_scripted_model_writes_code_that_calls_three_tools_and_loops_onc
     assert (played.run.status, played.run.result) == ("done", "The files are written and counted.")
     # The model read what the code printed, and one result for its one call: the calls of the code are not its messages.
     assert len(played.messages) == 2 and played.messages[0].startswith("8 lines in 2 files; the folder lists 2 files")
-    assert played.messages[0].splitlines()[-1].startswith("[6 tool calls, ")
+    # Seven: two writes, a listing, two reads, the summary and its read back (item 2096).
+    assert played.messages[0].splitlines()[-1].startswith("[7 tool calls, ")
     # The two events of each call, whose are the code's and whose the model's.
     code_call: EventRecord = next(event for event in played.of("tool_call") if event.data["tool"] == "code_run")
     assert "via" not in code_call.data
     nested: list[EventRecord] = played.inner("tool_call")
     assert [event.data["tool"] for event in nested] == [
-        "write_file", "write_file", "list_dir", "read_file", "read_file", "write_file",
+        "write_file", "write_file", "list_dir", "read_file", "read_file", "write_file", "read_file",
     ]  # fmt: skip
     assert {event.data["parent_call_id"] for event in nested} == {code_call.data["call_id"]}
-    assert [event.data["call_id"] for event in nested] == [f"{code_call.data['call_id']}.{n}" for n in range(1, 7)]
-    assert [event.data["ok"] for event in played.inner("tool_result")] == [True] * 6
+    assert [event.data["call_id"] for event in nested] == [f"{code_call.data['call_id']}.{n}" for n in range(1, 8)]
+    assert [event.data["ok"] for event in played.inner("tool_result")] == [True] * 7
     outer: EventRecord = next(event for event in played.of("tool_result") if event.data["tool"] == "code_run")
     assert (outer.data["kind"], outer.data["risk"], outer.data["ok"]) == ("shell", "medium", True)
     # What the code did is on the disk and in the undo journal, where a write of the model's own would be.
@@ -209,10 +211,13 @@ async def test_a_research_run_has_no_code_run_and_so_no_code_to_write() -> None:
 
 async def test_the_model_reads_only_what_the_code_prints_however_much_the_tools_gave_it() -> None:
     code: str = (
-        "from dot_tools.servers.dot import list_dir, write_file\n"
+        "from dot_tools.servers.dot import list_dir, shell, write_file\n"
         "for number in range(150):\n"
         "    write_file(path=f'many/file_{number:03d}.txt', content='x' * 2000)\n"
         "listing = list_dir(path='many')\n"
+        # Each file looked at by a search that prints a line of it, as a run must before it ends done (item 2096);
+        # nothing of it is printed.
+        "shell(command='grep -c x many/*.txt')\n"
         "names = [line.split()[0] for line in listing.splitlines() if '.txt' in line]\n"
         "print(len(names), 'files; the first three:', names[:3])\n"
     )
@@ -221,7 +226,7 @@ async def test_the_model_reads_only_what_the_code_prints_however_much_the_tools_
     # 150 writes and a listing of 150 names happened in the code; the model read one short line and the footer.
     assert len(played.messages[0]) < 400
     assert played.messages[0].startswith("150 files; the first three: ['file_000.txt'")
-    assert played.messages[0].splitlines()[-1].startswith("[151 tool calls, ")
+    assert played.messages[0].splitlines()[-1].startswith("[152 tool calls, ")
     assert len(played.names("many")) == 150
     results: list[EventRecord] = played.inner("tool_result")
-    assert len(results) == 151 and all(event.data["ok"] for event in results)
+    assert len(results) == 152 and all(event.data["ok"] for event in results)

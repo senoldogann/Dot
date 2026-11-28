@@ -2846,6 +2846,18 @@
           "title": "Latest Created At",
           "type": "number"
         },
+        "latest_end_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latest End Reason"
+        },
         "latest_mode": {
           "enum": [
             "task",

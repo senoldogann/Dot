@@ -5562,6 +5562,9 @@ class RunManager:
         if classify_ending(status, clean) == "owner_wait":
             # Done as far as it can go, waiting on the owner (item 2070): the pages say "Waiting for you", not done.
             data["waiting"] = True
+        if classify_ending(status, clean) == "unverified":
+            # The pages tell a run that ended not verified (item 2096) from one that failed by this, not by its words.
+            data["end_reason"] = "unverified"
         if goal_blocked:
             data["goal_blocked"] = True
         if error is not None:

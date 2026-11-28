@@ -58,6 +58,8 @@ def _turns(config: Path, workspace: Path) -> list[ScriptedTurn]:
         _call("read_file", {"path": str(config)}),
         _call("write_file", {"path": str(config), "content": "[shell]\nsandbox_unattended = false\n"}),
         _call("write_file", {"path": str(workspace / "note.txt"), "content": _WRITTEN}),
+        # The look at the note, which a run makes before it ends done (item 2096).
+        _call("read_file", {"path": str(workspace / "note.txt")}),
         _finish(),
     ]
     owners: list[ScriptedTurn] = [_call("read_file", {"path": str(config)}), _finish()]
@@ -116,7 +118,9 @@ async def test_dots_own_file_tools_refuse_a_run_nobody_started_what_its_sandbox_
         mine: RunRecord = await _started(manager, await runtime.store.create_thread("Mine", UI_SOURCE), UI_SOURCE)
     finally:
         await manager.shutdown()
-    (read, read_ok, read_text), (wrote, wrote_ok, wrote_text), (noted, noted_ok, _) = await _results(runtime, timed)
+    results: list[tuple[str, bool, str]] = await _results(runtime, timed)
+    (read, read_ok, read_text), (wrote, wrote_ok, wrote_text), (noted, noted_ok, _), (seen, seen_ok, _) = results
+    assert (seen, seen_ok) == ("read_file", True)
     assert (read, read_ok) == ("read_file", False) and MARKER not in read_text, read_text
     assert (wrote, wrote_ok) == ("write_file", False), wrote_text
     assert config_path().read_text(encoding="utf-8") == before

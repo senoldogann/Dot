@@ -652,6 +652,7 @@ def _summary(row: aiosqlite.Row) -> ThreadSummary:
         latest_status=row["latest_status"],
         latest_mode=row["latest_mode"],
         latest_created_at=row["latest_created_at"],
+        latest_end_reason=row["latest_end_reason"],
         unread=bool(row["unread"]),
         actor_id=row["actor_id"],
         last_message=answer if answer != "" else plain_line(row["latest_goal"], _LAST_MESSAGE_CHARS),
@@ -2052,7 +2053,7 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL))"
         " SELECT t.id, t.title, t.source, t.created_at, MAX(t.updated_at, r.created_at) AS updated_at,"
         "  t.pinned_at, r.run_count, r.id AS latest_run_id, r.status AS latest_status, r.mode AS latest_mode,"
-        "  r.created_at AS latest_created_at,"
+        "  r.created_at AS latest_created_at, latest.end_reason AS latest_end_reason,"
         "  r.finished_at IS NOT NULL AND (t.seen_at IS NULL OR r.finished_at > t.seen_at) AS unread,"
         "  COALESCE(latest.agent_id, latest.campaign_id, team.id) AS actor_id,"
         "  team.id AS team_id, team.name AS team_name, team.agents AS team_agents,"

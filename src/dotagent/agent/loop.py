@@ -223,7 +223,9 @@ from dotagent.agent.verify import (
     checked_facts,
     missing_paths,
     new_facts,
+    open_acts_note,
     paths_note,
+    unverified_result,
     with_outcomes,
 )
 from dotagent.agent.vision import text_for_blind_model
@@ -253,7 +255,7 @@ from dotagent.core.errors import (
 from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import agent_folder, phones_path
-from dotagent.core.text import CHARS_PER_TOKEN, redact_known, truncate_middle
+from dotagent.core.text import CHARS_PER_TOKEN, redact_json, redact_known, truncate_middle
 from dotagent.core.together import await_together
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.harness.components import GivenText
@@ -324,6 +326,7 @@ from dotagent.store.endings import (
     PREFIX_CUT_SHORT,
     PREFIX_MODEL_REFUSED,
     RESULT_EMPTY_REPLIES,
+    UNVERIFIED_MARK,
 )
 from dotagent.store.kinds import KindPlan, kind_plan
 from dotagent.store.models import (
@@ -1600,6 +1603,39 @@ def owner_wait_end(reason: str, ended: RunOutcome) -> RunOutcome:
     row does not count a failure the owner has to clear."""
     marked: str = _with_check_note(ended.result, f"{OWNER_WAIT_NOTE}{reason}")
     return ended.model_copy(update={"status": "done", "result": marked, "goal_blocked": True})
+
+
+EVIDENCE_REMINDER_EVENT: str = "evidence_reminder"
+
+
+def evidence_end(facts: RunFacts, ended: RunOutcome, reminded: bool) -> RunOutcome | SendBack | None:
+    """What the record of a run's calls makes of the end it reached (item 2096): ``None`` when it is not a finish with
+    success, or no act of the run is open (each act a later call was seen to hold, or none made), so the end goes on to
+    the goal check, when on, as before; the run sent back once with its open acts; or, when it was sent back already,
+    the run ended not verified: failed, its answer kept with its open acts under :data:`UNVERIFIED_MARK`. No model is
+    asked: the end rests on the record alone."""
+    if ended.status != "done" or not facts.open_acts:
+        return None
+    if not reminded:
+        return SendBack(note=open_acts_note(facts.open_acts))
+    return unverified_end(facts, ended)
+
+
+def unverified_end(facts: RunFacts, ended: RunOutcome) -> RunOutcome:
+    """The end of a run whose finish with success left acts no call of it was seen to hold (item 2096)."""
+    return RunOutcome(
+        status="failed",
+        result=unverified_result(ended.result, facts.open_acts, UNVERIFIED_MARK),
+        needs=ended.needs,
+    )
+
+
+async def emit_evidence_reminder(agent: AgentRun, facts: RunFacts) -> None:
+    """The event of a run sent back for its open acts (item 2096), which its page and the evals read. Their targets
+    have the secrets Dot holds masked, as a call's own event masks its action's."""
+    known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
+    acts: JsonValue = redact_json([act.model_dump(mode="json") for act in facts.open_acts], known)
+    await agent.runtime.bus.emit(agent.run.id, EVIDENCE_REMINDER_EVENT, {"open_acts": acts}, True)
 
 
 async def _owner_blocked_end(
@@ -3329,6 +3365,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     failure_reminded: bool = False
     targets_reminded: bool = False
     paths_reminded: bool = False
+    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096).
+    evidence_reminded: bool = False
     # The step of the newest reminder of the goal (weak tier); 0 before the first.
     reminded_at: int = 0
     # Acting steps in a row whose acts carried one step each on one page or application, and what the last one was.
@@ -3996,6 +4034,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 unproved: RunOutcome | None = _after_proof_at_limit(limit_proof, ended)
                 if unproved is not None:
                     return run_end(agent, history, goal, _with_restated(restating, unproved), facts)
+            if ended.status == "done" and facts.open_acts:
+                # Past the limit nothing sends the run back to look: an act no call was seen to hold ends it not
+                # verified (item 2096), and no goal check is asked.
+                return run_end(agent, history, goal, _with_restated(restating, unverified_end(facts, ended)), facts)
             at_limit: RunOutcome = (
                 ended
                 if checker is None
@@ -4045,6 +4087,19 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                     watch = clear_window(watch)
                     history.append(await _stored_note(agent, proved.note))
                     continue
+            # The record holds a finish with success to the acts it shows held (item 2096), before the goal check.
+            recorded: RunOutcome | SendBack | None = evidence_end(facts, ended, evidence_reminded)
+            if isinstance(recorded, SendBack):
+                evidence_reminded = True
+                nudges = 0
+                watch = clear_window(watch)
+                history.append(await _stored_note(agent, recorded.note))
+                await emit_evidence_reminder(agent, facts)
+                continue
+            if isinstance(recorded, RunOutcome):
+                if not agent.inbox.asks():
+                    return run_end(agent, history, goal, _with_restated(restating, recorded), facts)
+                continue
             if unclosed and checker is not None and not plan_handed:
                 # The reminder bound is spent. Goal mode's checker takes the finish; an open plan still blocks a
                 # finish the checker does not accept, and one more finish with steps open reaches the progress stop.

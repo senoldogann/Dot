@@ -24,6 +24,8 @@ func chatStatus(of row: ThreadRow) -> ChatStatus? {
     case "blocked": return .waitingOnYou
     case "running", "ending": return .working
     case "queued": return .starting
+    case "failed" where endedUnverified(status: "failed", endReason: row.summary.latestEndReason):
+        return row.summary.unread ? .notVerified : nil
     case "failed": return row.summary.unread ? .failed : nil
     case "done": return row.summary.unread ? .done : nil
     default: return nil
@@ -522,8 +524,11 @@ struct ChatRowModel: Equatable {
         state = rowState(row)
     }
 
-    /// The outcome word of a chat at rest whose run ended unseen ("Done", "Failed"); the states say the rest.
-    var outcome: ChatStatus? { state == .rest && (status == .done || status == .failed) ? status : nil }
+    /// The outcome word of a chat at rest whose run ended unseen ("Done", "Failed", "Not verified"); the states say the
+    /// rest.
+    var outcome: ChatStatus? {
+        state == .rest && (status == .done || status == .failed || status == .notVerified) ? status : nil
+    }
 
 }
 
