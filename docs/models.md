@@ -746,7 +746,7 @@ embeddings, no OpenAI encrypted reasoning beyond what the Responses wire carries
 Completions, Responses) or Anthropic's (Messages): 401 a refused key, 402 and a spent quota a model's pause, 429 a rate
 limit, the others an HTTP failure with the service's own words.
 
-**Settings › AI services › Add provider** does the same without the file: the name, the base URL, the protocol, whether
+**Settings › AI services › Add a service** does the same without the file: the name, the base URL, the protocol, whether
 it takes a key and the key, the models (each with what it can do) or "Also list the models it offers", and extra headers.
 **Fill from docs** takes the address of the provider's API documentation: Dot reads the page with its own web reader
 (public addresses only) and proposes the base URL, the protocol and the model ids the page's examples name; only when

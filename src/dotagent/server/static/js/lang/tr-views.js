@@ -2541,6 +2541,6 @@ export const TR_VIEWS = {
   "views.keys.removeCustomMessage": "Dot onu kullanmayı bırakır ve bu Mac'te kayıtlı anahtarını siler. Hâlâ modellerinden birini adlandıran bir ayar önce başka bir model seçmeli.",
   "views.keys.removeConfirm": "Kaldır",
   "views.keys.customRemoved": "{name} kaldırıldı.",
-  "views.keys.addProvider": "Sağlayıcı ekle",
-  "views.keys.addProviderLine": "Uyumlu bir API konuşan bir hizmet",
+  "views.keys.addProvider": "Hizmet ekle",
+  "views.keys.addProviderLine": "OpenAI ya da Anthropic gibi çalışan bir hizmet",
 };
