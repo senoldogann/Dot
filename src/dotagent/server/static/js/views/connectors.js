@@ -120,6 +120,14 @@ function serverActions(catalogue, server, service) {
   if (server.origin === "connected" || server.origin === "elsewhere") {
     actions.push(el("button", { class: "btn sm", type: "button", disabled: acting, onclick: () => attempt(() => catalogue.remove(server, service)) }, t("views.connectors.remove")));
   }
+  if (server.read_only !== null && server.read_only !== undefined && server.state !== "left_out") {
+    // GitHub's server (item 2113): its read tools alone, or all of them; Dot connects it again with the choice.
+    const readOnly = server.read_only;
+    const toggle = switchToggle({ label: t("views.connectors.readOnly"), read: () => readOnly, write: (next) => catalogue.setReadOnly(server, next), onToggled: () => undefined });
+    toggle.setAttribute("aria-checked", String(readOnly));
+    toggle.disabled = acting || working;
+    actions.push(el("span", { class: "plugin-switch-label", title: t("views.connectors.readOnlyHint") }, t("views.connectors.readOnly")), toggle);
+  }
   if (server.origin === "builtin") {
     // The server is on while it is not switched off: left out, it is still on, and Try again starts it once more.
     const on = server.state !== "disabled";
