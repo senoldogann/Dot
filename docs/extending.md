@@ -415,10 +415,11 @@ API, and so on), set up the consent screen under Google Auth Platform (an Extern
 address as a test user), and under Clients create a client of type Web application with the redirect address the
 dialog shows (this page's own `/oauth/callback`) as an authorized redirect URI and **Use this client for an AI-powered
 agent** ticked. One client serves the three servers; the dialog asks for it with each. In Testing, Google ends a sign-in
-after 7 days, and the server is then left out with **Sign in again**. The scopes Dot asks for are the fewest that let
-every tool of the server work, as the server's own metadata lists the scopes of each tool: Gmail `gmail.modify` alone,
-which every tool but the filters' takes (it reads, writes drafts, sends, labels and trashes), Drive `drive.readonly` and `drive.file`
-(changes to the files Dot made or you opened with it), Calendar `calendar.calendarlist.readonly` and `calendar.events`.
+after 7 days, and the server is then left out with **Sign in again**. The scopes Dot asks for are the fewest with which
+the server's tools work, as its own metadata lists the scopes of each tool: Gmail `gmail.modify` alone (it reads,
+writes drafts, sends, labels and trashes), which every Gmail tool takes but `create_filter`, which needs
+`gmail.settings.basic`, not asked for, so it is refused; Drive `drive.readonly` and `drive.file` (changes to the files
+Dot made or you opened with it); Calendar `calendar.calendarlist.readonly` and `calendar.events`.
 Gmail's server has tools that send (`send_message`, `reply`, `forward`): their calls are a message sent for you, which
 the mode asks about as it asks about any ([Safety](safety.md)); a draft is not one.
 
