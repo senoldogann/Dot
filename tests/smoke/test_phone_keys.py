@@ -63,7 +63,7 @@ def tells(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
 def stand_in_check(monkeypatch: pytest.MonkeyPatch) -> None:
     """The provider's check, without the provider: it refuses the key."""
 
-    async def refused(config: object, provider: str) -> CheckResult:
+    async def refused(config: object, provider: str, custom: object) -> CheckResult:
         return CheckResult(name=f"{provider} api", ok=False, required=True, detail="401: the key was refused")
 
     monkeypatch.setattr(routes_keys, "check_provider_key", refused)
@@ -189,7 +189,7 @@ async def test_a_check_that_began_before_a_change_records_nothing(
     started: asyncio.Event = asyncio.Event()
     release: asyncio.Event = asyncio.Event()
 
-    async def slow(config: object, provider: str) -> CheckResult:
+    async def slow(config: object, provider: str, custom: object) -> CheckResult:
         started.set()
         await release.wait()
         return CheckResult(name=f"{provider} api", ok=True, required=True, detail="took the old key")
