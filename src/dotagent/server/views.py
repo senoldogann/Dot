@@ -2246,6 +2246,8 @@ class McpServerView(FrozenModel):
     # Tools of a server that is up whose schema Dot could not hand to the model. Empty when none were dropped.
     # The server's state stays ``ready``: the whole server is ``left_out`` only when it is not connected.
     left_out: tuple[McpLeftOut, ...] = ()
+    # It signs in with an OAuth client the owner registered (item 2111).
+    owner_client: bool = False
 
 
 class McpOfferedTool(FrozenModel):
@@ -2294,6 +2296,8 @@ class McpServiceView(FrozenModel):
     signs_in: bool
     logo: str | None
     added: bool
+    # How to make the OAuth client the service signs in with (item 2111); ``None`` for one that registers its own.
+    setup: str | None = None
 
 
 class McpServersView(FrozenModel):
@@ -2301,6 +2305,16 @@ class McpServersView(FrozenModel):
 
     servers: tuple[McpServerView, ...]
     services: tuple[McpServiceView, ...]
+
+
+class McpClientAdd(FrozenModel):
+    """The OAuth client the owner registered with the authorization server of a server they add by its address (item
+    2111): its id and secret, kept in Dot's ``.env`` like a service's key, and the scopes to ask for (none: those the
+    server's metadata lists)."""
+
+    client_id: str
+    client_secret: str | None
+    scopes: tuple[str, ...]
 
 
 class McpServerAdd(FrozenModel):
@@ -2314,6 +2328,8 @@ class McpServerAdd(FrozenModel):
     origin: str
     # The values of the service's secrets, by name (item 408): kept in Dot's ``.env``, never in the record.
     secrets: dict[str, str] = Field(default_factory=dict)
+    # An OAuth client the owner registered for a server added by its address (item 2111).
+    client: McpClientAdd | None = None
 
 
 class McpReconnect(FrozenModel):
