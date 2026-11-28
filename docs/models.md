@@ -70,7 +70,7 @@ the newest window of each kind that a step of the period recorded (`assistant.pl
 task that did not run on the plan records none), and `top_runs`, the five runs of the period that used the most tokens
 (each its own: a helper is a run of its own), which the page lists under **Tasks that used the most**, each opening its
 task. **Verified results**, under the week's line (item 2139; the phone's Usage page too), says what the week's tasks
-came to beside what they cost: how many of the tasks that ended ended done, what a verified result cost (the tokens and
+came to beside what they cost: how many of the tasks begun in the week that have ended ended done (a task counts in the week it began, as the days do), what a verified result cost (the tokens and
 the dollars of every task of the week, failed ones too, over those that ended done; a task whose acts were not seen to
 hold ends failed, item 2096), and the quiet runs of schedules that watch sources (below, item 2138) with the tokens
 they would have spent at their schedules' mean. It is `results` of `GET /api/usage` (`runs`, `verified`, `tokens`,

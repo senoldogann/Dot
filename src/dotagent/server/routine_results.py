@@ -41,8 +41,8 @@ async def routine_results(
 async def usage_results(
     store: Store, routines: Sequence[RoutineResults], cost: CostEstimate, since: float
 ) -> UsageResults:
-    """The period's results: every run that ended since ``since``, the quiet firings and the tokens they saved of
-    ``routines``, and ``cost``, what all of the period's runs cost."""
+    """The period's results: every run begun since ``since`` that has ended, the quiet firings and the tokens they
+    saved of ``routines``, and ``cost``, what all of the period's runs cost."""
     count: ResultCount = await store.ended_since(since)
     return UsageResults(
         runs=count.runs,
