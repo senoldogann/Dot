@@ -84,14 +84,14 @@ min_free_gb = 5.0
 # the account's own login) and opencode (Zen's free models, which run as OpenCode's own agent: [providers.opencode]).
 # A run uses the model it was started with (main unless one is chosen) for every step, until it moves to a standby
 # model (below); the roles below are only used for what their comments say.
-main = "ollama:minimax-m2.7:cloud"
+main = "ollama:glm-5.3-flash:cloud"
 # Describes screenshots to a run whose model cannot see images.
 vision = "ollama:gemma4:cloud"
 # Writes the summary of a compaction (the side work a run's slower model need not do). When it gives no usable summary
 # the run's own model writes it and the compaction event names the fast model's problem.
 fast = "ollama:gpt-oss:20b-cloud"
 # Answers for you where [policy] approvals = "auto", and checks the answer of a run in goal mode.
-review = "ollama:minimax-m2.7:cloud"
+review = "ollama:glm-5.3-flash:cloud"
 # The model that relays a web search through the Anthropic API's own web_search tool (the "anthropic" rung of
 # [web] search_backend, when ANTHROPIC_API_KEY is set). Haiku: the search costs one cent plus a few hundred tokens.
 search = "anthropic:claude-haiku-5-5"
