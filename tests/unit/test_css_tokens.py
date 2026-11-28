@@ -628,13 +628,14 @@ def test_the_question_cards_header_is_not_set_in_capitals() -> None:
 
 @pytest.mark.parametrize("look", [look for look, _ in _LOOKS])
 @pytest.mark.parametrize("scheme", [0, 1], ids=["light", "dark"])
-def test_every_chart_mark_of_a_chat_card_reads_at_3_to_1_on_every_surface(look: str, scheme: int) -> None:
-    """Item 1967: the hues of a card chart's marks (``--card-mark-1`` to ``-5``) hold 3:1, the level of graphics."""
+def test_every_series_hue_of_the_chart_palette_reads_at_3_to_1_on_every_surface(look: str, scheme: int) -> None:
+    """Items 1967 and 2116: the series hues of the chart palette (``--chart-1`` to ``-8``), which a card chart's
+    marks and a page's charts take, hold 3:1, the level of graphics."""
     pairs: dict[str, tuple[str, str]] = _pairs(look)
     marks: dict[str, tuple[str, str]] = {
-        name: (a, b) for name, a, b in _PAIR.findall(_themes_text()) if "card-mark" in name
+        name: (a, b) for name, a, b in _PAIR.findall(_themes_text()) if re.fullmatch(r"--chart-\d", name)
     }
-    assert sorted(marks) == [f"--card-mark-{n}" for n in range(1, 6)]
+    assert sorted(marks) == [f"--chart-{n}" for n in range(1, 9)]
     short: list[str] = [
         f"{name} on {surface}: {contrast(marks[name][scheme], pairs[surface][scheme]):.2f} < 3"
         for name in marks

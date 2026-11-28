@@ -12752,28 +12752,37 @@ dialog.teach {
   background: currentColor;
 }
 
+/* A card chart's series take the chart palette (themes.css) in its order. */
 .chat-mark-0 {
-  color: var(--text);
+  color: var(--chart-1);
 }
 
 .chat-mark-1 {
-  color: var(--card-mark-1);
+  color: var(--chart-2);
 }
 
 .chat-mark-2 {
-  color: var(--card-mark-2);
+  color: var(--chart-3);
 }
 
 .chat-mark-3 {
-  color: var(--card-mark-3);
+  color: var(--chart-4);
 }
 
 .chat-mark-4 {
-  color: var(--card-mark-4);
+  color: var(--chart-5);
 }
 
 .chat-mark-5 {
-  color: var(--card-mark-5);
+  color: var(--chart-6);
+}
+
+.chat-mark-6 {
+  color: var(--chart-7);
+}
+
+.chat-mark-7 {
+  color: var(--chart-8);
 }
 
 .chat-chart :is(g, circle)[class^="chat-mark-"] {

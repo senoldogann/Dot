@@ -12,9 +12,12 @@ const TOP = 18;
 const BOTTOM = HEIGHT - 30;
 const FORMAT = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4, notation: "compact" });
 
+// The series hues of the chart palette (themes.css `--chart-1` to `--chart-8`), in their order.
+const HUES = 8;
+
 /** @param {number} index */
 function color(index) {
-  return `chat-mark-${index % 6}`;
+  return `chat-mark-${index % HUES}`;
 }
 
 /** @param {string | number} value */
