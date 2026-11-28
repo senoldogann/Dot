@@ -115,8 +115,10 @@ final class VaultUITests: XCTestCase {
         shot(app, "vault-empty-ax3")
     }
 
-    /// The page opened from its row over 200 items, five times: the time from the tap to its first row, measured by
-    /// XCUITest's clock (which adds its own wait for the app to settle), printed for the report.
+    /// The page opened from its row over 200 items, five times: the time from the tap to its first group, measured by
+    /// XCUITest's clock (which adds its own wait for the app to settle), printed for the report. The slowest open must
+    /// stay under 3 seconds: XCUITest's own wait is most of that, so it fails a page that starts drawing every row (a
+    /// list that is no longer lazy) or reading the Mac twice, not a slow runner's moment.
     func testTheVaultOpensOverTwoHundredItems() {
         let app: XCUIApplication = launch("settings-vault-many", extra: [])
         let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vault")).firstMatch
@@ -138,5 +140,6 @@ final class VaultUITests: XCTestCase {
         let words: String = "VAULT open over 200 items, seconds: \(took.map { String(format: "%.3f", $0) }.joined(separator: " "))"
         print(words)
         add(XCTAttachment(string: words))
+        XCTAssertLessThan(took.max() ?? .infinity, 3.0, words)
     }
 }
