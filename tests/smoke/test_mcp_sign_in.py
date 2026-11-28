@@ -513,6 +513,16 @@ async def test_a_server_added_with_the_owners_client_signs_in_with_it_and_keeps_
     assert not sign_in_path("owned").exists()
 
 
+async def test_only_githubs_connected_app_has_a_read_only_switch(world: _World) -> None:
+    """Item 2113: the switch is GitHub's, added on the page; a server of the config is refused, one Dot has not, not
+    found."""
+    async with _client(world) as client:
+        other: httpx.Response = await client.put("/api/mcp/servers/fixture/read-only", json={"on": True})
+        assert other.status_code == 409, other.text
+        none: httpx.Response = await client.put("/api/mcp/servers/nowhere/read-only", json={"on": True})
+        assert none.status_code == 404, none.text
+
+
 async def test_a_server_whose_sign_in_is_gone_is_left_out_with_where_to_sign_in(world: _World) -> None:
     (kept,) = read_connected(connected_servers_path()).servers
     world.provider.forget_everyone()

@@ -28,6 +28,12 @@ extension DaemonAPI {
         try await send("DELETE", "/api/mcp/servers/\(name)", body: nil)
     }
 
+    /// `PUT /api/mcp/servers/{name}/read-only` (item 2113): GitHub's server offers its read tools alone (`on`), or all of
+    /// them again, to the runs that start after. The daemon lets a phone switch it on, and not off (item 678).
+    public func setMcpReadOnly(_ name: String, on: Bool) async throws(DaemonRequestError) -> McpServerView {
+        try await send("PUT", "/api/mcp/servers/\(name)/read-only", body: Self.json(McpReadOnlyChange(on: on)))
+    }
+
     /// `DELETE /api/vault`: Dot forgets 1Password's service account token.
     public func disconnectVault() async throws(DaemonRequestError) -> VaultStateView { try await send("DELETE", "/api/vault", body: nil) }
 
