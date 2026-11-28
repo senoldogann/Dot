@@ -13,7 +13,7 @@ refuses a token asked for without it (read on 2026-10-29, item 816), which Dot s
 client: it registered with each and each opened its sign-in page to it. The addresses, the keys they take and the
 commands are as the services' own docs and package registries read on 2026-10-19. Left out, as Dot cannot connect to
 them: Asana, Slack, Google, Box, Render, HubSpot and Square (clients registered by hand; since item 2111 one of the
-owner's can be given with the address), Vercel and Canva (approved
+owner's can be given with the address, and Google's servers are listed below with one), Vercel and Canva (approved
 clients only: Canva refused Dot's), Figma's own server (it refused Dot's registration; Framelink's server reads Figma
 with your token instead) and Semgrep's (it refused the resource Dot asks for). Any of them can still be added by its
 address.
@@ -50,7 +50,14 @@ says whatever the server declares.
 
 Each package started on this Mac by ``npx`` or ``uvx`` is written with one exact version (item 695), the newest on its
 registry on 2026-10-26: ``npx`` and ``uvx`` otherwise run whatever is newest at each start, with the owner's rights.
-``scripts/catalogue_versions.py`` lists each pin beside the newest version, and a test keeps every package pinned."""
+``scripts/catalogue_versions.py`` lists each pin beside the newest version, and a test keeps every package pinned.
+
+Google's Workspace servers (Gmail, Drive, Calendar; item 2112) register no client: each signs in with an OAuth client
+the owner makes in their own Google Cloud project (``owner_client``), whose id and secret the page asks for as it asks
+for a key. Their addresses, scopes and console steps are as Google's guide reads on 2026-11-28
+(developers.google.com/workspace/guides/configure-mcp-servers); each server's protected resource metadata names
+``https://accounts.google.com/`` and the scopes each tool takes (read by GET on 2026-11-28), and the scopes below are
+the fewest that let every tool of the server work, but Gmail's filters (``gmail.settings.basic``)."""
 
 import re
 from typing import Literal, Self
@@ -197,6 +204,37 @@ def unversioned(word: str) -> str:
     return matched.group(0) if _VERSION_OR_TAG.match(after) else word
 
 
+# Google's guide to its Workspace MCP servers, which says how to make the OAuth client and turn the servers on.
+GOOGLE_MCP_GUIDE: str = "https://developers.google.com/workspace/guides/configure-mcp-servers"
+_GOOGLE_CLIENT_SECRETS: tuple[ServiceSecret, ...] = (
+    ServiceSecret(name="CLIENT_ID", label="OAuth client ID", help=GOOGLE_MCP_GUIDE),
+    ServiceSecret(name="CLIENT_SECRET", label="OAuth client secret", help=GOOGLE_MCP_GUIDE),
+)
+
+
+def _google_client(scopes: tuple[str, ...]) -> McpOwnerClient:
+    """The owner's client for a Google Workspace server: ``scopes``, a refresh token at every yes (``access_type`` and
+    ``prompt``, as Google's guide asks of a web client), and Google's authorization server alone."""
+    return McpOwnerClient(
+        client_id="${CLIENT_ID}",
+        client_secret="${CLIENT_SECRET}",
+        scopes=list(scopes),
+        authorize_params={"access_type": "offline", "prompt": "consent"},
+        issuer="https://accounts.google.com",
+    )
+
+
+def _google_setup(apis: str) -> str:
+    """How to make the OAuth client a Google Workspace server signs in with, as Google's guide says (2026-11-28)."""
+    return (
+        f"In the Google Cloud console, in a project of yours, turn on the {apis}. Under Google Auth Platform, set up "
+        "the consent screen (as an External app in Testing, add your own address as a test user). Then under Clients, "
+        "create a client of type Web application, add the redirect address Dot shows as an authorized redirect URI, "
+        "tick Use this client for an AI-powered agent, and copy its client ID and secret here. In Testing, Google "
+        "ends a sign-in after 7 days, and Dot asks you to sign in again."
+    )
+
+
 MCP_SERVICES: tuple[McpService, ...] = (
     McpService(
         id="notion",
@@ -267,6 +305,49 @@ MCP_SERVICES: tuple[McpService, ...] = (
                 help="https://github.com/settings/personal-access-tokens",
             ),
         ),
+    ),
+    McpService(
+        id="gmail",
+        name="Gmail",
+        does="Search and read your mail, write drafts, send, label and file messages in Gmail.",
+        url="https://gmailmcp.googleapis.com/mcp/v1",
+        signs_in=True,
+        secrets=_GOOGLE_CLIENT_SECRETS,
+        owner_client=_google_client(
+            (
+                "https://www.googleapis.com/auth/gmail.readonly",
+                "https://www.googleapis.com/auth/gmail.compose",
+                "https://www.googleapis.com/auth/gmail.modify",
+            )
+        ),
+        setup=_google_setup("Gmail API and Gmail MCP API"),
+    ),
+    McpService(
+        id="google-drive",
+        name="Google Drive",
+        does="Search and read your Drive files, and create and change the files Dot made or you opened with it.",
+        url="https://drivemcp.googleapis.com/mcp/v1",
+        signs_in=True,
+        secrets=_GOOGLE_CLIENT_SECRETS,
+        owner_client=_google_client(
+            ("https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/drive.file")
+        ),
+        setup=_google_setup("Google Drive API and Drive MCP API"),
+    ),
+    McpService(
+        id="google-calendar",
+        name="Google Calendar",
+        does="Read your calendars and events, suggest times, and create, change and answer events.",
+        url="https://calendarmcp.googleapis.com/mcp/v1",
+        signs_in=True,
+        secrets=_GOOGLE_CLIENT_SECRETS,
+        owner_client=_google_client(
+            (
+                "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+                "https://www.googleapis.com/auth/calendar.events",
+            )
+        ),
+        setup=_google_setup("Google Calendar API and Calendar MCP API"),
     ),
     McpService(
         id="supabase",
