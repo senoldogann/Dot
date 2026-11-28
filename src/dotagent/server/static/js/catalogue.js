@@ -373,11 +373,13 @@ export function createCatalogue(onChange) {
     const fields = inputs.map(([secret, input]) =>
       field(secret.label, input, secret.help === null ? "" : el("a", { href: secret.help, target: "_blank", rel: "noopener noreferrer" }, t("catalogue.whereToGetOne"))),
     );
-    const ownClient = service.setup !== null && service.setup !== undefined;
+    const setup = service.setup;
+    const ownClient = service.signs_in && setup !== null && setup !== undefined;
+    const instructions = setup ? [el("p", { class: "hint catalogue-setup" }, setup)] : [];
     return formDialog({
       title: t("catalogue.addName", { name: service.name }),
       description: ownClient ? t("catalogue.ownClientIntro") : t("catalogue.dotTriesTheConnectionBefore"),
-      body: ownClient ? [el("p", { class: "hint catalogue-setup" }, service.setup), redirectField(), ...fields] : fields,
+      body: [...instructions, ...(ownClient ? [redirectField()] : []), ...fields],
       submitLabel: t("catalogue.add"),
       size: "narrow",
       returnFocus,

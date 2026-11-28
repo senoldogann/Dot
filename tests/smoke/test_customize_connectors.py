@@ -576,6 +576,34 @@ async def test_your_own_mcp_server_is_added_from_a_dialog(address: str, mac_at_r
             await browser.close()
 
 
+async def test_search_console_add_dialog_shows_local_adc_setup_on_wide_and_narrow_screens(
+    address: str, mac_at_rest: None
+) -> None:
+    port: int = int(address.rpartition(":")[2])
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(headless=True)
+        try:
+            for width, height in ((1440, 900), (390, 844)):
+                page: Page = await browser.new_page(viewport={"width": width, "height": height})
+                await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                await page.goto(f"{address}/#/customize/connectors")
+                await page.locator("[data-chip='all']").click()
+                tile = _tile(page, "google-search-console")
+                button = tile.get_by_role("button", name="Add Google Search Console")
+                dialog = await open_form(page, button, "Add Google Search Console")
+                await expect(dialog).to_contain_text("webmasters.readonly")
+                await expect(dialog.get_by_label("Google Search Console: Local ADC file path")).to_have_attribute(
+                    "type", "password"
+                )
+                await expect(dialog.get_by_label("Redirect address")).to_have_count(0)
+                await keeps_inside_the_window(page)
+                await foot_is_in_view(page, dialog)
+                await page.close()
+        finally:
+            await browser.close()
+
+
 async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_show_where_to_make_it(
     address: str, mac_at_rest: None, tmp_path: Path
 ) -> None:

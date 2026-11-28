@@ -22,6 +22,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2153](2153.md) | built | 2026-11-28 | One helper row everywhere, This chat's rows with their glyphs, and its Cost a cost |
 | [2152](2152.md) | built | 2026-11-28 | A run closes the browser tabs it used when it ends, and runs at work at once never touch each other's tabs |
 | [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
+| [2147](2147.md) | built | 2026-11-28 | Read-only Google site reporting for GA4, Ads and Search Console |
 | [2144](2144.md) | built | 2026-11-28 | Your posts on X and LinkedIn: a post of yours with "@Dot" becomes a task, nobody else's ever does |
 | [2143](2143.md) | built | 2026-11-28 | Dot Next in the share sheet: a post or a page from any app goes to Dot as a task, kept when the Mac is away |
 | [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |
