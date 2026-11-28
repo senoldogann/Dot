@@ -1951,7 +1951,6 @@ TR.update({
     "Cost unknown": "Maliyet bilinmiyor",
     "Cost unknown (no prices yet)": "Maliyet bilinmiyor (henüz fiyat yok)",
     "%@ tokens": "%@ token",
-    "Estimate": "Tahmin",
     "An estimate from the models' public prices.": "Modellerin herkese açık fiyatlarından bir tahmin.",
     "Run separately": "Ayrı çalıştır",
     "Starts it now as a separate task, beside the one at work": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır",

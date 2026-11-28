@@ -186,9 +186,6 @@ struct RunInspector: View {
                     : String(localized: "An estimate from the models' public prices.", comment: "Inspector: the dollars of a run are an estimate (item 1856)"),
                 open: isOpen(.cost)
             ) {
-                if cost.cost != nil {
-                    FactRow(title: String(localized: "Estimate", comment: "Inspector cost row: what the run's tokens cost in dollars"), value: costWords(runCostLine(cost)))
-                }
                 FactRow(title: String(localized: "Time", comment: "Inspector cost row: the run's wall time"), value: durationWords(Int(cost.minutes * 60), locale: locale))
                 if cost.stats.time.modelSeconds > 0 {
                     FactRow(title: String(localized: "Model", comment: "Inspector cost row: the seconds the model took"), value: durationWords(Int(cost.stats.time.modelSeconds), locale: locale))
