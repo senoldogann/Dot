@@ -11,6 +11,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
 | [2117](2117.md) | done | 2026-11-28 | The phone's string check names a catalog key missing from the Turkish table |
+| [2112](2112.md) | built | 2026-11-28 | Google's Workspace MCP servers (Gmail, Drive, Calendar) in the catalogue, and how the REST tools move to them |
 | [2111](2111.md) | built | 2026-11-28 | Connect an MCP server with an OAuth client the owner registered |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
