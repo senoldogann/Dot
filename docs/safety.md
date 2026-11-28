@@ -220,7 +220,10 @@ run needs, sent where the configuration points:
   follows on the site it starts on, the search engines a search asks, or, while you have no list set, the Internet
   Archive that `archive: true` asks; a crawl goes on after its run has stopped, up to its page limit.
 - **To MCP servers and plugins: what their tools are given.** A server's own process reaches what it reaches; the one
-  set up by default is web-research, above (see [MCP servers](extending.md#mcp-servers)).
+  set up by default is web-research, above (see [MCP servers](extending.md#mcp-servers)). An OAuth client you
+  registered for a server (item 2111) stays in Dot's `.env`; its secret goes only to the token endpoint of the server's
+  authorization server, over https (or http on this Mac), and for a service of the list (Google's Workspace servers)
+  only to the authorization server its client was registered with.
 - **To your Google and Microsoft accounts, once you sign one in: what the mail and calendar tools ask.** `mail_search`,
   `mail_read` and `calendar_events` ask Gmail and Google Calendar (`googleapis.com`) or Microsoft Graph
   (`graph.microsoft.com`) for your messages and events, with the words of a search (see
