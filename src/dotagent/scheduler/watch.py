@@ -59,6 +59,7 @@ SOURCE_CHARS: int = 500
 PAGE_TIMEOUT_S: float = 15.0
 PAGE_BYTES: int = 2_000_000
 PAGE_ATTEMPTS: int = 2
+MOST_REDIRECTS: int = 3
 _RETRY_WAIT_S: float = 1.0
 # The newest messages of an inbox a fingerprint is made of.
 MAIL_LISTED: int = 10
@@ -233,22 +234,45 @@ QUIET_STATUS: str = "quiet: nothing new on its watched sources"
 # ----- reading the sources (the adapters at the edge) ---------------------------------------------------------------
 
 
+async def _read_once(client: httpx.AsyncClient, address: str) -> str:
+    """The fingerprint of the page at ``address`` read once, following at most :data:`MOST_REDIRECTS` redirects to the
+    same host only (one to another host, such as this Mac's own ports, is not followed); an :class:`InvalidValueError`
+    saying what was answered otherwise."""
+    host: str | None = httpx.URL(address).host
+    request: httpx.Request = client.build_request("GET", address)
+    for _ in range(MOST_REDIRECTS + 1):
+        response: httpx.Response = await client.send(request, stream=True)
+        try:
+            if response.next_request is not None:
+                if response.next_request.url.host != host:
+                    raise InvalidValueError(
+                        "the page redirected to another host, which is not followed",
+                        {"source": address, "to": str(response.next_request.url.host)},
+                    )
+                request = response.next_request
+                continue
+            if not response.is_success:
+                raise InvalidValueError(f"the page answered HTTP {response.status_code}", {"source": address})
+            body: bytearray = bytearray()
+            async for chunk in response.aiter_bytes():
+                body.extend(chunk)
+                if len(body) > PAGE_BYTES:
+                    break
+            return page_print(response.headers.get("content-type", ""), bytes(body[:PAGE_BYTES]))
+        finally:
+            await response.aclose()
+    raise InvalidValueError(f"the page redirected more than {MOST_REDIRECTS} times", {"source": address})
+
+
 async def _read_page(client: httpx.AsyncClient, address: str) -> str:
-    """The fingerprint of the page at ``address``, read at most :data:`PAGE_ATTEMPTS` times with a growing wait, each
-    failure logged; the last failure raised as an :class:`InvalidValueError` with what was answered."""
+    """The fingerprint of the page at ``address`` (:func:`_read_once`), tried at most :data:`PAGE_ATTEMPTS` times with a
+    growing wait, each failure logged; the last failure raised as an :class:`InvalidValueError`."""
     last: str = ""
     for attempt in range(1, PAGE_ATTEMPTS + 1):
         try:
-            async with client.stream("GET", address) as response:
-                if not response.is_success:
-                    last = f"answered HTTP {response.status_code}"
-                else:
-                    body: bytearray = bytearray()
-                    async for chunk in response.aiter_bytes():
-                        body.extend(chunk)
-                        if len(body) > PAGE_BYTES:
-                            break
-                    return page_print(response.headers.get("content-type", ""), bytes(body[:PAGE_BYTES]))
+            return await _read_once(client, address)
+        except InvalidValueError as error:
+            last = error.message.removeprefix("the page ")
         except httpx.HTTPError as error:
             last = f"could not be reached ({type(error).__name__})"
         log.warning("watch_page_not_read", source=address, attempt=attempt, error=last)
@@ -307,7 +331,7 @@ async def look_sources(
     began: float = time.monotonic()
     async with httpx.AsyncClient(
         timeout=PAGE_TIMEOUT_S,
-        follow_redirects=True,
+        follow_redirects=False,
         headers={"User-Agent": _USER_AGENT},
         transport=transport,
     ) as client:
