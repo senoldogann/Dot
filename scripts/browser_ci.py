@@ -53,11 +53,11 @@ _NOT_IMPORTED: frozenset[str] = frozenset(
     }
 )
 
-# The files the parts run besides the globs, and the one they import (test_browser.py) without running it whole.
 # What deals the whole suite's files to browser.yml's shards, which the gate's parts never read: a fix of it starts the
 # suite again on main, not the parts.
 _SUITE_ONLY: frozenset[str] = frozenset({"scripts/browser_shards.py", ".github/browser_times.json"})
 
+# The files the parts run besides the globs, and the one they import (test_browser.py) without running it whole.
 _NAMED_TESTS: frozenset[str] = frozenset(
     {
         "tests/smoke/test_secret_fields.py",
