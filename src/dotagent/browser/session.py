@@ -1936,11 +1936,11 @@ class BrowserSession:
                 _log.info("browser_idle_background_tabs_closed", thread_id=thread_id, tabs=len(closed))
 
     async def end_of_run(self, thread_id: str, keep_s: float) -> None:
-        """Close the tabs of a chat whose run has ended (items 696 and 2152): every one of them when ``keep_s`` is 0,
-        else every one but the current tab, which stays ``keep_s`` seconds more (a page the owner is to sign in or type
-        a code in, or one they keep to look at) and then closes, unless a call of the chat used it meanwhile. Nothing
-        is closed while a run works in the chat. Only the chat's own tabs are closed: those of other chats and tasks,
-        at work or not, and the owner's tabs are not touched."""
+        """Close the tabs of a chat whose run has ended (items 696 and 2152), but a tab the owner is showing a task in
+        (item 423): every one of them when ``keep_s`` is 0, else every one but the current tab, which stays ``keep_s``
+        seconds more (a page the owner is to sign in or type a code in, or one they keep to look at) and then closes,
+        unless a call of the chat used it meanwhile. Nothing is closed while a run works in the chat. Only the chat's
+        own tabs are closed: those of other chats and tasks, at work or not, and the owner's tabs are not touched."""
         thread: ThreadTabs | None = self._threads.get(thread_id)
         if thread is None or thread_id in self._kept():
             return
