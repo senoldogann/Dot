@@ -12,6 +12,11 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # A draft in the owner's own Gmail or Outlook (item 2047).
+    "Goes from": "Gönderen hesap",
+    "Open in Gmail": "Gmail'de aç",
+    "Open in Outlook": "Outlook'ta aç",
+    "It goes out from %@ as it stands on the card.": "Karttaki haliyle %@ hesabından gönderilir.",
     # The Dot Next app's own asks (item 2051), in the web's words.
     "iPhone calendar": "iPhone takvimi",
     "Add to iPhone calendar": "iPhone takvimine ekle",
