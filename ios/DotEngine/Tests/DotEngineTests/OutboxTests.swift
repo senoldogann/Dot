@@ -313,6 +313,34 @@ final class OutboxTests: XCTestCase {
         guard case .done = outcomes.all[0] else { return XCTFail("done: \(outcomes.all[0])") }
     }
 
+    /// Plan §11 and item 2151: a steer kept by a build before routing keeps its kind. Its run ended meanwhile, so it is
+    /// refused as a steer and never goes to the queue under the same key; one made now is routed instead.
+    func testASteerKeptByABuildBeforeRoutingStillGoesStraightToItsRun() async throws {
+        let made: OutboxItem = OutboxItem(
+            id: newMessageKey(), action: .steer(run: "run_gone", thread: "thr_1", text: "Use the second clinic", images: [], uploaded: []),
+            createdAt: clock.now())
+        XCTAssertEqual(made.routesSteer, true, "a steer made now is routed")
+        // The file as the build before wrote it: the same item with no `routesSteer`.
+        var file: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(OutboxFile(items: [made]))) as? [String: Any])
+        var fields: [String: Any] = try XCTUnwrap((file["items"] as? [[String: Any]])?.first)
+        fields.removeValue(forKey: "routesSteer")
+        file["items"] = [fields]
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: file).write(to: folder.appending(path: "outbox.json"))
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        let kept: [OutboxItem] = await outbox.current
+        XCTAssertEqual(kept.count, 1)
+        XCTAssertNil(kept.first?.routesSteer, "kept by the build before")
+        await outbox.start()
+        try await items(outbox, "refused as a steer") { $0.first?.phase == .failed }
+        let held: [OutboxItem] = await outbox.current
+        XCTAssertEqual(held.first?.failure, .runEnded(detail: "the run is not active"))
+        // The chat draws it as refused, with the reason, for the owner to send as a new message.
+        let refused: OutboxItem = try XCTUnwrap(held.first)
+        XCTAssertEqual(delivery(of: refused, online: true), .rejected(.runEnded(detail: "the run is not active")))
+        XCTAssertEqual(daemon.count("POST", "/api/threads/thr_1/queue"), 0, "never sent to the queue by itself")
+    }
+
     func testANewChatWaitsUntilTheListIsLive() async throws {
         let live: Flag = Flag()
         let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { live.value })

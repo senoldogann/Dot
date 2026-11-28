@@ -386,25 +386,43 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(daemon.acceptedTexts, ["Thursday afternoon please"])
     }
 
-    /// Plan §11: a steer keeps its kind. Made while the link was down for a run that then ended, it is refused as a
-    /// steer and never goes to the queue under the same key; the owner sends it as a new message, with a new key.
-    func testASteerKeepsItsKindAcrossTheEndOfItsRun() async throws {
+    /// Item 2151: a steer is routed first, so one made while the link was down for a run that then ended is queued, under
+    /// its own key, and starts as the chat's next run: the owner's words are not refused.
+    func testARoutedSteerWhoseRunEndedStartsAsTheNextRun() async throws {
         _ = try await openLive()
         rig.link.report(.down)
-        let key: String = try await rig.engine.steer("Use the second clinic", run: "run_1", thread: "thr_1", photos: [])
+        _ = try await rig.engine.steer("Use the second clinic", run: "run_1", thread: "thr_1", photos: [])
         daemon.say("run_1", "run_finished", ["status": .string("done"), "result": .string("Booked")])
         rig.link.report(.up)
-        let refused: EngineSnapshot = try await snapshot(of: rig.store, "refused as a steer") { $0.outbox.first?.phase == .failed }
-        XCTAssertEqual(refused.outbox.first?.failure, .runEnded(detail: "the run is not active"))
-        XCTAssertEqual(refused.pending(in: "thr_1").first?.delivery, .rejected(.runEnded(detail: "the run is not active")))
-        XCTAssertEqual(daemon.count("POST", "/api/threads/thr_1/queue"), 0, "never sent to the queue by itself")
-        let fresh: String? = await rig.engine.outbox.sendAsMessage(key)
-        XCTAssertNotNil(fresh)
-        XCTAssertNotEqual(fresh, key, "a new item with a new key")
-        try await daemonState(daemon, "sent as a message") { $0.acceptedTexts == ["Use the second clinic"] }
-        let body: Data? = daemon.requests.last { $0.path == "/api/threads/thr_1/queue" }?.body
-        let sent: QueueMessage? = body.flatMap { try? JSONDecoder().decode(QueueMessage.self, from: $0) }
-        XCTAssertEqual(sent?.key, fresh)
+        try await daemonState(daemon, "taken once") { $0.acceptedTexts == ["Use the second clinic"] }
+        _ = try await snapshot(of: rig.store, "sent") { $0.outbox.isEmpty }
+        XCTAssertEqual(daemon.count("POST", "/api/runs/run_1/steer"), 0, "routed, never straight to the run")
+        XCTAssertTrue(daemon.steers("run_1").isEmpty)
+    }
+
+    /// Item 2151: an unrelated steer starts a task of its own, said as a routed message is; a related one goes into the run
+    /// at work and shows as a steer of it.
+    func testAnUnrelatedSteerStartsATaskOfItsOwnAndARelatedOneSteers() async throws {
+        _ = try await openLive()
+        let outcomes: Collected = Collected()
+        let stream: AsyncStream<OutboxOutcome> = await rig.engine.outbox.outcomes()
+        outcomes.task = Task { for await outcome in stream { outcomes.add(outcome) } }
+        daemon.routeSteersApart(true)
+        _ = try await rig.engine.steer("Book a table for Friday", run: "run_1", thread: "thr_1", photos: [])
+        try await daemonState(daemon, "the new task") { $0.acceptedTexts == ["Book a table for Friday"] }
+        daemon.routeSteersApart(false)
+        _ = try await rig.engine.steer("Also check the logs", run: "run_1", thread: "thr_1", photos: [])
+        _ = try await snapshot(of: rig.store, "the steer came back on the stream") {
+            $0.outbox.isEmpty && $0.chats["thr_1"]?.runs["run_1"]?.events.contains { $0.kind == "steer" } == true
+        }
+        XCTAssertEqual(daemon.steers("run_1"), ["Also check the logs"], "the unrelated request was not given to the run")
+        let seen: [OutboxOutcome] = outcomes.all
+        guard seen.count == 2, case .delivered(_, let queue) = seen[0], case .steered(let item) = seen[1] else {
+            return XCTFail("a routed start, then a steer: \(seen)")
+        }
+        XCTAssertEqual(queue.routed?.kind, "new")
+        XCTAssertEqual(queue.routed?.threadId.hasPrefix("thr_t"), true)
+        XCTAssertEqual(item.text, "Also check the logs")
     }
 
     func testAMessageThatStartedARunLeavesTheOverlayOnceTheRunIsInThePicture() async throws {

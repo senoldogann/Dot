@@ -16,7 +16,8 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         /// A message for a chat (`POST /threads/{id}/queue`): starts a run when none works, queued behind one that does.
         /// `images` are file names in the outbox's folder, `uploaded` the daemon's ids of those already kept there.
         case message(thread: String, text: String, images: [String], uploaded: [String], picks: MessagePicks)
-        /// A message into the run at work (`POST /runs/{id}/steer`).
+        /// A message into the run at work: routed first (`POST /threads/{id}/queue` with `steer`, item 2151) when the item
+        /// was made by a build that routes it (`routesSteer`), else straight to the run (`POST /runs/{id}/steer`).
         case steer(run: String, thread: String, text: String, images: [String], uploaded: [String])
         /// A message that starts a chat of its own (`POST /runs`) with what the owner chose for it; `start` is `nil` in
         /// an item kept by a build before the choices (the daemon's then). `agent` is one of the owner's agents (item 1881: a
@@ -81,15 +82,24 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
     public var phase: Phase
     public var failure: Failure?
     public internal(set) var attachmentUpload: AttachmentUploadProgress? = nil
+    /// Whether a steer is routed first (item 2151): `true` for one made by this build; `nil` for any other doing and for a
+    /// steer kept by a build before routing, which still goes straight to its run, so that a steer whose answer was lost
+    /// is never sent again under another of the daemon's kinds of key (plan §11). Fixed when the item is made.
+    public let routesSteer: Bool?
 
     private enum CodingKeys: String, CodingKey {
-        case id, action, kind, createdAt, attempts, phase, failure
+        case id, action, kind, createdAt, attempts, phase, failure, routesSteer
     }
 
     public init(id: String, action: Action, createdAt: Double) {
+        self.init(id: id, action: action, createdAt: createdAt, routesSteer: Self.routes(action))
+    }
+
+    private init(id: String, action: Action, createdAt: Double, routesSteer: Bool?) {
         self.id = id
         self.action = action
         self.kind = Self.kind(of: action)
+        self.routesSteer = routesSteer
         self.createdAt = createdAt
         self.attempts = 0
         self.phase = .waiting
@@ -104,6 +114,11 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         case .newChat: .run
         default: nil
         }
+    }
+
+    private static func routes(_ action: Action) -> Bool? {
+        if case .steer = action { return true }
+        return nil
     }
 
     /// The chat the item belongs to; `nil` for a new chat.
@@ -139,6 +154,19 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
     /// if its first sending went through unseen, so it is the owner's to send again.
     public static let keyKept: Double = 23 * 3600
 
+    /// The same steer, for the run `run` it went into (item 2151: the chat's run at work when the daemon took it, which may
+    /// be newer than the one the phone saw); any other item as it is.
+    func steering(_ run: String) -> OutboxItem {
+        guard case .steer(_, let thread, let text, let images, let uploaded) = action else { return self }
+        var copy: OutboxItem = OutboxItem(
+            id: id, action: .steer(run: run, thread: thread, text: text, images: images, uploaded: uploaded), createdAt: createdAt,
+            routesSteer: routesSteer)
+        copy.attempts = attempts
+        copy.phase = phase
+        copy.failure = failure
+        return copy
+    }
+
     /// The same item with the daemon's ids of its photos uploaded so far.
     func with(uploaded: [String]) -> OutboxItem {
         let next: Action =
@@ -149,7 +177,7 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
             case .newChat(let text, let images, _, let start, let agent): .newChat(text: text, images: images, uploaded: uploaded, start: start, agent: agent)
             default: action
             }
-        var copy: OutboxItem = OutboxItem(id: id, action: next, createdAt: createdAt)
+        var copy: OutboxItem = OutboxItem(id: id, action: next, createdAt: createdAt, routesSteer: routesSteer)
         copy.attempts = attempts
         copy.phase = phase
         copy.failure = failure

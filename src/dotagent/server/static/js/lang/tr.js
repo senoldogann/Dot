@@ -958,7 +958,7 @@ const CORE = {
   "settings.busy": "Bir görev çalışırken",
   "settings.busyHint": "Bir görev çalışırken mesajın varsayılan olarak ne yapacağı: bekleyip bu görev bitince sonraki görevi başlatır ya da hemen göreve eklenir. Gönder düğmesinin adı ve kutunun yer tutucusu hangisi olduğunu söyler; sıradaki bir mesajın Steer düğmesi onu göreve ekler; ⌘⇧Enter diğer yoldan gönderir. Bir kampanyanın oturumuna her zaman eklenir.",
   "settings.busyQueueHint": "Mesaj bekler ve sonraki görevi başlatır.",
-  "settings.busySteerHint": "Mesaj çalışan göreve hemen gider.",
+  "settings.busySteerHint": "Mesaj çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar.",
   "modelRefused.sendOn": "{model} ile gönder",
   "intent.keepsModel": "Göreve eklendi; görev çalıştığı modeli ({model}) korur: {picked} sonraki mesajınızı bekler.",
   "intent.leftForNext": "Göreve eklendi; görev kendi seviyesini ve çalıştığı şeyleri korur: Ultrathink, Ultracode, beceriler, eklentiler ve Önce plan sonraki mesajınızı bekler.",

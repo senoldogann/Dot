@@ -150,7 +150,7 @@ TR: dict[str, str] = {
     "Explain: Dot says why": "Açıkla: Dot nedenini söyler",
     "Fold what Dot asked": "Dot'un sorduklarını katla",
     "Follow-up while Dot works": "Dot çalışırken yazılan mesaj",
-    "Goes into the running task at its next step": "Çalışan göreve bir sonraki adımında gider",
+    "Goes into the running task; an unrelated request starts a task of its own": "Çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar",
     "Good: Dot keeps doing it this way": "İyi: Dot böyle yapmayı sürdürür",
     "Hold: the run waits until you write": "Beklet: sen yazana kadar çalışma bekler",
     "I did it": "Yaptım",

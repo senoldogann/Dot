@@ -333,7 +333,8 @@ public actor Outbox {
     private func classify(_ failure: DaemonRequestError, item: OutboxItem) -> OutboxItem.Failure {
         if case .undecodable = failure { return .unreadable }
         let code: Int = failure.statusCode ?? 0
-        if case .steer = item.action, code == 409 || code == 404 { return .runEnded(detail: failure.detail) }
+        // A steer straight to its run is refused once that run ended; a routed one (item 2151) is queued then instead.
+        if case .steer = item.action, item.routesSteer != true, code == 409 || code == 404 { return .runEnded(detail: failure.detail) }
         return .refused(code: code, detail: failure.detail)
     }
 
@@ -369,10 +370,18 @@ public actor Outbox {
             let message: QueueMessage = QueueMessage(
                 text: text, key: item.id, attachments: ids, skills: picks.skills, accounts: picks.accounts, planFirst: picks.planFirst)
             return .delivered(item, queue: try await api.queue(message, thread: thread))
-        case .steer(let run, _, let text, _, _):
+        case .steer(let run, let thread, let text, _, _):
             let ids: [String] = try await upload(item)
-            try await api.steer(SteerMessage(text: text, key: item.id, attachments: ids), run: run)
-            return .steered(item)
+            guard item.routesSteer == true else {
+                try await api.steer(SteerMessage(text: text, key: item.id, attachments: ids), run: run)
+                return .steered(item)
+            }
+            // Routed first (item 2151): what the router leaves in the chat goes into its run at work; an unrelated request
+            // starts a task of its own, said as a routed message is (`QueueView.routed`); with no run at work any more it is
+            // queued, and starts as the chat's next run.
+            let queue: QueueView = try await api.steer(RoutedSteerMessage(text: text, key: item.id, attachments: ids), thread: thread)
+            guard let into: String = queue.steeredRunId else { return .delivered(item, queue: queue) }
+            return .steered(into == run ? item : item.steering(into))
         case .newChat(let text, _, _, let start, let agent):
             let ids: [String] = try await upload(item)
             return .started(
