@@ -55,6 +55,7 @@ class ModelRoles:
         self._standby: tuple[ModelReference, ...] = tuple(models.standby)
         self._kinds: dict[TaskKind, ModelReference] = dict(models.kinds)
         self._alternate_check: str = models.check_other_family
+        self._writer: str = models.instructions_writer
         self._look: str = look
         self._learning: dict[LearningRole, str] = {role: learning[role] for role in LEARNING_ROLES}
 
@@ -92,6 +93,16 @@ class ModelRoles:
         """Use the owner's newly saved choice for subsequent runs."""
         self._alternate_check = model
         log.info("alternate_check_model_set", model=model)
+
+    def writer(self) -> str:
+        """The model that writes a new bot's instructions (``[models] instructions_writer``, item 2149); "" is the main
+        model."""
+        return self._writer
+
+    def choose_writer(self, model: str) -> None:
+        """Have ``model`` ("" for the main one) write bots' instructions from the next draft on (item 2149)."""
+        self._writer = model
+        log.info("instructions_writer_set", model=model)
 
     def look(self) -> str:
         """The model of the run that looks for work on Dot's own initiative (``[initiative] look_model``); "" is the
@@ -146,5 +157,6 @@ class ModelRoles:
                 "standby": list(self._standby),
                 "kinds": dict(self._kinds),
                 "check_other_family": self.alternate_check(),
+                "instructions_writer": self.writer(),
             }
         )

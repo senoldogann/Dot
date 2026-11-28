@@ -119,6 +119,9 @@ context = {}
 kinds = {}
 # An optional model for goal and helper result checks when its family differs from the worker's.
 check_other_family = ""
+# The model that writes a new bot's instructions from its name and what the owner says it should do (item 2149): one
+# question per draft, so a model that answers only as its own agent (Zen's free models) cannot; "" is the main model.
+instructions_writer = ""
 
 [providers.ollama]
 base_url = "http://localhost:11434"

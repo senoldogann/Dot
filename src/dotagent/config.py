@@ -501,6 +501,8 @@ class ModelsConfig(FrozenModel):
     kinds: dict[TaskKind, ModelReference] = Field(default_factory=dict)
     # A different family can independently check a run's goal or a helper's result.
     check_other_family: Literal[""] | ModelReference = ""
+    # The model that writes a new bot's instructions from its name and brief (item 2149), "" for the main model.
+    instructions_writer: Literal[""] | ModelReference = ""
 
     @field_validator("check_other_family")
     @classmethod
@@ -511,6 +513,13 @@ class ModelsConfig(FrozenModel):
                 raise ValueError(
                     "check_other_family must name a model of a known family that can answer review questions"
                 )
+        return value
+
+    @field_validator("instructions_writer")
+    @classmethod
+    def _a_single_question_model(cls, value: str) -> str:
+        if value != "" and not answers_role("review", value.partition(":")[0].strip()):
+            raise ValueError("instructions_writer must name a model that answers a single question")
         return value
 
     @field_validator("search")
