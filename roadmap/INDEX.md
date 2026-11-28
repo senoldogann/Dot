@@ -15,6 +15,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
 | [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
 | [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
+| [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
 | [2132](2132.md) | built | 2026-11-28 | DotNext: a chat opened again starts at its end |
 | [2131](2131.md) | built | 2026-11-28 | An agent's chat runs an unrelated request beside its work, and a queued message runs separately |
 | [2126](2126.md) | built | 2026-11-28 | Free mode is switched on from the phone after a sheet that says what it means and Face ID |

@@ -1250,6 +1250,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const files = attachments.ids();
     sending = true;
     send.disabled = true;
+    // A message sent by touch puts the keyboard away (item 2133), so the answer has the screen; a tap on the box brings
+    // it back. With a pointer the box keeps the caret for the next message.
+    if (touchFirst()) {
+      input.blur();
+    }
     // A message that starts the chat's next run is in the chat at once (item 1999): its bubble, "Pending" and the
     // agent's "Starting…", its words out of the box; a steer and a queued message have notes of their own.
     const pending = active ? null : { node: pendingMessage(text), words: frame.takeWords() };
