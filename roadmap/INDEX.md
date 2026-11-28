@@ -10,6 +10,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2155](2155.md) | done | 2026-11-28 | Main's browser tests follow the living face, the search's finds and yolo's one question |
 | [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
 | [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
+| [2126](2126.md) | built | 2026-11-28 | Free mode is switched on from the phone after a sheet that says what it means and Face ID |
 | [2125](2125.md) | built | 2026-11-28 | A paired phone may switch free mode on, after its confirmation, and the Mac is told |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
 | [2117](2117.md) | done | 2026-11-28 | The phone's string check names a catalog key missing from the Turkish table |

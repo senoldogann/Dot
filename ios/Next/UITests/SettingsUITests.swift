@@ -61,6 +61,23 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
     }
 
+    /// Item 2126: switching free mode on from the phone first says what it means; Cancel leaves it off and sends nothing.
+    func testFreeModeOnAsksFirstAndCancelLeavesItOff() {
+        let app: XCUIApplication = launch("settings-rules")
+        let free: XCUIElement = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Free mode")).firstMatch
+        XCTAssertTrue(free.waitForExistence(timeout: 10))
+        free.tap()
+        XCTAssertTrue(app.staticTexts["Dot pays without asking"].waitForExistence(timeout: 5), "the sheet says what free mode means")
+        XCTAssertTrue(app.buttons["freeMode.switchOn"].exists)
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "free-mode-sheet"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(free.waitForExistence(timeout: 5))
+        XCTAssertEqual(free.value as? String, "0", "Cancel leaves free mode off")
+    }
+
     func testARuleWithADifferentAnswerCannotBeAdded() {
         let app: XCUIApplication = launch("settings-rules")
         let add: XCUIElement = app.buttons["Add rule"].firstMatch

@@ -26,6 +26,7 @@ struct RulesPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<RulesPicture> = .loading
     @State private var problem: SettingsFailure?
+    @State private var confirmingFree: Bool = false
 
     private var macPlace: String { String(localized: "Settings › Rules", comment: "Where on the Mac: the Rules page") }
 
@@ -43,11 +44,14 @@ struct RulesPage: View {
                 if let mode = picture.free {
                     GroupedSection(
                         header: nil,
-                        footer: String(localized: "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.", comment: "Rules: what free mode is")
+                        footer: String(
+                            localized: "On, no task asks you anything, in any chat and any mode, payments included. Switching it on here asks Face ID and tells your Mac.",
+                            comment: "Rules: what free mode is")
                     ) {
+                        // On asks first (item 2126): the sheet says what it means and asks Face ID; off is one tap.
                         ToggleRow(
                             systemImage: nil, title: String(localized: "Free mode: Dot asks you nothing", comment: "Rules: free mode's switch"), description: nil,
-                            isOn: Binding(get: { mode.free }, set: { on in Task { await setFree(on) } }))
+                            isOn: Binding(get: { mode.free }, set: { on in if on { confirmingFree = true } else { Task { await switchFreeOff() } } }))
                     }
                 }
             }
@@ -55,6 +59,12 @@ struct RulesPage: View {
         }
         .task { await load() }
         .refreshable { await load() }
+        .sheet(isPresented: $confirmingFree) {
+            FreeModeSheet(macPlace: macPlace) { free in
+                problem = nil
+                show(free)
+            }
+        }
     }
 
     private func load() async {
@@ -67,12 +77,16 @@ struct RulesPage: View {
         state = .loaded(RulesPicture(approvals: current.approvals, free: free.value))
     }
 
-    private func setFree(_ on: Bool) async {
-        switch await model.write({ api throws(DaemonRequestError) in try await api.setFreeMode(on) }) {
+    private func switchFreeOff() async {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.switchFreeModeOff() }) {
         case .success(let free):
             problem = nil
-            if let picture = state.value { state = .loaded(RulesPicture(approvals: picture.approvals, free: free)) }
+            show(free)
         case .failure(let box): problem = box.failure
         }
+    }
+
+    private func show(_ free: FreeModeView) {
+        if let picture = state.value { state = .loaded(RulesPicture(approvals: picture.approvals, free: free)) }
     }
 }
