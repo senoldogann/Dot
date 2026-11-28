@@ -10,7 +10,7 @@ from dotagent.connections.directory import PLUGINS, plugin_view
 from dotagent.core.errors import AccountApiError, ConfigError
 from dotagent.mcp.catalogue import MCP_SERVICES, package_of
 from dotagent.mcp.hub import open_hub
-from dotagent.mcp.search_console import query_search_analytics, search_request
+from dotagent.mcp.search_console import _read_token, query_search_analytics, search_request
 from dotagent.server.routes_mcp import secret_entries, service_config
 
 _START = date(2026, 10, 1)
@@ -135,3 +135,21 @@ async def test_the_native_search_console_server_offers_only_a_read_tool(
         assert tool.hints.destructive is False
     finally:
         await hub.close()
+
+
+def _fake_gcloud(folder: Path, body: str) -> None:
+    gcloud = folder / "gcloud"
+    gcloud.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    gcloud.chmod(0o700)
+
+
+def test_search_console_reads_a_token_from_gcloud_and_refuses_a_failed_or_blank_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    _fake_gcloud(tmp_path, 'echo "ya29.fixture-token"')
+    assert _read_token() == "ya29.fixture-token"
+    for body in ("echo denied >&2; exit 1", "echo", 'echo "two words"'):
+        _fake_gcloud(tmp_path, body)
+        with pytest.raises(AccountApiError, match="could not obtain an access token"):
+            _read_token()

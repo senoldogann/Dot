@@ -1,6 +1,6 @@
 ---
 name: site-report
-description: GA4, Ads, Search Console
+description: Site traffic, search, ads report
 ---
 
 # Site report
