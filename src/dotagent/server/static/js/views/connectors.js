@@ -12,6 +12,7 @@
 // plugins Dot installs are Plugins' (views/plugins.js).
 
 import { accountsCard } from "../accounts.js";
+import { holdsPhoneKey } from "../api.js";
 import { createCatalogue, redirectField, MCP_STATE_TONES, MCP_STATE_WORDS, pluginMark, serviceWords, STATE_WORDS, STEP_LABELS, WAY_NAMES, CONNECTED_STATES } from "../catalogue.js";
 import { customizeHead } from "../customizehead.js";
 import { el, foldSearch, } from "../dom.js";
@@ -121,11 +122,12 @@ function serverActions(catalogue, server, service) {
     actions.push(el("button", { class: "btn sm", type: "button", disabled: acting, onclick: () => attempt(() => catalogue.remove(server, service)) }, t("views.connectors.remove")));
   }
   if (server.read_only !== null && server.read_only !== undefined && server.state !== "left_out") {
-    // GitHub's server (item 2113): its read tools alone, or all of them; Dot connects it again with the choice.
+    // GitHub's server (item 2113): its read tools alone, or all of them; Dot connects it again with the choice. A
+    // phone switches it on, not off (item 678): with a phone's key the switch that is on cannot be pressed, as on DotNext.
     const readOnly = server.read_only;
     const toggle = switchToggle({ label: t("views.connectors.readOnly"), read: () => readOnly, write: (next) => catalogue.setReadOnly(server, next), onToggled: () => undefined });
     toggle.setAttribute("aria-checked", String(readOnly));
-    toggle.disabled = acting || working;
+    toggle.disabled = acting || working || (readOnly && holdsPhoneKey());
     actions.push(el("span", { class: "plugin-switch-label", title: t("views.connectors.readOnlyHint") }, t("views.connectors.readOnly")), toggle);
   }
   if (server.origin === "builtin") {
