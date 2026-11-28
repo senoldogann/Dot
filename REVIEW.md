@@ -34,6 +34,9 @@ here points at a test that no longer exists.
 - `tests/smoke/test_queue.py::test_a_queued_message_sent_now_beside_a_run_of_another_process_is_refused_and_changes_nothing` — Send
   now beside a run a `dotx` command drives put the message first and let the queue's hold go before it was refused
   (item 2106's review).
+- `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
+  eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
+  came with Dot, a plugin or `[skills] dirs` (item 2091's review).
 - `tests/smoke/test_chat_routing.py::test_a_routed_message_is_checked_as_a_queued_one_and_move_keeps_what_it_cannot_move` — words the router queued for a task skipped a queued message's checks, and Move took out a message it could not
   move (item 2012's review).
 - `tests/smoke/test_chat_routing.py::test_a_move_that_fails_loses_nothing` — a move that failed after the message was
@@ -44,6 +47,8 @@ here points at a test that no longer exists.
 - `tests/smoke/test_work_orders_page.py::test_a_next_step_written_after_outside_content_is_marked` — the Agents page and the
   phone's bot profile showed an objective's next step with no outside-words mark: the step has its own flag, which the mark
   left out (item 2009's review).
+- `tests/unit/test_first_words.py::test_a_fault_of_the_first_words_is_logged_not_lost` — the first words are a task
+  nothing awaits, so a fault that was no error of Dot's was dropped with no line in the log (item 2018's review).
 - `tests/smoke/test_agents.py::test_the_first_meeting_of_an_agent_with_its_own_reasoning_level_still_starts` — the welcome ran
   on the fast model with the agent's own reasoning level, which that model need not offer: the meeting was refused and the
   chat deleted (item 1962's review).
@@ -62,6 +67,7 @@ here points at a test that no longer exists.
 - `tests/unit/test_css_tokens.py::test_the_daemon_page_tells_the_conversation_once_and_with_no_bubble_on_a_phone` — a
   rebase left `docs/daemon.md` with two copies of the conversation paragraph, one from before the new look (an 18 px
   corner, a quiet ring) and one that still said Dot's words sit in a soft bubble on a phone (item 1335's review).
+- `tests/smoke/test_work_awake.py::test_a_work_check_that_keeps_failing_lets_a_hold_run_out` — a work check that raised kept the Mac awake with no end, and logged a traceback every tick
 - `tests/unit/test_css_tokens.py::test_every_comment_of_a_sheet_closes_where_it_opens` — a merge left a line of a comment under one that had closed it, so the browser read the words as a selector and dropped the rule after it (item 1335).
 - `tests/smoke/test_panel_automations.py::test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and_runs_them` — the
   pencil of a chat's Automations linked to `#/settings/schedules/<id>`, which no route matches, so a press dropped the
@@ -226,6 +232,28 @@ here points at a test that no longer exists.
 - `tests/unit/test_freedom_contract.py::test_the_owner_is_asked_in_the_places_the_contract_names_and_no_others` — a tool that
   calls the approval broker itself asks the owner whatever the gate waives, in yolo and free mode too: a new place is a
   new ask (item 1561).
+
+- `tests/unit/test_custom_providers.py::test_a_custom_model_stands_in_the_standby_and_helper_roster_by_its_own_key` — a
+  custom provider's model in `[models] standby` or `helpers` raised "unknown provider" in the roster (item 1949).
+- `tests/smoke/test_custom_providers.py::test_the_api_refuses_a_header_that_carries_a_key_and_a_built_in_name` — a
+  table that stopped taking a key and took it again at a new address sent the key saved for the old one there, through
+  Save and Test (item 1949's security review), and a key under that name in the environment was attached to an address
+  by Save (its second pre-push review), and a Keychain item under that name, uncovered once Dot's copy was dropped,
+  would have been sent to the new address (its third).
+
+## Test changes
+
+When the change edits tests, the hook gives the review a section listing them (`scripts/weakened_tests.py brief`, item
+2100), with what it saw weakened and the commits' `Test-change:` lines. For each file listed, the review says why the
+test changed and what its old assertion caught, and whether the new one still catches it, from the code, not the
+commit message alone:
+
+- A test weakened (an assertion removed or loosened, a test removed, a skip, xfail, fixme or rerun added, a timeout
+  raised) with no reason, or with one the code does not bear out, is **Important**.
+- A test changed to agree with the code, when the code is what is wrong ("the test was wrong" with nothing but the
+  author's word for it), is **Important**: the fix goes in the code.
+- A test's words or numbers changed to match a change another pull request makes to the code, not this one, is
+  **Important**: it breaks main when the two merge in either order.
 
 ## Evidence and format
 

@@ -29,6 +29,7 @@ _NONE: dict[str, object] = {
     "loops": {"count": 0, "rhythm": None, "problem": False},
     "queue": {"count": 0, "held": False, "problem": False, "sending": False},
     "running": {"count": 0, "problem": False},
+    "tasks": {"open": 0},
 }
 _ALL: dict[str, object] = {
     **_NONE,
@@ -184,6 +185,11 @@ async def test_the_capsule_is_one_row_of_segments_a_finger_tall_that_neither_ove
                     assert seen["pageOverflow"] <= 0, where
                     assert seen["capsuleClipped"] is False, where
                     assert seen["cut"] == [], where
+                    # A run that simply works, with nothing else to say and no way down, draws no row at all (item
+                    # 2105): there is nothing to lay out.
+                    if case == "working":
+                        assert seen["row"] is None and seen["capsule"] is None and seen["end"] is None, where
+                        continue
                     row: dict[str, Any] = seen["row"]
                     assert row["left"] >= 0 and row["right"] <= width, where
                     # The row stands over the composer, its own gap above it, and nothing of it is over the composer.
@@ -214,7 +220,7 @@ async def test_the_capsule_is_one_row_of_segments_a_finger_tall_that_neither_ove
                     assert "stop" not in words, where
                     # The row says as much as it has room for, and a second line keeps the status in words.
                     if case.startswith("everything"):
-                        assert words["status"] == "Waiting on 2 helpers", where
+                        assert words["status"] == "Waiting for 2 helpers", where
                     if case in ("everything", "everything-and-the-way-down", "waiting-and-the-rest", "many-queued"):
                         await page.screenshot(
                             path=str(tmp_path / f"capsule-{case}-{width}-{scheme}.png"),
