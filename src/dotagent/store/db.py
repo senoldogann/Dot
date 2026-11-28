@@ -4986,14 +4986,18 @@ class Store:
         )
         return [_event(row) for row in rows]
 
-    async def events_of_kinds_for_runs(self, run_ids: Sequence[str], kinds: Sequence[str]) -> list[EventRecord]:
-        """The events of the given kinds for the runs in a chat window, in stored order."""
-        if not run_ids or not kinds:
+    async def shown_events_for_runs(self, run_ids: Sequence[str], page_kind: str, cards_kind: str) -> list[EventRecord]:
+        """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events and
+        those of their ``cards_kind`` events that hold a chart card. A card event of tables or choices alone is left out
+        by the query itself, so its rows (up to 40 by 8 cells) are never read."""
+        if not run_ids:
             return []
-        runs: str = ", ".join("?" for _ in run_ids)
-        named: str = ", ".join("?" for _ in kinds)
+        marks: str = ", ".join("?" for _ in run_ids)
         rows = await self._all(
-            f"SELECT * FROM events WHERE run_id IN ({runs}) AND kind IN ({named}) ORDER BY id", (*run_ids, *kinds)
+            f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind = ? OR (kind = ? AND EXISTS ("
+            "SELECT 1 FROM json_each(events.data, '$.cards') WHERE json_extract(json_each.value, '$.kind') = 'chart'"
+            "))) ORDER BY id",
+            (*run_ids, page_kind, cards_kind),
         )
         return [_event(row) for row in rows]
 

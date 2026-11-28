@@ -296,15 +296,24 @@ def contract_schema() -> str:
     return json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+# The id a stored page gets (`Store.add_shown_page`): "page_" and 18 random bytes, URL-safe base64.
+_PAGE_ID: re.Pattern[str] = re.compile(r"page_[A-Za-z0-9_-]{24}")
+
+
 def shown_in_conversation(events: list[EventRecord]) -> list[EventRecord]:
-    """The page references and the card events that hold a chart: what a phone draws in the conversation of a run whose
-    events it has not read (a card event of tables or choices alone stays out, it can be large and is not drawn)."""
-    return [event for event in events if event.kind != CARDS_EVENT or _holds_chart(event.data)]
+    """The events a phone draws in the conversation of a run whose events it has not read: the page references whose
+    id is a stored page's (a malformed one is dropped here, not sent to every client) and the card events (the query
+    already kept only those that hold a chart). Every other kind is left out."""
+    return [
+        event
+        for event in events
+        if event.kind == CARDS_EVENT or (event.kind == PAGE_EVENT and _is_page_reference(event.data))
+    ]
 
 
-def _holds_chart(data: JsonObject) -> bool:
-    cards: JsonValue = data.get("cards")
-    return isinstance(cards, list) and any(isinstance(card, dict) and card.get("kind") == "chart" for card in cards)
+def _is_page_reference(data: JsonObject) -> bool:
+    page: JsonValue = data.get("page_id")
+    return isinstance(page, str) and _PAGE_ID.fullmatch(page) is not None
 
 
 def terminals_of(ctx: ServerContext, thread_id: str) -> list[TerminalView]:
@@ -347,7 +356,7 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         newest_events=events[-NEWEST_EVENTS:],
         newest_events_cut=len(events) > NEWEST_EVENTS,
         shown_events=shown_in_conversation(
-            await store.events_of_kinds_for_runs([run.id for run in runs], (PAGE_EVENT, CARDS_EVENT))
+            await store.shown_events_for_runs([run.id for run in runs], PAGE_EVENT, CARDS_EVENT)
         ),
         queue=await queue_view(ctx, thread_id),
         asks=await store.thread_asks(thread_id),
