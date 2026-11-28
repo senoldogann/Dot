@@ -479,12 +479,62 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # The whole browser suite again, on main, when its last run there failed and this push's files changed since that
+  # run can affect the browser tests (scripts/browser_ci.py). browser.yml runs each night and when asked, and a red
+  # run of it keeps main red until a later one passes (item 1936) while scripts/merge_pr.py refuses to merge over a
+  # red main (item 2100): without this job a fix waited for the night or a run by hand. A run of main only; a list
+  # of the files that fails starts the suite, as a broken check must not hide a break.
+  browser-suite:
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write # browser.yml's runs are read, and the workflow is started on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Start the browser suite when its last run on main failed and this push can mend it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          red="$(python3 scripts/main_macos_green.py browser-red)"
+          if [[ -z "$red" ]]; then
+            echo "the browser suite's last run on main did not fail; the night runs it again"
+            exit 0
+          fi
+          answer=true
+          if git fetch --no-tags --depth=1 origin "$red" && files="$(git diff --name-only --no-renames "$red" HEAD)"; then
+            answer="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py)"
+          else
+            echo "the files changed since ${red:0:7} could not be listed; the suite runs"
+          fi
+          if [[ "$answer" == "false" ]]; then
+            echo "nothing changed since the failed run on ${red:0:7} can affect the browser tests"
+            exit 0
+          fi
+          # GitHub's API, asked again on a failure: three tries, ten and twenty seconds apart, then the job fails.
+          for wait in 10 20 0; do
+            if gh workflow run browser.yml --ref main; then
+              echo "the browser suite failed on ${red:0:7}; started it on main"
+              exit 0
+            fi
+            if ((wait == 0)); then
+              exit 1
+            fi
+            echo "::warning::starting browser.yml failed; trying again in ${wait}s"
+            sleep "$wait"
+          done
+
   # After every other job of a run on main (item 1899): the issue "main is red on macOS" is opened, or told again, when
   # this commit failed, and closed when it passed (scripts/main_macos_green.py reads this run, from its other jobs, and
   # ios.yml's last run of a push and browser.yml's last finished run on main). Not for a pull request, which runs no
   # macOS job, nor for a release.
   main-health:
-    needs: [prose, checks, changes, gate, smoke, browser, desktop, zizmor, ci]
+    needs: [prose, checks, changes, gate, smoke, browser, browser-suite, desktop, zizmor, ci]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
