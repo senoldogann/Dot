@@ -48,8 +48,12 @@ final class SettingsLiveUITests: XCTestCase {
         sleep(2)
         back(app)
 
-        // General: Dot's name.
-        open(app, "General")
+        // Profile: Dot's name.
+        let profile: XCUIElement = app.scrollViews.buttons["settings.profile"]
+        for _ in 0..<6 where !profile.isHittable { app.swipeDown() }
+        XCTAssertTrue(profile.waitForExistence(timeout: 10))
+        profile.tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10))
         let name: XCUIElement = app.textFields["Dot's name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
