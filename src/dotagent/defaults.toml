@@ -601,8 +601,8 @@ approval_timeout_s = 900.0
 # and the run may do that exact step once in that conversation within permit_hours; never a question raised by what the
 # run read, nor one about Dot's own files. A campaign's sessions keep theirs for the campaign, and an answer brings its
 # next session forward (item 484); a delegated run keeps them where the run that delegated it does, which the answer
-# reaches (item 485). Never in yolo, which asks nothing, but for the release a run asks in a chat Dot opened on its own
-# initiative (item 850); an eval refuses as before.
+# reaches (item 485). Never in yolo, which asks nothing, but for the payment a run asks in a chat Dot opened on its own
+# initiative (item 2069); an eval refuses as before.
 unanswered = "refuse"
 parked_hours = 72.0
 permit_hours = 24.0
@@ -948,6 +948,15 @@ launch_timeout_s = 20.0
 activate_timeout_s = 3.0
 osascript_timeout_s = 30.0
 
+[desktop_app]
+# The desktop shell (Dot.app): start_at_login opens it at every login, in the menu bar with its window hidden (its
+# count, its menu and ⇧⌘Space, without a click on Dot first); the shell writes or removes its own login item
+# (~/Library/LaunchAgents/dev.dot.desktop.plist) as this changes. language is the language of the shell's own words
+# (menu, tip, the page shown while the daemon is down, update dialogs), "en" or "tr": the web UI in the shell's window
+# writes it when its own language, chosen in Settings › General, differs.
+start_at_login = true
+language = "en"
+
 [assistant]
 # Who Dot is to you (item 420): the name you call it by (1 to 24 characters), your own name (at most 40; empty: the
 # first name of your account on this Mac), and whether Dot has had its first conversation with you, which the home
@@ -1277,8 +1286,9 @@ runs_per_day = 0
 # The approval mode its runs start in, whatever [policy] approvals says: "yolo" asks nothing (the owner's choice, item
 # 756: a run of its own that asked waited on nobody, since nobody watches it). In yolo the review model still refuses a
 # message, a post, a payment or an upload that no word of yours calls for, in a run that read content others can write
-# (item 525). "ask", "auto" or "supervised" make its runs ask as yours do. In every mode, a message sent for you, a post
-# in your name or a project's change put live, in a chat it opened, waits for your yes (item 850).
+# (item 525). In yolo a payment, in a chat it opened, waits for your yes, and nothing else does (item 2069). "ask",
+# "auto" or "supervised" make its runs ask as yours do, and then a message sent for you, a post in your name or a
+# project's change put live, in a chat it opened, waits for your yes too (item 850).
 approvals = "yolo"
 # The hours of a weekday, in UTC, in which none of its runs starts but an urgent thing of yours (item 826): two hours,
 # from the first up to the second, such as [12, 18], Ollama Cloud's dearer hours (its price is half the rest of the

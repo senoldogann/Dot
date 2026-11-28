@@ -210,6 +210,21 @@ class AssistantRequest(FrozenModel):
     introduced: bool | None = None
 
 
+class DesktopAppView(FrozenModel):
+    """``[desktop_app]`` as the config file holds it: whether the desktop shell opens at login, and the language of its
+    own words."""
+
+    start_at_login: bool
+    language: Literal["en", "tr"]
+
+
+class DesktopAppRequest(FrozenModel):
+    """A change of ``[desktop_app]``; what is left out stays as it is."""
+
+    start_at_login: bool | None = None
+    language: Literal["en", "tr"] | None = None
+
+
 # The first steps of a Dot that has just started with an empty store (item 811): the owner's name, the passwords of the
 # vault, iMessage, the phone, the connected apps and a first chat.
 type FirstStepId = Literal["name", "passwords", "imessage", "phone", "apps", "chat"]
@@ -360,6 +375,18 @@ class ChatSearchQuery(FrozenModel):
 
     q: str = Field(min_length=1, max_length=200)
     limit: int = Field(default=20, ge=1, le=50)
+
+
+class ChatSearchHit(FrozenModel):
+    """A find of the chat search as the phone and the web show it (``ChatHit``, item 1882), with the run whose work the
+    message belongs to (``run_id``: the web opens the chat on it, at the message), ``None`` for a chat with no run."""
+
+    thread_id: str
+    seq: int
+    kind: Literal["m", "r"]
+    ref: str
+    snippet: str
+    run_id: str | None
 
 
 class HelpersQuery(FrozenModel):

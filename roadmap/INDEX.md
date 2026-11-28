@@ -6,6 +6,13 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
+| [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
+| [2095](2095.md) | done | 2026-11-28 | Desktop shell: opens at login, keeps its window's place, speaks the web UI's language, looks for updates daily |
+| [2091](2091.md) | done | 2026-11-28 | Evals from real runs graded on trajectory, skill ablation, cost per call |
+| [2090](2090.md) | done | 2026-11-28 | The lint of a skill Dot writes |
+| [2089](2089.md) | done | 2026-11-28 | Desktop shell check-over: the menu bar item is set only when what it shows changes |
+| [2088](2088.md) | built | 2026-11-28 | Route by job and a check from another family, on the phone too |
 | [2087](2087.md) | done | 2026-11-28 | main's smoke gate: the iMessage progress test no longer races the runner's speed, and a failed test leaves no run behind |
 | [2086](2086.md) | done | 2026-11-28 | main's iPhone tests green again: the English of a key that is not its English, and the keyboard's first-use tip |
 | [2085](2085.md) | done | 2026-11-28 | main's smoke gate: a bot file naming unknown actions says "bot", and the capsule test knows the chat's tasks |
@@ -17,6 +24,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2074](2074.md) | done | 2026-11-28 | A bot's Model page is the model picker: Main model on top, the providers as groups that fold, a search |
 | [2073](2073.md) | done | 2026-11-28 | A run is told that the mail and calendar tools take no address but the accounts signed in |
 | [2071](2071.md) | built | 2026-11-28 | A message that leaves its choices out starts on the chat's: the chosen model is the one that runs |
+| [2070](2070.md) | built | 2026-11-28 | A run that ends waiting on the owner says "Waiting for you", not "The run failed" |
+| [2069](2069.md) | built | 2026-11-28 | In yolo, Dot asks only before a payment |
 | [2068](2068.md) | done | 2026-11-28 | A manager reviews the team: stuck orders, idle, overloaded and failing bots, objectives behind, and a card per change it proposes |
 | [2067](2067.md) | done | 2026-11-28 | A bot that carries too much says so: the team's load measured, a quiet "Overloaded" mark on its row and profile |
 | [2066](2066.md) | done | 2026-11-28 | A code_run that cannot open a file is told that its code opens only its scratch folder |
@@ -25,6 +34,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2055](2055.md) | done | 2026-11-28 | Read rules and add a rule that asks or hands a step back from Dot Next |
 | [2051](2051.md) | done | 2026-11-28 | The iPhone's calendars, reminders and location, from Dot Next |
 | [2050](2050.md) | done | 2026-11-28 | The old iPhone app's dictation loses no word on a pause either |
+| [2049](2049.md) | done | 2026-11-28 | The plan's sheet: a head with the count, where the run stands and a bar; the steps on a line; a failed run's step says so |
 | [2048](2048.md) | done | 2026-11-28 | A pause in a dictation loses no word, on the phone and the web |
 | [2047](2047.md) | done | 2026-11-28 | Drafts in the owner's own Gmail and Outlook |
 | [2046](2046.md) | done | 2026-11-27 | A coding helper hands its pull request checks to the chat's background watcher |
@@ -33,9 +43,12 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2043](2043.md) | done | 2026-11-27 | Show when the Mac was last reachable |
 | [2042](2042.md) | implemented | 2026-11-27 | Show task notifications and Live Activities in DotNext |
 | [2041](2041.md) | implemented | 2026-11-27 | Task notifications use the goal check's outcome and the same words across surfaces |
+| [2039](2039.md) | done | 2026-11-27 | The files search reads only the newest calls and attachments: 24 s to 0.1 s on a big store |
 | [2035](2035.md) | done | 2026-11-27 | An agent's work lists as the phone's bot profile lists it: a Work section, pages of its own, hand-offs newest first |
 | [2034](2034.md) | done | 2026-11-27 | The web says "routine", as the phone does |
 | [2033](2033.md) | done | 2026-11-27 | The web says "bot", as the phone does |
+| [2032](2032.md) | done | 2026-11-27 | The search's chips: All, Messages, Bots, Files, on the phone and the web |
+| [2031](2031.md) | done | 2026-11-27 | A living face while a chat works, on the phone and the web |
 | [2030](2030.md) | done | 2026-11-27 | A swipe on a message quotes it and does not pull the chat back |
 | [2027](2027.md) | built | 2026-11-27 | What Dot resumes on its own is marked by the run its chain began with: the asks of items 850 and 860 hold |
 | [2026](2026.md) | built | 2026-11-27 | Dot's own tools keep the seal of a run nobody started: no daemon-side read or write of what its sandbox seals |

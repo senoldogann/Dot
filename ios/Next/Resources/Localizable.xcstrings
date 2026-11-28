@@ -1061,7 +1061,7 @@
       }
     },
     "%lld without asking": {
-      "comment": "Away card: decisions the mode that asks only to pay or send let through",
+      "comment": "Away card: decisions the mode that asks only to pay let through",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -1812,7 +1812,7 @@
       }
     },
     "All": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nConnect apps: the chip of every section",
+      "comment": "Component gallery (debug builds): a heading or sample text\nConnect apps: the chip of every section\nSearch chip: every kind of find",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2240,13 +2240,13 @@
         }
       }
     },
-    "Ask only to pay or send": {
-      "comment": "Approval mode yolo: asks only before a payment, a message or a public post",
+    "Ask only to pay": {
+      "comment": "Approval mode yolo: asks only before a payment",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnızca ödeme ve gönderimde sor"
+            "value": "Yalnızca ödemede sor"
           }
         }
       }
@@ -2324,6 +2324,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekle"
+          }
+        }
+      }
+    },
+    "Attached": {
+      "comment": "Search: a file the owner attached to a message",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekli"
           }
         }
       }
@@ -3248,6 +3259,17 @@
         }
       }
     },
+    "Coding model": {
+      "comment": "Models: the model a change to a repository starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodlama modeli"
+          }
+        }
+      }
+    },
     "Collapsed": {
       "comment": "VoiceOver value of a closed disclosure\nVoiceOver value of a closed group\nVoiceOver: a folded section of This chat is closed",
       "localizations": {
@@ -3916,6 +3938,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reddedildi"
+          }
+        }
+      }
+    },
+    "Deep task model": {
+      "comment": "Models: the model an investigation, analysis or design task starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derin görev modeli"
           }
         }
       }
@@ -4632,24 +4665,24 @@
         }
       }
     },
-    "Dot asks only before a payment, a message or mail sent for you, or a public post": {
+    "Dot asks only before a payment": {
       "comment": "Approval mode yolo, its hint",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot yalnızca ödemeden, senin adına gönderilen mesaj ya da e-postadan veya herkese açık paylaşımdan önce sorar"
+            "value": "Dot yalnızca ödemeden önce sorar"
           }
         }
       }
     },
-    "Dot asks only before a payment, a message or mail sent for you, or a public post.": {
+    "Dot asks only before a payment.": {
       "comment": "Rules: what asks in yolo mode",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot yalnızca bir ödemeden, senin adına gönderilen bir mesaj ya da e-postadan veya herkese açık bir paylaşımdan önce sorar."
+            "value": "Dot yalnızca bir ödemeden önce sorar."
           }
         }
       }
@@ -4728,6 +4761,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot bir Mac ile eşleşmemiş. Ayarlar › Ses'te Bu cihaz'ı seç."
+          }
+        }
+      }
+    },
+    "Dot is waiting for you": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot sizi bekliyor"
           }
         }
       }
@@ -5781,12 +5826,23 @@
       }
     },
     "Files": {
-      "comment": "Composer + menu: picks documents or other files",
+      "comment": "Composer + menu: picks documents or other files\nSearch chip and section: the files attached to the chats or made by their runs",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar"
+          }
+        }
+      }
+    },
+    "Files could not be searched: %@": {
+      "comment": "Home search: the Mac's search of files failed; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalarda aranamadı: %@"
           }
         }
       }
@@ -9202,7 +9258,7 @@
       }
     },
     "Nothing found": {
-      "comment": "Home search: no bot, chat or message holds the words",
+      "comment": "Home search: no bot, chat, message or file under the chosen chip holds the words",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10027,6 +10083,17 @@
         }
       }
     },
+    "Other-family check model": {
+      "comment": "Models: the model of another family that checks goals and helpers' results (item 1929)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka aileden denetim modeli"
+          }
+        }
+      }
+    },
     "Over the 200 MiB limit": {
       "comment": "On a video chip when the exported video is still too big",
       "localizations": {
@@ -10424,17 +10491,6 @@
         }
       }
     },
-    "Plan · %lld of %lld done": {
-      "comment": "Plan card header; the arguments are the steps done and all steps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan · %lld / %lld bitti"
-          }
-        }
-      }
-    },
     "Plan, %lld of %lld steps done": {
       "comment": "VoiceOver: the plan chip beside the working capsule; the arguments are the steps done and all steps",
       "localizations": {
@@ -10805,6 +10861,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sırada · %lld · sıra bekletiliyor"
+          }
+        }
+      }
+    },
+    "Quick task model": {
+      "comment": "Models: the model a short single lookup starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı görev modeli"
           }
         }
       }
@@ -12092,6 +12159,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güvenlik araştırması modeli"
+          }
+        }
+      }
+    },
+    "See all": {
+      "comment": "Search: shows every find of a kind, under its chip",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü gör"
           }
         }
       }
@@ -13436,7 +13514,7 @@
       }
     },
     "Stopped": {
-      "comment": "Activity: a run of Dot's own that was stopped\nCampaign: stopped\nHelper state: the helper ended because the owner stopped it\nHelper state: the helper was stopped",
+      "comment": "Activity: a run of Dot's own that was stopped\nCampaign: stopped\nHelper state: the helper ended because the owner stopped it\nHelper state: the helper was stopped\nPlan sheet: the run was stopped",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13806,6 +13884,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görev"
+          }
+        }
+      }
+    },
+    "Task models": {
+      "comment": "Models section: the model each kind of task starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev modelleri"
           }
         }
       }
@@ -14592,7 +14681,7 @@
       }
     },
     "The run failed": {
-      "comment": "Notice at the end of a failed run",
+      "comment": "Notice at the end of a failed run\nPlan sheet: the run failed",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15669,6 +15758,17 @@
         }
       }
     },
+    "Used when you haven’t chosen a model for the task. Helpers otherwise use their parent’s model.": {
+      "comment": "Models: what the task models do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev için model seçmediğinizde kullanılır. Yardımcılar aksi halde üst görevlerinin modelini kullanır."
+          }
+        }
+      }
+    },
     "User input needed": {
       "comment": "Ask dock header: Dot waits for the owner's answer",
       "localizations": {
@@ -15687,6 +15787,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfayı telefondan kullanmak Mac'inde kapalı: Ayarlar › Tarayıcı › Görevi tutarken sayfayı ekrandan kullan."
+          }
+        }
+      }
+    },
+    "Usual model": {
+      "comment": "Models: a kind of task left on the model it would start on anyway",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olağan model"
           }
         }
       }
@@ -16816,6 +16927,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazıya dökülüyor…"
+          }
+        }
+      }
+    },
+    "Writing model": {
+      "comment": "Models: the model drafting or editing copy starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazı modeli"
           }
         }
       }
@@ -18176,6 +18298,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır."
+          }
+        }
+      }
+    },
+    "%lld of %lld done": {
+      "comment": "Plan sheet head; the arguments are the steps done and all steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld tamamlandı"
+          }
+        }
+      }
+    },
+    "Failed at step %lld": {
+      "comment": "Plan sheet: the run failed at a step; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adımda başarısız oldu"
+          }
+        }
+      }
+    },
+    "Finishing": {
+      "comment": "Plan sheet: every step is done and the run is ending",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitiriliyor"
+          }
+        }
+      }
+    },
+    "Stopped at step %lld": {
+      "comment": "Plan sheet: the run was stopped at a step; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adımda durduruldu"
+          }
+        }
+      }
+    },
+    "The run is done": {
+      "comment": "Plan sheet: the run ended done",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma tamamlandı"
+          }
+        }
+      }
+    },
+    "Working on step %lld": {
+      "comment": "Plan sheet: the step the run works on; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adım üzerinde çalışıyor"
+          }
+        }
+      }
+    },
+    "stopped": {
+      "comment": "VoiceOver: a plan step where the run was stopped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "durduruldu"
           }
         }
       }

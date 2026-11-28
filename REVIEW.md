@@ -31,6 +31,9 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
+  eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
+  came with Dot, a plugin or `[skills] dirs` (item 2091's review).
 - `tests/smoke/test_chat_routing.py::test_a_routed_message_is_checked_as_a_queued_one_and_move_keeps_what_it_cannot_move` — words the router queued for a task skipped a queued message's checks, and Move took out a message it could not
   move (item 2012's review).
 - `tests/smoke/test_chat_routing.py::test_a_move_that_fails_loses_nothing` — a move that failed after the message was
@@ -234,6 +237,20 @@ here points at a test that no longer exists.
   Save and Test (item 1949's security review), and a key under that name in the environment was attached to an address
   by Save (its second pre-push review), and a Keychain item under that name, uncovered once Dot's copy was dropped,
   would have been sent to the new address (its third).
+
+## Test changes
+
+When the change edits tests, the hook gives the review a section listing them (`scripts/weakened_tests.py brief`, item
+2100), with what it saw weakened and the commits' `Test-change:` lines. For each file listed, the review says why the
+test changed and what its old assertion caught, and whether the new one still catches it, from the code, not the
+commit message alone:
+
+- A test weakened (an assertion removed or loosened, a test removed, a skip, xfail, fixme or rerun added, a timeout
+  raised) with no reason, or with one the code does not bear out, is **Important**.
+- A test changed to agree with the code, when the code is what is wrong ("the test was wrong" with nothing but the
+  author's word for it), is **Important**: the fix goes in the code.
+- A test's words or numbers changed to match a change another pull request makes to the code, not this one, is
+  **Important**: it breaks main when the two merge in either order.
 
 ## Evidence and format
 
