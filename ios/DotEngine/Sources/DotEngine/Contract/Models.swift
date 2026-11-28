@@ -510,6 +510,9 @@ public struct ThreadView: Codable, Sendable, Hashable {
     public let newest: RunDetail?
     public let newestEvents: [EventRecord]
     public let newestEventsCut: Bool
+    /// What the runs in this window showed in the conversation (page references, card events with a chart). Older
+    /// daemons and cached views omit the field.
+    public let shownEvents: [EventRecord]?
     public let queue: QueueView
     public let asks: [ApprovalRecord]
     public let helpers: [HelperView]
@@ -527,6 +530,7 @@ public struct ThreadView: Codable, Sendable, Hashable {
         case schedules, tasks
         case newestEvents = "newest_events"
         case newestEventsCut = "newest_events_cut"
+        case shownEvents = "shown_events"
     }
 
     /// The same view with its helpers replaced (a helper's step came on the stream).
@@ -534,7 +538,7 @@ public struct ThreadView: Codable, Sendable, Hashable {
         var view: ThreadView = ThreadView(
             revision: revision, thread: thread, summary: summary, runs: runs, older: older, newest: newest,
             newestEvents: newestEvents, newestEventsCut: newestEventsCut, queue: queue, asks: asks, helpers: next,
-            background: background, reactions: reactions, drafts: drafts)
+            background: background, reactions: reactions, drafts: drafts, shownEvents: shownEvents)
         view.schedules = schedules
         view.tasks = tasks
         return view
@@ -543,7 +547,8 @@ public struct ThreadView: Codable, Sendable, Hashable {
     public init(
         revision: Int, thread: ThreadRecord, summary: ThreadSummary?, runs: [RunRecord], older: Bool, newest: RunDetail?,
         newestEvents: [EventRecord], newestEventsCut: Bool, queue: QueueView, asks: [ApprovalRecord],
-        helpers: [HelperView], background: [BackgroundWork], reactions: [ReactionRecord], drafts: [DraftRecord]
+        helpers: [HelperView], background: [BackgroundWork], reactions: [ReactionRecord], drafts: [DraftRecord],
+        shownEvents: [EventRecord]? = nil
     ) {
         self.revision = revision
         self.thread = thread
@@ -553,6 +558,7 @@ public struct ThreadView: Codable, Sendable, Hashable {
         self.newest = newest
         self.newestEvents = newestEvents
         self.newestEventsCut = newestEventsCut
+        self.shownEvents = shownEvents
         self.queue = queue
         self.asks = asks
         self.helpers = helpers
