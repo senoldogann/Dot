@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2158](2158.md) | done | 2026-11-28 | The providers test picks the Anthropic row by its name |
 | [2157](2157.md) | done | 2026-11-28 | The phone dialogs test picks the OpenAI row by its name |
 | [2155](2155.md) | done | 2026-11-28 | Main's browser tests follow the living face, the search's finds and yolo's one question |
 | [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
