@@ -354,11 +354,7 @@ a {
 }
 
 /* A link to an account on a service Dot knows (the owner's look of 2026-11-28): the service's mark, the words' height,
-   before the handle, in the link's ink; the mark stays with the handle on a wrap. */
-.prose a.service-link {
-  white-space: nowrap;
-}
-
+   before the handle or the link's words, in the link's ink; long words wrap as any link's do. */
 .service-link-mark {
   display: inline-block;
   width: 1em;
@@ -7091,8 +7087,8 @@ html[data-chat-details="on"] .chat-internal {
   background: var(--surface);
 }
 
-/* On a phone (item 872): the note has the row, and Deny and Approve share the next one, each half of it, under the
-   thumb; Approve no longer stood alone on a line of its own at the left. */
+/* On a phone (item 872): the note has the row, and Not now and Allow (with its arrow) share the next one, each half of
+   it, under the thumb. */
 @media (max-width: 600px) {
   .approval-actions .input {
     flex-basis: 100%;
