@@ -51,6 +51,10 @@ function mcpWords(service) {
   if (service.kind === "local") {
     return service.secrets.length > 0 ? t("catalogue.onThisMacKey") : t("catalogue.onThisMac");
   }
+  // A service that signs in with an OAuth client of the owner's (item 2111) asks for it as for a key, then signs in.
+  if (service.setup !== null && service.setup !== undefined) {
+    return t("catalogue.signIn");
+  }
   if (service.secrets.length > 0) {
     return t("catalogue.key");
   }
@@ -65,10 +69,21 @@ export function serviceWords(service) {
   if (service.kind === "local") {
     return t("catalogue.onThisMac");
   }
+  if (service.setup !== null && service.setup !== undefined) {
+    return t("catalogue.signsIn");
+  }
   if (service.secrets.length > 0) {
     return t("catalogue.takesAKey");
   }
   return service.signs_in ? t("catalogue.signsIn") : t("catalogue.openToAll");
+}
+
+/** The redirect address an OAuth client of the owner's is registered with (item 2111): this page's own callback, where
+ * the authorization server sends the browser back, in a field that reads only, to copy into the service's console. */
+export function redirectField() {
+  const address = el("input", { class: "input mono", type: "text", readonly: "", value: `${location.origin}/oauth/callback`, "aria-label": t("catalogue.redirectAddress") });
+  address.addEventListener("focus", () => address.select());
+  return field(t("catalogue.redirectAddress"), address, t("catalogue.redirectAddressHint"));
 }
 
 /**
@@ -347,19 +362,22 @@ export function createCatalogue(onChange) {
    * where to get one, Cancel and Add. The values go to the daemon once, which keeps them in its .env; the fields are
    * emptied as the dialog closes, so a key typed and then cancelled is gone when the dialog opens again (item 559).
    * Resolves once the dialog is closed. `returnFocus` finds the button the dialog gives the focus back to when the page
-   * was drawn again meanwhile.
+   * was drawn again meanwhile. A service that signs in with an OAuth client of the owner's (item 2111) says how to make
+   * one (`setup`) and shows the redirect address to register with it: this page's own, where the sign-in comes back.
    */
   function askSecrets(service, returnFocus) {
     const inputs = service.secrets.map((secret) => [
       secret,
       el("input", { class: "input mono", type: "password", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": `${service.name}: ${secret.label}` }),
     ]);
+    const fields = inputs.map(([secret, input]) =>
+      field(secret.label, input, secret.help === null ? "" : el("a", { href: secret.help, target: "_blank", rel: "noopener noreferrer" }, t("catalogue.whereToGetOne"))),
+    );
+    const ownClient = service.setup !== null && service.setup !== undefined;
     return formDialog({
       title: t("catalogue.addName", { name: service.name }),
-      description: t("catalogue.dotTriesTheConnectionBefore"),
-      body: inputs.map(([secret, input]) =>
-        field(secret.label, input, secret.help === null ? "" : el("a", { href: secret.help, target: "_blank", rel: "noopener noreferrer" }, t("catalogue.whereToGetOne"))),
-      ),
+      description: ownClient ? t("catalogue.ownClientIntro") : t("catalogue.dotTriesTheConnectionBefore"),
+      body: ownClient ? [el("p", { class: "hint catalogue-setup" }, service.setup), redirectField(), ...fields] : fields,
       submitLabel: t("catalogue.add"),
       size: "narrow",
       returnFocus,
