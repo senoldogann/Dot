@@ -528,6 +528,7 @@ const CORE = {
   "products.next": "Sonraki ürün",
   "products.ask": "Bu ürün hakkında sor",
   "products.quoteLabel": "Sorunla birlikte gönderilir",
+  "products.wait": "Yoldaki mesaj gönderilene kadar bekle.",
   "products.send": "Gönder",
   "products.openChat": "Bu ürünü sormak için sohbeti aç.",
   "products.shareFailed": "Ürün paylaşılamadı.",

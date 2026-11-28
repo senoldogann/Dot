@@ -2385,6 +2385,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       toast("error", t("cards.finishMessage"));
       return;
     }
+    // A message still on its way: `submit` would not send this one, so the sheet stays open with its words.
+    if (sending) {
+      toast("error", t("products.wait"));
+      return;
+    }
     const detail = /** @type {CustomEvent<import("../products.js").ProductAsk>} */ (event).detail;
     detail.taken = true;
     input.value = detail.text;

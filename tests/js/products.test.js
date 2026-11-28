@@ -34,3 +34,13 @@ test("only a plain https address of a named host is a link", () => {
     assert.equal(productLink(bad), null, bad);
   }
 });
+
+test("a stored card keeps only the products it can draw, so one bad item takes nothing else with it", async () => {
+  const { drawableProducts } = await import("../../src/dotagent/server/static/js/products.js");
+  const card = drawableProducts({
+    kind: "products",
+    title: "Mini PCs",
+    items: [PRODUCT, { ...PRODUCT, currency: "euro" }, { ...PRODUCT, price: -1 }, { ...PRODUCT, url: "http://shop.example/p" }],
+  });
+  assert.deepEqual(card.items, [PRODUCT]);
+});

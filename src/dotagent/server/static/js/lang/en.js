@@ -538,6 +538,7 @@ const CORE = {
   "products.next": "Next product",
   "products.ask": "Ask about this product",
   "products.quoteLabel": "Sent with your question",
+  "products.wait": "Wait until the message on its way is sent.",
   "products.send": "Send",
   "products.openChat": "Open the chat to ask about this product.",
   "products.shareFailed": "The product could not be shared.",

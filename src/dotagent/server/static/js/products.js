@@ -114,10 +114,34 @@ function photo(product, className) {
 }
 
 /**
- * A products card: its title read by a screen reader, its products in a row that scrolls sideways and stops on a card.
+ * The products of a stored card that can be drawn, read again as the phone reads them (`ShownProducts`): a finite
+ * price of 0 or more, a three-letter currency and a plain https link; any other item is left out, so one bad item
+ * never takes the card or the event's other cards with it. The daemon refuses all of these before storing a card.
  * @param {Products} card
+ * @returns {Products}
  */
-export function productsCard(card) {
+export function drawableProducts(card) {
+  const items = Array.isArray(card.items)
+    ? card.items.filter(
+        (item) =>
+          typeof item.title === "string" && item.title !== "" && typeof item.store === "string" && item.store !== "" &&
+          Number.isFinite(item.price) && item.price >= 0 && typeof item.currency === "string" && /^[A-Z]{3}$/.test(item.currency) &&
+          typeof item.url === "string" && productLink(item.url) !== null,
+      )
+    : [];
+  return { kind: "products", title: card.title, items };
+}
+
+/**
+ * A products card: its title read by a screen reader, its products in a row that scrolls sideways and stops on a card;
+ * nothing when none of its products can be drawn.
+ * @param {Products} stored
+ */
+export function productsCard(stored) {
+  const card = drawableProducts(stored);
+  if (card.items.length === 0) {
+    return undefined;
+  }
   const locale = uiLocale();
   const row = el("div", { class: "products-row", role: "list" });
   for (const [index, product] of card.items.entries()) {

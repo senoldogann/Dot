@@ -959,8 +959,8 @@ the photo large, the title, the run's note, the price, **Open in store** (the pr
 **Ask about this product**, whose message goes to the same chat with the product quoted at its start (its title; its
 price, store, note and site, the link's host alone: the composer's quote of item 1972), shown over the box as it will be
 sent, so that nothing the run wrote rides on your message unseen; the run answers about that product; a
-swipe, or the arrows, go to the card's other products. A message half written in the chat's own box is never sent with
-it or lost: the sheet says to finish it first. The sheet reads the card's event, so it opens from history too. Opening
+swipe, or the arrows, go to the card's other products. On the web a message half written in the chat's own box is never
+sent with it or lost: the sheet says to finish it first; in the iPhone app the composer's draft stays as it is. The sheet reads the card's event, so it opens from history too. Opening
 a link is not a purchase: buying asks as a payment always does. The call is a `meta` action of no risk, so it asks nothing in any mode. A card is data: it carries no
 markup and no approval, and nothing is sent or published by it. Images are workspace rasters named by a relative path,
 read through a held path under the rules of `show_page`'s files and stored with the other images. A choice, like a
