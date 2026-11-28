@@ -276,15 +276,16 @@ total on the page, and takes the largest (item 385: a coupon or a basket line in
 payment), so that a misread errs towards the hand-off. A batch of browser steps carries one payment step at most (item
 561): a click that pays, by its control's words or by the typed judge's reading; filling in a card field is not one.
 Two payments in one call would pass for the larger of their amounts, so the call is refused and the model sends them
-one call at a time, each decided on its own amount; this holds in every mode, `yolo` too. Under both caps the step is a
-question instead of a hand-off (`auto` lets the review model answer, `ask` asks you once, and a `yolo` run asks
-nothing), it
-is recorded with its amount, shown in the timeline, and counts against the site's day.
-The payments of a site are decided one at a time, each from what the ones before it spent, so two runs paying at once
-cannot both take what is left of the day. Over a cap, on a site not listed, or when the page does not show the amount,
-the money hand-off holds where the modes ask; a `yolo` run pays it and what it spends counts against the site's day
-(item 443). The caps are plain numbers compared with the number on the page, whatever its
-currency, so list sites that bill in one currency. Empty by default.
+one call at a time, each decided on its own amount; this holds in every mode, `yolo` too. Under both caps the step is
+your question instead of a hand-off, and your yes lets Dot make that one payment; once made, it is recorded with its
+amount, shown in the timeline, and counts against the site's day. The caps are a limit on top of your yes, never an
+answer of their own (item 2140): in every approval mode and free mode, a run nobody watches included, no review model
+answers the question and no mode waives it (before item 2140 `auto` let the review model answer, and a `yolo` run paid
+unasked). The payments of a site are decided one at a time, each from what the ones before it spent, so two runs paying
+at once cannot both take what is left of the day. Over a cap, on a site not listed, or when the page does not show the
+amount, the money hand-off holds in every mode, `yolo` and free mode too: Dot never makes that payment. The caps are
+plain numbers compared with the number on the page, whatever its currency, so list sites that bill in one currency.
+Empty by default.
 
 **Decision order**, strictest first:
 
@@ -294,7 +295,15 @@ currency, so list sites that bill in one currency. Empty by default.
 3. *Dot's own files*: a change of them (`self_change`, below) is a question to you in every approval mode but `yolo`,
    which no rule of yours and no review model answers in your place (item 398). Allowed, the run makes the change.
 4. *Hard stops* hand money and credentials to you (`financial`, `credential`): Dot stops and asks you to do that step
-   yourself. A payment under the pre-approved caps of its site (above) is a question instead of a hand-off, unless one
+   yourself. **Every payment waits for your own yes, in every approval mode, `yolo` and free mode included, and in
+   every run**: a chat you opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run
+   nobody started, a helper (item 2140, your word of 2026-11-28: every payment waits for your explicit approval, per
+   transaction). No review model, no rule of yours and no "don't ask again" answers it. In a run nobody watches the card
+   goes on its chat and to your phone, the run shows "Waiting for you" until `[policy] approval_timeout_s`, and the
+   payment unanswered is refused or kept for you as `[policy] unanswered` says; it is never made without you. A
+   payment is read from a control of a page or an application (below) and from the name of an MCP tool ([Extending
+   Dot](extending.md)); a command that pays through a service's API (`curl` to it) and the tools of an outside coding
+   agent Dot hands work to are not read as one. A payment under the pre-approved caps of its site (above) is a question instead of a hand-off, unless one
    of your rules hands that step to you (item 385): the caps stand in for the money hand-off, not for your rules. A
    click is about money when its control's label asks for it: at the start of the label or of a sentence in it, after a
    stop, a dot, a bar, a dash, a colon or a new line ("Pay $19.90", "Buy", "Order now", "Lamp — $9.90 — Buy", "Öde",
@@ -323,16 +332,14 @@ currency, so list sites that bill in one currency. Empty by default.
    filled from your 1Password (`vault_fill`, item 493, below) is guarded the same way, except that in `auto` you answer
    it, not the review model, and so is one of Dot's own vault (item 621, below). A `yolo` run asks nothing
    else and makes the step, its record keeping the reason it would have asked for (item 443), but a payment is yours
-   there too (item 2069, your word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), in a
-   chat you opened, whatever started the run in it (a schedule that a run of the chat made among them), and in a chat
-   Dot opened on its own initiative: it is handed to you, as in every mode that asks, and one within a cap you
-   pre-approved for its site asks your yes, as in `ask`; no review model answers it. A message or mail sent for you, a
-   public post and a release go in `yolo` without a question, in those chats too (item 860 asked a message, a mail and a
+   there too (item 2069, your word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), in
+   every chat and every run (item 2140, step 4): it is handed to you, as in every mode that asks, and one within a cap
+   you pre-approved for its site asks your yes, as in `ask`; no review model answers it. A message or mail sent for you,
+   a public post and a release go in `yolo` without a question, in every chat (item 860 asked a message, a mail and a
    post in your chats, and had the review model judge them in a schedule's run there; item 850 asked a message, a post
    and a release in a chat of Dot's own initiative). Only a run of a schedule or a watcher of yours hands a reply on
-   (item 926), never one of Dot's own initiative. A chat a schedule, a watcher, a notice, the reflection or an eval
-   opened is not yours: in `yolo` it asks nothing, a payment neither (a schedule you made on the Scheduled tasks page
-   runs in a chat of its own). A delegated run, an agent's too, is its parent's. No rule of yours answers for you.
+   (item 926), never one of Dot's own initiative. A delegated run, an agent's too, is its parent's. No rule of yours
+   answers for you.
    Everything else (commands, MCP tools, files, the web) runs in `yolo` without a question. In a chat Dot opened on its
    own initiative (item 850): a message, a post and a `release` there wait for your own yes in every mode but `yolo`,
    `auto`'s too, never the review model's, and no rule of yours that allows them answers for you;
@@ -591,8 +598,8 @@ always mark the run that reads them as outside content does, whatever its sender
 judged as after a page until you write in its chat. A note starts nothing; a run that may only read sends none, nor does
 a run marked untrusted, which a note marks too, so that no chain of notes carries a page's words, or a note's, on past
 the rules each run keeps (item 963); none goes to a run whose approval mode asks you less than its sender's; and a run
-of Dot's own initiative, which asks before a payment in yolo (item 2069) and before a message, a post or a release in
-the other modes, sends none to a run that does not ask them, but for a run of a chat you opened (a bot's chat among
+of Dot's own initiative, which asks before a message, a post or a release outside yolo (a payment every run asks, item
+2140), sends none to a run that does not ask them, but for a run of a chat you opened (a bot's chat among
 them, item 963), which asks what its mode asks, its steps being checked by the review model (item 962) as after a page;
 in yolo with `[policy] yolo_taint_check = false` nothing would check them, so it sends none there then. A `preapproved` rule of yours lets a step through in a run a note marked as it does after a page
 (see [Bots and campaigns](agents-and-campaigns.md)). A 📌 makes a note marked as read from outside content when the run read
@@ -658,8 +665,8 @@ the tool list whole up to 1,200 characters and has the same author. Nothing is a
 reads them once, when the server connects. `[agent] mcp_purposes = false` keeps every word of a server out of the
 instructions.
 
-**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment, in a chat you opened or one of Dot's
-own initiative (item 2069), and a run marked untrusted may be steered by what a stranger wrote. Two checks hold for such
+**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140), and a run marked
+untrusted may be steered by what a stranger wrote. Two checks hold for such
 a run, and neither asks you:
 
 - *The taint check.* Before a yolo run marked untrusted does a step an instruction planted in what it read would be
@@ -1339,9 +1346,9 @@ nobody answered are not; and an action whose card shows less than all of it is a
 what it writes or types (a file's text, a field's), and a card that cut its text (`…`, an MCP call's long arguments
 among them), told a text by its length (`(42 chars)`) or masked a secret (`***`), since two actions such a card cannot
 tell apart are not one. This is the default approval mode, `ask`, and `supervised` asks before every change as well; in
-`auto` the questions of the policy are answered for you, and a `yolo` run asks nothing (item 443) but a payment, in a
-chat you opened or one Dot opened on its own initiative (item 2069). In every mode
-that asks (item 429), money and credentials are handed to you on a card in the chat, and a message or a post in your
+`auto` the questions of the policy are answered for you, and a `yolo` run asks nothing (item 443) but a payment, which
+every run asks, in every mode and free mode (item 2140). In every mode that asks (item 429), money and credentials are
+handed to you on a card in the chat, and a message or a post in your
 name waits there for your yes in `supervised` and `ask`, for the review model's in `auto`. In a chat Dot opened on its
 own initiative, a message, a post or a release waits for your own yes in every mode but `yolo`, `auto` too (item 850),
 and free mode (below).
@@ -1358,10 +1365,10 @@ is set aside and answers nothing, and the prompt says so; at a hand-off only Ent
 and any other answer skips it (item 558).
 
 **Free mode** (item 922, `[policy] free`, Settings › Rules › How Dot asks, `GET|PUT /api/policy/free`): on, no run asks
-anything, in every chat and every approval mode, from its next step: a payment, a message or mail sent for you, a
-public post and a release too (but a task's post in the chat of a meeting Dot is in, which you are asked about with its
+anything but a payment (item 2140: every payment waits for your yes, free mode too), in every chat and every approval
+mode, from its next step: a message or mail sent for you, a public post and a release go unasked too (but a task's post in the chat of a meeting Dot is in, which you are asked about with its
 words whole in every mode, item 1138, and a join of a meeting that is not your own word, item 1150; Dot's own answers in
-a call, written from the call's words alone, are asked about in no mode, [Meetings](meetings.md)), in your chats and in Dot's own, as a `yolo` run of a chat nobody watches does; each step
+a call, written from the call's words alone, are asked about in no mode, [Meetings](meetings.md)), in your chats and in Dot's own, as a `yolo` run does; each step
 is recorded with why it would have asked. A refusal still stands (a research run stays read-only, the pace of a site
 holds), and so does the review model's check of a `yolo` run that read outside content when
 `yolo_taint_check` is on. A step of such a run that carries a secret out of the Mac is not refused in it (item 1097:

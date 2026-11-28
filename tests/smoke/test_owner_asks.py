@@ -1,11 +1,12 @@
 """In yolo, a chat the owner opened asks them before a payment and nothing else (item 2069, the owner's word of
 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"; item 860 asked a message, a mail and a
-post too). The gate on a real store and bus with no model: a payment is handed to the owner, never to the review model,
-and a rule that allows it does not answer for them; a payment within its pre-approved cap is their question; a mail, a
-post, a release, a call of an MCP server and a fetch of a page go through unasked and are recorded as yolo's, in a
-schedule's run of their chat too, which no review model judges any more; a run nobody watches asks nothing, a payment
-neither. Then real runs on a scripted model: the owner's chat sends mail at once in yolo, as a schedule's run does. The
-mailer is at a path that is not there, so the command fails at once and nothing is sent."""
+post too). The gate on a real store and bus with no model: a payment is handed to the owner, never to the review
+model, and a rule that allows it does not answer for them; a payment within its pre-approved cap is their question; a
+mail, a post, a release, a call of an MCP server and a fetch of a page go through unasked and are recorded as yolo's,
+in a schedule's run of their chat too, which no review model judges any more; a run nobody watches asks nothing but a
+payment, which every run hands to the owner, in free mode too (item 2140). Then real runs on a scripted model: the
+owner's chat sends mail at once in yolo, as a schedule's run does. The mailer is at a path that is not there, so the
+command fails at once and nothing is sent."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -33,7 +34,7 @@ from dotagent.policy.types import ActionInfo, Amount, ApprovalMode
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.store.db import Store
-from dotagent.store.models import ApprovalRecord, RunRecord, ThreadRecord
+from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, ThreadRecord
 from dotagent.tools.meta import FINISH_TOOL
 
 pytestmark = pytest.mark.asyncio
@@ -210,12 +211,48 @@ async def test_everything_else_yolo_does_without_asking_a_mail_and_a_post_too(ro
     assert {record.tool for record in recorded if record.decided_by == "yolo"} >= {MAIL.tool, POST.tool}
 
 
-async def test_a_run_nobody_watches_asks_nothing_in_yolo(room: Room) -> None:
-    gate: RunGate = _gate(room, "yolo", owners_chat=False)
-    for step in (MAIL, POST, PAYMENT):
+async def _handed_to_the_owner(room: Room, gate: RunGate) -> None:
+    """The payment of ``gate``'s run waits for the owner as a hand-off, the push's event on the bus; their no refuses
+    it, and the run does not pay."""
+    async with room.bus.subscribe(room.run.id) as events:
+        asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(PAYMENT))
+        question: ApprovalRecord = await _pending(room.store)
+        async with asyncio.timeout(WAIT_S):
+            event: EventRecord = await events.queue.get()
+            while event.kind != "approval_requested":
+                event = await events.queue.get()
+    assert (question.tool, question.severity) == (PAYMENT.tool, "handoff")
+    assert event.data["approval_id"] == question.id
+    await room.broker.resolve(question.id, False, "test", "")
+    with pytest.raises(ApprovalRejected):
+        async with asyncio.timeout(WAIT_S):
+            await asked
+
+
+async def test_a_run_nobody_watches_asks_nothing_in_yolo_but_a_payment(room: Room) -> None:
+    """Item 2140: a schedule's or a watcher's run, with nobody there, sends and posts unasked in yolo, and its payment
+    waits for the owner as every run's does."""
+    gate: RunGate = _gate(room, "yolo", owners_chat=False, owner_there=False)
+    for step in (MAIL, POST):
         done: Authorization = await gate.authorize_recorded(step)
         assert done.decision.answered_by in ("yolo", "policy"), step.summary
     assert await room.store.list_approvals("pending", 10) == []
+    await _handed_to_the_owner(room, gate)
+
+
+@pytest.mark.parametrize("approvals", ["yolo", "ask", "auto"])
+async def test_in_free_mode_a_payment_still_waits_for_the_owner_in_every_run(
+    room: Room, approvals: ApprovalMode
+) -> None:
+    """Item 2140: free mode asks nothing else (item 922), but a payment, in a run nobody watches too, and never the
+    review model, whatever the run's own mode."""
+    room.broker.switch_free(True)
+    for owners_chat in (True, False):
+        gate: RunGate = _gate(room, approvals, owners_chat=owners_chat, owner_there=owners_chat)
+        for step in (MAIL, POST):
+            done: Authorization = await gate.authorize_recorded(step)
+            assert done.decision.answered_by in ("yolo", "policy"), step.summary
+        await _handed_to_the_owner(room, gate)
 
 
 async def test_a_schedules_run_in_the_owners_chat_sends_unjudged_and_hands_a_payment_to_the_owner(room: Room) -> None:

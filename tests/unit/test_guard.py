@@ -15,7 +15,7 @@ from dotagent.policy.engine import auto_review, decide, decide_past_review, rout
 from dotagent.policy.shell import assess_applescript, assess_shell
 from dotagent.policy.types import ActionInfo, ApprovalMode, Decision
 from dotagent.store.models import Behavior, RuleRecord
-from dotagent.tools.mcp import sends_messages
+from dotagent.tools.mcp import pays, sends_messages
 
 _HOME: Path = Path("/tmp/dot-tests/workspace")
 MESSAGE: ActionInfo = ActionInfo(
@@ -95,6 +95,10 @@ def test_money_and_messages_are_the_users_in_every_mode_that_asks(mode: Approval
 def test_the_review_model_answers_a_message_in_auto_but_never_money() -> None:
     assert route_for(decide(MESSAGE, "task", False, "aggressive", [], None), "auto") == "reviewer"
     assert route_for(decide(PAYMENT, "task", False, "aggressive", [], None), "auto") == "user"
+    # A payment within the caps the owner pre-approved is their question too, never the review model's (item 2140).
+    within: Decision = Decision(verdict="ask", source="spend", reason="12.00 EUR is within its caps", rule_id=None)
+    assert decide(PAYMENT, "task", False, "aggressive", [], within) == within
+    assert route_for(within, "auto") == "user"
 
 
 def test_yolo_still_waives_what_the_preset_asks() -> None:
@@ -104,8 +108,9 @@ def test_yolo_still_waives_what_the_preset_asks() -> None:
 
 
 def test_a_yolo_run_waives_the_review_and_every_question_below_it_and_asks_nothing() -> None:
-    """Item 443: money, a message and a credential are the run's in yolo, with the reason each would have asked for kept
-    in the step's record; a research run's refusal stands."""
+    """Item 443: a message and a credential are the run's in yolo, with the reason each would have asked for kept in
+    the step's record; a research run's refusal stands. The engine's route of a yolo question is the waiver; the gate
+    holds a payment for the owner all the same (item 2140, ``payment_guard``, the freedom contract's table)."""
     refusal: Decision | None = auto_review(SECRET)
     assert refusal is not None and refusal.verdict == "deny"
     assert waived_in_yolo(SECRET).reason == "every mode but yolo refuses this (secret_access)"
@@ -136,6 +141,39 @@ def test_every_classifier_that_knows_a_message_goes_out_says_so() -> None:
         assert sends_messages(name), name
     for name in ("get_post", "list_messages", "search_messages", "create_issue", "create_draft", "postgres_query"):
         assert not sends_messages(name), name
+
+
+def test_an_mcp_tool_named_to_pay_is_a_payment_and_one_that_reads_or_does_another_thing_is_not() -> None:
+    """Item 2140: an MCP tool whose name pays carries ``financial`` whatever its server's hints say, so the owner is
+    asked in every mode; ``git_checkout``, an order and a booking are no payment by their names."""
+    for name in (
+        "create_payment_intent",
+        "createPayment",
+        "stripe_create_charge",
+        "send_transfer",
+        "mercury_create_transfer",
+        "pay_invoice",
+        "purchase_item",
+        "buy_domain",
+        "refund_charge",
+        "issue_refund",
+        "create_checkout_session",
+        "capture_payment",
+    ):
+        assert pays(name), name
+    for name in (
+        "list_charges",
+        "get_payment",
+        "search_transfers",
+        "git_checkout",
+        "create_issue",
+        "transfer_issue",
+        "place_order",
+        "create_booking",
+        "send_message",
+        "update_record",
+    ):
+        assert not pays(name), name
 
 
 _FOUNDATION: str = 'use framework "Foundation"\n'

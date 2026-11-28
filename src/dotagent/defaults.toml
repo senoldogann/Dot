@@ -582,8 +582,9 @@ approvals = "ask"
 # lets the step run. false turns the check off. In every mode, such a run sends no secret Dot holds out of the Mac.
 yolo_taint_check = true
 # Free mode (item 922, the owner's word of 2026-11-02: "istediğimizde her türlü serbest mod"): true, no run asks you
-# anything, in every chat and every approval mode: a payment, a message or mail sent for you, a public post and a
-# project's change put live too, in your chats and in Dot's own. A refusal still stands (a research run stays
+# anything but a payment (item 2140: every payment waits for your yes, in every mode), in every chat and every approval
+# mode: a message or mail sent for you, a public post and a project's change put live go unasked, in your chats and in
+# Dot's own. A refusal still stands (a research run stays
 # read-only, the limits of a site's pace hold), and so does the review model's check of a yolo run that
 # read outside content (yolo_taint_check above). Settings › Rules switches it while the daemon runs.
 free = false
@@ -601,8 +602,7 @@ approval_timeout_s = 900.0
 # and the run may do that exact step once in that conversation within permit_hours; never a question raised by what the
 # run read, nor one about Dot's own files. A campaign's sessions keep theirs for the campaign, and an answer brings its
 # next session forward (item 484); a delegated run keeps them where the run that delegated it does, which the answer
-# reaches (item 485). Never in yolo, which asks nothing, but for the payment a run asks in a chat Dot opened on its own
-# initiative (item 2069); an eval refuses as before.
+# reaches (item 485). In yolo too, which asks nothing but a payment (item 2140); an eval refuses as before.
 unanswered = "refuse"
 parked_hours = 72.0
 permit_hours = 24.0
@@ -697,10 +697,11 @@ code_sources = []
 
 [policy.spend]
 # Pre-approved spending: a site (its host, without www.) with the most one purchase may be and the most a day may add
-# up to, for example "namecheap.com" = { per_purchase = 20, per_day = 50 }. A payment step there under both caps is a
-# question instead of a hand-off to you (a yolo run goes on, auto lets the review model answer, ask asks once), is
-# recorded with its amount and counts against the day; over a cap, on a site not listed here, or when the page does not
-# show the amount, the money hand-off holds in every mode but yolo. The caps are plain numbers compared with the number
+# up to, for example "namecheap.com" = { per_purchase = 20, per_day = 50 }. A payment step there under both caps is your
+# question instead of a hand-off to you, in every mode, yolo and free mode too (item 2140: the caps are a limit, never an
+# answer; no review model answers it): your yes lets Dot make that one payment, which is recorded with its amount and
+# counts against the day. Over a cap, on a site not listed here, or when the page does not show the amount, the money
+# hand-off holds in every mode. The caps are plain numbers compared with the number
 # on the page, whatever its currency. Empty: no pre-approved spending.
 
 [policy.pace]
@@ -1286,7 +1287,7 @@ runs_per_day = 0
 # The approval mode its runs start in, whatever [policy] approvals says: "yolo" asks nothing (the owner's choice, item
 # 756: a run of its own that asked waited on nobody, since nobody watches it). In yolo the review model still refuses a
 # message, a post, a payment or an upload that no word of yours calls for, in a run that read content others can write
-# (item 525). In yolo a payment, in a chat it opened, waits for your yes, and nothing else does (item 2069). "ask",
+# (item 525). In yolo a payment waits for your yes, as in every run and mode, and nothing else does (item 2140). "ask",
 # "auto" or "supervised" make its runs ask as yours do, and then a message sent for you, a post in your name or a
 # project's change put live, in a chat it opened, waits for your yes too (item 850).
 approvals = "yolo"

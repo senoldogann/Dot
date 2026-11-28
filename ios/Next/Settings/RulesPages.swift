@@ -36,17 +36,17 @@ struct RulesPage: View {
                 let free: Bool = picture.free?.free ?? false
                 GroupedSection(
                     header: String(localized: "Approval mode", comment: "Rules: the mode tasks start in"),
-                    footer: free ? String(localized: "Free mode is on: no task asks you anything.", comment: "Rules: free mode holds") : approvalSummary(picture.approvals)
+                    footer: free ? String(localized: "Free mode is on: no task asks you anything but a payment.", comment: "Rules: free mode holds") : approvalSummary(picture.approvals)
                 ) {
                     ListRow(systemImage: nil, title: String(localized: "Tasks start in", comment: "Rules: the default approval mode"), description: nil, accessory: .detail(approvalWords(picture.approvals)))
                 }
                 if let mode = picture.free {
                     GroupedSection(
                         header: nil,
-                        footer: String(localized: "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.", comment: "Rules: what free mode is")
+                        footer: String(localized: "On, no task asks you anything but a payment, in any chat and any mode. It is switched on from the Mac, not a phone.", comment: "Rules: what free mode is")
                     ) {
                         ToggleRow(
-                            systemImage: nil, title: String(localized: "Free mode: Dot asks you nothing", comment: "Rules: free mode's switch"), description: nil,
+                            systemImage: nil, title: String(localized: "Free mode: Dot asks you only before a payment", comment: "Rules: free mode's switch"), description: nil,
                             isOn: Binding(get: { mode.free }, set: { on in Task { await setFree(on) } }))
                     }
                 }

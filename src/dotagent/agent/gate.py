@@ -222,8 +222,8 @@ class RunGate:
     398); a research run stays read-only and a refusal that stands still refuses. ``owners_word`` is set for a run of
     a chat Dot opened on its own initiative (item 850): a message, a post or a release there is the owner's question
     in every mode but yolo, auto's too (:func:`dotagent.policy.engine.initiative_guard`). ``owners_chat`` is set for a
-    run of a chat the owner opened (item 860). In yolo, a payment in either is the owner's question, and nothing else
-    there is (:func:`dotagent.policy.engine.payment_guard`, item 2069). ``unattended`` is set for a run nobody started
+    run of a chat the owner opened (item 860). A payment is the owner's question in every run and every mode, free mode
+    included (:func:`dotagent.policy.engine.payment_guard`, item 2140). ``unattended`` is set for a run nobody started
     (item 2016), whose processes keep the sandbox in every mode.
     ``instructions`` are the user's own words so far, which is all the reviewer takes as authority. ``pace`` bounds the
     public and social actions of the browser on each site, in every mode. ``locks`` are the runtime's
@@ -254,9 +254,10 @@ class RunGate:
     ) -> None:
         self._store: Store = store
         # Whether the run is of a chat Dot opened on its own initiative (item 850), whose messages, posts and releases
-        # wait for the owner in every mode but yolo, and whose payments wait for them in yolo (item 2069).
+        # wait for the owner in every mode but yolo.
         self.owners_word: bool = owners_word
-        # Whether the run is of a chat the owner opened (item 860), whose payments wait for them in yolo (item 2069).
+        # Whether the run is of a chat the owner opened (item 860), which a note from a run of Dot's own initiative may
+        # reach (``RunManager.note_chat``).
         self.owners_chat: bool = owners_chat
         # Whether the owner is there to answer such a step: a run nobody is there for, in a chat of Dot's own
         # initiative, keeps a message, a post or a release for their yes rather than waits (item 922).
@@ -551,17 +552,11 @@ class RunGate:
                 # would have asked (item 443).
                 decided = rest.model_copy(update={"reason": f"{rest.reason}; also {review.reason}"})
         decision: Decision = supervised(decided, info) if self._mode_now() == "supervised" else decided
-        # The owner's free mode (item 922) asks nothing, these steps neither. Yolo asks a payment alone, in a chat the
-        # owner opened or one of Dot's own initiative (item 2069); outside yolo a chat of Dot's own initiative asks a
-        # message, a post and a release (item 850).
-        held: Decision | None = (
-            None
-            if self._approvals.free
-            else payment_guard(info)
-            if self._mode_now() == "yolo" and (self.owners_chat or self.owners_word)
-            else initiative_guard(info)
-            if self.owners_word
-            else None
+        # A payment is the owner's in every mode, free mode included, and in every run, one nobody watches too (item
+        # 2140). Besides it, outside yolo and free mode a chat of Dot's own initiative asks a message, a post and a
+        # release (item 850); yolo and free mode ask nothing else.
+        held: Decision | None = payment_guard(info) or (
+            initiative_guard(info) if self.owners_word and self._mode_now() != "yolo" else None
         )
         # Whether a yes given later may not answer the question by itself (item 483): one raised by what the run read,
         # or about Dot's own files, as the policy raised it before a guard took it over, and any question of a run that
@@ -570,25 +565,24 @@ class RunGate:
         # but the run the yes reaches asks the owner for the step itself.
         unkept: bool = decision.source in UNKEPT_SOURCES or tainted
         if held is not None and decision.verdict in ("allow", "ask"):
-            # In a chat of Dot's own initiative a message, a post or a release is the owner's question in every mode but
-            # yolo (item 850); in yolo a payment is, there and in a chat the owner opened (item 2069): what any rule or
-            # review made of it gives way, but a refusal or a hand-off, which is stricter.
-            decision = held
+            # A payment is the owner's question in every mode (item 2140), and in a chat of Dot's own initiative a
+            # message, a post or a release is in every mode but yolo (item 850): what any rule or review made of it
+            # gives way, but a refusal or a hand-off, which is stricter. A payment's question keeps the reason it was
+            # asked for besides (the amount and what is left of its pre-approved caps, a post it also makes).
+            decision = (
+                held.model_copy(update={"reason": f"{held.reason}; {decision.reason}"})
+                if held.source == "owner_asks" and decision.verdict == "ask"
+                else held
+            )
         # Whatever it became, such a step is the owner's: a hand-off of theirs too, which yolo would waive (the
         # independent review of item 850: a hand-off rule, or a step that also carried a credential, went through).
         note, answered_by = await self._authorize_decision(info, decision, rules, tainted, unkept, held is not None)
         if "message_send" in info.flags:
             await self._note_correspondents(info)
         if allowance is not None and state is not None:
-            # The payment goes ahead under its caps, whichever question let it through (the guard asks first when the
-            # step also sends or posts, item 429): it counts against the site's day. A refusal or a hand-off raised.
-            await self._store.record_spend(
-                state.host, state.amount.value, state.amount.currency, time.time(), self._run_id
-            )
-            log.info("spend_recorded", run_id=self._run_id, host=state.host, amount=state.amount.value)
-        elif self._mode_now() == "yolo" and state is not None:
-            # A yolo run does the payment a cap would have held (item 443), and what it spends counts against the site's
-            # day as any other payment's does: a later run of a mode that asks must meet the true total.
+            # The payment goes ahead under its caps on the owner's yes (the guard asks first when the step also sends or
+            # posts, item 429): it counts against the site's day. A refusal or a hand-off raised; a payment over a cap
+            # is handed to the owner in every mode, yolo's too (item 2140), so Dot never makes it.
             await self._store.record_spend(
                 state.host, state.amount.value, state.amount.currency, time.time(), self._run_id
             )
@@ -644,10 +638,10 @@ class RunGate:
         if decision.verdict == "allow":
             return "", "policy"
         if self._mode_now() == "yolo" and decision.verdict != "deny" and not owners:
-            # A yolo run asks nothing else (the owner's word of 2026-10-20, item 443): a credential, a spend, Dot's own
-            # files, the review's refusal — the step does it, and the record says what it would have asked. A refusal
-            # is not a question and stands below; nor is a step waived that ``owners`` marks: a payment of a chat the
-            # owner opened or of one of Dot's own initiative (item 2069), its question or hand-off.
+            # A yolo run asks nothing else (the owner's word of 2026-10-20, item 443): a credential, Dot's own files,
+            # the review's refusal — the step does it, and the record says what it would have asked. A refusal is not a
+            # question and stands below; nor is a step waived that ``owners`` marks: a payment, in every run (item
+            # 2140), its question or hand-off.
             return await self._waive(info, decision), "yolo"
         if decision.verdict == "deny":
             shown, said = await _shown(info, decision)
@@ -687,7 +681,7 @@ class RunGate:
         if allowed is not None:
             return allowed.note.strip(), "user"
         # The question or the hand-off of such a step of a chat of Dot's own initiative is the owner's in every mode but
-        # yolo (item 850), and a payment of a yolo run is theirs (item 2069), whoever is there to answer it.
+        # yolo (item 850), and a payment is theirs in every mode (item 2140), whoever is there to answer it.
         route: Route = "user" if owners else route_for(decision, self._mode_now())
         if route == "waived":
             return await self._waive(info, decision), "yolo"

@@ -19,6 +19,7 @@ from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig, SpendCap
 from dotagent.core.errors import ApprovalNoted, ApprovalRejected, HandedOff, PolicyDenied
 from dotagent.events import EventBus
+from dotagent.policy.engine import PAYMENT_REASON
 from dotagent.policy.paths import CHANGES_DOT
 from dotagent.policy.types import ActionInfo, Amount, ApprovalMode, Preset
 from dotagent.server import UI_SOURCE
@@ -282,31 +283,43 @@ async def test_yolo_also_waives_the_question_that_untrusted_content_raises(room:
     }
 
 
-async def test_a_yolo_run_asks_nothing_at_all_and_the_record_says_what_it_would_have_asked(room: Room) -> None:
-    """Item 443, the owner's word of 2026-10-20: a yolo run asks nothing — money, a message or a post in their name
-    and a secret store read alike — and each step's record keeps the reason it would have asked for."""
+async def test_a_yolo_run_asks_nothing_but_a_payment_and_the_record_says_what_it_would_have_asked(room: Room) -> None:
+    """Item 443, the owner's word of 2026-10-20: a yolo run asks nothing — a message or a post in their name and a
+    secret store read alike — and each step's record keeps the reason it would have asked for; but a payment, which
+    every run hands to the owner, a run of no chat of theirs too (item 2140)."""
     with pytest.raises(PolicyDenied):
         await asyncio.wait_for(_gate(room, "task", "aggressive", "ask", _nobody).authorize(SECRET), WAIT_S)
     gate: RunGate = _gate(room, "task", "aggressive", "yolo", _nobody)
     mailing: ActionInfo = MESSAGE.model_copy(update={"flags": ("secret_access", "external_send", "message_send")})
-    for action in (PAYMENT, mailing, SECRET):
+    for action in (mailing, SECRET):
         assert await asyncio.wait_for(gate.authorize(action), WAIT_S) == "", action.summary
+    paying: Question = await _ask(room, gate, PAYMENT)
+    assert paying.record.severity == "handoff"
+    assert paying.record.summary.startswith(f"{PAYMENT.summary} — financial actions are handed to the user")
+    await room.broker.resolve(paying.record.id, False, "user", "")
+    with pytest.raises(ApprovalRejected):
+        await asyncio.wait_for(paying.answer, WAIT_S)
     waived: list[ApprovalRecord] = [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER]
     notes: dict[str, str] = {record.summary: record.note for record in waived}
-    assert set(notes) == {PAYMENT.summary, mailing.summary, SECRET.summary}, notes
-    assert notes[PAYMENT.summary].startswith("financial actions are handed to the user"), notes
+    assert set(notes) == {mailing.summary, SECRET.summary}, notes
     assert "Dot asks before a message or a post in your name" in notes[mailing.summary], notes
     assert notes[SECRET.summary] == "every mode but yolo refuses this (secret_access)", notes
     assert "approval_auto" in await _kinds(room)
 
 
-async def test_in_yolo_money_is_the_runs_even_in_a_step_that_reads_a_secret(room: Room) -> None:
+async def test_in_yolo_a_payment_that_reads_a_secret_is_still_handed_to_the_owner(room: Room) -> None:
+    """Item 2140: the waiver of the review's refusal (item 443) never waives the payment the step also makes; the card
+    says both reasons."""
     gate: RunGate = _gate(room, "task", "aggressive", "yolo", _nobody)
     paying: ActionInfo = SECRET.model_copy(update={"flags": ("secret_access", "financial")})
-    assert await asyncio.wait_for(gate.authorize(paying), WAIT_S) == ""
-    waived: list[ApprovalRecord] = [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER]
-    assert [record.summary for record in waived] == [paying.summary]
-    assert "handed to the user" in waived[0].note
+    question: Question = await _ask(room, gate, paying)
+    assert question.record.severity == "handoff"
+    assert "handed to the user" in question.record.summary
+    assert "every mode but yolo refuses this (secret_access)" in question.record.summary
+    await room.broker.resolve(question.record.id, False, "user", "")
+    with pytest.raises(ApprovalRejected):
+        await asyncio.wait_for(question.answer, WAIT_S)
+    assert [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER] == []
 
 
 # ------------------------------------------------------------------------------------------------------------ a no
@@ -468,8 +481,8 @@ async def test_a_payment_under_its_pre_approved_caps_is_a_question_and_counts_ag
     await room.broker.resolve(over.record.id, True, "user", "paid it myself")
     with pytest.raises(HandedOff):
         await asyncio.wait_for(over.answer, WAIT_S)
-    # A yolo run asks nothing (item 443): a payment within the caps and one no cap covers both go through, and each
-    # counts against the day as any other does.
+    # A yolo run asks the owner every payment (item 2140): the caps are a limit, never an answer. One within them is
+    # their question, and their yes lets it go and counts against the day.
     yolo: RunGate = RunGate(
         room.store,
         room.bus,
@@ -484,17 +497,21 @@ async def test_a_payment_under_its_pre_approved_caps_is_a_question_and_counts_ag
         (),
         SiteLocks(),
     )
-    within: ActionInfo = PAID.model_copy(update={"amount": Amount(value=5.0, currency="EUR")})
-    assert await asyncio.wait_for(yolo.authorize(within), WAIT_S) == ""
+    within: Question = await _ask(room, yolo, PAID.model_copy(update={"amount": Amount(value=5.0, currency="EUR")}))
+    assert within.record.severity == "high"
+    assert PAYMENT_REASON in within.record.summary
+    assert "5.00 EUR on shop.example is within its pre-approved caps" in within.record.summary
+    await room.broker.resolve(within.record.id, True, "user", "")
+    assert await asyncio.wait_for(within.answer, WAIT_S) == ""
     assert await room.store.spent_since("shop.example", 0.0) == 17.0
-    # A payment past the caps is the one the hand-off held: a yolo run makes it, and what it spends counts against the
-    # site's day as any other payment's does, so a later run of a mode that asks meets the true total (item 443).
-    over: ActionInfo = PAID.model_copy(update={"amount": Amount(value=40.0, currency="EUR")})
-    assert await asyncio.wait_for(yolo.authorize(over), WAIT_S) == ""
-    assert await room.store.spent_since("shop.example", 0.0) == 57.0
-    waived: list[ApprovalRecord] = [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER]
-    assert [record.summary for record in waived] == [within.summary, over.summary]
-    assert all(record.note for record in waived)
+    # A payment past the caps is handed to the owner in yolo too: Dot never makes it, and nothing counts.
+    over_caps: Question = await _ask(room, yolo, PAID.model_copy(update={"amount": Amount(value=40.0, currency="EUR")}))
+    assert over_caps.record.severity == "handoff"
+    await room.broker.resolve(over_caps.record.id, False, "user", "")
+    with pytest.raises(ApprovalRejected):
+        await asyncio.wait_for(over_caps.answer, WAIT_S)
+    assert await room.store.spent_since("shop.example", 0.0) == 17.0
+    assert [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER] == []
 
 
 async def test_a_capped_payment_that_also_posts_asks_and_still_counts_against_the_day(room: Room) -> None:

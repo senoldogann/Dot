@@ -14,7 +14,7 @@ const REASON_MARK = " — ";
 // it is its warning; both stay (the pre-push review of item 872).
 export const FIXED_REASONS = {
   initiative: "On its own initiative, Dot asks before it sends a message for you, posts in your name or puts a project's change live, in every mode but yolo",
-  owners: "In yolo too, Dot asks you before it pays",
+  owners: "Dot asks you before every payment, in every mode",
 };
 
 /**

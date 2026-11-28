@@ -111,7 +111,7 @@ export const TR_APP = {
   "approvals.orUseThePageFrom": "Ya da sayfayı bu ekrandan kullanın: sayfanın tamamında açılır ve dokunuşlarınız ona gider.",
   "approvals.returnControl": "Denetimi geri ver",
   "approvals.inAChatDotOpened": "Dot'un kendi başlattığı bir sohbette Dot bunu, “Yalnızca ödemede sor” dışındaki her onay modunda size sorar. Hiçbir kural bunu kapatamaz.",
-  "approvals.aPaymentAMessageOr": "Ödeme, onay modu ne olursa olsun, “Yalnızca ödemede sor” modunda da sizi bekler. Hiçbir kural bunu kapatamaz.",
+  "approvals.aPaymentAMessageOr": "Ödeme, onay modu ne olursa olsun, “Yalnızca ödemede sor” modunda ve serbest modda da sizi bekler. Hiçbir kural bunu kapatamaz.",
   "approvals.dotAlwaysAsksYouAbout": "Dot, soran her modda bunu her zaman size sorar. Hiçbir kural bunu kapatamaz.",
   "approvals.makeARuleOfThis": "Bundan bir kural yap",
   "approvals.command": "Komut",

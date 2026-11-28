@@ -110,7 +110,7 @@ export const EN_APP = {
   "approvals.orUseThePageFrom": "Or use the page from this screen: it opens over the whole page and your taps go to it.",
   "approvals.returnControl": "Return control",
   "approvals.inAChatDotOpened": "In a chat Dot opened on its own initiative, Dot asks you about this in every approval mode but yolo. No rule can turn that off.",
-  "approvals.aPaymentAMessageOr": "A payment waits for you whatever the approval mode, yolo too. No rule can turn that off.",
+  "approvals.aPaymentAMessageOr": "A payment waits for you in every approval mode, yolo and free mode too. No rule can turn that off.",
   "approvals.dotAlwaysAsksYouAbout": "Dot always asks you about this in every mode that asks. No rule can turn that off.",
   "approvals.makeARuleOfThis": "Make a rule of this",
   "approvals.command": "Command",

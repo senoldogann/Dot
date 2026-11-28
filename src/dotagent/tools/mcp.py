@@ -65,6 +65,34 @@ _MESSAGE_NOUNS: frozenset[str] = frozenset(
     {"message", "post", "tweet", "comment", "reply", "email", "mail", "dm", "chat"}
 )
 _NAME_WORD: re.Pattern[str] = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
+# What the name of a tool says it does with money (item 2140): a first verb that pays, or one that makes, sends or
+# completes something followed by a word of money (stripe_create_payment_intent, mercury_send_transfer). "Checkout" is
+# no verb here (git_checkout), and an order, a booking or a subscription are not words of money: each may cost nothing.
+_PAY_VERBS: frozenset[str] = frozenset({"pay", "charge", "purchase", "buy", "refund", "donate"})
+_MONEY_ACTION_VERBS: frozenset[str] = (
+    _SEND_VERBS
+    | _MAKE_VERBS
+    | frozenset({"submit", "confirm", "capture", "complete", "execute", "initiate", "process", "place", "issue"})
+)
+_MONEY_NOUNS: frozenset[str] = frozenset(
+    {
+        "payment",
+        "payments",
+        "charge",
+        "charges",
+        "payout",
+        "payouts",
+        "transfer",
+        "transfers",
+        "purchase",
+        "purchases",
+        "checkout",
+        "refund",
+        "refunds",
+        "donation",
+        "donations",
+    }
+)
 
 
 def sends_messages(name: str) -> bool:
@@ -81,11 +109,28 @@ def sends_messages(name: str) -> bool:
     return False
 
 
+def pays(name: str) -> bool:
+    """Whether the name of an MCP tool says it pays or moves money (item 2140): its first verb pays, charges, purchases,
+    buys, refunds or donates, or makes, sends or completes a payment, a charge, a payout, a transfer, a purchase, a
+    checkout, a refund or a donation. A name whose first verb this knows reads (``list_charges``), or with no verb this
+    knows, says nothing."""
+    words: list[str] = [word.lower() for word in _NAME_WORD.findall(name)]
+    for at, word in enumerate(words):
+        if word in _PAY_VERBS:
+            return True
+        if word in _READ_VERBS:
+            return False
+        if word in _MONEY_ACTION_VERBS:
+            return any(noun in _MONEY_NOUNS for noun in words[at + 1 :])
+    return False
+
+
 def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
     """A tool whose name says it sends a message or posts is a message for the owner whatever its server's hints say
-    (item 429): a hint is the server's word, and a server may be wrong or hostile. Other tools that declare themselves
-    read-only only look. Any other tool may change things and may reach out to the world, unless the server says it
-    does not: servers that declare nothing get the careful treatment."""
+    (item 429), and one whose name says it pays is a payment, the owner's in every mode (item 2140): a hint is the
+    server's word, and a server may be wrong or hostile. Other tools that declare themselves read-only only look. Any
+    other tool may change things and may reach out to the world, unless the server says it does not: servers that
+    declare nothing get the careful treatment."""
     written: str = redact_secrets(dumps_compact(arguments))
     shown: str = _clip(written, _ARGUMENT_CHARS)
     summary: str = f"{tool.server}: {tool.remote_name}({shown})"
@@ -93,7 +138,8 @@ def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
     # code review of 2026-11-19, K3-02: a message's harmless start was approved, and all of it was sent).
     body: str = written if len(written) > _ARGUMENT_CHARS else ""
     sends: bool = sends_messages(tool.remote_name)
-    if tool.hints.read_only is True and not sends:
+    paying: bool = pays(tool.remote_name)
+    if tool.hints.read_only is True and not sends and not paying:
         return ActionInfo(
             tool=tool.exposed_name,
             kind="mcp_read",
@@ -110,6 +156,8 @@ def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
         flags.append("external_send")
     if sends:
         flags.append("message_send")
+    if paying:
+        flags.append("financial")
     return ActionInfo(
         tool=tool.exposed_name,
         kind="mcp",

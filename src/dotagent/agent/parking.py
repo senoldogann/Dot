@@ -17,7 +17,7 @@ from dotagent.agent.declined import declined_key
 from dotagent.config import PolicyConfig
 from dotagent.core.types import FrozenModel
 from dotagent.policy.spend import render_amount
-from dotagent.policy.types import ActionInfo, ActionKind, ApprovalMode, Decision, DecisionSource, Flag
+from dotagent.policy.types import ActionInfo, ActionKind, Decision, DecisionSource, Flag
 
 # How many kept steps may wait at once: in a chat (or the chats of one schedule's firings), and in all. Past them a
 # question nobody answers is refused as before: a page that set off hand-off after hand-off fills no list of cards.
@@ -63,17 +63,17 @@ class Parking(FrozenModel):
 
 def parking_for(
     policy: PolicyConfig,
-    approval_mode: ApprovalMode,
     evaluated: bool,
     conversation_id: str,
     campaign_id: str | None,
     schedule_id: str | None,
 ) -> Parking | None:
     """The parking of a run nobody delegated in the conversation ``conversation_id`` (of the campaign ``campaign_id``
-    for a session), or None where a question nobody answers ends as a refusal: ``unanswered`` is ``"refuse"``; the run
-    is a yolo one, which asks nothing; or an eval's. A delegated run keeps its steps where the run that delegated it
-    does (item 485)."""
-    if policy.unanswered != "park" or approval_mode == "yolo" or evaluated:
+    for a session), or None where a question nobody answers ends as a refusal: ``unanswered`` is ``"refuse"``, or the
+    run is an eval's. A yolo run keeps as any run does (item 2140): the one step it asks, a payment, is kept for the
+    owner as a hand-off of a run that asks is. A delegated run keeps its steps where the run that delegated it does
+    (item 485)."""
+    if policy.unanswered != "park" or evaluated:
         return None
     return Parking(
         thread_id=conversation_id,

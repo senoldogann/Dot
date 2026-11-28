@@ -210,7 +210,7 @@ function protections() {
 
 /**
  * The owner's free mode (item 922), switched here while the daemon runs; the config file keeps it. On, no task asks
- * anything, in any chat and any mode; off, each asks as its mode says.
+ * anything but a payment (item 2140), in any chat and any mode; off, each asks as its mode says.
  */
 function buildFreeMode(isDisposed) {
   let view = null;

@@ -6228,35 +6228,35 @@
         }
       }
     },
-    "Free mode is on: no task asks you anything.": {
+    "Free mode is on: no task asks you anything but a payment.": {
       "comment": "Rules: free mode holds",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest mod açık: hiçbir görev sana bir şey sormaz."
+            "value": "Serbest mod açık: hiçbir görev sana ödeme dışında bir şey sormaz."
           }
         }
       }
     },
-    "Free mode, which asks nothing, is switched for all of Dot on the Mac.": {
+    "Free mode, which asks nothing but a payment, is switched for all of Dot on the Mac.": {
       "comment": "Chat settings: free mode is not a chat's choice",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiçbir şey sormayan serbest mod, Mac'te Dot'un tamamı için açılıp kapanır."
+            "value": "Yalnızca ödemede soran serbest mod, Mac'te Dot'un tamamı için açılıp kapanır."
           }
         }
       }
     },
-    "Free mode: Dot asks you nothing": {
+    "Free mode: Dot asks you only before a payment": {
       "comment": "Rules: free mode's switch",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest mod: Dot sana hiçbir şey sormaz"
+            "value": "Serbest mod: Dot sana yalnızca ödemeden önce sorar"
           }
         }
       }
@@ -9675,13 +9675,13 @@
         }
       }
     },
-    "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.": {
+    "On, no task asks you anything but a payment, in any chat and any mode. It is switched on from the Mac, not a phone.": {
       "comment": "Rules: what free mode is",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz. Telefondan değil, Mac'ten açılır."
+            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana ödeme dışında bir şey sormaz. Telefondan değil, Mac'ten açılır."
           }
         }
       }

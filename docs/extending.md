@@ -229,8 +229,9 @@ reads and writes the files it names and may attach another database, and MarkItD
 server you add reaches what its process reaches. Redis, ClickHouse, Neo4j and Qdrant are not in it yet: each takes an
 address and a user besides its password, and the page asks for secrets alone, which Dot keeps in its `.env` and masks
 wherever their words appear (`localhost` too); they are added by hand under `[[mcp]]` until the catalogue has settings
-that are not secrets. Square waits too: its tools take payments, and no flag marks a payment made through an MCP tool
-yet, so a call of one would stop for you only as far as its server declares that it acts. The try that adds a server
+that are not secrets. Square waits too: its tools take payments, and only a tool whose name says it pays is read as a
+payment (item 2140, below), so a call of one named otherwise would stop for you only as far as its server declares that
+it acts. The try that adds a server
 started on this Mac gives it five minutes to start (`FIRST_START_S`), as `npx` and `uvx` fetch its package then, which
 took from 52 seconds to more than five minutes on a cold cache; the server kept starts within its own
 `startup_timeout_s`, as a start of the daemon waits for every server, and finds the package in the cache. `uv run pytest
@@ -660,7 +661,12 @@ sends or posts (`send_email`, `slack_post_message`, `reply_to_thread`, `create_p
 server declares (`external_send` and `message_send`): it waits for a yes in every mode that asks (yours, the review
 model's in `auto`), and no rule of yours turns that off (item 429); in a chat Dot opened on its own initiative, yours
 in every mode but `yolo` (item 850). A `yolo` run sends it in every chat, its record keeping the reason (items 443 and
-2069). Any other tool that its
+2069). A tool whose name says it pays (its first verb pays, charges, purchases, buys, refunds or donates, or makes,
+sends or completes a payment, a charge, a payout, a transfer, a purchase, a checkout, a refund or a donation:
+`create_payment_intent`, `send_transfer`, `issue_refund`) is a payment whatever its server declares (`financial`): it
+is handed to you in every mode, `yolo` and free mode included, and in every run (item 2140). `git_checkout`, an order
+and a booking are no payment by their names; a payment a tool makes under another name is not read as one. Any other
+tool that its
 server declares read-only (`readOnlyHint`) is taken at its word and runs
 as a read, with no flag; any other counts as one that may change things (`destructive`) and send to the world
 (`external_send`), unless its server says it does not.

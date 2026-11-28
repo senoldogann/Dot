@@ -172,8 +172,8 @@ function takeoverOffer(runId, onUseHere) {
 }
 
 // What the policy asks the owner about in every mode that asks, whatever their rules say (item 429): a rule offered for
-// it would never apply. A yolo run asks nothing else (item 443) but a payment, in a chat the owner opened or one of Dot's
-// own initiative (item 2069).
+// it would never apply. A yolo run asks nothing else (item 443) but a payment, which every run asks in every mode, free
+// mode included (item 2140).
 // A login filled from the password manager (item 493) is asked as a message is, in every mode but yolo, and a change of
 // Dot's own files (`self_change`, item 398) before any rule is read (`own_files` in policy/engine.py, item 559).
 const GUARDED_FLAGS = new Set([
@@ -203,9 +203,9 @@ function guarded(approval) {
 // credential or a password manager's fill, Dot's own files. Such a card shows no box.
 const NEVER_REMEMBERED = new Set(["financial", "credential", "vault_fill", "self_change"]);
 
-// The words of the question a yolo run asks of a payment, in a chat the owner opened or one of Dot's own initiative
-// (item 2069, `PAYMENT_REASON` in policy/engine.py).
-const OWNERS_WORDS = "In yolo too, Dot asks you before";
+// The words of the question every run asks of a payment, in every mode, free mode included (item 2140, `PAYMENT_REASON`
+// in policy/engine.py).
+const OWNERS_WORDS = "Dot asks you before every payment";
 
 /** Whether `approval` is the question of a chat Dot opened on its own initiative (item 850), asked in every
  * approval mode but yolo. */
@@ -226,7 +226,7 @@ function rememberable(approval, plain) {
   return !(Array.isArray(flags) && flags.some((flag) => typeof flag === "string" && NEVER_REMEMBERED.has(flag)));
 }
 
-/** Whether `approval` is the question a yolo run asks of a payment (item 2069). */
+/** Whether `approval` is the question every run asks of a payment (item 2140). */
 function ownersAsked(approval) {
   return typeof approval.summary === "string" && approval.summary.includes(OWNERS_WORDS);
 }
@@ -643,7 +643,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     const words = isQuestion ? null : cardWords(approval.summary, target, fixed);
     const plain = isQuestion || words?.cut ? null : cardWords(approval.summary, "", fixed);
     // The line: the question, the label beside its command, or the action of a summary with no label, without the
-    // fixed sentence (the pre-push review: "Buy … (real money) — In yolo too, Dot asks you …").
+    // fixed sentence (the pre-push review: "Buy … (real money) — Dot asks you before every payment, …").
     const what = isQuestion && typeof approval.args.question === "string" ? approval.args.question : label !== "" ? label : (plain?.text ?? approval.summary);
     const parts = words === null ? [] : words.cut ? [words.text, words.reason] : [plain?.text ?? "", plain?.reason ?? ""];
     // What the line says already is not said again under it (a summary with no label is the line itself).
