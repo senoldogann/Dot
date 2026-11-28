@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |
 | [2141](2141.md) | done | 2026-11-28 | The web composer's `/`, `@` and `#` work as the phone's: the same lists, sections, words, tokens and send |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
