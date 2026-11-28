@@ -9,6 +9,7 @@ from pydantic import JsonValue
 from dotagent.config import McpServerConfig
 from dotagent.core.errors import ConfigError
 from dotagent.core.paths import env_file_path
+from dotagent.mcp.github import with_lockdown
 from dotagent.secrets import resolve_secret
 
 # A secret written in a value of ``env`` or ``headers``; any other ``${...}`` is left as it is.
@@ -66,5 +67,6 @@ def server_environment(
 
 
 def server_headers(config: McpServerConfig, secrets: Mapping[str, str]) -> dict[str, str]:
-    """``headers`` with its secrets filled in, sent with every request to a server reached at a URL."""
-    return {key: expand_references(value, secrets) for key, value in config.headers.items()}
+    """``headers`` with its secrets filled in, sent with every request to a server reached at a URL; GitHub's server
+    in lockdown unless they name it (item 2113, :func:`dotagent.mcp.github.with_lockdown`)."""
+    return with_lockdown(config, {key: expand_references(value, secrets) for key, value in config.headers.items()})
