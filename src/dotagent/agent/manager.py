@@ -3503,7 +3503,8 @@ class RunManager:
         message starts at once, an owner's or a crash's hold let go for it; a hold for a free task of a chat with
         several (item 2012) stays, and the message starts first when one is free. The message starts once, through
         the queue's claim (:meth:`_drain`), whether the stop or the run's own end gets there first. A run at work that
-        another process drives (a ``dotx`` command) is refused: its end moves the queue in that process."""
+        another process drives (a ``dotx`` command), or one still starting, is refused: its end moves the queue in the
+        process that drives it."""
         store: Store = self._runtime.store
         message: QueuedMessage = await store.get_queued(message_id)
         thread_id: str = message.thread_id
@@ -3536,8 +3537,8 @@ class RunManager:
                 log.info("queued_message_sent_now", thread_id=thread_id, message_id=message_id, stopped=handle.run_id)
                 return thread_id
         await self._queue_changed(thread_id, None, None, None)
-        if newest:
-            await self._drain(thread_id, newest[0].id)
+        # A chat whose runs are gone (pruned with age) has none to follow: the message starts all the same.
+        await self._drain(thread_id, newest[0].id if newest else None)
         log.info("queued_message_sent_now", thread_id=thread_id, message_id=message_id, stopped=None)
         return thread_id
 
@@ -5670,12 +5671,12 @@ class RunManager:
         if self._runtime.config.agent.chat_tasks > 1:
             await self._free_tasks(run.thread_id)
 
-    async def _drain(self, thread_id: str, after_run_id: str) -> None:
+    async def _drain(self, thread_id: str, after_run_id: str | None) -> None:
         """Start the first message of a chat's queue as the chat's next run, unless the queue is held or a run of any
-        process works on the chat; ``after_run_id`` is the run it follows, the chat's newest, so that a page showing
-        that run follows the chat to the new one. The message is claimed in the store before its run starts
-        (:meth:`Store.claim_queued`), so it starts once whichever process moves the queue, and is not edited, taken out
-        or steered meanwhile; it leaves the queue once its run has started. A message that cannot start holds the
+        process works on the chat; ``after_run_id`` is the run it follows, the chat's newest (``None`` for a chat with
+        none left), so that a page showing that run follows the chat to the new one. The message is claimed in the
+        store before its run starts (:meth:`Store.claim_queued`), so it starts once whichever process moves the queue,
+        and is not edited, taken out or steered meanwhile; it leaves the queue once its run has started. A message that cannot start holds the
         queue, and the pages are told why. A cancellation waits for the claim to end (:func:`_uncancelled`): a claim
         left open would keep the chat's queue from moving."""
         async with self._draining:
