@@ -47,7 +47,7 @@ import {
   switchRowSetting,
   switchSetting,
 } from "../panels.js";
-import { answersRole, WHOLE_RUN, providerLabel, providerMark, providerOf, runsDotsTools } from "../providers.js";
+import { answersRole, otherFamilyPick, WHOLE_RUN, providerLabel, providerMark, providerOf, runsDotsTools } from "../providers.js";
 import { modelPicker } from "../modelpicker.js";
 import { anchoredPopover } from "../popover.js";
 import { voiceLanguage } from "../readaloud.js";
@@ -1615,6 +1615,21 @@ function buildModels(isDisposed, asked, head) {
       },
     }),
   }));
+  // The check by a model of another family (items 1929 and 2114): on unless "off"; "" picks the model for each task
+  // from the owner's own models, which the note under it names for tasks on the main model, or says there is none.
+  let checkSetting = "";
+  const checkSwitch = switchRowSetting({
+    label: t("views.system.otherFamilyCheck"),
+    hint: t("views.system.otherFamilyCheckHint"),
+    read: () => checkSetting !== "off",
+    write: async (on) => {
+      await api.put("/models/check-other-family", { model: on ? "" : "off" });
+      await refresh();
+      toast("ok", on ? t("views.system.otherFamilyChecksAutomatic") : t("views.system.otherFamilyChecksTurnedOff"));
+    },
+    onToggled: () => checkSwitch.paint(),
+  });
+  checkSwitch.element.classList.add("models-role");
   const alternateCheck = modelSetting({
     label: t("views.system.otherFamilyCheckModel"),
     hint: t("views.system.checksTaskGoalsAndCompleted"),
@@ -1622,12 +1637,40 @@ function buildModels(isDisposed, asked, head) {
     can: (model) => model.tools && model.family != null,
     takes: (provider) => answersRole("review", provider),
     refused: t("views.system.thisServiceSModelsCannot"),
-    none: t("views.system.off"),
+    none: t("views.system.automatic"),
     choose: async (ref) => {
       await api.put("/models/check-other-family", { model: ref });
-      toast("ok", ref === "" ? t("views.system.otherFamilyChecksTurnedOff") : t("views.system.otherFamilyChecksUseModelname", { modelName: modelName(ref) }));
+      toast("ok", ref === "" ? t("views.system.otherFamilyChecksAutomatic") : t("views.system.otherFamilyChecksUseModelname", { modelName: modelName(ref) }));
     },
   });
+  const checkNote = el("div", { class: "set-row models-check-note", role: "status" });
+  checkNote.hidden = true;
+  /** The check's rows as the status and the model list say: the model row and its note only while the check is on. */
+  function paintCheck(providers, models) {
+    checkSetting = models?.check_other_family ?? "";
+    checkSwitch.paint();
+    checkSwitch.element.hidden = models === null;
+    const on = models !== null && checkSetting !== "off";
+    if (on) {
+      alternateCheck.paint(providers, checkSetting, null);
+    } else {
+      alternateCheck.hide();
+    }
+    checkNote.hidden = !on || checkSetting !== "";
+    if (checkNote.hidden) {
+      return;
+    }
+    const families = new Map(providers.flatMap((provider) => provider.models.map((model) => [model.ref, model.family ?? null])));
+    const { family, pick } = otherFamilyPick(models, (ref) => families.get(ref) ?? null);
+    const main = modelName(models.main);
+    checkNote.classList.toggle("models-check-missing", family !== null && pick === "");
+    checkNote.textContent =
+      family === null
+        ? t("views.system.otherFamilyCheckUnknown", { main })
+        : pick === ""
+          ? t("views.system.otherFamilyCheckNone", { main })
+          : t("views.system.otherFamilyCheckPicks", { main, model: modelName(pick) });
+  }
   const roles = ROLE_SETTINGS.map((setting) => ({
     role: setting.role,
     control: modelSetting({
@@ -1825,7 +1868,7 @@ function buildModels(isDisposed, asked, head) {
   const element = el(
     "div",
     { class: "set-sections" },
-    setSection({ title: t("views.system.roles"), body: setCard(planRow, main.element, ...roles.map(({ control }) => control.element), look.element, lookFailed, alternateCheck.element, usage) }),
+    setSection({ title: t("views.system.roles"), body: setCard(planRow, main.element, ...roles.map(({ control }) => control.element), look.element, lookFailed, checkSwitch.element, alternateCheck.element, checkNote, usage) }),
     setSection({ title: t("views.system.taskModels"), lead: t("views.system.usedWhenYouHavenT"), body: setCard(...kinds.map(({ control }) => control.element)) }),
     setSection({ title: t("views.system.nightSLearningAndSelf"), body: setCard(...learning.map(({ control }) => control.element), learningFailed, repairRow) }),
     standby.element,
@@ -1872,7 +1915,7 @@ function buildModels(isDisposed, asked, head) {
     head.setMeta(...modelsSummary(providers, inUse));
     search.placeholder = t("views.system.searchPart", { part: tCount(providers.reduce((count, provider) => count + provider.models.length, 0), "views.system.countModel", "views.system.countModels") });
     main.paint(providers, mainModel, null);
-    alternateCheck.paint(providers, checkModel, null);
+    paintCheck(providers, status === null ? null : status.models);
     for (const [index, { control }] of kinds.entries()) {
       control.paint(providers, kindModels[index], null);
     }
@@ -2121,6 +2164,9 @@ function buildModels(isDisposed, asked, head) {
       control.hide();
     }
     look.hide();
+    checkSwitch.element.hidden = true;
+    alternateCheck.hide();
+    checkNote.hidden = true;
     for (const { control } of learning) {
       control.hide();
     }

@@ -14,20 +14,34 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | `standby`           | models a run moves to when its own model cannot answer (see below); Settings › Models sets it | `[]`                    |
 | `helper_cooldown_s` | how long a model that could not answer is left out of `helpers` and `standby`             | `600`                       |
 | `context`           | a model's context size where it is not `[agent] context_tokens` (see below); Settings › Models sets it | `{}`         |
-| `check_other_family` | optional model for independent goal and helper checks, when its family differs from the worker | `""` (off) |
+| `check_other_family` | the check of a run's goal and a helper's result by a model of another family: `""` picks one per run, `"off"` turns it off, or a model | `""` (automatic) |
 | `kinds`             | models for kinds of work: `security`, `quick`, `deep`, `writing`, `code`; Settings › Models sets them | `{}` |
 
 `review` checks the work of `main`. A model checking its own work is the weaker check, so pick a `review` model of
 another family than `main` when you can; `dotx doctor` warns while they are the same model, as they are by default.
 With `[agent] lessons = "auto"` the warning also says that lessons are approved by the run's own model, and that an
 independent check needs another `[models] review` model.
-**Other-family check model** in Settings › Models (`PUT /api/models/check-other-family`) chooses a specific model
-for the goal check and for a final check of a successful delegated result before its parent sees the report. Dot
-compares model lineages across providers, for example Claude on the API and on the Claude plan. It compares with
-the current worker after a standby switch. If the two known families differ, the check goes to the selected model
-alone. A refused or unavailable check is reported with the result. A helper’s scheduled follow-up can satisfy the
-check when it is scheduled to run in the parent’s chat. If either family is unknown or both are the same,
-the run uses its usual goal check and the helper reports normally. Off is the default.
+**Check with another model family** in Settings › Models is on by default: before a run ends done, and before a
+delegated part's successful result reaches its parent, a model of another family than the one that did the work checks
+it. Dot compares model lineages across providers, for example Claude on the API and on the Claude plan, and compares
+with the current worker after a standby switch.
+
+- **Automatic** (`check_other_family = ""`, the default) picks the model per run from the owner's own models: the
+  review model, the standby models, then the task models (`security`, `quick`, `deep`, `writing`, `code`), the first
+  whose family is known, differs from the worker's, whose provider answers review questions (not Zen's free
+  models) and has its key, or is the owner's Claude plan. When it cannot answer for a while (a spent quota, a rate limit, a refused key), the next model of another
+  family is asked, then the usual goal check's models (the review model, then the standby ones), so a run is still
+  checked. When none of the owner's models is of another family, or the worker's family is unknown, the run gets the
+  usual goal check and a helper reports unchecked; Settings says so under the switch, on the web and on the phone,
+  and what to add: a provider of another family whose model is made the review model or a fallback.
+- **Other-family check model** names one model (`PUT /api/models/check-other-family`). It is asked alone when its
+  family and the worker's are known and differ; a refused or unavailable check is reported with the result. If either
+  family is unknown or both are the same, the run uses its usual goal check and the helper reports normally.
+- Switching it off (`"off"`) leaves the usual goal check and no helper check.
+
+A helper's scheduled follow-up can satisfy the check when it is scheduled to run in the parent's chat. The model a run
+itself works on is not changed by any of this: the message's choice, then the chat's, then the agent's, then
+`[models] kinds`, then `main`. Each helper check is one more review question per successful delegated part.
 
 What `review` is asked has the secrets Dot holds and the ones it recognises masked, as it may be another provider's.
 

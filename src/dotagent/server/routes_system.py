@@ -569,8 +569,9 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
 
     @router.put("/models/check-other-family")
     async def choose_alternate_check(request: AlternateCheckRequest) -> ModelsConfig:
-        """Save a model able to answer goal checks and with an identifiable family, or clear the choice."""
-        if request.model != "":
+        """Save a model able to answer goal checks and with an identifiable family, "" for one picked per run from the
+        owner's models (item 2114), or "off"."""
+        if request.model not in ("", "off"):
             ref: ModelRef = parse_model_ref(request.model)
             if model_family(ref.label) is None:
                 raise ConfigError("the check model's family is not recognized", {"model": ref.label})

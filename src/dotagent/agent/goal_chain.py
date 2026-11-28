@@ -18,10 +18,13 @@ its one model and never another.
 import time
 from collections.abc import Callable, Collection, Sequence
 
+from dotagent.agent.helpers import keyed_providers
 from dotagent.agent.review import GoalChecker, GoalRequest, GoalVerdict, goal_checker_for
+from dotagent.config import ProvidersConfig
 from dotagent.core.errors import ConfigError, DotError
 from dotagent.core.logs import get_logger
-from dotagent.llm.roles import ModelRoles, independent_model
+from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
+from dotagent.llm.roles import ModelRoles
 from dotagent.llm.router import ModelRouter, parse_model_ref, unavailable_reason
 
 log = get_logger(__name__)
@@ -90,26 +93,52 @@ def goal_checker_with_standby(
     )
 
 
+async def usable_check_chain(
+    router: ModelRouter, roles: ModelRoles, providers: ProvidersConfig, worker: str
+) -> tuple[str, ...]:
+    """:meth:`ModelRoles.check_chain` for ``worker``, the automatic check's candidates being the owner's models whose
+    provider has the key it needs, or the owner's Claude plan (item 2114: a model the owner has keys or a plan for)."""
+    candidates: tuple[str, ...] = roles.check_candidates()
+    keyed: frozenset[str] = await keyed_providers(providers, router.custom, candidates)
+    usable: tuple[str, ...] = tuple(
+        model
+        for model in candidates
+        if parse_model_ref(model).provider in keyed or parse_model_ref(model).provider == CLAUDE_CODE_PROVIDER
+    )
+    return roles.check_chain(worker, usable)
+
+
 def goal_checker_for_run(
     router: ModelRouter,
     roles: ModelRoles,
+    providers: ProvidersConfig,
     worker: Callable[[], str],
     timeout_s: float,
     session_key: str,
     run_id: str,
 ) -> GoalChecker:
-    """Snapshot the settings for a goal check. Read the worker each time in case it moved to a standby."""
+    """The goal checker of run ``run_id``: a model of another family than the worker's when one can be asked
+    (:func:`usable_check_chain`, items 1929 and 2114), else the usual check. The worker and the setting are read at
+    each check, as the run may have moved to a standby model and the owner may have chosen another check model."""
     usual: GoalChecker = goal_checker_with_standby(
         router, roles.review(), roles.standby(), timeout_s, session_key, run_id
     )
-    alternate: str = roles.alternate_check()
-    if alternate == "":
-        return usual
-    independent: GoalChecker = goal_checker_for(router, alternate, timeout_s, session_key, run_id)
 
     async def check(request: GoalRequest) -> GoalVerdict:
-        if independent_model(worker(), alternate) is not None:
-            return await independent(request)
-        return await usual(request)
+        chain: tuple[str, ...] = await usable_check_chain(router, roles, providers, worker())
+        if not chain:
+            return await usual(request)
+        return await other_family_checker(router, chain, timeout_s, session_key, run_id)(request)
 
     return check
+
+
+def other_family_checker(
+    router: ModelRouter, chain: Sequence[str], timeout_s: float, session_key: str, run_id: str
+) -> GoalChecker:
+    """A goal checker asking each model of ``chain`` (not empty) in turn, the next when one cannot answer for now."""
+    return check_with_standby(
+        [(model, goal_checker_for(router, model, timeout_s, session_key, run_id)) for model in chain],
+        run_id,
+        lambda: set(router.paused(time.time())),
+    )

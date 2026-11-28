@@ -1,13 +1,15 @@
-"""The opt-in final check of a delegated result, before the result reaches its parent."""
+"""The final check of a delegated result by a model of another family, before the result reaches its parent (items
+1929 and 2114)."""
 
+from dotagent.agent.goal_chain import other_family_checker, usable_check_chain
 from dotagent.agent.lessons import LessonCase
 from dotagent.agent.loop import AgentRun, RunOutcome, current_plan, follow_ups_of, scheduled_goal_end
 from dotagent.agent.plan import PlanPayload, render_plan
 from dotagent.agent.reflection import stored_case
-from dotagent.agent.review import GoalRequest, GoalVerdict, goal_checker_for, shorten_reason
+from dotagent.agent.review import GoalRequest, GoalVerdict, shorten_reason
 from dotagent.core.errors import ConfigError, MissingSecretError, ProviderError
 from dotagent.core.logs import get_logger
-from dotagent.llm.roles import independent_model
+from dotagent.llm.roles import ModelRoles
 from dotagent.store.endings import GOAL_CHECK_MARK, GOAL_CHECK_UNAVAILABLE
 from dotagent.store.models import RunRecord
 
@@ -17,15 +19,18 @@ log = get_logger(__name__)
 _RESULTS_READ: int = 60
 
 
-async def check_helper_result(agent: AgentRun, alternate: str, outcome: RunOutcome) -> RunOutcome:
-    """Check a helper's successful result with the configured independent model, at most once."""
+async def check_helper_result(agent: AgentRun, roles: ModelRoles, outcome: RunOutcome) -> RunOutcome:
+    """Check a helper's successful result once, on the models :func:`usable_check_chain` names for its model; a
+    helper with no model of another family to ask reports unchecked, as before."""
     parent_id: str | None = agent.run.parent_run_id
-    if alternate == "" or parent_id is None or outcome.status != "done":
+    if parent_id is None or outcome.status != "done":
         return outcome
     run: RunRecord = await agent.runtime.store.get_run(agent.run.id)
-    model: str | None = independent_model(run.model, alternate)
-    if model is None:
-        log.info("helper_check_no_other_family", run_id=run.id, worker=run.model, checker=alternate)
+    chain: tuple[str, ...] = await usable_check_chain(
+        agent.runtime.router, roles, agent.runtime.config.providers, run.model
+    )
+    if not chain:
+        log.info("helper_check_no_other_family", run_id=run.id, worker=run.model, setting=roles.alternate_check())
         return outcome
     plan: PlanPayload = await current_plan(agent)
     case: LessonCase = stored_case(
@@ -50,15 +55,15 @@ async def check_helper_result(agent: AgentRun, alternate: str, outcome: RunOutco
     )
     unproven: tuple[int, ...]
     try:
-        verdict: GoalVerdict = await goal_checker_for(
+        verdict: GoalVerdict = await other_family_checker(
             agent.runtime.router,
-            model,
+            chain,
             agent.runtime.config.agent.model_call_timeout_s,
             f"{run.thread_id}:helper-goal",
             run.id,
         )(request)
     except (ConfigError, MissingSecretError, ProviderError) as error:
-        log.error("helper_check_failed", run_id=run.id, model=model, error=error.message, context=error.context)
+        log.error("helper_check_failed", run_id=run.id, models=list(chain), error=error.message, context=error.context)
         decision, reason, unproven = "error", f"{GOAL_CHECK_UNAVAILABLE} ({error.message})", ()
     else:
         decision, reason, unproven = verdict.decision, verdict.reason, verdict.unproven_steps

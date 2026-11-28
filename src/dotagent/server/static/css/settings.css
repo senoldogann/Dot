@@ -1511,6 +1511,16 @@
   color: var(--muted);
 }
 
+/* What the automatic other-family check asks for tasks on the main model (item 2114); a warning when none can. */
+.models-check-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.models-check-note.models-check-missing {
+  color: var(--warn);
+}
+
 .standby-none {
   color: var(--muted);
   font-size: var(--text-sm);

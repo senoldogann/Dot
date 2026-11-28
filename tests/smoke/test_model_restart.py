@@ -186,8 +186,12 @@ async def test_kind_model_validation_and_explicit_model_precedence() -> None:
             assert (ended.model, ended.status) == (expected, "done"), ended
 
 
-@pytest.mark.parametrize("deferred", [False, True])
-async def test_a_routed_helper_and_a_goal_run_use_the_other_family_for_their_checks(deferred: bool) -> None:
+@pytest.mark.parametrize(("deferred", "automatic"), [(False, False), (True, False), (False, True)])
+async def test_a_routed_helper_and_a_goal_run_use_the_other_family_for_their_checks(
+    deferred: bool, automatic: bool
+) -> None:
+    """A named check model (item 1929), or with none named one of the owner's models picked per run (item 2114): here
+    the standby model, the review model being of no known family."""
     worker: str = "ollama:deepseek-scripted"
     checker: str = "anthropic:claude-scripted"
     verdict: ScriptedTurn = ScriptedTurn(
@@ -224,10 +228,17 @@ async def test_a_routed_helper_and_a_goal_run_use_the_other_family_for_their_che
     ) as (runtime, manager, client):
         response: httpx.Response = await client.put("/api/models/kinds", json={"kind": "writing", "model": worker})
         assert response.status_code == 200, response.text
-        response = await client.put("/api/models/check-other-family", json={"model": checker})
-        assert response.status_code == 200 and response.json()["check_other_family"] == checker, response.text
-        response = await client.put("/api/models/check-other-family", json={"model": SCRIPTED_MODEL})
-        assert response.status_code == 422, response.text
+        if automatic:
+            # The test config turns the check off (eval_config); "" is Automatic, the product default.
+            response = await client.put("/api/models/check-other-family", json={"model": ""})
+            assert response.status_code == 200, response.text
+            response = await client.put("/api/models/standby", json={"models": [checker]})
+            assert response.status_code == 200 and response.json()["check_other_family"] == "", response.text
+        else:
+            response = await client.put("/api/models/check-other-family", json={"model": checker})
+            assert response.status_code == 200 and response.json()["check_other_family"] == checker, response.text
+            response = await client.put("/api/models/check-other-family", json={"model": SCRIPTED_MODEL})
+            assert response.status_code == 422, response.text
 
         thread = await runtime.store.create_thread("Delegated task", UI_SOURCE)
         if deferred:

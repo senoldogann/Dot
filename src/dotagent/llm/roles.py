@@ -5,12 +5,13 @@ which reads images for a model that cannot; and the standby models a run moves t
 keeps too; so does it the model that looks for work on Dot's own initiative (``[initiative] look_model``, items 910 and
 916), "" for the default model."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Literal
 
-from dotagent.config import HarnessConfig, ModelReference, ModelsConfig, TaskKind
+from dotagent.config import TASK_KINDS, HarnessConfig, ModelReference, ModelsConfig, TaskKind
 from dotagent.core.logs import get_logger
 from dotagent.llm.families import model_family
+from dotagent.llm.types import answers_role
 
 log = get_logger(__name__)
 
@@ -31,15 +32,58 @@ def learning_of(harness: HarnessConfig) -> dict[LearningRole, str]:
     }
 
 
+# ``[models] check_other_family``: "" picks a model of another family per run from the owner's own models (item 2114),
+# "off" turns the check off, any other value names the one model to check with (item 1929).
+OTHER_FAMILY_AUTO: str = ""
+OTHER_FAMILY_OFF: str = "off"
+
+
 def independent_model(worker: str, checker: str) -> str | None:
     """Return the configured checker when both lineages are known and differ."""
-    if checker == "":
+    if checker in (OTHER_FAMILY_AUTO, OTHER_FAMILY_OFF):
         return None
     worker_family: str | None = model_family(worker)
     checker_family: str | None = model_family(checker)
     if worker_family is None or checker_family is None or worker_family == checker_family:
         return None
     return checker
+
+
+def check_candidates(
+    review: str, standby: Sequence[str], kinds: Mapping[TaskKind, str], kind_order: Sequence[TaskKind]
+) -> tuple[str, ...]:
+    """The owner's models an automatic other-family check may ask (item 2114), in the order it asks them: the review
+    model, the standby models, then the task models in ``kind_order``; each once. A model is one when its family is
+    known and its provider answers review questions (``answers_role``), as Settings offers for the check model (items
+    1929 and 2088). They are models the owner configured, so their keys or plan are the owner's."""
+    named: tuple[str, ...] = (review, *standby, *(kinds[kind] for kind in kind_order if kind in kinds))
+    return tuple(
+        model
+        for model in dict.fromkeys(named)
+        if model != "" and model_family(model) is not None and answers_role("review", model.partition(":")[0].strip())
+    )
+
+
+def other_family_chain(worker: str, setting: str, candidates: Sequence[str], usual: Sequence[str]) -> tuple[str, ...]:
+    """The models a check of ``worker``'s work asks in turn, each when the one before cannot answer for a while; empty
+    when no model of another family can be asked, so the usual goal check runs and a helper is not checked.
+
+    ``setting`` "off" asks none; a named model is asked alone, when its family and the worker's are known and differ
+    (item 1929); "" (automatic, item 2114) asks the ``candidates`` of another family than the worker's, then the
+    ``usual`` goal check's models (the review model and the standby ones), so a check whose other-family models are all
+    spent is still made, as before item 2114."""
+    if setting == OTHER_FAMILY_OFF:
+        return ()
+    if setting != OTHER_FAMILY_AUTO:
+        named: str | None = independent_model(worker, setting)
+        return () if named is None else (named,)
+    family: str | None = model_family(worker)
+    if family is None:
+        return ()
+    others: tuple[str, ...] = tuple(model for model in candidates if model_family(model) != family)
+    if not others:
+        return ()
+    return tuple(dict.fromkeys((*others, *usual)))
 
 
 class ModelRoles:
@@ -85,8 +129,23 @@ class ModelRoles:
         log.info("kind_model_set", kind=kind, model=model)
 
     def alternate_check(self) -> str:
-        """The model explicitly configured for independent checks, or an empty string."""
+        """``[models] check_other_family`` as the owner last chose it: "" automatic, "off", or a model."""
         return self._alternate_check
+
+    def check_candidates(self) -> tuple[str, ...]:
+        """The owner's models the automatic other-family check may ask, in order (:func:`check_candidates`)."""
+        return check_candidates(self.review(), self._standby, self._kinds, TASK_KINDS)
+
+    def check_chain(self, worker: str, usable: Collection[str]) -> tuple[str, ...]:
+        """The models a check of ``worker``'s goal or result asks in turn (:func:`other_family_chain`), the automatic
+        check's candidates limited to ``usable`` (those whose provider has its key or is the owner's Claude plan); empty
+        for the usual check."""
+        return other_family_chain(
+            worker,
+            self._alternate_check,
+            tuple(model for model in self.check_candidates() if model in usable),
+            (self.review(), *self._standby),
+        )
 
     def choose_alternate_check(self, model: str) -> None:
         """Use the owner's newly saved choice for subsequent runs."""

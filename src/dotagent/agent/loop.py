@@ -3333,6 +3333,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         goal_checker_for_run(
             runtime.router,
             runtime.roles,
+            runtime.config.providers,
             lambda: ref.label,
             config.model_call_timeout_s,
             f"{run.thread_id}:goal",

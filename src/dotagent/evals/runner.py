@@ -70,15 +70,18 @@ def eval_config(config: AppConfig) -> AppConfig:
     servers of the user and those that come with Dot (item 583), whose tools would reach the web, the skills and plugins
     of the user, the Mac desktop, the embeddings of the memory, the lessons and the playbooks, which would carry what
     one attempt learnt into the next, the user's helper and standby models, which would answer for the model under
-    measure, the user's limits of a run (a task's own time and token limits cut its runs) and the checkpoints of a long
-    run, whose judge is the review model (item 909); the browser is Dot's own Chrome, whatever the owner's mode, so that
-    a measurement never touches the owner's (item 579: a campaign follows the mode), and headless, since nobody watches
-    an attempt. Goal mode stays off except for a task that opts in: the product default is on for an owner's task, and
-    a reference written without a verdict would otherwise call a review model the script does not play."""
+    measure, the user's limits of a run (a task's own time and token limits cut its runs), the checkpoints of a long
+    run, whose judge is the review model (item 909), and the check by a model of another family (item 2114); the browser
+    is Dot's own Chrome, whatever the owner's mode, so that a measurement never touches the owner's (item 579: a
+    campaign follows the mode), and headless, since nobody watches an attempt. Goal mode stays off except for a task
+    that opts in: the product default is on for an owner's task, and a reference written without a verdict would
+    otherwise call a review model the script does not play."""
     return config.model_copy(
         update={
             "browser": config.browser.model_copy(update={"headless": True, "mode": "own"}),
-            "models": config.models.model_copy(update={"helpers": [], "standby": []}),
+            # The automatic other-family check (item 2114) asks the review model or another of the owner's, which the
+            # script does not play: off, as the checkpoints are; a test of the check turns it on.
+            "models": config.models.model_copy(update={"helpers": [], "standby": [], "check_other_family": "off"}),
             "agent": config.agent.model_copy(
                 update={
                     "lessons": "off",

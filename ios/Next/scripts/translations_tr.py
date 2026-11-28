@@ -1908,3 +1908,14 @@ TR.update({
     "A task is not verified": "Bir görev doğrulanmadı",
     "Not verified: Dot never checked part of what it did": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi",
 })
+
+# Item 2114: the other-family check on by default.
+TR.update({
+    "Check by another family": "Başka aileden denetim",
+    "Check with another model family": "Başka bir model ailesiyle denetle",
+    "Before a task ends done, or a helper reports, a model of another family than the one that did the work checks it.": "Bir görev tamamlandı diye bitmeden ya da bir yardımcı sonucunu bildirmeden önce, işi yapandan başka bir aileden bir model onu denetler.",
+    "Dot cannot tell which family %@ is of, so its tasks get the usual check.": "Dot, %@ modelinin hangi aileden olduğunu bilemiyor, bu yüzden görevleri olağan denetimden geçer.",
+    "None of your models is of another family than %@, so its tasks get the usual check. Add a provider of another family on the Mac in Settings › Providers and make one of its models the review model or a fallback, or pick a check model here.": "Modellerinizin hiçbiri %@ dışında bir aileden değil, bu yüzden görevleri olağan denetimden geçer. Mac'te Ayarlar › Sağlayıcılar'dan başka bir aileden bir sağlayıcı ekleyip modellerinden birini inceleme modeli ya da yedek yapın veya burada bir denetim modeli seçin.",
+    "Tasks on %@ are checked by %@.": "%1$@ üzerindeki görevleri %2$@ denetler.",
+    "Automatic": "Otomatik",
+})
