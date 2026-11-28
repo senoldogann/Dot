@@ -67,6 +67,7 @@ from dotagent.scheduler.plans import (
     schedule_zone,
 )
 from dotagent.scheduler.timing import format_local
+from dotagent.scheduler.watch import watch_sources
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import refuse_from_a_phone
 from dotagent.server.rule_replay import candidate_rule, preview_rule, rules_usage
@@ -533,6 +534,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 notify=request.notify,
                 agent_id=request.agent_id,
                 precheck=request.precheck,
+                watch=watch_sources(request.watch),
             ),
         )
         if not request.enabled:
@@ -546,6 +548,8 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
         agent_id: str | None = request.agent_id if "agent_id" in request.model_fields_set else kept.agent_id
         # Its check likewise (item 1855): left out it stays, null removes it.
         precheck: str | None = request.precheck if "precheck" in request.model_fields_set else kept.precheck
+        # Its watched sources likewise (item 2138): left out they stay, an empty list removes them.
+        watch: tuple[str, ...] = watch_sources(request.watch) if "watch" in request.model_fields_set else kept.watch
         plan: ScheduleRequest = ScheduleRequest(
             name=request.name,
             goal=request.goal,
@@ -570,6 +574,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 # 2026-11-01); a schedule the owner makes anew is theirs.
                 from_outside=kept.from_outside,
                 precheck=precheck,
+                watch=watch,
             ),
         )
         # Left out, on or off stays as it is now, not as a form saw it when it opened (item 723).

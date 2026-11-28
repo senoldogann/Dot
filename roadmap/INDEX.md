@@ -18,6 +18,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
 | [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |
 | [2141](2141.md) | done | 2026-11-28 | The web composer's `/`, `@` and `#` work as the phone's: the same lists, sections, words, tokens and send |
+| [2138](2138.md) | built | 2026-11-28 | A routine runs its model only when what it watches changed |
 | [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
 | [2134](2134.md) | built | 2026-11-28 | DotNext: Remove takes a queued message out at once |
 | [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
