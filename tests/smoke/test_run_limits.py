@@ -209,6 +209,7 @@ async def test_the_targets_outlive_the_plan_changes_and_reach_the_goal_check(log
                         "decision": "achieved",
                         "reason": "The count is in the digest.",
                         "unproven_steps": [],
+                        "evidence": ["E1", "E2"],
                     },
                 )
             ),

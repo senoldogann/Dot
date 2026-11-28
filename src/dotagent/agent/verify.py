@@ -28,6 +28,8 @@ from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
 
 _FAILURES_KEPT: int = 10
+# The entries of the record the goal check reads and cites (item 2097): the newest calls of the run.
+_EVIDENCE_KEPT: int = 40
 # The open acts kept (item 2096): far more than a run leaves open, so none is lost from the end's check.
 _OPEN_KEPT: int = 60
 _CHECKS_KEPT: int = 6
@@ -130,12 +132,23 @@ class OpenAct(FrozenModel):
     target: str
 
 
+class EvidenceItem(FrozenModel):
+    """A successful call of the run as its record holds it (item 2097): ``tool`` made it, ``kind`` is the kind the
+    policy gave it, ``target`` what it acted on and ``result`` the first and the last line of what it returned."""
+
+    tool: str
+    kind: str
+    target: str
+    result: str
+
+
 class RunFacts(FrozenModel):
     """What the harness observed of a run's work, newest last. ``failures`` are the failed calls that no later success
     of the same tool and target followed, ``resolved`` the failed calls that one did follow (the run found how to make
     them work), ``checks`` the commands that test, build or lint (one that runs again replaces its entry), ``written``
     the files the file tools wrote or edited, ``named`` the paths and addresses that successful calls named, and
-    ``open_acts`` the acts no later call has been seen to hold yet (:func:`open_after`, item 2096)."""
+    ``open_acts`` the acts no later call has been seen to hold yet (:func:`open_after`, item 2096) and ``evidence``
+    the newest successful calls, which the goal check cites by id (:func:`record_ids`, item 2097)."""
 
     written: tuple[str, ...]
     failures: tuple[CallFact, ...]
@@ -143,6 +156,7 @@ class RunFacts(FrozenModel):
     checks: tuple[CallFact, ...]
     named: tuple[str, ...]
     open_acts: tuple[OpenAct, ...] = ()
+    evidence: tuple[EvidenceItem, ...] = ()
 
 
 class NamedPath(FrozenModel):
@@ -154,7 +168,7 @@ class NamedPath(FrozenModel):
 
 
 def new_facts() -> RunFacts:
-    return RunFacts(written=(), failures=(), resolved=(), checks=(), named=(), open_acts=())
+    return RunFacts(written=(), failures=(), resolved=(), checks=(), named=(), open_acts=(), evidence=())
 
 
 def _flat(text: str, limit: int) -> str:
@@ -373,6 +387,14 @@ def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
         checks=checks[-_CHECKS_KEPT:],
         named=named[-_NAMED_KEPT:],
         open_acts=open_after(facts.open_acts, action, tool, outcome.result),
+        evidence=(
+            (
+                *facts.evidence,
+                EvidenceItem(tool=tool, kind=action.kind, target=target, result=_ends(outcome.result.text)),
+            )
+            if succeeded
+            else facts.evidence
+        )[-_EVIDENCE_KEPT:],
     )
 
 
@@ -463,11 +485,30 @@ def _listed(values: Sequence[str]) -> list[str]:
     return [*shown, f"- and {more} more"] if more > 0 else shown
 
 
+def record_ids(facts: RunFacts) -> tuple[str, ...]:
+    """The ids of the record's entries as :func:`render_facts` lists them (item 2097): ``E1`` the oldest kept."""
+    return tuple(f"E{index}" for index in range(1, len(facts.evidence) + 1))
+
+
+def evidence_lines(facts: RunFacts) -> list[str]:
+    """The record's entries, a line each with its id, as the goal check reads and cites them (item 2097)."""
+    return [
+        f"- {key}: {item.tool} {shown_target(item.target)}: {item.result or 'no output'}"
+        for key, item in zip(record_ids(facts), facts.evidence, strict=True)
+    ]
+
+
 def render_facts(facts: RunFacts, missing: Sequence[str], unopened: Sequence[str]) -> str:
     """The facts as the goal check reads them: every section, with "none" when it is empty. ``missing`` are the paths
     the final answer names that do not exist and that no successful call named, ``unopened`` the addresses it names
-    that no call opened."""
+    that no call opened. The record's entries come first, with the ids a verdict cites (item 2097), and the acts no
+    later call was seen to hold (item 2096)."""
     sections: tuple[tuple[str, list[str]], ...] = (
+        (
+            "The record: each successful call of the run, newest last, with its id (cite these ids in evidence)",
+            evidence_lines(facts),
+        ),
+        ("Acts of the run that no later call was seen to hold", open_act_lines(facts.open_acts)),
         ("Files the file tools wrote or edited", _listed(facts.written)),
         (
             "Failed calls that no later success of the same tool and target followed",

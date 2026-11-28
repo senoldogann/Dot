@@ -1409,6 +1409,8 @@ def _site_tasks() -> tuple[EvalTask, ...]:
                         decision="achieved",
                         reason=f"The confirmation page shows {_CONFIRMATION}, as the goal asks.",
                         unproven_steps=[],
+                        # The record's act whose own check saw the confirmation (item 2097).
+                        evidence=["E2"],
                     )
                 ),
             ),

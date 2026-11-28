@@ -225,6 +225,7 @@ from dotagent.agent.verify import (
     new_facts,
     open_acts_note,
     paths_note,
+    record_ids,
     unverified_result,
     with_outcomes,
 )
@@ -2052,6 +2053,9 @@ async def _ask_checker(
         claimed_success=ended.status == "done",
         keep_going=keep_going_ask(run.goal) is not None,
         follow_ups=await follow_ups_of(agent.runtime, run),
+        # The ids of the record's entries the facts list, which an "achieved" must point to (item 2097).
+        record_ids=record_ids(facts),
+        cites_record=True,
     )
     # The typed judge, when one is on, refuses a claim it finds clearly false before the review model is called.
     if request.claimed_success:
@@ -2076,6 +2080,8 @@ async def _ask_checker(
                     "show."
                 ),
                 unproven_steps=(),
+                evidence=(),
+                answer_only=False,
             )
     try:
         verdict: GoalVerdict = await _checked(agent, checker, request, facts)
@@ -2089,6 +2095,8 @@ async def _ask_checker(
                 "reason": shorten_reason(error.message),
                 # No step was judged; every goal check says how many it could not bear out, which the evals count.
                 "unproven_steps": [],
+                # Nor did it point to the record (item 2097): every goal check carries the key.
+                "evidence": [],
                 "check": sent_back + 1,
                 "patience": patience,
                 "final": True,
@@ -2173,6 +2181,8 @@ async def check_goal(
             "decision": asked.decision,
             "reason": shorten_reason(asked.reason),
             "unproven_steps": list(asked.unproven_steps),
+            # The record's entries the verdict pointed to (item 2097).
+            "evidence": list(asked.evidence),
             "check": sent_back + 1,
             "patience": patience,
             "final": isinstance(settled, RunOutcome),
@@ -2203,6 +2213,7 @@ async def _check_goal_at_limit(
             "decision": asked.decision,
             "reason": shorten_reason(asked.reason),
             "unproven_steps": list(asked.unproven_steps),
+            "evidence": list(asked.evidence),
             "check": sent_back + 1,
             "patience": agent.runtime.config.agent.goal_patience,
             "final": True,

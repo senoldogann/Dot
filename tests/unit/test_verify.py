@@ -195,6 +195,8 @@ def test_the_goal_check_reads_every_section_of_the_facts() -> None:
     )
     assert unopened == ("https://example.com/b",)
     assert render_facts(facts, ("/w/data.csv",), unopened) == (
+        "The record: each successful call of the run, newest last, with its id (cite these ids in evidence):\nnone\n\n"
+        "Acts of the run that no later call was seen to hold:\nnone\n\n"
         "Files the file tools wrote or edited:\n- /w/report.md\n\n"
         "Failed calls that no later success of the same tool and target followed:\n"
         "- read_file /w/notes.txt: file does not exist\n\n"
@@ -203,7 +205,7 @@ def test_the_goal_check_reads_every_section_of_the_facts() -> None:
         "Paths the final answer names that do not exist and that no successful call named:\n- /w/data.csv\n\n"
         "Addresses the final answer names that no call of the run opened:\n- https://example.com/b"
     )
-    assert render_facts(new_facts(), (), ()).count(":\nnone") == 5
+    assert render_facts(new_facts(), (), ()).count(":\nnone") == 7
 
 
 def test_the_doctor_warns_when_the_main_model_is_its_own_review_model() -> None:
