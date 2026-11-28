@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# GitHub's read-only switch in Connect apps (item 2113).
 # The manager review of the team (item 2068).
 # A bot that carries too much (item 2067).
 # Rules on the phone (item 2055).
@@ -1271,6 +1272,10 @@ EN_PLURALS: dict[str, tuple[str, str]] = {
 # Helper S1 (items 1770-1774): Models' code review, Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
 TR.update(
     {
+        "Access": "Erişim",
+        "Read only": "Salt okunur",
+        "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar.",
+        "On, GitHub offers its read tools alone: Dot can look but not change anything there.": "Açıkken GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez.",
         "%@ is overloaded: %@": "%1$@ aşırı yüklü: %2$@",
         "%@ ran nothing for %lld days and has no work order or routine": "%1$@ %2$lld gündür hiçbir şey yapmadı; iş emri ya da rutini yok",
         "%@ reviewed the team %@": "%1$@ ekibi inceledi, %2$@",

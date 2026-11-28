@@ -326,7 +326,8 @@ The ways a service connects:
   Relic and PayPal (item 505: each one's metadata, read on 2026-10-21, offers a client that registers itself without a
   secret), DeepWiki, Microsoft Learn, Context7, Exa, Cloudflare Docs, Jina and Parallel Search, open to all, and the
   services that sign in with an OAuth client of yours (**Sign in**, item 2112): Gmail, Google Drive and Google Calendar,
-  Google's own Workspace servers (below), the services that take a key (**Key**): GitHub (a personal access token), Intercom, Neon, Hugging Face, Wix,
+  Google's own Workspace servers (below), the services that take a key (**Key**): GitHub (a personal access token,
+  reached in lockdown, below), Intercom, Neon, Hugging Face, Wix,
   Firecrawl and Tavily; a few run on this Mac (**On this Mac**), started by Dot with `npx` or `uvx` (at the exact
   version the catalogue pins, item 695: see above) and talked to over standard input and output: Memory, Sequential
   Thinking, Fetch, Playwright, Chrome DevTools and AWS Documentation, and Firecrawl Local (item 1244: the
@@ -438,6 +439,16 @@ server its client was registered with (Google's: `accounts.google.com`), and Dot
 the server's metadata says; a token endpoint that is not https (or http on this Mac) is refused. A kept sign-in sends no
 request without a token: a token that cannot be renewed leaves the server out with **Sign in again**, where a server that
 answers without one would have looked ready while every call failed. **Remove** takes the ID and the secret out of `.env`.
+
+**GitHub's server** (item 2113) is reached in lockdown: Dot sends `X-MCP-Lockdown: true` to `api.githubcopilot.com`
+whatever set the server up (the catalogue, a server added before, `[[mcp]]`, a plugin), unless its headers name lockdown
+themselves (`X-MCP-Lockdown = "false"` keeps it off). On a public repository, GitHub then hides the details of issues,
+pull requests and comments written by someone without push access, so a stranger's words planted there do not reach the
+model; GitHub calls it a best-effort filter, not a boundary, and what a tool returns is still fenced as outside content
+(github/github-mcp-server's `docs/remote-server.md`, read on 2026-11-28). **Read only**, a switch on the row of GitHub's
+server added here, sends `X-MCP-Readonly: true`, and the server offers its read tools alone to the runs that start after
+(`PUT /api/mcp/servers/{name}/read-only`); a phone can switch it on, not off (item 678). The token in the server's
+record is not read or shown by either.
 
 **Your own connected app**, at the foot of All: any [MCP server](#mcp-servers) by its name and address, a URL or the
 command that starts it on this Mac, added as the services are, from the card's **Add connected app** button, which asks the

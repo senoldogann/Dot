@@ -1635,6 +1635,17 @@
         }
       }
     },
+    "Access": {
+      "comment": "Connect apps detail: the section of GitHub's read-only switch",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişim"
+          }
+        }
+      }
+    },
     "Accounts": {
       "comment": "Composer picker header: the accounts signed in",
       "localizations": {
@@ -4826,6 +4837,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot yalnızca bir ödemeden önce sorar."
+          }
+        }
+      }
+    },
+    "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
+      "comment": "Connect apps detail: GitHub's read-only switch is on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
           }
         }
       }
@@ -9950,6 +9972,17 @@
         }
       }
     },
+    "On, GitHub offers its read tools alone: Dot can look but not change anything there.": {
+      "comment": "Connect apps detail: GitHub's read-only switch is off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıkken GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez."
+          }
+        }
+      }
+    },
     "On, at times set on your Mac": {
       "comment": "Morning brief: its schedule runs at times the phone cannot show",
       "localizations": {
@@ -11312,6 +11345,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Postamı oku, bana ne gerektiğini söyle"
+          }
+        }
+      }
+    },
+    "Read only": {
+      "comment": "Connect apps detail: GitHub's switch that leaves its read tools alone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunur"
           }
         }
       }

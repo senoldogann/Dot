@@ -2248,6 +2248,9 @@ class McpServerView(FrozenModel):
     left_out: tuple[McpLeftOut, ...] = ()
     # It signs in with an OAuth client the owner registered (item 2111).
     owner_client: bool = False
+    # GitHub's server (item 2113): whether Dot asks it for its read tools alone; ``None`` for any other server, or one
+    # not added on the Connectors page, whose switch is where it is set up.
+    read_only: bool | None = None
 
 
 class McpOfferedTool(FrozenModel):
@@ -2336,6 +2339,12 @@ class McpReconnect(FrozenModel):
     """``POST /mcp/servers/{name}/connect``: the page's own origin, as in :class:`McpServerAdd`."""
 
     origin: str
+
+
+class McpReadOnly(FrozenModel):
+    """``PUT /mcp/servers/{name}/read-only``: whether Dot asks GitHub's server for its read tools alone (item 2113)."""
+
+    on: bool
 
 
 class McpSwitch(FrozenModel):
