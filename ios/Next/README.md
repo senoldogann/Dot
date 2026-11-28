@@ -14,7 +14,9 @@ the chat whole (`App/ChatScreen.swift`, `App/ChatSheets.swift`, `Components/Work
 (approvals, questions, hand-offs, secrets typed in a secure field), the composer (+ menu, model · effort chip, on-device
 dictation, Send / Queue / Steer / Stop; while a run works and the draft has words a long press on the button offers
 Steer now and Queue, the follow-up setting's way checked, and sends the draft the way picked; a run stops from the
-composer's Stop, the chat's header has none), the queue sheet and the edit of a queued message, the run inspector, reactions.
+composer's Stop, the chat's header has none), the queue sheet (**Run separately** under a message the Mac says may
+starts it now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector,
+reactions.
 While a run works, its step's thinking and words stream as the model writes them (the thinking in Show all and Hide
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
 in Hide all (the default) and Zen one live line under the last message says what the run does now (`WorkLineView`,

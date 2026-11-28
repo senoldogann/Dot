@@ -196,7 +196,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    that was lost is the same message; a message that waited more than a day is left to the owner to send again, as
    Dot keeps a key for a day); an answer to an approval or a question goes when the link is back, and says so when the
    question had expired meanwhile or was answered on the Mac; a stop, a removal from the queue and a new order of it go
-   the same way. A photo of a message is kept beside it until it is sent. After the app leaves the screen it keeps its
+   the same way.
+   In the queue's sheet **Run separately**, under a message Dot says may run on its own, starts it now as a task of
+   its own of the chat (item 2131). A photo of a message is kept beside it until it is sent. After the app leaves the screen it keeps its
    streams for 20 seconds (a call that ends, a quick look at another app) and then closes them, with no timer left
    running; back in front, they open at once from the last event they read, and the list is read again. The system may
    also give it a moment to refresh while it is out of sight (a background refresh, a push that says there is something
