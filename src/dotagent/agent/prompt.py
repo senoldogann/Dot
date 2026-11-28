@@ -921,6 +921,26 @@ def _vault_section(tool_names: Sequence[str]) -> str:
     return "\n".join(["# Logins and contacts", *lines]) if lines else ""
 
 
+# Where the owner's events are read (item 2127), in the order to try them: one source answers a calendar question, and
+# a calendar's website in the browser comes after all of them. A tool is named only when the run has it.
+_CALENDAR_SOURCES: tuple[tuple[str, str], ...] = (
+    ("phone_calendar_events", "phone_calendar_events (every calendar their iPhone syncs; Dot Next is open on it now)"),
+    ("calendar_events", "calendar_events (the accounts they signed in)"),
+    ("apple_script", "the Calendar app through apple_script"),
+)
+
+
+def _calendars_section(tool_names: Sequence[str]) -> str:
+    """For a run that can read the owner's calendars through the phone or an account: which source to read first."""
+    if "phone_calendar_events" not in tool_names and "calendar_events" not in tool_names:
+        return ""
+    sources: list[str] = [line for tool, line in _CALENDAR_SOURCES if tool in tool_names]
+    return (
+        "# Calendars\n- For the owner's events read the first of these you have, and another only when it cannot "
+        f"answer: {', then '.join(sources)}. A calendar's website in the browser comes last."
+    )
+
+
 def _accounts_section(tool_names: Sequence[str]) -> str:
     """Only for a run with one of the tools of the accounts: an agent's tools may hold some of them only."""
     return _ACCOUNTS_SECTION if tools_in(tool_names, ACCOUNTS_GROUP) else ""
@@ -1110,6 +1130,7 @@ def build_system_prompt(inputs: PromptInputs) -> str:
         _tool_guidance_section(inputs.tool_guidance),
         _mcp_section(inputs.tool_names),
         _accounts_section(inputs.tool_names),
+        _calendars_section(inputs.tool_names),
         _vault_section(inputs.tool_names),
         _groups_section(inputs.tool_names, inputs.group_purposes),
         _skills_section(inputs.skills, inputs.skills_left, inputs.tool_names, inputs.skills_left_names),
