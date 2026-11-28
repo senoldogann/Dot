@@ -306,7 +306,8 @@ the bar, the sidebar, the composer and the side panel keep out of the rounded co
 indicator. The bar stays at the top of what is seen, also while the keyboard is up, and the composer, the drawers and
 the dialogs stand on what is seen too: iOS 26 can leave the page panned once the keyboard has gone, which left a band
 under the composer and the tops of the drawers under the status bar (item 293). On a touch screen a page leaves the
-caret for a tap as it opens, so the keyboard comes only when you ask for it.
+caret for a tap as it opens, so the keyboard comes only when you ask for it, and a message sent by touch puts it away
+again, so the answer has the screen; the iPhone app does the same (item 2133).
 
 A phone that comes back to Dot finds it as it left it (item 328). Back from the background, the page makes its
 connections again without a word for 8 seconds, as long as a phone's network (a VPN such as Tailscale) takes to wake,

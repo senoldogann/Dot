@@ -23,6 +23,22 @@ extension ChatUITests {
         XCTAssertEqual(apart.label, "Run separately")
     }
 
+    /// A message sent puts the keyboard away; a tap on the field brings it back (item 2133).
+    @MainActor
+    func testASentMessagePutsTheKeyboardAway() {
+        let app: XCUIApplication = launchScene("n2-chat")
+        let field: XCUIElement = app.descendants(matching: .any).matching(identifier: "composer.field").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { field.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("Also check the footer")
+        app.buttons["composer.send"].tap()
+        XCTAssertTrue(waitUntil(seconds: 3) { !app.keyboards.firstMatch.exists }, "the keyboard went away after the send")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "a tap on the field brings it back")
+    }
+
     @MainActor
     private func waitUntil(seconds: Double, _ condition: () -> Bool) -> Bool {
         let deadline: Date = Date().addingTimeInterval(seconds)
