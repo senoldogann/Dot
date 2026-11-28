@@ -89,7 +89,8 @@ const CORE = {
   "composer.teach": "Teach a task",
   "composer.teachHint": "Show Dot a task once on the Mac, and it learns to do it",
   "composer.modelOptions": "Model and options",
-  "composer.boxTitle": "Type / for commands and skills, @ for agents, chats and accounts, # for this chat's files",
+  "composer.boxTitle": "Type / for commands and skills, @ for agents, teams, chats, accounts and apps, # for this chat's files",
+  "composer.boxTitleNoChat": "Type / for commands and skills, @ for agents, teams, chats, accounts and apps",
   "composer.pickersFailed": "Some of the list could not be read: {problem}",
   // The Options menu: approvals, goal mode, keep going, plan first, and the picks of a message (runmodes.js,
   // picks.js).
