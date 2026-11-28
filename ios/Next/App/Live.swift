@@ -114,22 +114,12 @@ func failureWords(_ failure: OutboxItem.Failure) -> String {
 
 /// A helper's state word from its run's status.
 func helperState(_ status: String) -> HelperState {
-    switch status {
-    case "running", "queued", "ending": .working
-    case "blocked": .waitingOnYou
-    case "failed": .failed
-    case "cancelled": .stopped
-    default: .done
-    }
+    helperPhase(status)
 }
 
-/// "Provider · model · effort" in words ("Claude Code · Opus 5.5 · High"): the provider's and the level's names, the
-/// model's label from the daemon's list (its id when the list does not hold it). Pure.
+/// "Provider · model · effort" in words ("Claude Code · Opus 5.5 · High"), as every helper row says it. Pure.
 func engineLine(_ helper: HelperView, models: [ProviderModels]) -> String {
-    let ref: String = helper.provider + ":" + helper.model
-    let label: String = models.flatMap(\.models).first { $0.ref == ref }?.label ?? helper.model
-    return [providerTitle(helper.provider), label, helper.effort.map(effortTitle)].compactMap { $0 }.filter { !$0.isEmpty }
-        .joined(separator: " · ")
+    engineWords(helperRowFacts(helper, stopsAsked: [], models: models))
 }
 
 // MARK: The chat list
@@ -736,10 +726,13 @@ struct LiveAgentsSheet: View {
             } else {
                 List {
                     ForEach(helpers, id: \.runId) { helper in
-                        HelperRow(run: run(of: helper), open: { opened = helper.threadId }, stop: {
-                            stopping.insert(helper.runId)
-                            model.perform(.stopHelper(path: helper.stop, run: helper.runId, thread: thread))
-                        })
+                        HelperRowView(
+                            line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopping, models: model.models)),
+                            open: { opened = helper.threadId },
+                            stop: {
+                                stopping.insert(helper.runId)
+                                model.perform(.stopHelper(path: helper.stop, run: helper.runId, thread: thread))
+                            })
                         .listRowBackground(Color.clear)
                         .listRowSeparatorTint(Tone.separator)
                         .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
@@ -752,15 +745,6 @@ struct LiveAgentsSheet: View {
             ChatScreen(thread: helperThread, initialPanel: nil, editsFirstQueued: false, find: nil)
         }
         .inspectorSheet(title: String(localized: "Agents", comment: "Title of the sheet of a chat's helpers"), close: close)
-    }
-
-    private func run(of helper: HelperView) -> HelperRun {
-        var state: HelperState = helperState(helper.status)
-        if stopping.contains(helper.runId), state.isLive { state = .stopping }
-        return HelperRun(
-            id: helper.runId, title: helper.shortTitle, state: state, startedAt: Date(timeIntervalSince1970: helper.startedAt),
-            endedAt: helper.finishedAt.map { Date(timeIntervalSince1970: $0) }, engine: engineLine(helper, models: model.models),
-            doing: helper.step.map { stepWords(tool: $0.tool, target: $0.target) } ?? (state.isLive ? ChatStatus.starting.word : nil))
     }
 }
 
