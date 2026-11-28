@@ -254,6 +254,17 @@
         }
       }
     },
+    "%@ tokens": {
+      "comment": "Inspector: a run's tokens in and out, from a Mac that gives no estimate",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ token"
+          }
+        }
+      }
+    },
     "%@ · %@ cached": {
       "comment": "Inspector cost row: tokens in and the share the provider had cached; first argument the tokens, second the share",
       "localizations": {
@@ -1954,6 +1965,17 @@
         }
       }
     },
+    "An estimate from the models' public prices.": {
+      "comment": "Inspector: the dollars of a run are an estimate (item 1856)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellerin herkese açık fiyatlarından bir tahmin."
+          }
+        }
+      }
+    },
     "And book the car service too": {
       "comment": "Debug fixture: a half-written draft kept while a queued message is edited",
       "localizations": {
@@ -2639,17 +2661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açıldı: %@"
-          }
-        }
-      }
-    },
-    "Browsed dentist.example/booking": {
-      "comment": "Sample helper step (item 1880)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dentist.example/booking sayfasına bakıldı"
           }
         }
       }
@@ -3722,6 +3733,28 @@
         }
       }
     },
+    "Cost unknown": {
+      "comment": "Inspector: a model of the run has no known price",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maliyet bilinmiyor"
+          }
+        }
+      }
+    },
+    "Cost unknown (no prices yet)": {
+      "comment": "Inspector: Dot has fetched no prices yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maliyet bilinmiyor (henüz fiyat yok)"
+          }
+        }
+      }
+    },
     "Could not add attachment": {
       "comment": "Composer attachment error title",
       "localizations": {
@@ -4789,17 +4822,6 @@
         }
       }
     },
-    "Dot keeps no prices, so a task's cost is its time and tokens.": {
-      "comment": "Inspector: why the cost shows no money",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot fiyat tutmaz; bu yüzden bir görevin maliyeti süresi ve token'larıdır."
-          }
-        }
-      }
-    },
     "Dot keeps these for you and writes their progress as it works; they are read here.": {
       "comment": "Objectives: who keeps them",
       "localizations": {
@@ -5513,6 +5535,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kodu gir"
+          }
+        }
+      }
+    },
+    "Estimate": {
+      "comment": "Inspector cost row: what the run's tokens cost in dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahmin"
           }
         }
       }
@@ -9583,6 +9616,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "On a plan": {
+      "comment": "Inspector: the run ran on a subscription, no dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir planda"
           }
         }
       }
@@ -18210,6 +18254,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "· sormadan"
+          }
+        }
+      }
+    },
+    "~%@ + plan": {
+      "comment": "Inspector: a run's estimated dollars, part of it on a subscription; the argument is the dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%@ + plan"
           }
         }
       }

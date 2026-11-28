@@ -471,7 +471,7 @@ struct ChatScreen: View {
             // The run's helpers as one row where it started them, a tap away from a card of each (item 1957); the
             // capsule's people segment keeps them a tap away too.
             HelperGroupRow(
-                lines: list.map { HelperEntry(helper: $0, engine: engineLine($0, models: model.models)) },
+                lines: list.map { HelperEntry(helper: $0, line: helperRowLine(helperRowFacts($0, stopsAsked: [], models: model.models))) },
                 open: { openedHelper = HelperChatRef(thread: $0) })
         case .plan:
             // The plan is the chip beside the capsule (item 1880), never a card in the stream.

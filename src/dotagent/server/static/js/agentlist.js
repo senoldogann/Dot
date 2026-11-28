@@ -11,10 +11,12 @@
 
 import { actorFace } from "./actors.js";
 import { api } from "./api.js";
-import { clip, duration, el, modelName, setText } from "./dom.js";
+import { clip, duration, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { faceState } from "./face.js";
 import { actionLine, helperCard, stateWord } from "./helpercard.js";
+import { helperRow } from "./helperrow.js";
+import { engineWords } from "./helperwords.js";
 import { icon } from "./icons.js";
 import { providerMark, providerOf } from "./providers.js";
 
@@ -97,7 +99,7 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
           "span",
           { class: "agent-meta" },
           providerMark(providerOf(run.model)),
-          el("span", { class: "agent-model" }, modelName(run.model)),
+          el("span", { class: "agent-model" }, engineWords(run.model, run.effort ?? null)),
           el("span", { class: `agent-state s-${status}` }, stateWord(status)),
         ),
         doing,
@@ -128,16 +130,36 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
   }
 
   // ------------------------------------------------------------------------------------------- lineage views
-  /** One row of the Lineage: a mark, a title, an age and a dot for how it stands. */
-  function lineageRow({ id, actor, title, since, status, doing = "", lead: isLead }) {
+  /** The Lineage's row of the task that leads: its face, its title, how long it has worked and a dot for how it stands. */
+  function leadRow({ actor, title, since, status }) {
     const dot = el("span", { class: `lineage-dot s-${status}`, role: "img", "aria-label": stateWord(status) });
     const age = el("span", { class: "lineage-age" }, shortAge(Date.now() / 1000 - since));
     const mark = el("span", { class: "lineage-mark", "aria-hidden": "true" }, actorFace(actor, faceState(status), null));
     const text = el("span", { class: "lineage-title" }, clip(title, TITLE_CHARS));
-    const node = isLead
-      ? el("div", { class: "lineage-row lineage-lead", "aria-current": "true" }, mark, text, age, dot)
-      : el("a", { class: "lineage-row", href: `#/runs/${id}`, title: `${title}${doing === "" ? "" : `\n${doing}`}` }, mark, text, age, dot);
-    return { node, age, dot, since, id, isLead };
+    const node = el("div", { class: "lineage-row lineage-lead", "aria-current": "true" }, mark, text, age, dot);
+    const paint = (next, nextAge) => {
+      setText(age, nextAge);
+      dot.className = `lineage-dot s-${next}`;
+    };
+    return { node, paint, since, id: lead.id, isLead: true };
+  }
+
+  /** The Lineage's row of a helper at work: the app's one helper row (helperrow.js), what it does now under it where
+   * the view shows it (`doing` null: not in the compact view). */
+  function workingRow(run, doing) {
+    const status = helper(run.id)?.status ?? run.status;
+    const row = helperRow({
+      rowClass: "lineage-row",
+      href: `#/runs/${run.id}`,
+      title: clip(run.goal, TITLE_CHARS),
+      hint: run.goal,
+      status,
+      model: helper(run.id)?.model ?? run.model ?? null,
+      effort: helper(run.id)?.effort ?? run.effort ?? null,
+      doing,
+      age: shortAge(Date.now() / 1000 - run.created_at),
+    });
+    return { node: row.node, paint: row.paint, since: run.created_at, id: run.id, isLead: false };
   }
 
   function view({ compact }) {
@@ -188,28 +210,11 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
       const done = ended();
       const leadState = lead.state();
       rowsShown = [
-        lineageRow({
-          id: lead.id,
-          actor: lead.actor,
-          title: lead.goal,
-          since: lead.since,
-          status: leadState ?? "done",
-          lead: true,
-        }),
+        leadRow({ actor: lead.actor, title: lead.goal, since: lead.since, status: leadState ?? "done" }),
         ...liveRuns
           .slice()
           .reverse()
-          .map((run) =>
-            lineageRow({
-              id: run.id,
-              actor: run.agent_id ?? run.id,
-              title: run.goal,
-              since: run.created_at,
-              status: helper(run.id)?.status ?? run.status,
-              doing: doingWords(helper(run.id)),
-              lead: false,
-            }),
-          ),
+          .map((run) => workingRow(run, compact ? null : doingWords(helper(run.id)))),
       ];
       list.replaceChildren(...rowsShown.map((each) => each.node));
       setText(title, liveRuns.length === 0 ? t("lineage.title") : t("lineage.titleRunning", { count: liveRuns.length }));
@@ -231,13 +236,12 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
 
     function tick(now) {
       for (const each of rowsShown) {
-        setText(each.age, shortAge(now - each.since));
         if (!each.isLead) {
           const run = runs.find((candidate) => candidate.id === each.id);
           const status = run === undefined ? "running" : (helper(run.id)?.status ?? run.status);
-          each.dot.className = `lineage-dot s-${status}`;
+          each.paint(status, shortAge(now - each.since));
         } else {
-          each.dot.className = `lineage-dot s-${lead.state() ?? "done"}`;
+          each.paint(lead.state() ?? "done", shortAge(now - each.since));
         }
       }
     }

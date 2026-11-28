@@ -84,7 +84,14 @@ the line wears the bot's face, no step shows while the run works (a failed one n
 behind one *Worked for* line before its answer, folded even with a failed step in it (item 1996). A helper's chat
 shows its steps as the chat that started it does, unless its own This chat sheet chose, and opens as the bottom sheet
 from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
-with ("Task:") left out, and what it does names a file by its name, never its path. A run
+with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
+iPhone the chat's helpers group, This chat › Helpers and the Agents sheet, on the web the conversation's helper rows and
+the Lineage of the Task and Agents tabs, draws one row: a dot in the colour of how the helper stands, its title and
+"· Working" in that colour, its time and a chevron, and under them its provider's mark and engine ("OpenCode Go ·
+DeepSeek V4.1 Flash · High"); the Agents sheet and the Agents tab add what it does now as a quiet third line, and the
+Agents sheet a Stop glyph of the row's size (the owner's look of 2026-11-28). The This chat sheet leads each row with
+its glyph, the model's with its provider's mark, and its Cost row says the run's estimated dollars as the web's Cost
+section does ("~$0.42", "On a plan", "Cost unknown"; the tokens from a Mac that gives no estimate). A run
 says what it does as it works, in a short line with its calls, as a colleague would in a chat ("On it: …", "Found it,
 now …"): those lines are its messages in the conversation, in either choice. The first of them after someone else
 spoke (you, its helpers, its agents) wears its face at the left, as a chat shows who speaks, and the lines that follow

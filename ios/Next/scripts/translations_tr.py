@@ -1901,3 +1901,14 @@ TR.update({
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
 })
+
+# Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
+TR.update({
+    "~%@ + plan": "~%@ + plan",
+    "On a plan": "Bir planda",
+    "Cost unknown": "Maliyet bilinmiyor",
+    "Cost unknown (no prices yet)": "Maliyet bilinmiyor (henüz fiyat yok)",
+    "%@ tokens": "%@ token",
+    "Estimate": "Tahmin",
+    "An estimate from the models' public prices.": "Modellerin herkese açık fiyatlarından bir tahmin.",
+})
