@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2145](2145.md) | built | 2026-11-28 | Read flight quotes from Kiwi.com's public search MCP |
 | [2124](2124.md) | built | 2026-11-28 | A product's sheet, and asking about one product |
 | [2123](2123.md) | built | 2026-11-28 | Products a run compared, as a row of cards in the chat |
 | [2122](2122.md) | built | 2026-11-28 | Dot's words in a bubble of their own, on the web and the phone |
