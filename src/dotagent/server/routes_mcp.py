@@ -43,8 +43,7 @@ from dotagent.mcp.launch import SECRET_REFERENCE
 from dotagent.mcp.masking import masked_context, shown_command, shown_url
 from dotagent.mcp.signin import (
     CALLBACK_PATH,
-    NOT_SIGNED_IN,
-    SIGN_IN_AGAIN,
+    SIGN_IN_NEEDED,
     SIGN_IN_WAIT_S,
     SignIns,
     forget_sign_in,
@@ -502,7 +501,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             await attempt_kept(config)
             return
         except McpError as error:
-            if error.message not in (NOT_SIGNED_IN, SIGN_IN_AGAIN):
+            if error.context.get(SIGN_IN_NEEDED) is not True:
                 raise
         await sign_ins.sign_in_with_owner_client(config, origin, show)
         await attempt_kept(config)
