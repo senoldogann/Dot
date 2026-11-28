@@ -480,7 +480,7 @@ jobs:
           if-no-files-found: ignore
 
   # The whole browser suite again, on main, when its last run there failed and this push's files changed since that
-  # run can affect the browser tests (scripts/browser_ci.py). browser.yml runs each night and when asked, and a red
+  # run can affect the whole browser suite (scripts/browser_ci.py suite). browser.yml runs each night and when asked, and a red
   # run of it keeps main red until a later one passes (item 1936) while scripts/merge_pr.py refuses to merge over a
   # red main (item 2100): without this job a fix waited for the night or a run by hand. A run of main only; a list
   # of the files that fails starts the suite, as a broken check must not hide a break.
@@ -508,7 +508,7 @@ jobs:
           fi
           answer=true
           if git fetch --no-tags --depth=1 origin "$red" && files="$(git diff --name-only --no-renames "$red" HEAD)"; then
-            answer="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py)"
+            answer="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py suite)"
           else
             echo "the files changed since ${red:0:7} could not be listed; the suite runs"
           fi

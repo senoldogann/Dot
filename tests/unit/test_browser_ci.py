@@ -58,6 +58,19 @@ def test_a_page_a_test_and_a_lock_run_the_browser_parts_and_a_unit_test_does_not
     assert not browser_ci.runs_browser_tests([])
 
 
+def test_the_whole_suite_is_mended_by_any_smoke_test_and_by_what_deals_its_shards() -> None:
+    """gate.yml's `browser-suite`: a red night's failures are in smoke files of any name (test_activity.py), which the
+    gate's parts do not run; the shards' dealer and its times decide what browser.yml runs."""
+    assert browser_ci.affects_browser_suite("tests/smoke/test_activity.py")
+    assert browser_ci.affects_browser_suite("src/dotagent/server/app.py")
+    assert browser_ci.affects_browser_tests("scripts/browser_shards.py")
+    assert browser_ci.affects_browser_tests(".github/browser_times.json")
+    assert not browser_ci.affects_browser_suite("tests/unit/test_loop.py")
+    assert not browser_ci.affects_browser_suite("docs/development.md")
+    assert browser_ci.runs_browser_suite(["docs/development.md", "tests/smoke/test_tour.py"])
+    assert not browser_ci.runs_browser_tests(["docs/development.md", "tests/smoke/test_tour.py"])
+
+
 def test_the_desktop_shell_and_ios_do_not_run_the_browser_parts() -> None:
     assert not browser_ci.runs_browser_tests(["desktop/src-tauri/Cargo.toml", "ios/project.yml"])
 

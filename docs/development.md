@@ -198,9 +198,10 @@ It reads that commit's newest runs of `gate.yml` and `ios.yml` (ios.yml only whe
 newest finished run of `browser.yml` on main (item 1936: the night's run of the whole browser suite, or one by hand with
 `gh workflow run browser.yml --ref main`; a run still going or cancelled is passed over), so a red night keeps main red
 until a later run of the whole suite passes; a commit with no gate run yet is not green. While that run is red,
-the gate's run of a push to `main` whose files changed since the red run's commit can affect the browser tests
-(`scripts/browser_ci.py`) starts `browser.yml` on main (its `browser-suite` job), so a fix clears it within the
-suite's half hour without a run by hand. To see a branch's macOS run before its pull request merges, start it by hand:
+the gate's run of a push to `main` whose files changed since the red run's commit can affect the whole suite
+(`scripts/browser_ci.py suite`: what runs the browser parts, and any file under `tests/smoke/`) starts `browser.yml` on
+main (its `browser-suite` job), so a fix clears it within the suite's half hour without a run by hand. A run of
+`browser.yml` on main is never stopped halfway; one that comes meanwhile waits. To see a branch's macOS run before its pull request merges, start it by hand:
 `gh workflow run gate.yml --ref <branch>` (every job) or `gh workflow run ios.yml --ref <branch>`.
 
 **Checks an agent cannot talk its way past** (item 2100). Each was prose until main went red over it on 2026-11-28:

@@ -18,9 +18,12 @@ permissions:
 
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml).
 
+# A new run of a branch stops the one still going there. A run of main is never stopped halfway, as gate.yml says of
+# its own: gate.yml's `browser-suite` starts one for each push that can mend a red run, and the night's comes too, so a
+# run under way finishes and the newest that waits replaces the older waiting one.
 concurrency:
   group: browser-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # The suite in four shards, each on a macOS runner of its own and one worker (gate.yml says why one), at once. The

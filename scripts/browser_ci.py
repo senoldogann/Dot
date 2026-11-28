@@ -7,6 +7,10 @@ cannot see the change would hold one for nothing. The daemon those tests start i
 a change under ``src/dotagent`` runs them, except the command line and the modules the tests never import. A unit
 test, a smoke test that is not one of theirs, the desktop shell and prose do not.
 
+The whole suite (browser.yml) runs every smoke test marked browser, whatever its file's name: ``suite`` as the
+argument asks whether the paths can affect it (gate.yml's ``browser-suite`` starts it again on main when its last run
+there failed).
+
 The script reads the changed paths on stdin, one per line, and prints ``true`` or ``false``. It is stdlib only, so
 the job that asks it needs no ``uv sync``.
 """
@@ -26,6 +30,9 @@ _ALWAYS: frozenset[str] = frozenset(
         ".github/workflows/browser.yml",
         ".github/workflows/release.yml",
         "scripts/browser_ci.py",
+        # What deals the whole suite's files to browser.yml's shards: a fix of it must start the suite again on main.
+        "scripts/browser_shards.py",
+        ".github/browser_times.json",
     }
 )
 
@@ -92,12 +99,25 @@ def runs_browser_tests(paths: list[str]) -> bool:
     return any(affects_browser_tests(path) for path in paths)
 
 
-def main() -> None:
+def affects_browser_suite(path: str) -> bool:
+    """Whether a change to ``path`` can change what the whole browser suite runs or sees: what affects the gate's parts,
+    and any file of the smoke tests, as a test of any name there may be marked browser."""
+    return affects_browser_tests(path) or path.startswith("tests/smoke/")
+
+
+def runs_browser_suite(paths: list[str]) -> bool:
+    """Whether a push changing ``paths`` can mend a failed run of the whole suite: when one of them can affect it."""
+    return any(affects_browser_suite(path) for path in paths)
+
+
+def main(arguments: list[str]) -> None:
+    if arguments not in ([], ["suite"]):
+        raise SystemExit("usage: browser_ci.py [suite] < changed-paths")
     paths: list[str] = [line for line in sys.stdin.read().splitlines() if line.strip()]
-    run: bool = runs_browser_tests(paths)
-    print(f"{len(paths)} files, browser parts: {'yes' if run else 'no'}", file=sys.stderr)
+    run: bool = runs_browser_suite(paths) if arguments else runs_browser_tests(paths)
+    print(f"{len(paths)} files, browser {'suite' if arguments else 'parts'}: {'yes' if run else 'no'}", file=sys.stderr)
     sys.stdout.write("true\n" if run else "false\n")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
