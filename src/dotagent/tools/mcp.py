@@ -122,15 +122,16 @@ _NAME_WORD: re.Pattern[str] = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
 
 
 def sends_messages(name: str) -> bool:
-    """Whether the name of an MCP tool says it sends a message or posts for the owner: its first verb sends, or makes
-    a message, a post, a comment, an invitation or a share, or asks a person for access or a review. A name with no
-    verb this knows says nothing."""
+    """Whether the name of an MCP tool says it sends a message or posts for the owner: a verb of it sends, or makes
+    a message, a post, a comment, an invitation or a share, or asks a person for access or reviewers, before any verb
+    that reads (``create_share_link`` sends, ``get_shared_drive`` does not). A name with no verb this knows says
+    nothing."""
     words: list[str] = [word.lower() for word in _NAME_WORD.findall(name)]
     for at, word in enumerate(words):
         if word in _SEND_VERBS:
             return True
-        if word in _MAKE_VERBS:
-            return any(noun in _MAKE_VERBS[word] for noun in words[at + 1 :])
+        if word in _MAKE_VERBS and any(noun in _MAKE_VERBS[word] for noun in words[at + 1 :]):
+            return True
         if word in _READ_VERBS:
             return False
     return False

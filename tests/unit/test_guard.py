@@ -147,6 +147,7 @@ def test_every_classifier_that_knows_a_message_goes_out_says_so() -> None:
         "add_permission",
         "requestReviewers",
         "save_comment",
+        "create_share_link",
     ):
         assert sends_messages(name), name
     for name in (

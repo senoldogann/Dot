@@ -722,15 +722,21 @@ untrusted content, and so is an error that a server answers a call with: the mod
 data, and the run is marked untrusted (item 551). An answer longer than one result holds is kept whole in
 `<workspace>/mcp-results/<server>-<tool>-<time>-<id>.txt` (item 494): the result shows the lines at its start that fit,
 inside the fence, and then says where the file is, how long it is and the line to read on from with `read_file`. The
-stderr of a stdio server goes to `<logs>/mcp-<name>.log`. A tool whose name's first verb
-sends or posts (`send_email`, `slack_post_message`, `reply_to_thread`, `create_post`) is a message for you whatever its
-server declares (`external_send` and `message_send`): it waits for a yes in every mode that asks (yours, the review
+stderr of a stdio server goes to `<logs>/mcp-<name>.log`. A tool whose name sends or posts is a message for you
+whatever its server declares (`external_send` and `message_send`): its first verb sends, posts, invites, shares or
+answers (`send_email`, `slack_post_message`, `reply_to_thread`, `invite_user`, `share_file`, `respond_to_event`), or
+makes or saves a message, a post, a comment, an invitation, a permission, a collaborator or an attendee (`create_post`,
+`add_comment`, `save_comment`, `add_permission`), or requests access or reviewers (`request_access`,
+`request_reviewers`); so is a call whose arguments invite people, whatever the name (item 2120: `create_event` with
+`attendees` or `attendeeEmails`, `update_event` with `addedAttendees` or `addedAttendeeEmails`, of any server). Such a
+call it waits for a yes in every mode that asks (yours, the review
 model's in `auto`), and no rule of yours turns that off (item 429); in a chat Dot opened on its own initiative, yours
 in every mode but `yolo` (item 850). A `yolo` run sends it in every chat, its record keeping the reason (items 443 and
 2069). Any other tool that its
 server declares read-only (`readOnlyHint`) is taken at its word and runs
 as a read, with no flag; any other counts as one that may change things (`destructive`) and send to the world
-(`external_send`), unless its server says it does not.
+(`external_send`), unless its server says it does not. Not read as messages: a calendar event deleted or moved, which
+mails the attendees it already has (the arguments do not show them), and an assignment.
 
 ## Skills and plugins
 
