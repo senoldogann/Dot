@@ -313,6 +313,18 @@ async def _shown_products(items: tuple[Product, ...], ctx: ToolContext) -> tuple
     return tuple(shown)
 
 
+async def emit_cards(cards: tuple[ShownCard, ...], ctx: ToolContext) -> None:
+    """Keep validated cards on the run, masking any held values before they reach either client."""
+    shown: CardsShown = CardsShown(version=1, cards=cards)
+    known: tuple[str, ...] = (
+        *await asyncio.to_thread(known_secrets, filled=True),
+        *await asyncio.to_thread(all_held_values),
+    )
+    data: JsonObject = shown.model_dump(mode="json")
+    masked: JsonObject = {field: redact_json(value, known) for field, value in data.items()}
+    await ctx.runtime.bus.emit(ctx.run_id, CARDS_EVENT, masked, True)
+
+
 def build_cards_tool() -> RegisteredTool:
     def classify(args: ShowCardsArgs, ctx: ToolContext) -> ActionInfo:
         return ActionInfo(
@@ -326,14 +338,7 @@ def build_cards_tool() -> RegisteredTool:
 
     async def run(args: ShowCardsArgs, ctx: ToolContext) -> ToolResult:
         cards: list[ShownCard] = [await _shown(card, ctx) for card in args.cards]
-        shown: CardsShown = CardsShown(version=1, cards=tuple(cards))
-        known: tuple[str, ...] = (
-            *await asyncio.to_thread(known_secrets, filled=True),
-            *await asyncio.to_thread(all_held_values),
-        )
-        data: JsonObject = shown.model_dump(mode="json")
-        masked: JsonObject = {field: redact_json(value, known) for field, value in data.items()}
-        await ctx.runtime.bus.emit(ctx.run_id, CARDS_EVENT, masked, True)
+        await emit_cards(tuple(cards), ctx)
         return ok("The cards are shown in the conversation. Nothing was sent or published.")
 
     return make_tool(

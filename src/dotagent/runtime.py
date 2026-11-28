@@ -148,6 +148,7 @@ from dotagent.tools.skill_save import build_skill_save_tool
 from dotagent.tools.team import build_team_tools
 from dotagent.tools.terminal import build_terminal_tools
 from dotagent.tools.todos import build_todo_tools
+from dotagent.tools.travel import build_flight_search_tool
 from dotagent.tools.video import build_video_tools
 from dotagent.tools.waits import build_wait_tools
 from dotagent.tools.web import build_web_tools
@@ -308,6 +309,7 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_wait_tools(),
         build_browser_tools(),
         build_web_tools(),
+        (build_flight_search_tool(),),
         build_notes_tools(),
         build_memory_tools(config.memory.max_chars),
         build_todo_tools(),

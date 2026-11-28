@@ -141,7 +141,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 300 for the products card of `show_cards` (item 2123, the owner's ask of 2026-11-28: the products Dot
 # compares as a row of cards in the chat): one card kind of seven short fields and a line of the tool's description,
 # its bounds left to the tool (34,976 measured here).
-BUDGET_TOKENS: int = 35_150
+# Raised by 350 for the on-demand Kiwi.com flight search: one tool containing the exact dates, airports, adult
+# party size, bags, cabin and currency. The offers are bounded tool results and add nothing to the system prompt.
+BUDGET_TOKENS: int = 35_500
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -194,7 +196,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_250
 # Raised by 100 for the syntax of `search_files`'s pattern of item 1988 above (24,327 measured on the gate's runner).
 # Raised by 1,000 for `show_cards` of item 1967 above (25,292 measured here on main's 24,327).
 # Raised by 300 for the products card of item 2123 above (25,571 measured here).
-TOOLS_BUDGET_TOKENS: int = 25_700
+# Raised by 350 for the flight search schema above (1,059 serialized characters).
+TOOLS_BUDGET_TOKENS: int = 26_050
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:
