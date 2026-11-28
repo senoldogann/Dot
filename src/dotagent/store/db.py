@@ -4995,8 +4995,8 @@ class Store:
         marks: str = ", ".join("?" for _ in run_ids)
         rows = await self._all(
             f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind = ? OR (kind = ? AND EXISTS ("
-            "SELECT 1 FROM json_each(events.data, '$.cards') WHERE json_each.type = 'object' "
-            "AND json_extract(json_each.value, '$.kind') = 'chart'"
+            "SELECT 1 FROM json_each(events.data, '$.cards') WHERE CASE WHEN json_each.type = 'object' "
+            "THEN json_extract(json_each.value, '$.kind') END = 'chart'"
             "))) ORDER BY id",
             (*run_ids, page_kind, cards_kind),
         )
