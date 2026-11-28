@@ -202,6 +202,7 @@ public actor Outbox {
                 items[at].phase = .waiting
                 items[at].failure = nil
             }
+            items[at].failures = 0
             save()
         }
         start()
@@ -307,10 +308,14 @@ public actor Outbox {
                 if case .transport(_, let error) = failure, error.code == .cancelled,
                     !items.contains(where: { $0.id == item.id && $0.phase == .sending })
                 { continue }
-                if failure.isRetryable || isBeingSent(failure) {
+                // A failure that will not pass by itself, or one that did not pass in a few tries, is the owner's at
+                // once, under the message with Try again: never a "Pending" that waits unseen (item 2108).
+                let failures: Int = (items.first(where: { $0.id == item.id })?.failures ?? item.failures) + 1
+                if deliveryVerdict(failure, failures: failures) == .again {
                     if let again: Int = items.firstIndex(where: { $0.id == item.id }) {
                         items[again].phase = .waiting
                         items[again].attachmentUpload = nil
+                        if !isBeingSent(failure) { items[again].failures = failures }
                         save()
                     }
                     logger.warning("outbox retry id=\(item.id, privacy: .public) attempt=\(item.attempts) error=\(failure.description, privacy: .public)")
@@ -327,12 +332,14 @@ public actor Outbox {
     /// 409 "the message is being sent already": the same key's first sending is under way on the Mac; wait, ask again.
     private func isBeingSent(_ failure: DaemonRequestError) -> Bool {
         guard case .status(_, 409, let body) = failure else { return false }
-        return body.contains("being sent already")
+        return isBeingSentAlready(body)
     }
 
     private func classify(_ failure: DaemonRequestError, item: OutboxItem) -> OutboxItem.Failure {
         if case .undecodable = failure { return .unreadable }
+        if case .transport = failure { return .noAnswer }
         let code: Int = failure.statusCode ?? 0
+        if code == 507 { return .macDiskFull }
         if case .steer = item.action, code == 409 || code == 404 { return .runEnded(detail: failure.detail) }
         return .refused(code: code, detail: failure.detail)
     }

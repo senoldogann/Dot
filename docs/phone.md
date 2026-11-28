@@ -618,7 +618,10 @@ on the same Mac when the browser reports that the network is down.
   A message goes with the key Dot starts a message once by (`POST /api/threads/{id}/queue`, `POST /api/runs/{id}/steer`
   and `POST /api/runs`, item 189: the daemon keeps a key for a day, answers a repeat with what the first made, and refuses
   a second send with 409 while the first is under way, which is waited out), so an answer that was lost after Dot took the
-  message, a page killed while it sent and a link that came back twice send it once; the daemon is not changed. A message
+  message, a page killed while it sent and a link that came back twice send it once; the daemon is not changed. A failure
+  never waits unseen (item 2108): 507 (the Mac's disk below the floor Dot keeps free) and 413 make the message *Not sent*
+  with Dot's words at once, another 5xx, 408 or 429 does after three tries, and no answer while the browser is online after
+  five; each with **Send again**. A message
   that waited more than a day is *Not sent*: Dot has forgotten its key, so it is the owner's to **Send again** (under a
   new key), **Edit** or **Discard**; a message Dot refuses stays with Dot's words and does not hold the next (a 409 on a
   message is waited out only when it says that the message is being sent already, the first sending still under way,

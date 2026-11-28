@@ -23,6 +23,8 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
  * @property {number} seq the order it was made in, over every chat
  * @property {number} madeAt when it was made (ms)
  * @property {number} tries how many times it was sent
+ * @property {number} [failures] the failures in a row that count toward giving up (item 2108): not a 409 "being sent
+ *   already", which is waited out; none on an entry kept before it was counted
  * @property {"waiting" | "sending" | "left" | "refused"} state `left`: it waited more than a day, so the daemon has
  *   forgotten its key and the owner decides; `refused`: the daemon would not take it, `why` says why
  * @property {string} [why] the daemon's words, or the page's, for a `refused` or `left` entry
@@ -45,6 +47,7 @@ export function entryOf(made) {
     seq: made.seq,
     madeAt: made.now,
     tries: 0,
+    failures: 0,
     state: "waiting",
   };
 }
@@ -123,16 +126,23 @@ export function sendingAlready(message) {
   return typeof message === "string" && message.toLowerCase().includes(SENDING_ALREADY);
 }
 
+/** The most tries an entry gets when Dot answered with a failure that may pass (a 5xx, 408, 429), as on the phone (item 2108). */
+export const MOST_ANSWERED = 3;
+/** The most tries an entry gets when no answer came while the browser was online, as on the phone (item 2108). */
+export const MOST_UNANSWERED = 5;
+
 /**
  * What came of sending an entry, and what is done about it.
- * @typedef {{ done: true } | { done: true, told: "expired" | "answered" | "gone" } | { done: true, told: "refused", why: string } | { again: true } | { refused: true, why: string }} Verdict
+ * @typedef {{ done: true } | { done: true, told: "expired" | "answered" | "gone" } | { done: true, told: "refused", why: string } | { again: true, counted?: boolean } | { refused: true, why: string }} Verdict
  */
 
 /**
  * What the daemon's answer to an entry means. `status` is 0 for no answer at all (the link, the daemon down, a read that
  * ran out of time).
  * - It took it (`ok`): done.
- * - No answer, 408, 429, a 5xx: the link or the daemon is the trouble and may pass: the entry waits, and holds the ones behind it.
+ * - 507 or 413: they do not pass by asking again: the entry stays, refused, with Dot's words (item 2108).
+ * - No answer, 408, 429, a 5xx: the link or the daemon is the trouble and may pass: the entry waits, and holds the ones
+ *   behind it, for `MOST_ANSWERED` tries (`MOST_UNANSWERED` with no answer at all); then it stays, refused, with the words.
  * - 409 on a message that says it is being sent already: the daemon is still sending the first of it: it waits it out.
  *   Any other 409 on a message is Dot's refusal (a run that has ended, a chat with a run at work): the message stays, with
  *   Dot's words, and does not hold the next.
@@ -149,8 +159,18 @@ export function verdictOf(entry, outcome) {
     return { done: true };
   }
   const status = outcome.status;
-  if (status === 0 || status === 408 || status === 429 || status >= 500) {
-    return { again: true };
+  // This failure is the entry's `failures + 1`-th in a row (item 2108): a failure that will not pass by asking again
+  // (507, the Mac's disk below the floor Dot keeps free; 413, too large) is the owner's at once, and one that does not
+  // pass in a few tries is theirs then, with Dot's words and Send again: never a message that waits unseen.
+  const failures = (entry.failures ?? 0) + 1;
+  if (status === 507 || status === 413) {
+    return { refused: true, why: outcome.message ?? "" };
+  }
+  if (status === 0) {
+    return failures < MOST_UNANSWERED ? { again: true, counted: true } : { refused: true, why: outcome.message ?? "" };
+  }
+  if (status === 408 || status === 429 || status >= 500) {
+    return failures < MOST_ANSWERED ? { again: true, counted: true } : { refused: true, why: outcome.message ?? "" };
   }
   if (status === 409 && entry.kind === "message") {
     return sendingAlready(outcome.message) ? { again: true } : { refused: true, why: outcome.message ?? "" };
@@ -182,9 +202,12 @@ export function settled(entries, id, verdict) {
     if (entry.id !== id) {
       return entry;
     }
-    return "refused" in verdict
-      ? { ...entry, state: /** @type {const} */ ("refused"), why: verdict.why }
-      : { ...entry, state: /** @type {const} */ ("waiting") };
+    if ("refused" in verdict) {
+      return { ...entry, state: /** @type {const} */ ("refused"), why: verdict.why };
+    }
+    // A failure that counts toward giving up raises the count; a message still being sent on the Mac does not.
+    const failures = (entry.failures ?? 0) + (verdict.counted === true ? 1 : 0);
+    return { ...entry, state: /** @type {const} */ ("waiting"), failures };
   });
 }
 
@@ -205,7 +228,7 @@ export function sendAgain(entries, id, fresh, now, seq) {
     }
     const body =
       entry.body !== null && typeof entry.body === "object" && "key" in entry.body ? { ...entry.body, key: fresh } : entry.body;
-    return { ...entry, id: fresh, body, state: /** @type {const} */ ("waiting"), madeAt: now, seq, tries: 0, why: undefined };
+    return { ...entry, id: fresh, body, state: /** @type {const} */ ("waiting"), madeAt: now, seq, tries: 0, failures: 0, why: undefined };
   });
 }
 

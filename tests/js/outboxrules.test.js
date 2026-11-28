@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  MOST_ANSWERED,
+  MOST_UNANSWERED,
   added,
   afterKill,
   DAY_MS,
@@ -107,11 +109,32 @@ test("what the daemon takes is done", () => {
 test("no answer, a busy daemon and a message still being sent wait: the entry is kept and holds the order", () => {
   const message = make("m", "a");
   for (const status of [0, 408, 429, 500, 502, 503, 504]) {
-    assert.deepEqual(verdictOf(message, { status }), { again: true }, String(status));
+    assert.deepEqual(verdictOf(message, { status }), { again: true, counted: true }, String(status));
   }
   // 409 saying that the message is being sent already is the first sending of it still under way: it is waited out.
   assert.deepEqual(verdictOf(message, { status: 409, message: SENDING_ALREADY }), { again: true });
   assert.equal(sendingAlready("The message is being sent already."), true);
+});
+
+test("a full disk on the Mac and a failure that does not pass are the owner's, never an unseen wait (item 2108)", () => {
+  const message = make("m", "a");
+  // 507 (the disk below the floor Dot keeps free) and 413 (too large) do not pass by asking again.
+  assert.deepEqual(verdictOf(message, { status: 507, message: "the disk is nearly full" }), { refused: true, why: "the disk is nearly full" });
+  assert.deepEqual(verdictOf(message, { status: 413 }), { refused: true, why: "" });
+  // A 5xx is tried MOST_ANSWERED times, no answer MOST_UNANSWERED times; then the message stays with the words.
+  assert.deepEqual(verdictOf({ ...message, failures: MOST_ANSWERED - 2 }, { status: 503 }), { again: true, counted: true });
+  assert.deepEqual(verdictOf({ ...message, failures: MOST_ANSWERED - 1 }, { status: 503, message: "busy" }), { refused: true, why: "busy" });
+  assert.deepEqual(verdictOf({ ...message, failures: MOST_UNANSWERED - 2 }, { status: 0 }), { again: true, counted: true });
+  assert.deepEqual(verdictOf({ ...message, failures: MOST_UNANSWERED - 1 }, { status: 0 }), { refused: true, why: "" });
+  assert.deepEqual(verdictOf({ ...message, failures: 50 }, { status: 409, message: SENDING_ALREADY }), { again: true });
+  // Waits for a message still being sent count nothing: after many of them one 503 is still the first failure.
+  let entries = [{ ...message, state: "sending" }];
+  for (let wait = 0; wait < 5; wait += 1) {
+    entries = settled(entries, "m", verdictOf(entries[0], { status: 409, message: SENDING_ALREADY }));
+  }
+  entries = settled(entries, "m", verdictOf(entries[0], { status: 503 }));
+  assert.equal(entries[0].state, "waiting");
+  assert.equal(entries[0].failures, 1);
 });
 
 test("a 409 that is Dot's refusal is not waited out for a day: the message stays with Dot's words and holds nothing", () => {

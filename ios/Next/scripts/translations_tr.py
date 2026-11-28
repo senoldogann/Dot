@@ -1901,3 +1901,9 @@ TR.update({
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
 })
+
+# Items 2108-2110: a message's failure said under it at once, its files shown in its bubble.
+TR.update({
+    "Not sent: your Mac's disk is nearly full. Free some space, then try again.": "Gönderilmedi: Mac'inizin diski neredeyse dolu. Biraz yer açın, sonra yeniden deneyin.",
+    "Not sent: your Mac did not answer": "Gönderilmedi: Mac'iniz yanıt vermedi",
+})

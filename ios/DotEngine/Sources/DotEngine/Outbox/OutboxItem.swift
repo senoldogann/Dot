@@ -69,6 +69,10 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         case photoMissing(name: String)
         case attachmentMissing(name: String)
         case uploadCancelled
+        /// The Mac's disk is below the floor Dot keeps free (507): nothing is written until there is room (item 2108).
+        case macDiskFull
+        /// No answer came, try after try, while the link read as up (item 2108).
+        case noAnswer
     }
 
     /// The item's id; for a keyed message, the key the daemon starts it once by.
@@ -81,6 +85,9 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
     public var phase: Phase
     public var failure: Failure?
     public internal(set) var attachmentUpload: AttachmentUploadProgress? = nil
+    /// Failures in a row since the item was made or the owner pressed Try again (item 2108); not kept on disk, so an app
+    /// started again gives a doing its tries afresh.
+    public internal(set) var failures: Int = 0
 
     private enum CodingKeys: String, CodingKey {
         case id, action, kind, createdAt, attempts, phase, failure
@@ -153,6 +160,7 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         copy.attempts = attempts
         copy.phase = phase
         copy.failure = failure
+        copy.failures = failures
         return copy
     }
 }

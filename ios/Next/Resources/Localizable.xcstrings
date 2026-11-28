@@ -9136,6 +9136,28 @@
         }
       }
     },
+    "Not sent: your Mac did not answer": {
+      "comment": "Under an owner's message that got no answer after several tries while online (item 2108)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilmedi: Mac'iniz yanıt vermedi"
+          }
+        }
+      }
+    },
+    "Not sent: your Mac's disk is nearly full. Free some space, then try again.": {
+      "comment": "Under an owner's message the Mac refused because its disk is below the free-space floor (item 2108)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilmedi: Mac'inizin diski neredeyse dolu. Biraz yer açın, sonra yeniden deneyin."
+          }
+        }
+      }
+    },
     "Not set": {
       "comment": "Models: a role with no model of its own",
       "localizations": {
