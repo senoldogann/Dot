@@ -12,7 +12,7 @@ A server whose authorization server registers no client signs in with an OAuth c
 2111): a service of the catalogue that takes one (Google's) asks for its id and secret as for a key, and a server added
 by its address may carry one (``client``). Dot keeps both in its ``.env`` as ``MCP_<NAME>_CLIENT_ID`` and
 ``MCP_<NAME>_CLIENT_SECRET``, signs in before it tries the server (:meth:`SignIns.sign_in_with_owner_client`), and
-takes them out with the server."""
+takes them out with the server. GitHub's server has a read-only switch (item 2113, ``PUT .../read-only``)."""
 
 import asyncio
 import shlex
@@ -37,6 +37,7 @@ from dotagent.help.elsewhere import dot_server_name
 from dotagent.mcp.builtin import builtin_servers, switch_of
 from dotagent.mcp.catalogue import MCP_SERVICES, McpService, unversioned
 from dotagent.mcp.connected import ConnectedServers, forget_connected, keep_connected, read_connected
+from dotagent.mcp.github import read_only_of, with_read_only
 from dotagent.mcp.hub import McpHub
 from dotagent.mcp.launch import SECRET_REFERENCE
 from dotagent.mcp.masking import masked_context, shown_command, shown_url
@@ -67,6 +68,7 @@ from dotagent.server.views import (
     McpOfferedTool,
     McpOfferedView,
     McpOrigin,
+    McpReadOnly,
     McpReconnect,
     McpServerAdd,
     McpServerState,
@@ -447,6 +449,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
                 McpLeftOut(name=item.tool, reason=item.reason) for item in hub.omitted if item.server == config.name
             ),
             owner_client=config.owner_client is not None,
+            read_only=read_only_of(config) if origin == "connected" else None,
         )
 
     async def listing() -> McpServersView:
@@ -676,6 +679,28 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         # A try of the server that failed or is under way is over: the server is kept now, with its choice.
         tries.pop(name, None)
         log.info("mcp_tools_chosen", server=name, tools=len(kept.allow))
+        return view(kept, "connected")
+
+    @router.put("/api/mcp/servers/{name}/read-only")
+    async def set_read_only(name: str, body: McpReadOnly, request: Request) -> McpServerView:
+        """Ask GitHub's server, one added on the Connectors page, for its read tools alone or for all of them again
+        (item 2113), and connect it again so: the runs that start after get those tools. Letting it write again is not
+        from a phone (item 678); making it read only is."""
+        if not body.on:
+            refuse_from_a_phone(request.scope, "let GitHub's connected app write again")
+        config: McpServerConfig = await chosen_server(name)
+        if read_only_of(config) is None:
+            raise RunConflict("only GitHub's connected app has a read-only switch", {"server": name})
+        current: _Try | None = tries.get(name)
+        if current is not None and current.running():
+            raise RunConflict("Dot is trying this server already", {"server": name})
+        kept: McpServerConfig = with_read_only(config, body.on)
+        # Connected first, kept after, as a choice of tools is: a server that does not answer leaves the switch.
+        await hub.connect(kept)
+        await asyncio.to_thread(keep_connected, connected_servers_path(), kept)
+        refresh_mcp_tools(ctx.runtime.registry, hub)
+        tries.pop(name, None)
+        log.info("mcp_read_only_switched", server=name, on=body.on)
         return view(kept, "connected")
 
     @router.put("/api/mcp/servers/{name}/switch")
