@@ -18,7 +18,7 @@ final class ConversationTests: XCTestCase {
             revision: 1, thread: ThreadRecord(id: "thr_1", title: "Chat", source: "ui", createdAt: 1, updatedAt: 1, agentId: nil),
             summary: nil, runs: [run], older: false, newest: nil, newestEvents: [], newestEventsCut: false,
             queue: QueueView(held: false, messages: [], besideRunId: nil, besideThreadId: nil), asks: [], helpers: [], background: [],
-            reactions: [], drafts: [], shownPageEvents: pageEvents)
+            reactions: [], drafts: [], shownEvents: pageEvents)
         for event in events {
             chat.runs[event.runId] = (chat.runs[event.runId] ?? RunTimeline()).adding(event) ?? chat.runs[event.runId]
         }
@@ -116,6 +116,46 @@ final class ConversationTests: XCTestCase {
             let items: [TranscriptItem] = transcript(of: projection, pending: [], mode: mode, streaming: true, context: .none)
             XCTAssertEqual(items.filter { if case .page = $0 { true } else { false } }, [expected], "\(mode)")
         }
+    }
+
+    /// A `show_cards` chart stays where it was shown, in every mode and from the view's shown events after a cold open;
+    /// a table, a choice and a malformed chart are not drawn.
+    func testAChartCardStaysBetweenItsMessagesAndAMalformedOneIsLeftOut() throws {
+        let sales: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Sales"), "chart_type": .string("bar"),
+            "x": .array([.string("Jan"), .string("Feb")]),
+            "series": .array([.object(["name": .string("2026"), "values": .array([.int(3), .double(4.5)])])]),
+            "unit": .string("k€"),
+        ])
+        let uneven: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Uneven"), "chart_type": .string("line"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1), .int(2)])])]),
+        ])
+        let wordyScatter: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Scatter"), "chart_type": .string("scatter"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1)])])]),
+        ])
+        let table: JSONValue = .object(["kind": .string("table"), "title": .string("Rows")])
+        let shown: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array([table, uneven, sales, wordyScatter])])
+        let charts: [ShownChart] = ShownChart.charts(of: shown)
+        XCTAssertEqual(charts.map(\.title), ["Sales"])
+        let chart: ShownChart = try XCTUnwrap(charts.first)
+        XCTAssertEqual(chart.kind, .bar)
+        XCTAssertEqual(chart.x, [.label("Jan"), .label("Feb")])
+        XCTAssertEqual(chart.series, [ShownChart.Series(name: "2026", values: [3, 4.5])])
+        XCTAssertEqual(chart.unit, "k€")
+        let expected: TranscriptItem = .chart(id: "chart:11:0", chart: chart)
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Here is the chart.", []), shown,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Sales are up.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(conversation(of: live, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "a:10", expected.id, "r:run_a"])
+        for mode in ToolCallMode.allCases {
+            let items: [TranscriptItem] = transcript(of: live, pending: [], mode: mode, streaming: true, context: .none)
+            XCTAssertEqual(items.filter { if case .chart = $0 { true } else { false } }, [expected], "\(mode)")
+        }
+        let cold: ChatProjection = chat(status: "done", [], pageEvents: [shown])
+        XCTAssertEqual(conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", expected.id, "r:run_a"])
     }
 
     func testACachedViewWithSparsePagesKeepsTheAnswerWithoutMovingTheRunCursor() throws {

@@ -271,6 +271,26 @@ final class ChatUITests: XCTestCase {
         add(sheet)
     }
 
+    /// `show_cards` charts draw in the conversation where they were shown (item 2028): a line, a bar and a pie, each its
+    /// card of one height, in the light and the dark look.
+    func testChartCardsDrawWhereTheyWereShown() {
+        for (name, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
+            let app: XCUIApplication = launch("n2-charts", defaults: extra)
+            let charts: XCUIElementQuery = app.otherElements.matching(identifier: "shownChart")
+            XCTAssertTrue(charts.firstMatch.waitForExistence(timeout: 10), name)
+            for title in ["Bookings by month", "Visits by kind", "Where patients came from"] {
+                let heading: XCUIElement = app.staticTexts[title]
+                if !heading.isHittable { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(heading.waitForExistence(timeout: 5), "\(name): \(title)")
+            }
+            let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "charts-\(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+    }
+
     /// A stored page loads in place, fits its content and opens with the same sandbox full screen.
     @MainActor
     func testAShownPageFitsTheConversationAndOpensFullScreen() throws {

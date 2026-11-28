@@ -79,6 +79,7 @@ from dotagent.store.models import (
     ThreadRevision,
     ThreadSummary,
 )
+from dotagent.tools.cards import CARDS_EVENT
 
 log = get_logger(__name__)
 
@@ -183,7 +184,8 @@ class ThreadView(FrozenModel):
     ``older`` whether older ones are left (read them with ``before``); ``newest`` is the chat's newest run's page,
     ``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its
     cursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.
-    ``shown_page_events`` holds the page references of the runs in this window, independent of stream cursors."""
+    ``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:
+    their page references and the card events that hold a chart."""
 
     revision: int
     thread: ThreadRecord
@@ -193,7 +195,7 @@ class ThreadView(FrozenModel):
     newest: RunDetail | None
     newest_events: list[EventRecord]
     newest_events_cut: bool
-    shown_page_events: list[EventRecord] = Field(default_factory=list)
+    shown_events: list[EventRecord] = Field(default_factory=list)
     queue: QueueView
     asks: list[ApprovalRecord]
     helpers: list[HelperView]
@@ -294,6 +296,17 @@ def contract_schema() -> str:
     return json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def shown_in_conversation(events: list[EventRecord]) -> list[EventRecord]:
+    """The page references and the card events that hold a chart: what a phone draws in the conversation of a run whose
+    events it has not read (a card event of tables or choices alone stays out, it can be large and is not drawn)."""
+    return [event for event in events if event.kind != CARDS_EVENT or _holds_chart(event.data)]
+
+
+def _holds_chart(data: JsonObject) -> bool:
+    cards: JsonValue = data.get("cards")
+    return isinstance(cards, list) and any(isinstance(card, dict) and card.get("kind") == "chart" for card in cards)
+
+
 def terminals_of(ctx: ServerContext, thread_id: str) -> list[TerminalView]:
     return [
         TerminalView(
@@ -333,7 +346,9 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         newest=newest,
         newest_events=events[-NEWEST_EVENTS:],
         newest_events_cut=len(events) > NEWEST_EVENTS,
-        shown_page_events=await store.events_of_kind_for_runs([run.id for run in runs], PAGE_EVENT),
+        shown_events=shown_in_conversation(
+            await store.events_of_kinds_for_runs([run.id for run in runs], (PAGE_EVENT, CARDS_EVENT))
+        ),
         queue=await queue_view(ctx, thread_id),
         asks=await store.thread_asks(thread_id),
         helpers=helpers,

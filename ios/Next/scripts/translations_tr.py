@@ -1911,3 +1911,15 @@ TR.update({
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
 })
+
+# Item 2028: chart cards in the conversation (VoiceOver words of a chart).
+TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
+
+# Item 1949's custom providers on the Models page (left untranslated on main).
+TR.update({
+    "%@ + listed": "%@ + listelenenler",
+    "%lld models": "%lld model",
+    "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": "Mac’teki Ayarlar › Yapay zekâ hizmetleri’nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır.",
+    "Model used": "Kullanılan model",
+    "Providers you added": "Eklediğiniz sağlayıcılar",
+})

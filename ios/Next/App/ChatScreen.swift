@@ -339,6 +339,7 @@ struct ChatScreen: View {
         .environment(\.disclosureToggled, { pinned = false })
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, now, context in
+            if FrameMeter.measuresScrolls { FrameMeter.scrolls.scrollPhase(now) }
             ownerScrolls = now == .interacting || now == .decelerating
             // Whether the end is away is read from the geometry as the scroll begins (item 1991): the value kept from the
             // last change may be older than the chat (one opened at a remembered place never changed it), and a stale "at the
@@ -462,6 +463,8 @@ struct ChatScreen: View {
             }
         case .page(_, let page):
             ShownPageCard(page: page)
+        case .chart(_, let chart):
+            ShownChartCard(chart: chart)
         case .thought(_, let text, let live):
             ThoughtRow(text: text, live: live)
         case .tool(let entry):

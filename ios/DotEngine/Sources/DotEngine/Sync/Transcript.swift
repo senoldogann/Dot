@@ -241,6 +241,8 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case tool(ToolEntry)
     /// A page the run showed, kept at its event rather than folded into the steps.
     case page(id: String, page: ShownPage)
+    /// A chart card the run showed (`show_cards`), kept at its event as a page is.
+    case chart(id: String, chart: ShownChart)
     /// The message a routine sent into the chat (a schedule's, a watcher's or a hook's run, owner 2026-11-27): one compact
     /// row, "Routine · <its title>", whose chevron shows the whole `prompt`; never an owner's bubble.
     case automation(id: String, title: String, prompt: String)
@@ -263,7 +265,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .firstWords(let id, _):
+            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .firstWords(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -311,12 +313,12 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     }
     let runs: [RunRecord] = (listed + told).sorted { $0.createdAt < $1.createdAt }
     let helpers: [HelperView] = chat.view?.helpers ?? []
-    let pages: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownPageEvents ?? [], by: \.runId)
+    let shown: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownEvents ?? [], by: \.runId)
     return runs.map { run in
         BuiltRun(
             rows: runItems(
                 run, timeline: chat.runs[run.id], writing: streaming ? chat.writing[run.id] : nil, thinking: streaming ? chat.thinking[run.id] : nil,
-                helpers: helpers.filter { $0.parentRunId == run.id }, schedules: chat.view?.schedules ?? [], pageEvents: pages[run.id] ?? [], context: context),
+                helpers: helpers.filter { $0.parentRunId == run.id }, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context),
             finished: !run.isActive || hasEnded(chat.runs[run.id]))
     }
 }
@@ -431,7 +433,7 @@ func routineTitle(goal: String, schedules: [ChatSchedule]) -> String {
 
 private func runItems(
     _ run: RunRecord, timeline: RunTimeline?, writing: String?, thinking: LiveThought?, helpers: [HelperView], schedules: [ChatSchedule],
-    pageEvents: [EventRecord], context: TranscriptContext
+    shownEvents: [EventRecord], context: TranscriptContext
 ) -> [Built] {
     // A run a helper's report started (item 1351) begins with Dot's note, not the owner's words; one a routine started
     // with the routine's row.
@@ -453,8 +455,10 @@ private func runItems(
     // The step each of Dot's words came from, by its row's id: the run's end names the steps its answer restates.
     var stepOf: [String: Int] = [:]
     let held: [EventRecord] = timeline?.events ?? []
-    // The view fills in old pages without treating their sparse ids as the run's event cursor.
-    let extra: [EventRecord] = pageEvents.filter { $0.kind == "page_shown" && timeline?.ids.contains($0.id) != true }
+    // The view fills in old pages and charts without treating their sparse ids as the run's event cursor.
+    let extra: [EventRecord] = shownEvents.filter {
+        ($0.kind == "page_shown" || $0.kind == "cards_shown") && timeline?.ids.contains($0.id) != true
+    }
     let events: [EventRecord] = extra.isEmpty ? held : (held + extra).sorted { $0.id < $1.id }
     for event in events {
         switch event.kind {
@@ -499,6 +503,11 @@ private func runItems(
         case "page_shown":
             guard let page: ShownPage = ShownPage(event: event) else { continue }
             items.append(Built(item: .page(id: "page:\(event.id)", page: page), category: .page, start: event.ts, end: event.ts))
+        case "cards_shown":
+            for (index, chart) in ShownChart.charts(of: event).enumerated() {
+                items.append(
+                    Built(item: .chart(id: "chart:\(event.id):\(index)", chart: chart), category: .page, start: event.ts, end: event.ts))
+            }
         case "plan":
             let steps: [PlanStep] = (event.data["steps"]?.array ?? []).compactMap { step in
                 guard let text: String = step["text"]?.string, !text.isEmpty else { return nil }

@@ -42,6 +42,9 @@
         case restated = "n2-restated"
         /// A page in the transcript, loaded from the UI test's loopback server.
         case shownPage = "n2-shown-page"
+        /// Three chart cards (line, bar, pie) and a page in one finished run: the chart check and the scroll-cost
+        /// measure of charts and a 3D page on screen (`UITests/ChartScrollUITests.swift`, `scripts/chart_scroll.sh`).
+        case charts = "n2-charts"
         /// The main run has stopped and only waits for a helper it delegated to (its newest step's one open call is a
         /// delegate): the capsule says "Waiting for 1 helper" (the owner's report of 2026-11-27). In `n2-chat` the run works
         /// beside its helper and says "Working".
@@ -142,7 +145,7 @@
         private var runB: String {
             switch self {
             case .failed: "failed"
-            case .deleted, .restated, .shownPage: "done"
+            case .deleted, .restated, .shownPage, .charts: "done"
             default: "running"
             }
         }
@@ -220,6 +223,14 @@
                 events.append(#"{"id":30,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"Booked Tuesday 14:00."}}"#)
             case .shownPage:
                 events.append(#"{"id":30,"run_id":"run_b","ts":\#(b + 50),"kind":"page_shown","data":{"page_id":"page_0123456789ABCDEFGHIJKLMN","title":"Sales by month"}}"#)
+            case .charts:
+                events.append(contentsOf: [
+                    #"{"id":30,"run_id":"run_b","ts":\#(b + 50),"kind":"assistant","data":{"text":"Here is how the clinic's bookings went this year, by month and by kind of visit.","step":5,"tool_calls":["show_cards"]}}"#,
+                    #"{"id":31,"run_id":"run_b","ts":\#(b + 51),"kind":"cards_shown","data":{"version":1,"cards":[{"kind":"chart","title":"Bookings by month","chart_type":"line","x":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"series":[{"name":"2025","values":[42,38,51,47,55,60,44,39,58,63,61,57]},{"name":"2026","values":[48,45,57,52,61,66,50,47,64,70,68,0]}],"x_label":null,"y_label":"Bookings","unit":null},{"kind":"chart","title":"Visits by kind","chart_type":"bar","x":["Check-up","Cleaning","Filling","Crown","Other"],"series":[{"name":"Morning","values":[120,95,40,12,18]},{"name":"Afternoon","values":[140,110,52,9,21]},{"name":"Evening","values":[60,45,20,3,8]}],"x_label":null,"y_label":null,"unit":"visits"},{"kind":"chart","title":"Where patients came from","chart_type":"pie","x":["Referral","Search","Walk-in","Insurance","Other"],"series":[{"name":"Patients","values":[34,28,12,18,8]}],"x_label":null,"y_label":null,"unit":"%"}]}}"#,
+                    #"{"id":32,"run_id":"run_b","ts":\#(b + 52),"kind":"assistant","data":{"text":"And the clinic's floor in 3D, with the two free chairs on Tuesday afternoon marked.","step":6,"tool_calls":["show_page"]}}"#,
+                    #"{"id":33,"run_id":"run_b","ts":\#(b + 53),"kind":"page_shown","data":{"page_id":"page_0123456789ABCDEFGHIJKLMN","title":"Clinic floor"}}"#,
+                    #"{"id":34,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"Bookings are up about 10 % on last year; Tuesday 14:00 is free."}}"#,
+                ])
             case .helpersWait:
                 events.append(contentsOf: [
                     #"{"id":29,"run_id":"run_b","ts":\#(b + 44),"kind":"tool_result","data":{"call_id":"b4","ok":true,"text":"ready"}}"#,

@@ -4986,13 +4986,14 @@ class Store:
         )
         return [_event(row) for row in rows]
 
-    async def events_of_kind_for_runs(self, run_ids: Sequence[str], kind: str) -> list[EventRecord]:
-        """The events of one kind for the runs in a chat window, in stored order."""
-        if not run_ids:
+    async def events_of_kinds_for_runs(self, run_ids: Sequence[str], kinds: Sequence[str]) -> list[EventRecord]:
+        """The events of the given kinds for the runs in a chat window, in stored order."""
+        if not run_ids or not kinds:
             return []
-        marks: str = ", ".join("?" for _ in run_ids)
+        runs: str = ", ".join("?" for _ in run_ids)
+        named: str = ", ".join("?" for _ in kinds)
         rows = await self._all(
-            f"SELECT * FROM events WHERE run_id IN ({marks}) AND kind = ? ORDER BY id", (*run_ids, kind)
+            f"SELECT * FROM events WHERE run_id IN ({runs}) AND kind IN ({named}) ORDER BY id", (*run_ids, *kinds)
         )
         return [_event(row) for row in rows]
 

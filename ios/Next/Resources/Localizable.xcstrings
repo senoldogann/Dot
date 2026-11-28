@@ -699,6 +699,17 @@
         }
       }
     },
+    "%lld of %lld done": {
+      "comment": "Plan sheet head; the arguments are the steps done and all steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld tamamlandı"
+          }
+        }
+      }
+    },
     "%lld of %lld on": {
       "comment": "Activity: how many watchers are switched on, of all",
       "localizations": {
@@ -1718,7 +1729,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
+            "value": "Mac’teki Ayarlar › Yapay zekâ hizmetleri’nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
           }
         }
       }
@@ -2848,6 +2859,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "CarPlay"
+          }
+        }
+      }
+    },
+    "Category": {
+      "comment": "VoiceOver: a chart's x axis when it has no name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategori"
           }
         }
       }
@@ -5726,6 +5748,17 @@
         }
       }
     },
+    "Failed at step %lld": {
+      "comment": "Plan sheet: the run failed at a step; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adımda başarısız oldu"
+          }
+        }
+      }
+    },
     "Failed with code %lld.": {
       "comment": "Diagnosis: an unclassified failure; the argument is the code",
       "localizations": {
@@ -5997,6 +6030,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bitenler"
+          }
+        }
+      }
+    },
+    "Finishing": {
+      "comment": "Plan sheet: every step is done and the run is ending",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitiriliyor"
           }
         }
       }
@@ -9489,7 +9533,7 @@
       }
     },
     "Off": {
-      "comment": "Manager review: it runs only when the owner asks\nReasoning level: none\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off",
+      "comment": "Manager review: it runs only when the owner asks\nModels: the other-family check is switched off\nReasoning level: none\nRules: a rule is switched off\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10717,7 +10761,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eklediğin sağlayıcılar"
+            "value": "Eklediğiniz sağlayıcılar"
           }
         }
       }
@@ -12504,6 +12548,17 @@
         }
       }
     },
+    "Series": {
+      "comment": "VoiceOver: the name of a chart's series (or a pie's slice)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seri"
+          }
+        }
+      }
+    },
     "Served over HTTPS": {
       "comment": "This Mac: Dot is served on the tailnet",
       "localizations": {
@@ -13117,7 +13172,7 @@
       }
     },
     "Skip": {
-      "comment": "Ask dock: skips a question or a kept step\nPlugin proposal: skips it",
+      "comment": "Ask dock: skips a question or a kept step\nManager review: leave things as they are\nPlugin proposal: skips it",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13509,6 +13564,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ durduruldu"
+          }
+        }
+      }
+    },
+    "Stopped at step %lld": {
+      "comment": "Plan sheet: the run was stopped at a step; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adımda durduruldu"
           }
         }
       }
@@ -14680,6 +14746,17 @@
         }
       }
     },
+    "The run is done": {
+      "comment": "Plan sheet: the run ended done",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma tamamlandı"
+          }
+        }
+      }
+    },
     "The run was stopped": {
       "comment": "Notice at the end of a stopped run",
       "localizations": {
@@ -15791,6 +15868,17 @@
         }
       }
     },
+    "Value": {
+      "comment": "VoiceOver: the value of a chart's point",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değer"
+          }
+        }
+      }
+    },
     "Verified by": {
       "comment": "Campaign: how the targets are checked",
       "localizations": {
@@ -16041,7 +16129,7 @@
       }
     },
     "Waiting for you": {
-      "comment": "Campaign section: questions that wait\nWork line: an approval or a question waits for the owner\nWork order: it waits for the owner's decision",
+      "comment": "Campaign section: questions that wait\nNotice at the end of a run that waits on the owner\nWork line: an approval or a question waits for the owner\nWork order: it waits for the owner's decision",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16784,6 +16872,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarayıcıda çalışıyor"
+          }
+        }
+      }
+    },
+    "Working on step %lld": {
+      "comment": "Plan sheet: the step the run works on; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adım üzerinde çalışıyor"
           }
         }
       }
@@ -17981,6 +18080,17 @@
         }
       }
     },
+    "stopped": {
+      "comment": "VoiceOver: a plan step where the run was stopped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "durduruldu"
+          }
+        }
+      }
+    },
     "takes %@": {
       "comment": "Manager review: the routines a new bot of a split takes over",
       "localizations": {
@@ -17994,7 +18104,6 @@
     },
     "task.open": {
       "comment": "Toast of a routed message: opens the task it went to",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18012,7 +18121,6 @@
     },
     "task.stopped": {
       "comment": "Tasks sheet: the task's run was stopped",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18287,83 +18395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır."
-          }
-        }
-      }
-    },
-    "%lld of %lld done": {
-      "comment": "Plan sheet head; the arguments are the steps done and all steps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld / %lld tamamlandı"
-          }
-        }
-      }
-    },
-    "Failed at step %lld": {
-      "comment": "Plan sheet: the run failed at a step; the argument is its number",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld. adımda başarısız oldu"
-          }
-        }
-      }
-    },
-    "Finishing": {
-      "comment": "Plan sheet: every step is done and the run is ending",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitiriliyor"
-          }
-        }
-      }
-    },
-    "Stopped at step %lld": {
-      "comment": "Plan sheet: the run was stopped at a step; the argument is its number",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld. adımda durduruldu"
-          }
-        }
-      }
-    },
-    "The run is done": {
-      "comment": "Plan sheet: the run ended done",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma tamamlandı"
-          }
-        }
-      }
-    },
-    "Working on step %lld": {
-      "comment": "Plan sheet: the step the run works on; the argument is its number",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld. adım üzerinde çalışıyor"
-          }
-        }
-      }
-    },
-    "stopped": {
-      "comment": "VoiceOver: a plan step where the run was stopped",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "durduruldu"
           }
         }
       }

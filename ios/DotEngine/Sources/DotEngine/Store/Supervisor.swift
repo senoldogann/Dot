@@ -433,7 +433,7 @@ public actor Supervisor {
         guard let connection: Int = await store.chatViewAsked(thread) else { return }
         do {
             let view: ThreadView = try await api.threadView(thread, tail: Self.tail)
-            for event in view.shownPageEvents ?? view.newestEvents { warnAboutMalformedPage(event) }
+            for event in view.shownEvents ?? view.newestEvents { warnAboutMalformedPage(event) }
             viewFailures[thread] = nil
             perform(await store.chatViewLoaded(thread, view: view, connection: connection))
         } catch {
