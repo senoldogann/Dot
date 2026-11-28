@@ -3,12 +3,14 @@ served on this Mac: an unchanged page after a run that ended done starts no run 
 page that cannot be read, a page never read and the regular look each start the run, and what a firing read becomes the
 schedule's only once its run ended done, so that a change is never skipped."""
 
+import asyncio
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import httpx
 import pytest
 import pytest_asyncio
 
@@ -21,7 +23,9 @@ from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule, remove_schedule
 from dotagent.scheduler.runner import Scheduler
 from dotagent.scheduler.watch import QUIET_STATUS, keep_done, read_state
-from dotagent.store.models import RunMode, RunRecord, ScheduleRecord
+from dotagent.server.app import create_app
+from dotagent.server.context import ServerContext
+from dotagent.store.models import RunMode, RunRecord, RunStatus, ScheduleRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -229,3 +233,59 @@ async def test_watched_sources_are_refused_where_they_cannot_hold(runtime: Runti
         await create_schedule(
             runtime.store, config, zone, _request(("ftp://example.com/a",), "0 9 * * *", None), time.time(), None
         )
+
+
+async def _run(runtime: Runtime, thread_id: str, source: str, status: RunStatus, tokens: int) -> None:
+    run: RunRecord = await runtime.store.create_run(
+        thread_id, GOAL, "task", "ollama:llama3", None, source, None, "standard", None, "ask", False, None, None, None
+    )
+    await runtime.store.add_run_tokens(run.id, tokens, 0)
+    await runtime.store.finish_run(run.id, status, "ok")
+
+
+async def test_the_results_of_a_routine_and_of_the_week_count_verified_ends_and_quiet_firings(
+    runtime: Runtime, page: str
+) -> None:
+    """Item 2139: a schedule's runs that ended and those that ended done, its quiet firings and the tokens they saved
+    at its runs' mean, through ``GET /api/schedules/results``, and the week's whole in ``GET /api/usage``."""
+    manager: _Started = _Started(runtime)
+    record: ScheduleRecord = await _schedule(runtime, (page,))
+    await _fire(runtime, manager, record.id)
+    await _done(runtime, record.id)
+    await _fire(runtime, manager, record.id)
+    thread = await runtime.store.create_thread("Board", "schedule")
+    await runtime.store.link_schedule_thread(thread.id, record.id)
+    await _run(runtime, thread.id, "schedule", "done", 3_000)
+    await _run(runtime, thread.id, "schedule", "failed", 1_000)
+    other = await runtime.store.create_thread("Owner's", "ui")
+    await _run(runtime, other.id, "ui", "done", 500)
+    context: ServerContext = ServerContext(
+        runtime=runtime,
+        manager=manager,
+        scheduler=None,
+        token=TOKEN,
+        host="127.0.0.1",
+        port=18772,
+        started_at=time.time(),
+        stopping=asyncio.Event(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=create_app(context)),
+        base_url="http://127.0.0.1:18772",
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    ) as client:
+        routines: httpx.Response = await client.get("/api/schedules/results", params={"days": 7})
+        usage: httpx.Response = await client.get("/api/usage", params={"days": 7})
+    assert routines.status_code == 200, routines.text
+    mine: dict[str, object] = next(entry for entry in routines.json() if entry["schedule_id"] == record.id)
+    assert (mine["runs"], mine["verified"], mine["tokens"], mine["quiet"], mine["saved_tokens"]) == (
+        2,
+        1,
+        4_000,
+        1,
+        2_000,
+    )
+    assert usage.status_code == 200, usage.text
+    week: dict[str, object] = usage.json()["results"]
+    assert (week["runs"], week["verified"], week["tokens"], week["quiet"]) == (3, 2, 4_500, 1)
+    assert isinstance(week["cost"], dict)

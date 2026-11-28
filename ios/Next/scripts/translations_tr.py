@@ -1,7 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
-# Item 2138: watched sources on the schedule edit page.
+# Item 2138/2139: watched sources and the cost of a verified result on the schedule edit and Usage pages.
 # File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
 # Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
 # Item 2131: Run separately on a queued message.
@@ -1935,8 +1935,16 @@ TR.update({"For chats that have no model of their own": "Kendi modeli olmayan so
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "cost unknown": "maliyet bilinmiyor",
+    "on a plan": "abonelikle",
+    "No task ended": "Biten görev yok",
+    "%lld of %lld tasks done": "%2$lld görevden %1$lld tanesi tamam",
+    "A verified result: %@ tokens, %@": "Doğrulanmış sonuç başına: %1$@ token, %2$@",
+    "%lld quiet runs, ~%@ tokens saved": "%1$lld sessiz çalışma, ~%2$@ token tasarruf",
     "Run only when something changed": "Yalnız bir şey değişince çalış",
     "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.": "Her satıra bir tane: bir sayfanın adresi, “mail” ya da “github”. Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı seferden en az biri modeli yine de çalıştırır.",
+    "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": "Başarısızlar dahil her görevin maliyeti, tamamlanan görevlere bölünür; sessiz çalışma, izlenen kaynakları değişmediği için model çalışmayan zamanlanmış bir seferdir.",
+    "Verified results": "Doğrulanmış sonuçlar",
     "~%@ + plan": "~%@ + plan",
     "On a plan": "Bir planda",
     "Cost unknown": "Maliyet bilinmiyor",
