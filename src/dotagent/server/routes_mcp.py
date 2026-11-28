@@ -6,12 +6,18 @@ no token; its page is :mod:`dotagent.server.callback_page`).
 Adding a server tries it first: Dot connects to it once with a sign-in the owner can give (only a server that answers
 401 asks for one), keeps it once it answered with its tools, and connects it again as runs do, its tools offered to
 the runs that start after. The sign-in happens in the owner's own browser, on the page the add answers with, and comes
-back to the address of the page the owner added it from (the Mac's, or the one their phone reaches it at)."""
+back to the address of the page the owner added it from (the Mac's, or the one their phone reaches it at).
+
+A server whose authorization server registers no client signs in with an OAuth client the owner registered there (item
+2111): a service of the catalogue that takes one (Google's) asks for its id and secret as for a key, and a server added
+by its address may carry one (``client``). Dot keeps both in its ``.env`` as ``MCP_<NAME>_CLIENT_ID`` and
+``MCP_<NAME>_CLIENT_SECRET``, signs in before it tries the server (:meth:`SignIns.sign_in_with_owner_client`), and
+takes them out with the server."""
 
 import asyncio
 import shlex
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -19,10 +25,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from pydantic import JsonValue, ValidationError
 
-from dotagent.config import McpServerConfig
+from dotagent.config import McpOwnerClient, McpServerConfig
 from dotagent.config_edit import set_builtin_server
 from dotagent.connections.directory import logo_of_service, mark_of_service
-from dotagent.core.errors import ConfigError, DotError, NotFoundError, RunConflict
+from dotagent.core.errors import ConfigError, DotError, McpError, NotFoundError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import added_servers_path, config_path, connected_servers_path, env_file_path, plugins_dir
 from dotagent.help.added import read_added_servers
@@ -34,7 +40,17 @@ from dotagent.mcp.connected import ConnectedServers, forget_connected, keep_conn
 from dotagent.mcp.hub import McpHub
 from dotagent.mcp.launch import SECRET_REFERENCE
 from dotagent.mcp.masking import masked_context, shown_command, shown_url
-from dotagent.mcp.signin import CALLBACK_PATH, SIGN_IN_WAIT_S, SignIns, forget_sign_in, sign_in_path, signed_in
+from dotagent.mcp.signin import (
+    CALLBACK_PATH,
+    NOT_SIGNED_IN,
+    SIGN_IN_AGAIN,
+    SIGN_IN_WAIT_S,
+    SignIns,
+    forget_sign_in,
+    kept_sign_in,
+    sign_in_path,
+    signed_in,
+)
 from dotagent.mcp.types import LEFT_OUT_PATH, LeftOutTool, McpFailure
 from dotagent.oauth.accounts import CameBack, denial_reason
 from dotagent.plugins.catalog import read_again
@@ -46,6 +62,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.guard import origin_is_local, refuse_from_a_phone
 from dotagent.server.views import (
     McpAllow,
+    McpClientAdd,
     McpLeftOut,
     McpOfferedTool,
     McpOfferedView,
@@ -143,11 +160,52 @@ def mcp_subject(name: str, config: McpServerConfig | None) -> Subject:
     )
 
 
+def _stem(name: str) -> str:
+    """The part of the names Dot keeps a server's secrets under that is the server's own: ``MCP_<NAME>_``."""
+    return f"MCP_{name.upper().replace('-', '_')}_"
+
+
 def kept_secret_names(service: McpService) -> dict[str, str]:
     """The names Dot keeps a service's secrets under in its ``.env``, by the names the service knows them by:
     ``MCP_<SERVICE>_<NAME>``, so that two services' keys of the same name stay apart (item 408)."""
-    stem: str = service.id.upper().replace("-", "_")
-    return {secret.name: f"MCP_{stem}_{secret.name}" for secret in service.secrets}
+    return {secret.name: f"{_stem(service.id)}{secret.name}" for secret in service.secrets}
+
+
+def client_names(server: str) -> tuple[str, str]:
+    """The names Dot keeps the OAuth client the owner registered for a server added by its address under in its
+    ``.env`` (item 2111): its id and its secret."""
+    return f"{_stem(server)}CLIENT_ID", f"{_stem(server)}CLIENT_SECRET"
+
+
+def client_entries(server: str, client: McpClientAdd) -> dict[str, str]:
+    """What goes into Dot's ``.env`` for ``client``: its id, and its secret when it has one, each one line. Raises
+    ConfigError for an empty id or secret, or one of several lines."""
+    id_name, secret_name = client_names(server)
+    values: dict[str, str] = {id_name: client.client_id.strip()}
+    if client.client_secret is not None:
+        values[secret_name] = client.client_secret.strip()
+    broken: list[JsonValue] = [name for name, value in values.items() if len(value.splitlines()) != 1]
+    if broken:
+        raise ConfigError(
+            "an OAuth client's id and secret are one line each, not empty", {"server": server, "secrets": broken}
+        )
+    return values
+
+
+def owner_client_of(server: str, client: McpClientAdd) -> McpOwnerClient:
+    """The owner's client of a server added by its address, as its config refers to it: the names of
+    :func:`client_names`, and the scopes asked for. Raises ConfigError for a scope that is not one word."""
+    id_name, secret_name = client_names(server)
+    try:
+        return McpOwnerClient(
+            client_id="${" + id_name + "}",
+            client_secret=None if client.client_secret is None else "${" + secret_name + "}",
+            scopes=[scope for scope in client.scopes if scope.strip() != ""],
+            authorize_params={},
+            issuer=None,
+        )
+    except ValidationError as error:
+        raise ConfigError("a scope is one word, with no space in it", {"server": server}) from error
 
 
 def secret_entries(service: McpService, given: Mapping[str, str]) -> dict[str, str]:
@@ -177,7 +235,22 @@ def service_config(service: McpService) -> McpServerConfig:
 
     if service.url is not None:
         headers: dict[str, str] = {key: renamed(value) for key, value in service.headers.items()}
-        return McpServerConfig(name=service.id, url=service.url, transport="http", headers=headers)
+        client: McpOwnerClient | None = service.owner_client
+        if client is not None:
+            client = client.model_copy(
+                update={
+                    "client_id": renamed(client.client_id),
+                    "client_secret": None if client.client_secret is None else renamed(client.client_secret),
+                }
+            )
+        return McpServerConfig(
+            name=service.id,
+            url=service.url,
+            transport="http",
+            headers=headers,
+            oauth=client is not None,
+            owner_client=client,
+        )
     env: dict[str, str] = {key: renamed(value) for key, value in service.env.items()}
     return McpServerConfig(name=service.id, command=service.command, args=list(service.args), env=env)
 
@@ -206,16 +279,29 @@ def requested_server(body: McpServerAdd) -> McpServerConfig:
     ConfigError for the rest."""
     service: McpService | None = requested_service(body)
     if service is not None:
+        if body.client is not None:
+            raise ConfigError("a service of the list brings its own way to sign in", {"service": service.id})
         secret_entries(service, body.secrets)
         return service_config(service)
     if body.name is None or body.address is None or body.address.strip() == "":
         raise ConfigError("name a service of the list, or a server's name and its address", {})
     name: str = body.name.strip()
     address: str = body.address.strip()
+    if body.client is not None and not address.startswith(_URL_SCHEMES):
+        raise ConfigError("an OAuth client of yours signs in to a server at a URL, not a command", {"name": name})
     try:
         if address.startswith(_URL_SCHEMES):
             sse: bool = urlsplit(address).path.rstrip("/").endswith(_SSE_SUFFIX)
-            return McpServerConfig(name=name, url=address, transport="sse" if sse else "http")
+            if body.client is None:
+                return McpServerConfig(name=name, url=address, transport="sse" if sse else "http")
+            client_entries(name, body.client)
+            return McpServerConfig(
+                name=name,
+                url=address,
+                transport="sse" if sse else "http",
+                oauth=True,
+                owner_client=owner_client_of(name, body.client),
+            )
         words: list[str] = shlex.split(address)
         return McpServerConfig(name=name, command=words[0], args=words[1:])
     except ValidationError as error:
@@ -253,7 +339,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter()
     hub: McpHub = ctx.runtime.mcp
     reach: frozenset[str] = frozenset(ctx.runtime.config.server.reach)
-    sign_ins: SignIns = SignIns()
+    sign_ins: SignIns = SignIns(None)
     # The tries under way, and the last failed try of a server Dot does not have, by server name.
     tries: dict[str, _Try] = {}
     # One switch of a server that comes with Dot at a time, so that two pages do not leave the file and the hub apart.
@@ -360,6 +446,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             left_out=tuple(
                 McpLeftOut(name=item.tool, reason=item.reason) for item in hub.omitted if item.server == config.name
             ),
+            owner_client=config.owner_client is not None,
         )
 
     async def listing() -> McpServersView:
@@ -381,6 +468,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
                     signs_in=service.signs_in,
                     logo=logo_of_service(service.id),
                     added=service.id in servers,
+                    setup=service.setup,
                 )
                 for service in MCP_SERVICES
             ),
@@ -388,12 +476,33 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
 
     async def forget_service_secrets(config: McpServerConfig) -> None:
         """The key of a service of the catalogue goes with the service's own server (item 408): the one named as the
-        service, not one added by hand at the same address, which may stand beside it."""
+        service, not one added by hand at the same address, which may stand beside it. The OAuth client the owner
+        registered for a server added by its address goes with it too (item 2111): the names Dot keeps it under, never
+        another secret its config names."""
+        if config.owner_client is not None:
+            for kept_name in client_names(config.name):
+                if "${" + kept_name + "}" in (config.owner_client.client_id, config.owner_client.client_secret):
+                    await asyncio.to_thread(remove_env_value, env_file_path(), kept_name)
         service: McpService | None = next((one for one in MCP_SERVICES if one.id == config.name), None)
         if service is None or not service.secrets or service_of(config) != service.id:
             return
         for kept_name in kept_secret_names(service).values():
             await asyncio.to_thread(remove_env_value, env_file_path(), kept_name)
+
+    async def attempt_kept(config: McpServerConfig) -> None:
+        await hub.attempt(config, await asyncio.to_thread(kept_sign_in, config))
+
+    async def try_owner_client(config: McpServerConfig, origin: str, show: Callable[[str], None]) -> None:
+        """Try a server that signs in with the owner's own client (item 2111): with the sign-in Dot keeps, else after
+        a sign-in on the authorization server's page, as Google's servers do not ask for one."""
+        try:
+            await attempt_kept(config)
+            return
+        except McpError as error:
+            if error.message not in (NOT_SIGNED_IN, SIGN_IN_AGAIN):
+                raise
+        await sign_ins.sign_in_with_owner_client(config, origin, show)
+        await attempt_kept(config)
 
     async def keep(attempt: _Try, origin: str) -> None:
         """Try the server once, signing in when it asks, then keep it and connect it as runs do. A try that fails
@@ -408,6 +517,8 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         try:
             if config.url is None:
                 await hub.attempt(first_try(config), None)
+            elif config.owner_client is not None:
+                await try_owner_client(config, origin, show)
             else:
                 waiting: McpServerConfig = config.model_copy(
                     update={"startup_timeout_s": SIGN_IN_WAIT_S + _TRY_MARGIN_S}
@@ -482,15 +593,20 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         current: _Try | None = tries.get(config.name)
         if current is not None and current.running():
             raise RunConflict("Dot is trying this server already", {"server": config.name})
-        if found is None or not _same_server(found[0], config):
+        if found is None or not _same_server(found[0], config) or config.owner_client is not None:
             # What signing in to a server of this name gave is that server's: tokens issued for another address are
-            # never sent to this one (item 558). A name no server has any more has left its sign-in behind.
+            # never sent to this one (item 558). A name no server has any more has left its sign-in behind. A server
+            # added with a client of the owner's is signed in to with the client just given (item 2111).
             await asyncio.to_thread(forget_sign_in, sign_in_path(config.name))
         service: McpService | None = requested_service(body)
         if service is not None and service.secrets:
             # The secrets go into Dot's .env under the names the server's config refers to (item 408), once nothing
             # stands in the add's way and every one of them is there (secret_entries refuses before any is written).
             for kept_name, value in secret_entries(service, body.secrets).items():
+                await asyncio.to_thread(write_env_value, env_file_path(), kept_name, value)
+        if body.client is not None:
+            # The client the owner registered goes into Dot's .env as a service's key does (item 2111).
+            for kept_name, value in client_entries(config.name, body.client).items():
                 await asyncio.to_thread(write_env_value, env_file_path(), kept_name, value)
         return await start(config, "connected", page)
 
