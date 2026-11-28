@@ -124,6 +124,14 @@ test("at the send a skill's, an account's or an app's token is a pick, /plan fir
     planFirst: false,
   });
   assert.equal(messagePicks("see /plan later", CATALOG).planFirst, false, "only the first word asks a plan");
+  // A token the panel put at the start of a line is a pick too, and the line break after it goes with it.
+  assert.deepEqual(messagePicks("/plan\n/pdf\nread this\nand that", CATALOG), {
+    words: "read this\nand that",
+    skills: ["pdf"],
+    accounts: [],
+    apps: [],
+    planFirst: true,
+  });
 });
 
 test("the composer does /btw, /side, /loop, /stop and /model itself, as the phone does", () => {

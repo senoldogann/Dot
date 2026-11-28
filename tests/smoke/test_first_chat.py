@@ -217,7 +217,9 @@ async def test_a_first_open_has_dot_greet_the_owner_name_itself_and_say_what_it_
             # A messaging app's few words (item 833); what the at sign and the slash open is the box's tooltip.
             goal_box = page.get_by_role("textbox", name="Goal")
             await expect(goal_box).to_have_attribute("placeholder", "Message Miro")
-            await expect(goal_box).to_have_attribute("title", "Type @ for apps, / for skills and commands")
+            await expect(goal_box).to_have_attribute(
+                "title", "Type / for commands and skills, @ for agents, chats and accounts, # for this chat's files"
+            )
             assert 'name = "Miro"' in _written()
             await first.get_by_role("button", name="Skip the introduction").click()
             await expect(page.locator("section.first-chat")).to_have_count(0)
