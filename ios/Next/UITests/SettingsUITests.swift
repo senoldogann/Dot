@@ -111,9 +111,8 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Access"].exists, "its section")
         toggle.tap()
         // The write went through: no failure stands over the detail, and the switch is usable again once it is done.
-        let done: NSPredicate = NSPredicate(format: "isEnabled == true")
-        expectation(for: done, evaluatedWith: toggle)
-        waitForExpectations(timeout: 5)
+        let done: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 5), .completed, "the switch is usable again")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "could not")).firstMatch.exists)
     }
 
