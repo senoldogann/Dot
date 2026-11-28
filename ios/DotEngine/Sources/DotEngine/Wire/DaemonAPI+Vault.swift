@@ -1,0 +1,25 @@
+import Foundation
+
+// The vault routes Settings › Vault reads and writes (item 621's `routes_vaultitems.py`), as the web's `views/vault.js`
+// calls them. The phone has no call for `…/reveal` (the Mac's own page alone), the CSV import or the card photo: those
+// are the Mac's. Each call is made once; the page that made it shows the failure and its Retry.
+
+extension DaemonAPI {
+    /// Every item of the vault, by label, with how many there are of each kind: no secret among them.
+    public func vaultItems() async throws(DaemonRequestError) -> VaultListing { try await get("/api/vault/items", query: []) }
+
+    /// Keeps a new item: its secrets in the Mac's Keychain, its record in the daemon's database.
+    public func addVaultItem(_ draft: VaultDraft) async throws(DaemonRequestError) -> VaultItem {
+        try await send("POST", "/api/vault/items", body: Self.json(draft))
+    }
+
+    /// Changes an item: what the draft leaves out (`nil`) stays as it is.
+    public func changeVaultItem(_ id: String, _ draft: VaultDraft) async throws(DaemonRequestError) -> VaultItem {
+        try await send("PUT", "/api/vault/items/\(id)", body: Self.json(draft))
+    }
+
+    /// Removes an item: its Keychain item and its record.
+    public func removeVaultItem(_ id: String) async throws(DaemonRequestError) -> VaultRemoved {
+        try await send("DELETE", "/api/vault/items/\(id)", body: nil)
+    }
+}

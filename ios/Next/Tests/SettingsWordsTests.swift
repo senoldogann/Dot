@@ -107,5 +107,20 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(ids("imessage"), [], "the Mac's pages have no row on the phone (PLAN §26)")
         XCTAssertTrue(ids("budget").contains("caps"))
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")
+        XCTAssertEqual(ids("passwords").first, "vault", "item 2118")
+    }
+
+    /// Item 2118: a vault item's row says what the web's row says, and never more than the daemon listed.
+    func testAVaultRowSaysWhatTheWebsRowSays() {
+        func item(_ kind: VaultKind, label: String, username: String?, brand: String?, nickname: String?, fields: [String: String]) -> VaultItem {
+            VaultItem(id: "v", kind: kind, label: label, website: nil, username: username, brand: brand, last4: "4242", nickname: nickname, fields: fields, createdAt: 0, updatedAt: 0)
+        }
+        XCTAssertEqual(vaultRowWords(item(.login, label: "github.com", username: nil, brand: nil, nickname: nil, fields: [:])).sub, "No username")
+        let travel: (title: String, sub: String) = vaultRowWords(item(.card, label: "Travel", username: nil, brand: "visa", nickname: "Travel", fields: [:]))
+        XCTAssertEqual(travel.title, "Travel")
+        XCTAssertEqual(travel.sub, "Visa •••• 4242")
+        XCTAssertEqual(vaultRowWords(item(.card, label: "x", username: nil, brand: "amex", nickname: nil, fields: [:])).title, "American Express •••• 4242")
+        let home: VaultItem = item(.contact, label: "Home", username: nil, brand: nil, nickname: nil, fields: ["email": "a@b.fi", "city": "Oulu", "name": "Ş D", "country": "Finland"])
+        XCTAssertEqual(vaultRowWords(home).sub, "Ş D · Oulu · Finland", "the first three details in the form's order")
     }
 }
