@@ -23,6 +23,7 @@ from dotagent.llm.types import INVALID_ARGUMENTS_KEY
 from dotagent.store.endings import ENDING_LABELS, Ending, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.models import WORKING_STATUSES, RunStatus
+from dotagent.store.results import UsageResults
 from dotagent.tools.channels import CHANNELS, Channel, channel_of, is_gui
 
 _STATUS: TypeAdapter[RunStatus] = TypeAdapter(RunStatus)
@@ -544,6 +545,8 @@ class Usage(FrozenModel):
     windows: tuple[PlanWindowSeen, ...]
     # The runs of the period that used the most tokens, the most first (item 1731).
     top_runs: tuple[TopRun, ...] = ()
+    # What the period's runs came to beside what they spent (item 2139), given by the route that has the prices.
+    results: UsageResults | None = None
 
 
 class HarnessUse(FrozenModel):

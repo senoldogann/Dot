@@ -263,14 +263,66 @@ public struct BudgetView: Codable, Sendable, Hashable {
     }
 }
 
-/// `GET /api/usage`: the days' tokens and the plan's windows (item 1403).
+/// `GET /api/usage`: the days' tokens and the plan's windows (item 1403), and what the period's runs came to (item
+/// 2139; `nil` from a Mac before it).
 public struct UsageView: Codable, Sendable, Hashable {
     public let days: [UsageDay]
     public let windows: [UsageWindow]
+    public let results: RunResults?
 
-    public init(days: [UsageDay], windows: [UsageWindow]) {
+    public init(days: [UsageDay], windows: [UsageWindow], results: RunResults?) {
         self.days = days
         self.windows = windows
+        self.results = results
+    }
+}
+
+/// An estimate in dollars (`llm.pricing.CostEstimate`, item 1856): `usd` is `nil` when part of it is of a model with no
+/// known price; `planModels` ran on a subscription and add no dollars.
+public struct CostEstimate: Codable, Sendable, Hashable {
+    public let usd: Double?
+    public let planModels: [String]
+    public let pricesAt: Double?
+
+    public init(usd: Double?, planModels: [String], pricesAt: Double?) {
+        self.usd = usd
+        self.planModels = planModels
+        self.pricesAt = pricesAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case usd
+        case planModels = "plan_models"
+        case pricesAt = "prices_at"
+    }
+}
+
+/// What runs came to beside what they cost (item 2139): `results` of `GET /api/usage` (no `scheduleId`) or a schedule's
+/// of `GET /api/schedules/results`. `verified` ended done; `quiet` firings started no run, their watched sources
+/// unchanged (item 2138), and `savedTokens` is what those would have spent at the runs' mean.
+public struct RunResults: Codable, Sendable, Hashable {
+    public let scheduleId: String?
+    public let runs: Int
+    public let verified: Int
+    public let tokens: Int
+    public let quiet: Int
+    public let savedTokens: Int
+    public let cost: CostEstimate?
+
+    public init(scheduleId: String?, runs: Int, verified: Int, tokens: Int, quiet: Int, savedTokens: Int, cost: CostEstimate?) {
+        self.scheduleId = scheduleId
+        self.runs = runs
+        self.verified = verified
+        self.tokens = tokens
+        self.quiet = quiet
+        self.savedTokens = savedTokens
+        self.cost = cost
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case runs, verified, tokens, quiet, cost
+        case scheduleId = "schedule_id"
+        case savedTokens = "saved_tokens"
     }
 }
 

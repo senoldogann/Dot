@@ -46,7 +46,7 @@ from dotagent.notify.tells import (
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
-from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs
+from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs, uses_of_schedules
 from dotagent.store.endings import RESULT_RESTARTED, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
@@ -157,6 +157,7 @@ from dotagent.store.models import (
 )
 from dotagent.store.perf import PerfTable, PerfWindow, read_perf
 from dotagent.store.provenance import note_origin
+from dotagent.store.results import ResultCount, ended_since, routines_since
 from dotagent.store.revisions import COUNTER_KEY as REVISION_COUNTER_KEY
 from dotagent.store.revisions import DELETED_END, DELETED_PREFIX, bump_statements, revision_statements
 from dotagent.store.stats import (
@@ -5189,6 +5190,19 @@ class Store:
         """The tokens by model of the runs created since ``since``, by local day (item 1856), read on a read-only
         connection."""
         return await asyncio.to_thread(uses_by_day, self._database, since, sizes)
+
+    async def token_uses_of_schedules(self, since: float, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
+        """The tokens by model of the schedules' runs created since ``since``, by schedule (item 2139), read on a
+        read-only connection."""
+        return await asyncio.to_thread(uses_of_schedules, self._database, since, sizes)
+
+    async def ended_since(self, since: float) -> ResultCount:
+        """The runs created since ``since`` that ended, and how many ended done (item 2139)."""
+        return await asyncio.to_thread(ended_since, self._database, since)
+
+    async def routines_since(self, since: float) -> dict[str, ResultCount]:
+        """The runs of each schedule created since ``since`` that ended, by schedule (item 2139)."""
+        return await asyncio.to_thread(routines_since, self._database, since)
 
     async def token_uses_of_runs(self, run_ids: Sequence[str], sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
         """The tokens by model of each of ``run_ids`` (item 1856), read on a read-only connection."""

@@ -71,6 +71,38 @@ func scheduleLine(_ schedule: ScheduleView, now: Date, locale: Locale) -> String
     return parts.joined(separator: " · ")
 }
 
+/// What a verified result cost (item 2139), as the web's `perResult` says it: the dollars of `cost` (every run's,
+/// failed ones too) over the `verified` runs; "on a plan" when all of it ran on a subscription, "cost unknown" when a
+/// model had no price (pure).
+func perResultCost(_ cost: CostEstimate?, verified: Int) -> String {
+    let unknown: String = String(localized: "cost unknown", comment: "Usage: a cost with no price known")
+    guard let cost, let usd = cost.usd, verified > 0 else { return unknown }
+    if !cost.planModels.isEmpty, usd == 0 { return String(localized: "on a plan", comment: "Usage: a cost paid by a subscription") }
+    let each: Double = usd / Double(verified)
+    let money: String = each == 0 ? "$0" : each < 0.01 ? "<$0.01" : String(format: "$%.2f", each)
+    return "~\(money)\(cost.planModels.isEmpty ? "" : " + plan")"
+}
+
+/// What runs came to beside their cost (item 2139), as the web's `resultsLine` says it: "3 of 4 tasks done · A verified
+/// result: 1M tokens, ~$0.10 · 2 quiet runs, ~2M tokens saved"; a part with nothing to tell is left out (pure).
+func resultsWords(_ results: RunResults, locale: Locale) -> String {
+    if results.runs == 0, results.quiet == 0 { return String(localized: "No task ended", comment: "Usage: no run ended in the period") }
+    var parts: [String] = []
+    if results.runs > 0 {
+        parts.append(String(localized: "\(results.verified) of \(results.runs) tasks done", comment: "Usage: runs that ended done of those that ended"))
+    }
+    if results.verified > 0 {
+        let tokens: String = tokenWords(results.tokens / results.verified, locale: locale)
+        let cost: String = perResultCost(results.cost, verified: results.verified)
+        parts.append(String(localized: "A verified result: \(tokens) tokens, \(cost)", comment: "Usage: what one run that ended done cost; tokens, then dollars"))
+    }
+    if results.quiet > 0 {
+        let saved: String = tokenWords(results.savedTokens, locale: locale)
+        parts.append(String(localized: "\(results.quiet) quiet runs, ~\(saved) tokens saved", comment: "Usage: scheduled times that ran no model, and the tokens that saved"))
+    }
+    return parts.joined(separator: " · ")
+}
+
 /// The watched sources a box holds (item 2138), one a line, blank lines left out (pure).
 func watchedSources(_ text: String) -> [String] {
     text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -115,6 +147,8 @@ struct SchedulesPage: View {
     @State private var said: String?
     @State private var creating: Bool = false
     @State private var history: ScheduleView?
+    /// Each schedule's runs of the last seven days by its id (item 2139), read with the list.
+    @State private var results: [String: RunResults] = [:]
     @Environment(\.locale) private var locale: Locale
 
     var body: some View {
@@ -149,7 +183,7 @@ struct SchedulesPage: View {
             Text(String(localized: "“\(schedule.record.name)” will not run again. Tasks it started earlier stay in the history.", comment: "Schedules: what a delete does; the argument is its name"))
         }
         .sheet(item: $editing) { schedule in
-            ScheduleEditSheet(schedule: schedule) { edit in
+            ScheduleEditSheet(schedule: schedule, results: results[schedule.id]) { edit in
                 switch await model.write({ api throws(DaemonRequestError) in try await api.editSchedule(schedule.id, edit: edit) }) {
                 case .success(let saved):
                     replace(saved)
@@ -226,6 +260,11 @@ struct SchedulesPage: View {
             return
         }
         state = .loaded(all.filter(scope.holds))
+        // A schedule's results only add a section to its edit sheet: a Mac that cannot give them says so above the list.
+        switch await model.write({ api throws(DaemonRequestError) in try await api.scheduleResults(days: 7) }) {
+        case .success(let week): results = Dictionary(uniqueKeysWithValues: week.compactMap { entry in entry.scheduleId.map { ($0, entry) } })
+        case .failure(let box): problem = box.failure
+        }
     }
 
     private func replace(_ saved: ScheduleView) {
@@ -282,6 +321,8 @@ func approvalWords(_ mode: String?) -> String {
 /// the Mac), and the daemon gets the whole schedule back as it takes it.
 struct ScheduleEditSheet: View {
     let schedule: ScheduleView
+    /// What its runs of the last seven days came to (item 2139); `nil` before they are read.
+    let results: RunResults?
     let save: (ScheduleEdit) async -> SettingsFailure?
     @Environment(\.dismiss) private var dismiss: DismissAction
     @State private var name: String = ""
@@ -325,6 +366,18 @@ struct ScheduleEditSheet: View {
                         TextField(watchPlaceholder, text: $watch, axis: .vertical).lineLimit(2...6).textRole(.body)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).padding(Space.groupedGutter)
                             .accessibilityIdentifier("schedule.watch")
+                    }
+                }
+                if let results {
+                    GroupedSection(
+                        header: String(localized: "Last 7 days", comment: "Usage: the days shown"),
+                        footer: String(
+                            localized: "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.",
+                            comment: "Schedule edit: what its results count")
+                    ) {
+                        Text(resultsWords(results, locale: .current)).textRole(.body).foregroundStyle(Tone.text).tabularNumbers()
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
+                            .accessibilityIdentifier("schedule.results")
                     }
                 }
             }

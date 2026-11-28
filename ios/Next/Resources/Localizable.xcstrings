@@ -754,6 +754,17 @@
         }
       }
     },
+    "%lld of %lld tasks done": {
+      "comment": "Usage: runs that ended done of those that ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld görevden %1$lld tanesi tamam"
+          }
+        }
+      }
+    },
     "%lld on": {
       "comment": "Bot profile: how many of its routines are switched on",
       "localizations": {
@@ -805,6 +816,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sırada"
+          }
+        }
+      }
+    },
+    "%lld quiet runs, ~%@ tokens saved": {
+      "comment": "Usage: scheduled times that ran no model, and the tokens that saved",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sessiz çalışma, ~%2$@ token tasarruf"
           }
         }
       }
@@ -1598,6 +1620,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başlattığın bir görev bitti"
+          }
+        }
+      }
+    },
+    "A verified result: %@ tokens, %@": {
+      "comment": "Usage: what one run that ended done cost; tokens, then dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış sonuç başına: %1$@ token, %2$@"
           }
         }
       }
@@ -5869,6 +5902,17 @@
         }
       }
     },
+    "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": {
+      "comment": "Schedule edit: what its results count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısızlar dahil her görevin maliyeti, tamamlanan görevlere bölünür; sessiz çalışma, izlenen kaynakları değişmediği için model çalışmayan zamanlanmış bir seferdir."
+          }
+        }
+      }
+    },
     "Every week": {
       "comment": "New schedule: runs on one weekday",
       "localizations": {
@@ -9198,6 +9242,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hiçbir görev sana bir şey sormaz"
+          }
+        }
+      }
+    },
+    "No task ended": {
+      "comment": "Usage: no run ended in the period",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biten görev yok"
           }
         }
       }
@@ -16580,6 +16635,17 @@
         }
       }
     },
+    "Verified results": {
+      "comment": "Usage: runs that ended done and what one cost",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış sonuçlar"
+          }
+        }
+      }
+    },
     "Version": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -18292,6 +18358,17 @@
         }
       }
     },
+    "cost unknown": {
+      "comment": "Usage: a cost with no price known",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maliyet bilinmiyor"
+          }
+        }
+      }
+    },
     "done": {
       "comment": "VoiceOver: a plan step's state",
       "localizations": {
@@ -18571,6 +18648,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "notlar hatırla dersler öneriler sabitle çöp geri getir unut"
+          }
+        }
+      }
+    },
+    "on a plan": {
+      "comment": "Usage: a cost paid by a subscription",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abonelikle"
           }
         }
       }

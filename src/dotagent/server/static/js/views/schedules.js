@@ -24,6 +24,7 @@ import { attempt, confirmDialog, toast } from "../ui.js";
 import { explain } from "../errors.js";
 import { stateOfControls } from "../formflow.js";
 import { t, tCount } from "../i18n.js";
+import { resultsLine } from "../usagewords.js";
 
 // A run starting or ending, and a schedule switched off after its runs failed in a row (item 458), paint the list again.
 const LIFECYCLE_KINDS = new Set(["run_started", "run_finished", "schedule_stopped"]);
@@ -202,6 +203,16 @@ function optionChips(record, agent) {
   ];
 }
 
+/** What a schedule's tasks of the last week came to (item 2139), a quiet line under its chips; null before it is read. */
+function resultsText(results) {
+  if (results === undefined) {
+    return null;
+  }
+  const line = el("div", { class: "row-text muted", title: t("usagewords.resultsLead") }, t("views.schedules.lastWeekResults", { line: resultsLine(results) }));
+  line.dataset.scheduleResults = results.schedule_id;
+  return line;
+}
+
 /** The watched sources a form's box holds (item 2138): one a line, blank lines left out; the daemon checks each. */
 export function watchedSources(text) {
   return text
@@ -263,6 +274,7 @@ function scheduleRow(view, handlers) {
     "div",
     { class: "schedule-details", hidden: !open },
     el("div", { class: "row-meta" }, optionChips(record, agent)),
+    resultsText(handlers.resultsOf(record.id)),
     goalText(record.goal),
     el("h4", { class: "schedule-details-label" }, t("views.schedules.history")),
     firings,
@@ -771,6 +783,8 @@ function mountList(root, ctx) {
   // Grows with every load, so a slow answer never overwrites a newer one.
   let ticket = 0;
   let views = null;
+  // Each schedule's results of the last week by its id (item 2139).
+  let results = new Map();
   // The schedules whose Firings are open: they stay open, and are read again, as the list is painted again.
   const openFirings = new Set();
   const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
@@ -821,6 +835,7 @@ function mountList(root, ctx) {
       onRunNow: (record) => attempt(() => runNow(record)),
       onFirings: (record, button, list) => attempt(() => toggleFirings(record, button, list)),
       firingsOpen: (id) => openFirings.has(id),
+      resultsOf: (id) => results.get(id),
     };
     const sections = [];
     if (thread === "") {
@@ -892,11 +907,13 @@ function mountList(root, ctx) {
   async function reload() {
     const mine = ++ticket;
     try {
-      const fresh = await api.get("/schedules");
+      // Each schedule's results of the last week (item 2139) come with the list; they only add a line to its Details.
+      const [fresh, week] = await Promise.all([api.get("/schedules"), api.get("/schedules/results?days=7")]);
       if (disposed || mine !== ticket) {
         return;
       }
       views = fresh;
+      results = new Map(week.map((entry) => [entry.schedule_id, entry]));
       paint();
       attempt(brief.reload);
       attempt(checkin.reload);
