@@ -1902,9 +1902,29 @@ TR.update({
     "Other-family check model": "Başka aileden denetim modeli",
 })
 
-# Dot Next's share sheet (item 2143).
+# Your posts on X and LinkedIn (item 2144) and Dot Next's share sheet (item 2143).
 TR.update(
     {
+        "Settings › Channels": "Ayarlar › Kanallar",
+        "Your posts": "Gönderilerin",
+        "Tasks from X and LinkedIn": "X ve LinkedIn'den görevler",
+        "x twitter linkedin posts mentions trigger": "x twitter linkedin gönderi bahsetme tetikleyici",
+        "Every few minutes Dot reads your own profile in its browser on your Mac, where you are signed in, for posts of yours with the trigger. No model runs until one is new.": "Dot birkaç dakikada bir, Mac'indeki oturum açık tarayıcısında kendi profilini okur ve tetikleyiciyi içeren gönderilerini arar. Yeni bir gönderi olmadıkça hiçbir model çalışmaz.",
+        "Take my posts as tasks": "Gönderilerimi görev olarak al",
+        "Your accounts": "Hesapların",
+        "Your accounts are set on your Mac: what they post with the trigger runs as your own words.": "Hesapların Mac'inde ayarlanır: bu hesapların tetikleyiciyle paylaştıkları senin sözün olarak çalışır.",
+        "Trigger": "Tetikleyici",
+        "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": "Yalnızca bu sözcüğü içeren kendi gönderilerin ve yorumların göreve dönüşür. Başka birinin yazdığı hiçbir şey, Dot'u ansa bile göreve dönüşmez.",
+        "Look every %lld minutes": "Her %lld dakikada bir bak",
+        "Looks": "Bakışlar",
+        "Check now": "Şimdi bak",
+        "Posts taken": "Alınan gönderiler",
+        "Each post is taken once.": "Her gönderi bir kez alınır.",
+        "No account given: not looked at.": "Hesap girilmedi: bakılmıyor.",
+        "Not looked at yet.": "Henüz bakılmadı.",
+        "Looked at %@: %@": "%1$@ saatinde bakıldı: %2$@",
+        "Nothing new with the trigger.": "Tetikleyiciyle yeni bir şey yok.",
+        "%lld new posts became tasks.": "%lld yeni gönderi göreve dönüştü.",
         "%lld shared items could not be read and are left out.": "Paylaşılan %lld öğe okunamadı ve dışarıda bırakıldı.",
         "Untitled chat": "Başlıksız sohbet",
         "Open Dot Next and pair it with your Mac first.": "Önce Dot Next'i aç ve Mac'inle eşleştir.",
@@ -1927,6 +1947,8 @@ TR.update(
 )
 EN_PLURALS.update(
     {
+        "Look every %lld minutes": ("Look every minute", "Look every %lld minutes"),
+        "%lld new posts became tasks.": ("%lld new post became a task.", "%lld new posts became tasks."),
         "%lld shared items could not be read and are left out.": ("%lld shared item could not be read and is left out.", "%lld shared items could not be read and are left out."),
         "%lld pictures": ("%lld picture", "%lld pictures"),
     }

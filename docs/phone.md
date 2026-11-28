@@ -483,8 +483,9 @@ read keeps it from starting, and says so: a fault is never taken for no phones, 
 the file unpairs every phone. The phone reaches Dot while the Mac is on and awake.
 
 Until it is removed, a phone's key is as strong as the Mac's own key, but for the ways into Dot: it cannot make a
-sign-in code, nor see or remove the paired phones, nor switch the iMessage channel or pair or remove a number of it
-(403), so a phone that is taken cannot open another way in, nor close yours. Nor can it widen for good what runs do
+sign-in code, nor see or remove the paired phones, nor switch the iMessage channel or pair or remove a number of it,
+nor set or change the X or LinkedIn account whose posts Dot takes as yours (item 2144) (403), so a phone that is taken
+cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
 command at each start of the daemon), or one another agent of the Mac set up, switch Dot's safe box for commands or its
 extra checker (the typed judge) off, switch free mode on (item 922), add or switch on a rule that lets steps through
