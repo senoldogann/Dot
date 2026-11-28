@@ -242,16 +242,16 @@ func chipDetail(effort: String?, fast: Bool) -> String? {
 }
 
 /// What the composer's model chip draws for a model (item 1992): its provider's mark, except for a model of a family this
-/// app has no mark of that a gateway hosts (DeepSeek, Kimi, GLM, Qwen, MiniMax on OpenCode Go, OpenRouter or Ollama), which
-/// wore the gateway's: OpenCode's mark is a plain white block, so every such model read as an empty rectangle. Those get a
-/// neutral symbol.
+/// app has no mark of that OpenRouter or Ollama host (DeepSeek, Kimi, GLM, Qwen, MiniMax), which wore the gateway's mark:
+/// those get a neutral symbol. OpenCode's own providers (`opencode`, `opencode_go`) always wear OpenCode's mark, whatever
+/// model they serve (the owner, 2026-11-28: the chip of an OpenCode model showed no OpenCode icon).
 enum ModelMark: Equatable {
     case asset(String)
     case symbol(String)
 }
 
 func modelMark(ref: String, provider: String) -> ModelMark {
-    let gateways: Set<String> = ["opencode", "opencode_go", "openrouter", "ollama"]
+    let gateways: Set<String> = ["openrouter", "ollama"]
     let name: String = (ref.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ref).split(separator: "/").last.map(String.init) ?? ref
     let families: [String] = ["deepseek", "kimi", "glm", "qwen", "minimax"]
     if gateways.contains(provider), families.contains(where: { name.lowercased().hasPrefix($0) }) { return .symbol("sparkles") }
