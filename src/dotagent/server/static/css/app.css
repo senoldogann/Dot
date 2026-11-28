@@ -140,9 +140,9 @@
   --radius-bubble: 10px;
   --radius-joined: 4px;
   --pad-bubble: 8px 12px;
-  /* The composer: 14 px whether its words wrap or not. */
-  --radius-composer: 14px;
-  --radius-composer-wrapped: 14px;
+  /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
+  --radius-composer: 27px;
+  --radius-composer-wrapped: 27px;
   /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */
   --radius-picker: 20px;
   /* A menu and its rows: a menu on 10 px, a row on 6, 28 px tall. */
@@ -4655,7 +4655,8 @@ dialog.modal.versions-dialog {
   }
 }
 
-/* The send: round and in ink, quiet while the box holds no text (pressed then, it puts the caret in the box). */
+/* The send: round, in the theme's action colour, quiet while the box holds no text (pressed then, it puts the caret in
+   the box). */
 .composer .btn.send {
   width: 32px;
   height: 32px;
@@ -4679,6 +4680,24 @@ dialog.modal.versions-dialog {
 @media (hover: hover) {
   .composer[data-stop] .btn.send:hover:not(:disabled) {
     opacity: 0.9;
+  }
+}
+
+/* In the Neutral look, the phone's (DotNext's palette: its primary action is the ink itself, there is no accent hue),
+   the send and its Stop are the round ink button the phone draws; a look of its own keeps its action colour. */
+:root[data-theme="neutral"] .composer:not([data-empty]) .btn.send,
+:root[data-theme="neutral"] .composer[data-stop] .btn.send {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+@media (hover: hover) {
+  :root[data-theme="neutral"] .composer:not([data-empty]) .btn.send:hover:not(:disabled),
+  :root[data-theme="neutral"] .composer[data-stop] .btn.send:hover:not(:disabled) {
+    border-color: var(--text);
+    background: var(--text);
+    opacity: 0.85;
   }
 }
 
@@ -5335,8 +5354,8 @@ dialog.modal.versions-dialog {
 
 .slash-mark .icon,
 .slash-mark .plugin-logo {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 /* The keys' row and the pointer's (a desktop's own: the phone has neither, and a finger's panel marks no row). */
@@ -12495,10 +12514,12 @@ button.attach-chip {
     height: 14px;
   }
 
-  /* What stops the run is a square one can put a thumb on, not a wide block (item 401). */
-  .composer[data-stop] .btn.send {
+  /* What stops the run is a square one can put a thumb on, not a wide block (item 401); in the Neutral look it stays the
+     phone's round button. */
+  :root:not([data-theme="neutral"]) .composer[data-stop] .btn.send {
     border-radius: var(--radius-sm);
   }
+
 
   .composer-pill {
     height: 36px;
