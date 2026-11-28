@@ -2247,6 +2247,28 @@ input[type="radio"] {
   margin-top: var(--space-2);
 }
 
+/* An OAuth client of the owner's on the add form (item 2111): the tick that shows its fields, and the fields, spaced
+   as the form's own. */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.own-client {
+  display: grid;
+  gap: 16px;
+}
+
+.own-client[hidden] {
+  display: none;
+}
+
+.catalogue-setup {
+  margin: 0;
+}
+
 /* The mark of a service, a plugin or a skill (items 437 and 946): a quiet tile a step up from the card, its logo or
    icon in the theme's ink, the same in every look and scheme. */
 .plugin-mark {
