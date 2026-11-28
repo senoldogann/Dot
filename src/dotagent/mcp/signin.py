@@ -73,6 +73,10 @@ _DIR_MODE: int = 0o700
 _CLIENT_NAME: str = "Dot"
 NOT_SIGNED_IN: str = "the MCP server needs you to sign in first: Settings › Connectors › Sign in again"
 SIGN_IN_AGAIN: str = "the MCP server asks you to sign in again: Settings › Connectors › Sign in again"
+# The key of an error's context that says the server wants a sign-in from the owner (no tokens kept, or ones that can no
+# longer be renewed): what decides a new sign-in, rather than the words of the message. The connection keeps the context
+# of Dot's own errors as it reports them.
+SIGN_IN_NEEDED: str = "sign_in_needed"
 # One change of a server's file at a time in this process: each reads it, changes it and replaces it.
 _FILE_LOCK: threading.Lock = threading.Lock()
 # What a sign-in with the owner's client waits for one answer of a server it reads metadata from or trades a code with.
@@ -294,7 +298,7 @@ class RequiredSignIn(httpx2.Auth):
             outgoing: httpx2.Request = await flow.__anext__()
             while True:
                 if outgoing is request and "authorization" not in request.headers:
-                    raise McpError(SIGN_IN_AGAIN, {"server": self._server})
+                    raise McpError(SIGN_IN_AGAIN, {"server": self._server, SIGN_IN_NEEDED: True})
                 response: httpx2.Response = yield outgoing
                 outgoing = await flow.asend(response)
         except StopAsyncIteration:
@@ -310,18 +314,18 @@ def kept_sign_in(config: McpServerConfig) -> RequiredSignIn:
     keeps no tokens for the server, :data:`NOT_SIGNED_IN`, or the owner's client is not set."""
     stored: StoredSignIn | None = read_sign_in(sign_in_path(config.name))
     if stored is None or stored.tokens is None:
-        raise McpError(NOT_SIGNED_IN, {"server": config.name})
+        raise McpError(NOT_SIGNED_IN, {"server": config.name, SIGN_IN_NEEDED: True})
     own: OAuthClientInformationFull | None = None
     if config.owner_client is not None:
         if stored.metadata is None or stored.auth_server_url is None:
-            raise McpError(NOT_SIGNED_IN, {"server": config.name})
+            raise McpError(NOT_SIGNED_IN, {"server": config.name, SIGN_IN_NEEDED: True})
         own = own_client_info(owner_credentials(config), stored.metadata, stored.auth_server_url)
 
     async def refuse(_link: str) -> None:
-        raise McpError(SIGN_IN_AGAIN, {"server": config.name})
+        raise McpError(SIGN_IN_AGAIN, {"server": config.name, SIGN_IN_NEEDED: True})
 
     async def no_code() -> AuthorizationCodeResult:
-        raise McpError(SIGN_IN_AGAIN, {"server": config.name})
+        raise McpError(SIGN_IN_AGAIN, {"server": config.name, SIGN_IN_NEEDED: True})
 
     storage: FileTokenStorage = FileTokenStorage(sign_in_path(config.name), stored.redirect_uri, own)
     provider: OAuthClientProvider = _provider(
