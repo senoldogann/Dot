@@ -2196,6 +2196,92 @@ button.lineage-row:focus-visible {
   margin-top: var(--space-1);
 }
 
+/* The one helper row (owner 2026-11-28, helperrow.js; DotNext's HelperRowView): a dot in the colour of how the helper
+   stands, its title and "· Working" in that colour, its time and a chevron; under them its provider's mark and
+   "OpenCode Go · DeepSeek V4.1 Flash · High" in the quiet ink, and where the place shows it what it does now. */
+.lineage-row.helper-row {
+  align-items: flex-start;
+  padding-block: var(--space-2);
+}
+
+.helper-row > .lineage-dot {
+  margin-top: calc((1lh - 8px) / 2);
+}
+
+.helper-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.helper-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.helper-head .lineage-title {
+  flex: 0 1 auto;
+}
+
+.helper-word {
+  flex: none;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.helper-word::before {
+  content: "· ";
+}
+
+.helper-word.s-running,
+.helper-word.s-queued,
+.helper-word.s-ending {
+  color: var(--accent-strong);
+}
+
+.helper-word.s-blocked {
+  color: var(--warn);
+}
+
+.helper-word.s-failed {
+  color: var(--bad);
+}
+
+.helper-engine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.helper-engine .provider-mark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.helper-engine-words,
+.helper-doing {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.helper-doing {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.child-engine:empty {
+  display: none;
+}
+
 /* The Automations of a chat (item 1334), in the Task tab: the schedules and loops that belong to it. A row is a
    calendar-clock mark with a green dot while the schedule is on, its title over a quiet line, a pencil, a play and a
    switch; the title gives way with an ellipsis, so that the three controls keep their place. */

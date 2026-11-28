@@ -881,9 +881,10 @@ hairline with its title, what sums it up (a count) and its buttons on one line, 
 while its section is in sight and gives way to the next one's; the rows are tight, on the 8 px scale. Beside the
 conversation it is a column at the window's right; on a narrower window a drawer, and on a phone a sheet from the foot,
 nine tenths of what is seen. The Agents tab opens on the **Lineage** (item 1332), titled "Lineage · 2 running": the task that leads and, under
-it, its helpers that work, each a mark, its title, how long it has worked ("8m") and a dot for how it stands (blue
-while it works, amber waiting for you, green done, red failed; the row is the way to its page, and what it does now
-is its tooltip), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
+it, its helpers that work, each the one helper row the conversation and the iPhone draw (a dot for how it stands, blue
+while it works, amber waiting for you, green done, red failed; its title with "· Working", how long it has worked
+("8m") and a chevron; its provider's mark, model and level under them; and in the Agents tab what it does now; the row
+is the way to its page), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
 open the rows of those that ended. The Task tab holds the same Lineage, compact, whenever the chat has handed work to
 a helper, and its Previous agents row opens the Agents tab. The Task tab also holds the chat's **Automations** (item 1334): the schedules and loops that belong to it (a loop made with
 `/loop`, a schedule a run made in the chat, a schedule that fires into it), each a calendar-clock mark with a green dot
