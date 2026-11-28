@@ -1234,6 +1234,11 @@ stop_after_failures = 0
 # "problems" (a failure after a run that went well, and an end that needs you) or "never" (the run's page and the
 # Schedules row still say it); a schedule may choose its own, and a run you start by hand is always told.
 notify = "always"
+# A schedule may name sources to watch (item 2138: a page's address, "mail", "github"): each firing reads them first,
+# without a model, and starts no run while every one looks as it did after its last run that ended done. A source that
+# cannot be read starts the run. This many firings in a row are never all quiet: the last one runs the model anyway
+# (1 = every firing runs it).
+watch_look_every = 6
 
 [watchers]
 # Watchers (item 571, docs/proactive.md): the daemon looks at the mail, the calendar and the GitHub notifications you ask

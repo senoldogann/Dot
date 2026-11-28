@@ -473,6 +473,32 @@ echo "price is $price"
 if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}'; fi
 ```
 
+**Run only when something changed** (item 2138). A repeating schedule may name up to five sources to watch, one per
+line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API): a
+page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest messages of the
+inbox of every mail account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
+firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
+page without its scripts, styles and tags, so a new token in a script is no change), of any other answer whole, or of
+the ids of the messages or notifications listed. The firing starts no run, *quiet: nothing new on its watched
+sources*, which is no skip, only when every source was read and looks as it did when the schedule's last run that a
+firing started ended done. Every other case starts the run as before, with a line before its goal saying why, by the
+addresses alone (nothing a source holds reaches the run, so it starts no more tainted than before):
+
+- a source that could not be read (an answer other than 2xx, a timeout, a 429, no mail account, no GitHub token), each
+  page tried twice: a missed alert costs more than a model call;
+- a source never read before (a new schedule, a source added);
+- a source that changed;
+- the regular look: after `[scheduler] watch_look_every - 1` quiet firings in a row (6 by default), the next one runs
+  the model anyway, for a change the fingerprint cannot see.
+
+What a firing read becomes the schedule's only once its run ends done: a run that failed, was cancelled or did not
+start leaves the old fingerprints, so the next firing sees the change again. Run now ignores the sources. A schedule
+either runs a check first or watches sources, not both, and a one-time schedule watches none; the model's
+`schedule_create` cannot set them. The fingerprints and the times of the quiet firings of the last month are kept in
+the store's key/value table (`scheduler.watch.<id>`) and go with the schedule. A page behind a sign-in cannot be read
+this way: such a source fails every time, and the schedule runs as before. Each schedule's quiet runs, and the tokens
+they saved at its runs' mean, are counted in Usage ([Models](models.md), item 2139).
+
 **A reply goes to the chat it belongs to** (item 926). When a run sends a message for you (a mail's Send, a mail
 command, a script), Dot keeps the mail addresses that step and the run's calls so far named (the field To, a command's
 recipient) by the run's chat. A run that reads your mail on its own (a schedule such as one that reads your inbox every

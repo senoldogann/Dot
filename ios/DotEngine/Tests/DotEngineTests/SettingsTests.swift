@@ -86,10 +86,18 @@ final class SettingsTests: XCTestCase {
     }
 
     func testAScheduleEditWritesEveryKeyNullsIncluded() throws {
-        let edit: ScheduleEdit = ScheduleEdit(name: "n", goal: "g", cron: "0 9 * * *", at: nil, mode: "task", model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil)
+        let edit: ScheduleEdit = ScheduleEdit(name: "n", goal: "g", cron: "0 9 * * *", at: nil, mode: "task", model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil, watch: nil)
         let object: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(edit)) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["name", "goal", "cron", "at", "mode", "model", "effort", "approvals", "goal_mode", "timezone"])
         XCTAssertTrue(object["at"] is NSNull)
+    }
+
+    func testAScheduleEditSendsItsWatchedSourcesOnlyWhenGiven() throws {
+        let edit: ScheduleEdit = ScheduleEdit(
+            name: "n", goal: "g", cron: "0 9 * * *", at: nil, mode: "task", model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil,
+            watch: ["https://example.com/jobs", "mail"])
+        let object: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(edit)) as? [String: Any])
+        XCTAssertEqual(object["watch"] as? [String], ["https://example.com/jobs", "mail"])
     }
 }
 

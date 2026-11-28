@@ -1089,6 +1089,8 @@ class SchedulerConfig(FrozenModel):
     stop_after_failures: int = Field(ge=0, le=50)
     # Item 461: how the end of a schedule's run is told; a schedule may choose its own.
     notify: NotifyLevel
+    # Item 2138: a schedule watching sources runs its model at least once in this many firings, however quiet they look.
+    watch_look_every: int = Field(ge=1, le=100)
 
 
 class WatchersConfig(FrozenModel):

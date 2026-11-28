@@ -71,6 +71,14 @@ func scheduleLine(_ schedule: ScheduleView, now: Date, locale: Locale) -> String
     return parts.joined(separator: " · ")
 }
 
+/// The watched sources a box holds (item 2138), one a line, blank lines left out (pure).
+func watchedSources(_ text: String) -> [String] {
+    text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+}
+
+/// What the box of watched sources shows while empty: an address, not words to translate.
+let watchPlaceholder: String = "https://example.com/jobs"
+
 /// Whose schedules a page of them shows: all, Dot's own (those of no agent) or one agent's (a bot's Routines).
 enum ScheduleScope: Equatable, Sendable {
     case all
@@ -280,6 +288,8 @@ struct ScheduleEditSheet: View {
     @State private var goal: String = ""
     @State private var approvals: String?
     @State private var goalMode: Bool = false
+    /// Its watched sources (item 2138), one a line.
+    @State private var watch: String = ""
     @State private var saving: Bool = false
     @State private var problem: SettingsFailure?
     @State private var discardAsked: Bool = false
@@ -305,6 +315,18 @@ struct ScheduleEditSheet: View {
                         systemImage: nil, title: String(localized: "Goal mode", comment: "Schedule edit: keep working until the goal is met"),
                         description: String(localized: "Keeps working until the goal is met", comment: "Schedule edit: what goal mode does"), isOn: $goalMode)
                 }
+                if schedule.record.cron != nil {
+                    GroupedSection(
+                        header: String(localized: "Run only when something changed", comment: "Schedule edit: the watched sources"),
+                        footer: String(
+                            localized: "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.",
+                            comment: "Schedule edit: what the watched sources do")
+                    ) {
+                        TextField(watchPlaceholder, text: $watch, axis: .vertical).lineLimit(2...6).textRole(.body)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).padding(Space.groupedGutter)
+                            .accessibilityIdentifier("schedule.watch")
+                    }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -326,6 +348,7 @@ struct ScheduleEditSheet: View {
             goal = schedule.record.goal
             approvals = schedule.record.options.approvals
             goalMode = schedule.record.options.goalMode ?? false
+            watch = (schedule.record.options.watch ?? []).joined(separator: "\n")
         }
     }
 
@@ -334,6 +357,7 @@ struct ScheduleEditSheet: View {
 
     private var dirty: Bool {
         name != schedule.record.name || goal != schedule.record.goal || approvals != schedule.record.options.approvals || goalMode != (schedule.record.options.goalMode ?? false)
+            || watchedSources(watch) != (schedule.record.options.watch ?? [])
     }
 
     private func commit() async {
@@ -341,7 +365,9 @@ struct ScheduleEditSheet: View {
         let edit: ScheduleEdit = ScheduleEdit(
             name: name.trimmingCharacters(in: .whitespaces), goal: goal.trimmingCharacters(in: .whitespacesAndNewlines), cron: record.cron,
             at: record.cron == nil ? schedule.runAtInput : nil, mode: record.mode, model: record.options.model, effort: record.options.effort, approvals: approvals,
-            goalMode: record.options.goalMode == nil && !goalMode ? nil : goalMode, timezone: record.options.timezone)
+            goalMode: record.options.goalMode == nil && !goalMode ? nil : goalMode, timezone: record.options.timezone,
+            // Sent only when changed, so a Mac before item 2138 is not handed a key it refuses.
+            watch: watchedSources(watch) == (record.options.watch ?? []) ? nil : watchedSources(watch))
         saving = true
         problem = await save(edit)
         saving = false

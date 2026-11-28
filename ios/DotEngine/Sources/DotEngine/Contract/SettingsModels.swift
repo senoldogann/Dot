@@ -446,17 +446,20 @@ public struct ScheduleOptions: Codable, Sendable, Hashable {
     public let approvals: String?
     public let goalMode: Bool?
     public let timezone: String?
+    /// The sources each firing reads first, without a model (item 2138); `nil` from a Mac before it.
+    public let watch: [String]?
 
-    public init(model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?) {
+    public init(model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?, watch: [String]?) {
         self.model = model
         self.effort = effort
         self.approvals = approvals
         self.goalMode = goalMode
         self.timezone = timezone
+        self.watch = watch
     }
 
     enum CodingKeys: String, CodingKey {
-        case model, effort, approvals, timezone
+        case model, effort, approvals, timezone, watch
         case goalMode = "goal_mode"
     }
 }
@@ -479,7 +482,8 @@ public struct ScheduleAgent: Codable, Sendable, Hashable {
 }
 
 /// The body of `PATCH /api/schedules/{id}`: the whole schedule as it should stand (the daemon takes no partial edit).
-/// `agent_id` is left out, so the schedule keeps its agent; `enabled` is left out, so it keeps its switch.
+/// `agent_id` is left out, so the schedule keeps its agent; `enabled` is left out, so it keeps its switch; `watch` is
+/// left out when `nil`, so the schedule keeps its watched sources (item 2138).
 public struct ScheduleEdit: Codable, Sendable, Hashable {
     public let name: String
     public let goal: String
@@ -491,8 +495,12 @@ public struct ScheduleEdit: Codable, Sendable, Hashable {
     public let approvals: String?
     public let goalMode: Bool?
     public let timezone: String?
+    public let watch: [String]?
 
-    public init(name: String, goal: String, cron: String?, at: String?, mode: String, model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?) {
+    public init(
+        name: String, goal: String, cron: String?, at: String?, mode: String, model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?,
+        watch: [String]?
+    ) {
         self.name = name
         self.goal = goal
         self.cron = cron
@@ -503,10 +511,11 @@ public struct ScheduleEdit: Codable, Sendable, Hashable {
         self.approvals = approvals
         self.goalMode = goalMode
         self.timezone = timezone
+        self.watch = watch
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, goal, cron, at, mode, model, effort, approvals, timezone
+        case name, goal, cron, at, mode, model, effort, approvals, timezone, watch
         case goalMode = "goal_mode"
     }
 
@@ -523,6 +532,7 @@ public struct ScheduleEdit: Codable, Sendable, Hashable {
         try container.encode(approvals, forKey: .approvals)
         try container.encode(goalMode, forKey: .goalMode)
         try container.encode(timezone, forKey: .timezone)
+        try container.encodeIfPresent(watch, forKey: .watch)
     }
 }
 
