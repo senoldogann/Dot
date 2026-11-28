@@ -12,7 +12,7 @@ from dotagent.llm.pricing import CostEstimate
 from dotagent.store.costs import ROUTINE_RUNS
 
 _BUSY_TIMEOUT_S: float = 5.0
-# The runs of a period that ended, with those of deleted chats the ledger keeps (item 1323).
+# The runs begun in a period that have ended, with those of deleted chats the ledger keeps (item 1323).
 _ENDED_SQL: str = (
     "SELECT COUNT(*), COALESCE(SUM(status = 'done'), 0), COALESCE(SUM(input_tokens + output_tokens), 0) FROM"
     " (SELECT status, input_tokens, output_tokens, created_at FROM runs UNION ALL"
@@ -26,7 +26,8 @@ _ROUTINES_SQL: str = (
 
 
 class ResultCount(FrozenModel):
-    """Runs that ended in a period: how many, how many ended done (``verified``), and their tokens in and out."""
+    """Runs begun in a period that have ended: how many, how many ended done (``verified``), and their tokens in and
+    out."""
 
     runs: int
     verified: int
@@ -34,10 +35,10 @@ class ResultCount(FrozenModel):
 
 
 class UsageResults(FrozenModel):
-    """``GET /api/usage``'s results of the period (item 2139): the runs that ended and those that ended done, their
-    tokens and what all of them cost (failed ones too, so ``cost`` over ``verified`` is the cost of a verified result),
-    the firings of schedules that started no run because their watched sources had not changed (item 2138) and the
-    tokens those would have spent at the routines' own mean."""
+    """``GET /api/usage``'s results of the period (item 2139): the runs begun in it that have ended and those that ended
+    done, their tokens and what all of them cost (failed ones too, so ``cost`` over ``verified`` is the cost of a
+    verified result), the firings of schedules that started no run because their watched sources had not changed (item
+    2138) and the tokens those would have spent at the routines' own mean."""
 
     runs: int
     verified: int
