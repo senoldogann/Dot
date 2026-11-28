@@ -174,7 +174,6 @@ TR: dict[str, str] = {
     "Paste image": "Görseli yapıştır",
     "Pin: Dot keeps a note of it": "İğnele: Dot bunu not eder",
     "Plan": "Plan",
-    "Plan · %lld of %lld done": "Plan · %lld / %lld bitti",
     "Previous ask": "Önceki soru",
     "Queue a message": "Mesajı sıraya al",
     "Queue: starts after this run": "Sıraya al: bu çalışmadan sonra başlar",
@@ -815,7 +814,7 @@ TR: dict[str, str] = {
     'Add %@ to favourites': '%@ modelini favorilere ekle',
     'AirPods, headsets and cars not listed here': 'Burada adı geçmeyen AirPods, kulaklıklar ve arabalar',
     'All models': 'Tüm modeller',
-    'Ask only to pay or send': 'Yalnızca ödeme ve gönderimde sor',
+    'Ask only to pay': 'Yalnızca ödemede sor',
     'Audio stays on this device and is transcribed here.': 'Ses bu cihazda kalır ve burada yazıya dökülür.',
     'Auto-accept edits': 'Düzenlemeleri kabul et',
     'Bluetooth': 'Bluetooth',
@@ -829,7 +828,7 @@ TR: dict[str, str] = {
     'Delete %lld chats with everything they hold?': '%lld sohbet içindeki her şeyle birlikte silinsin mi?',
     'Deselect all': 'Seçimi kaldır',
     'Done, write it down': 'Bitti, yazıya dök',
-    'Dot asks only before a payment, a message or mail sent for you, or a public post': 'Dot yalnızca ödemeden, senin adına gönderilen mesaj ya da e-postadan veya herkese açık paylaşımdan önce sorar',
+    'Dot asks only before a payment': 'Dot yalnızca ödemeden önce sorar',
     'Dot is not paired with a Mac. Choose This device in Settings › Voice.': "Dot bir Mac ile eşleşmemiş. Ayarlar › Ses'te Bu cihaz'ı seç.",
     "Dot's setting": "Dot'un ayarı",
     "Dot's setting (%@)": "Dot'un ayarı (%@)",
@@ -1500,7 +1499,7 @@ TR.update(
         "You approve every change: files, commands, clicks, messages.": "Her değişikliği sen onaylarsın: dosyalar, komutlar, tıklamalar, mesajlar.",
         "Edits and everyday work go ahead; Dot asks you about the rest.": "Düzenlemeler ve gündelik işler yapılır; geri kalanını Dot sana sorar.",
         "A second AI answers for you; you are asked only what it is unsure about.": "Senin yerine ikinci bir yapay zekâ yanıtlar; yalnızca emin olmadığı şeyler sana sorulur.",
-        "Dot asks only before a payment, a message or mail sent for you, or a public post.": "Dot yalnızca bir ödemeden, senin adına gönderilen bir mesaj ya da e-postadan veya herkese açık bir paylaşımdan önce sorar.",
+        "Dot asks only before a payment.": "Dot yalnızca bir ödemeden önce sorar.",
         "Free mode is on: no task asks you anything.": "Serbest mod açık: hiçbir görev sana bir şey sormaz.",
         "Tasks start in": "Görevler şu modda başlar",
         "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz. Telefondan değil, Mac'ten açılır.",
@@ -1799,6 +1798,14 @@ TR.update(
         "Resume bot": "Botu sürdür",
     }
 )
+# The search's chips and its files (the owner's ask of 2026-11-27).
+TR.update(
+    {
+        "See all": "Tümünü gör",
+        "Attached": "Ekli",
+        "Files could not be searched: %@": "Dosyalarda aranamadı: %@",
+    }
+)
 # A change opened from This chat, its folded sections (CH1, item 2017).
 TR.update(
     {
@@ -1847,6 +1854,18 @@ TR.update(
         "Routine: %@": "Rutin: %@",
         "Hides the message": "Mesajı gizler",
         "Shows the whole message": "Mesajın tamamını gösterir",
+    }
+)
+# The plan sheet (the owner's report of 2026-11-28).
+TR.update(
+    {
+        "%lld of %lld done": "%lld / %lld tamamlandı",
+        "The run is done": "Çalışma tamamlandı",
+        "Failed at step %lld": "%lld. adımda başarısız oldu",
+        "Stopped at step %lld": "%lld. adımda durduruldu",
+        "Finishing": "Bitiriliyor",
+        "Working on step %lld": "%lld. adım üzerinde çalışıyor",
+        "stopped": "durduruldu",
     }
 )
 
@@ -1907,6 +1926,7 @@ TR.update({
     "A task is done": "Bir görev bitti",
     "A task failed": "Bir görev başarısız oldu",
     "A task is blocked": "Bir görev ilerleyemedi",
+    "Dot is waiting for you": "Dot sizi bekliyor",
     "Dot asks for approval": "Dot onay istiyor",
     "Dot has a question": "Dot'un bir sorusu var",
     "Dot needs your help": "Dot'un yardımınıza ihtiyacı var",
@@ -1915,4 +1935,16 @@ TR.update({
     "Starting…": "Başlıyor…",
     "Your Mac remembers which task notifications to send to this phone.": "Mac’iniz bu telefona hangi görev bildirimlerini göndereceğini hatırlar.",
     "Done, failed or blocked": "Bitti, başarısız oldu veya ilerleyemedi",
+})
+
+# T2 (item 2088): task models and the other-family check on the phone's Models page.
+TR.update({
+    "Task models": "Görev modelleri",
+    "Used when you haven’t chosen a model for the task. Helpers otherwise use their parent’s model.": "Görev için model seçmediğinizde kullanılır. Yardımcılar aksi halde üst görevlerinin modelini kullanır.",
+    "Usual model": "Olağan model",
+    "Quick task model": "Hızlı görev modeli",
+    "Deep task model": "Derin görev modeli",
+    "Writing model": "Yazı modeli",
+    "Coding model": "Kodlama modeli",
+    "Other-family check model": "Başka aileden denetim modeli",
 })

@@ -41,7 +41,9 @@ a service waits on the Mac. A photo goes at most 1,600 px on its long side and a
 diagnostics' counts, and the app's counters of each time it was open, `App/PerfCounters.swift`) goes to the paired Mac
 alone (`POST /api/phone/metrics`, sent when the app opens) and Settings › Maintenance shows its last seven days. A step's thinking is
 one folded line that a tap opens; the running work is one pill (plain words and clock | Stop | Plan 1/5 | queued |
-helpers done/total), whose plan and people segments open the plan's checklist and the Agents sheet; the stream keeps
+helpers done/total), whose plan and people segments open the plan's sheet (`Components/PlanSheet.swift`: "2 of 6 done", where the run
+stands, a bar, the steps on a line, sized to its content; a failed or stopped run's step says so, `planAtEnd`) and the
+Agents sheet; the stream keeps
 no plan card (item 1880), and a run's helpers are one group row whose tap opens a card of each (item 1957). The copy · reaction · time footer is on a run's final answer once it ended;
 what the policy allowed with nobody asked is not drawn (the inspector keeps it).
 
@@ -67,7 +69,8 @@ names, the language, the clock, Queue or Steer, the confirmation of deleting a c
 (light, dark or system, the text size with a live preview, Terminal and Code and diffs with a preview, a size of their
 own and word break, the tool calls in chat, response streaming, the reading width), Chat (haptics, reactions'
 follow-ups), Models (the main and fast models from the daemon's list, and the code review's model with its reasoning,
-changed from the phone too: item 1770, a §24 picker sheet; the providers added on the Mac, read only, item 1949), Usage limits and caps (the plan's windows, today's tokens,
+changed from the phone too: item 1770, a §24 picker sheet; the other-family check model and the Task models of
+`[models.kinds]`, as the web's page has them, item 2088; the providers added on the Mac, read only, item 1949), Usage limits and caps (the plan's windows, today's tokens,
 the caps of item 1731, lowered from the phone, raised on the Mac), Scheduled tasks (next or last run, paused, failed; a
 switch on each row; edit, run now, delete; + makes a new one, item 1911, and a schedule's History lists its runs,
 each opening its chat), Rules (saved rules and their recent use, draft and preview a rule that asks or leaves the step
