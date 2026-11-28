@@ -857,8 +857,9 @@ max_tabs = 4
 # keeps it). When a run ends, every tab of its chat closes at once: the tabs it opened, and those a page opened from
 # them. A run that ends needing something of you (a sign-in or a code to type in its page) keeps its current tab for
 # your answer to go on from, until tab_idle_s; keep_tabs_after_run_s keeps the current tab of any other run's chat that
-# long for you to look at it (0 closes it with the others). A helper's chat closes all its tabs. Only the chat's own tabs
-# are closed, never those of another chat or task at work at the same time, nor a tab you opened yourself.
+# long for you to look at it (0 closes it with the others). A tab you are showing a task in stays. A helper's chat
+# closes all its tabs. Only the chat's own tabs are closed, never those of another chat or task at work at the same
+# time, nor a tab you opened yourself.
 tab_idle_s = 600.0
 keep_tabs_after_run_s = 0.0
 background_tab_idle_s = 300.0
