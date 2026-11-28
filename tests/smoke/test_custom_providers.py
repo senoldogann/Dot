@@ -1,4 +1,4 @@
-"""Custom providers in Settings › AI services (item 1949): Add provider opens a form in a dialog that saves the
+"""Custom providers in Settings › AI services (item 1949): Add a service opens a form in a dialog that saves the
 provider in the config file and in the running daemon, its model then listed beside the built-in providers'; Test makes
 one call only when pressed and says how it failed; Change opens the form filled; Remove takes the provider out. The API
 refuses a provider whose header carries a key and one a phone adds. A real server, wide and on a phone; the provider's

@@ -2540,6 +2540,6 @@ export const EN_VIEWS = {
   "views.keys.removeCustomMessage": "Dot stops using it and deletes its key saved on this Mac. A setting that still names one of its models must name another first.",
   "views.keys.removeConfirm": "Remove",
   "views.keys.customRemoved": "{name} removed.",
-  "views.keys.addProvider": "Add provider",
-  "views.keys.addProviderLine": "A service that speaks a compatible API",
+  "views.keys.addProvider": "Add a service",
+  "views.keys.addProviderLine": "One that works as OpenAI or Anthropic does",
 };
