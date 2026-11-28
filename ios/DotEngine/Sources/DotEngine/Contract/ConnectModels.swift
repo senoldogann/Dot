@@ -93,21 +93,34 @@ public struct ConnectionsView: Codable, Sendable, Hashable {
 
 /// An MCP server Dot has (`GET /api/mcp/servers`): `origin` where it is set up (`connected` on the Connectors page,
 /// `elsewhere` from another agent, `config`, `plugin`, `builtin`), `service` the catalogue's service it serves, `state`
-/// `ready`, `left_out`, `disabled`, `trying` or `signing_in`.
+/// `ready`, `left_out`, `disabled`, `trying` or `signing_in`. `readOnly` (item 2113): whether GitHub's server, added on
+/// the Connectors page, is asked for its read tools alone; `nil` for any other server (and from a daemon before it).
 public struct McpServerView: Codable, Sendable, Hashable {
     public let name: String
     public let origin: String
     public let service: String?
     public let state: String
     public let error: String?
+    public let readOnly: Bool?
 
-    public init(name: String, origin: String, service: String?, state: String, error: String?) {
+    public init(name: String, origin: String, service: String?, state: String, error: String?, readOnly: Bool?) {
         self.name = name
         self.origin = origin
         self.service = service
         self.state = state
         self.error = error
+        self.readOnly = readOnly
     }
+
+    enum CodingKeys: String, CodingKey {
+        case name, origin, service, state, error
+        case readOnly = "read_only"
+    }
+}
+
+/// `PUT /api/mcp/servers/{name}/read-only` (item 2113).
+struct McpReadOnlyChange: Encodable, Sendable {
+    let on: Bool
 }
 
 /// A service of the MCP catalogue, the part the sheet reads: whether a server of the config or of a plugin holds its
