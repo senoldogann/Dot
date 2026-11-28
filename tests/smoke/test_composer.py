@@ -883,6 +883,10 @@ async def _ended_run(client: httpx.AsyncClient, goal: str) -> dict[str, str]:
     raise AssertionError(f"the run of {goal!r} did not end done")
 
 
+# The tooltip of a chat's box: what each mark opens, `#` among them.
+_CHAT_BOX_TITLE: str = (
+    "Type / for commands and skills, @ for agents, teams, chats, accounts and apps, # for this chat's files"
+)
 # The files a chat's runs changed, as `GET /api/runs/{id}/changes` answers (server/changes.py): the scripted model
 # writes no file, so the page is given one.
 _CHANGES: dict[str, object] = {
@@ -953,6 +957,8 @@ async def test_slash_at_and_hash_open_the_phones_pickers_in_a_chat_and_the_send_
             await page.goto(f"http://{host}:{port}/#/runs/{run['id']}")
             box: Locator = page.locator(".dock .composer textarea")
             menu: Locator = page.locator(".dock .slash-menu")
+            # A chat's box says what each mark opens, `#` among them.
+            await expect(box).to_have_attribute("title", _CHAT_BOX_TITLE)
             await box.click()
             # `/`: the phone's six commands in its order, the chat's own after them, then the skills.
             await box.type("/")
