@@ -254,7 +254,12 @@ def _local(host: str) -> bool:
 def same_place(start: httpx.URL, to: httpx.URL) -> bool:
     """Whether a redirect from ``start`` to ``to`` is followed: the same host, and for a local host the same port too
     (a public host may move from http to https, which changes the port)."""
-    return to.host == start.host and (to.port == start.port or not _local(start.host))
+    return to.host == start.host and (_port(to) == _port(start) or not _local(start.host))
+
+
+def _port(url: httpx.URL) -> int:
+    """The port ``url`` reaches, its scheme's own when it names none (httpx gives ``None`` for 80 and 443)."""
+    return url.port or (443 if url.scheme == "https" else 80)
 
 
 async def _read_once(client: httpx.AsyncClient, address: str) -> str:
@@ -270,7 +275,10 @@ async def _read_once(client: httpx.AsyncClient, address: str) -> str:
                 if not same_place(start, response.next_request.url):
                     raise RedirectRefusedError(
                         "the page redirected to another host or local port, which is not followed",
-                        {"source": address, "to": str(response.next_request.url.copy_with(query=None))},
+                        {
+                            "source": address,
+                            "to": f"{response.next_request.url.host}:{_port(response.next_request.url)}",
+                        },
                     )
                 request = response.next_request
                 continue
