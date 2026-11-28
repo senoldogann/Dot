@@ -42,6 +42,14 @@ class _Page:
 
 class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
+        port: str = str(self.headers.get("Host", "")).rsplit(":", 1)[-1]
+        moves: dict[str, str] = {"/moved": "/jobs", "/away": f"http://localhost:{port}/jobs"}
+        if self.path in moves:
+            self.send_response(302)
+            self.send_header("Location", moves[self.path])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         data: bytes = _Page.body.encode("utf-8")
         self.send_response(_Page.status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -211,6 +219,19 @@ async def test_a_page_that_cannot_be_read_wakes_the_run(runtime: Runtime, page: 
     assert after.last_status != QUIET_STATUS
 
 
+async def test_a_redirect_is_followed_on_its_host_only(runtime: Runtime, page: str) -> None:
+    manager: _Started = _Started(runtime)
+    moved: str = page.replace("/jobs", "/moved")
+    record: ScheduleRecord = await _schedule(runtime, (moved,))
+    await _fire(runtime, manager, record.id)
+    await _done(runtime, record.id)
+    _, quiet = await _fire(runtime, manager, record.id)
+    assert quiet is None
+    away: ScheduleRecord = await _schedule(runtime, (page.replace("/jobs", "/away"),))
+    _, opening = await _fire(runtime, manager, away.id)
+    assert opening is not None and "redirected to another host" in opening
+
+
 async def test_the_regular_look_wakes_the_run_after_quiet_firings(runtime: Runtime, page: str) -> None:
     manager: _Started = _Started(runtime)
     record: ScheduleRecord = await _schedule(runtime, (page,))
@@ -237,7 +258,20 @@ async def test_watched_sources_are_refused_where_they_cannot_hold(runtime: Runti
 
 async def _run(runtime: Runtime, thread_id: str, source: str, status: RunStatus, tokens: int) -> None:
     run: RunRecord = await runtime.store.create_run(
-        thread_id, GOAL, "task", "ollama:llama3", None, source, None, "standard", None, "ask", False, None, None, None
+        thread_id,
+        GOAL,
+        "task",
+        "ollama:llama3",
+        None,
+        source,
+        "medium",
+        "standard",
+        None,
+        "ask",
+        False,
+        None,
+        None,
+        None,
     )
     await runtime.store.add_run_tokens(run.id, tokens, 0)
     await runtime.store.finish_run(run.id, status, "ok")
