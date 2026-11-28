@@ -235,7 +235,15 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    add none), through `POST /api/attachments` and `POST /api/runs` with the phone's key; the share sheet reads the
    address the app was given (which a build with `DOT_HOST` held to that host) and its key, and sends nothing until you
    tap Send. A picture is made small without being opened whole (ImageIO), as a large photo opened whole took more than
-   a share sheet may hold. The phone has one Live Activity (item 1093): on glass, "Dot" and how many
+   a share sheet may hold. Dot Next has its own share sheet (item 2143, "Send to Dot"): from X, LinkedIn, Safari or any
+   app, a post's or a page's address, a text or up to four pictures go with the words you add, to a new chat with Dot
+   or one of your agents, or into one of your eight most recent chats (the list Dot Next keeps, read again from the Mac
+   when it answers). The message is kept first in Dot Next's app group (`v2/share-inbox/`), then sent at once with the
+   phone's key (`POST /api/runs`, or `POST /api/threads/{id}/queue` for a chat, its pictures through the attachment
+   upload) under a key of its own; when your Mac does not answer, the sheet says so and Dot Next sends it from its
+   outbox once it reaches the Mac, as any message you type there, with the same key, so it starts once. A refusal
+   (the key no longer taken, a message too long) is said in the sheet, and nothing is kept. The phone has one Live
+   Activity (item 1093): on glass, "Dot" and how many
    runs are at work ("2 at work", "All done"), and a row for each run of yours (not a helper's, a schedule's, a
    watcher's or Dot's own), the runs at work first, then those that ended last, four at most: its chat's title (40
    characters at most), what it does now (item 1004: "Thinking", "Browsing the web", "Searching the web", "Running a

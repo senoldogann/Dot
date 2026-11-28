@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2143](2143.md) | built | 2026-11-28 | Dot Next in the share sheet: a post or a page from any app goes to Dot as a task, kept when the Mac is away |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |

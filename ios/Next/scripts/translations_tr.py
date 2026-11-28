@@ -1901,3 +1901,33 @@ TR.update({
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
 })
+
+# Dot Next's share sheet (item 2143).
+TR.update(
+    {
+        "%lld shared items could not be read and are left out.": "Paylaşılan %lld öğe okunamadı ve dışarıda bırakıldı.",
+        "Untitled chat": "Başlıksız sohbet",
+        "Open Dot Next and pair it with your Mac first.": "Önce Dot Next'i aç ve Mac'inle eşleştir.",
+        "Dot Next could not read this iPhone's key. Open Dot Next and pair again.": "Dot Next bu iPhone'un anahtarını okuyamadı. Dot Next'i aç ve yeniden eşleştir.",
+        "Dot Next's storage is not there. Reinstall Dot Next.": "Dot Next'in depolama alanı yok. Dot Next'i yeniden yükle.",
+        "This iPhone could not keep the message. Free some space, then try again.": "Bu iPhone mesajı saklayamadı. Biraz yer aç, sonra yeniden dene.",
+        "This iPhone is no longer paired with Dot. Open Dot Next and pair again.": "Bu iPhone artık Dot ile eşleşmiş değil. Dot Next'i aç ve yeniden eşleştir.",
+        "Dot refused it (%lld). Try again, or open Dot Next.": "Dot bunu reddetti (%lld). Yeniden dene ya da Dot Next'i aç.",
+        "Dot did not take it: it is too long. Share less of it, then try again.": "Dot bunu almadı: çok uzun. Daha azını paylaş, sonra yeniden dene.",
+        "What should Dot do with it?": "Dot bununla ne yapsın?",
+        "Send to": "Nereye gönderilsin",
+        "New chat with Dot": "Dot ile yeni sohbet",
+        "New chat with %@": "%@ ile yeni sohbet",
+        "Recent chats": "Son sohbetler",
+        "Sharing": "Paylaşılan",
+        "%lld pictures": "%lld resim",
+        "Your Mac did not answer. Dot Next sends this when it reaches your Mac.": "Mac'in yanıt vermedi. Dot Next bunu Mac'ine ulaştığında gönderecek.",
+        "Send to Dot": "Dot'a gönder",
+    }
+)
+EN_PLURALS.update(
+    {
+        "%lld shared items could not be read and are left out.": ("%lld shared item could not be read and is left out.", "%lld shared items could not be read and are left out."),
+        "%lld pictures": ("%lld picture", "%lld pictures"),
+    }
+)

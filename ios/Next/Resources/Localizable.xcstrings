@@ -2776,7 +2776,7 @@
       }
     },
     "Cancel": {
-      "comment": "Edit sheet toolbar: discards the edits",
+      "comment": "Edit sheet toolbar: discards the edits\nShare sheet: closes it without sending",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4467,7 +4467,7 @@
       }
     },
     "Done": {
-      "comment": "Campaign session: ended done\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nStatus word: the run finished",
+      "comment": "Campaign session: ended done\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nStatus word: the run finished\nShare sheet: closes it once the message is kept",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12208,7 +12208,7 @@
       }
     },
     "Send": {
-      "comment": "Draft: sends it\nVoiceOver: the composer's send button",
+      "comment": "Draft: sends it\nVoiceOver: the composer's send button\nShare sheet: sends the message",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18331,6 +18331,240 @@
           "stringUnit": {
             "state": "translated",
             "value": "durduruldu"
+          }
+        }
+      }
+    },
+    "%lld pictures": {
+      "comment": "Share sheet: how many pictures are shared",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld picture"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pictures"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld resim"
+          }
+        }
+      }
+    },
+    "%lld shared items could not be read and are left out.": {
+      "comment": "Share sheet: some of what was shared could not be read; the number is how many",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld shared item could not be read and is left out."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld shared items could not be read and are left out."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılan %lld öğe okunamadı ve dışarıda bırakıldı."
+          }
+        }
+      }
+    },
+    "Dot Next could not read this iPhone's key. Open Dot Next and pair again.": {
+      "comment": "Share sheet: the Keychain could not be read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next bu iPhone'un anahtarını okuyamadı. Dot Next'i aç ve yeniden eşleştir."
+          }
+        }
+      }
+    },
+    "Dot Next's storage is not there. Reinstall Dot Next.": {
+      "comment": "Share sheet: the app group is missing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next'in depolama alanı yok. Dot Next'i yeniden yükle."
+          }
+        }
+      }
+    },
+    "Dot refused it (%lld). Try again, or open Dot Next.": {
+      "comment": "Share sheet: the daemon refused the message; the number is its status",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bunu reddetti (%lld). Yeniden dene ya da Dot Next'i aç."
+          }
+        }
+      }
+    },
+    "New chat with %@": {
+      "comment": "Share sheet: start a new chat with one of the owner's agents; the name is the agent's",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ile yeni sohbet"
+          }
+        }
+      }
+    },
+    "New chat with Dot": {
+      "comment": "Share sheet: start a new chat with Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile yeni sohbet"
+          }
+        }
+      }
+    },
+    "Open Dot Next and pair it with your Mac first.": {
+      "comment": "Share sheet: the app is not paired yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Dot Next'i aç ve Mac'inle eşleştir."
+          }
+        }
+      }
+    },
+    "Recent chats": {
+      "comment": "Share sheet: the chats the message can go into",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son sohbetler"
+          }
+        }
+      }
+    },
+    "Send to": {
+      "comment": "Share sheet: where the message goes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereye gönderilsin"
+          }
+        }
+      }
+    },
+    "Send to Dot": {
+      "comment": "Share sheet: its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a gönder"
+          }
+        }
+      }
+    },
+    "Sharing": {
+      "comment": "Share sheet: the section that lists what is shared",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılan"
+          }
+        }
+      }
+    },
+    "This iPhone could not keep the message. Free some space, then try again.": {
+      "comment": "Share sheet: writing the message failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone mesajı saklayamadı. Biraz yer aç, sonra yeniden dene."
+          }
+        }
+      }
+    },
+    "This iPhone is no longer paired with Dot. Open Dot Next and pair again.": {
+      "comment": "Share sheet: the daemon refused the key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone artık Dot ile eşleşmiş değil. Dot Next'i aç ve yeniden eşleştir."
+          }
+        }
+      }
+    },
+    "Untitled chat": {
+      "comment": "Share sheet: a chat with no title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlıksız sohbet"
+          }
+        }
+      }
+    },
+    "What should Dot do with it?": {
+      "comment": "Share sheet: the field for the owner's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bununla ne yapsın?"
+          }
+        }
+      }
+    },
+    "Your Mac did not answer. Dot Next sends this when it reaches your Mac.": {
+      "comment": "Share sheet: the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in yanıt vermedi. Dot Next bunu Mac'ine ulaştığında gönderecek."
+          }
+        }
+      }
+    },
+    "Dot did not take it: it is too long. Share less of it, then try again.": {
+      "comment": "Share sheet: the daemon refused a message that is too long",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bunu almadı: çok uzun. Daha azını paylaş, sonra yeniden dene."
           }
         }
       }
