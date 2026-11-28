@@ -2809,6 +2809,17 @@
         }
       }
     },
+    "Bot instructions writer": {
+      "comment": "Models: the model that writes a new bot's instructions from its name and job (item 2149)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bot talimat yazıcısı"
+          }
+        }
+      }
+    },
     "Bots": {
       "comment": "Title of the home: the list of bots",
       "localizations": {
@@ -7286,7 +7297,7 @@
       }
     },
     "Instructions": {
-      "comment": "Agents: an agent's instructions\nBot profile: what the agent was told to do",
+      "comment": "Agents: an agent's instructions\nBot profile: what the agent was told to do\nNew bot: the field of the bot's instructions",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7798,6 +7809,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugün öğrenilenler"
+          }
+        }
+      }
+    },
+    "Leave empty and Dot writes them from the name and the job when you press Create.": {
+      "comment": "New bot: what an empty instructions field does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boş bırakın; Oluştur'a bastığınızda Dot adından ve işinden yazar."
           }
         }
       }
@@ -11527,6 +11549,17 @@
         }
       }
     },
+    "Read and edit them, then save.": {
+      "comment": "New bot: the instructions were written",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okuyun, düzenleyin, sonra kaydedin."
+          }
+        }
+      }
+    },
     "Read my mail and tell me what needs me": {
       "comment": "New schedule: the goal's placeholder",
       "localizations": {
@@ -13891,6 +13924,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atlandı: keşifçi bunu bir daha önermeyecek."
+          }
+        }
+      }
+    },
+    "Some steps lack a check or the failures table is missing: edit them or write again.": {
+      "comment": "New bot: the check of the written instructions found a part missing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazı adımlarda denetim yok ya da hata tablosu eksik: düzenleyin veya yeniden yazın."
           }
         }
       }
@@ -17721,6 +17765,28 @@
         }
       }
     },
+    "Write again": {
+      "comment": "New bot: has the Mac write the instructions again",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden yaz"
+          }
+        }
+      }
+    },
+    "Write instructions": {
+      "comment": "New bot: has the Mac write the instructions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talimatları yaz"
+          }
+        }
+      }
+    },
     "Write notes": {
       "comment": "Tool row of Dot's own tool: the run's notes written",
       "localizations": {
@@ -17816,6 +17882,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazı modeli"
+          }
+        }
+      }
+    },
+    "Writing the instructions…": {
+      "comment": "New bot: the instructions writer is at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talimatlar yazılıyor…"
           }
         }
       }

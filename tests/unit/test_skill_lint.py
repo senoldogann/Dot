@@ -38,6 +38,15 @@ def test_a_skill_with_checked_steps_and_a_fix_table_lacks_nothing() -> None:
     assert lint_skill(GOOD) == ()
 
 
+def test_a_turkish_table_of_failures_and_fixes_is_read_as_one() -> None:
+    """Item 2150: a bot's instructions written in Turkish name their table's columns in Turkish."""
+    turkish: str = (
+        "## Çalışma yolu\n1. Gelen kutusunu oku. Kontrol: her yeni posta listelendi.\n\n"
+        "## Bir şey ters giderse\n| Hata | Çözüm |\n|---|---|\n| Gelen kutusu açılmıyor | Hatayı bildir ve dur |\n"
+    )
+    assert lint_skill(turkish) == ()
+
+
 def test_each_thing_a_skill_lacks_is_named_with_its_step() -> None:
     bare: str = "---\nname: x\ndescription: y\n---\nOpen the page and read it.\n"
     assert _rules(bare) == [("no_steps", 0), ("no_fix_table", 0)]

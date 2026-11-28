@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from fastapi import APIRouter
 
 from dotagent.agent import team_review_service
+from dotagent.agent.instructions_writer import WriterQuestion, WrittenInstructions, tool_lines, write_instructions
 from dotagent.agent.loop import AGENT_CORE_TOOLS
 from dotagent.agent.playbooks import PlaybookEntry, list_playbooks, release_playbooks
 from dotagent.agent.team_load import LOAD_WINDOW_S, BotLoad, bot_load
@@ -24,10 +25,11 @@ from dotagent.agent.templates import (
     with_answers,
 )
 from dotagent.agent.welcome import WELCOME_SOURCE, welcome_goal
-from dotagent.core.errors import DotError, InvalidValueError, RunConflict
+from dotagent.core.errors import ConfigError, DotError, InvalidValueError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import playbooks_dir
-from dotagent.llm.router import parse_model_ref
+from dotagent.llm.router import ModelRef, parse_model_ref
+from dotagent.llm.types import answers_role
 from dotagent.secrets import known_secrets
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
 from dotagent.server.activity import start_of_today
@@ -41,6 +43,7 @@ from dotagent.server.views import (
     AgentUsage,
     AgentWelcomeRequest,
     AgentWork,
+    BotInstructionsRequest,
     TeamMessage,
     TeamReviewSettings,
     TeamReviewView,
@@ -404,6 +407,40 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             checked.look,
             checked.refuses or "",
         )
+
+    @router.post("/agents/instructions")
+    async def write_agent_instructions(request: BotInstructionsRequest) -> WrittenInstructions:
+        """Write a new bot's instructions from its name, the owner's role line and brief and the actions it may use
+        (item 2150), on the bot instructions writer of Settings › Models (``[models] instructions_writer``), the main
+        model when none is named. Nothing is saved: the owner reads the draft, edits it and saves the bot with it. An
+        action the registry does not hold is refused, as the bot's own save refuses it; so is a writer model that
+        answers only as its own agent."""
+        known_tools: frozenset[str] = known()
+        unknown: list[str] = sorted(set(request.tools or ()) - known_tools)
+        if unknown:
+            raise InvalidValueError(
+                f"a bot names actions that do not exist here: {', '.join(unknown)}", {"tools": ", ".join(unknown)}
+            )
+        chosen: str = ctx.runtime.roles.writer()
+        ref: ModelRef = parse_model_ref(chosen if chosen != "" else ctx.manager.main_model())
+        if not answers_role("review", ref.provider):
+            raise ConfigError(
+                f"{ref.label} cannot write a bot's instructions: it answers only as its own agent; pick a bot "
+                "instructions writer in Settings › Models",
+                {"model": ref.label},
+            )
+        descriptions: dict[str, str] = {
+            name: tool.spec.description for name, tool in ctx.runtime.registry.tools.items() if name in known_tools
+        }
+        question: WriterQuestion = WriterQuestion(
+            name=request.name,
+            role=request.role,
+            brief=request.brief,
+            tools=tool_lines(descriptions, request.tools),
+            language=request.language,
+        )
+        secrets_held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
+        return await write_instructions(ctx.runtime.router, ref, question, secrets_held)
 
     @router.post("/agents", status_code=201)
     async def create_agent(request: AgentRequest) -> AgentRecord:

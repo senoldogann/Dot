@@ -131,14 +131,15 @@ final class BotsTests: XCTestCase {
         XCTAssertEqual(homeFinds("drafts posts", bots: built, hits: [], files: []).bots.map(\.id), ["a2"])
     }
 
-    func testANewBotIsItsNameAndWhatItDoesAndARenameKeepsEverythingElse() throws {
-        let request: AgentRequest = try XCTUnwrap(AgentRequest.newBot(name: "  Scout ", does: "Watch the market\nand tell me each morning"))
+    func testANewBotIsItsNameWhatItDoesAndItsEditedInstructionsAndARenameKeepsEverythingElse() throws {
+        let request: AgentRequest = try XCTUnwrap(
+            AgentRequest.newBot(name: "  Scout ", does: "Watch the market\nand tell me each morning", instructions: "\n## Role\nYou watch the market.\n"))
         XCTAssertEqual(request.name, "Scout")
         XCTAssertEqual(request.role, "Watch the market")
-        XCTAssertEqual(request.instructions, "Watch the market\nand tell me each morning")
+        XCTAssertEqual(request.instructions, "## Role\nYou watch the market.", "the text the owner edited is what is saved")
         XCTAssertNil(request.tools, "the daemon gives a new agent its own set")
-        XCTAssertNil(AgentRequest.newBot(name: " ", does: "x"))
-        XCTAssertEqual(AgentRequest.newBot(name: String(repeating: "n", count: 90), does: String(repeating: "r", count: 200))?.role.count, 120)
+        XCTAssertNil(AgentRequest.newBot(name: " ", does: "x", instructions: "y"))
+        XCTAssertEqual(AgentRequest.newBot(name: String(repeating: "n", count: 90), does: String(repeating: "r", count: 200), instructions: "z")?.role.count, 120)
         let body: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
         XCTAssertEqual(body["model"] as? String, "")
         XCTAssertTrue(body["effort"] is NSNull, "the daemon requires effort and approvals, null for the configured ones")

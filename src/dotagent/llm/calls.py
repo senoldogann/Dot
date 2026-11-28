@@ -60,6 +60,8 @@ type CallPurpose = Literal[
     "first_words",
     # The manager's review of the team (item 2068): one call with no tool but its answer's.
     "team_review",
+    # A new bot's instructions, written from its name and its brief by the instructions writer (item 2150).
+    "bot_instructions",
 ]
 
 CALL_EVENT: str = "model_call"

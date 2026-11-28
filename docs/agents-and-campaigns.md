@@ -6,6 +6,22 @@
 (Dot and your bots as cards, then the ready-made bots and teams), **Teams** and **Orders** (the work orders). **New bot** stands beside the tabs; **New team**, **Import a bot** and **Handoffs** are under the "…"
 next to it.
 
+**The instructions writer** (item 2150) writes a bot's instructions for you: **Write instructions** under the
+instructions of the new-bot dialog, of the bot editor and of the iPhone app's new bot, or **Create** with the
+instructions left empty, sends the bot's name, its role line, what you said it should do (in the editor, what the
+instructions box holds) and the actions it may use to the **Bot instructions writer** of Settings › Models
+(`[models] instructions_writer`, the main model when none is chosen) in one question (`POST /api/agents/instructions`,
+nothing saved). The answer is an instruction set in your language: its role and goal, its scope (what it does and never
+does), the actions it should use and when (only those it has), numbered steps each with a check, how it reports, when it
+asks you (before money, credentials, public posts, messages in your name, privileges or system settings, where Dot
+stops for your approval anyway, so it never claims a power it lacks) and a table of failures and their fixes. The draft
+is read by the skill lint (item 2090): one that lacks a check on a step or the failures table is sent back once with what
+it lacks, and what the second still lacks is said under the box. The draft stands in the box to be read and edited, a
+press writes it again, and the bot is saved with the text as you left it, at the next Create or Save. The prompt is one
+versioned constant (`dotagent.agent.instructions_writer`, its version in the answer), and the daemon's log says each
+draft's model, calls and tokens (`bot_instructions_written`; a draft for a bot with every action sends about 4,800
+tokens).
+
 A bot is a profile you make for a kind of work: a name, a role in one line, instructions, and bounds for its runs (a
 model, a reasoning level, approvals, the actions it may use (its tools); each left out takes the configured one, and **All actions**,
 over the actions' boxes, means every tool, any added later too: a bot with every tool opens with every box ticked,

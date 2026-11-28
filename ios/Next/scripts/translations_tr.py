@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Bot instructions writer (items 2149 and 2150): the new bot's instructions and the writer's model.
 # Item 2138/2139: watched sources and the cost of a verified result on the schedule edit and Usage pages.
 # File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
 # Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
@@ -1935,6 +1936,13 @@ TR.update({"For chats that have no model of their own": "Kendi modeli olmayan so
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "Bot instructions writer": "Bot talimat yazıcısı",
+    "Writing the instructions…": "Talimatlar yazılıyor…",
+    "Some steps lack a check or the failures table is missing: edit them or write again.": "Bazı adımlarda denetim yok ya da hata tablosu eksik: düzenleyin veya yeniden yazın.",
+    "Read and edit them, then save.": "Okuyun, düzenleyin, sonra kaydedin.",
+    "Leave empty and Dot writes them from the name and the job when you press Create.": "Boş bırakın; Oluştur'a bastığınızda Dot adından ve işinden yazar.",
+    "Write instructions": "Talimatları yaz",
+    "Write again": "Yeniden yaz",
     "cost unknown": "maliyet bilinmiyor",
     "on a plan": "abonelikle",
     "No task ended": "Biten görev yok",

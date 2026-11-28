@@ -30,8 +30,10 @@ _CHAIN: re.Pattern[str] = re.compile(
 )
 _ROW: re.Pattern[str] = re.compile(r"^\s*\|(.+)\|\s*$")
 _RULE_ROW: re.Pattern[str] = re.compile(r"^[\s|:-]+$")
-_FAILURE_HEAD: re.Pattern[str] = re.compile(r"\b(failure|fails|symptom|problem|error|if)\b", re.IGNORECASE)
-_FIX_HEAD: re.Pattern[str] = re.compile(r"\b(fix|remedy|do|action)\b", re.IGNORECASE)
+_FAILURE_HEAD: re.Pattern[str] = re.compile(
+    r"\b(failure|fails|symptom|problem|error|if)\b|hata|sorun|arıza|belirti", re.IGNORECASE
+)
+_FIX_HEAD: re.Pattern[str] = re.compile(r"\b(fix|remedy|do|action)\b|çözüm|düzeltme|yapılacak", re.IGNORECASE)
 # A fix that is only another attempt.
 _RETRY_ONLY: re.Pattern[str] = re.compile(
     r"^\s*(try( it)? again|retry( it)?|run it again|do it again|repeat( the step)?|start over)\s*[.!]?\s*$",

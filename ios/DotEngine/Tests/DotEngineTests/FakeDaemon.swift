@@ -541,6 +541,13 @@ final class FakeDaemon: @unchecked Sendable {
             return ok(config(fields["kind"]?.string ?? "", fields["model"]?.string ?? "", [], ""))
         case ("PUT", ["api", "models", "check-other-family"]):
             return ok(config("", "", [], fields["model"]?.string ?? ""))
+        case ("PUT", ["api", "models", "instructions-writer"]):
+            let kept: String = config("", "", [], "")
+            return ok(String(kept.dropLast()) + #","instructions_writer":"\#(fields["model"]?.string ?? "")"}"#)
+        case ("POST", ["api", "agents", "instructions"]):
+            let name: String = fields["name"]?.string ?? ""
+            return ok(
+                #"{"instructions":"Role\nYou are \#(name).","model":"m:writer","prompt_version":1,"problems":[],"calls":1,"input_tokens":900,"output_tokens":400}"#)
         case ("PUT", ["api", "models", "standby"]):
             return ok(config("", "", (fields["models"]?.array ?? []).compactMap(\.string), ""))
         case ("GET", ["api", "models", "learning"]):

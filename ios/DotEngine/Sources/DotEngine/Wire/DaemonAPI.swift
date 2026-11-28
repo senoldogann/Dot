@@ -59,11 +59,23 @@ public struct DaemonAPI: Sendable {
     }
 
     func data(_ request: URLRequest, path: String, delegate: (any URLSessionTaskDelegate)?) async throws(DaemonRequestError) -> Data {
+        try await data(request, path: path, delegate: delegate, on: session)
+    }
+
+    /// A write whose answer is a model's (item 2150): it may stay silent for up to `wait` seconds, on the stream session,
+    /// which has no limit on the whole, where a request's own session gives up after 10 s of silence.
+    func slowSend<T: Decodable>(_ method: String, _ path: String, body: Data?, wait: TimeInterval) async throws(DaemonRequestError) -> T {
+        var built: URLRequest = request(method: method, path: path, query: [], body: body)
+        built.timeoutInterval = wait
+        return try decode(try await data(built, path: path, delegate: nil, on: streamSession), path: path)
+    }
+
+    private func data(_ request: URLRequest, path: String, delegate: (any URLSessionTaskDelegate)?, on carrier: URLSession) async throws(DaemonRequestError) -> Data {
         let data: Data
         let response: URLResponse
         Traffic.shared.requested(sending: request.httpBody?.count ?? 0)
         do {
-            (data, response) = try await session.data(for: request, delegate: delegate)
+            (data, response) = try await carrier.data(for: request, delegate: delegate)
         } catch let error as URLError {
             throw .transport(path: path, underlying: error)
         } catch {

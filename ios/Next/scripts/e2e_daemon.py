@@ -368,6 +368,13 @@ class ScriptProvider:
         elif latest.startswith("slow:"):
             await asyncio.sleep(8)
             text = f"Slowly: {owner[:60]}"
+        elif latest.startswith("<<OWNER"):
+            # The bot instructions writer's question (item 2150): a draft its check passes.
+            text = (
+                "## Role and goal\nYou watch what the owner named and report it.\n\n"
+                "## Way of working\n1. Read what is new. Check: every new item is listed.\n\n"
+                "## When something fails\n| Failure | Fix |\n|---|---|\n| A source does not open | Report it and stop |"
+            )
         else:
             text = f"Echo: {owner[:80]}"
         for word in text.split(" "):

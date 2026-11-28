@@ -784,6 +784,18 @@ input[type="radio"] {
   text-align: center;
 }
 
+/* The writer of a bot's instructions (botwriter.js, item 2150): its button under the instructions, on their left, and
+   the line that says what to do with the draft under it. */
+.bot-writer-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.bot-writer-note {
+  margin: var(--space-1) 0 0;
+}
+
 /* A face (actors.js): a still character 40 px wide, cropped to its body; its state (face.js) is on the wrapper. A
    slight breath at rest, a pulse while it works; the waiting pastille, the done smile and the failed look are in the
    frame itself. */

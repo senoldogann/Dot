@@ -13,6 +13,7 @@ import { agentHandoffs, agentObjectives, agentOrders, orderOpen, overloadLines }
 import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
 import { AGENTS_CHANGED_EVENT, api } from "../api.js";
+import { instructionsWriter, ownerLanguage } from "../botwriter.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerFrame, modeCommands } from "../composer.js";
@@ -570,6 +571,21 @@ export function agentForm({ record, onSaved, onCancel }) {
     instructions.value = record.instructions;
     refuses.value = record.refuses ?? "";
   }
+  // The writer (item 2150) turns the name, the role line and what the box holds into instructions, for the actions
+  // ticked (all of them, said as null, when the boxes widen the agent).
+  const writer = instructionsWriter({
+    textarea: instructions,
+    source: () => ({
+      name: name.value.trim(),
+      role: role.value.trim(),
+      brief: instructions.value.trim(),
+      tools: picks === null || picks.widens() ? null : picks.picked(),
+    }),
+    ready: () => name.value.trim() !== "",
+  });
+  name.addEventListener("input", writer.paint);
+  const instructionsField = Object.assign(field(t("views.agents.instructions"), instructions, ""), { className: "field wide" });
+  instructionsField.append(el("div", { class: "bot-writer-row" }, writer.button), writer.note);
   const save = el("button", { class: "btn primary", type: "button", disabled: true }, icon(record === null ? "plus" : "check"), record === null ? t("views.agents.createAgent") : t("views.agents.saveChanges"));
   Promise.allSettled([modelsListed, toolsLoaded]).then(() => {
     save.disabled = !toolsListed;
@@ -580,6 +596,15 @@ export function agentForm({ record, onSaved, onCancel }) {
     const nameText = name.value.trim();
     if (nameText === "") {
       name.focus();
+      return;
+    }
+    if (writer.writing()) {
+      return;
+    }
+    // A new agent's instructions left empty are written first and shown; the next Create saves them as left.
+    if (record === null && instructions.value.trim() === "") {
+      await writer.write();
+      instructions.focus();
       return;
     }
     const picked = picks.picked();
@@ -626,7 +651,7 @@ export function agentForm({ record, onSaved, onCancel }) {
         { class: "form-grid" },
         field(t("views.agents.name"), name, ""),
         field(t("views.agents.role"), role, t("views.agents.oneLineAsItShows")),
-        Object.assign(field(t("views.agents.instructions"), instructions, ""), { className: "field wide" }),
+        instructionsField,
         Object.assign(field(t("views.agents.neverDoes"), refuses, t("views.agents.oneLineEachTheEdges")), { className: "field wide" }),
         lookField,
         Object.assign(field(t("views.agents.model"), model, ""), { className: "field wide" }),
@@ -645,12 +670,6 @@ export function agentForm({ record, onSaved, onCancel }) {
 // Which of the ready-made agents the Agents page shows (item 509), the teams or the single agents: the one chosen last,
 // while the app is open.
 let shownPane = "teams";
-
-/** The language the owner reads, named in English for the agent ("Turkish"): the browser's own. */
-function ownerLanguage() {
-  const code = (navigator.language || "en").split("-")[0];
-  return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
-}
 
 /**
  * Start the first meeting of the agent `record` just made, and open its chat (item 993). The agent is made whatever the
