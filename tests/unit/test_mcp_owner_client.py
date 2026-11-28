@@ -24,6 +24,7 @@ from mcp.shared.auth import OAuthMetadata, OAuthToken
 from dotagent.config import McpOwnerClient, McpServerConfig
 from dotagent.core.errors import McpError
 from dotagent.core.paths import env_file_path
+from dotagent.mcp.catalogue import MCP_SERVICES, McpService
 from dotagent.mcp.launch import referenced_secrets
 from dotagent.mcp.signin import (
     NOT_SIGNED_IN,
@@ -37,7 +38,7 @@ from dotagent.mcp.signin import (
     sign_in_path,
 )
 from dotagent.secrets import write_env_value
-from dotagent.server.routes_mcp import client_names, owner_client_of
+from dotagent.server.routes_mcp import client_names, owner_client_of, service_config
 from dotagent.server.views import McpClientAdd
 
 MCP_URL: str = "https://workspace.example.test/mcp/v1"
@@ -308,3 +309,15 @@ def test_a_server_added_by_its_address_refers_to_its_client_under_dot_s_own_name
         "${MCP_SLACK_CLIENT_SECRET}",
         ["chat:read"],
     )
+
+
+def test_googles_workspace_servers_sign_in_with_the_owners_client_at_google_alone() -> None:
+    for service_id in ("gmail", "google-drive", "google-calendar"):
+        service: McpService = next(one for one in MCP_SERVICES if one.id == service_id)
+        config: McpServerConfig = service_config(service)
+        assert config.oauth and config.owner_client is not None and service.setup is not None
+        assert config.owner_client.issuer == "https://accounts.google.com"
+        assert config.owner_client.authorize_params == {"access_type": "offline", "prompt": "consent"}
+        stem: str = service_id.upper().replace("-", "_")
+        assert referenced_secrets(config) == [f"MCP_{stem}_CLIENT_ID", f"MCP_{stem}_CLIENT_SECRET"]
+        assert config.url is not None and config.url.endswith("mcp.googleapis.com/mcp/v1")
