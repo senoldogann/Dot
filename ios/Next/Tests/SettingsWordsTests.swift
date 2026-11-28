@@ -45,7 +45,7 @@ final class SettingsWordsTests: XCTestCase {
             ScheduleView(
                 record: ScheduleRecord(
                     id: "s", name: "Brief", cron: "0 8 * * *", runAt: nil, goal: "g", mode: "task", enabled: enabled, lastRunAt: now.timeIntervalSince1970 - 3600,
-                    nextRunAt: now.timeIntervalSince1970 + 3600, lastStatus: status, options: ScheduleOptions(model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil),
+                    nextRunAt: now.timeIntervalSince1970 + 3600, lastStatus: status, options: ScheduleOptions(model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil, watch: nil),
                     runsFailedInRow: failed),
                 when: "Every day at 08:00", nextLocal: nil, lastLocal: nil, runAtInput: nil, zone: "Europe/Helsinki", agent: nil)
         }
@@ -124,5 +124,9 @@ final class SettingsWordsTests: XCTestCase {
         let offered: [String] = modelCandidates(options, for: .otherFamilyCheck).flatMap { $0.models.map(\.ref) }
         XCTAssertEqual(offered, ["openrouter:kimi", "claude_code:opus"])
         XCTAssertEqual(TaskKindRow.all.map(\.kind), ["security", "quick", "deep", "writing", "code"], "the web's order")
+    }
+
+    func testTheWatchedSourcesOfABoxAreItsLines() {
+        XCTAssertEqual(watchedSources(" https://a.example/x \n\nmail\n"), ["https://a.example/x", "mail"])
     }
 }

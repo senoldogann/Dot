@@ -196,7 +196,18 @@ function optionChips(record, agent) {
     options.precheck === null || options.precheck === undefined
       ? null
       : el("span", { class: "chip mono", title: t("views.schedules.aCheckRunsFirstWithout") }, t("views.schedules.checkPrecheck", { precheck: options.precheck })),
+    (options.watch ?? []).length === 0
+      ? null
+      : el("span", { class: "chip", title: options.watch.join("\n") }, t("views.schedules.watchesCount", { count: options.watch.length })),
   ];
+}
+
+/** The watched sources a form's box holds (item 2138): one a line, blank lines left out; the daemon checks each. */
+export function watchedSources(text) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
 }
 
 /** A paused agent's schedule fires nothing by itself until the agent is resumed (item 465): its row's line says so, in
@@ -404,6 +415,7 @@ function scheduleForm({ view }) {
           notify: null,
           agent_id: null,
           precheck: null,
+          watch: [],
         }
       : record.options;
   const now = defaultsNow();
@@ -593,6 +605,7 @@ function scheduleForm({ view }) {
     cronRow.hidden = choice !== "cron";
     atRow.hidden = choice !== "once";
     precheckRow.hidden = choice !== "cron";
+    watchRow.hidden = choice !== "cron";
   });
   // A check that runs first, without a model (item 1855): a file name in Dot's checks folder; a repeating schedule only.
   const precheck = el("input", {
@@ -610,9 +623,27 @@ function scheduleForm({ view }) {
     lead: t("views.schedules.optionalTheFileNameOf"),
     control: precheck,
   });
+  // The sources each time reads first, without a model (item 2138): the task runs only when one of them changed, one
+  // cannot be read, or at the regular look. One per line: a page's address, "mail" or "github".
+  const watch = el("textarea", {
+    class: "input mono",
+    rows: "3",
+    autocomplete: "off",
+    spellcheck: "false",
+    placeholder: "https://example.com/jobs\nmail\ngithub",
+    "aria-label": t("views.schedules.runOnlyWhenSomethingChanged"),
+  });
+  watch.value = (options.watch ?? []).join("\n");
+  const watchRow = setRow({
+    title: t("views.schedules.runOnlyWhenSomethingChanged"),
+    lead: t("views.schedules.watchLead"),
+    body: el("div", { class: "set-row-body" }, watch),
+  });
+  watchRow.dataset.scheduleWatch = "";
   cronRow.hidden = startsOnce;
   atRow.hidden = !startsOnce;
   precheckRow.hidden = startsOnce;
+  watchRow.hidden = startsOnce;
   const enabled = el("button", { class: "switch", type: "button", role: "switch", "aria-checked": String(record === null || record.enabled), "aria-label": t("views.schedules.switchedOn") });
   // Whether the owner moved the form's switch: an edit that leaves it alone keeps the schedule on or off as it is then,
   // not as it was when the form opened (item 723).
@@ -666,6 +697,7 @@ function scheduleForm({ view }) {
       notify: notify.value === "" ? null : notify.value,
       agent_id: agent.value === "" ? null : agent.value,
       precheck: recurring && precheck.value.trim() !== "" ? precheck.value.trim() : null,
+      watch: recurring ? watchedSources(watch.value) : [],
       // The form has no speed of its own: a schedule keeps the one its chat gave it (item 291).
       speed: options.speed,
     };
@@ -698,6 +730,7 @@ function scheduleForm({ view }) {
         cronRow,
         atRow,
         precheckRow,
+        watchRow,
         setRow({ title: t("views.schedules.timeZone"), lead: t("views.schedules.aNameSuchAsEurope"), control: zone }),
         record === null
           ? null
