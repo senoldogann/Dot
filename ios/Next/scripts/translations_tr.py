@@ -732,7 +732,6 @@ TR: dict[str, str] = {
     'haptics vibration reactions': 'dokunsal titreşim tepkiler',
     'health emergency stop version': 'sağlık acil durdur sürüm',
     'model main review vision code review': 'model ana inceleme görme kod incelemesi',
-    'name language timestamps clock queue steer confirmations voice dictation': 'ad dil saat biçimi kuyruk yönlendir onay ses dikte',
     'notes remember lessons proposals': 'notlar hatırla dersler öneriler',
     'permissions approvals policy ask safety': 'izinler onaylar politika sor güvenlik',
     'push alerts banner': 'anlık bildirim uyarı afiş',
@@ -1900,4 +1899,12 @@ TR.update({
     "Writing model": "Yazı modeli",
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
+})
+
+# DotNext owner profile.
+TR.update({
+    "Profile": "Profil",
+    "Paired Mac": "Eşlenmiş Mac",
+    "name owner assistant paired mac": "ad isim kullanıcı asistan eşlenmiş mac",
+    "language timestamps clock queue steer confirmations voice dictation": "dil saat biçimi kuyruk yönlendir onay ses dikte",
 })
