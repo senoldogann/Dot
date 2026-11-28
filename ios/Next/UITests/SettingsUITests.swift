@@ -101,6 +101,22 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Copy instructions"].exists)
     }
 
+    /// Item 2113: GitHub's detail in Connect apps has its read-only switch, off, and the phone switches it on (the
+    /// fixture daemon takes the change; the daemon refuses a phone the way back, so the switch is then disabled).
+    func testGitHubsReadOnlySwitchIsSwitchedOnFromThePhone() {
+        let app: XCUIApplication = launch("settings-connect-apps-github")
+        let toggle: XCUIElement = app.switches["Read only"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.value as? String, "0", "switched off")
+        XCTAssertTrue(app.staticTexts["Access"].exists, "its section")
+        toggle.tap()
+        // The write went through: no failure stands over the detail, and the switch is usable again once it is done.
+        let done: NSPredicate = NSPredicate(format: "isEnabled == true")
+        expectation(for: done, evaluatedWith: toggle)
+        waitForExpectations(timeout: 5)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "could not")).firstMatch.exists)
+    }
+
     func testAScheduleIsPausedWithItsSwitch() {
         let app: XCUIApplication = launch("settings-schedules")
         XCTAssertTrue(app.staticTexts["Morning brief"].waitForExistence(timeout: 10))

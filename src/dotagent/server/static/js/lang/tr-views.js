@@ -416,6 +416,8 @@ export const TR_VIEWS = {
   "views.connectors.clientSecretHint": "Herkese açık bir istemci için boş bırakın.",
   "views.connectors.scopes": "Kapsamlar",
   "views.connectors.scopesHint": "Boşlukla ayrılmış. Boş: sunucunun listelediği kapsamlar.",
+  "views.connectors.readOnly": "Salt okunur",
+  "views.connectors.readOnlyHint": "GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez.",
   "views.connectors.searchConnectors": "Bağlayıcılarda ara",
   "views.connectors.connected": "Bağlı",
   "views.connectors.theServicesDotIsConnected": "Dot'un bağlı olduğu hizmetler",
