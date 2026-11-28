@@ -902,7 +902,7 @@ the panel and shows the agent as saved, and **Open its page**; for Dot its
 model, its name and look, its rules and its memory, each a link to the settings that hold it. Each tab wears its icon, and where the strip has no room for
 every name, the tabs not chosen show their icon and count alone (item 227). The Previous agents fold lists, newest first, the runs
 the chat's runs handed work to that ended: five at first and the rest on **Show N more**, each with its face and goal, its
-provider's mark, model and state, what it did last (from the conversation on the page) and how long it
+provider's mark, its engine (provider, model and level, as every helper row says it) and state, what it did last (from the conversation on the page) and how long it
 took, and a row opens its page (item 296); the pointer at rest on a row, or the focus on it, shows the helper's card as
 the conversation's rows do, with its whole goal, and a phone has none (item 426). It stays closed until the panel button
 in the head of the run opens it (the choice is kept in the browser); open, it sits beside the conversation from 960 px,
