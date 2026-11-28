@@ -249,8 +249,8 @@ action colour), on one centre line. Longer words, a line break or a file open it
 and under them the **+**, the model's mark with its name and, in grey, the mode when one is named, the reasoning's level
 and **Fast** (fast mode), the chevron, the ring, the microphone and the send. The empty box says **Message Dot** (by the
 name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** or **Tell the running task** while a task works,
-as Settings › General says a message goes then (the box's tooltip says that @ opens the apps and / the skills and
-commands, /btw among them). The files attached and the picks stand above the line. A file uploads as it is attached; a
+as Settings › General says a message goes then (the box's tooltip says what the marks open: / the commands and the
+skills, @ the agents, the teams, the chats, the accounts and the apps, and, in a chat, # the chat's files). The files attached and the picks stand above the line. A file uploads as it is attached; a
 picture past a megabyte and 2048 pixels on its longer side goes as a JPEG of 2048 (its clear parts white), as a model
 reads it at about that size (one the browser cannot read fails on its chip, with the browser's words); a send pressed
 while files upload says to wait, once however often it is pressed (item 990). A photo shows itself at a thumbnail's
