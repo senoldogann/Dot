@@ -12,7 +12,7 @@
 // plugins Dot installs are Plugins' (views/plugins.js).
 
 import { accountsCard } from "../accounts.js";
-import { createCatalogue, MCP_STATE_TONES, MCP_STATE_WORDS, pluginMark, serviceWords, STATE_WORDS, STEP_LABELS, WAY_NAMES, CONNECTED_STATES } from "../catalogue.js";
+import { createCatalogue, redirectField, MCP_STATE_TONES, MCP_STATE_WORDS, pluginMark, serviceWords, STATE_WORDS, STEP_LABELS, WAY_NAMES, CONNECTED_STATES } from "../catalogue.js";
 import { customizeHead } from "../customizehead.js";
 import { el, foldSearch, } from "../dom.js";
 import { icon } from "../icons.js";
@@ -388,7 +388,8 @@ export function mount(root, ctx) {
   }
 
   /** The form that adds an MCP server of one's own by its name and address, in a dialog (item 615): Dot tries the server
-   * before it keeps it. */
+   * before it keeps it. A server at a URL whose authorization server registers no client takes an OAuth client of the
+   * owner's (item 2111): ticked, the form asks for its id, secret and scopes and shows the redirect address to register. */
   function addServer() {
     const name = el("input", { class: "input", type: "text", maxlength: "24", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "my-app", "aria-label": t("views.connectors.nameOfTheConnectedApp") });
     const address = el("input", {
@@ -400,14 +401,39 @@ export function mount(root, ctx) {
       placeholder: "https://example.com/your-app",
       "aria-label": t("views.connectors.addressOrCommand"),
     });
+    const secretInput = (label) => el("input", { class: "input mono", type: "password", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": label });
+    const clientId = secretInput(t("views.connectors.clientId"));
+    const clientSecret = secretInput(t("views.connectors.clientSecret"));
+    const scopes = el("input", { class: "input mono", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": t("views.connectors.scopes") });
+    const ownClient = el("div", { class: "own-client", hidden: true }, [
+      field(t("views.connectors.clientId"), clientId, ""),
+      field(t("views.connectors.clientSecret"), clientSecret, t("views.connectors.clientSecretHint")),
+      field(t("views.connectors.scopes"), scopes, t("views.connectors.scopesHint")),
+      redirectField(),
+    ]);
+    const useOwn = el("input", { type: "checkbox", "aria-describedby": "own-client-hint" });
+    useOwn.addEventListener("change", () => {
+      ownClient.hidden = !useOwn.checked;
+    });
+    const useOwnRow = el("label", { class: "check-row" }, useOwn, el("span", {}, t("views.connectors.useYourOwnOauthClient")));
+    const useOwnHint = el("span", { class: "hint", id: "own-client-hint" }, t("views.connectors.useYourOwnOauthClientHint"));
     formDialog({
       title: t("views.connectors.addYourOwnConnectedApp"),
       description: t("views.connectors.dotTriesTheConnectionBefore"),
-      body: [field(t("views.connectors.name"), name, t("views.connectors.lowercaseLettersDigitsAndDashes")), field(t("views.connectors.address"), address, t("views.connectors.itsWebAddressOrThe"))],
+      body: [field(t("views.connectors.name"), name, t("views.connectors.lowercaseLettersDigitsAndDashes")), field(t("views.connectors.address"), address, t("views.connectors.itsWebAddressOrThe")), useOwnRow, useOwnHint, ownClient],
       submitLabel: t("views.connectors.add"),
       size: "narrow",
       returnFocus: () => document.querySelector("[data-add-server]"),
-      onSubmit: () => catalogue.add({ service: null, name: name.value.trim(), address: address.value.trim(), secrets: {} }),
+      onSubmit: () => {
+        const secret = clientSecret.value.trim();
+        const client = useOwn.checked
+          ? { client_id: clientId.value.trim(), client_secret: secret === "" ? null : secret, scopes: scopes.value.split(/\s+/).filter((one) => one !== "") }
+          : null;
+        // The secret fields are emptied once read, as a service's key is (item 559).
+        clientId.value = "";
+        clientSecret.value = "";
+        return catalogue.add({ service: null, name: name.value.trim(), address: address.value.trim(), secrets: {}, client });
+      },
     });
   }
 

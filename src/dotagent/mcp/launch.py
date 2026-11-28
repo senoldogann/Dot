@@ -15,9 +15,19 @@ from dotagent.secrets import resolve_secret
 SECRET_REFERENCE: re.Pattern[str] = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
+def owner_client_references(config: McpServerConfig) -> tuple[str, ...]:
+    """The references of the OAuth client the owner registered for ``config`` (its id, and its secret if it has one),
+    as written; none for a server without one."""
+    client = config.owner_client
+    if client is None:
+        return ()
+    return (client.client_id,) if client.client_secret is None else (client.client_id, client.client_secret)
+
+
 def referenced_secrets(config: McpServerConfig) -> list[str]:
-    """The names written as ``${NAME}`` in the values of ``env`` and ``headers``, each once."""
-    values: tuple[str, ...] = (*config.env.values(), *config.headers.values())
+    """The names written as ``${NAME}`` in the values of ``env`` and ``headers`` and in the owner's OAuth client, each
+    once: a server whose client is not set is left out with the name that is missing, as one whose key is not."""
+    values: tuple[str, ...] = (*config.env.values(), *config.headers.values(), *owner_client_references(config))
     return sorted({name for value in values for name in SECRET_REFERENCE.findall(value)})
 
 
