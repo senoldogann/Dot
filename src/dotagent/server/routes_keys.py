@@ -83,7 +83,11 @@ def keys_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
     retired, and the next request makes a new one with the key in use then."""
     router: APIRouter = APIRouter(prefix="/api")
     config: AppConfig = ctx.runtime.config
-    providers: dict[str, str] = providers_by_key(config)
+
+    def providers() -> dict[str, str]:
+        # Read at each request: Settings adds and removes custom providers while the daemon runs (item 1949).
+        return providers_by_key(config, ctx.runtime.router.custom)
+
     # One change of the file at a time: each reads it, changes one entry and writes it back.
     writing: asyncio.Lock = asyncio.Lock()
     # The last check of each key since the daemon started, by the variable's name; a change of the key forgets it.
@@ -102,9 +106,10 @@ def keys_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
             await ctx.runtime.router.retire(provider)
 
     def provider_of(name: str) -> str:
-        provider: str | None = providers.get(name)
+        known: dict[str, str] = providers()
+        provider: str | None = known.get(name)
         if provider is None:
-            raise NotFoundError("no provider takes a key of this name", {"name": name, "names": list(providers)})
+            raise NotFoundError("no provider takes a key of this name", {"name": name, "names": list(known)})
         return provider
 
     def refuse_past(kept: dict[str, tuple[float, ...]], who: str, most: int, window_s: float, what: str) -> None:
@@ -140,7 +145,7 @@ def keys_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
     @router.get("/keys")
     async def keys() -> KeysView:
         views: list[KeyView] = [
-            await asyncio.to_thread(_view, provider, name, checks.get(name)) for name, provider in providers.items()
+            await asyncio.to_thread(_view, provider, name, checks.get(name)) for name, provider in providers().items()
         ]
         return KeysView(env_file=str(env_file_path()), keys=views)
 
@@ -200,7 +205,7 @@ def keys_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
             refuse_past(asked, f"{phone}/{name}", 1, PHONE_CHECK_EVERY_S, "ask a key's check once in 10 seconds")
             count(asked, f"{phone}/{name}", PHONE_CHECK_EVERY_S)
         before: int = changed.get(name, 0)
-        result: CheckResult = await check_provider_key(config, provider)
+        result: CheckResult = await check_provider_key(config, provider, ctx.runtime.router.custom)
         if changed.get(name, 0) == before:
             checks[name] = KeyCheck(ok=result.ok, detail=result.detail, at=time.time())
         return result
