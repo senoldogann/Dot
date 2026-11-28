@@ -515,8 +515,8 @@ A step's answers are **Not now**, which refuses it, and **Allow**, which allows 
 the same on the iPhone app's dock). On a step that may hold for the chat (not money, a credential, a login from the
 password manager, Dot's own files, a step of a chat Dot opened on its own initiative, a kept step) an arrow beside
 Allow opens **Allow once** ("Asks again next time"), **Always allow in this chat** (item 866's yes for the step's kind)
-and, while other such steps of the same run wait in the panel, **Allow all** ("Approve N actions"), which answers each
-of them by its own decision, recorded one by one as yours; a step that may not hold has no arrow and is in no Allow
+and, while two or more such steps of the same run wait in the panel (the one in view among them), **Allow all**
+("Approve N actions", N counting them all), which answers each of them by its own decision, recorded one by one as yours; a step that may not hold has no arrow and is in no Allow
 all. The panel pages through every step first ("1 / 8"), each with its own words and what it acts on. A step on a page
 of a service Dot knows by its address (X, GitHub, LinkedIn, Instagram: the services whose logo Dot carries) has the
 service's mark and name at its head and asks "Allow Dot to post on X?" (to send a message, or to act, by the step's
