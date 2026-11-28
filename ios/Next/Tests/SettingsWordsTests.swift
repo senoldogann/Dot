@@ -104,6 +104,8 @@ final class SettingsWordsTests: XCTestCase {
         let ids: (String) -> [String] = { query in searchSettings(query, in: index.map(\.0)).map(\.id) }
         XCTAssertEqual(ids("approvals").first, "rules")
         XCTAssertEqual(ids("resume"), ["maintenance"])
+        XCTAssertEqual(ids("name"), ["profile"])
+        XCTAssertEqual(ids("timestamps"), ["general"])
         XCTAssertEqual(ids("imessage"), [], "the Mac's pages have no row on the phone (PLAN §26)")
         XCTAssertTrue(ids("budget").contains("caps"))
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")

@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# DotNext owner profile.
 # GitHub's read-only switch in Connect apps (item 2113).
 # The manager review of the team (item 2068).
 # A bot that carries too much (item 2067).
@@ -733,7 +734,6 @@ TR: dict[str, str] = {
     'haptics vibration reactions': 'dokunsal titreşim tepkiler',
     'health emergency stop version': 'sağlık acil durdur sürüm',
     'model main review vision code review': 'model ana inceleme görme kod incelemesi',
-    'name language timestamps clock queue steer confirmations voice dictation': 'ad dil saat biçimi kuyruk yönlendir onay ses dikte',
     'notes remember lessons proposals': 'notlar hatırla dersler öneriler',
     'permissions approvals policy ask safety': 'izinler onaylar politika sor güvenlik',
     'push alerts banner': 'anlık bildirim uyarı afiş',
@@ -1928,6 +1928,10 @@ TR.update({"For chats that have no model of their own": "Kendi modeli olmayan so
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "Profile": "Profil",
+    "Paired Mac": "Eşlenmiş Mac",
+    "name owner assistant paired mac": "ad isim kullanıcı asistan eşlenmiş mac",
+    "language timestamps clock queue steer confirmations voice dictation": "dil saat biçimi kuyruk yönlendir onay ses dikte",
     "A task is done": "Bir görev bitti",
     "A task failed": "Bir görev başarısız oldu",
     "A task is blocked": "Bir görev ilerleyemedi",
