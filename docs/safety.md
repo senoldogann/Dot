@@ -221,6 +221,8 @@ run needs, sent where the configuration points:
   Archive that `archive: true` asks; a crawl goes on after its run has stopped, up to its page limit.
 - **To MCP servers and plugins: what their tools are given.** A server's own process reaches what it reaches; the one
   set up by default is web-research, above (see [MCP servers](extending.md#mcp-servers)).
+- **To Kiwi.com: the flight search criteria.** `search_flights` sends the trip details to `mcp.kiwi.com` on demand.
+  The same `[browser] allowed_hosts` and `blocked_hosts` check as `web_fetch` applies to that endpoint.
 - **To your Google and Microsoft accounts, once you sign one in: what the mail and calendar tools ask.** `mail_search`,
   `mail_read` and `calendar_events` ask Gmail and Google Calendar (`googleapis.com`) or Microsoft Graph
   (`graph.microsoft.com`) for your messages and events, with the words of a search (see

@@ -13,6 +13,7 @@ from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool, mark_untrusted, ok
 from dotagent.tools.cards import Products, ShownProduct, emit_cards
 from dotagent.tools.context import ToolContext
+from dotagent.tools.web import checked_address
 from dotagent.travel.kiwi import KIWI_ENDPOINT, KIWI_NAME, FlightQuery, Leg, Offer, SearchResult, search_flights
 
 FLIGHT_SEARCH_TOOL: str = "search_flights"
@@ -48,12 +49,13 @@ def _tile(offer: Offer, currency: str) -> ShownProduct:
 
 def _classify(args: FlightSearchArgs, ctx: ToolContext) -> ActionInfo:
     query: FlightQuery = args.flight
+    endpoint, flags = checked_address(KIWI_ENDPOINT, ctx.runtime.config)
     return ActionInfo(
         tool=FLIGHT_SEARCH_TOOL,
         kind="mcp_read",
         risk="low",
-        target=KIWI_ENDPOINT,
-        flags=(),
+        target=endpoint,
+        flags=flags,
         summary=f"Search Kiwi.com for {query.origin} → {query.destination} departing {query.departure}",
         body=dumps_compact(query.model_dump(mode="json")),
     )

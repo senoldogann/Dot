@@ -11,7 +11,7 @@ the quotes in UTC. Open the offer to check current prices, additional fees, bagg
 cancellation terms. Kiwi.com's search payload does not break out fees or include fare terms.
 
 The search runs on demand and requires no API key. The carousel links to Kiwi.com for the next step. In-chat
-booking requires PAY1, which binds every payment to the owner's explicit approval. For automated price alerts,
+booking requires a payment approval gate that obtains the owner's explicit yes for each payment. For automated price alerts,
 use a source that authorizes recurring searches and reports comparable totals after fees. Hotel comparison needs
 API access for the selected provider or owner permission for the browser workflow.
 

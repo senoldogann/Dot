@@ -19,6 +19,8 @@ from dotagent.core.types import FrozenModel, JsonObject
 KIWI_NAME: str = "Kiwi.com"
 KIWI_ENDPOINT: str = "https://mcp.kiwi.com"
 _SEARCH: str = "search-flight"
+_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (httpx2.TransportError, StreamableHTTPError, TimeoutError)
+_CONNECTION_ERRORS: tuple[type[Exception], ...] = (*_TRANSPORT_ERRORS, ExceptionGroup)
 log = get_logger(__name__)
 
 type Airport = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
@@ -157,7 +159,13 @@ async def search_flights(query: FlightQuery) -> SearchResult:
         try:
             async with asyncio.timeout(12):
                 return parse_search(await _request(arguments), query)
-        except (httpx2.TransportError, StreamableHTTPError, TimeoutError) as error:
+        except _CONNECTION_ERRORS as error:
+            if isinstance(error, ExceptionGroup):
+                # The MCP client's task group can nest connection failures. Leave failures with unrelated causes
+                # intact rather than retrying a request whose failure was not purely a transport problem.
+                _, other = error.split(_TRANSPORT_ERRORS)
+                if other is not None:
+                    raise
             log.warning(
                 "kiwi_flight_search_failed", route=f"{query.origin}-{query.destination}", error=type(error).__name__
             )
