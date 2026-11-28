@@ -717,7 +717,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
    * closed it by hand. */
   function unreveal(scope) {
     for (let at = scope; at.panel !== null; at = at.parent) {
-      at.asking -= 1;
+      // Floored at 0: a question closed twice (by its card and by its helper's end) leaves no row marked as asking.
+      at.asking = Math.max(0, at.asking - 1);
       if (at.asking === 0) {
         delete at.panel.node.dataset.asking;
       }
