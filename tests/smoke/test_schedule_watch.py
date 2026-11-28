@@ -43,7 +43,11 @@ class _Page:
 class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         port: str = str(self.headers.get("Host", "")).rsplit(":", 1)[-1]
-        moves: dict[str, str] = {"/moved": "/jobs", "/away": f"http://localhost:{port}/jobs"}
+        moves: dict[str, str] = {
+            "/moved": "/jobs",
+            "/away": f"http://localhost:{port}/jobs",
+            "/loop": "/loop",
+        }
         if self.path in moves:
             self.send_response(302)
             self.send_header("Location", moves[self.path])
@@ -230,6 +234,9 @@ async def test_a_redirect_is_followed_on_its_host_only(runtime: Runtime, page: s
     away: ScheduleRecord = await _schedule(runtime, (page.replace("/jobs", "/away"),))
     _, opening = await _fire(runtime, manager, away.id)
     assert opening is not None and "redirected to another host" in opening
+    looping: ScheduleRecord = await _schedule(runtime, (page.replace("/jobs", "/loop"),))
+    _, looped = await _fire(runtime, manager, looping.id)
+    assert looped is not None and "redirected more than 3 times" in looped
 
 
 async def test_the_regular_look_wakes_the_run_after_quiet_firings(runtime: Runtime, page: str) -> None:
