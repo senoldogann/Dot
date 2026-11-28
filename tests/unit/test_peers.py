@@ -108,9 +108,14 @@ async def test_the_tabs_of_a_chat_with_a_run_at_work_outlive_their_idle_time() -
         "thread-b": ThreadTabs(last_used=10.0),
         "thread-c": busy,
         "thread-d": ThreadTabs(last_used=99.0),
+        # A tab a run that ended kept for the owner (item 2152): released once its time is past, used or not.
+        "thread-e": ThreadTabs(last_used=99.0, release_at=60.0),
+        "thread-f": ThreadTabs(last_used=99.0, release_at=80.0),
+        # Kept longer than the idle time: its own time holds it, however long ago it was used.
+        "thread-g": ThreadTabs(last_used=10.0, release_at=80.0),
     }
     assert peers.threads() == frozenset({"thread-a"})
-    assert threads_to_release(threads, 50.0, peers.threads()) == ["thread-b"]
+    assert threads_to_release(threads, 50.0, 70.0, peers.threads()) == ["thread-b", "thread-e"]
 
 
 def test_a_script_names_the_applications_it_drives() -> None:
