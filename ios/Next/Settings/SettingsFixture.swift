@@ -34,6 +34,8 @@
         case maintenance = "settings-maintenance"
         case connectApps = "settings-connect-apps"
         case connectAppsDetail = "settings-connect-apps-detail"
+        /// GitHub's detail in Connect apps, with its read-only switch (item 2113).
+        case connectAppsGitHub = "settings-connect-apps-github"
         case connectAppsOffline = "settings-connect-apps-offline"
         /// Usage on a Mac that never answers: the page's loading state, measured to stand centred (item 1904).
         case loading = "settings-loading"
@@ -77,7 +79,7 @@
             case .system: .system
             case .maintenance: .maintenance
             case .loading: .usage
-            case .pairing, .pairingLink, .connectApps, .connectAppsDetail, .connectAppsOffline: nil
+            case .pairing, .pairingLink, .connectApps, .connectAppsDetail, .connectAppsGitHub, .connectAppsOffline: nil
             }
         }
 
@@ -86,6 +88,7 @@
             switch self {
             case .connectApps, .connectAppsOffline: .list
             case .connectAppsDetail: .detail("notion")
+            case .connectAppsGitHub: .detail("github")
             default: .closed
             }
         }
@@ -250,6 +253,8 @@
             case ("POST", let route) where route.hasPrefix("/api/connections/"):
                 return (200, #"{"id":"\#(route.split(separator: "/").last ?? "")","kind":"mac","name":"Mail","does":"x","state":"not_asked","step":"ask","waiting":true}"#)
             case ("DELETE", let route) where route.hasPrefix("/api/mcp/servers/"): return (200, connectServers)
+            case ("PUT", "/api/mcp/servers/github/read-only"):
+                return (200, #"{"name":"github","origin":"connected","address":"https://api.githubcopilot.com/mcp/","service":"github","state":"ready","tools":["get_me"],"error":null,"link":null,"signs_in":false,"mark":null,"picks_tools":true,"plugin":null,"owner_client":false,"read_only":true}"#)
             case ("GET", "/api/reactions/settings"):
                 return (200, #"{"follow_ups":true,"follow_ups_per_hour":20,"hold_minutes":30,"good":"feedback","love":"feedback","wrong":"follow_up","again":"follow_up","explain":"follow_up","hold":"follow_up"}"#)
             case ("GET", "/api/diagnostics/programs"):
@@ -337,6 +342,7 @@
 
         private var connectServers: String {
             #"{"servers":[{"name":"notion","origin":"connected","address":"https://mcp.notion.com/mcp","service":"notion","state":"ready","tools":["search","fetch"],"error":null,"link":null,"signs_in":true,"mark":null,"picks_tools":true,"plugin":null},"#
+                + #"{"name":"github","origin":"connected","address":"https://api.githubcopilot.com/mcp/","service":"github","state":"ready","tools":["get_me"],"error":null,"link":null,"signs_in":false,"mark":null,"picks_tools":true,"plugin":null,"owner_client":false,"read_only":false},"#
                 + #"{"name":"sentry","origin":"connected","address":"https://mcp.sentry.dev/mcp","service":"sentry","state":"signing_in","tools":[],"error":null,"link":null,"signs_in":true,"mark":null,"picks_tools":false,"plugin":null}],"#
                 + #""services":[{"id":"notion","added":false},{"id":"linear","added":false},{"id":"sentry","added":false}]}"#
         }
