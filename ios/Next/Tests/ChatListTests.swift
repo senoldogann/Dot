@@ -108,4 +108,20 @@ final class ChatListTests: XCTestCase {
             agents: [AgentSummary(record: dot, home: nil, load: nil)], rows: [dots, newer], pinned: [], fallbackDot: dot, gone: [])
         XCTAssertTrue(dotsAsTheHomeCounts.holds(newer, bots: later), "item 1965: a chat made after the page opened is there")
     }
+
+    /// Item 2129: every chat row wears a face that lives while its chat works: Dot's, a bot's in its look, or the neutral
+    /// avatar of a team or a campaign (a bot's row stood still before, as a still avatar).
+    func testEveryRowWearsAFaceThatCanLive() throws {
+        let agent: AgentRecord = AgentRecord(
+            id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+            pausedAt: nil, refuses: nil)
+        let bots: [Bot] = [Bot(record: agent, chats: [], unread: 0, asks: 0, load: nil)]
+        XCTAssertEqual(rowFace(actor: nil, bots: bots), .dot)
+        XCTAssertEqual(rowFace(actor: "dot", bots: bots), .dot)
+        XCTAssertEqual(rowFace(actor: "agt_1", bots: bots), .bot(id: "agt_1", look: nil))
+        XCTAssertEqual(rowFace(actor: "camp_1", bots: bots), .other)
+        let working: ChatRowModel = ChatRowModel(row: try row("w", status: "running", asks: 0, pinned: false, actor: "agt_1"), now: .now, bots: bots)
+        XCTAssertTrue(working.state.isLive, "its face lives")
+        XCTAssertEqual(working.face, .bot(id: "agt_1", look: nil))
+    }
 }
