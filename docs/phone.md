@@ -877,9 +877,14 @@ while its `POST` was on its way. Removing a phone drops its record.
 A run reads the calendars of the owner's iPhone, adds an event or a reminder there, and asks where the phone is, with
 four tools in the group `phone_app`: `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add` and
 `phone_location`. Dot Next does them on the phone, through EventKit and Core Location (when in use). A run has these tools
-only while a phone is paired (`phones.json` lists one; a run does not start while that file cannot be read, as the
-daemon does not, and the error says to fix or delete it); the group is off at a run's first step, as every group but core,
-and is turned on with `use_tools`.
+only when Dot Next is open on a paired phone as it starts, its request waiting on the link below (item 2127): a run
+started while the phone is away is not offered tools that could only say it cannot be reached. The group is off at a
+run's first step, as every group but core, and is turned on with `use_tools`.
+
+For the owner's events a run reads one source, the first it has (item 2127, the run's instructions under Calendars):
+`phone_calendar_events`, which holds every calendar the iPhone syncs (iCloud, Google, Exchange and the rest), then
+`calendar_events` for the accounts signed in to Dot, then the Mac's Calendar through `apple_script`; a calendar's
+website in the browser comes last.
 
 The daemon cannot open a connection to the phone, so the phone holds one open to the daemon: while Dot Next is on the
 screen it calls `GET /api/phone/asks/next`, which answers the next ask meant for that phone (200) or nothing after 20

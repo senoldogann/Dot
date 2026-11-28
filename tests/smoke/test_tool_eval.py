@@ -13,6 +13,7 @@ from dotagent.evals.toolcalls import CaseResult, ToolCase
 from dotagent.evals.toolcalls_play import keys_for, no_keychain, play_cases
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
+from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.shell import read_login_env
 
@@ -90,3 +91,44 @@ async def test_a_model_that_only_plans_fails_its_case() -> None:
         answering=ScriptedProvider(_PROVIDER, [plan] * 3),
     )
     assert [(result.passed, result.why) for result in results] == [(False, "it only planned")]
+
+
+class _Recording(ScriptedProvider):
+    """The scripted model, keeping each request it is asked."""
+
+    def __init__(self, name: str, turns: list[ScriptedTurn]) -> None:
+        super().__init__(name, turns)
+        self.requests: list[ChatRequest] = []
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        self.requests.append(request)
+        return await super().complete(request, sink)
+
+
+async def test_a_calendar_question_with_dot_next_open_is_offered_the_phones_calendars_first() -> None:
+    # Item 2127: with Dot Next open the run has the iPhone's calendars, and its instructions name them before the Mac's
+    # Calendar app; a call of them passes the case, one of AppleScript fails it.
+    config = eval_config(load_default_config())
+    (case,) = [case for case in CASES if case.id == "calendar-from-the-open-phone"]
+    phone_call: ScriptedTurn = ScriptedTurn(
+        text="",
+        calls=(ScriptedCall(tool="phone_calendar_events", arguments={"start": "2026-11-28", "end": "2026-11-29"}),),
+    )
+    script_call: ScriptedTurn = ScriptedTurn(
+        text="", calls=(ScriptedCall(tool="apple_script", arguments={"script": 'tell application "Calendar"'}),)
+    )
+    answering: _Recording = _Recording(_PROVIDER, [phone_call, script_call])
+    results: list[CaseResult] = await play_cases(
+        config, await read_login_env(10.0, ()), {}, SCRIPTED_MODEL, [case], 2, lambda _result: None, answering
+    )
+    assert [(result.passed, result.tool) for result in results] == [
+        (True, "phone_calendar_events"),
+        (False, "apple_script"),
+    ]
+    request: ChatRequest = answering.requests[0]
+    system: str = request.messages[0].content
+    offered: set[str] = {spec.name for spec in request.tools}
+    assert "phone_calendar_events" in offered or "- phone_app:" in system
+    assert "# Calendars\n" in system
+    calendars: str = system.split("# Calendars\n", 1)[1].split("\n\n", 1)[0]
+    assert calendars.index("phone_calendar_events") < calendars.index("apple_script")

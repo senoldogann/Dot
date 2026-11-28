@@ -65,6 +65,8 @@ class ToolCase(FrozenModel):
     expect: Expected
     # Whether the moment is in the Mac's applications, whose tools an eval otherwise leaves off (item 1960).
     desktop: bool = False
+    # Whether Dot Next is open on the owner's iPhone at the moment, which offers the phone's tools (item 2127).
+    phone: bool = False
 
 
 class CaseResult(FrozenModel):
