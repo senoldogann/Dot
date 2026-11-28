@@ -57,7 +57,8 @@ the owner makes in their own Google Cloud project (``owner_client``), whose id a
 for a key. Their addresses, scopes and console steps are as Google's guide reads on 2026-11-28
 (developers.google.com/workspace/guides/configure-mcp-servers); each server's protected resource metadata names
 ``https://accounts.google.com/`` and the scopes each tool takes (read by GET on 2026-11-28), and the scopes below are
-the fewest that let every tool of the server work, but Gmail's filters (``gmail.settings.basic``).
+the fewest that let every tool of the server work, but Gmail's filters (``gmail.settings.basic``): Gmail's
+``gmail.modify`` alone, which every other tool of it takes (it reads, writes drafts, sends, labels and trashes).
 
 GitHub's server is reached in lockdown (item 2113: ``X-MCP-Lockdown``, as github/github-mcp-server's
 docs/remote-server.md names it): on a public repository it hides what people without push access wrote, the issues and
@@ -317,13 +318,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         url="https://gmailmcp.googleapis.com/mcp/v1",
         signs_in=True,
         secrets=_GOOGLE_CLIENT_SECRETS,
-        owner_client=_google_client(
-            (
-                "https://www.googleapis.com/auth/gmail.readonly",
-                "https://www.googleapis.com/auth/gmail.compose",
-                "https://www.googleapis.com/auth/gmail.modify",
-            )
-        ),
+        owner_client=_google_client(("https://www.googleapis.com/auth/gmail.modify",)),
         setup=_google_setup("Gmail API and Gmail MCP API"),
     ),
     McpService(
