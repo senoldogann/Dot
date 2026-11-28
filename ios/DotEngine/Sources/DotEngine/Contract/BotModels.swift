@@ -160,8 +160,9 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     public static let nameLimit: Int = 60
     public static let roleLimit: Int = 120
 
-    /// A new bot from the two things the phone asks: its name and what it should do (PLAN §27). The first line of what
-    /// it does, cut to the role's limit, is its role; all of it is its instructions. `nil` when the name is empty.
+    /// A new bot from what the phone asks: its name, what it should do (PLAN §27) and the instructions the owner read and
+    /// edited (item 2150). The first line of what it does, cut to the role's limit, is its role; the instructions are
+    /// saved as passed, trimmed. `nil` when the name is empty.
     public static func newBot(name: String, does: String, instructions: String) -> AgentRequest? {
         let trimmedName: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let job: String = does.trimmingCharacters(in: .whitespacesAndNewlines)

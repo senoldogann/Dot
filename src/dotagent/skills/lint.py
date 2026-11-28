@@ -36,7 +36,8 @@ _FAILURE_HEAD: re.Pattern[str] = re.compile(
 _FIX_HEAD: re.Pattern[str] = re.compile(r"\b(fix|remedy|do|action)\b|çözüm|düzeltme|yapılacak", re.IGNORECASE)
 # A fix that is only another attempt.
 _RETRY_ONLY: re.Pattern[str] = re.compile(
-    r"^\s*(try( it)? again|retry( it)?|run it again|do it again|repeat( the step)?|start over)\s*[.!]?\s*$",
+    r"^\s*(try( it)? again|retry( it)?|run it again|do it again|repeat( the step)?|start over|"
+    r"(yeniden|tekrar) (dene|çalıştır|yap)|baştan başla)\s*[.!]?\s*$",
     re.IGNORECASE,
 )
 

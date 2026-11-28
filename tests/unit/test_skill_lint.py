@@ -45,6 +45,8 @@ def test_a_turkish_table_of_failures_and_fixes_is_read_as_one() -> None:
         "## Bir şey ters giderse\n| Hata | Çözüm |\n|---|---|\n| Gelen kutusu açılmıyor | Hatayı bildir ve dur |\n"
     )
     assert lint_skill(turkish) == ()
+    retried: str = turkish.replace("Hatayı bildir ve dur", "Yeniden dene")
+    assert [problem.rule for problem in lint_skill(retried)] == ["retry_is_no_fix"]
 
 
 def test_each_thing_a_skill_lacks_is_named_with_its_step() -> None:
