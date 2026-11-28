@@ -411,7 +411,8 @@ export function composerFrame({ label, boxLabel, placeholder, maxPx, commands: o
     rows: "1",
     placeholder,
     "aria-label": boxLabel,
-    title: t("composer.boxTitle"),
+    // What the marks open; `#` only where a run's chat stands behind the box.
+    title: filesRun === null ? t("composer.boxTitleNoChat") : t("composer.boxTitle"),
   });
   const element = el("section", { class: "card composer", "aria-label": label });
   const key = draftKey === null ? null : `${DRAFT_PREFIX}${draftKey}`;
