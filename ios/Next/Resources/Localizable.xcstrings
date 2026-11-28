@@ -6998,6 +6998,17 @@
         }
       }
     },
+    "It did not start: %@": {
+      "comment": "Queue sheet: Run separately was refused; the argument is the Mac's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlamadı: %@"
+          }
+        }
+      }
+    },
     "It goes out from your Mac as it stands on the card.": {
       "comment": "Confirmation of a draft's Send: what happens",
       "localizations": {
@@ -11712,6 +11723,17 @@
         }
       }
     },
+    "Run separately": {
+      "comment": "Queue sheet: starts a queued message now as a task of its own, beside the one at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrı çalıştır"
+          }
+        }
+      }
+    },
     "Running": {
       "comment": "This Mac: Tailscale runs",
       "localizations": {
@@ -13311,6 +13333,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan iş bitince başlar"
+          }
+        }
+      }
+    },
+    "Starts it now as a separate task, beside the one at work": {
+      "comment": "VoiceOver hint of Run separately in the queue sheet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır"
           }
         }
       }

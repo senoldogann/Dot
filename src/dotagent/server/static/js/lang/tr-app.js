@@ -981,6 +981,8 @@ export const TR_APP = {
   "queue.editInTheComposer": "Yazma alanında düzenle",
   "queue.sendToTheTaskNow": "Yönlendirmek için şimdi göreve gönder",
   "queue.nothingHereCanBeSteered": "Burada yönlendirilecek bir şey yok",
+  "queue.runSeparately": "Ayrı çalıştır",
+  "queue.runSeparatelyTitle": "Şimdi ayrı bir görev olarak, çalışanın yanında başlat",
   "queue.steer": "Yönlendir",
   "queue.removeQueuedMessage": "Sıradaki mesajı kaldır",
   "queue.removeFromQueue": "Sıradan kaldır",
