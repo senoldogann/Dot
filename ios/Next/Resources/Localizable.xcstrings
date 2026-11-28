@@ -1740,7 +1740,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
+            "value": "Mac’teki Ayarlar › Yapay zekâ hizmetleri’nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
           }
         }
       }
@@ -2870,6 +2870,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "CarPlay"
+          }
+        }
+      }
+    },
+    "Category": {
+      "comment": "VoiceOver: a chart's x axis when it has no name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategori"
           }
         }
       }
@@ -6338,6 +6349,17 @@
         }
       }
     },
+    "Full screen": {
+      "comment": "Opens a page shown in the chat full screen",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam ekran"
+          }
+        }
+      }
+    },
     "Gallery": {
       "comment": "Component gallery (debug builds): a heading or sample text\nSettings row of debug builds: the component gallery",
       "localizations": {
@@ -9533,7 +9555,7 @@
       }
     },
     "Off": {
-      "comment": "Manager review: it runs only when the owner asks\nReasoning level: none\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off",
+      "comment": "Manager review: it runs only when the owner asks\nModels: the other-family check is switched off\nReasoning level: none\nRules: a rule is switched off\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10772,7 +10794,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eklediğin sağlayıcılar"
+            "value": "Eklediğiniz sağlayıcılar"
           }
         }
       }
@@ -12570,6 +12592,17 @@
         }
       }
     },
+    "Series": {
+      "comment": "VoiceOver: the name of a chart's series (or a pie's slice)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seri"
+          }
+        }
+      }
+    },
     "Served over HTTPS": {
       "comment": "This Mac: Dot is served on the tailnet",
       "localizations": {
@@ -12962,6 +12995,17 @@
         }
       }
     },
+    "Show it again": {
+      "comment": "Retries loading a page shown in the chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar göster"
+          }
+        }
+      }
+    },
     "Show less": {
       "comment": "Under a long owner's message: folds it again",
       "localizations": {
@@ -13172,7 +13216,7 @@
       }
     },
     "Skip": {
-      "comment": "Ask dock: skips a question or a kept step\nPlugin proposal: skips it",
+      "comment": "Ask dock: skips a question or a kept step\nManager review: leave things as they are\nPlugin proposal: skips it",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14614,6 +14658,17 @@
         }
       }
     },
+    "The page could not be shown.": {
+      "comment": "A page in the chat failed to load",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa gösterilemedi."
+          }
+        }
+      }
+    },
     "The page did not open": {
       "comment": "Web settings page: the load failed",
       "localizations": {
@@ -15857,6 +15912,17 @@
         }
       }
     },
+    "Value": {
+      "comment": "VoiceOver: the value of a chart's point",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değer"
+          }
+        }
+      }
+    },
     "Verified by": {
       "comment": "Campaign: how the targets are checked",
       "localizations": {
@@ -16107,7 +16173,7 @@
       }
     },
     "Waiting for you": {
-      "comment": "Campaign section: questions that wait\nWork line: an approval or a question waits for the owner\nWork order: it waits for the owner's decision",
+      "comment": "Campaign section: questions that wait\nNotice at the end of a run that waits on the owner\nWork line: an approval or a question waits for the owner\nWork order: it waits for the owner's decision",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18082,7 +18148,6 @@
     },
     "task.open": {
       "comment": "Toast of a routed message: opens the task it went to",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18100,7 +18165,6 @@
     },
     "task.stopped": {
       "comment": "Tasks sheet: the task's run was stopped",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {
