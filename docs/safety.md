@@ -223,7 +223,9 @@ run needs, sent where the configuration points:
   set up by default is web-research, above (see [MCP servers](extending.md#mcp-servers)). An OAuth client you
   registered for a server (item 2111) stays in Dot's `.env`; its secret goes only to the token endpoint of the server's
   authorization server, over https (or http on this Mac), and for a service of the list (Google's Workspace servers)
-  only to the authorization server its client was registered with.
+  only to the authorization server its client was registered with. GitHub's server is reached in lockdown (item 2113),
+  which hides on public repositories what people without push access wrote; GitHub calls it best-effort, and what its
+  tools return is fenced as outside content all the same.
 - **To your Google and Microsoft accounts, once you sign one in: what the mail and calendar tools ask.** `mail_search`,
   `mail_read` and `calendar_events` ask Gmail and Google Calendar (`googleapis.com`) or Microsoft Graph
   (`graph.microsoft.com`) for your messages and events, with the words of a search (see
