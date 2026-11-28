@@ -475,6 +475,35 @@ async def test_a_queued_message_sent_now_in_a_chat_with_no_run_left_starts(login
         assert (await _ended(manager, runs[0].id)).status == "done"
 
 
+async def test_a_held_queue_of_a_chat_with_no_run_left_starts_on_resume(login_env: dict[str, str]) -> None:
+    """Item 2106's review: Resume starts a held queue of a chat whose runs are gone, as Send now does."""
+    model: _GatedModel = _GatedModel()
+    async with _session(login_env, model) as (runtime, manager):
+        thread: ThreadRecord = await runtime.store.create_thread(GOAL, UI_SOURCE)
+        await runtime.store.add_queued(
+            thread.id,
+            MAIL,
+            (),
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "standard",
+            None,
+            NO_PICKS,
+            "yolo",
+            False,
+            None,
+            UI_SOURCE,
+        )
+        await runtime.store.hold_queue(thread.id, "owner")
+        await manager.resume_queue(thread.id)
+        runs: list[RunRecord] = await runtime.store.list_runs(1, thread.id)
+        assert [run.goal for run in runs] == [MAIL]
+        assert await runtime.store.list_queued(thread.id) == []
+        await model.release()
+        assert (await _ended(manager, runs[0].id)).status == "done"
+
+
 async def test_a_queued_message_sent_now_beside_a_run_of_another_process_is_refused_and_changes_nothing(
     login_env: dict[str, str],
 ) -> None:

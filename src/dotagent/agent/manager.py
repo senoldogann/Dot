@@ -3557,10 +3557,8 @@ class RunManager:
         """Let a held queue go on: its next message starts now when no run works on the chat, else after that run."""
         await self._runtime.store.release_queue(thread_id)
         await self._queue_changed(thread_id, None, None, None)
-        newest_run_id: str | None = await self._newest_run_id(thread_id)
-        # A chat that a rewind emptied holds no queue: a rewind waits for its queue to be sent or taken out.
-        if newest_run_id is not None:
-            await self._drain(thread_id, newest_run_id)
+        # A chat whose runs are gone (pruned with age) starts its queue all the same, with no run to follow.
+        await self._drain(thread_id, await self._newest_run_id(thread_id))
 
     async def decide(self, approval_id: str, approve: bool, source: str, note: str) -> ApprovalRecord:
         """Record the user's decision on an approval or a question (``ApprovalBroker.resolve``); ``source`` is where it
@@ -5676,9 +5674,9 @@ class RunManager:
         process works on the chat; ``after_run_id`` is the run it follows, the chat's newest (``None`` for a chat with
         none left), so that a page showing that run follows the chat to the new one. The message is claimed in the
         store before its run starts (:meth:`Store.claim_queued`), so it starts once whichever process moves the queue,
-        and is not edited, taken out or steered meanwhile; it leaves the queue once its run has started. A message that cannot start holds the
-        queue, and the pages are told why. A cancellation waits for the claim to end (:func:`_uncancelled`): a claim
-        left open would keep the chat's queue from moving."""
+        and is not edited, taken out or steered meanwhile; it leaves the queue once its run has started. A message
+        that cannot start holds the queue, and the pages are told why. A cancellation waits for the claim to end
+        (:func:`_uncancelled`): a claim left open would keep the chat's queue from moving."""
         async with self._draining:
             if (
                 self._stopping
