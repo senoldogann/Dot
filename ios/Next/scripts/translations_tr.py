@@ -1,6 +1,10 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Item 1949's custom providers on the Models page (left untranslated on main).
+# Item 2028: chart cards in the conversation (VoiceOver words of a chart).
+TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
+# PG1: pages shown in the conversation.
 # GitHub's read-only switch in Connect apps (item 2113).
 # The manager review of the team (item 2068).
 # A bot that carries too much (item 2067).
@@ -1267,6 +1271,9 @@ EN_PLURALS: dict[str, tuple[str, str]] = {
 # Helper S1 (items 1770-1774): Models' code review, Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
 TR.update(
     {
+        "Full screen": "Tam ekran",
+        "Show it again": "Tekrar göster",
+        "The page could not be shown.": "Sayfa gösterilemedi.",
         "Access": "Erişim",
         "Read only": "Salt okunur",
         "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar.",
