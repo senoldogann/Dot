@@ -2,22 +2,23 @@ import DotEngine
 import SwiftUI
 
 /// The chat's queue (owner's reference shots `ref-queued-sheet.png`, `ref-editing-queued.png`, §20): each queued message
-/// with a "Send now" ink pill; a tap edits it in the composer; a swipe removes it with Undo; "Run separately" under a
-/// message the Mac says may (item 2131) starts it now as a task of its own; a drag (or the VoiceOver actions Move up /
-/// Move down) reorders; a held queue offers "Resume queue".
+/// with a "Send now" ink pill; a tap edits it in the composer; a swipe removes it at once, as the web's × does (item
+/// 2134); "Run separately" under a message the Mac says may (item 2131) starts it now as a task of its own; a drag (or
+/// the VoiceOver actions Move up / Move down) reorders; a held queue offers "Resume queue".
 struct QueueSheet: View {
     let thread: String
     let edit: (QueuedMessageView) -> Void
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
-    @State private var removing: Set<String> = []
-    @State private var toast: ToastMessage?
-    @State private var removal: [UUID: String] = [:]
+    /// The messages taken out here (removed, or started as a task of their own), hidden until the Mac's queue no longer
+    /// holds them.
+    @State private var leaving: Set<String> = []
     /// The messages whose "Run separately" waits for the Mac's answer.
     @State private var parting: Set<String> = []
+    @State private var toast: ToastMessage?
 
     private var queue: QueueView? { model.chats[thread]?.view?.queue }
-    private var messages: [QueuedMessageView] { (queue?.messages ?? []).filter { !removing.contains($0.id) } }
+    private var messages: [QueuedMessageView] { shownQueue(queue?.messages ?? [], leaving: leaving, outbox: model.outbox) }
 
     var body: some View {
         Group {
@@ -61,17 +62,9 @@ struct QueueSheet: View {
                 .listStyle(.plain)
             }
         }
-        .toastHost($toast, seconds: 4) { message in
-            // Undo: the message stays.
-            if let id = removal[message.id] { removing.remove(id) }
-            removal[message.id] = nil
-        }
-        .onChange(of: toast) { old, new in
-            // The toast went without Undo: the removal is sent.
-            guard let old, old != new, let id = removal[old.id] else { return }
-            removal[old.id] = nil
-            if removing.contains(id) { model.perform(.removeQueued(thread: thread, message: id)) }
-        }
+        .toastHost($toast, seconds: 4) { _ in }
+        // What the Mac's queue no longer holds needs no hiding; a refused removal shows its message again (`shownQueue`).
+        .onChange(of: queue?.messages.map(\.id) ?? []) { _, ids in leaving.formIntersection(ids) }
         .inspectorSheet(title: String(localized: "Queued", comment: "Title of the queue sheet"), close: close)
     }
 
@@ -139,16 +132,15 @@ struct QueueSheet: View {
                     systemImage: "exclamationmark.triangle", actionTitle: nil)
                 return
             }
-            removing.insert(message.id)
+            leaving.insert(message.id)
         }
     }
 
+    /// Takes the message out of the queue now (item 2134): before, the removal waited for the Undo toast to go, and a
+    /// sheet closed within its 4 seconds never sent it, so the message started after all.
     private func remove(_ message: QueuedMessageView) {
-        removing.insert(message.id)
-        let shown: ToastMessage = ToastMessage(
-            id: UUID(), text: String(localized: "Removed from the queue", comment: "Toast after removing a queued message"), systemImage: "trash",
-            actionTitle: String(localized: "Undo", comment: "Toast action: takes the last change back"))
-        removal[shown.id] = message.id
-        toast = shown
+        leaving.insert(message.id)
+        model.perform(.removeQueued(thread: thread, message: message.id))
+        AccessibilityNotification.Announcement(String(localized: "Removed from the queue", comment: "Toast after removing a queued message")).post()
     }
 }
