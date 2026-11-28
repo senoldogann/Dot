@@ -2521,7 +2521,7 @@ export const EN_VIEWS = {
   "views.customProvider.modelsHint": "Each with its id as the provider names it, what it can do, and how many tokens it holds.",
   "views.customProvider.alsoList": "Also list the models it offers (GET /models)",
   "views.customProvider.extraHeadersHint": "Optional, one per line. No keys here: a header named like a key or token is refused.",
-  "views.customProvider.addTitle": "Add a provider",
+  "views.customProvider.addTitle": "Add a service",
   "views.customProvider.changeTitle": "Change {name}",
   "views.customProvider.description": "Any service that speaks the OpenAI or Anthropic API. Dot sends it what a run on its models sends.",
   "views.customProvider.save": "Save",

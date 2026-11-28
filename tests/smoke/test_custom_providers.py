@@ -123,7 +123,7 @@ async def test_a_provider_is_added_tested_changed_and_removed_from_the_form(
             for width, scheme, name in ((1280, "dark", "local-one"), (390, "light", "local-two")):
                 page, errors = await _page(browser, served, width, scheme)
                 opener: Locator = page.locator(".provider-add")
-                dialog: Locator = await open_form(page, opener, "Add a provider")
+                dialog: Locator = await open_form(page, opener, "Add a service")
                 await keeps_inside_the_window(page)
                 await foot_is_in_view(page, dialog)
                 await dialog.get_by_label("Name", exact=True).fill(name)
