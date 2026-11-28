@@ -679,4 +679,27 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Editing queued message"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.textFields["composer.field"].value as? String, "Then send me the screenshots of the new designs")
     }
+
+    /// "Load earlier activity" (item 2115): a chat whose view says older runs are left has the pill above its first
+    /// message; a fixture has no engine behind it, so a tap says the page could not be loaded and offers to try again. A
+    /// chat with none left has no pill.
+    @MainActor
+    func testALongChatHasTheLoadEarlierPillAboveItsFirstMessage() {
+        let app: XCUIApplication = launch("n2-earlier")
+        let pill: XCUIElement = app.buttons["chat.loadEarlier"]
+        let transcript: XCUIElement = app.scrollViews.firstMatch
+        for _ in 0..<6 where !pill.isHittable { transcript.swipeDown() }
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        // The owner's own scroll that reaches it reads the page too, so it may already say so.
+        XCTAssertTrue(pill.label.contains("arlier activity"), pill.label)
+        XCTAssertGreaterThanOrEqual(pill.frame.height, 44, "a tap target of 44 pt")
+        pill.tap()
+        let failed: NSPredicate = NSPredicate(format: "label CONTAINS 'could not be loaded'")
+        expectation(for: failed, evaluatedWith: pill)
+        waitForExpectations(timeout: 5)
+        app.terminate()
+        let plain: XCUIApplication = launch("n2-chat")
+        XCTAssertTrue(plain.scrollViews.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(plain.buttons["chat.loadEarlier"].exists)
+    }
 }

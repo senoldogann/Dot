@@ -691,16 +691,15 @@ export const EN_APP = {
   "helpercard.starting": "Starting",
   "helpercard.thinking": "Thinking",
   // history.js
-  "history.countEarlierTaskIs": "{count} earlier task is",
-  "history.countEarlierTasksAre": "{count} earlier tasks are",
   "history.cutCutOff": "{cut} cut off",
   "history.whatThisTaskDidCould": "What this task did could not be shown: {message}",
   "history.openTask": "Open task",
   "history.thisTaskIsStillGoing": "This task is still going.",
   "history.continuedWhereTheTaskAbove": "Continued where the task above was cut off",
-  "history.earlierTasksOfThisChat": "Earlier tasks of this chat are not shown: the page reads its latest {THREAD_LIMIT}.",
-  "history.openTheFirstTask": "Open the first task",
   "history.earlierInThisConversation": "Earlier in this conversation",
+  "history.earlierFailed": "Earlier activity could not be loaded: {problem}. Try again",
+  "history.loadingEarlier": "Loading earlier activity…",
+  "history.loadEarlier": "Load earlier activity",
   // initiativecard.js
   "initiativecard.doingNow": "Doing now",
   "initiativecard.done": "Done",
@@ -1736,7 +1735,6 @@ export const EN_APP = {
   "details.summedUpPart": "Summed up {part}",
   "details.partHadAProblem": "{part} had a problem",
   // history.js
-  "history.partNotShown": "{part} not shown.",
   // memorylife.js
   "memorylife.usedPartLastAgo": "used {part}, last {ago}",
   "memorylife.partNoLongerProposedAnd": "{part} no longer proposed, and left as they are.",

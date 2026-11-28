@@ -163,7 +163,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    network. The list, the agents, each chat (its newest runs and their last 400 events, its queue, schedules and
    reactions), the models and the schedules are kept on the phone, one file each, written whole or not at all, in a
    layout with a version, within 24 MB (the chats read longest ago go first); a file that does not read is dropped and
-   read from Dot again. A chat that was open before opens in its first frame. What it asks Dot is asked together and
+   read from Dot again. A chat that was open before opens in its first frame. A chat opens with its newest twenty runs; a quiet *Load
+   earlier activity* pill above its first message reads the thirty before them (`GET /api/runs?before=`), on a tap or
+   once the owner's own scroll reaches it, the message that was first staying at the top; the pages read are held while
+   the app runs and never kept on the phone, so a chat opens again with its newest (item 2115). What it asks Dot is asked together and
    tried again: a read gives up after 10 seconds, is tried three times with a growing wait and a little chance in it,
    and while the phone has no link at all it waits for the link rather than spending its tries; a second ask for what is
    already being read waits for that one, and leaving a chat cancels what it was reading. A chat that was away through

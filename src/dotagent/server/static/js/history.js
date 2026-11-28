@@ -1,7 +1,7 @@
 // What a conversation holds outside one run: the runs before it in the thread, each as the question and its answer, so a
 // follow-up reads as the next turn of one chat.
 
-import { t, tCount } from "./i18n.js";
+import { t } from "./i18n.js";
 import { api, query } from "./api.js";
 import { visibleInConversation } from "./chatnoise.js";
 import { compact, el, repeatsAnswer } from "./dom.js";
@@ -18,7 +18,9 @@ import { sourcesRow } from "./sources.js";
 import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, narrates, pictureCard, toolRow } from "./tools.js";
 import { narrationPhrase } from "./workstatus.js";
 
-const THREAD_LIMIT = 200;
+// The runs of a chat read at a time (item 2115): a long chat opens with its newest page and the "Load earlier activity"
+// pill above it reads the page before, as T3 Code does. Measured on a chat of 300 turns: see roadmap/2115.md.
+export const PAGE_RUNS = 30;
 // The last turns whose tool calls are read before the page is drawn (items 374 and 708), side by side: they stand right
 // above the run's own, where a chat opens and goes on from when a message is sent, so they are there whole instead of
 // growing in under the reader, which moved the page for most of a second as it opened. Older turns read theirs as they
@@ -30,8 +32,6 @@ const EVENTS_PAGE = 2000;
 const FINISH_TOOL = "finish";
 // The calls whose row shows only once they are refused, as on the run's own page: a finish, and a reaction (item 664).
 const QUIET_TOOLS = new Set([FINISH_TOOL, "react"]);
-// A long conversation shows its latest turns and says how many it leaves out.
-const SHOWN_TURNS = 40;
 const FINISHED = new Set(["done", "failed", "cancelled"]);
 // The source of a run that goes on from where the run before it was cut off (agent/resume.py): its goal is that run's
 // goal, so it is not shown as asked again.
@@ -58,22 +58,18 @@ function conversation(runs) {
 }
 
 /**
- * The runs before `run` in its thread, as `{ earlier, read, cut }` (oldest first). A run the thread does not list, such
- * as a delegated one, stands alone: the list is empty. `read` holds what the last turns did (`READ_FIRST`), a run's id to
- * `{ events }`, or to `{ error }`, why they could not be read. `cut` says that the chat has runs before those read,
- * which the page does not show (item 559): it reads the newest `THREAD_LIMIT` of them, the most `GET /runs` gives.
+ * The runs before `run` in its thread `threadId`, as `{ earlier, read, cut, from, threadId }` (oldest first): the newest `PAGE_RUNS` runs that began
+ * before it (`GET /runs?before=`, item 1360), so a run opened from a link, however old, opens with the turns right
+ * before it. A delegated run stands alone: the list is empty. `read` holds what the last turns did (`READ_FIRST`), a
+ * run's id to `{ events }`, or to `{ error }`, why they could not be read. `cut` says that the chat may have runs before
+ * those read, which the pill above the turns reads (`earlierTurns`) from the time `from`, when the oldest run read began.
  * Nothing more is read once `signal` aborted.
  */
 export async function loadHistory(run, signal) {
-  const found = await api.get(`/runs?thread_id=${encodeURIComponent(run.thread_id)}&limit=${THREAD_LIMIT}`, { signal });
-  const full = found.length === THREAD_LIMIT;
-  const runs = conversation(found);
-  const at = runs.findIndex((candidate) => candidate.id === run.id);
-  if (at === -1) {
-    // A run of the chat older than those read has its earlier turns among the runs not read.
-    return { earlier: [], read: new Map(), cut: full && run.parent_run_id === null };
+  if (run.parent_run_id !== null) {
+    return { earlier: [], read: new Map(), cut: false, from: run.created_at, threadId: run.thread_id };
   }
-  const earlier = runs.slice(0, at);
+  const { earlier, cut, from } = await earlierPage(run.thread_id, run.created_at, signal);
   const last = earlier.slice(-READ_FIRST).filter((past) => FINISHED.has(past.status));
   const settled = await Promise.allSettled(last.map((past) => allEvents(past.id, signal)));
   const read = new Map();
@@ -85,7 +81,14 @@ export async function loadHistory(run, signal) {
       read.set(past.id, { events: outcome.value });
     }
   });
-  return { earlier, read, cut: full };
+  return { earlier, read, cut, from, threadId: run.thread_id };
+}
+
+/** The page of the chat `threadId`'s runs that began before `before` (epoch seconds): its own runs oldest first, and
+ * whether runs may be left before them (a whole page came). */
+async function earlierPage(threadId, before, signal) {
+  const found = await api.get(`/runs${query({ thread_id: threadId, before, limit: PAGE_RUNS })}`, { signal });
+  return { earlier: conversation(found), cut: found.length === PAGE_RUNS, from: found.at(-1)?.created_at ?? before };
 }
 
 /**
@@ -523,38 +526,130 @@ function turn(past, editFromHereOf, known, signal, reactions) {
 }
 
 /**
- * The earlier turns of the conversation (`loadHistory`'s `{ earlier, read, cut }`) as one block, or null when there
- * are none. `editFromHereOf(run)` gives what
- * rewinds the chat to before the message of an earlier run (item 282), or null where it cannot be; `signal` ends with
- * the page, and what the turns read with it. `reactions` are the page's reactions of the chat (reactions.js), whose
- * button and chips stand under the messages of the turns (item 586); null for none.
+ * The earlier turns of the conversation (`loadHistory`'s `{ earlier, read, cut, from, threadId }`) as one block, or null when there
+ * are none. `editFromHereOf(run)` gives what rewinds the chat to before the message of an earlier run (item 282), or null
+ * where it cannot be; `signal` ends with the page, and what the turns read with it. `reactions` are the page's reactions
+ * of the chat (reactions.js), whose button and chips stand under the messages of the turns (item 586); null for none.
+ * A chat with runs before those read has the "Load earlier activity" pill above them (`earlierPill`).
  */
-export function earlierTurns({ earlier, read, cut }, editFromHereOf, signal, reactions = null) {
+export function earlierTurns({ earlier, read, cut, from, threadId }, editFromHereOf, signal, reactions = null) {
   if (earlier.length === 0 && !cut) {
     return null;
   }
-  const shown = earlier.slice(-SHOWN_TURNS);
-  const left = earlier.length - shown.length;
-  // A chat of more runs than the page reads says so, with no count and no first run (item 559): it knows neither.
-  const note = cut
-    ? el("div", { class: "note" }, icon("list"), el("span", null, t("history.earlierTasksOfThisChat", { THREAD_LIMIT })))
-    : left === 0
-      ? null
-      : el(
-          "div",
-          { class: "note" },
-          icon("list"),
-          el("span", null, t("history.partNotShown", { part: tCount(left, "history.countEarlierTaskIs", "history.countEarlierTasksAre") })),
-          el("a", { class: "small", href: `#/runs/${earlier[0].id}` }, t("history.openTheFirstTask")),
-        );
   const history = el(
     "div",
     { class: "history", role: "region", "aria-label": t("history.earlierInThisConversation") },
-    note,
-    shown.map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions)),
+    earlier.map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions)),
   );
+  if (cut) {
+    // Also above a page of helpers' runs alone, which draws no turn: the runs before it are still read.
+    history.prepend(earlierPill({ history, threadId, from, editFromHereOf, signal, reactions }));
+  }
   skipWhenSized(history, signal);
   return history;
+}
+
+/**
+ * The quiet pill above the turns of a chat that has runs before those shown (as T3 Code's "Load earlier activity"): a
+ * click reads the page of runs before `from` (`PAGE_RUNS`) and puts their turns above those shown, what is read
+ * staying where it is (`prependKeepingPlace`); the pill goes once no runs are left. Coming into sight after the reader
+ * scrolled (a wheel, a touch, a key) reads the page too, so scrolling up goes on into the older turns. A failed read
+ * says why on the pill, and a click tries again.
+ */
+function earlierPill({ history, threadId, from, editFromHereOf, signal, reactions }) {
+  const words = el("span", null, t("history.loadEarlier"));
+  const pill = el("button", { class: "load-earlier", type: "button" }, icon("chevronUp"), words);
+  let oldest = from;
+  let reading = false;
+  const readPage = async () => {
+    if (reading || signal.aborted) {
+      return;
+    }
+    reading = true;
+    pill.disabled = true;
+    words.textContent = t("history.loadingEarlier");
+    try {
+      const page = await earlierPage(threadId, oldest, signal);
+      if (signal.aborted) {
+        return;
+      }
+      oldest = page.from;
+      const turns = page.earlier.map((past) => turn(past, editFromHereOf, undefined, signal, reactions));
+      prependKeepingPlace(history, pill, turns, signal);
+      if (!page.cut) {
+        watch.disconnect();
+        pill.remove();
+        return;
+      }
+      words.textContent = t("history.loadEarlier");
+    } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+      console.error("earlier activity could not be read", { thread: threadId, before: oldest, error });
+      words.textContent = t("history.earlierFailed", { problem: error.message });
+    } finally {
+      reading = false;
+      pill.disabled = false;
+    }
+  };
+  pill.addEventListener("click", () => void readPage());
+  // Scrolling up to the pill reads on, once the reader moved the page themselves: a chat opens at its foot, and a page
+  // laid out before it got there must not read pages on its own.
+  let scrolled = false;
+  const moved = () => {
+    scrolled = true;
+  };
+  for (const kind of ["wheel", "touchmove", "keydown"]) {
+    window.addEventListener(kind, moved, { passive: true, signal });
+  }
+  const watch = new IntersectionObserver((entries) => {
+    if (scrolled && entries.some((entry) => entry.isIntersecting)) {
+      void readPage();
+    }
+  });
+  requestAnimationFrame(() => {
+    if (!signal.aborted && pill.isConnected) {
+      watch.observe(pill);
+    }
+  });
+  signal.addEventListener("abort", () => watch.disconnect(), { once: true });
+  return pill;
+}
+
+/** Puts `turns` above the first turn shown in `history`, right under `pill`, so that what the reader sees stays where
+ * it is: the first turn's move is measured and scrolled back by. The browser's own scroll anchoring is off meanwhile (on
+ * the box the conversation scrolls in), as Chromium anchored a frame later and the page moved twice as far; WebKit's
+ * does not anchor here at all (item 1165), so one way serves both. The turns are laid out once before far ones are
+ * skipped again (item 1165), so each keeps its real height. */
+function prependKeepingPlace(history, pill, turns, signal) {
+  const anchor = pill.nextElementSibling;
+  if (anchor === null) {
+    pill.after(...turns);
+    return;
+  }
+  const box = scrollBox(anchor);
+  const scroller = box ?? document.scrollingElement;
+  scroller.style.overflowAnchor = "none";
+  delete history.dataset.sized;
+  const before = anchor.getBoundingClientRect().top;
+  pill.after(...turns);
+  const moved = anchor.getBoundingClientRect().top - before;
+  if (moved !== 0) {
+    if (box === null) {
+      window.scrollBy(0, moved);
+    } else {
+      box.scrollTop += moved;
+    }
+  }
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      scroller.style.removeProperty("overflow-anchor");
+      if (!signal.aborted) {
+        history.dataset.sized = "";
+      }
+    }),
+  );
 }
 
 /** Lets the browser skip laying out the turns of `history` that are far from what is seen (item 1165, app.css), once

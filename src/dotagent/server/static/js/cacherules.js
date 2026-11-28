@@ -159,7 +159,8 @@ export function snapshotOf(source, now) {
       detail: source.detail,
       earlier: runs,
       read: byRun,
-      cut: source.history.cut,
+      // Runs left out of the copy are before those it keeps: the pill reads them again.
+      cut: source.history.cut || runs.length < earlier.length,
       eventsCut,
       messages,
       queue: source.queue,
@@ -180,13 +181,17 @@ export function snapshotOf(source, now) {
 
 /**
  * The `history` a chat's page draws from a record (`loadHistory`'s shape: a map of what the runs did, none of it an error).
- * @param {{ earlier: any[], read: Record<string, any[]>, cut: boolean }} record
+ * The pill above the turns reads from when the oldest run kept began (a copy of a page of helpers' runs alone keeps none:
+ * it reads that page again, then the one before).
+ * @param {{ earlier: any[], read: Record<string, any[]>, cut: boolean, detail: any, threadId: string }} record
  */
 export function historyOf(record) {
   return {
     earlier: record.earlier,
     read: new Map(Object.entries(record.read).map(([id, events]) => [id, { events }])),
     cut: record.cut,
+    from: record.earlier[0]?.created_at ?? record.detail.run.created_at,
+    threadId: record.threadId,
   };
 }
 

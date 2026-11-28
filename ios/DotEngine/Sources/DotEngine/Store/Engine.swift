@@ -26,6 +26,17 @@ public struct Engine: Sendable {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: nextAppGroup)?.appending(path: "v2", directoryHint: .isDirectory)
     }
 
+    /// The runs "Load earlier activity" reads at a time: as many as the web's page (history.js `PAGE_RUNS`).
+    public static let earlierPage: Int = 30
+
+    /// Reads the page of the open chat `thread`'s runs before those it holds and puts them in its picture; nothing when
+    /// it holds none or has none left. A failure is thrown for the pill to say.
+    public func loadEarlier(_ thread: String) async throws(DaemonRequestError) {
+        guard let chat: ChatProjection = await store.chat(thread), chat.hasEarlier, let before: Double = chat.oldestHeld else { return }
+        let runs: [RunRecord] = try await api.earlierRuns(thread, before: before, limit: Self.earlierPage)
+        await store.chatEarlierLoaded(thread, runs: runs, left: runs.count == Self.earlierPage)
+    }
+
     // MARK: Doings (through the outbox)
 
     /// Sends the owner's words to a chat as the D10 default: queued behind the run at work, or started when none works.

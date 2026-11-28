@@ -692,16 +692,15 @@ export const TR_APP = {
   "helpercard.starting": "Başlıyor",
   "helpercard.thinking": "Düşünüyor",
   // history.js
-  "history.countEarlierTaskIs": "{count} önceki görev",
-  "history.countEarlierTasksAre": "{count} önceki görev",
   "history.cutCutOff": "{cut} kesildi",
   "history.whatThisTaskDidCould": "Bu görevin yaptıkları gösterilemedi: {message}",
   "history.openTask": "Görevi aç",
   "history.thisTaskIsStillGoing": "Bu görev hâlâ sürüyor.",
   "history.continuedWhereTheTaskAbove": "Yukarıdaki görevin kesildiği yerden devam edildi",
-  "history.earlierTasksOfThisChat": "Bu sohbetin önceki görevleri gösterilmiyor: sayfa son {THREAD_LIMIT} tanesini okur.",
-  "history.openTheFirstTask": "İlk görevi aç",
   "history.earlierInThisConversation": "Bu sohbetin öncesi",
+  "history.earlierFailed": "Önceki etkinlik yüklenemedi: {problem}. Yeniden dene",
+  "history.loadingEarlier": "Önceki etkinlik yükleniyor…",
+  "history.loadEarlier": "Önceki etkinliği yükle",
   // initiativecard.js
   "initiativecard.doingNow": "Şimdi yapıyor",
   "initiativecard.done": "Bitti",
@@ -1737,7 +1736,6 @@ export const TR_APP = {
   "details.summedUpPart": "{part} özetlendi",
   "details.partHadAProblem": "{part} sorun yaşadı",
   // history.js
-  "history.partNotShown": "{part} gösterilmiyor.",
   // memorylife.js
   "memorylife.usedPartLastAgo": "{part} kullanıldı, son: {ago}",
   "memorylife.partNoLongerProposedAnd": "{part} artık önerilmiyor ve olduğu gibi bırakıldı.",

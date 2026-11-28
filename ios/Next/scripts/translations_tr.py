@@ -1730,3 +1730,12 @@ TR.update(
         "Shows the whole message": "Mesajın tamamını gösterir",
     }
 )
+
+# Load earlier activity (2026-11-28): the pill above a long chat's oldest message.
+TR.update(
+    {
+        "Load earlier activity": "Önceki etkinliği yükle",
+        "Loading earlier activity…": "Önceki etkinlik yükleniyor…",
+        "Earlier activity could not be loaded. Try again": "Önceki etkinlik yüklenemedi. Yeniden dene",
+    }
+)

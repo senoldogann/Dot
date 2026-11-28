@@ -356,6 +356,12 @@ public actor SyncStore {
         return effects
     }
 
+    /// A page of runs before those held came for the open chat `thread` (`ChatReducer.earlierLoaded`); not saved, as
+    /// the pages are never cached.
+    public func chatEarlierLoaded(_ thread: String, runs: [RunRecord], left: Bool) {
+        update(thread) { ChatReducer.earlierLoaded($0, runs: runs, left: left) }
+    }
+
     public func chatViewFailed(_ thread: String, missing: Bool) -> [SyncEffect] {
         guard let chat: ChatProjection = state.chats[thread] else { return [] }
         let (next, effects): (ChatProjection, [SyncEffect]) = ChatReducer.viewFailed(chat, missing: missing)

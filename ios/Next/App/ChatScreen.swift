@@ -73,6 +73,8 @@ struct ChatScreen: View {
     @State private var ownerScrolls: Bool = false
     @State private var showsJump: Bool = false
     @State private var reading: ReadingMark = ReadingMark()
+    /// Reading the page of runs before those the chat holds ("Load earlier activity").
+    @State private var earlierLoad: EarlierLoad = .idle
     /// How many times the screen was drawn, for the debug render meter (item 1932).
     @State private var renders: RenderMeter = RenderMeter()
     @State private var toast: ToastMessage?
@@ -262,7 +264,14 @@ struct ChatScreen: View {
                 if let unreadable = chat?.unreadable, unreadable > 0 {
                     Notice(tone: .info, message: String(localized: "\(unreadable) steps could not be shown", comment: "Notice in a chat: frames the app could not read; the argument is how many"), dismiss: nil)
                 }
-                ForEach(TranscriptBlock.of(streamItems(items))) { block in
+                let blocks: [TranscriptBlock] = TranscriptBlock.of(streamItems(items))
+                if chat?.hasEarlier == true, let first = blocks.first?.id {
+                    // A long chat opens with its newest page; the pill reads the one before, on a tap or as the owner's
+                    // own scroll reaches it, and the row that was first stays where it stood.
+                    LoadEarlierPill(state: earlierLoad) { loadEarlier(keeping: first) }
+                        .onAppear { if ownerScrolls, earlierLoad == .idle { loadEarlier(keeping: first) } }
+                }
+                ForEach(blocks) { block in
                     Group {
                         switch block {
                         case .item(let item): row(item)
@@ -370,6 +379,20 @@ struct ChatScreen: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Reads the page of runs before those held and keeps the row `anchor` (the first shown before it) at the top, so what
+    /// the owner reads does not move; a failure stays on the pill, whose tap tries again.
+    private func loadEarlier(keeping anchor: String) {
+        guard earlierLoad != .loading else { return }
+        earlierLoad = .loading
+        Task {
+            let loaded: Bool = await model.loadEarlier(thread)
+            earlierLoad = loaded ? .idle : .failed
+            guard loaded else { return }
+            pinned = false
+            position.scrollTo(id: anchor, anchor: .top)
         }
     }
 
