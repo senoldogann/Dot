@@ -30,6 +30,17 @@ public enum ConnectRemoval: Sendable, Hashable {
     case account(provider: String, address: String)
 }
 
+/// GitHub's read-only switch (item 2113): its server, and whether it is on.
+public struct ReadOnlySwitch: Sendable, Hashable {
+    public let server: String
+    public let on: Bool
+
+    public init(server: String, on: Bool) {
+        self.server = server
+        self.on = on
+    }
+}
+
 /// A service as the sheet shows it.
 public struct ConnectApp: Sendable, Hashable, Identifiable {
     public let id: String
@@ -43,10 +54,12 @@ public struct ConnectApp: Sendable, Hashable, Identifiable {
     /// Who it is connected as: the accounts signed in, the vaults 1Password reads.
     public let accounts: [String]
     public let removals: [ConnectRemoval]
+    /// The read-only switch of its server that runs, GitHub's (item 2113); `nil` for every other.
+    public let readOnly: ReadOnlySwitch?
 
     public init(
         id: String, name: String, section: String, does: String, logo: String?, glyph: String?, ways: [PluginWayView], action: ConnectAction,
-        accounts: [String], removals: [ConnectRemoval]
+        accounts: [String], removals: [ConnectRemoval], readOnly: ReadOnlySwitch?
     ) {
         self.id = id
         self.name = name
@@ -58,6 +71,7 @@ public struct ConnectApp: Sendable, Hashable, Identifiable {
         self.action = action
         self.accounts = accounts
         self.removals = removals
+        self.readOnly = readOnly
     }
 
     public var isConnected: Bool { action == .connected }
@@ -86,7 +100,16 @@ private func connectApp(_ plugin: PluginView, _ sources: ConnectSources) -> Conn
         id: plugin.id, name: plugin.name, section: plugin.section, does: plugin.does, logo: plugin.logo, glyph: plugin.glyph, ways: plugin.ways,
         action: connected ? .connected : firstAction(plugin.ways, sources),
         accounts: signedIn.map(\.1.address) + vaultNames,
-        removals: plugin.ways.flatMap { removals($0, sources) } + signedIn.map { ConnectRemoval.account(provider: $0.0.id, address: $0.1.address) })
+        removals: plugin.ways.flatMap { removals($0, sources) } + signedIn.map { ConnectRemoval.account(provider: $0.0.id, address: $0.1.address) },
+        readOnly: readOnlySwitch(plugin.ways, sources))
+}
+
+/// The read-only switch of the first server of `ways` that runs and has one (GitHub's, item 2113).
+private func readOnlySwitch(_ ways: [PluginWayView], _ sources: ConnectSources) -> ReadOnlySwitch? {
+    for way in ways where way.kind == "mcp" {
+        if let found = server(way, sources), found.state == "ready", let on = found.readOnly { return ReadOnlySwitch(server: found.name, on: on) }
+    }
+    return nil
 }
 
 /// Whether the provider `provider` of the official sign-ins (`google`, `microsoft`) is the service of `ways`: the one
