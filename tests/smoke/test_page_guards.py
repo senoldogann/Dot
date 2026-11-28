@@ -463,3 +463,49 @@ async def test_the_listeners_a_session_adds_end_with_it(runtime: Runtime, addres
             assert [one["ended"] for one in listeners] == [True, True, True, False, False, False], listeners
         finally:
             await browser.close()
+
+
+# What Settings › General adds to the window and the document, with the signal each was given (item 2094).
+_WATCH_GENERAL: str = """() => {
+  window.__general = [];
+  const add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, listener, options) {
+    const made = (new Error().stack ?? "").split("\\n").find((line) => line.includes("/js/")) ?? "";
+    if (made.includes("/js/views/system.js") && (this === window || this === document)) {
+      const signal = options !== null && typeof options === "object" ? (options.signal ?? null) : null;
+      window.__general.push({ type, signal });
+    }
+    return add.call(this, type, listener, options);
+  };
+}"""
+
+
+async def test_settings_general_lets_go_of_its_listeners_when_it_is_left(runtime: Runtime, address: str) -> None:
+    """Item 2094: the notifications card listened to the window's focus and the document's visibilitychange until a
+    later event found it gone, so a page left while the window kept its focus held the card. Its listeners end with the
+    page now."""
+    port: int = int(address.rpartition(":")[2])
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await (await browser.new_context(service_workers="block")).new_page()
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.add_init_script(f"({_WATCH_GENERAL})()")
+            await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            await expect(page.locator("main.page")).to_be_visible()
+            for route in ("#/settings", "#/runs", "#/settings"):
+                await page.evaluate("(route) => { location.hash = route; }", route)
+                await expect(page.locator("main.page")).to_be_visible()
+                switch: Locator = page.get_by_role("switch", name="Notifications", exact=True)
+                await (expect(switch).to_be_visible() if route == "#/settings" else expect(switch).to_have_count(0))
+            listeners: list[dict[str, JsonValue]] = await page.evaluate(
+                """() => window.__general.map((one) => ({
+                    type: one.type, scoped: one.signal !== null, ended: one.signal !== null && one.signal.aborted,
+                }))"""
+            )
+            # Two for each visit (focus and visibilitychange), each scoped to its page; the first visit's have ended.
+            assert [one["type"] for one in listeners] == ["visibilitychange", "focus"] * 2, listeners
+            assert all(one["scoped"] for one in listeners), listeners
+            assert [one["ended"] for one in listeners] == [True, True, False, False], listeners
+        finally:
+            await browser.close()
