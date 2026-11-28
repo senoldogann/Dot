@@ -87,7 +87,8 @@ struct ChatScreen: View {
     @State private var renders: RenderMeter = RenderMeter()
     @State private var toast: ToastMessage?
     @State private var stopping: Bool = false
-    /// The steps shown for this chat from the live line (item 1769), over a mode that hides them.
+    /// The steps shown for this chat from the live line (item 1769), over a tool mode that hides them; never with "Show
+    /// steps" off, which shows no step (item 2128).
     @State private var stepsShown: Bool = false
     /// The helper whose chat a row of the stream opened (item 1909).
     @State private var openedHelper: HelperChatRef?
@@ -135,15 +136,15 @@ struct ChatScreen: View {
     private var showsSteps: Bool { model.showsSteps(of: thread, everywhere: showStepsEverywhere) }
     /// Whether the steps are hidden, so that the live line says the work (items 1769 and 1915).
     private var linesTheWork: Bool { !showsSteps || chosenMode == .hideAll || chosenMode == .zen }
-    private var mode: DotEngine.ToolCallMode { stepsShown && linesTheWork ? .showAll : chosenMode }
+    private var mode: DotEngine.ToolCallMode { stepsShown && showsSteps && linesTheWork ? .showAll : chosenMode }
     private var followUp: FollowUp { FollowUp(rawValue: followUpRaw) ?? .queue }
     private var phase: ChatPhase { chatPhase(of: view) }
 
     /// The transcript, built once per drawing of the screen (`body` reads it once and hands it on).
     private var builtItems: [TranscriptItem] {
-        // Messages only (items 1915 and 1976): the chat told as a conversation, Dot's words and the lines of the calls they
-        // did not tell; a finished run's steps fold behind "Worked for 2m" before its answer, so nothing is lost.
-        guard !showsSteps, !stepsShown else { return transcript(in: mode) }
+        // Show steps off (items 1915, 1976 and 2128): the chat told as a conversation, with no step of any kind, while a
+        // run works or once it ended; the live line's tap opens This chat, whose switch shows them.
+        guard !showsSteps else { return transcript(in: mode) }
         return DotEngine.conversation(
             of: chat ?? ChatProjection(threadId: thread), pending: model.pending(in: thread), streaming: streaming,
             context: TranscriptContext(answeredHere: model.answeredHere))
@@ -311,12 +312,14 @@ struct ChatScreen: View {
                         // With the steps shown too, while the run has no row to show yet (it waits to start, or its model
                         // has not answered), the line moves so the chat never stands still (item 1919).
                         WorkLineView(
-                            now: now, stepsShown: stepsShown,
+                            now: now, stepsShown: stepsShown && showsSteps,
                             speaker: showsSteps
                                 ? nil
                                 : WorkLineSpeaker(
                                     id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look, since: Date(timeIntervalSince1970: run.createdAt))
-                        ) { stepsShown.toggle() }
+                        ) {
+                            if showsSteps { stepsShown.toggle() } else { panel = .inspector }
+                        }
                     }
                 }
                 ChatDrafts(thread: thread)

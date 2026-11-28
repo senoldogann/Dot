@@ -703,6 +703,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   function reveal(scope) {
     for (let at = scope; at.panel !== null; at = at.parent) {
       at.asking += 1;
+      // "Messages only" hides a helper's row unless it asks (run.css, item 2128).
+      at.panel.node.dataset.asking = "";
       at.panel.showSteps();
       at.panel.node.open = true;
       if (at.panel.flock.group !== null) {
@@ -716,6 +718,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   function unreveal(scope) {
     for (let at = scope; at.panel !== null; at = at.parent) {
       at.asking -= 1;
+      if (at.asking === 0) {
+        delete at.panel.node.dataset.asking;
+      }
       if (at.asking === 0 && !at.touched) {
         at.panel.node.open = false;
       }

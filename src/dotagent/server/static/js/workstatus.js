@@ -115,15 +115,22 @@ function hostOf(address) {
   }
 }
 
+/** Whether the chat shows the messages alone ("Messages only", item 1976, or a chat's own Show steps off): no step of
+ * any kind then (item 2128). Read from the page, which holds the chat's choice while it is open. */
+function messagesOnly() {
+  return document.documentElement.dataset.work === "messages";
+}
+
 /**
  * The line of `rootRunId`'s work, after `face` (the still face of who works, or null). `push(record)` takes each event of
  * the chat as the timeline does, `setActive(bool)` says whether the run is at work (`queued`: it waits to start, until
  * its `run_started`), and `stopping()` that Stop was pressed. `onToggle(shown)` runs when the reader asks for
  * the steps (`shown` true) or folds them back. `announcer` is the status region that says a change of state; the page
  * places it. `startedAt` (epoch seconds) is when the run began, which the line's time counts from ("· 3 min", shown
- * with "Messages only", item 1976) until its `run_started` says.
+ * with "Messages only", item 1976) until its `run_started` says. With "Messages only" a press shows no step (item 2128:
+ * that choice shows none): it calls `onOpen`, which opens the chat's panel, whose Show steps shows them.
  */
-export function createWorkStatus({ rootRunId, active, queued, onToggle, face, startedAt }) {
+export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, face, startedAt }) {
   let words = el("span", { class: "work-status-words" });
   const more = el("span", { class: "work-status-more" });
   // How long the run has worked, beside its words: run.css shows it with "Messages only" (item 1976), as a chat with a
@@ -255,10 +262,14 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, face, st
     }
     // Shown only once the run is over: while it works the line itself shows and folds the steps, and the words stay
     // in its name for a screen reader, out of sight (item 977), as its tooltip says them to the pointer.
-    const toggleWords = shown ? t("work.hideSteps") : t("work.showSteps");
+    const toggleWords = messagesOnly() ? t("work.openPanel") : shown ? t("work.hideSteps") : t("work.showSteps");
     setText(more, toggleWords);
     more.classList.toggle("visually-hidden", working);
-    element.setAttribute("aria-expanded", String(shown));
+    if (messagesOnly()) {
+      element.removeAttribute("aria-expanded");
+    } else {
+      element.setAttribute("aria-expanded", String(shown));
+    }
     element.title = toggleWords;
     announce();
   }
@@ -273,6 +284,10 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, face, st
   }
 
   function toggle() {
+    if (messagesOnly()) {
+      onOpen();
+      return;
+    }
     shown = !shown;
     paint();
     onToggle(shown);

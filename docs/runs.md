@@ -79,9 +79,13 @@ said nothing yet (no words of its own, no call, no question): once it speaks the
 second voice beside the task's own words, and a fast model that fails or takes more than 12 s leaves the first words as
 they were. Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
 the task's steps. A schedule's, a helper's or a review's task has none.
-On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this choice:
-the line wears the bot's face, no step shows while the run works (a failed one neither), and a finished run's steps fold
-behind one *Worked for* line before its answer, folded even with a failed step in it (item 1996). A helper's chat
+With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
+of the memory, no helper's row (one that asks you something stays, with its card), no *Show the steps* in an answer's
+foot, and the line under the conversation, pressed, opens the chat's panel on its Task tab instead of the steps; once
+the run is over the line goes. On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this
+choice: the line wears the bot's face and, pressed, opens This chat, whose switch shows the steps; no step shows while
+the run works or once it ended (a failed one neither, and no *Worked for* line), and no helpers' row (item 2128, the
+owner's test of 2026-11-28: tool calls still showed behind *Worked for* and in the helpers' row). A helper's chat
 shows its steps as the chat that started it does, unless its own This chat sheet chose, and opens as the bottom sheet
 from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
 with ("Task:") left out, and what it does names a file by its name, never its path. A run

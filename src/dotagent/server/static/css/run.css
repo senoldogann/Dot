@@ -142,6 +142,18 @@
   display: none;
 }
 
+/* "Messages only", or a chat's own Show steps off (item 2128, the owner's test of 2026-11-28: tool calls still showed
+   with the steps off): no step of any kind, whatever was pressed. The steps and thoughts, the restarts of a call, the
+   changes of the memory, and the rows of the helpers and their groups, which hold their steps; a helper's row that
+   asks the reader something stays, so its card is in sight (`data-asking`, set while it asks). The answer's foot offers
+   no steps, and the line under the conversation opens the chat's panel, whose Show steps shows them. The approvals,
+   questions, cards and pages the run showed stay. */
+:root[data-work="messages"] .run-thread :is(details.steps, details.thought, details.restart, .note.memory-line, .answer-steps),
+:root[data-work="messages"] .run-thread details.child:not([data-asking]),
+:root[data-work="messages"] .run-thread details.helpers:not(:has(details.child[data-asking])) {
+  display: none;
+}
+
 /* What the run says on the way to its calls ("Checking the domain now") is its work told, not a message (item 1131, the
    owner's ask after a screenshot of ten such lines one under another): it folds with the steps, and the line under the
    conversation says the newest of it while the run works. Shown with the steps, it reads as a quiet note among them.
@@ -214,7 +226,9 @@
 }
 
 /* A run that is over and took no step has nothing to show; one that has an answer offers its steps in the answer's
-   foot, where the pointer rests (item 842), and the line goes. */
+   foot, where the pointer rests (item 842), and the line goes. With "Messages only" the line goes once the run is over:
+   it would only offer the steps (item 2128). */
+:root[data-work="messages"] .work-status[data-state="over"],
 :root:is([data-work="status"], [data-work="messages"]) .run-thread:not(:has(details.steps, details.thought)) .work-status[data-state="over"],
 :root:is([data-work="status"], [data-work="messages"]) .run-thread:has(.answer-steps) .work-status[data-state="over"] {
   display: none;
@@ -224,7 +238,7 @@
   display: none;
 }
 
-:root:is([data-work="status"], [data-work="messages"]) .run-thread:has(details.steps, details.thought) .answer-steps {
+:root[data-work="status"] .run-thread:has(details.steps, details.thought) .answer-steps {
   display: inline-flex;
 }
 

@@ -380,6 +380,37 @@ async def test_messages_only_tells_the_calls_as_dots_messages_and_the_line_says_
                 await browser.close()
 
 
+@pytest.mark.parametrize("width", [1440, 390])
+async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_step(
+    own_home: Path, width: int
+) -> None:
+    """Item 2128, the owner's test of 2026-11-28: with the steps hidden, tool calls still showed. With Messages only (a
+    chat's own Show steps off is the same choice) a press of the line opens the chat's panel on its Task tab, whose Show
+    steps shows them, instead of the steps; once the run is over, its answer offers no steps and the line is gone."""
+    async with _served(own_home, _SILENT_TURNS) as (manager, address, port):
+        run: RunRecord = await _start(manager)
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, "messages", width)
+                line: Locator = page.locator(".work-status")
+                await expect(line).to_have_attribute("data-state", "working")
+                await expect(line).to_have_attribute("title", "Open this chat's panel")
+                await line.click()
+                await expect(page.locator(".inspector-panel[data-tab='run']")).to_be_visible()
+                await expect(page.locator(".run-thread.steps-shown")).to_have_count(0)
+                await expect(page.locator(".tool-sum").locator("visible=true")).to_have_count(0)
+                async with asyncio.timeout(60):
+                    assert (await manager.wait(run.id)).status == "done"
+                await expect(page.locator(".answer .prose")).to_have_text("Done.")
+                await expect(page.locator(".answer-steps")).to_be_hidden()
+                await expect(line).to_be_hidden()
+                await expect(page.locator("details.steps").locator("visible=true")).to_have_count(0)
+                await page.close()
+            finally:
+                await browser.close()
+
+
 # A run that writes its answer, is told to finish, and finishes with the same words (item 1996, the owner's shot).
 _SAID_TWICE: str = "The video has two parts: the park and the arcade screen."
 _RESTATED_TURNS: tuple[ScriptedTurn, ...] = (

@@ -1901,3 +1901,9 @@ TR.update({
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
 })
+
+# Item 2128: Show steps off shows no step at all.
+TR.update({
+    "Off: only the messages, and one line that says what Dot is doing. No step shows, while a task works or once it ended.": "Kapalı: yalnızca mesajlar ve Dot'un ne yaptığını söyleyen tek bir satır. Görev çalışırken de bittikten sonra da hiçbir adım görünmez.",
+    "Opens This chat": "Bu sohbet sayfasını açar",
+})

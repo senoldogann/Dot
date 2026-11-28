@@ -30,6 +30,7 @@ const CORE = {
   "work.stopping": "Stopping",
   "work.showSteps": "Show the steps",
   "work.hideSteps": "Hide the steps",
+  "work.openPanel": "Open this chat's panel",
   // A line of the run told as a conversation (item 1976): a page it looks at, and how long the run has worked.
   "work.firstWords": "Looking into it…",
   "work.forSeconds": "{count} s",

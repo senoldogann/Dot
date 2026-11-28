@@ -9499,13 +9499,13 @@
         }
       }
     },
-    "Off: only the messages, and one line that says what Dot is doing. A finished run's steps open from its Worked for line.": {
-      "comment": "Description of the Show steps switch (item 1915)",
+    "Off: only the messages, and one line that says what Dot is doing. No step shows, while a task works or once it ended.": {
+      "comment": "Description of the Show steps switch (items 1915 and 2128)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kapalı: yalnızca mesajlar ve Dot'un ne yaptığını söyleyen tek bir satır. Biten bir işin adımları süresini söyleyen satırdan açılır."
+            "value": "Kapalı: yalnızca mesajlar ve Dot'un ne yaptığını söyleyen tek bir satır. Görev çalışırken de bittikten sonra da hiçbir adım görünmez."
           }
         }
       }
@@ -9892,6 +9892,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kliniğin randevu sayfasını açtı"
+          }
+        }
+      }
+    },
+    "Opens This chat": {
+      "comment": "VoiceOver hint of the live line with Show steps off: it opens the chat's This chat sheet (item 2128)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbet sayfasını açar"
           }
         }
       }

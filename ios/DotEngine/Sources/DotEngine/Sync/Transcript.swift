@@ -131,8 +131,8 @@ public struct WorkTally: Sendable, Equatable, Hashable {
 }
 
 /// A finished stretch of work folded to one line (plan §4.1): "Worked for 2m 14s · read 3 files, ran 2 commands".
-/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps; with "Show steps" off it is
-/// always drawn folded, the owner's choice of only the messages (item 1996).
+/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps (with "Show steps" off there is
+/// no fold at all, item 2128).
 public struct WorkFold: Sendable, Equatable {
     public let id: String
     public let seconds: Int
@@ -318,49 +318,26 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     }
 }
 
-/// The transcript of "Show steps" off (items 1915 and 1976): the chat told as a conversation, as Grok Bot tells its work.
-/// The owner's words, Dot's words (those on the way to its calls too, which stay where they were said), the asks, the
-/// helpers and how runs ended; a run at work's steps and thoughts are left out, a failed call too, and a call is never
-/// a line of its own (owner 2026-11-27): the one live line says what the run does. A finished run's steps, thoughts and
-/// plan are one fold, "Worked for 2m", before its answer, drawn folded even with a failed step in it: a tap there shows
-/// them, so nothing is lost. Pure.
+/// The transcript of "Show steps" off (items 1915, 1976 and 2128): the chat told as a conversation, as Grok Bot tells
+/// its work. The owner's words, Dot's words (those on the way to its calls too, which stay where they were said), the
+/// asks, Dot's notes and how runs ended; no step of any kind, while the run works or once it ended: no call (a failed
+/// one neither), no thought, no helpers' row and no "Worked for" fold (the owner's test of 2026-11-28: with
+/// Show steps off, tool calls still showed, behind the fold and in the helpers' row). The one live line says what the
+/// run does; the steps are a switch away, the chat's own Show steps in its This chat sheet. The plan stays as its one
+/// row, which the stream never draws: the capsule's plan segment reads it. Pure.
 public func conversation(of chat: ChatProjection, pending: [PendingMessage], streaming: Bool, context: TranscriptContext) -> [TranscriptItem] {
-    builtRuns(of: chat, streaming: streaming, context: context).flatMap { conversed($0.rows, finished: $0.finished) }
+    builtRuns(of: chat, streaming: streaming, context: context).flatMap { conversed($0.rows) }
         + pending.map { .owner(id: "p:\($0.key)", text: $0.text, delivery: $0.delivery, files: []) }
 }
 
-/// The rows of one run in the conversation (`conversation`). Pure.
-func conversed(_ built: [Built], finished: Bool) -> [TranscriptItem] {
-    // While the run works its steps are left out, a failed one too (item 1996): the live line says the work, a failure
-    // that ends the run is its end card, and a finished run's fold keeps every step.
-    guard finished else {
-        return built.filter { row in
-            switch row.category {
-            case .thought, .tool: false
-            default: true
-            }
-        }.map(\.item)
-    }
-    let isStep: (Built) -> Bool = { row in
+/// The rows of one run in the conversation (`conversation`): every row but its steps. Pure.
+func conversed(_ built: [Built]) -> [TranscriptItem] {
+    built.filter { row in
         switch row.category {
-        case .tool, .thought, .plan: true
-        default: false
+        case .tool, .thought, .helpers: false
+        default: true
         }
-    }
-    let steps: [Built] = built.filter(isStep)
-    var out: [Built] = built.filter { !isStep($0) }
-    guard let first: Built = steps.first else { return out.map(\.item) }
-    let tools: [ToolEntry] = steps.compactMap { if case .tool(let entry) = $0.item { entry } else { nil } }
-    let start: Double = steps.map(\.start).min() ?? first.start
-    let end: Double = steps.map(\.end).max() ?? start
-    let fold: Built = Built(
-        item: .work(
-            WorkFold(
-                id: "f:\(first.item.id)", seconds: max(0, Int((end - start).rounded())), tally: .of(tools), items: steps.map(\.item),
-                startsOpen: false)),
-        category: .tool(.done), start: start, end: end)
-    out.insert(fold, at: out.firstIndex { $0.category == .answer(final: true) } ?? out.count)
-    return out.map(\.item)
+    }.map(\.item)
 }
 
 /// The reaction target of an answer: its run and the message key the daemon names it by (`answer`, `step-N`).

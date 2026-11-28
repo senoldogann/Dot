@@ -275,3 +275,42 @@ async def test_a_closed_helper_row_keeps_its_steps_out_of_the_page_until_it_open
             await page.close()
         finally:
             await browser.close()
+
+
+# The elements the page lays out and paints, those a reader could see (item 2128's measure of what Messages only costs).
+_SHOWN: str = "() => [...document.querySelectorAll('.run-thread *')].filter((node) => node.checkVisibility()).length"
+
+
+@pytest.mark.parametrize(("engine", "width"), _VIEWS)
+async def test_messages_only_shows_no_helper_row_and_no_step_whatever_is_pressed(
+    runtime: Runtime, address: str, engine: str, width: int
+) -> None:
+    """Item 2128, the owner's test of 2026-11-28: with the steps hidden, tool calls still showed. With Messages only
+    (a chat's own Show steps off is the same choice) a helper's row and its steps are out of sight, and a thread told to
+    show its steps still shows none (the line's press is `test_work_status.py`'s)."""
+    run, _helpers = await _stored_chat(runtime)
+    async with async_playwright() as playwright:
+        browser: Browser = (
+            await playwright.webkit.launch()
+            if engine == "webkit"
+            else await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        )
+        try:
+            page: Page = await browser.new_page(
+                viewport={"width": width, "height": 900}, color_scheme="light", reduced_motion="reduce"
+            )
+            await page.add_init_script("localStorage.setItem('dot.work', 'messages')")
+            host, port = "127.0.0.1", int(address.rpartition(":")[2])
+            await page.goto(ui_url(host, port, _TOKEN))
+            await page.goto(f"{address}/#/runs/{run.id}")
+            await expect(page.locator(".timeline details.child")).to_have_count(len(_HELPERS))
+            for row in await page.locator(".timeline :is(details.child, details.helpers, details.steps)").all():
+                await expect(row).to_be_hidden()
+            # Even a thread told to show its steps (the class the line and the answer's button set) shows none.
+            await page.evaluate("document.querySelector('.run-thread').classList.add('steps-shown')")
+            for row in await page.locator(".timeline :is(details.child, details.helpers, details.steps)").all():
+                await expect(row).to_be_hidden()
+            print(f"{engine} {width}: {await page.evaluate(_SHOWN)} elements shown in the conversation")
+            await page.close()
+        finally:
+            await browser.close()
