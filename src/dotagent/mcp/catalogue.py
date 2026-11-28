@@ -57,7 +57,11 @@ the owner makes in their own Google Cloud project (``owner_client``), whose id a
 for a key. Their addresses, scopes and console steps are as Google's guide reads on 2026-11-28
 (developers.google.com/workspace/guides/configure-mcp-servers); each server's protected resource metadata names
 ``https://accounts.google.com/`` and the scopes each tool takes (read by GET on 2026-11-28), and the scopes below are
-the fewest that let every tool of the server work, but Gmail's filters (``gmail.settings.basic``)."""
+the fewest that let every tool of the server work, but Gmail's filters (``gmail.settings.basic``).
+
+GitHub's server is reached in lockdown (item 2113: ``X-MCP-Lockdown``, as github/github-mcp-server's
+docs/remote-server.md names it): on a public repository it hides what people without push access wrote, the issues and
+comments a stranger could plant words in. GitHub calls it a best-effort filter; Dot still fences what a tool returns."""
 
 import re
 from typing import Literal, Self
@@ -297,7 +301,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         name="GitHub",
         does="Read and work on your repositories, issues, pull requests and actions.",
         url="https://api.githubcopilot.com/mcp/",
-        headers={"Authorization": "Bearer ${GITHUB_PAT}"},
+        headers={"Authorization": "Bearer ${GITHUB_PAT}", "X-MCP-Lockdown": "true"},
         secrets=(
             ServiceSecret(
                 name="GITHUB_PAT",
