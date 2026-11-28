@@ -9,6 +9,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2157](2157.md) | done | 2026-11-28 | The phone dialogs test picks the OpenAI row by its name |
 | [2155](2155.md) | done | 2026-11-28 | Main's browser tests follow the living face, the search's finds and yolo's one question |
 | [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
+| [2152](2152.md) | built | 2026-11-28 | A run closes the browser tabs it used when it ends, and runs at work at once never touch each other's tabs |
 | [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
 | [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
 | [2134](2134.md) | built | 2026-11-28 | DotNext: Remove takes a queued message out at once |
