@@ -44,6 +44,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Tasks start in"].waitForExistence(timeout: 5), "the approval mode of the fixture daemon")
     }
 
+    /// The rule tests tap the add sheet's own button, `rule.add`: the Rules page under the sheet holds an "Add rule" row too.
     func testARuleIsPreviewedBeforeItCanBeAdded() {
         let app: XCUIApplication = launch("settings-rules")
         let add: XCUIElement = app.buttons["Add rule"].firstMatch
@@ -54,7 +55,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Add it"].exists)
         words.tap()
         words.typeText("delete a file")
-        app.scrollViews.firstMatch.buttons["Add rule"].firstMatch.tap()
+        app.buttons["rule.add"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Would have matched 3 of 10 steps.")).firstMatch.waitForExistence(timeout: 10))
         app.buttons["Add it"].tap()
         XCTAssertTrue(add.waitForExistence(timeout: 5))
@@ -71,7 +72,7 @@ final class SettingsUITests: XCTestCase {
         let words: XCUIElement = app.descendants(matching: .any)["rule.words"].firstMatch
         words.tap()
         words.typeText("delete a file")
-        app.scrollViews.firstMatch.buttons["Add rule"].firstMatch.tap()
+        app.buttons["rule.add"].tap()
         let failure: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Dot read your words differently from your choice.")).firstMatch
         XCTAssertTrue(failure.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Add it"].exists)
