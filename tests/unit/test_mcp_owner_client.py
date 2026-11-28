@@ -25,7 +25,8 @@ from dotagent.config import McpOwnerClient, McpServerConfig
 from dotagent.core.errors import McpError
 from dotagent.core.paths import env_file_path
 from dotagent.mcp.catalogue import MCP_SERVICES, McpService
-from dotagent.mcp.launch import referenced_secrets
+from dotagent.mcp.github import read_only_of, with_lockdown, with_read_only
+from dotagent.mcp.launch import referenced_secrets, server_headers
 from dotagent.mcp.signin import (
     NOT_SIGNED_IN,
     SIGN_IN_AGAIN,
@@ -321,3 +322,19 @@ def test_googles_workspace_servers_sign_in_with_the_owners_client_at_google_alon
         stem: str = service_id.upper().replace("-", "_")
         assert referenced_secrets(config) == [f"MCP_{stem}_CLIENT_ID", f"MCP_{stem}_CLIENT_SECRET"]
         assert config.url is not None and config.url.endswith("mcp.googleapis.com/mcp/v1")
+
+
+def test_githubs_server_is_reached_in_lockdown_unless_it_says_otherwise_and_read_only_is_a_switch() -> None:
+    github: McpServerConfig = McpServerConfig(
+        name="github", url="https://api.githubcopilot.com/mcp/", headers={"Authorization": "Bearer ${T}"}
+    )
+    assert server_headers(github, {"T": "tok"}) == {"Authorization": "Bearer tok", "X-MCP-Lockdown": "true"}
+    chose: McpServerConfig = github.model_copy(update={"headers": {"x-mcp-lockdown": "false"}})
+    assert with_lockdown(chose, {"x-mcp-lockdown": "false"}) == {"x-mcp-lockdown": "false"}
+    other: McpServerConfig = McpServerConfig(name="notion", url="https://mcp.notion.com/mcp")
+    assert server_headers(other, {}) == {} and read_only_of(other) is None
+    assert read_only_of(github) is False
+    on: McpServerConfig = with_read_only(github, True)
+    assert on.headers == {"Authorization": "Bearer ${T}", "X-MCP-Readonly": "true"} and read_only_of(on) is True
+    assert with_read_only(on, False).headers == {"Authorization": "Bearer ${T}"}
+    assert read_only_of(github.model_copy(update={"headers": {"X-MCP-READONLY": " Off "}})) is False
