@@ -102,7 +102,7 @@ def _config() -> McpServerConfig:
 
 
 async def _sign_in(server: _Supabase) -> httpx2.Response:
-    sign_ins: SignIns = SignIns()
+    sign_ins: SignIns = SignIns(None)
 
     def on_link(link: str) -> None:
         state: str = parse_qs(urlsplit(link).query)["state"][0]

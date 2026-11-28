@@ -12,7 +12,8 @@ refuses a token asked for without it (read on 2026-10-29, item 816), which Dot s
 (:func:`dotagent.mcp.signin.usable_client`). The services item 413 added were checked on 2026-10-19 by Dot's own
 client: it registered with each and each opened its sign-in page to it. The addresses, the keys they take and the
 commands are as the services' own docs and package registries read on 2026-10-19. Left out, as Dot cannot connect to
-them: Asana, Slack, Google, Box, Render, HubSpot and Square (clients registered by hand), Vercel and Canva (approved
+them: Asana, Slack, Google, Box, Render, HubSpot and Square (clients registered by hand; since item 2111 one of the
+owner's can be given with the address), Vercel and Canva (approved
 clients only: Canva refused Dot's), Figma's own server (it refused Dot's registration; Framelink's server reads Figma
 with your token instead) and Semgrep's (it refused the resource Dot asks for). Any of them can still be added by its
 address.
@@ -56,6 +57,7 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from dotagent.config import McpOwnerClient
 from dotagent.core.types import FrozenModel
 
 type ServiceKind = Literal["remote", "local"]
@@ -74,7 +76,8 @@ class ServiceSecret(FrozenModel):
 class McpService(FrozenModel):
     """A service of the catalogue: its id is the name of its server in Dot. A remote service has a ``url`` (and
     ``headers``, which may refer to its ``secrets``); a local one a ``command`` with ``args`` and ``env`` that may
-    refer to them. ``signs_in``: Dot signs in to it in the owner's browser."""
+    refer to them. ``signs_in``: Dot signs in to it in the owner's browser; with ``owner_client``, with an OAuth client
+    the owner registers with the service (its id and secret are among ``secrets``), as ``setup`` says how."""
 
     id: str
     name: str
@@ -86,6 +89,8 @@ class McpService(FrozenModel):
     headers: dict[str, str] = Field(default_factory=dict)
     secrets: tuple[ServiceSecret, ...] = ()
     signs_in: bool = False
+    owner_client: McpOwnerClient | None = None
+    setup: str | None = None
 
     @property
     def kind(self) -> ServiceKind:
@@ -97,9 +102,16 @@ class McpService(FrozenModel):
             raise ValueError("a service is reached at a url or started by a command, one of the two")
         if self.signs_in and self.url is None:
             raise ValueError("only a service at a url signs in")
+        if self.owner_client is not None and not self.signs_in:
+            raise ValueError("a service with a client of the owner's signs in")
+        if (self.owner_client is None) != (self.setup is None):
+            raise ValueError("a service that takes a client of the owner's says how to make one (setup), and only it")
         names: set[str] = {secret.name for secret in self.secrets}
         used: set[str] = set()
-        for value in (*self.headers.values(), *self.env.values()):
+        client: tuple[str, ...] = ()
+        if self.owner_client is not None:
+            client = tuple(ref for ref in (self.owner_client.client_id, self.owner_client.client_secret) if ref)
+        for value in (*self.headers.values(), *self.env.values(), *client):
             used.update(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", value))
         if used != names:
             differ: str = ", ".join(sorted(names ^ used))
