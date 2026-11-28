@@ -30,6 +30,12 @@ final class RenderMeter {
 
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
 /// a change of it, never a change of its height (item 1932).
+/// What the transcript's scroll says to the follow (item 2110): whether it is at its end, and where it stands, in whole points.
+struct ScrollFacts: Equatable {
+    let atEnd: Bool
+    let offset: Int
+}
+
 struct ChatEnd: Equatable {
     let last: TranscriptItem?
     let starting: Bool
@@ -339,21 +345,26 @@ struct ChatScreen: View {
         .environment(\.disclosureToggled, { pinned = false })
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, now, context in
-            ownerScrolls = now == .interacting || now == .decelerating
+            // A finger that touches the transcript is the owner's before it moves it (`tracking`, item 2110): a follow pass
+            // then would pull the page from under it.
+            ownerScrolls = now == .tracking || now == .interacting || now == .decelerating
             // Whether the end is away is read from the geometry as the scroll begins (item 1991): the value kept from the
             // last change may be older than the chat (one opened at a remembered place never changed it), and a stale "at the
             // end" would make the owner's first scroll start the follow.
             let geometry: ScrollGeometry = context.geometry
             atEnd = isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height))
-            pinned = followsAfterScroll(following: pinned, atEnd: atEnd, ownerScrolls: ownerScrolls)
+            pinned = followsAfterScroll(following: pinned, atEnd: atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: false)
         }
-        // Follow new words only while the owner is at the end (plan §13 S5, item 1848): their own scroll away stops it,
-        // their scroll back to the end starts it again; words that grow the transcript never stop it.
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height))
-        } action: { _, now in
-            atEnd = now
-            pinned = followsAfterScroll(following: pinned, atEnd: now, ownerScrolls: ownerScrolls)
+        // Follow new words only while the owner is at the end (plan §13 S5, item 1848): their own move up stops it at once,
+        // their scroll back to the end starts it again; words that grow the transcript never stop it (item 2110). The
+        // offset is read in whole points, so words that only grow the content call nothing here.
+        .onScrollGeometryChange(for: ScrollFacts.self) { geometry in
+            ScrollFacts(
+                atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)),
+                offset: Int(geometry.contentOffset.y.rounded()))
+        } action: { before, now in
+            atEnd = now.atEnd
+            pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
         }
         // New words are followed when the transcript's end changes, never when its height does (item 1932): a lazy
         // stack estimates the rows out of sight, so its height moves as rows come into sight, and following each move

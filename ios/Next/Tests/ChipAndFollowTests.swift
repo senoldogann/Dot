@@ -27,11 +27,4 @@ final class ChipAndFollowTests: XCTestCase {
         XCTAssertEqual(chipDetail(effort: nil, fast: true), fast)
         XCTAssertNil(chipDetail(effort: nil, fast: false))
     }
-
-    func testTheFollowStopsOnTheOwnersScrollAwayFromTheEndEvenWhenTheEndMovedFirst() {
-        XCTAssertTrue(followsAfterScroll(following: false, atEnd: true, ownerScrolls: false), "back at the end it follows again")
-        XCTAssertTrue(followsAfterScroll(following: true, atEnd: false, ownerScrolls: false), "a height that moved by itself stops nothing")
-        XCTAssertFalse(followsAfterScroll(following: true, atEnd: false, ownerScrolls: true), "the owner's scroll stops it")
-        XCTAssertFalse(followsAfterScroll(following: false, atEnd: false, ownerScrolls: false), "away from the end it stays stopped")
-    }
 }

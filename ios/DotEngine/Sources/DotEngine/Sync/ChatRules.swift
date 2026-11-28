@@ -370,10 +370,21 @@ public func chatPhase(of view: ThreadView?) -> ChatPhase {
 
 // MARK: Scrolling
 
-/// Whether the owner is at the transcript's end, where it follows new words (plan §13 S5, item 1848): a few points of
-/// slack, never a screenful, so a short scroll up to read is not pulled back down by the next word. Pure.
+/// Whether the owner is at the transcript's end, where it follows new words (plan §13 S5, item 1848): the end itself, with
+/// only the slack a fractional scroll leaves (item 2110: 24 points re-locked a short scroll up to read, and the next word
+/// pulled the owner back down). Pure.
 public func isAtEnd(distanceFromEnd: Double) -> Bool {
-    distanceFromEnd <= 24
+    distanceFromEnd <= 8
+}
+
+/// Whether the chat follows new words after the scroll changed (pure, item 2110). The owner's own move up stops it at once,
+/// even a few points from the end; at the end it follows; away from it, the owner's scroll stops it, and without one it
+/// keeps what it was (a lazy stack's moving height is no scroll of theirs). `ownerScrolls` is their finger on the
+/// transcript (touching, dragging) or the glide after it; `ownerMovedUp` that the transcript moved toward its start then.
+public func followsAfterScroll(following: Bool, atEnd: Bool, ownerScrolls: Bool, ownerMovedUp: Bool) -> Bool {
+    if ownerScrolls, ownerMovedUp { return false }
+    if atEnd { return true }
+    return ownerScrolls ? false : following
 }
 
 // MARK: Titles

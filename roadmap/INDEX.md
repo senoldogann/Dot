@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2110](2110.md) | built | 2026-11-28 | The reader's scroll up stops the follow at once |
 | [2109](2109.md) | built | 2026-11-28 | A sent photo or video stands in its message at once |
 | [2108](2108.md) | built | 2026-11-28 | A message the Mac refuses or does not answer is never left Pending |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |

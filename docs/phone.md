@@ -403,7 +403,10 @@ keyboard move nothing else. The conversation is that one scroller and it is as w
 12 px at its sides and its 16 px under the bar, which scroll nothing, are the conversation's own padding now, so the
 system's scroll bar stands at the screen's edge and a swipe that begins at the edge scrolls; the dock lets a touch through
 where nothing of it is drawn, so the gaps beside the capsule scroll the conversation too (item 1383), and the way down,
-a round button beside the capsule, covers nothing of the dock while it shows. The window never scrolls and does not stretch past its ends;
+a round button beside the capsule, covers nothing of the dock while it shows. While a run writes, the conversation
+follows its new words only while the reader is at its end (item 2110, `js/followrules.js`, DotNext's `followsAfterScroll`):
+their own move up (a wheel, a finger, a key, a scroll bar dragged) stops it at once, even a few pixels from the end, and the
+next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. The window never scrolls and does not stretch past its ends;
 on the pages that scroll (the chats, Settings, Models, Memory) the window alone scrolls, with no box of the page beside it
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
