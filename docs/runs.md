@@ -496,12 +496,13 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   (`PUT /threads/{id}/queue`, item 1348); a row is not dragged. On a phone the queue is not a pane over the composer
   (item 1383): the capsule over the box says **3 queued** (**3 paused** while a stop holds it), and a tap on that
   segment opens the same rows, arrows, edit, **Steer**, × and **Resume** in a sheet from the foot of the screen.
-- `/btw <question>` in the box of a run (the slash menu offers it) asks on the side: the run's model answers from what
+- `/btw <question>` (or `/side <question>`, the phone's same command) in the box of a run (the `/` panel offers both)
+  asks on the side: the run's model answers from what
   the run has done so far,
   without tools, and the run neither sees the question nor stops for it. Several can be asked at once. The question and
   the answer are `aside_question` and `aside_answer` events, never messages of the conversation; the answer has the
   secrets Dot holds masked, as a run's own replies do (item 551).
-- `/loop <rhythm> <message>` in the box of a run (item 281) or of a new chat (item 400; the slash menu offers it in
+- `/loop <rhythm> <message>` in the box of a run (item 281) or of a new chat (item 400; the `/` panel offers it in
   both, `/loop 30m check the build`) makes the message a loop of the chat: the message goes at once (in a new chat, as
   the message that starts it), and a schedule of the chat (item 291) asks it again every 5, 10, 15, 20 or 30 minutes or
   every 1, 2, 3, 4, 6, 8 or 12 hours, in the chat, as its follow-ups start (its model, reasoning level, speed, approvals
