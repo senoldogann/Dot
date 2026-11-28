@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2104](2104.md) | done | 2026-11-28 | An interrupted chat stream is said in the capsule on every width, as DotNext's capsule says a link's state; no note over the conversation |
 | [2103](2103.md) | done | 2026-11-28 | A chat's own Show steps on the web, in its panel, as DotNext's This chat sheet has it |
 | [2102](2102.md) | done | 2026-11-28 | The sidebar's chat list in DotNext's sections and row states: Pinned, Needs you, Working, then the days |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |

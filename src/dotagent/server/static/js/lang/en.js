@@ -203,7 +203,6 @@ const CORE = {
   "run.openParent": "Open parent",
   "run.parentWorking": "Part of a task that is working",
   "run.onItsOwn": "Works on its own",
-  "run.connectionLost": "Chat updates interrupted",
   "run.messages": "Messages",
   "run.showSteps": "Show steps",
   "run.showStepsHint": "For this chat; Settings › Appearance › Work in a chat sets it for every chat.",

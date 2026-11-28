@@ -827,7 +827,8 @@ and a thin bar, its targets, its steps on a line that joins their marks (done st
 no pulse, later ones dimmed) as the Plan tab draws them, and **Open in the side panel**; it follows the plan while it is open, and Escape, a click outside it or a second click on the
 part closes it. It does not say what the run does now, which the conversation shows, nor count
 the commands at work in the chat, which stand right under it. An interrupted chat stream is reported in the capsule
-while Dot is reachable. During a daemon outage the shared line under the bar shows *Mac asleep or unreachable
+while Dot is reachable, **Chat updates interrupted**, on every width (item 2104, as the iPhone app's capsule says a
+link's state): no note floats over the conversation. During a daemon outage the shared line under the bar shows *Mac asleep or unreachable
 since HH:MM*. **On a phone** (a window up to 720 px wide) nothing is
 stacked over the box (item 1383): the line that waits for helpers, the bar, the queue, the loops and the commands at
 work are one capsule of glass, a single row just above the box with a round way down beside it (item 1991: it comes whenever the end of the conversation is away from the window, as on the iPhone, also in a chat that is over and past the start of its long answer; it leads to the answer while a finished chat's answer start is below the window, else to the end, and follows again), whose segments are

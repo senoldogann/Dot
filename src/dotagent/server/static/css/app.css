@@ -6561,12 +6561,12 @@ html[data-chat-details="on"] .chat-internal {
    column: the run's timeline (a change of the memory, a stall, a restart), an earlier turn (a step kept, a turn cut off
    and continued, a background turn's goal), the head of the turns, the messages waiting to be read. Its 16 px mark is
    centred 14 px in, as a face is, and its words start 36 px in, as a message's do. A note inside a card keeps the card's
-   own margins, and the pill of a lost connection, which floats over the conversation, its own. */
-.run-thread .note:not(.card .note, .connection-slot .note) {
+   own margins. */
+.run-thread .note:not(.card .note) {
   gap: 12px;
 }
 
-.run-thread .note:not(.card .note, .connection-slot .note) > .icon:first-child {
+.run-thread .note:not(.card .note) > .icon:first-child {
   flex: none;
   width: 16px;
   height: 16px;
@@ -12391,7 +12391,8 @@ button.attach-chip {
 }
 
 .capsule-work[data-state="waiting"],
-.capsule-work[data-state="waiting"] .icon {
+.capsule-work[data-state="waiting"] .icon,
+.capsule-work[data-state="unreached"] {
   color: var(--warn);
 }
 

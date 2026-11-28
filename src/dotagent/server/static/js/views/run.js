@@ -363,12 +363,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       })
       .catch((error) => console.warn("the parent run could not be loaded", error));
   }
-  const connectionNote = el("div", { class: "note warn", hidden: true }, icon("alert"), el("span", null, t("run.connectionLost")));
   // A break that mends at once, as when the page comes back into view, says nothing (items 286 and 328); one that lasts
-  // is told over the conversation, never in its way: what is read does not move (item 328).
-  const showConnectionNote = showFrom(connectionNote, breakToldAt);
-  // A phone's capsule says it too, at the same moment, and the note under the top bar is not drawn there (item 1383):
-  // `showFrom` only sets and reads `hidden`, which here is whether the stream is told to be lost.
+  // is told in the capsule over the composer, on every width, as DotNext's capsule tells it (items 1383 and 2024): no
+  // note over the conversation. `showFrom` only sets and reads `hidden`, which here is whether the stream is told lost.
   let reconnecting = false;
   const showReconnecting = showFrom(
     {
@@ -382,12 +379,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     },
     breakToldAt,
   );
-  const connectionSlot = el("div", { class: "connection-slot" }, connectionNote);
+  // The stream of this run lost while Dot itself answers: the daemon's own outage is the line under the bar's (item 2043).
   let runStreamLost = false;
   function paintRunConnection(snapshot) {
-    const lost = runStreamLost && snapshot.stream === "live";
-    showConnectionNote(lost);
-    showReconnecting(lost);
+    showReconnecting(runStreamLost && snapshot.stream === "live");
   }
   const stopRunConnection = onChange(paintRunConnection);
   signal.addEventListener("abort", stopRunConnection, { once: true });
@@ -1577,6 +1572,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       released: timeline.helperReleased(),
       waits: waitsOnHelpers(timeline.rootOpenCalls()),
       queued: queue.count(),
+      reconnecting,
     });
     // The plan's bubble goes with its part: once the run no longer works, it is not left open over nothing (item 644).
     if (capsule.plan.hidden) {
@@ -2298,7 +2294,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     "div",
     { class: "run-thread" },
     el("h1", { class: "visually-hidden" }, run.goal),
-    connectionSlot,
     problem,
     earlier,
     goalMessage,
