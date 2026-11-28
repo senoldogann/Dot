@@ -1025,9 +1025,12 @@ class SandboxRequest(FrozenModel):
 
 
 class FreeModeRequest(FrozenModel):
-    """Whether the owner's free mode is on (item 922): ``[policy] free``."""
+    """Whether the owner's free mode is on (item 922): ``[policy] free``. ``confirmed`` says that a phone's app showed
+    what free mode means and the owner said yes to it (item 2125): a phone's key switches it on only with it; the
+    installation's token needs none."""
 
     free: bool
+    confirmed: StrictBool = False
 
 
 class FreeModeView(FrozenModel):

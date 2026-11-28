@@ -479,10 +479,17 @@ sign-in code, nor see or remove the paired phones, nor switch the iMessage chann
 (403), so a phone that is taken cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
 command at each start of the daemon), or one another agent of the Mac set up, switch Dot's safe box for commands or its
-extra checker (the typed judge) off, switch free mode on (item 922), add or switch on a rule that lets steps through
+extra checker (the typed judge) off, add or switch on a rule that lets steps through
 (allow, pre-approved), delete or
 switch off a rule that asks, delete or switch off an allow rule that a pre-approved rule after it would stand in for
-(an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. What is
+(an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. Free mode (item 922) is yours to switch
+on from the phone, as you asked (item 2125): the daemon takes the switch from a phone's key only with `confirmed`
+(403 without it), which the phone's app sends once you said yes to what free mode means. The Mac shows a notification
+naming the phone before free mode is on (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
+under a Focus or with notifications off, Dot cannot know of), and the daemon log keeps every switch with who made it
+(`free_mode_set`). Switches are taken one at a time, so the last one asked holds, and a phone removed meanwhile
+switches nothing. The daemon cannot check how the phone confirmed: a key taken from the phone can send the
+confirmation too, so the notification is what tells you; off is one tap from anywhere. What is
 shown or connected on the Mac alone (the eye of the vault, 1Password, a sign-in of Google or Microsoft, the microphone's
 pane of System Settings) answers the installation's token alone, never a phone's key, whatever address a phone's request
 names. `yolo`, which asks nothing but a payment, in a chat you opened or one Dot opened on its own initiative (item 2069), is
