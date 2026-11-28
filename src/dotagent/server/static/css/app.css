@@ -357,6 +357,25 @@ a {
   }
 }
 
+/* A link to an account on a service Dot knows (the owner's look of 2026-11-28): the service's mark, the words' height,
+   before the handle, in the link's ink; the mark stays with the handle on a wrap. */
+.prose a.service-link {
+  white-space: nowrap;
+}
+
+.service-link-mark {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.2em;
+  vertical-align: -0.14em;
+}
+
+.service-link-mark > .plugin-logo {
+  width: 100%;
+  height: 100%;
+}
+
 /* In a bubble of yours the link takes the bubble's own ink, tilted toward the accent by the same hand. */
 .bubble.user .prose a.msg-link {
   --link: color-mix(in oklab, var(--accent-strong) 45%, var(--on-msg-me));
@@ -6971,24 +6990,42 @@ html[data-chat-details="on"] .chat-internal {
   gap: 8px;
 }
 
-/* "Don't ask again in this chat" (item 866), beside Deny and Approve: the yes holds for the step's kind in the chat. */
-.approval-remember {
+/* Allow and the arrow beside it (the owner's look of 2026-11-28): one ink button in two parts, a hairline of the
+   ink's own text between them; the arrow opens Allow once, Always allow in this chat and Allow all. */
+.approval-split {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  user-select: none;
+  align-items: stretch;
 }
 
-.approval-remember-box {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
+.approval-split > .approval-yes {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.approval-split > .approval-allow-more {
+  padding: 0 8px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--on-accent) 30%, transparent);
+}
+
+/* A step on a known service's page: its mark and name head the card, the question under them in the title's weight,
+   and the step's own words under it in the quiet ink. */
+.approval-service-mark {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.approval-service-mark > .plugin-logo {
+  width: 20px;
+  height: 20px;
+}
+
+.approval-question {
+  font-weight: var(--weight-title);
+  overflow-wrap: anywhere;
 }
 
 /* The card of a secret (item 857): what it is, why and how in the run's words, a box and Save securely on one line,
@@ -7080,13 +7117,17 @@ html[data-chat-details="on"] .chat-internal {
 /* On a phone (item 872): the note has the row, and Deny and Approve share the next one, each half of it, under the
    thumb; Approve no longer stood alone on a line of its own at the left. */
 @media (max-width: 600px) {
-  .approval-actions .input,
-  .approval-actions .approval-remember {
+  .approval-actions .input {
     flex-basis: 100%;
   }
 
-  .approval-actions > .btn {
+  .approval-actions > .btn,
+  .approval-actions > .approval-split {
     flex: 1 1 0;
+  }
+
+  .approval-split > .approval-yes {
+    flex: 1 1 auto;
   }
 }
 

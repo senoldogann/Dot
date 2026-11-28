@@ -8,6 +8,7 @@ import { api } from "../api.js";
 import { approvalCard, fromRecord, LEFT_IN_CAMPAIGN } from "../approvals.js";
 import { ago, clip, compact, dateTime, debounce, el, modelName, } from "../dom.js";
 import { askedLabel } from "../efforts.js";
+import { dotName } from "../face.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, loadingPanel, pageHead, statusBadge } from "../panels.js";
 import { approvalLabel } from "../runmodes.js";
@@ -409,6 +410,7 @@ function mountPage(root, ctx, campaignId) {
           onSettled: () => attempt(reload),
           leftNote: LEFT_IN_CAMPAIGN,
           onUseHere: null,
+          actor: dotName(),
         });
         questionCards.set(question.id, card.node);
         waiting.append(card.node);

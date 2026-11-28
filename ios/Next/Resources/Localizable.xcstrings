@@ -2284,6 +2284,79 @@
         }
       }
     },
+    "Allow": {
+      "comment": "Ask dock: allows this step once",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin ver"
+          }
+        }
+      }
+    },
+    "Allow %@ to act on %@?": {
+      "comment": "Ask dock: another step on a service; the arguments are the bot's name and the service's",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow %1$@ to act on %2$@?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ adlı botun %2$@ üzerinde işlem yapmasına izin verilsin mi?"
+          }
+        }
+      }
+    },
+    "Allow %@ to post on %@?": {
+      "comment": "Ask dock: a post on a service; the arguments are the bot's name and the service's",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow %1$@ to post on %2$@?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ adlı botun %2$@ üzerinden gönderi paylaşmasına izin verilsin mi?"
+          }
+        }
+      }
+    },
+    "Allow %@ to send a message on %@?": {
+      "comment": "Ask dock: a message on a service; the arguments are the bot's name and the service's",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow %1$@ to send a message on %2$@?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ adlı botun %2$@ üzerinden mesaj göndermesine izin verilsin mi?"
+          }
+        }
+      }
+    },
+    "Allow all": {
+      "comment": "Ask dock menu: allows every waiting step of the run that may hold",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümüne izin ver"
+          }
+        }
+      }
+    },
     "Allow it in iOS Settings, or type the Mac's address instead.": {
       "comment": "QR scan: what to do when denied",
       "localizations": {
@@ -2515,6 +2588,17 @@
         }
       }
     },
+    "Approve %lld actions": {
+      "comment": "Ask dock menu: how many steps Allow all approves; the argument is the count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld eylemi onayla"
+          }
+        }
+      }
+    },
     "Apps": {
       "comment": "Connect apps: the header of the apps a search or a filter found",
       "localizations": {
@@ -2720,6 +2804,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera izni isteniyor…"
+          }
+        }
+      }
+    },
+    "Asks again next time": {
+      "comment": "Ask dock menu: what Allow once does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir dahaki sefere yeniden sorar"
           }
         }
       }
@@ -9576,6 +9671,17 @@
         }
       }
     },
+    "More ways to allow": {
+      "comment": "Ask dock: opens Allow once, Always allow and Allow all",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer izin seçenekleri"
+          }
+        }
+      }
+    },
     "Morning brief": {
       "comment": "Activity: the brief Dot writes each morning",
       "localizations": {
@@ -10602,6 +10708,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taşınamadı: %@"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "comment": "Ask dock: refuses the step for now",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi değil"
           }
         }
       }
@@ -15680,6 +15797,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Karar verdiği adımlar"
+          }
+        }
+      }
+    },
+    "Steps of this kind go without asking in this chat": {
+      "comment": "Ask dock menu: what Always allow in this chat does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu türden adımlar bu sohbette sormadan yapılır"
           }
         }
       }

@@ -185,9 +185,11 @@ _CARD_LINES: str = """async ([initiative, owners]) => {
     const summary = `click 'Post' — ${reason}`;
     const data = { approval_id: `apr_${at}`, tool: "browser_act", summary, severity: "high", args };
     const approval = fromEvent("run_x", data);
-    const card = approvalCard({ approval, heading: null, onSettled: () => undefined, leftNote: "", onUseHere: null });
+    const card = approvalCard({
+      approval, heading: null, onSettled: () => undefined, leftNote: "", onUseHere: null, actor: "Dot",
+    });
     const has = (selector) => card.node.querySelector(selector) !== null;
-    return [card.node.textContent, has(".approval-rule"), has(".approval-remember")];
+    return [card.node.textContent, has(".approval-rule"), has(".approval-allow-more")];
   });
 }"""
 
@@ -207,7 +209,8 @@ async def test_the_owners_questions_in_yolo_say_so_and_offer_no_rule(
             (initiative, initiative_rule, initiative_box), (owners, owners_rule, owners_box) = await page.evaluate(
                 _CARD_LINES, [_INITIATIVE_REASON, PAYMENT_REASON]
             )
-            # "Don't ask again in this chat" (item 866): on the owner's question, never on one of Dot's initiative.
+            # "Always allow in this chat" (item 866), under the arrow beside Allow: on the owner's question, never on
+            # one of Dot's initiative.
             assert owners_box and not initiative_box
             assert (
                 "Dot opened on its own initiative, Dot asks you about this in every approval mode but yolo"
@@ -230,7 +233,9 @@ _SETTLED: str = """async ([summary, target, question]) => {
     Object.assign(approval, { tool: "ask_user", kind: "ask", severity: "question", args: { question } });
     Object.assign(approval, { status: "approved", note: "the old one" });
   }
-  const card = approvalCard({ approval, heading: null, onSettled: () => undefined, leftNote: "", onUseHere: null });
+  const card = approvalCard({
+    approval, heading: null, onSettled: () => undefined, leftNote: "", onUseHere: null, actor: "Dot",
+  });
   const node = card.node;
   document.body.append(node);
   return {

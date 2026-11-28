@@ -10,6 +10,9 @@
         case work = "n2-chat"
         /// Two asks: an approval with a long command and a question with options.
         case asks = "n2-asks"
+        /// Seven posts on X of one run waiting and a payment of it (the owner's look of 2026-11-28): one card that pages,
+        /// Allow with Allow once / Always allow / Allow all, and an answer that links accounts on X.
+        case posts = "n2-posts"
         /// Two questions answered with one Submit (PLAN §21).
         case question = "n2-question"
         /// A secret ask.
@@ -119,6 +122,12 @@
                   "args":{"header":"Appointment","question":"Which day suits you for the dentist?","multiple":false,
                     "options":[{"label":"Tuesday afternoon","description":"14:00 or 15:30 are free","recommended":true},{"label":"Thursday morning"}]}}]
                 """#
+            case .posts:
+                "["
+                    + (1...7).map { number in
+                        #"{"id":"apr_x\#(number)","run_id":"run_b","created_at":\#(number),"status":"pending","tool":"browser_act","severity":"high","summary":"click 'Post' (\#(number) of 7)","args":{"kind":"browser_click","target":"https://x.com/compose/post","flags":["public_post"]}}"#
+                    }.joined(separator: ",")
+                    + #","{"id":"apr_x8","run_id":"run_b","created_at":8,"status":"pending","tool":"browser_act","severity":"high","summary":"click 'Subscribe to Premium'","args":{"kind":"browser_click","target":"https://x.com/i/premium","flags":["financial"]}}]"#
             case .question:
                 #"""
                 [{"id":"apr_q1","run_id":"run_b","created_at":1,"status":"pending","tool":"ask_user","severity":"question","summary":"q",
@@ -220,6 +229,9 @@
                 events.append(#"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"steer","data":{"text":"A helper that read the calendar ended: Tuesday 14:00 and Thursday 10:30 are free.","of_dot":true}}"#)
             case .asks:
                 events.append(#"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"approval_requested","data":{"approval_id":"apr_1","severity":"medium","summary":"Run a command that deletes the build folder"}}"#)
+            case .posts:
+                events.append(
+                    #"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"assistant","data":{"text":"Two posts and five replies are drafted for tonight: replies to [Brandon Coates](https://x.com/brandoncoates), https://x.com/dg_codes_apps and https://x.com/rashem48.","step":5}}"#)
             case .failed:
                 events.append(#"{"id":30,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"failed","result":"","error":{"kind":"model","message":"The model answered HTTP 529: overloaded. Try again in a minute."}}}"#)
             case .deleted:
@@ -297,7 +309,7 @@
 
         private func rowsJSON(now: Double) -> String {
             """
-            [{"summary":{"id":"thr_fixture","title":"Dentist and the website","source":"phone","created_at":\(now - 3600),"updated_at":\(now),"pinned_at":null,"run_count":2,"latest_run_id":"run_b","latest_status":"running","latest_created_at":\(now - 2475),"unread":false,"actor_id":null,"last_message":"Book me the dentist","last_role":"user"},"revision":7,"asks":\(self == .asks ? 2 : self == .question ? 3 : 0)}]
+            [{"summary":{"id":"thr_fixture","title":"Dentist and the website","source":"phone","created_at":\(now - 3600),"updated_at":\(now),"pinned_at":null,"run_count":2,"latest_run_id":"run_b","latest_status":"running","latest_created_at":\(now - 2475),"unread":false,"actor_id":null,"last_message":"Book me the dentist","last_role":"user"},"revision":7,"asks":\(self == .asks ? 2 : self == .question ? 3 : self == .posts ? 8 : 0)}]
             """
         }
     }

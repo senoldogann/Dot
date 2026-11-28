@@ -29,6 +29,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2139](2139.md) | built | 2026-11-28 | The cost of a verified result, per routine and for the week |
 | [2138](2138.md) | built | 2026-11-28 | A routine runs its model only when what it watches changed |
 | [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
+| [2135](2135.md) | built | 2026-11-28 | One card for a run's waiting steps: Allow with its arrow, Not now, the service's mark, and accounts as chips |
 | [2134](2134.md) | built | 2026-11-28 | DotNext: Remove takes a queued message out at once |
 | [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
 | [2132](2132.md) | built | 2026-11-28 | DotNext: a chat opened again starts at its end |

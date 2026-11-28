@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Grouped approval card (the owner's look of 2026-11-28): Allow with its arrow, Not now, a step on a known service.
 # Item 2114: the other-family check on by default.
 # Item 2028: chart cards in the conversation (VoiceOver words of a chart).
 TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
@@ -1974,6 +1975,16 @@ TR.update({"For chats that have no model of their own": "Kendi modeli olmayan so
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "Allow": "İzin ver",
+    "Not now": "Şimdi değil",
+    "More ways to allow": "Diğer izin seçenekleri",
+    "Asks again next time": "Bir dahaki sefere yeniden sorar",
+    "Steps of this kind go without asking in this chat": "Bu türden adımlar bu sohbette sormadan yapılır",
+    "Allow all": "Tümüne izin ver",
+    "Approve %lld actions": "%lld eylemi onayla",
+    "Allow %@ to post on %@?": "%1$@ adlı botun %2$@ üzerinden gönderi paylaşmasına izin verilsin mi?",
+    "Allow %@ to send a message on %@?": "%1$@ adlı botun %2$@ üzerinden mesaj göndermesine izin verilsin mi?",
+    "Allow %@ to act on %@?": "%1$@ adlı botun %2$@ üzerinde işlem yapmasına izin verilsin mi?",
     "Check by another family": "Başka aileden denetim",
     "Check with another model family": "Başka bir model ailesiyle denetle",
     "Before a task ends done, or a helper reports, a model of another family than the one that did the work checks it.": "Bir görev tamamlandı diye bitmeden ya da bir yardımcı sonucunu bildirmeden önce, işi yapandan başka bir aileden bir model onu denetler.",

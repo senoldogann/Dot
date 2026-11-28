@@ -343,7 +343,7 @@ async def test_a_task_past_the_days_cap_waits_on_a_card_in_yolo_and_stop_ends_it
             await expect(card).to_be_visible(timeout=20_000)
             await expect(card).to_contain_text("past the day's cap of 1k ([budget] day_tokens)")
             await expect(card.get_by_role("button", name="Continue (+1k)")).to_be_visible()
-            await expect(card.get_by_text("Don't ask again in this chat")).to_have_count(0)
+            await expect(card.get_by_role("button", name="More ways to allow")).to_have_count(0)
             await card.get_by_role("button", name="Stop").click()
             async with asyncio.timeout(30):
                 ended: RunRecord = await manager.wait(run.id)

@@ -11,6 +11,7 @@ import { COLOUR_IDS, SHAPE_IDS } from "../character/skins.js";
 import { SEQUENCE } from "../character/states.js";
 import { createCostCard } from "../cost.js";
 import { el } from "../dom.js";
+import { dotName } from "../face.js";
 import { icon } from "../icons.js";
 import {
   emptyPanel,
@@ -179,7 +180,7 @@ export function mount(root, _ctx) {
   const cards = el(
     "div",
     { class: "stack" },
-    approvalCard({ approval: fakeApproval("question", "ask_user", t("views.controls.whichColour")), heading: null, onSettled: () => {}, leftNote: "", onUseHere: null }).node,
+    approvalCard({ approval: fakeApproval("question", "ask_user", t("views.controls.whichColour")), heading: null, onSettled: () => {}, leftNote: "", onUseHere: null, actor: dotName() }).node,
     approvalCard({
       approval: fakeQuestion(
         "choice",
@@ -194,6 +195,7 @@ export function mount(root, _ctx) {
       onSettled: () => {},
       leftNote: "",
       onUseHere: null,
+      actor: dotName(),
     }).node,
     approvalCard({
       approval: fakeQuestion(
@@ -210,9 +212,10 @@ export function mount(root, _ctx) {
       onSettled: () => {},
       leftNote: "",
       onUseHere: null,
+      actor: dotName(),
     }).node,
-    approvalCard({ approval: fakeApproval("handoff", "browser_open", "Open https://example.com/ — rule"), heading: null, onSettled: () => {}, leftNote: "", onUseHere: null }).node,
-    approvalCard({ approval: fakeApproval("high", "shell", "rm -rf build — aggressive preset still asks for: destructive"), heading: null, onSettled: () => {}, leftNote: "", onUseHere: null }).node,
+    approvalCard({ approval: fakeApproval("handoff", "browser_open", "Open https://example.com/ — rule"), heading: null, onSettled: () => {}, leftNote: "", onUseHere: null, actor: dotName() }).node,
+    approvalCard({ approval: fakeApproval("high", "shell", "rm -rf build — aggressive preset still asks for: destructive"), heading: null, onSettled: () => {}, leftNote: "", onUseHere: null, actor: dotName() }).node,
   );
   const bubbles = el(
     "div",
