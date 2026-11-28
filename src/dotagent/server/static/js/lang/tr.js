@@ -160,6 +160,7 @@ const CORE = {
   "code.copy": "Kodu kopyala",
   "code.copyTable": "Tabloyu kopyala",
   "code.copied": "Kopyalandı",
+  "run.goalCheck": "Hedef denetimi",
   "run.retry": "Yeniden dene",
   "run.retryTitle": "Bu mesaj yeniden denensin mi?",
   "run.retryMessage": "Sohbet mesajınızdan öncesine döner ve mesajınız dosyalarıyla birlikte yeniden gönderilir. Yanıt ve sonrası sohbetten çıkar.",

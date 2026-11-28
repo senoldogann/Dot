@@ -93,6 +93,7 @@ from dotagent.agent.loop import (
     RunEnd,
     RunOutcome,
     SendBack,
+    asked_owner_end,
     check_goal,
     close_delegated_steps,
     current_plan,
@@ -234,8 +235,8 @@ _LIMIT_NOTE: str = (
 _ENDS_WITH_FINISH: str = (
     "When the work is done, or cannot be done, call finish with your final answer (what the owner reads in the chat: "
     "what you did and what you found, with the evidence), success true only if the goal was achieved and verified, "
-    "and needs_from_user for what only the owner can give or decide; then end your turn without writing the answer "
-    "again."
+    "questions for the decisions only the owner can make (asked on one card, never listed in the answer) and "
+    "needs_from_user for anything else only the owner can give; then end your turn without writing the answer again."
 )
 _ENDS_WITH_REPLY: str = "When the work is done, write your answer as your last reply: it is what the owner reads."
 _PRIVATE: int = 0o700
@@ -910,7 +911,7 @@ class _Follow:
             record.settled = RunOutcome(status="failed", result=stopped, needs="")
             return True
         if self.checker is None:
-            record.settled = ended
+            record.settled = await asked_owner_end(self.agent, ended)
             return True
         record.plan_handed = record.plan_handed or bool(unclosed)
         settled: RunOutcome | SendBack = await check_goal(

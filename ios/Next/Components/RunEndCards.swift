@@ -6,7 +6,8 @@ import SwiftUI
 /// - failed: the cause, Continue where the daemon says it can go on, and Retry (rewind to before the message and send
 ///   it again, item 1185), which asks first whether the files the run changed go back too;
 /// - stopped by the Claude plan's usage limit: when the plan resets, and Resume now (the same `/resume`);
-/// - waiting on the owner (item 2070): "Waiting for you" and what it needs, no red; its card above stays answerable;
+/// - waiting on the owner (item 2070): "Waiting for you" and what it needs, no red, nothing offered (item 2130): its
+///   question card stays answerable, and its answer carries the work on;
 /// - stopped by the owner: the line alone.
 /// Nothing is offered while a run of the chat works, and a card of an older run offers no Continue.
 struct RunEndCard: View {
@@ -30,7 +31,9 @@ struct RunEndCard: View {
     private var run: RunRecord? { runOfEndCard(item).flatMap { id in view?.runs.first { $0.id == id } } }
     private var offer: EndOffer {
         guard let run else { return EndOffer(resume: false, retry: false, cutOff: nil) }
-        return endOffer(run: run, newest: view?.newest, chatWorking: view?.runs.contains { $0.isActive } ?? false)
+        let offer: EndOffer = endOffer(run: run, newest: view?.newest, chatWorking: view?.runs.contains { $0.isActive } ?? false)
+        guard case .ended(let status, _) = ending else { return offer }
+        return endOffer(offer, status: status)
     }
 
     var body: some View {

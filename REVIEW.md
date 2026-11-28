@@ -31,6 +31,9 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/unit/test_goal_check_mark.py::test_the_web_and_the_phone_read_the_mark_the_daemon_writes` — the goal check's
+  mark the web and the phone cut a run's answer at was a copy of the daemon's, which nothing kept equal (item 2130's
+  review).
 - `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
   eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
   came with Dot, a plugin or `[skills] dirs` (item 2091's review).

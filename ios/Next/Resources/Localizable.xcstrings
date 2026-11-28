@@ -6338,6 +6338,17 @@
         }
       }
     },
+    "Goal check": {
+      "comment": "Inspector row: what the goal check made of the run's end (item 2130)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef denetimi"
+          }
+        }
+      }
+    },
     "Goal mode": {
       "comment": "Schedule edit: keep working until the goal is met",
       "localizations": {

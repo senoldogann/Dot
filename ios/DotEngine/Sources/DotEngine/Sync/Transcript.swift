@@ -523,7 +523,8 @@ private func runItems(
                         start: event.ts, end: event.ts))
             }
         case "run_finished":
-            let result: String = (event.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            // The goal check's note under the answer is the run inspector's, never the answer's (item 2130).
+            let result: String = answerWords((event.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
             let status: String = event.data["status"]?.string ?? "done"
             // The replies that said the answer's words are the answer: it is shown once, at the end (as the web does). The
             // daemon names them by their steps (`restated`, item 620): the phone read them as words, so a reply that said
@@ -565,7 +566,7 @@ private func runItems(
     }
     if events.isEmpty, !run.isActive {
         appendHelpers(&items, run: run, helpers: helpers, at: run.finishedAt ?? run.createdAt)
-        let result: String = run.result.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result: String = answerWords(run.result.trimmingCharacters(in: .whitespacesAndNewlines))
         if !result.isEmpty {
             items.append(Built(item: .answer(id: "r:\(run.id)", text: result, writing: false, endedAt: nil), category: .answer(final: true), start: run.createdAt, end: run.createdAt))
         }

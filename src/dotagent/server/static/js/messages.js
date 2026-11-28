@@ -2,6 +2,7 @@
 
 import { dateTimeFull, duration, el, messageTime, setText } from "./dom.js";
 import { actorFace } from "./actors.js";
+import { answerWords } from "./answerwords.js";
 import { api } from "./api.js";
 import { sentFiles, sentPictures } from "./attachments.js";
 import { copyButton } from "./copybutton.js";
@@ -309,7 +310,8 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
   // under the words it had streamed does not, so those words stay and the note says it (item 23 of the 2026-11-26 review).
   const stopped = status === "cancelled";
   const bare = stopped && isStoppedResult(text);
-  const words = bare ? stoppedWords : text;
+  // The goal check's note under a run's words is the run's own business (item 2130), never the answer's.
+  const words = bare ? stoppedWords : answerWords(text);
   const written = words.trim() !== "";
   // A run its model service stopped says so in words of its own, not the service's line (item 1136 left its sentence,
   // a billing link and all, as the answer); the line itself stands under Details.

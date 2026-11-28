@@ -166,6 +166,7 @@ const CORE = {
   "code.copy": "Copy the code",
   "code.copyTable": "Copy the table",
   "code.copied": "Copied",
+  "run.goalCheck": "Goal check",
   "run.retry": "Retry",
   "run.retryTitle": "Retry this message?",
   "run.retryMessage": "Take this chat back to before your message and send it again, with its files. The answer and what came after it leave the chat.",

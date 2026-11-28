@@ -1180,7 +1180,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (isRoot) {
         // The answer is drawn whole, its foot with it (item 366 typed a finished answer in again over two seconds; the
         // words were all there, so the copy and the foot waited on a show).
-        onAnswer(answer, { status: outcomeOf(status, needs, record.data.waiting === true), needs });
+        onAnswer(answer, { status: outcomeOf(status, needs, record.data.waiting === true), needs, result: typeof result === "string" ? result : null });
         onRunStatus({ status, model: null, endedAt: record.ts });
         return;
       }

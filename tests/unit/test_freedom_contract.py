@@ -163,6 +163,11 @@ KNOWN_ASKS: dict[tuple[str, str], str] = {
         "ask_user: the agent's own question. A yolo run, and every run while free mode is on, leaves it on the chat "
         "and goes on (item 1563); a watched run in a mode that asks, with free mode off, may wait for the answer"
     ),
+    ("tools/meta.py", "_leave_finish_questions"): (
+        "finish: the questions a run that waits on the owner names as it ends (item 2130), left on the chat "
+        "as ask_user leaves a question, in every mode, yolo and free too: cards nothing waits on, which the run would "
+        "otherwise have written in its answer; the run has ended, so nothing is held for them"
+    ),
     ("tools/meta.py", "_ask_secret_tool.run"): (
         "ask_secret: the card that asks the owner for a key or a token. A yolo run, and every run while free mode is "
         "on, leaves it on the chat (parked) and goes on, as ask_user is left (item 1563); a watched run in a mode "

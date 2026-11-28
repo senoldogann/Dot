@@ -110,6 +110,10 @@ struct RunInspector: View {
             }
             // The model the run worked on, which the chat's own choice below may not be (item 2071).
             FactRow(title: String(localized: "Model used", comment: "Inspector row: the model the newest run worked on"), value: model.modelLabel(run.model))
+            // What the goal check made of the run's end: its words are this sheet's, never the answer's (item 2130).
+            if let note = goalCheckNote(run.result) {
+                NoteRow(title: String(localized: "Goal check", comment: "Inspector row: what the goal check made of the run's end (item 2130)"), note: note)
+            }
         }
     }
 
@@ -441,6 +445,23 @@ struct RunInspector: View {
 
 /// A fact of the inspector: the label in body ink at the leading edge, the value in body secondary at the trailing edge
 /// (tabular), on one 44 pt row; at the accessibility sizes the value stands under the label.
+/// A label over a few lines of words (the goal check's note): too long for a value at a row's end.
+struct NoteRow: View {
+    let title: String
+    let note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(title).textRole(.body).foregroundStyle(Tone.text)
+            Text(note).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(6)
+        }
+        .frame(maxWidth: .infinity, minHeight: Metric.hit, alignment: .leading)
+        .padding(.vertical, Space.xs)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("inspector.goalCheck")
+    }
+}
+
 struct FactRow: View {
     let title: String
     let value: String

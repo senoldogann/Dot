@@ -10,9 +10,10 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from dotagent.agent.loop import RunOutcome, _owner_blocked_end, owner_wait_end
+from dotagent.agent.loop import RunOutcome, _owner_blocked_end, asked_owner_end, owner_wait_end
 from dotagent.agent.review import GoalVerdict
 from dotagent.llm.types import Message
+from dotagent.proactive import INITIATIVE_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scheduler.history import (
     NO_DIGEST,
@@ -267,3 +268,34 @@ def test_a_done_run_whose_last_check_note_is_the_owners_wait_ends_waiting() -> N
     assert (
         classify_ending("failed", f"x{GOAL_CHECK_MARK}the goal cannot be reached from here. y") == "goal_check_refused"
     )
+
+
+async def test_a_run_with_no_goal_check_that_left_the_owner_questions_ends_waiting(tmp_path: Path) -> None:
+    """Item 2130, the owner's test of 2026-11-28: a run with goal mode off that cannot go on without the owner's
+    decisions left them as questions (its finish's) and ended failed, under Retry. It waits on the owner, as a goal
+    check's blocked verdict makes it (item 2070); a run nobody watches (a schedule's firing, Dot's own initiative), a
+    helper, a campaign's session and a run that left nothing open keep their end."""
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        thread: ThreadRecord = await store.create_thread("Site", "ui")
+        chat: _Firing = await _firing(store, thread, "ui")
+        silent: RunOutcome = ENDED.model_copy(update={"needs": ""})
+        assert await asked_owner_end(chat, silent) is silent, "nothing left open: it failed"
+        await store.create_left_approval(
+            chat.run.id, "ask_user", "Which domain?", "question", {"question": "Which domain?"}
+        )
+        waits: RunOutcome = await asked_owner_end(chat, silent)
+        assert waits.status == "done" and classify_ending(waits.status, waits.result) == "owner_wait"
+        assert waits.result.startswith(silent.result)
+        done: RunOutcome = silent.model_copy(update={"status": "done"})
+        assert await asked_owner_end(chat, done) is done, "a run that reached its goal keeps its end"
+        for other in (
+            await _firing(store, thread, SCHEDULE_SOURCE),
+            await _firing(store, thread, INITIATIVE_SOURCE),
+            await _firing(store, thread, "ui", parent=chat.run.id),
+            await _firing(store, thread, "ui", campaign="cmp_x"),
+        ):
+            await store.create_left_approval(other.run.id, "ask_user", "Which?", "question", {"question": "Which?"})
+            assert await asked_owner_end(other, silent) is silent
+    finally:
+        await store.close()

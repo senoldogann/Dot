@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { answerWords, goalCheckNote } from "../../src/dotagent/server/static/js/answerwords.js";
+
+test("item 2130: the goal check's note under a run's words is not the answer's", () => {
+  const marked = "The site is ready to publish.\n\n---\nGoal check: the goal waits on the owner, who is asked above, not on the run. ";
+  assert.equal(answerWords(marked), "The site is ready to publish.");
+  assert.equal(answerWords("No note here."), "No note here.");
+  // A rule the answer drew itself is the answer's: only the mark with its words is the note.
+  assert.equal(answerWords("Part one\n\n---\nPart two"), "Part one\n\n---\nPart two");
+});
+
+test("item 2130: the goal check's last note is the run panel's", () => {
+  const marked = "Done.\n\n---\nGoal check: the goal waits on the owner, who is asked above, not on the run. Two choices. ";
+  assert.equal(goalCheckNote(marked), "the goal waits on the owner, who is asked above, not on the run. Two choices.");
+  assert.equal(goalCheckNote("Done."), "");
+});

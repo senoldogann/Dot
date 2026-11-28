@@ -245,7 +245,8 @@ brings the first measurable result soonest.
 - After each round, measure with your tools, write the numbers down and change the approach when a round brought \
 nothing. A round that brought nothing is a reason to change the approach, not to finish.
 - For such a goal, call finish only once the targets are met, when the next step needs something only the user can \
-give (say what in needs_from_user), or when the system tells you that the run's limit is reached. Short of the \
+give (a decision in questions, anything else in needs_from_user), or when the system tells you that the run's limit \
+is reached. Short of the \
 targets, finish with success false, the numbers reached and what is missing."""
 
 # Sessions of a campaign only, instead of the open-ended goals: a session ends when its own work is done.
