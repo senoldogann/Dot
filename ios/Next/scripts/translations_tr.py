@@ -840,7 +840,6 @@ TR: dict[str, str] = {
     'Find a model': 'Model bul',
     'Folded, %lld models': 'Kapalı, %lld model',
     'Free': 'Ücretsiz',
-    'Free mode, which asks nothing, is switched for all of Dot on the Mac.': "Hiçbir şey sormayan serbest mod, Mac'te Dot'un tamamı için açılıp kapanır.",
     'Headsets and USB microphones not listed here': 'Burada adı geçmeyen kulaklıklar ve USB mikrofonlar',
     'Hide %@': '%@ modelini gizle',
     'High': 'Yüksek',
@@ -1502,7 +1501,6 @@ TR.update(
         "Dot asks only before a payment.": "Dot yalnızca bir ödemeden önce sorar.",
         "Free mode is on: no task asks you anything.": "Serbest mod açık: hiçbir görev sana bir şey sormaz.",
         "Tasks start in": "Görevler şu modda başlar",
-        "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz. Telefondan değil, Mac'ten açılır.",
         "Free mode: Dot asks you nothing": "Serbest mod: Dot sana hiçbir şey sormaz",
         "Nothing remembered yet": "Henüz hatırlanan bir şey yok",
         "Ask Dot to remember something during a task.": "Bir görev sırasında Dot'tan bir şeyi hatırlamasını iste.",
@@ -1900,4 +1898,20 @@ TR.update({
     "Writing model": "Yazı modeli",
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
+})
+
+# Item 2126: free mode switched on from the phone, after its sheet and Face ID.
+TR.update({
+    "Switch on free mode?": "Serbest mod açılsın mı?",
+    "No task asks you anything": "Hiçbir görev sana bir şey sormaz",
+    "It holds in every chat and every mode, from the next step, until you switch it off: one tap here or on your Mac. Your Mac shows a notification that this phone switched it on.": "Bir sonraki adımdan itibaren, sen kapatana kadar her sohbette ve her modda geçerlidir: burada ya da Mac'inde tek dokunuşla kapanır. Mac'in, bu telefonun onu açtığını bir bildirimle gösterir.",
+    "Dot pays without asking": "Dot sormadan ödeme yapar",
+    "Sends mail and messages for you": "Senin adına e-posta ve mesaj gönderir",
+    "Posts and puts projects live by itself": "Kendi başına paylaşım yapar ve projeleri yayına alır",
+    "Records why it would have asked": "Neden soracağını kaydeder",
+    "Switch on": "Aç",
+    "Asks for Face ID or your passcode first.": "Önce Face ID'yi ya da parolanı ister.",
+    "Switch on free mode: no task asks you anything.": "Serbest modu aç: hiçbir görev sana bir şey sormaz.",
+    "On, no task asks you anything, in any chat and any mode, payments included. Switching it on here asks Face ID and tells your Mac.": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz; ödemeler de buna dahil. Burada açmak Face ID ister ve Mac'ine haber verir.",
+    "Free mode, which asks nothing, is switched for all of Dot in Settings › Permissions.": "Hiçbir şey sormayan serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır.",
 })
