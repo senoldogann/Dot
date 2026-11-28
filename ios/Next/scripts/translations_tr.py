@@ -1901,3 +1901,10 @@ TR.update({
     "Coding model": "Kodlama modeli",
     "Other-family check model": "Başka aileden denetim modeli",
 })
+
+# Item 2131: Run separately on a queued message.
+TR.update({
+    "Run separately": "Ayrı çalıştır",
+    "Starts it now as a separate task, beside the one at work": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır",
+    "It did not start: %@": "Başlamadı: %@",
+})

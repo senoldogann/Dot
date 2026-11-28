@@ -243,6 +243,26 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     return button;
   }
 
+  /** **Run separately** (item 2131): the message leaves the queue and starts now as a task of its own of the chat,
+   * beside the one at work; shown where the daemon says it may (`separate`: a chat that may run several tasks, not a
+   * team's, and a plain message). Where it went is told as a routed message is (`onRouted`). */
+  function apartButton(message) {
+    const button = el(
+      "button",
+      { class: "queue-steer queue-apart", type: "button", "data-id": message.id, "data-part": "apart", title: t("queue.runSeparatelyTitle") },
+      icon("branch"),
+      el("span", { class: "label" }, t("queue.runSeparately")),
+    );
+    button.addEventListener("click", () =>
+      act(async () => {
+        const routed = await api.post(`/queue/${message.id}/move`, { to_thread_id: null });
+        onRouted?.(routed);
+        return api.get(`/threads/${threadId}/queue`, { signal: leaving.signal });
+      }),
+    );
+    return button;
+  }
+
   function row(message, index) {
     const editing = message.id === editingId;
     // The two arrows move the message a place; there is no drag, which on a phone took the swipe that scrolls the chat
@@ -297,6 +317,9 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     }
 
     const item = el("li", { class: "queue-row" }, move, text, clip, actions);
+    if (!editing && message.separate) {
+      actions.querySelector('[data-part="edit"]')?.after(apartButton(message));
+    }
     if (editing) {
       item.setAttribute("aria-current", "true");
     }

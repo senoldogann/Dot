@@ -10,7 +10,7 @@ from fastapi import APIRouter
 
 from dotagent.agent.attachments import StoredAttachment, load_attachment, load_attachments
 from dotagent.agent.chat_choices import MessageChoices
-from dotagent.agent.lanes import RoutedMessage
+from dotagent.agent.lanes import RoutedMessage, starts_apart
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger
@@ -30,7 +30,7 @@ from dotagent.server.views import (
     sent_choices,
 )
 from dotagent.store.db import Store
-from dotagent.store.models import QueuedMessage, RunRecord
+from dotagent.store.models import QueuedMessage, RunRecord, ThreadRecord
 
 log = get_logger(__name__)
 
@@ -58,8 +58,15 @@ async def _named_files(ctx: ServerContext, message: QueuedMessage) -> list[Queue
 async def queue_view(ctx: ServerContext, thread_id: str) -> QueueView:
     """A chat's queue as its page shows it (and a chat's view, item 1686)."""
     store: Store = ctx.runtime.store
+    thread: ThreadRecord = await store.get_thread(thread_id)
+    chat: ThreadRecord = thread if thread.lane_of is None else await store.get_thread(thread.lane_of)
+    tasks: int = ctx.runtime.config.agent.chat_tasks
     messages: list[QueuedMessageView] = [
-        QueuedMessageView(**message.model_dump(), files=await _named_files(ctx, message))
+        QueuedMessageView(
+            **message.model_dump(),
+            files=await _named_files(ctx, message),
+            separate=starts_apart(message, tasks, chat),
+        )
         for message in await store.list_queued(thread_id)
     ]
     return QueueView(held=await store.queue_held(thread_id), messages=messages)
@@ -92,7 +99,9 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
         async def queue() -> str:
-            plain: bool = request.agent_id is None and request.once is None and not _picked(request)
+            # The pages name the agent of an agent's chat with each of its messages: the chat's own, not another's.
+            own_agent: str | None = (await store.get_thread(thread_id)).agent_id
+            plain: bool = request.agent_id in (None, own_agent) and request.once is None and not _picked(request)
             # A chat with several tasks (item 2012) sends a plain message where it belongs: a stop, a quote, `/new`, or
             # the open task the fast model names; what nothing settles is queued here, as before.
             if plain and ctx.runtime.config.agent.chat_tasks > 1:
@@ -195,8 +204,9 @@ def queue_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/queue/{message_id}/move")
     async def move_queued(message_id: str, request: MoveRequest) -> RoutedMessage:
-        """Move a message the router put in a task's queue to another task of its chat, or to a new task (item 2012,
-        **Move**); 409 while it starts as its task's next run, 422 for a task of another chat."""
+        """Move a queued message to another task of its chat (item 2012, **Move**), or to a new task (no thread:
+        **Run separately**, item 2131, where the view's ``separate`` says it may); 409 while it starts as its task's
+        next run, 422 for a task of another chat or a message that is not plain."""
         return await ctx.manager.move_queued(message_id, request.to_thread_id)
 
     @router.post("/runs/{run_id}/move")

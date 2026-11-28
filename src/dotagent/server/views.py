@@ -650,9 +650,12 @@ class QueuedFile(FrozenModel):
 
 
 class QueuedMessageView(QueuedMessage):
-    """A queued message with the files it carries named, so editing it puts them back in the box (item 376)."""
+    """A queued message with the files it carries named, so editing it puts them back in the box (item 376), and
+    whether it may start now as a task of its own of its chat (``separate``, item 2131: **Run separately**, which moves
+    it to a new task, ``POST /api/queue/{id}/move`` with no thread)."""
 
     files: list[QueuedFile]
+    separate: bool
 
 
 class QueueView(FrozenModel):
