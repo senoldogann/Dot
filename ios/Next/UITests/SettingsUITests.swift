@@ -214,6 +214,40 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Copy diagnostics"].isEnabled)
     }
 
+    /// Item 2187: the Mac refuses the phone's key (401); Pair again opens the pairing screen, with its scan and its address
+    /// and code fields.
+    func testPairAgainAfterARefusedKeyOpensThePairingScreen() {
+        let app: XCUIApplication = launch("settings-key-refused")
+        XCTAssertTrue(app.staticTexts["Your Mac refused this phone's key. Pair again."].waitForExistence(timeout: 10))
+        let pairAgain: XCUIElement = app.buttons["Pair again"].firstMatch
+        XCTAssertTrue(pairAgain.waitForExistence(timeout: 5))
+        pairAgain.tap()
+        XCTAssertTrue(app.staticTexts["Pair with your Mac"].waitForExistence(timeout: 5), "the pairing screen")
+        XCTAssertFalse(app.staticTexts["Your Mac refused this phone's key. Pair again."].exists)
+    }
+
+    /// Item 2187: a pair link opened while the Mac refuses the key asks nothing and opens the pairing screen with the
+    /// link's code, for one tap.
+    func testAPairLinkWithARefusedKeyOpensThePairingScreenWithItsCode() throws {
+        let app: XCUIApplication = launch("settings-key-refused")
+        XCTAssertTrue(app.staticTexts["Your Mac refused this phone's key. Pair again."].waitForExistence(timeout: 10))
+        app.open(try XCTUnwrap(URL(string: "dotnext://pair?host=https://macbook-air.tail0a1b2.ts.net&code=7KQ2M9XD")))
+        XCTAssertTrue(app.buttons["Pair with this Mac"].waitForExistence(timeout: 5), "the pairing screen with the link")
+        XCTAssertTrue(app.staticTexts["Code 7KQ2-M9XD"].exists)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+    }
+
+    /// Item 2187: a pair link opened while the first request is on its way (a camera scan starts the app) is opened on
+    /// the pairing screen once the Mac refuses the key, not left waiting behind an alert that went away.
+    func testAPairLinkOpenedBeforeTheRefusalOpensThePairingScreenOnceRefused() throws {
+        let app: XCUIApplication = launch("settings-key-refused-late")
+        app.open(try XCTUnwrap(URL(string: "dotnext://pair?host=https://macbook-air.tail0a1b2.ts.net&code=7KQ2M9XD")))
+        XCTAssertTrue(app.alerts["Pair this phone with another Mac?"].waitForExistence(timeout: 5), "connecting: the key may still work, so it asks")
+        XCTAssertTrue(app.buttons["Pair with this Mac"].waitForExistence(timeout: 10), "refused: the pairing screen with the link")
+        XCTAssertTrue(app.staticTexts["Code 7KQ2-M9XD"].exists)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+    }
+
     func testARaiseOfACapIsRefusedWithTheMacsPlace() {
         let app: XCUIApplication = launch("settings-caps-refused")
         let refusal: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Open on the Mac: Settings › Models › Caps")).firstMatch

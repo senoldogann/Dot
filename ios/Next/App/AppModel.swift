@@ -98,6 +98,14 @@ final class AppModel {
             fixtureAPI = fixture.api()
             phase = fixture == .pairing || fixture == .pairingLink ? .unpaired : .ready
             if fixture == .pairingLink { pairingStartWaiting = .link(host: SettingsFixture.host, code: "7KQ2M9XD") }
+            if fixture == .keyRefusedLate {
+                var refused: EngineSnapshot = drawn
+                refused.transport = .keyRefused
+                Task { [weak self, refused] in
+                    do { try await Task.sleep(for: .seconds(4)) } catch { return }
+                    self?.show(refused)
+                }
+            }
         }
 
         /// Draws a fixture's snapshot with no engine (the screenshot harness and the UI tests).
@@ -129,7 +137,12 @@ final class AppModel {
         if next.outbox != outbox { outbox = next.outbox }
         if next.accepted != accepted { accepted = next.accepted }
         forgetSentFiles(now: Date())
-        if next.transport != transport { transport = next.transport }
+        if next.transport != transport {
+            transport = next.transport
+            // A pair link parked while the first request was on its way (a camera scan starts the app) is opened once the
+            // Mac refuses the key (item 2187).
+            forgetForParkedLink()
+        }
         showLink(linkLine(transport: next.transport, lastContact: next.lastContact))
         if next.online != online { online = next.online }
         if next.savedAt != savedAt { savedAt = next.savedAt }
@@ -362,6 +375,14 @@ final class AppModel {
 
     /// A pairing the owner opened from a `dotnext://pair` link or a scanned code, waiting for their one tap.
     var pairingStartWaiting: PairingStart?
+    /// Whether `forget()` is under way: the "pair with another Mac?" alert stays down meanwhile.
+    private(set) var forgetting: Bool = false
+
+    /// The alert's Pair again: the alert is held down from the tap itself, not from when the task starts (item 2187).
+    func pairAgain() {
+        forgetting = true
+        Task { await forget() }
+    }
 
     /// A run link opens its chat. A pair link waits for the owner's tap.
     func open(url: URL) {
@@ -374,6 +395,16 @@ final class AppModel {
             return
         }
         pairingStartWaiting = start
+        forgetForParkedLink()
+    }
+
+    /// A key the Mac refused is worth nothing: a pair link waiting for a tap asks no "pair with another Mac?" but forgets
+    /// the key, and the pairing screen opens with the link's address and code (item 2187). Called when a link comes and
+    /// when the transport changes, so a link opened before the refusal was known is opened too. A key that works still
+    /// asks, so a link cannot unpair the phone unseen.
+    private func forgetForParkedLink() {
+        guard phase == .ready, transport == .keyRefused, pairingStartWaiting != nil, !forgetting else { return }
+        pairAgain()
     }
 
     /// Pairs with the address and the typed code; `nil` when it worked.
@@ -406,25 +437,38 @@ final class AppModel {
         }
     }
 
-    /// Forgets the key, the address, the outbox and the cache (Settings › This phone's key).
+    /// Forgets the key, the address, the outbox and the cache, and always ends on the pairing screen (Settings › This
+    /// phone's key, and Pair again wherever the Mac refused the key). Nothing it waits on reaches the network: the push
+    /// link is let go without waiting (`PhonePush.disconnect`), and the engine's own teardown only cancels and clears.
+    /// It also runs with no engine (a key the Mac refused before the engine started, a debug fixture).
     func forget() async {
-        guard let engine else { return }
-        await push?.disconnect()
+        forgetting = true
+        defer { forgetting = false }
+        push?.disconnect()
         requestedRun = nil
         visiblePushThread = nil
-        await engine.supervisor.stop()
-        await asks?.stop()
-        asks = nil
-        await engine.outbox.clear()
-        await engine.store.clear()
         watching?.cancel()
+        watching = nil
+        let leaving: Engine? = engine
+        engine = nil
+        host = nil
+        let asking: PhoneAskLoop? = asks
+        asks = nil
+        await asking?.stop()
+        if let leaving {
+            await leaving.supervisor.stop()
+            await leaving.outbox.clear()
+            await leaving.store.clear()
+        }
         do {
             try keys.delete()
         } catch {
-            // The key stays in the Keychain; the next pairing replaces it.
+            // The next pairing writes over it (`PhoneKeyStore.save` updates in place), so the pairing screen still opens.
+            logger.error("the phone's key could not be deleted error=\(error.description, privacy: .public)")
         }
         hosts.forget()
-        self.engine = nil
+        fixtureMac = nil
+        fixtureAPI = nil
         show(.empty)
         phase = .unpaired
     }

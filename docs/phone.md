@@ -572,6 +572,11 @@ daemon makes a new token, every browser and phone signs in or pairs again (`dotx
 the desktop app reads the new one from the file. `tailscale serve reset` stops presenting Dot on the tailnet, and taking
 the name out of `[server] reach`, then restarting the daemon, stops it answering to that name.
 
+In Dot Next, every banner that says the Mac refused the phone's key (the home, Settings, Settings › Mac) has **Pair
+again**, which forgets the key, the address and the saved chats and opens the pairing screen at once, whether or not the
+Mac answers. A pairing QR code scanned while the key is refused opens the pairing screen with its code, with no question
+first; with a key that works, Dot Next asks before it forgets it (item 2187).
+
 Added to the home screen, the app carries its manifest: `id` `/`, so that a phone that adds it again keeps one app and
 not two, and the light scheme's own ground, `#f8f7f4`, as its `theme_color` and `background_color` (the bar and the
 screen between the tap and the first frame, the colour the page gives the browser in the light scheme), so that no white
@@ -1135,7 +1140,7 @@ The iPhone app sends the token (item 1445) as `Activity<DotFleetAttributes>.push
 holds when it starts and each change after, once each (a token the daemon already has is not sent again, and one that is
 not 64 to 512 characters of lowercase hex is not sent at all); it needs iOS 18, which is above the 17.2 it asks. The
 device's registration still carries `start_token: null`. The app sends the `DELETE` when the phone's key is forgotten
-(Settings › Forget this phone's key, or a changed address), before the key goes, and when Live Activities are switched off
+(Settings › Forget this phone's key, or a changed address), with the key it held, and when Live Activities are switched off
 for Dot in the iPhone's settings (switched on again, the token goes again); a `DELETE` that does not get through (no link)
 leaves the token with the daemon until the phone is removed there, which forgets it too. The activity's own token, which
 ActivityKit gives once the activity started, goes as it did (`POST /api/phone/apns/activity`).

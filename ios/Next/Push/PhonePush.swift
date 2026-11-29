@@ -100,6 +100,12 @@ final class PhonePush {
         return model.list.rows.first { $0.summary.id == thread }?.summary.latestRunId != run
     }
 
+    #if DEBUG
+        /// Tests only: holds `work` as the Live Activity watch, as a real phone's `activityWatch` (which ignores
+        /// cancellation) is held, so a test can prove `disconnect()` does not wait on it.
+        func holdActivityWatch(_ work: Task<Void, Never>) { activityWatch = work }
+    #endif
+
     func connect(to api: DaemonAPI) {
         self.api = api
         guard !Self.isSimulator else { return }
@@ -125,14 +131,18 @@ final class PhonePush {
         refreshActivities()
     }
 
-    func disconnect() async {
+    /// Lets go of the paired link at once: its work is cancelled, not waited on, and the cards and the Mac's copies of the
+    /// tokens are ended in a task of their own. Nothing here may hold up forgetting the key (item 2187): ActivityKit's
+    /// update sequences (`activityUpdates`, `activityStateUpdates`, `pushTokenUpdates`) do not end when their task is
+    /// cancelled, so waiting on `activityWatch` kept Pair again from ever reaching the pairing screen on a real phone.
+    /// Each cancelled task checks `Task.isCancelled` after its next wake and writes nothing more here; a request already
+    /// on its way when it was cancelled may still reach the Mac, with the old key.
+    func disconnect() {
         let paired: DaemonAPI? = api
         api = nil
         postedDevice = nil
         offeredRuns = []
-        let tasks: [Task<Void, Never>] = [deviceWork, startWork, activityWatch, activityWork, activityStateWatch].compactMap { $0 }
-        tasks.forEach { $0.cancel() }
-        for task in tasks { await task.value }
+        [deviceWork, startWork, activityWatch, activityWork, activityStateWatch].forEach { $0?.cancel() }
         deviceWork = nil
         startWork = nil
         activityWatch = nil
@@ -142,9 +152,9 @@ final class PhonePush {
         guard let paired else { return }
         let activities: [Activity<DotFleetAttributes>] = Activity<DotFleetAttributes>.activities
         let tokens: [PhonePushToken] = activities.compactMap { $0.pushToken.flatMap(PhonePushToken.init) }
-        for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
         // The cleanup captures the old paired API. Removing the local key can finish even if the Mac is offline.
         Task {
+            for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
             async let start: Bool = Self.post("forget start token", { () async throws(DaemonRequestError) in try await paired.forgetLiveStart() })
             for token in tokens {
                 _ = await Self.post("forget activity token") { () async throws(DaemonRequestError) in try await paired.forgetFleetPush(token) }
@@ -175,12 +185,13 @@ final class PhonePush {
             var next: PhonePushToken? = deviceToken
             // Serialize rotations so a retry of the old token cannot overwrite the new one.
             while let token = next, !Task.isCancelled {
-                if await Self.post("device token", { () async throws(DaemonRequestError) in try await api.registerDevicePush(token, environment: environment) }) {
-                    postedDevice = token
-                }
+                let posted: Bool = await Self.post("device token", { () async throws(DaemonRequestError) in try await api.registerDevicePush(token, environment: environment) })
+                // Cancelled by `disconnect()`, which does not wait: the state belongs to the next link now (item 2187).
+                if Task.isCancelled { return }
+                if posted { postedDevice = token }
                 next = self.deviceToken == token ? nil : self.deviceToken
             }
-            deviceWork = nil
+            if !Task.isCancelled { deviceWork = nil }
         }
     }
 
