@@ -21,6 +21,10 @@ extension DaemonAPI {
         return draft.text
     }
 
+    /// `GET /api/connections`: where each Mac application, synced folder and application of the web stands (the
+    /// welcome of an empty Dot reads Google's, item 2185).
+    public func connections() async throws(DaemonRequestError) -> ConnectionsView { try await get("/api/connections", query: []) }
+
     /// Everything the sheet reads, asked together.
     public func connectSources() async throws(DaemonRequestError) -> ConnectSources {
         async let plugins: Result<PluginsView, DaemonRequestError> = result { () throws(DaemonRequestError) in try await get("/api/plugins", query: []) }

@@ -20,6 +20,21 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2185: the welcome of an empty Dot in its new chat, and the chat list's empty state in the same tone.
+    "Hi! I'm %@. I work for you on your Mac, even while you're away. Let's get started — what would you like me to do?": "Merhaba! Ben %@. Mac'inde senin için çalışırım, sen yokken bile. Hadi başlayalım — ne yapmamı istersin?",
+    "Ways to start": "Başlamanın yolları",
+    "Welcome of an empty Dot": "Boş bir Dot'un karşılaması",
+    "Summarise today's email": "Bugünün e-postalarını özetle",
+    "What's on my calendar today?": "Bugün takvimimde ne var?",
+    "Connect Google": "Google'ı bağla",
+    "Tidy my Downloads folder": "İndirilenler klasörümü düzenle",
+    "What can you do on my Mac?": "Mac'imde neler yapabilirsin?",
+    "Go through today's email and tell me what needs an answer from me and what can wait.": "Bugünün e-postalarına bak; hangilerinin benden yanıt beklediğini, hangilerinin bekleyebileceğini söyle.",
+    "What's on my calendar today? Point out anything I should prepare for.": "Bugün takvimimde ne var? Hazırlanmam gereken bir şey varsa belirt.",
+    "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Şimdilik hiçbir şeyi taşıma ya da silme.",
+    "What can you do for me on this Mac? Give me a few concrete examples I could try now.": "Bu Mac'te benim için neler yapabilirsin? Şimdi deneyebileceğim birkaç somut örnek ver.",
+    "Nothing here yet": "Henüz burada bir şey yok",
+    "Your first chat with Dot will show up here. Start one with the pencil above.": "Dot'la ilk sohbetin burada görünecek. Yukarıdaki kalemle bir tane başlat.",
     # The home's "+": a bot from a template and a group chat (item 2061).
     "Add its schedule": "Zamanlamasını ekle",
     "Added switched off: read its goal, then switch it on.": "Kapalı eklenir: hedefini oku, sonra aç.",
@@ -940,7 +955,6 @@ TR: dict[str, str] = {
     "Opens the Mac's live screen; nothing plays until you open it.": "Mac'in canlı ekranını açar; sen açana kadar hiçbir şey oynamaz.",
     "Recent": "Son",
     "Search chats": "Sohbetlerde ara",
-    "Start one with the pencil above.": "Yukarıdaki kalemle bir tane başlat.",
     "updates versions resume restart continue performance battery hangs crashes": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme",
     "updates versions resume restart continue": "güncellemeler sürümler sürdür yeniden başlat devam",
     # V1 (items 1838-1840): watch the Mac, follow a run live, take its page over. Words of the web's watch.* and

@@ -206,6 +206,14 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    and a notification's Open action open the chat of their run (`dotagent://run/<run id>`, or the alert's `#/runs/<id>`
    route). What it still leaves to the web UI is in `roadmap/1353.md`.
 
+   **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you as the web's home does (item
+   2184): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
+   Let's get started — what would you like me to do?") streams in word by word once, then stands at once (and with
+   Reduce Motion), with no model call. Over the composer stand its starters: today's email and today's calendar when
+   Google is ready for Dot, otherwise **Connect Google**, which opens Connect apps (read again when that sheet closes);
+   then tidy Downloads and what Dot can do, each filling the composer. Unlike the web it names no owner and offers no
+   sign-ins or pairing, which are set up on the Mac.
+
    **On a bad link (items 1370, 1371 and 1391)** the app draws what it holds first and never makes the owner wait for the
    network. The list, the agents, each chat (its newest runs and their last 400 events, its queue, schedules and
    reactions), the models and the schedules are kept on the phone, one file each, written whole or not at all, in a

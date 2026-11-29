@@ -19,6 +19,8 @@ struct HomeShell: View {
     @State private var showsApps: Bool = false
     @State private var showsNewTeam: Bool = false
     @State private var openTeam: TeamToOpen?
+    /// Dot's welcome streamed once for an empty Dot (item 2185): forgotten once a chat exists, so an empty Dot again streams it again.
+    @AppStorage(PrefKey.welcomeStreamed) private var welcomeStreamed: Bool = false
 
     var body: some View {
         if let settings {
@@ -57,6 +59,9 @@ struct HomeShell: View {
                 }, close: { showsNewBot = false })
         }
         .sheet(isPresented: $showsApps) { ConnectAppsSheet(opensDetail: nil) }
+        .onChange(of: model.list.ordered.isEmpty, initial: true) { _, empty in
+            if !empty && welcomeStreamed { welcomeStreamed = false }
+        }
         .sheet(isPresented: $showsNewTeam) {
             NewTeamSheet(
                 made: { team in

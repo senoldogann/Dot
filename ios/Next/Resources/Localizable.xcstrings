@@ -4416,6 +4416,17 @@
         }
       }
     },
+    "Connect Google": {
+      "comment": "Welcome starter: opens Connect apps to connect Google",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google'ı bağla"
+          }
+        }
+      }
+    },
     "Connect an app and Dot can use it in its tasks.": {
       "comment": "Connect apps: the empty state of the connected list",
       "localizations": {
@@ -7869,6 +7880,17 @@
         }
       }
     },
+    "Go through today's email and tell me what needs an answer from me and what can wait.": {
+      "comment": "Welcome starter's message: today's email",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün e-postalarına bak; hangilerinin benden yanıt beklediğini, hangilerinin bekleyebileceğini söyle."
+          }
+        }
+      }
+    },
     "Goal": {
       "comment": "Campaign: its goal",
       "localizations": {
@@ -8294,6 +8316,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altıgen"
+          }
+        }
+      }
+    },
+    "Hi! I'm %@. I work for you on your Mac, even while you're away. Let's get started — what would you like me to do?": {
+      "comment": "Welcome of an empty Dot, streamed under its face in a new chat; the argument is what the owner calls Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merhaba! Ben %@. Mac'inde senin için çalışırım, sen yokken bile. Hadi başlayalım — ne yapmamı istersin?"
           }
         }
       }
@@ -9544,6 +9577,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her %lld dakikada bir bak"
+          }
+        }
+      }
+    },
+    "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.": {
+      "comment": "Welcome starter's message: Downloads",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Şimdilik hiçbir şeyi taşıma ya da silme."
           }
         }
       }
@@ -11649,6 +11693,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sen göndermeden hiçbir şey çıkmaz."
+          }
+        }
+      }
+    },
+    "Nothing here yet": {
+      "comment": "Chat list empty state title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz burada bir şey yok"
           }
         }
       }
@@ -16604,17 +16659,6 @@
         }
       }
     },
-    "Start one with the pencil above.": {
-      "comment": "Chat list empty state detail",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yukarıdaki kalemle bir tane başlat."
-          }
-        }
-      }
-    },
     "Started": {
       "comment": "Campaign: when it started\nInspector row: when the run started",
       "localizations": {
@@ -17019,6 +17063,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanıtları gönder"
+          }
+        }
+      }
+    },
+    "Summarise today's email": {
+      "comment": "Welcome starter: fills the composer with a look at today's email",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün e-postalarını özetle"
           }
         }
       }
@@ -18757,6 +18812,17 @@
         }
       }
     },
+    "Tidy my Downloads folder": {
+      "comment": "Welcome starter: fills the composer with a tidy-up of Downloads",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirilenler klasörümü düzenle"
+          }
+        }
+      }
+    },
     "Time": {
       "comment": "Inspector cost row: the run's wall time",
       "localizations": {
@@ -20095,6 +20161,17 @@
         }
       }
     },
+    "Ways to start": {
+      "comment": "Welcome of an empty Dot: the group of starters over the composer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlamanın yolları"
+          }
+        }
+      }
+    },
     "Web": {
       "comment": "Settings: the mark of a row that opens the web page in the app",
       "localizations": {
@@ -20194,6 +20271,17 @@
         }
       }
     },
+    "Welcome of an empty Dot": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boş bir Dot'un karşılaması"
+          }
+        }
+      }
+    },
     "What %@ did": {
       "comment": "Bot profile: the Activity row of an agent; the argument is its name",
       "localizations": {
@@ -20245,6 +20333,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir iş başlayınca ne yaptığı ve neye mal olduğu burada görünür."
+          }
+        }
+      }
+    },
+    "What can you do for me on this Mac? Give me a few concrete examples I could try now.": {
+      "comment": "Welcome starter's message: what Dot can do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac'te benim için neler yapabilirsin? Şimdi deneyebileceğim birkaç somut örnek ver."
+          }
+        }
+      }
+    },
+    "What can you do on my Mac?": {
+      "comment": "Welcome starter: fills the composer with a question about what Dot can do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'imde neler yapabilirsin?"
           }
         }
       }
@@ -20344,6 +20454,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne yapmalı?"
+          }
+        }
+      }
+    },
+    "What's on my calendar today?": {
+      "comment": "Welcome starter: fills the composer with a look at today's calendar",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün takvimimde ne var?"
+          }
+        }
+      }
+    },
+    "What's on my calendar today? Point out anything I should prepare for.": {
+      "comment": "Welcome starter's message: today's calendar",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün takvimimde ne var? Hazırlanmam gereken bir şey varsa belirt."
           }
         }
       }
@@ -21345,6 +21477,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kontrolün"
+          }
+        }
+      }
+    },
+    "Your first chat with Dot will show up here. Start one with the pencil above.": {
+      "comment": "Chat list empty state detail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'la ilk sohbetin burada görünecek. Yukarıdaki kalemle bir tane başlat."
           }
         }
       }
