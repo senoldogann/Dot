@@ -114,22 +114,12 @@ func failureWords(_ failure: OutboxItem.Failure) -> String {
 
 /// A helper's state word from its run's status.
 func helperState(_ status: String) -> HelperState {
-    switch status {
-    case "running", "queued", "ending": .working
-    case "blocked": .waitingOnYou
-    case "failed": .failed
-    case "cancelled": .stopped
-    default: .done
-    }
+    helperPhase(status)
 }
 
-/// "Provider · model · effort" in words ("Claude Code · Opus 5.5 · High"): the provider's and the level's names, the
-/// model's label from the daemon's list (its id when the list does not hold it). Pure.
+/// "Provider · model · effort" in words ("Claude Code · Opus 5.5 · High"), as every helper row says it. Pure.
 func engineLine(_ helper: HelperView, models: [ProviderModels]) -> String {
-    let ref: String = helper.provider + ":" + helper.model
-    let label: String = models.flatMap(\.models).first { $0.ref == ref }?.label ?? helper.model
-    return [providerTitle(helper.provider), label, helper.effort.map(effortTitle)].compactMap { $0 }.filter { !$0.isEmpty }
-        .joined(separator: " · ")
+    engineWords(helperRowFacts(helper, stopsAsked: [], models: models))
 }
 
 // MARK: The chat list
@@ -503,6 +493,7 @@ func chatListSections(_ rows: [ThreadRow]) -> ChatListSections {
 
 /// What a chat row shows.
 struct ChatRowModel: Equatable {
+    let id: String
     let title: String
     let preview: String
     let time: String
@@ -512,6 +503,7 @@ struct ChatRowModel: Equatable {
     let state: RowState
 
     init(row: ThreadRow, now: Date) {
+        id = row.summary.id
         title = row.summary.title
         preview = row.summary.lastMessage
         time = rowTime(row.summary.latestCreatedAt, now: now)
@@ -534,7 +526,11 @@ struct ChatRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
             if !dynamicTypeSize.isAccessibilitySize {
-                if chat.agent == nil { DotFace(size: 32) } else { AgentAvatar(size: 32) }
+                if chat.agent == nil {
+                    LivingFace(alive: chat.state.isLive, seed: hueHash(chat.id), size: 32) { DotFaceDrawing(size: 32, pose: $0) }
+                } else {
+                    AgentAvatar(size: 32)
+                }
             }
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
@@ -584,7 +580,7 @@ struct BotNewChat: View {
 
     private var chip: ModelChoice? {
         guard let ref = effectiveModel(settings.choices, defaultRef: model.chatDefaults?.model) else { return nil }
-        return ModelChoice(ref: ref, label: model.modelLabel(ref), effort: settings.choices.effort)
+        return ModelChoice(ref: ref, label: model.modelLabel(ref), effort: settings.choices.effort, fast: settings.choices.speed == "fast")
     }
 
     var body: some View {
@@ -620,7 +616,7 @@ struct BotNewChat: View {
         .background(Tone.ground)
         .navigationTitle(botChat == nil ? bot?.record.name ?? "" : "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if let botChat { BotHeader(chat: botChat, find: nil, library: nil) } }
+        .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil) } }
         .task { await model.loadModels() }
         // The new chat keeps its half-written words like a chat does (and holds those a reset left unsent).
         .onAppear { text = model.draft(of: AppModel.newChatDraft(agent: agent)) }
@@ -703,7 +699,7 @@ struct PushedNewChat: View {
             let thread: String = model.startedChats[key] ?? key
             // The one chat screen from the first send (item 2025): the starting chat by its key, then, once the daemon names
             // it, the chat itself; the screen keeps its identity (the key) across the swap, so nothing is pushed or redrawn.
-            ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false).id(key)
+            ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
         } else {
             BotNewChat(botId: botId, opened: { started = $0 })
         }
@@ -730,10 +726,13 @@ struct LiveAgentsSheet: View {
             } else {
                 List {
                     ForEach(helpers, id: \.runId) { helper in
-                        HelperRow(run: run(of: helper), open: { opened = helper.threadId }, stop: {
-                            stopping.insert(helper.runId)
-                            model.perform(.stopHelper(path: helper.stop, run: helper.runId, thread: thread))
-                        })
+                        HelperRowView(
+                            line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopping, models: model.models)),
+                            open: { opened = helper.threadId },
+                            stop: {
+                                stopping.insert(helper.runId)
+                                model.perform(.stopHelper(path: helper.stop, run: helper.runId, thread: thread))
+                            })
                         .listRowBackground(Color.clear)
                         .listRowSeparatorTint(Tone.separator)
                         .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
@@ -743,18 +742,9 @@ struct LiveAgentsSheet: View {
             }
         }
         .navigationDestination(item: $opened) { helperThread in
-            ChatScreen(thread: helperThread, initialPanel: nil, editsFirstQueued: false)
+            ChatScreen(thread: helperThread, initialPanel: nil, editsFirstQueued: false, find: nil)
         }
         .inspectorSheet(title: String(localized: "Agents", comment: "Title of the sheet of a chat's helpers"), close: close)
-    }
-
-    private func run(of helper: HelperView) -> HelperRun {
-        var state: HelperState = helperState(helper.status)
-        if stopping.contains(helper.runId), state.isLive { state = .stopping }
-        return HelperRun(
-            id: helper.runId, title: helper.shortTitle, state: state, startedAt: Date(timeIntervalSince1970: helper.startedAt),
-            endedAt: helper.finishedAt.map { Date(timeIntervalSince1970: $0) }, engine: engineLine(helper, models: model.models),
-            doing: helper.step.map { stepWords(tool: $0.tool, target: $0.target) } ?? (state.isLive ? ChatStatus.starting.word : nil))
     }
 }
 
@@ -772,7 +762,7 @@ struct HelperChatSheet: View {
 
     var body: some View {
         NavigationStack {
-            ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false)
+            ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close, action: close)

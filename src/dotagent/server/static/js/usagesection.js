@@ -16,6 +16,7 @@ import {
   dayLabel,
   dayLine,
   localDay,
+  resultsLine,
   sourceName,
   todayLine,
   topRunLine,
@@ -119,7 +120,16 @@ export function buildUsage() {
     const days = [...usage.days].reverse();
     const total = setRow({ title: t("usagesection.lastDaysDays", { DAYS }), lead: totalLine(usage.days) });
     total.dataset.usageTotal = "";
-    card.replaceChildren(...usage.windows.map((window) => windowRow(window, now)), total, ...days.map((day) => dayRow(day, usage.days, today)));
+    // What the week's tasks came to beside what they cost (item 2139): the cost of a verified result, and the quiet runs.
+    const results =
+      usage.results === null || usage.results === undefined
+        ? null
+        : setRow({ title: t("usagewords.resultsTitle"), lead: resultsLine(usage.results) });
+    if (results !== null) {
+      results.title = t("usagewords.resultsLead");
+      results.dataset.usageResults = "";
+    }
+    card.replaceChildren(...usage.windows.map((window) => windowRow(window, now)), total, results, ...days.map((day) => dayRow(day, usage.days, today)));
     top.replaceChildren(...(usage.top_runs.length === 0 ? [setRow({ title: t("usagesection.noTasksYet") })] : usage.top_runs.map(topRow)));
   }
 
