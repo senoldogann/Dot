@@ -18,7 +18,7 @@ from dotagent.agent.parking import (
     skipped_text,
 )
 from dotagent.config import PolicyConfig, load_default_config
-from dotagent.policy.types import ActionInfo, Amount, ApprovalMode, Decision, DecisionSource, Verdict
+from dotagent.policy.types import ActionInfo, Amount, Decision, DecisionSource, Verdict
 from dotagent.tools.shell import ShellArgs, _classify_shell
 
 _PAY: ActionInfo = ActionInfo(
@@ -35,22 +35,21 @@ def _policy(unanswered: Literal["refuse", "park"]) -> PolicyConfig:
     return load_default_config().policy.model_copy(update={"unanswered": unanswered, "parked_hours": 2.0})
 
 
-@pytest.mark.parametrize("approvals", ["supervised", "ask", "auto"])
-def test_a_run_that_asks_keeps_its_hand_offs_where_park_is_set(approvals: ApprovalMode) -> None:
-    assert parking_for(_policy("park"), approvals, False, "thr-1", None, "sch-1") == Parking(
+def test_a_run_keeps_its_hand_offs_where_park_is_set_in_every_mode() -> None:
+    """Whatever its approval mode: a yolo run asks a payment too (item 2140), and keeps it as any run does."""
+    assert parking_for(_policy("park"), False, "thr-1", None, "sch-1") == Parking(
         thread_id="thr-1", campaign_id=None, schedule_id="sch-1", keep_s=7200.0
     )
     # A session of a campaign keeps them in the campaign's conversation, shared by its sessions (item 484).
-    assert parking_for(_policy("park"), approvals, False, "thr-c", "cmp-1", None) == Parking(
+    assert parking_for(_policy("park"), False, "thr-c", "cmp-1", None) == Parking(
         thread_id="thr-c", campaign_id="cmp-1", schedule_id=None, keep_s=7200.0
     )
-    assert parking_for(_policy("refuse"), approvals, False, "thr-1", None, "sch-1") is None
+    assert parking_for(_policy("refuse"), False, "thr-1", None, "sch-1") is None
 
 
-@pytest.mark.parametrize(("approvals", "evaluated"), [("yolo", False), ("ask", True)])
-def test_yolo_and_an_eval_keep_nothing(approvals: ApprovalMode, evaluated: bool) -> None:
+def test_an_eval_keeps_nothing() -> None:
     """A delegated run keeps where the run that delegated it does (item 485), which the manager passes down."""
-    assert parking_for(_policy("park"), approvals, evaluated, "thr-1", None, None) is None
+    assert parking_for(_policy("park"), True, "thr-1", None, None) is None
 
 
 def test_the_fingerprint_is_the_step_as_its_card_showed_it() -> None:

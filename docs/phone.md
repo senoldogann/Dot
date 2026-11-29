@@ -551,7 +551,7 @@ Mac and your other ways at once, naming the provider and the phone, and is limit
 (the tell names it by its id, as Settings › Phone lists it) and put your own key back. The tell reaches the Mac as a
 desktop notification while Dot's window is open, your Messages channel if it is on, and the Mac's list of tells; the
 push goes to the phones too, the one that made the change among them. The keys of the web search services (Settings ›
-Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment, in a chat you opened or one Dot opened on its own initiative (item 2069), is
+Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment (items 2069 and 2140), is
 yours to use from the phone as from the Mac: a phone's key can start a run, a chat
 or a campaign in `yolo`, make a schedule, a loop of a chat (`/loop`) or an agent kept in `yolo`, switch one on or let
 one go on, and what such a run does is not held by these limits (it may do whatever your account may). Removing a phone

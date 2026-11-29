@@ -169,7 +169,7 @@ final class SettingsUITests: XCTestCase {
         let free: XCUIElement = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Free mode")).firstMatch
         XCTAssertTrue(free.waitForExistence(timeout: 10))
         free.tap()
-        XCTAssertTrue(app.staticTexts["Dot pays without asking"].waitForExistence(timeout: 5), "the sheet says what free mode means")
+        XCTAssertTrue(app.staticTexts["Every payment still waits for your yes"].waitForExistence(timeout: 5), "the sheet says what free mode means")
         XCTAssertTrue(app.buttons["freeMode.switchOn"].exists)
         let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shot.name = "free-mode-sheet"

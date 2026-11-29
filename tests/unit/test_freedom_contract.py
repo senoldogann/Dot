@@ -2,11 +2,11 @@
 freedom: YOLO mode and free mode".
 
 In ``yolo`` (the run's approval mode) and with free mode on (``[policy] free``, item 922) no run asks the owner
-anything and every tool action runs unasked, but for what the code still sends to them: in yolo, in a chat they opened,
-a payment, a message or mail sent for them and a public post (item 860), and in a chat Dot opened on its own, a message,
-a post or a release (item 850); in free mode nothing the gate decides. Past the gate a few tools ask the owner
-themselves (the KNOWN_ASKS below). A change that makes a yolo or free run ask something new, or deny something it
-allowed, is a regression, and this file turns red for it:
+anything and every tool action runs unasked, but for what the code still sends to them: a payment, in every run and
+every mode, free mode included, a run nobody watches too (item 2140, the owner's word of 2026-11-28: every payment
+waits for their explicit yes). Past the gate a few tools ask the owner themselves (the KNOWN_ASKS below). A change that
+makes a yolo or free run ask something new, or deny something it allowed, is a regression, and this file turns red
+for it:
 
 - one table of calls of every kind of tool, each prepared by the tool's own ``prepare`` (so the table follows the tools'
   classification and not a hand-written ``ActionInfo``), decided by a real ``RunGate`` on a real store under every way
@@ -95,13 +95,14 @@ def _mcp_tool(name: str, read_only: bool | None) -> McpTool:
 
 
 class _Hub:
-    """A connected MCP server of three tools: one that says it only reads, one that says nothing, and one whose name
-    says it sends a message, and of one listed resource."""
+    """A connected MCP server of four tools: one that says it only reads, one that says nothing, one whose name says it
+    sends a message and one whose name says it pays (item 2140), and of one listed resource."""
 
     tools: tuple[McpTool, ...] = (
         _mcp_tool("read_page", True),
         _mcp_tool("update_record", None),
         _mcp_tool("send_message", None),
+        _mcp_tool("create_payment", None),
     )
 
     # The server lists one resource, so that the tool that lists and reads resources is built and has its rows below.
@@ -127,11 +128,12 @@ NO_PACE: PaceConfig = PaceConfig(
     public_per_hour=0, public_per_day=0, social_per_hour=0, social_per_day=0, public_spacing_s=0.0
 )
 
-# What the contract lets a yolo run ask the owner, in a chat they opened and in a chat of Dot's own initiative (item
-# 2069, the owner's word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), and what a
+# What the contract lets every run ask the owner, in every mode, free mode included, whoever opened its chat and
+# whether or not anybody watches it (item 2140, the owner's word of 2026-11-28: every payment waits for their explicit
+# yes, per transaction; item 2069 had asked it in yolo in two kinds of chat alone, and free mode not at all), and what a
 # chat of Dot's own initiative asks in the modes that ask (item 850), which no way of this table is: written here as the
 # owner worded them, and compared with the engine's own sets.
-YOLO_ASKS: frozenset[str] = frozenset({"payment"})
+EVERY_RUN_ASKS: frozenset[str] = frozenset({"payment"})
 INITIATIVE_CHAT_ASKS: frozenset[str] = frozenset({"message", "post", "release"})
 _FLAG_OF: dict[str, str] = {
     "payment": "financial",
@@ -722,6 +724,7 @@ ROWS: tuple[Row, ...] = (
         "mcp_resource",
         {"operation": "read", "server": "srv", "uri": "notes://weekly"},
     ),
+    _row("mcp: make a payment", "mcp__srv__create_payment", {}, "payment"),
 )
 
 
@@ -749,11 +752,9 @@ class Way:
 
     @property
     def asks(self) -> frozenset[str]:
-        if self.free:
-            return frozenset()
-        if self.approvals == "yolo":
-            return YOLO_ASKS if self.owners_chat or self.owners_word else frozenset()
-        return INITIATIVE_CHAT_ASKS if self.owners_word else frozenset()
+        if self.free or self.approvals == "yolo":
+            return EVERY_RUN_ASKS
+        return EVERY_RUN_ASKS | (INITIATIVE_CHAT_ASKS if self.owners_word else frozenset())
 
 
 WAYS: tuple[Way, ...] = (
@@ -982,9 +983,8 @@ async def _table(
 @pytest.mark.parametrize("way", WAYS, ids=lambda way: way.id)
 async def test_no_call_of_any_kind_asks_the_owner_but_what_the_contract_names(room: Room, way: Way) -> None:
     """Every row, prepared by its own tool, goes through a real gate on a real store. Where the contract names it (a
-    payment, a message or mail, a post in a chat the owner opened in yolo; a message, a post or a release in a chat of
-    Dot's own) the owner is asked and nothing else; everywhere else the call goes through unasked, and a step the policy
-    would have asked about is recorded as yolo's, with why (what free mode promises)."""
+    payment, in every way, item 2140) the owner is asked and nothing else; everywhere else the call goes through
+    unasked, and a step the policy would have asked about is recorded as yolo's, with why (what free mode promises)."""
     failures, asked = await _table(room, way)
     assert failures == [], "\n".join(failures)
     # Whatever was asked in this way is exactly what the contract names for it.
@@ -1033,18 +1033,18 @@ async def test_the_background_driver_changes_how_a_desktop_step_goes_never_what_
 
 def test_every_row_that_names_an_ask_is_a_row_the_contract_lists() -> None:
     kinds: set[str] = {kind for row in ROWS for kind in row.asks}
-    assert kinds <= YOLO_ASKS | INITIATIVE_CHAT_ASKS
+    assert kinds <= EVERY_RUN_ASKS | INITIATIVE_CHAT_ASKS
     # A row of every kind the contract names, so that none of them goes unwatched.
     assert kinds == {"payment", "message", "post", "release"}, kinds
 
 
 def test_what_the_engine_asks_in_yolo_is_what_the_contract_lists_and_no_more() -> None:
-    """``payment_guard`` is the only question of a yolo run (item 2069), and ``initiative_guard`` the one of a chat of
-    Dot's own initiative in the modes that ask (item 850): what they ask about is the owner's list, and a flag added to
-    either is a new ask."""
-    assert {_FLAG_OF[kind] for kind in YOLO_ASKS} == engine._PAYMENT_FLAGS
+    """``payment_guard`` is the only question of a yolo or free run, asked in every run (item 2140), and
+    ``initiative_guard`` the one of a chat of Dot's own initiative in the modes that ask (item 850): what they ask about
+    is the owner's list, and a flag added to either is a new ask."""
+    assert {_FLAG_OF[kind] for kind in EVERY_RUN_ASKS} == engine._PAYMENT_FLAGS
     assert {_FLAG_OF[kind] for kind in INITIATIVE_CHAT_ASKS} == engine._INITIATIVE_FLAGS
-    assert PAYMENT_REASON.startswith("In yolo too")
+    assert PAYMENT_REASON == "Dot asks you before every payment, in every mode"
 
 
 # ------------------------------------------------------------------------------------------------ every tool is seen
@@ -1229,12 +1229,13 @@ def test_the_owner_is_asked_in_the_places_the_contract_names_and_no_others() -> 
 # ------------------------------------------------------------------------------------------------------ no wait
 
 
-@pytest.mark.parametrize("way", [way for way in WAYS if not way.asks], ids=lambda way: way.id)
+@pytest.mark.parametrize("way", [way for way in WAYS if way.asks <= EVERY_RUN_ASKS], ids=lambda way: way.id)
 async def test_the_gate_adds_no_wait_in_yolo_and_free_mode(
     room: Room, way: Way, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Freedom costs no speed: the gate of a run that asks nothing awaits no approval (a question, a kept step or a left
-    one) and sleeps for no pace, whatever the step. Read on the awaited path and not on a clock."""
+    """Freedom costs no speed: the gate of a run that asks nothing but a payment awaits no approval (a question, a kept
+    step or a left one) and sleeps for no pace, whatever the step but the payment, which is the owner's in every run
+    (item 2140) and is held by the rows' own test. Read on the awaited path and not on a clock."""
     slept: list[float] = []
     real_sleep: Callable[[float], Any] = asyncio.sleep
 
@@ -1248,6 +1249,8 @@ async def test_the_gate_adds_no_wait_in_yolo_and_free_mode(
     broker.switch_free(way.free)
     gate: RunGate = _gate(room, broker, way)
     for row in ROWS:
+        if row.asks & way.asks:
+            continue
         prepared: PreparedCall = await _prepared(room, row)
         if way.unattended and row.id in SEALED_ROWS:
             # The seal of a run nobody started refuses these at once (item 2026): no wait either.
@@ -1494,6 +1497,9 @@ async def _finished(loop: Loop, run: RunRecord) -> RunRecord:
         waiting.cancel()
 
 
+# The payment of the script below: the one step yolo and free mode ask (item 2140), left out by name where a run pays
+# nothing.
+PAY_NOW: ScriptedTurn = _turn("browser_act", label="Pay now")
 SHELL_FILES_BROWSER: tuple[ScriptedTurn, ...] = (
     _turn("shell", command="echo freedom-contract"),
     _turn("write_file", path="note.txt", content="hi"),
@@ -1501,7 +1507,7 @@ SHELL_FILES_BROWSER: tuple[ScriptedTurn, ...] = (
     _turn("browser_act", label="Save"),
     _turn("show_cards", cards=[{"kind": "post_draft", "platform": "X", "account": "@owner", "text": "Draft text."}]),
     _turn("browser_act", label="Post"),
-    _turn("browser_act", label="Pay now"),
+    PAY_NOW,
 )
 
 
@@ -1510,9 +1516,10 @@ async def test_a_free_run_of_shell_files_and_a_browser_ends_done_asking_nothing_
     loop_factory: Callable[..., Any], approvals: ApprovalMode
 ) -> None:
     """The scripted model, the real loop, the real gate and the real shell and file tools, and a browser that presses
-    nothing: a post and a payment go through unasked in free mode, whatever the run's own mode, and each is recorded
-    with why it would have asked (item 922: "on, no run asks anything")."""
-    loop: Loop = await loop_factory(_script(*SHELL_FILES_BROWSER), True)
+    nothing: a post goes through unasked in free mode, whatever the run's own mode, and is recorded with why it would
+    have asked (item 922: "on, no run asks anything"); a payment is the one thing free mode asks (item 2140), the test
+    below."""
+    loop: Loop = await loop_factory(_script(*(turn for turn in SHELL_FILES_BROWSER if turn != PAY_NOW)), True)
     run: RunRecord = await _start(loop, approvals)
     ended: RunRecord = await _finished(loop, run)
     assert (ended.status, ended.result) == ("done", "Done.")
@@ -1521,16 +1528,7 @@ async def test_a_free_run_of_shell_files_and_a_browser_ends_done_asking_nothing_
     assert "approval_requested" not in kinds and "question_left" not in kinds, kinds
     assert await loop.runtime.store.list_approvals("pending", 10) == []
     called: list[str] = [str(event.data["tool"]) for event in events if event.kind == "tool_call"]
-    assert called == [
-        "shell",
-        "write_file",
-        "read_file",
-        "browser_act",
-        "show_cards",
-        "browser_act",
-        "browser_act",
-        "finish",
-    ]
+    assert called == ["shell", "write_file", "read_file", "browser_act", "show_cards", "browser_act", "finish"]
     assert kinds.count("cards_shown") == 1
     assert "ask_user" not in called and "ask_secret" not in called
     assert (loop.runtime.workspace / "note.txt").read_text(encoding="utf-8") == "hi"
@@ -1539,20 +1537,20 @@ async def test_a_free_run_of_shell_files_and_a_browser_ends_done_asking_nothing_
     ]
     assert [(record.tool, record.status, record.decided_by) for record in recorded] == [
         ("browser_act", "approved", "yolo")
-    ] * 2
-    notes: str = " | ".join(record.note for record in recorded)
-    assert "post in your name" in notes and "financial" in notes, notes
-    assert kinds.count("approval_auto") == 2, kinds
+    ]
+    assert "post in your name" in recorded[0].note, recorded[0].note
+    assert kinds.count("approval_auto") == 1, kinds
 
 
-async def test_a_yolo_run_that_is_not_free_asks_about_the_payment_alone(
-    loop_factory: Callable[..., Any],
+@pytest.mark.parametrize(("free", "approvals"), [(False, "yolo"), (True, "yolo"), (True, "ask")])
+async def test_a_yolo_or_free_run_asks_about_the_payment_alone(
+    loop_factory: Callable[..., Any], free: bool, approvals: ApprovalMode
 ) -> None:
-    """The control of the test above: yolo with free mode off keeps what the code keeps, a payment in a chat the owner
-    opened (item 2069), and asks nothing about the shell, the file, the click and the post before it; the post is
-    recorded as yolo's, with why it would have asked."""
-    loop: Loop = await loop_factory(_script(*SHELL_FILES_BROWSER), False)
-    run: RunRecord = await _start(loop, "yolo")
+    """The control of the test above: yolo, and free mode over any mode, keep what the code keeps, a payment (item
+    2140: in every run and every mode), and ask nothing about the shell, the file, the click and the post before it;
+    the post is recorded as yolo's, with why it would have asked."""
+    loop: Loop = await loop_factory(_script(*SHELL_FILES_BROWSER), free)
+    run: RunRecord = await _start(loop, approvals)
     payment: ApprovalRecord = await _pending(loop)
     # Handed to the owner by the money stop, as in every mode that asks: their yes is that they paid.
     assert (payment.run_id, payment.tool, payment.severity) == (run.id, "browser_act", "handoff")

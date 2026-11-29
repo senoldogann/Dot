@@ -43,8 +43,9 @@ _VAULT_FLAGS: frozenset[Flag] = frozenset({"vault_fill"})
 _VAULT_REASON: str = (
     "Dot asks before it fills a login from your vault or password manager, or makes one, whatever your rules say"
 )
-# The sources of a question that only the owner answers, whatever the approval mode.
-_OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative", "owner_asks"})
+# The sources of a question that only the owner answers, whatever the approval mode: a payment within the caps they
+# pre-approved (``spend``) among them, which the review model of ``auto`` answered before item 2140.
+_OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative", "owner_asks", "spend"})
 _AGGRESSIVE_ASK_FLAGS: frozenset[Flag] = frozenset(
     {"privilege", "system_settings", "public_post", "external_send", "protected_read"}
 )
@@ -84,8 +85,9 @@ def waived_in_yolo(info: ActionInfo) -> Decision:
     still judge the step (:func:`decide_past_review`): a refusal among them stands, and the rest is theirs to do.
 
     What a yolo run asks nothing about is every layer that asks, hands off or refuses below the review (item 443, the
-    owner's word of 2026-10-20): Dot's own files, money and credentials, a message or a post in the owner's name, a
-    pre-approved spend. Each is waived with the reason it would have asked for, and the step's record keeps it. A
+    owner's word of 2026-10-20): Dot's own files, credentials, a message or a post in the owner's name. A payment is
+    the one exception, the owner's in every mode (:func:`payment_guard`, item 2140), which the gate never waives. Each
+    other is waived with the reason it would have asked for, and the step's record keeps it. A
     refusal that is no question stays one: a research run's (``mode``). A rule of the owner's cannot refuse — its
     behaviours are allow, preapproved, ask and hand off — and the hand-off one asks for is waived with the rest."""
     return Decision(
@@ -119,8 +121,9 @@ def own_files(info: ActionInfo) -> Decision | None:
 
 def hard_stop(info: ActionInfo, allowance: Decision | None) -> Decision | None:
     """Money and credentials are the user's to handle, regardless of rules and in every mode that asks (item 429); a
-    yolo run asks nothing and does them (item 443). A payment step with a pre-approved ``allowance``
-    (:mod:`dotagent.policy.spend`) is not stopped for its money; a credential it also carries still stops it."""
+    yolo run waives a credential (item 443), never a payment, which is the owner's in every mode (:func:`payment_guard`,
+    item 2140). A payment step with a pre-approved ``allowance`` (:mod:`dotagent.policy.spend`) is not handed off for
+    its money but asked, the owner's question all the same; a credential it also carries still stops it."""
     waived: frozenset[Flag] = frozenset({"financial"}) if allowance is not None else frozenset()
     hits: list[Flag] = [flag for flag in _intersect(info, _HARD_HANDOFF_FLAGS) if flag not in waived]
     if hits:
@@ -168,19 +171,21 @@ def initiative_guard(info: ActionInfo) -> Decision | None:
     return Decision(verdict="ask", source="initiative", reason=_INITIATIVE_REASON, rule_id=None)
 
 
-# What a yolo run asks the owner, in a chat they opened and in a chat Dot opened on its own initiative (item 2069, the
-# owner's word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"): a payment. Item 860
-# asked a message, a mail and a post there too, and item 850 a message, a post and a release in Dot's own chats.
+# What waits for the owner's own yes in every approval mode, free mode included, and in every run, a run nobody watches
+# too (item 2140, the owner's word of 2026-11-28: every payment waits for their explicit approval, per transaction):
+# a payment. Item 2069 asked it in yolo only in a chat the owner opened or one of Dot's own initiative, and free mode
+# (item 922) not at all. It is also yolo's one ask (item 2069: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde
+# sorsun").
 _PAYMENT_FLAGS: frozenset[Flag] = frozenset({"financial"})
-PAYMENT_REASON: str = "In yolo too, Dot asks you before it pays"
+PAYMENT_REASON: str = "Dot asks you before every payment, in every mode"
 
 
 def payment_guard(info: ActionInfo) -> Decision | None:
-    """The owner's question for a step of a yolo run that pays (item 2069), in a chat they opened or one Dot opened on
-    its own initiative: never waived, never a review model's to answer, and no rule of theirs lets it through; a refusal
-    or a hand-off stands (the gate). A payment is handed to them by the money stop, as in every mode that asks; one
-    within the caps they pre-approved for its site is a question instead (:mod:`dotagent.policy.spend`), theirs as in
-    ``ask``. None for any other step: yolo asks nothing else (item 443)."""
+    """The owner's question for a step that pays (item 2140), in every approval mode and free mode, in every run and
+    chat: never waived, never a review model's to answer, and no rule of theirs or "don't ask again" lets it through;
+    a refusal or a hand-off stands (the gate, :meth:`dotagent.agent.gate.RunGate._decide_spent`). A payment is handed
+    to the owner by the money stop; one within the caps they pre-approved for its site is their question instead, whose
+    yes lets Dot make that one payment (:mod:`dotagent.policy.spend`). None for any other step."""
     if not _intersect(info, _PAYMENT_FLAGS):
         return None
     return Decision(verdict="ask", source="owner_asks", reason=PAYMENT_REASON, rule_id=None)
@@ -394,7 +399,8 @@ def supervised(decision: Decision, info: ActionInfo) -> Decision:
 
 def route_for(decision: Decision, mode: ApprovalMode) -> Route:
     """Who answers a question the engine raised. A hand-off is the user's: money and credentials never go to a
-    reviewer, and neither does a change of Dot's own files (item 398). A plain question follows the mode: its
+    reviewer, and neither does a change of Dot's own files (item 398) nor a payment within its pre-approved caps (item
+    2140). A plain question follows the mode: its
     reviewer in ``auto``, and the user otherwise; a login filled from the password manager is the user's in every mode
     (item 493). A yolo run asks nothing (item 443), so no question of its comes here."""
     if mode == "yolo":

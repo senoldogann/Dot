@@ -475,9 +475,10 @@ Both modes share what follows.
   answers nothing, fails a step within two seconds, saying so, and a view of it hides a filled field it could not ask
   about (item 471).
 - Password, one-time-code and card fields are never filled by a step of `browser_act` outside `yolo`: there the step
-  is refused, and the browser is yours to take over; in `yolo` the run fills the field itself and the record of the
-  step says why it would have asked (items 429 and 443, see [Safety](safety.md#safety)), once the review model let it
-  through when the run read outside content (item 525). A login of your 1Password is the one other way in, in every
+  is refused, and the browser is yours to take over; in `yolo` the run fills a password or a one-time-code field itself
+  and the record of the step says why it would have asked (items 429 and 443, see [Safety](safety.md#safety)), once the
+  review model let it through when the run read outside content (item 525). A card field carries a payment's flag, and
+  is handed to you in every mode, `yolo` and free mode too (item 2140). A login of your 1Password is the one other way in, in every
   mode (item 493): `browser_logins` lists the logins Dot may fill (titles and websites), and `browser_fill_login` fills
   one into the current page, each fill asking you first outside `yolo`. Dot fills it, not the model, and the values
   show in no result of the chat's tools. The logins of Dot's own vault (Settings › Vault, item 621) are filled the same
@@ -705,9 +706,9 @@ matters). They are in the desktop group, and exist where the desktop tools do.
 - A batch is judged as `browser_act`'s is, by the same function on the elements of the chat's latest read: the same
   flags (a payment, a message sent, a public post, a credential), one payment and one paced public action a call, the
   typed judge on a click whose label no pattern knows, and the payment's amount from its labels and the page's total.
-  `tests/unit/test_freedom_contract.py` has their rows: in yolo, in a chat you opened, a press of Send, Post or Pay now
-  asks you, as it does in Chrome, and nothing else does. A field the page marks secret (a password, a card number, a
-  one-time code) takes text in a yolo or free run with the step's flag on the record, and in any other mode only text
+  `tests/unit/test_freedom_contract.py` has their rows: in yolo and free mode a press of Pay now asks you, in every run,
+  as it does in Chrome, and nothing else does (item 2140). A field the page marks secret (a password, a one-time code)
+  takes text in a yolo or free run with the step's flag on the record, a card number is handed to you as a payment is, and in any other mode only text
   you wrote in the run; its value is shown to the run by its length alone, in every mode, since Safari's AutoFill puts
   your own passwords there. Dot's vault is not filled into Safari; Safari's AutoFill is yours, through its own windows. The
   page answers through a script that runs in its own world, so a page can misname its elements to it as it can to

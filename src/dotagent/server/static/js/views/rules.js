@@ -210,7 +210,7 @@ function protections() {
 
 /**
  * The owner's free mode (item 922), switched here while the daemon runs; the config file keeps it. On, no task asks
- * anything, in any chat and any mode; off, each asks as its mode says. On a phone's key, switching it on first says what
+ * anything but a payment (item 2140), in any chat and any mode; off, each asks as its mode says. On a phone's key, switching it on first says what
  * it means and sends `confirmed` only on a yes (item 2126; the daemon refuses a phone's switch on without it, item 2125).
  */
 function buildFreeMode(isDisposed) {

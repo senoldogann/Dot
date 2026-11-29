@@ -6150,17 +6150,6 @@
         }
       }
     },
-    "Dot pays without asking": {
-      "comment": "Free mode sheet: payments are not asked about",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot sormadan ödeme yapar"
-          }
-        }
-      }
-    },
     "Dot proposes; nothing changes until you choose.": {
       "comment": "Activity: what the skill and plugin proposals do",
       "localizations": {
@@ -7009,6 +6998,17 @@
         }
       }
     },
+    "Every payment still waits for your yes": {
+      "comment": "Free mode sheet: payments are still asked about (item 2140)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her ödeme yine senin onayını bekler"
+          }
+        }
+      }
+    },
     "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": {
       "comment": "Schedule edit: what its results count",
       "localizations": {
@@ -7709,35 +7709,35 @@
         }
       }
     },
-    "Free mode is on: no task asks you anything.": {
+    "Free mode is on: no task asks you anything but a payment.": {
       "comment": "Rules: free mode holds",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest mod açık: hiçbir görev sana bir şey sormaz."
+            "value": "Serbest mod açık: hiçbir görev sana ödeme dışında bir şey sormaz."
           }
         }
       }
     },
-    "Free mode, which asks nothing, is switched for all of Dot in Settings › Permissions.": {
+    "Free mode, which asks nothing but a payment, is switched for all of Dot in Settings › Permissions.": {
       "comment": "Chat settings: free mode is not a chat's choice",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiçbir şey sormayan serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır."
+            "value": "Yalnızca ödemede soran serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır."
           }
         }
       }
     },
-    "Free mode: Dot asks you nothing": {
+    "Free mode: Dot asks you only before a payment": {
       "comment": "Rules: free mode's switch",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest mod: Dot sana hiçbir şey sormaz"
+            "value": "Serbest mod: Dot sana yalnızca ödemeden önce sorar"
           }
         }
       }
@@ -11075,13 +11075,13 @@
         }
       }
     },
-    "No task asks you anything": {
+    "No task asks you anything but a payment": {
       "comment": "Free mode sheet: what free mode means, its header",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiçbir görev sana bir şey sormaz"
+            "value": "Hiçbir görev sana ödeme dışında bir şey sormaz"
           }
         }
       }
@@ -12098,13 +12098,13 @@
         }
       }
     },
-    "On, no task asks you anything, in any chat and any mode, payments included. Switching it on here asks Face ID and tells your Mac.": {
+    "On, no task asks you anything but a payment, in any chat and any mode. Switching it on here asks Face ID and tells your Mac.": {
       "comment": "Rules: what free mode is",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz; ödemeler de buna dahil. Burada açmak Face ID ister ve Mac'ine haber verir."
+            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana ödeme dışında bir şey sormaz. Burada açmak Face ID ister ve Mac'ine haber verir."
           }
         }
       }
@@ -17000,13 +17000,13 @@
         }
       }
     },
-    "Switch on free mode: no task asks you anything.": {
+    "Switch on free mode: no task asks you anything but a payment.": {
       "comment": "Face ID prompt: why the free mode switch asks",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest modu aç: hiçbir görev sana bir şey sormaz."
+            "value": "Serbest modu aç: hiçbir görev sana ödeme dışında bir şey sormaz."
           }
         }
       }

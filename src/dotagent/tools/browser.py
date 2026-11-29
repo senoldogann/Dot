@@ -648,7 +648,8 @@ def _act_kind(steps: list[Step]) -> ActionKind:
 
 def _secret_field_check(ctx: ToolContext) -> SecretFieldCheck:
     """What a batch does at a field that takes a secret. A yolo run asks nothing (item 443): the gate waives each field
-    with its reason in the step's record. In every other mode text the user wrote in this run may go in — a password or
+    with its reason in the step's record, but a card field, which carries a payment's flag and is handed to the owner
+    in every mode (item 2140). In every other mode text the user wrote in this run may go in — a password or
     a one-time code they gave, which is theirs to hand over — while text a page or a tool's output carries is refused
     (item 797); a yes to the batch never covers a card number or a password (item 429). The owner's free mode is yolo
     here too (item 922)."""

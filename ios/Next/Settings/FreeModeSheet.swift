@@ -28,12 +28,12 @@ struct FreeModeSheet: View {
             SettingsScroll(title: String(localized: "Switch on free mode?", comment: "Free mode sheet: its title")) {
                 if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
                 GroupedSection(
-                    header: String(localized: "No task asks you anything", comment: "Free mode sheet: what free mode means, its header"),
+                    header: String(localized: "No task asks you anything but a payment", comment: "Free mode sheet: what free mode means, its header"),
                     footer: String(
                         localized: "It holds in every chat and every mode, from the next step, until you switch it off: one tap here or on your Mac. Your Mac shows a notification that this phone switched it on.",
                         comment: "Free mode sheet: how long it holds, how it is switched off, and that the Mac is told")
                 ) {
-                    ListRow(systemImage: "creditcard", title: String(localized: "Dot pays without asking", comment: "Free mode sheet: payments are not asked about"), description: nil, accessory: .none)
+                    ListRow(systemImage: "creditcard", title: String(localized: "Every payment still waits for your yes", comment: "Free mode sheet: payments are still asked about (item 2140)"), description: nil, accessory: .none)
                     ListRow(
                         systemImage: "paperplane", title: String(localized: "Sends mail and messages for you", comment: "Free mode sheet: mail and messages go out unasked"), description: nil,
                         accessory: .none)
@@ -69,7 +69,7 @@ struct FreeModeSheet: View {
         do {
             _ = try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
-                localizedReason: String(localized: "Switch on free mode: no task asks you anything.", comment: "Face ID prompt: why the free mode switch asks"))
+                localizedReason: String(localized: "Switch on free mode: no task asks you anything but a payment.", comment: "Face ID prompt: why the free mode switch asks"))
         } catch {
             if !faceIDCancelled(error) { problem = .other(error.localizedDescription) }
             return
