@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ + listed": {
+      "comment": "Models: a custom provider also lists the models it offers",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ + listelenenler"
+          }
+        }
+      }
+    },
     "%@ MB": {
       "comment": "Maintenance › Performance: megabytes",
       "localizations": {
@@ -122,6 +133,17 @@
         }
       }
     },
+    "%@ is overloaded: %@": {
+      "comment": "Manager review: an overloaded bot; the second argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ aşırı yüklü: %2$@"
+          }
+        }
+      }
+    },
     "%@ is working on it": {
       "comment": "Hand-off: the bot asked has not answered yet; the argument is its name",
       "localizations": {
@@ -177,6 +199,61 @@
         }
       }
     },
+    "%@ ran nothing for %lld days and has no work order or routine": {
+      "comment": "Manager review: an idle bot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld gündür hiçbir şey yapmadı; iş emri ya da rutini yok"
+          }
+        }
+      }
+    },
+    "%@ refused the key": {
+      "comment": "AI services: the check failed; the argument is the provider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarı reddetti"
+          }
+        }
+      }
+    },
+    "%@ reviewed the team %@": {
+      "comment": "Manager review: who reviewed and when; the second argument is a span such as 2 hours ago",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ekibi inceledi, %2$@"
+          }
+        }
+      }
+    },
+    "%@ reviews": {
+      "comment": "Bot profile: another bot reviews the team; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ inceliyor"
+          }
+        }
+      }
+    },
+    "%@ reviews the team now. Choosing how often here makes this bot the manager.": {
+      "comment": "Manager review: another bot is the manager; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekibi şu an %@ inceliyor. Sıklığı burada seçersen bu bot yönetici olur."
+          }
+        }
+      }
+    },
     "%@ s in %@ min open": {
       "comment": "Maintenance › Performance: CPU seconds used over minutes on screen",
       "localizations": {
@@ -184,6 +261,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$@ dk açıkken %1$@ sn"
+          }
+        }
+      }
+    },
+    "%@ tokens": {
+      "comment": "Inspector: a run's tokens in and out, from a Mac that gives no estimate",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ token"
+          }
+        }
+      }
+    },
+    "%@ took the key": {
+      "comment": "AI services: the check passed; the argument is the provider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarı kabul etti"
           }
         }
       }
@@ -250,6 +349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, çalışıyor"
+          }
+        }
+      }
+    },
+    "%@: %lld of its %lld runs this week failed": {
+      "comment": "Manager review: a bot whose runs fail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: bu hafta %3$lld işinden %2$lld tanesi başarısız oldu"
           }
         }
       }
@@ -589,6 +699,17 @@
         }
       }
     },
+    "%lld models": {
+      "comment": "Models: how many models a custom provider names",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld model"
+          }
+        }
+      }
+    },
     "%lld notes": {
       "comment": "Memory: the number of notes\nMemory: the number of search hits",
       "localizations": {
@@ -611,6 +732,17 @@
         }
       }
     },
+    "%lld of %lld done": {
+      "comment": "Plan sheet head; the arguments are the steps done and all steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld tamamlandı"
+          }
+        }
+      }
+    },
     "%lld of %lld on": {
       "comment": "Activity: how many watchers are switched on, of all",
       "localizations": {
@@ -618,6 +750,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld / %lld açık"
+          }
+        }
+      }
+    },
+    "%lld of %lld tasks done": {
+      "comment": "Usage: runs that ended done of those that ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld görevden %1$lld tanesi tamam"
           }
         }
       }
@@ -644,6 +787,17 @@
         }
       }
     },
+    "%lld open work orders (more than %lld)": {
+      "comment": "Bot profile: why a bot is overloaded; its open work orders and the most it should hold",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld açık iş emri (en çok %lld olmalı)"
+          }
+        }
+      }
+    },
     "%lld pt": {
       "comment": "Appearance: the body text's size in points",
       "localizations": {
@@ -666,6 +820,17 @@
         }
       }
     },
+    "%lld quiet runs, ~%@ tokens saved": {
+      "comment": "Usage: scheduled times that ran no model, and the tokens that saved",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sessiz çalışma, ~%2$@ token tasarruf"
+          }
+        }
+      }
+    },
     "%lld reported · %@ s": {
       "comment": "Maintenance › Performance: hang reports and their total time",
       "localizations": {
@@ -673,6 +838,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld rapor · %@ sn"
+          }
+        }
+      }
+    },
+    "%lld routines on (more than %lld)": {
+      "comment": "Bot profile: why a bot is overloaded; its routines switched on and the most it should hold",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rutin açık (en çok %lld olmalı)"
           }
         }
       }
@@ -819,6 +995,35 @@
         }
       }
     },
+    "%lld tasks": {
+      "comment": "The capsule segment of the chat's tasks at work or waiting on the owner; the argument is their count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld task"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tasks"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld görev"
+          }
+        }
+      }
+    },
     "%lld tasks: %@": {
       "comment": "Away card: how many tasks Dot did on its own, then how they went",
       "localizations": {
@@ -922,7 +1127,7 @@
       }
     },
     "%lld without asking": {
-      "comment": "Away card: decisions the mode that asks only to pay or send let through",
+      "comment": "Away card: decisions the mode that asks only to pay let through",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -939,6 +1144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld çalışıyor"
+          }
+        }
+      }
+    },
+    "%lld%% of its runs ended done this week, %lld%% the week before": {
+      "comment": "Bot profile: why a bot is overloaded; the share of its runs that ended done this week and the week before",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu hafta işlerinin %%%lld kadarı bitti, geçen hafta %%%lld"
           }
         }
       }
@@ -1119,6 +1335,28 @@
         }
       }
     },
+    "A helper failed: %@": {
+      "comment": "Tool row: work handed to a helper that failed; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir yardımcı başarısız oldu: %@"
+          }
+        }
+      }
+    },
+    "A helper finished: %@": {
+      "comment": "Tool row: work handed to a helper, ended; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir yardımcı bitirdi: %@"
+          }
+        }
+      }
+    },
     "A helper of another task": {
       "comment": "Activity: a run another run delegated",
       "localizations": {
@@ -1126,6 +1364,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başka bir işin yardımcısı"
+          }
+        }
+      }
+    },
+    "A key goes to your Mac and is never shown again, here or on the Mac: only its last four characters.": {
+      "comment": "AI services: what the page shows of a key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar Mac'ine gider ve bir daha ne burada ne Mac'te gösterilir: yalnızca son dört karakteri."
+          }
+        }
+      }
+    },
+    "A key has no spaces or line breaks inside.": {
+      "comment": "AI services: the pasted key holds a space or a character a key never has",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir anahtarın içinde boşluk ya da satır sonu olmaz."
+          }
+        }
+      }
+    },
+    "A key you save or remove here is told on your Mac, so that a change you did not make is seen.": {
+      "comment": "AI services: a phone's change is told to the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada kaydettiğin ya da kaldırdığın anahtar Mac'inde bildirilir; böylece senin yapmadığın bir değişiklik görülür."
           }
         }
       }
@@ -1159,17 +1430,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir satır başkalarının yazabildiği içerikten gelmiş olabilir: %@. Kullanmadan önce oku."
-          }
-        }
-      }
-    },
-    "A message Dot wrote for you to send": {
-      "comment": "Push kind description",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un senin göndermen için yazdığı bir mesaj"
           }
         }
       }
@@ -1273,6 +1533,76 @@
         }
       }
     },
+    "A step may come from content others can write. Read it before you use it.": {
+      "comment": "Skill proposal: the draft may carry outside content",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir adım başkalarının yazabildiği içerikten gelmiş olabilir. Kullanmadan önce oku."
+          }
+        }
+      }
+    },
+    "A task failed": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev başarısız oldu"
+          }
+        }
+      }
+    },
+    "A task is blocked": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev ilerleyemedi"
+          }
+        }
+      }
+    },
+    "A task is done": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev bitti"
+          }
+        }
+      }
+    },
+    "A task is not verified": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev doğrulanmadı"
+          }
+        }
+      }
+    },
+    "A task of %@": {
+      "comment": "Under a task's title: the chat it is a task of; the argument is the chat's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sohbetinin görevi"
+          }
+        }
+      }
+    },
     "A task past a cap pauses and asks you to continue or stop, in every mode. From a phone you can lower or set a cap; raising one or taking one off is done on the Mac.": {
       "comment": "Caps: footer, what a cap does and what a phone may do",
       "localizations": {
@@ -1306,13 +1636,68 @@
         }
       }
     },
+    "A verified result: %@ tokens, %@": {
+      "comment": "Usage: what one run that ended done cost; tokens, then dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış sonuç başına: %1$@ token, %2$@"
+          }
+        }
+      }
+    },
+    "AI services": {
+      "comment": "Settings row: the model providers and their API keys",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapay zekâ hizmetleri"
+          }
+        }
+      }
+    },
+    "API key": {
+      "comment": "AI services: the field's header",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API anahtarı"
+          }
+        }
+      }
+    },
+    "Accept": {
+      "comment": "Manager review: make the proposed change",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabul et"
+          }
+        }
+      }
+    },
     "Accepted": {
-      "comment": "Work order: the lead accepted the result",
+      "comment": "Manager review: the owner accepted the proposal\nWork order: the lead accepted the result",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Kabul edildi"
+          }
+        }
+      }
+    },
+    "Access": {
+      "comment": "Connect apps detail: the section of GitHub's read-only switch",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişim"
           }
         }
       }
@@ -1405,6 +1790,50 @@
         }
       }
     },
+    "Add iPhone reminder": {
+      "comment": "Tool row: a reminder added on the iPhone through Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone anımsatıcısı ekle"
+          }
+        }
+      }
+    },
+    "Add it": {
+      "comment": "Rules: confirm adding the previewed draft",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekle"
+          }
+        }
+      }
+    },
+    "Add key": {
+      "comment": "AI services: saves a first key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar ekle"
+          }
+        }
+      }
+    },
+    "Add rule": {
+      "comment": "Rules: add a rule from the owner’s words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kural ekle"
+          }
+        }
+      }
+    },
     "Add schedule": {
       "comment": "Tool row of Dot's own tool: a schedule added",
       "localizations": {
@@ -1412,6 +1841,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlama ekle"
+          }
+        }
+      }
+    },
+    "Add the %@ key": {
+      "comment": "AI services: the sheet that saves a first key; the argument is the provider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarını ekle"
+          }
+        }
+      }
+    },
+    "Add to iPhone calendar": {
+      "comment": "Tool row: an event added to the iPhone's calendar through Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone takvimine ekle"
           }
         }
       }
@@ -1434,6 +1885,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yapılacak ekle"
+          }
+        }
+      }
+    },
+    "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": {
+      "comment": "Models: where custom providers are added",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
           }
         }
       }
@@ -1527,7 +1989,7 @@
       }
     },
     "All": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nConnect apps: the chip of every section",
+      "comment": "Component gallery (debug builds): a heading or sample text\nConnect apps: the chip of every section\nSearch chip: every kind of find",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -1669,6 +2131,17 @@
         }
       }
     },
+    "An estimate from the models' public prices.": {
+      "comment": "Inspector: the dollars of a run are an estimate (item 1856)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellerin herkese açık fiyatlarından bir tahmin."
+          }
+        }
+      }
+    },
     "And book the car service too": {
       "comment": "Debug fixture: a half-written draft kept while a queued message is edited",
       "localizations": {
@@ -1720,6 +2193,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanıtlar"
+          }
+        }
+      }
+    },
+    "Anthropic or its maker": {
+      "comment": "Plugin proposal: the publisher is Anthropic or the maker of what its skills are about",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic ya da yapımcısı"
           }
         }
       }
@@ -1933,13 +2417,24 @@
         }
       }
     },
-    "Ask only to pay or send": {
-      "comment": "Approval mode yolo: asks only before a payment, a message or a public post",
+    "Ask me first": {
+      "comment": "Rules: ask before doing the matching action",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnızca ödeme ve gönderimde sor"
+            "value": "Önce bana sor"
+          }
+        }
+      }
+    },
+    "Ask only to pay": {
+      "comment": "Approval mode yolo: asks only before a payment",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ödemede sor"
           }
         }
       }
@@ -1966,6 +2461,17 @@
         }
       }
     },
+    "Asking %@…": {
+      "comment": "AI services: a check is under way; the argument is the provider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ soruluyor…"
+          }
+        }
+      }
+    },
     "Asking for the camera…": {
       "comment": "QR scan: the camera permission is being asked",
       "localizations": {
@@ -1973,6 +2479,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera izni isteniyor…"
+          }
+        }
+      }
+    },
+    "Asks for Face ID or your passcode first.": {
+      "comment": "Free mode sheet: the switch asks Face ID first",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Face ID'yi ya da parolanı ister."
           }
         }
       }
@@ -2017,6 +2534,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekle"
+          }
+        }
+      }
+    },
+    "Attached": {
+      "comment": "Search: a file the owner attached to a message",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekli"
           }
         }
       }
@@ -2138,6 +2666,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajından öncesine dönüldü. Bazı dosyalar o zamandan beri değiştiği için oldukları gibi bırakıldı."
+          }
+        }
+      }
+    },
+    "Back to the chat": {
+      "comment": "Under a task's title: opens the chat it is a task of",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbete dön"
           }
         }
       }
@@ -2314,17 +2853,6 @@
         }
       }
     },
-    "Browsed dentist.example/booking": {
-      "comment": "Sample helper step (item 1880)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dentist.example/booking sayfasına bakıldı"
-          }
-        }
-      }
-    },
     "Built-in microphone": {
       "comment": "Settings › Voice: the phone's own microphone",
       "localizations": {
@@ -2365,6 +2893,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düğmeler, çipler, durum"
+          }
+        }
+      }
+    },
+    "By %@ · %@": {
+      "comment": "Plugin proposal: its publisher and how far it is trusted",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayıncı: %1$@ · %2$@"
           }
         }
       }
@@ -2534,6 +3073,17 @@
         }
       }
     },
+    "Change the words": {
+      "comment": "Rules: return to editing a draft",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri değiştir"
+          }
+        }
+      }
+    },
     "Change them on your Mac.": {
       "comment": "Bot profile: instructions are edited on the Mac",
       "localizations": {
@@ -2651,6 +3201,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeniden denetle"
+          }
+        }
+      }
+    },
+    "Check key": {
+      "comment": "AI services: asks the provider whether it takes the key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı denetle"
           }
         }
       }
@@ -2908,6 +3469,17 @@
         }
       }
     },
+    "Coding model": {
+      "comment": "Models: the model a change to a repository starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodlama modeli"
+          }
+        }
+      }
+    },
     "Collapsed": {
       "comment": "VoiceOver value of a closed disclosure\nVoiceOver value of a closed group\nVoiceOver: a folded section of This chat is closed",
       "localizations": {
@@ -2992,6 +3564,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İletişim"
+          }
+        }
+      }
+    },
+    "Community": {
+      "comment": "Plugin proposal: a community publisher",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Topluluk"
           }
         }
       }
@@ -3158,6 +3741,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlı hesap"
+          }
+        }
+      }
+    },
+    "Connected · ••••%@": {
+      "comment": "AI services: a key is set; the argument is its last four characters",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı · ••••%@"
           }
         }
       }
@@ -3349,6 +3943,28 @@
         }
       }
     },
+    "Cost unknown": {
+      "comment": "Inspector: a model of the run has no known price",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maliyet bilinmiyor"
+          }
+        }
+      }
+    },
+    "Cost unknown (no prices yet)": {
+      "comment": "Inspector: Dot has fetched no prices yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maliyet bilinmiyor (henüz fiyat yok)"
+          }
+        }
+      }
+    },
     "Could not add attachment": {
       "comment": "Composer attachment error title",
       "localizations": {
@@ -3459,6 +4075,17 @@
         }
       }
     },
+    "Daily": {
+      "comment": "Manager review: once a day",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her gün"
+          }
+        }
+      }
+    },
     "Dark": {
       "comment": "Appearance: the dark look\nComponent gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -3558,6 +4185,17 @@
         }
       }
     },
+    "Deep task model": {
+      "comment": "Models: the model an investigation, analysis or design task starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derin görev modeli"
+          }
+        }
+      }
+    },
     "Default": {
       "comment": "Chat settings: the badge of the daemon's main model\nNew schedule: the model or level left to the Mac",
       "localizations": {
@@ -3609,50 +4247,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Varsayılan · orta"
-          }
-        }
-      }
-    },
-    "Delegate": {
-      "comment": "Tool row of Dot's own tool: a part handed to a helper",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Görev devret"
-          }
-        }
-      }
-    },
-    "Delegated task “%@” failed": {
-      "comment": "Tool row: a task handed to a helper that failed; the argument is its goal",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” görevi devredildi, başarısız oldu"
-          }
-        }
-      }
-    },
-    "Delegated task “%@” finished": {
-      "comment": "Tool row: a task handed to a helper, ended; the argument is its goal",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” görevi devredildi ve bitti"
-          }
-        }
-      }
-    },
-    "Delegating “%@”": {
-      "comment": "Tool row: a task handed to a helper, at work; the argument is its goal",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” devrediliyor"
           }
         }
       }
@@ -3825,6 +4419,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reddet"
+          }
+        }
+      }
+    },
+    "Describe what Dot wants to do": {
+      "comment": "Rules: placeholder for the action that triggers the rule",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un yapmak istediği şeyi yaz"
           }
         }
       }
@@ -4137,13 +4742,13 @@
         }
       }
     },
-    "Done or failed": {
+    "Done, failed or blocked": {
       "comment": "Push kind: a task ended",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitti ya da başarısız oldu"
+            "value": "Bitti, başarısız oldu veya ilerleyemedi"
           }
         }
       }
@@ -4166,17 +4771,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot"
-          }
-        }
-      }
-    },
-    "Dot Next gets notifications once it replaces the old Dot app on this iPhone; until then the old app keeps them. These switches are kept on your Mac for this phone.": {
-      "comment": "Notifications footer: no push before the swap (owner's decision)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot Next bildirimleri bu iPhone'daki eski Dot uygulamasının yerini aldığında alır; o zamana kadar bildirimler eski uygulamada kalır. Bu anahtarlar Mac'inde bu telefon için saklanır."
           }
         }
       }
@@ -4302,24 +4896,47 @@
         }
       }
     },
-    "Dot asks only before a payment, a message or mail sent for you, or a public post": {
+    "Dot asks for approval": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot onay istiyor"
+          }
+        }
+      }
+    },
+    "Dot asks only before a payment": {
       "comment": "Approval mode yolo, its hint",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot yalnızca ödemeden, senin adına gönderilen mesaj ya da e-postadan veya herkese açık paylaşımdan önce sorar"
+            "value": "Dot yalnızca ödemeden önce sorar"
           }
         }
       }
     },
-    "Dot asks only before a payment, a message or mail sent for you, or a public post.": {
+    "Dot asks only before a payment.": {
       "comment": "Rules: what asks in yolo mode",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot yalnızca bir ödemeden, senin adına gönderilen bir mesaj ya da e-postadan veya herkese açık bir paylaşımdan önce sorar."
+            "value": "Dot yalnızca bir ödemeden önce sorar."
+          }
+        }
+      }
+    },
+    "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
+      "comment": "Connect apps detail: GitHub's read-only switch is on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
           }
         }
       }
@@ -4331,6 +4948,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot sana gelir"
+          }
+        }
+      }
+    },
+    "Dot deletes the saved key from your Mac. The key itself stays valid at %@ until you cancel it there.": {
+      "comment": "AI services: what Remove key does; the argument is the provider's site",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot kayıtlı anahtarı Mac'inden siler. Anahtarın kendisi, sen orada iptal edene kadar %@ adresinde geçerli kalır."
           }
         }
       }
@@ -4353,6 +4981,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot işi sohbetlerinde verir ve değerlendirir; emirler burada okunur."
+          }
+        }
+      }
+    },
+    "Dot has a question": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un bir sorusu var"
           }
         }
       }
@@ -4412,13 +5052,37 @@
         }
       }
     },
-    "Dot keeps no prices, so a task's cost is its time and tokens.": {
-      "comment": "Inspector: why the cost shows no money",
+    "Dot is waiting for you": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot fiyat tutmaz; bu yüzden bir görevin maliyeti süresi ve token'larıdır."
+            "value": "Dot sizi bekliyor"
+          }
+        }
+      }
+    },
+    "Dot is working": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot çalışıyor"
+          }
+        }
+      }
+    },
+    "Dot keeps it on your Mac, in a file only you can read. This phone keeps nothing of it.": {
+      "comment": "AI services: where a saved key is kept",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot onu Mac'inde, yalnızca senin okuyabildiğin bir dosyada tutar. Bu telefon ondan hiçbir şey saklamaz."
           }
         }
       }
@@ -4467,6 +5131,18 @@
         }
       }
     },
+    "Dot needs your help": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un yardımınıza ihtiyacı var"
+          }
+        }
+      }
+    },
     "Dot no longer works on its own.": {
       "comment": "Own initiative: switched off",
       "localizations": {
@@ -4485,6 +5161,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'teki Dot"
+          }
+        }
+      }
+    },
+    "Dot pays without asking": {
+      "comment": "Free mode sheet: payments are not asked about",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot sormadan ödeme yapar"
+          }
+        }
+      }
+    },
+    "Dot proposes; nothing changes until you choose.": {
+      "comment": "Activity: what the skill and plugin proposals do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot önerir; sen seçene kadar hiçbir şey değişmez."
+          }
+        }
+      }
+    },
+    "Dot read your words differently from your choice.": {
+      "comment": "Rules: the draft proposed a different answer from the one selected",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot sözlerinizi seçiminizden farklı okudu."
           }
         }
       }
@@ -4523,7 +5232,7 @@
       }
     },
     "Dot uses these names in chats, on the Mac and in messages it sends for you.": {
-      "comment": "General: footer under the names",
+      "comment": "Profile: footer under the names",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4588,6 +5297,17 @@
         }
       }
     },
+    "Dot was started with %@ already set, which comes before a key saved here. Change it on your Mac.": {
+      "comment": "AI services: the key Dot was started with wins over one saved from the phone; the argument is the variable",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, %@ zaten ayarlıyken başlatıldı; bu, burada kaydedilen anahtardan önce gelir. Onu Mac'inde değiştir."
+          }
+        }
+      }
+    },
     "Dot wears its face; another agent a neutral disc.": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -4645,7 +5365,7 @@
       }
     },
     "Dot's name": {
-      "comment": "General: the assistant's shown name",
+      "comment": "Profile: the assistant's shown name",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4776,19 +5496,8 @@
         }
       }
     },
-    "Drafts ready": {
-      "comment": "Push kind: a draft waits to be sent",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taslaklar hazır"
-          }
-        }
-      }
-    },
     "Drop": {
-      "comment": "Memory proposal: keep the owner's words",
+      "comment": "Memory proposal: keep the owner's words\nSkill proposal: drops it",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4816,6 +5525,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Damla"
+          }
+        }
+      }
+    },
+    "Dropped.": {
+      "comment": "Skill proposal: it was dropped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bırakıldı."
           }
         }
       }
@@ -5216,6 +5936,17 @@
         }
       }
     },
+    "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": {
+      "comment": "Schedule edit: what its results count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısızlar dahil her görevin maliyeti, tamamlanan görevlere bölünür; sessiz çalışma, izlenen kaynakları değişmediği için model çalışmayan zamanlanmış bir seferdir."
+          }
+        }
+      }
+    },
     "Every week": {
       "comment": "New schedule: runs on one weekday",
       "localizations": {
@@ -5315,6 +6046,17 @@
         }
       }
     },
+    "Failed at step %lld": {
+      "comment": "Plan sheet: the run failed at a step; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adımda başarısız oldu"
+          }
+        }
+      }
+    },
     "Failed with code %lld.": {
       "comment": "Diagnosis: an unclassified failure; the argument is the code",
       "localizations": {
@@ -5344,6 +6086,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yedekler"
+          }
+        }
+      }
+    },
+    "Fast": {
+      "comment": "The composer's model chip: fast mode is on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı"
           }
         }
       }
@@ -5415,12 +6168,23 @@
       }
     },
     "Files": {
-      "comment": "Composer + menu: picks documents or other files",
+      "comment": "Composer + menu: picks documents or other files\nSearch chip and section: the files attached to the chats or made by their runs",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar"
+          }
+        }
+      }
+    },
+    "Files could not be searched: %@": {
+      "comment": "Home search: the Mac's search of files failed; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalarda aranamadı: %@"
           }
         }
       }
@@ -5579,6 +6343,17 @@
         }
       }
     },
+    "Finishing": {
+      "comment": "Plan sheet: every step is done and the run is ending",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitiriliyor"
+          }
+        }
+      }
+    },
     "Five parts separated by spaces: minute, hour, day of the month, month, day of the week, in your Mac's time zone. Very frequent schedules are refused.": {
       "comment": "New schedule footer: the cron form",
       "localizations": {
@@ -5659,6 +6434,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken yazılan mesaj"
+          }
+        }
+      }
+    },
+    "For chats that have no model of their own": {
+      "comment": "Bot profile's Model page: what the main model row is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi modeli olmayan sohbetler için"
           }
         }
       }
@@ -5806,13 +6592,13 @@
         }
       }
     },
-    "Free mode, which asks nothing, is switched for all of Dot on the Mac.": {
+    "Free mode, which asks nothing, is switched for all of Dot in Settings › Permissions.": {
       "comment": "Chat settings: free mode is not a chat's choice",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiçbir şey sormayan serbest mod, Mac'te Dot'un tamamı için açılıp kapanır."
+            "value": "Hiçbir şey sormayan serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır."
           }
         }
       }
@@ -5846,6 +6632,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dış içerikten"
+          }
+        }
+      }
+    },
+    "From the Keychain": {
+      "comment": "AI services: the key in use comes from the Mac's Keychain",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar Zinciri'nden"
           }
         }
       }
@@ -5923,6 +6720,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un, bir denetim bittiğini doğrulayana kadar oturum oturum üzerinde çalıştığı hedefler."
+          }
+        }
+      }
+    },
+    "Goes ahead without asking": {
+      "comment": "Rules: an action the rule lets Dot do without asking",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sormadan ilerler"
+          }
+        }
+      }
+    },
+    "Goes ahead, whatever it has read": {
+      "comment": "Rules: a preapproved action, even after outside content was read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne okumuş olursa olsun ilerler"
           }
         }
       }
@@ -6048,13 +6867,24 @@
         }
       }
     },
-    "Handing a part to a subagent": {
-      "comment": "Work line: work handed to a helper",
+    "Handed to a helper": {
+      "comment": "Tool row of Dot's own tool: a part handed to a helper (never 'delegate')\nWork line: work handed to a helper (plain words: never 'subagent' or 'delegate')",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir kısmı alt ajana veriyor"
+            "value": "Bir yardımcıya verildi"
+          }
+        }
+      }
+    },
+    "Handed to a helper: %@": {
+      "comment": "Tool row: work handed to a helper, at work; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir yardımcıya verildi: %@"
           }
         }
       }
@@ -6154,6 +6984,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bekletiliyor"
+          }
+        }
+      }
+    },
+    "Helper": {
+      "comment": "Background work kind: a helper agent\nBackground work kind: a helper let go to the background",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yardımcı"
           }
         }
       }
@@ -6356,6 +7197,17 @@
         }
       }
     },
+    "How often": {
+      "comment": "Manager review: how often the bot reviews the team",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne sıklıkla"
+          }
+        }
+      }
+    },
     "I did it": {
       "comment": "Ask dock: says a handed-over step is done",
       "localizations": {
@@ -6385,6 +7237,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Milyon token olarak, Kullanım sayfasının saydığı gibi."
+          }
+        }
+      }
+    },
+    "In use: the skill's new version is written.": {
+      "comment": "Skill proposal: it was used",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanımda: becerinin yeni sürümü yazıldı."
           }
         }
       }
@@ -6433,6 +7296,39 @@
         }
       }
     },
+    "Install": {
+      "comment": "Plugin proposal: installs it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kur"
+          }
+        }
+      }
+    },
+    "Install a plugin the review rates risky?": {
+      "comment": "Plugin proposal: asks before installing one of medium or high risk",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İncelemenin riskli bulduğu eklenti kurulsun mu?"
+          }
+        }
+      }
+    },
+    "Installed: the tasks that start from now on are offered its skills.": {
+      "comment": "Plugin proposal: it was installed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuruldu: bundan sonra başlayan görevlere becerileri sunulur."
+          }
+        }
+      }
+    },
     "Instructions": {
       "comment": "Agents: an agent's instructions\nBot profile: what the agent was told to do",
       "localizations": {
@@ -6462,6 +7358,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faturalar ve defterler"
+          }
+        }
+      }
+    },
+    "It cannot be used now: %@": {
+      "comment": "Skill proposal: why it cannot be applied; the daemon's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an kullanılamaz: %@"
+          }
+        }
+      }
+    },
+    "It did not start: %@": {
+      "comment": "Queue sheet: Run separately was refused; the argument is the Mac's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlamadı: %@"
           }
         }
       }
@@ -6506,6 +7424,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz bakmadı: %@"
+          }
+        }
+      }
+    },
+    "It holds in every chat and every mode, from the next step, until you switch it off: one tap here or on your Mac. Your Mac shows a notification that this phone switched it on.": {
+      "comment": "Free mode sheet: how long it holds, how it is switched off, and that the Mac is told",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sonraki adımdan itibaren, sen kapatana kadar her sohbette ve her modda geçerlidir: burada ya da Mac'inde tek dokunuşla kapanır. Mac'in, bu telefonun onu açtığını bir bildirimle gösterir."
           }
         }
       }
@@ -6572,6 +7501,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu derleme uygulama grubu olmadan imzalanmış. Dot Next için imzalanmış bir derleme kur."
+          }
+        }
+      }
+    },
+    "It would decide %lld of them.": {
+      "comment": "Rules preview: how many steps the draft would decide",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunların %lld tanesine karar verirdi."
           }
         }
       }
@@ -6763,6 +7703,17 @@
         }
       }
     },
+    "Kept": {
+      "comment": "AI services: where the key in use comes from",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nerede"
+          }
+        }
+      }
+    },
     "Kept for you": {
       "comment": "Ask dock title: a step kept after nobody answered in time",
       "localizations": {
@@ -6803,6 +7754,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son 7 gün"
+          }
+        }
+      }
+    },
+    "Last check": {
+      "comment": "AI services: the last time the provider was asked about the key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son denetim"
           }
         }
       }
@@ -6880,6 +7842,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugün öğrenilenler"
+          }
+        }
+      }
+    },
+    "Leave it to me": {
+      "comment": "Rules: hand the matching action back to the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bana bırak"
           }
         }
       }
@@ -7277,6 +8250,17 @@
         }
       }
     },
+    "Make one at %@.": {
+      "comment": "AI services: where a key is made; the argument is the site",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ adresinden bir tane oluştur."
+          }
+        }
+      }
+    },
     "Make team": {
       "comment": "Tool row of Dot's own tool: a new team",
       "localizations": {
@@ -7295,6 +8279,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gizli modelleri yönet"
+          }
+        }
+      }
+    },
+    "Manager review": {
+      "comment": "Bot profile: the manager's review of the team",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yönetici incelemesi"
           }
         }
       }
@@ -7394,6 +8389,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "En yüksek bellek"
+          }
+        }
+      }
+    },
+    "Merge %@": {
+      "comment": "Activity: a proposal that merges learned skills; the argument names them",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birleştir: %@"
           }
         }
       }
@@ -7519,6 +8525,17 @@
         }
       }
     },
+    "Model used": {
+      "comment": "Inspector row: the model the newest run worked on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılan model"
+          }
+        }
+      }
+    },
     "Model: %@": {
       "comment": "VoiceOver: the composer's model button; the argument is the model and effort",
       "localizations": {
@@ -7618,6 +8635,39 @@
         }
       }
     },
+    "Move": {
+      "comment": "Toast of a routed message: sends it to another task",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taşı"
+          }
+        }
+      }
+    },
+    "Move %lld work orders from %@ to %@": {
+      "comment": "Manager review: a proposal to move orders",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld iş emrini %2$@ botundan %3$@ botuna taşı"
+          }
+        }
+      }
+    },
+    "Move 1 work order from %@ to %@": {
+      "comment": "Manager review: a proposal to move one order",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 iş emrini %1$@ botundan %2$@ botuna taşı"
+          }
+        }
+      }
+    },
     "Move down": {
       "comment": "VoiceOver action: moves a queued message one place later",
       "localizations": {
@@ -7625,6 +8675,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aşağı taşı"
+          }
+        }
+      }
+    },
+    "Move to": {
+      "comment": "Title of the picker of where Move sends a routed message",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şuraya taşı"
           }
         }
       }
@@ -7663,7 +8724,7 @@
       }
     },
     "Names": {
-      "comment": "General section: Dot's and the owner's names",
+      "comment": "Profile section: Dot's and the owner's names",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7702,6 +8763,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seni bekleyenler, sorular, bitenler"
+          }
+        }
+      }
+    },
+    "Never used": {
+      "comment": "Rules: another rule always decides first",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiç kullanılmadı"
           }
         }
       }
@@ -7779,6 +8851,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni zamanlanmış görev"
+          }
+        }
+      }
+    },
+    "New task": {
+      "comment": "Move to: a task of its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni görev"
           }
         }
       }
@@ -8065,6 +9148,17 @@
         }
       }
     },
+    "No key yet": {
+      "comment": "AI services: a provider without a key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz anahtar yok"
+          }
+        }
+      }
+    },
     "No model matches.": {
       "comment": "Chat settings: the search or filter left no model",
       "localizations": {
@@ -8153,6 +9247,17 @@
         }
       }
     },
+    "No rules yet": {
+      "comment": "Rules: empty list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kural yok"
+          }
+        }
+      }
+    },
     "No scheduled tasks": {
       "comment": "Schedules: empty",
       "localizations": {
@@ -8182,6 +9287,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bundan sonra oturum başlamaz; şu an çalışan oturum da durdurulur. Sonra sürdürebilirsin."
+          }
+        }
+      }
+    },
+    "No task asks you anything": {
+      "comment": "Free mode sheet: what free mode means, its header",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir görev sana bir şey sormaz"
+          }
+        }
+      }
+    },
+    "No task ended": {
+      "comment": "Usage: no run ended in the period",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biten görev yok"
           }
         }
       }
@@ -8274,6 +9401,28 @@
         }
       }
     },
+    "None: it fits every time.": {
+      "comment": "Rules detail: there is no pattern to match",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yok: her seferinde uyar."
+          }
+        }
+      }
+    },
+    "Not checked since the key changed or Dot started": {
+      "comment": "AI services: no check is known",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar değiştiğinden ya da Dot başladığından beri denetlenmedi"
+          }
+        }
+      }
+    },
     "Not checked yet.": {
       "comment": "This Mac: the proof was not asked",
       "localizations": {
@@ -8303,6 +9452,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ölçülmedi"
+          }
+        }
+      }
+    },
+    "Not moved: %@": {
+      "comment": "Toast: Move failed; the argument is the Mac's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taşınamadı: %@"
           }
         }
       }
@@ -8451,7 +9611,7 @@
       }
     },
     "Not set": {
-      "comment": "Models: a role with no model of its own",
+      "comment": "AI services: no key is set\nModels: a role with no model of its own",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8479,6 +9639,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu konumdan gösterilmiyor"
+          }
+        }
+      }
+    },
+    "Not verified": {
+      "comment": "Status word: the run ended, but Dot never checked part of what it did",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı"
+          }
+        }
+      }
+    },
+    "Not verified: Dot never checked part of what it did": {
+      "comment": "Notice at the end of a run whose acts the record never showed to hold (item 2096)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi"
           }
         }
       }
@@ -8550,7 +9732,7 @@
       }
     },
     "Nothing found": {
-      "comment": "Home search: no bot, chat or message holds the words",
+      "comment": "Home search: no bot, chat, message or file under the chosen chip holds the words",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8644,6 +9826,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz hatırlanan bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing to change: no work order is stuck, no objective is behind, and no bot is idle, overloaded or failing.": {
+      "comment": "Manager review: nothing was found",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişecek bir şey yok: takılan iş emri yok, geride kalan hedef yok, boşta, aşırı yüklü ya da sık başarısız olan bot yok."
           }
         }
       }
@@ -8758,6 +9951,17 @@
         }
       }
     },
+    "Objective %@ has had no progress for %lld days": {
+      "comment": "Manager review: an objective behind",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hedefinde %2$lld gündür ilerleme yok"
+          }
+        }
+      }
+    },
     "Objectives": {
       "comment": "Bot profile: what the owner wants moved forward",
       "localizations": {
@@ -8770,7 +9974,7 @@
       }
     },
     "Off": {
-      "comment": "Reasoning level: none\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off",
+      "comment": "Manager review: it runs only when the owner asks\nReasoning level: none\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8798,6 +10002,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kapalı: yalnızca mesajlar ve Dot'un ne yaptığını söyleyen tek bir satır. Biten bir işin adımları süresini söyleyen satırdan açılır."
+          }
+        }
+      }
+    },
+    "Off: the manager reviews the team only when you ask. It only proposes; nothing changes until you accept a card.": {
+      "comment": "Manager review: what off means and that nothing changes without the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı: yönetici ekibi yalnızca sen istediğinde inceler. Yalnızca önerir; sen bir kartı kabul edene kadar hiçbir şey değişmez."
           }
         }
       }
@@ -8879,6 +10094,17 @@
         }
       }
     },
+    "On a plan": {
+      "comment": "Inspector: the run ran on a subscription, no dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir planda"
+          }
+        }
+      }
+    },
     "On iPad and other wide windows; a phone uses its whole width.": {
       "comment": "Appearance: footer of the reading width",
       "localizations": {
@@ -8945,6 +10171,17 @@
         }
       }
     },
+    "On, GitHub offers its read tools alone: Dot can look but not change anything there.": {
+      "comment": "Connect apps detail: GitHub's read-only switch is off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıkken GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez."
+          }
+        }
+      }
+    },
     "On, at times set on your Mac": {
       "comment": "Morning brief: its schedule runs at times the phone cannot show",
       "localizations": {
@@ -8956,13 +10193,13 @@
         }
       }
     },
-    "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.": {
+    "On, no task asks you anything, in any chat and any mode, payments included. Switching it on here asks Face ID and tells your Mac.": {
       "comment": "Rules: what free mode is",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz. Telefondan değil, Mac'ten açılır."
+            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz; ödemeler de buna dahil. Burada açmak Face ID ister ve Mac'ine haber verir."
           }
         }
       }
@@ -9011,6 +10248,17 @@
         }
       }
     },
+    "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.": {
+      "comment": "Schedule edit: what the watched sources do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her satıra bir tane: bir sayfanın adresi, “mail” ya da “github”. Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı seferden en az biri modeli yine de çalıştırır."
+          }
+        }
+      }
+    },
     "One task": {
       "comment": "Caps: a run and the runs it delegated to",
       "localizations": {
@@ -9033,6 +10281,17 @@
         }
       }
     },
+    "Only the newest steps were checked.": {
+      "comment": "Rules: the estimate covers only part of the requested time",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca en yeni adımlar kontrol edildi."
+          }
+        }
+      }
+    },
     "Only the start of the file shows here; open it on the Mac for the rest.": {
       "comment": "File preview: the text was cut",
       "localizations": {
@@ -9051,6 +10310,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "Open Dot to see it.": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görmek için Dot'u açın."
           }
         }
       }
@@ -9232,7 +10503,7 @@
       }
     },
     "Optional": {
-      "comment": "Health checks: an optional check failed",
+      "comment": "AI services: an optional service without a key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -9249,6 +10520,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "İsteğe bağlı, virgülle ayrılır."
+          }
+        }
+      }
+    },
+    "Optional: an extra checker that reads button labels no rule knows and checks what a campaign claims.": {
+      "comment": "AI services: what TypeSafe's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsteğe bağlı: hiçbir kuralın bilmediği düğme etiketlerini okuyan ve bir kampanyanın iddialarını denetleyen ek bir denetleyici."
+          }
+        }
+      }
+    },
+    "Optional: the online web search, and ollama.com without the Ollama app. The models the app runs need no key.": {
+      "comment": "AI services: what Ollama's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsteğe bağlı: çevrimiçi web araması ve Ollama uygulaması olmadan ollama.com. Uygulamanın çalıştırdığı modeller anahtar gerektirmez."
           }
         }
       }
@@ -9308,6 +10601,17 @@
         }
       }
     },
+    "Other-family check model": {
+      "comment": "Models: the model of another family that checks goals and helpers' results (item 1929)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka aileden denetim modeli"
+          }
+        }
+      }
+    },
     "Over the 200 MiB limit": {
       "comment": "On a video chip when the exported video is still too big",
       "localizations": {
@@ -9315,6 +10619,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "200 MiB sınırını aşıyor"
+          }
+        }
+      }
+    },
+    "Overloaded": {
+      "comment": "VoiceOver: a bot that carries too much",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşırı yüklü"
+          }
+        }
+      }
+    },
+    "Overloaded: %@": {
+      "comment": "Bot profile: a bot that carries too much; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşırı yüklü: %@"
           }
         }
       }
@@ -9407,6 +10733,23 @@
         }
       }
     },
+    "Paired Mac": {
+      "comment": "Profile: label of the read-only paired Mac name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired Mac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşlenmiş Mac"
+          }
+        }
+      }
+    },
     "Pairing…": {
       "comment": "Pairing screen: the pairing is under way",
       "localizations": {
@@ -9448,6 +10791,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görseli yapıştır"
+          }
+        }
+      }
+    },
+    "Paste the key": {
+      "comment": "AI services: the key field's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı yapıştır"
+          }
+        }
+      }
+    },
+    "Pattern": {
+      "comment": "Rules detail: the pattern an action must match",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desen"
           }
         }
       }
@@ -9672,17 +11037,6 @@
         }
       }
     },
-    "Plan · %lld of %lld done": {
-      "comment": "Plan card header; the arguments are the steps done and all steps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan · %lld / %lld bitti"
-          }
-        }
-      }
-    },
     "Plan, %lld of %lld steps done": {
       "comment": "VoiceOver: the plan chip beside the working capsule; the arguments are the steps done and all steps",
       "localizations": {
@@ -9705,6 +11059,28 @@
         }
       }
     },
+    "Plugin proposal": {
+      "comment": "Activity: the sheet of a plugin proposal",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklenti önerisi"
+          }
+        }
+      }
+    },
+    "Plugin: %@": {
+      "comment": "Activity: the scout proposes a new plugin; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklenti: %@"
+          }
+        }
+      }
+    },
     "Point the camera at the code in Dot › Settings › Phone on your Mac.": {
       "comment": "QR scan: what to point at",
       "localizations": {
@@ -9712,6 +11088,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut."
+          }
+        }
+      }
+    },
+    "Posts and puts projects live by itself": {
+      "comment": "Free mode sheet: posts and releases go out unasked",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi başına paylaşım yapar ve projeleri yayına alır"
           }
         }
       }
@@ -9804,6 +11191,23 @@
         }
       }
     },
+    "Profile": {
+      "comment": "Settings: the owner’s profile page",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        }
+      }
+    },
     "Progress": {
       "comment": "Campaign note: progress\nObjective: its dated lines of progress",
       "localizations": {
@@ -9833,6 +11237,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtar kanıtı"
+          }
+        }
+      }
+    },
+    "Proposals": {
+      "comment": "Manager review: the changes the manager proposes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öneriler"
           }
         }
       }
@@ -9899,6 +11314,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sağlayıcı programları"
+          }
+        }
+      }
+    },
+    "Providers you added": {
+      "comment": "Models section: the custom providers added on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklediğin sağlayıcılar"
           }
         }
       }
@@ -10009,6 +11435,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sırada · %lld · sıra bekletiliyor"
+          }
+        }
+      }
+    },
+    "Quick task model": {
+      "comment": "Models: the model a short single lookup starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı görev modeli"
           }
         }
       }
@@ -10141,6 +11578,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Postamı oku, bana ne gerektiğini söyle"
+          }
+        }
+      }
+    },
+    "Read only": {
+      "comment": "Connect apps detail: GitHub's switch that leaves its read tools alone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunur"
           }
         }
       }
@@ -10409,6 +11857,17 @@
         }
       }
     },
+    "Records why it would have asked": {
+      "comment": "Free mode sheet: each step is recorded",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neden soracağını kaydeder"
+          }
+        }
+      }
+    },
     "Red": {
       "comment": "Bot colour",
       "localizations": {
@@ -10442,6 +11901,17 @@
         }
       }
     },
+    "Refused at the last check · ••••%@": {
+      "comment": "AI services: the provider refused the key; the argument is its last four characters",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son denetimde reddedildi · ••••%@"
+          }
+        }
+      }
+    },
     "Refused: %@. A version like this is not put in use.": {
       "comment": "Self-improvement: the checks refuse the version; their words",
       "localizations": {
@@ -10465,7 +11935,7 @@
       }
     },
     "Remove": {
-      "comment": "Own initiative: takes a thing off the list\nQueue sheet: removes a queued message",
+      "comment": "AI services: removes the saved key\nOwn initiative: takes a thing off the list\nQueue sheet: removes a queued message",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10497,6 +11967,17 @@
         }
       }
     },
+    "Remove key": {
+      "comment": "AI services: deletes the key saved in Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı kaldır"
+          }
+        }
+      }
+    },
     "Remove reaction: %@": {
       "comment": "VoiceOver: takes a reaction off; the argument is its meaning",
       "localizations": {
@@ -10504,6 +11985,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tepkiyi kaldır: %@"
+          }
+        }
+      }
+    },
+    "Remove the %@ key?": {
+      "comment": "AI services: confirmation of Remove key; the argument is the provider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarı kaldırılsın mı?"
           }
         }
       }
@@ -10559,6 +12051,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tekrar"
+          }
+        }
+      }
+    },
+    "Replace key": {
+      "comment": "AI services: saves a new key in place of the one in use",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı değiştir"
+          }
+        }
+      }
+    },
+    "Replace the %@ key": {
+      "comment": "AI services: the sheet that saves a new key; the argument is the provider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarını değiştir"
           }
         }
       }
@@ -10750,6 +12264,28 @@
         }
       }
     },
+    "Review now": {
+      "comment": "Manager review: start a review at once",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi incele"
+          }
+        }
+      }
+    },
+    "Reviewing…": {
+      "comment": "Manager review: a review is under way",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnceleniyor…"
+          }
+        }
+      }
+    },
     "Reviews each change of Dot's own code before it is pushed. It holds from the next push.": {
       "comment": "Models: what the code review is",
       "localizations": {
@@ -10757,6 +12293,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un kendi kodundaki her değişikliği gönderilmeden önce inceler. Bir sonraki gönderimden itibaren geçerlidir."
+          }
+        }
+      }
+    },
+    "Rewrite %@": {
+      "comment": "Activity: a proposal that rewrites a learned skill; the argument names it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden yaz: %@"
           }
         }
       }
@@ -10878,6 +12425,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şimdi çalıştır"
+          }
+        }
+      }
+    },
+    "Run only when something changed": {
+      "comment": "Schedule edit: the watched sources",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız bir şey değişince çalış"
+          }
+        }
+      }
+    },
+    "Run separately": {
+      "comment": "Queue sheet: starts a queued message now as a task of its own, beside the one at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrı çalıştır"
           }
         }
       }
@@ -11032,6 +12601,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Saved in Dot": {
+      "comment": "AI services: the key in use is in Dot's own file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'ta kayıtlı"
           }
         }
       }
@@ -11289,6 +12869,17 @@
         }
       }
     },
+    "See all": {
+      "comment": "Search: shows every find of a kind, under its chip",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü gör"
+          }
+        }
+      }
+    },
     "See the attachments.": {
       "comment": "Message text for a send with only attached files",
       "localizations": {
@@ -11531,6 +13122,17 @@
         }
       }
     },
+    "Sends mail and messages for you": {
+      "comment": "Free mode sheet: mail and messages go out unasked",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senin adına e-posta ve mesaj gönderir"
+          }
+        }
+      }
+    },
     "Sent": {
       "comment": "Draft card state: it went out\nUnder an owner's message: the Mac took it",
       "localizations": {
@@ -11604,6 +13206,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'ine bir kez gönderilir, bu sohbetin komutları için tutulur; bu telefonda hiç saklanmaz."
+          }
+        }
+      }
+    },
+    "Sent to %@": {
+      "comment": "Toast: the message went to another task of the chat; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ görevine gönderildi"
           }
         }
       }
@@ -11707,6 +13320,17 @@
         }
       }
     },
+    "Set when Dot was started": {
+      "comment": "AI services: the key in use comes from Dot's environment",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot başlatılırken ayarlandı"
+          }
+        }
+      }
+    },
     "Setback": {
       "comment": "Campaign note: a setback",
       "localizations": {
@@ -11736,6 +13360,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar"
+          }
+        }
+      }
+    },
+    "Settings › AI services": {
+      "comment": "Where on the Mac: the AI services page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Yapay zekâ hizmetleri"
           }
         }
       }
@@ -11857,6 +13492,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Zamanlanmış görevler"
+          }
+        }
+      }
+    },
+    "Settings › Skills and Settings › Plugins": {
+      "comment": "Where on the Mac: the skills' and plugins' proposals",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Beceriler ve Ayarlar › Eklentiler"
           }
         }
       }
@@ -11985,6 +13631,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tümünü göster"
+          }
+        }
+      }
+    },
+    "Show all %lld rows": {
+      "comment": "File preview: opens a long table whole; the argument is its row count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show the %lld row"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show all %lld rows"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld satırın tümünü göster"
           }
         }
       }
@@ -12198,8 +13873,19 @@
         }
       }
     },
+    "Skill proposal": {
+      "comment": "Activity: the sheet of a skill proposal",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beceri önerisi"
+          }
+        }
+      }
+    },
     "Skills": {
-      "comment": "Composer picker header: the skills a run can use",
+      "comment": "Composer picker header: the skills a run can use\nPlugin proposal: the skills it brings",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12209,8 +13895,19 @@
         }
       }
     },
+    "Skills and plugins": {
+      "comment": "Activity: the skill and plugin proposals",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beceriler ve eklentiler"
+          }
+        }
+      }
+    },
     "Skip": {
-      "comment": "Ask dock: skips a question or a kept step",
+      "comment": "Ask dock: skips a question or a kept step\nPlugin proposal: skips it",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12243,12 +13940,23 @@
       }
     },
     "Skipped": {
-      "comment": "Transcript anchor: a question or hand-off skipped",
+      "comment": "Manager review: the owner skipped the proposal\nTranscript anchor: a question or hand-off skipped",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Atlandı"
+          }
+        }
+      }
+    },
+    "Skipped: the scout will not propose it again.": {
+      "comment": "Plugin proposal: it was skipped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlandı: keşifçi bunu bir daha önermeyecek."
           }
         }
       }
@@ -12282,6 +13990,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot için konuşma tanıma kapalı. Ayarlar › Dot Next › Konuşma Tanıma'dan aç."
+          }
+        }
+      }
+    },
+    "Split %@ into %@": {
+      "comment": "Manager review: a proposal to split a bot; the second argument lists the new bots",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ botunu böl: %2$@"
           }
         }
       }
@@ -12341,6 +14060,17 @@
         }
       }
     },
+    "Started a new task: %@": {
+      "comment": "Toast: the message started a task of its own; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni görev başladı: %@"
+          }
+        }
+      }
+    },
     "Starting": {
       "comment": "Status word: a run is starting",
       "localizations": {
@@ -12363,6 +14093,18 @@
         }
       }
     },
+    "Starting…": {
+      "comment": "Live Activity: waiting for the first task update",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlıyor…"
+          }
+        }
+      }
+    },
     "Starts a task": {
       "comment": "Watcher: it starts a task of the owner's goal for what came in",
       "localizations": {
@@ -12381,6 +14123,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan iş bitince başlar"
+          }
+        }
+      }
+    },
+    "Starts it now as a separate task, beside the one at work": {
+      "comment": "VoiceOver hint of Run separately in the queue sheet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır"
           }
         }
       }
@@ -12462,6 +14215,17 @@
         }
       }
     },
+    "Steps decided": {
+      "comment": "Rules detail: count of steps the rule decided",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karar verdiği adımlar"
+          }
+        }
+      }
+    },
     "Stop": {
       "comment": "Campaign: no session starts until it is resumed\nChat toolbar: stops the run at work\nComposer and ask dock: stops the run at work",
       "localizations": {
@@ -12529,12 +14293,45 @@
       }
     },
     "Stopped": {
-      "comment": "Activity: a run of Dot's own that was stopped\nCampaign: stopped\nHelper state: the helper ended because the owner stopped it\nHelper state: the helper was stopped",
+      "comment": "Activity: a run of Dot's own that was stopped\nCampaign: stopped\nHelper state: the helper ended because the owner stopped it\nHelper state: the helper was stopped\nPlan sheet: the run was stopped",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Durduruldu"
+          }
+        }
+      }
+    },
+    "Stopped %@": {
+      "comment": "Toast: the message was a stop of one task; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ durduruldu"
+          }
+        }
+      }
+    },
+    "Stopped at step %lld": {
+      "comment": "Plan sheet: the run was stopped at a step; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adımda durduruldu"
+          }
+        }
+      }
+    },
+    "Stopped every task": {
+      "comment": "Toast: the message was a stop and stopped every task of the chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm görevler durduruldu"
           }
         }
       }
@@ -12579,17 +14376,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Strateji"
-          }
-        }
-      }
-    },
-    "Subagent": {
-      "comment": "Background work kind: a helper agent\nBackground work kind: a helper let go to the background",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alt ajan"
           }
         }
       }
@@ -12660,6 +14446,28 @@
         }
       }
     },
+    "Switch off the routine %@ of %@": {
+      "comment": "Manager review: a proposal to switch a routine off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ botunun %1$@ rutinini kapat"
+          }
+        }
+      }
+    },
+    "Switch on": {
+      "comment": "Free mode sheet: confirms with Face ID or the passcode, then switches it on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aç"
+          }
+        }
+      }
+    },
     "Switch on Keep going when you start a task, and Dot works on it until the result is checked.": {
       "comment": "Campaigns: how one starts",
       "localizations": {
@@ -12667,6 +14475,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir görev başlatırken Devam et seçeneğini aç; Dot sonuç doğrulanana kadar üzerinde çalışır."
+          }
+        }
+      }
+    },
+    "Switch on free mode: no task asks you anything.": {
+      "comment": "Face ID prompt: why the free mode switch asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serbest modu aç: hiçbir görev sana bir şey sormaz."
+          }
+        }
+      }
+    },
+    "Switch on free mode?": {
+      "comment": "Free mode sheet: its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serbest mod açılsın mı?"
           }
         }
       }
@@ -12745,6 +14575,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sekme çubuğu · normal"
+          }
+        }
+      }
+    },
+    "Table": {
+      "comment": "File preview: the title of a long table opened whole",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo"
           }
         }
       }
@@ -12877,6 +14718,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görev"
+          }
+        }
+      }
+    },
+    "Task models": {
+      "comment": "Models section: the model each kind of task starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev modelleri"
+          }
+        }
+      }
+    },
+    "Tasks": {
+      "comment": "Title of the sheet of a chat's tasks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevler"
           }
         }
       }
@@ -13057,6 +14920,17 @@
         }
       }
     },
+    "The Claude models.": {
+      "comment": "AI services: what Anthropic's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude modelleri."
+          }
+        }
+      }
+    },
     "The Claude plan's usage limit was reached": {
       "comment": "Usage limit card title",
       "localizations": {
@@ -13064,6 +14938,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude planının kullanım sınırına ulaşıldı"
+          }
+        }
+      }
+    },
+    "The GPT models.": {
+      "comment": "AI services: what OpenAI's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPT modelleri."
+          }
+        }
+      }
+    },
+    "The Gemini models of a Google AI Studio key, free within their daily limits.": {
+      "comment": "AI services: what Google's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir Google AI Studio anahtarının Gemini modelleri, günlük sınırları içinde ücretsiz."
           }
         }
       }
@@ -13376,6 +15272,17 @@
         }
       }
     },
+    "The last review failed: %@": {
+      "comment": "Manager review: the last try failed; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son inceleme başarısız oldu: %@"
+          }
+        }
+      }
+    },
     "The level a task asks of its model when none is chosen for it. It is set in the Mac's config.": {
       "comment": "Models: the default level of reasoning, read only",
       "localizations": {
@@ -13475,6 +15382,17 @@
         }
       }
     },
+    "The models of many labs, on one key and one balance.": {
+      "comment": "AI services: what OpenRouter's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birçok laboratuvarın modelleri, tek anahtar ve tek bakiyeyle."
+          }
+        }
+      }
+    },
     "The next message writes its plan and asks before it changes anything.": {
       "comment": "Chat settings: what plan first does",
       "localizations": {
@@ -13504,6 +15422,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un bu bota verdiği işlerin hedefleri burada görünür."
+          }
+        }
+      }
+    },
+    "The open models of an OpenCode Go subscription.": {
+      "comment": "AI services: what OpenCode Go's key is for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir OpenCode Go aboneliğinin açık modelleri."
           }
         }
       }
@@ -13553,7 +15482,7 @@
       }
     },
     "The phone shows this kind of file by its facts; open it on the Mac to read it.": {
-      "comment": "File preview: a table or an Office file",
+      "comment": "File preview: an Office file",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13607,6 +15536,28 @@
         }
       }
     },
+    "The review rates its risk high. Read it before you install it.": {
+      "comment": "Plugin proposal: the review's risk is high",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnceleme riskini yüksek buldu. Kurmadan önce oku."
+          }
+        }
+      }
+    },
+    "The review rates its risk medium. Read it before you install it.": {
+      "comment": "Plugin proposal: the review's risk is medium",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnceleme riskini orta buldu. Kurmadan önce oku."
+          }
+        }
+      }
+    },
     "The run ended": {
       "comment": "Notice at the end of a run that ended another way",
       "localizations": {
@@ -13619,12 +15570,23 @@
       }
     },
     "The run failed": {
-      "comment": "Notice at the end of a failed run",
+      "comment": "Notice at the end of a failed run\nPlan sheet: the run failed",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Çalışma başarısız oldu"
+          }
+        }
+      }
+    },
+    "The run is done": {
+      "comment": "Plan sheet: the run ended done",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma tamamlandı"
           }
         }
       }
@@ -13669,6 +15631,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yan soru sorulamadı: %@"
+          }
+        }
+      }
+    },
+    "The table stops at row %lld here; open it on the Mac for the rest.": {
+      "comment": "File preview: a table too large was read only to a row; the argument is that row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo burada %lld. satırda bitiyor; geri kalanı için Mac'te açın."
           }
         }
       }
@@ -14146,6 +16119,17 @@
         }
       }
     },
+    "Tool": {
+      "comment": "Rules detail: the action’s tool name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araç"
+          }
+        }
+      }
+    },
     "Tool calls in chat": {
       "comment": "Settings section: how much of the work log a chat shows",
       "localizations": {
@@ -14520,6 +16504,17 @@
         }
       }
     },
+    "Update: %@": {
+      "comment": "Activity: the scout proposes an update of a plugin; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme: %@"
+          }
+        }
+      }
+    },
     "Updates": {
       "comment": "Maintenance section: updates and restarts",
       "localizations": {
@@ -14587,12 +16582,23 @@
       }
     },
     "Use": {
-      "comment": "Memory proposal: take the run's words\nSelf-improvement: puts a version in use",
+      "comment": "Memory proposal: take the run's words\nSelf-improvement: puts a version in use\nSkill proposal: writes the new version",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Kullan"
+          }
+        }
+      }
+    },
+    "Use a skill written from outside content?": {
+      "comment": "Skill proposal: asks before using a tainted draft",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dış içerikten yazılmış beceri kullanılsın mı?"
           }
         }
       }
@@ -14609,7 +16615,7 @@
       }
     },
     "Use it": {
-      "comment": "Self-improvement: confirms using a version",
+      "comment": "Self-improvement and skill proposals: confirms using a version or a skill",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14641,6 +16647,39 @@
         }
       }
     },
+    "Use writes this as %@ and puts the others to rest.": {
+      "comment": "Skill proposal: what Use does to the merged skills; the argument is the one that stays",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullan bunu %@ olarak yazar ve diğerlerini dinlendirir."
+          }
+        }
+      }
+    },
+    "Used lately": {
+      "comment": "Rules detail: recent use of the rule",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son zamanlarda kullanıldı"
+          }
+        }
+      }
+    },
+    "Used when you haven’t chosen a model for the task. Helpers otherwise use their parent’s model.": {
+      "comment": "Models: what the task models do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev için model seçmediğinizde kullanılır. Yardımcılar aksi halde üst görevlerinin modelini kullanır."
+          }
+        }
+      }
+    },
     "User input needed": {
       "comment": "Ask dock header: Dot waits for the owner's answer",
       "localizations": {
@@ -14663,6 +16702,28 @@
         }
       }
     },
+    "Usual model": {
+      "comment": "Models: a kind of task left on the model it would start on anyway",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olağan model"
+          }
+        }
+      }
+    },
+    "Variable": {
+      "comment": "AI services: the name of the key's variable",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişken"
+          }
+        }
+      }
+    },
     "Verified by": {
       "comment": "Campaign: how the targets are checked",
       "localizations": {
@@ -14670,6 +16731,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Doğrulama"
+          }
+        }
+      }
+    },
+    "Verified results": {
+      "comment": "Usage: runs that ended done and what one cost",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmış sonuçlar"
           }
         }
       }
@@ -14828,6 +16900,35 @@
         }
       }
     },
+    "Waiting for %lld helpers": {
+      "comment": "Capsule: the run waits for its helpers; the argument is how many still work\nChat row: the run waits for its helpers; the argument is how many",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Waiting for %lld helper"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Waiting for %lld helpers"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld yardımcı bekleniyor"
+          }
+        }
+      }
+    },
     "Waiting for Dot's check": {
       "comment": "Work order: the attempt ended and the lead has not judged it",
       "localizations": {
@@ -14905,35 +17006,6 @@
         }
       }
     },
-    "Waiting on %lld helpers": {
-      "comment": "Capsule: the run waits for its helpers; the argument is how many still work\nChat row: the run waits on helpers; the argument is how many",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Waiting on %lld helper"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Waiting on %lld helpers"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld yardımcıyı bekliyor"
-          }
-        }
-      }
-    },
     "Waiting on you": {
       "comment": "Component gallery (debug builds): a heading or sample text\nStatus word: a chat waits for the owner's approval or answer",
       "localizations": {
@@ -14963,6 +17035,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bekliyor · %@"
+          }
+        }
+      }
+    },
+    "Waits for you": {
+      "comment": "Tasks sheet: the task's run ended asking the owner something",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seni bekliyor"
           }
         }
       }
@@ -15099,6 +17182,17 @@
         }
       }
     },
+    "Weekly": {
+      "comment": "Manager review: once a week",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her hafta"
+          }
+        }
+      }
+    },
     "Weekly client mail": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -15220,6 +17314,28 @@
         }
       }
     },
+    "What it does": {
+      "comment": "Plugin proposal: what it does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne yapar"
+          }
+        }
+      }
+    },
+    "What it needs": {
+      "comment": "Plugin proposal: what its skills need",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neye ihtiyaç duyar"
+          }
+        }
+      }
+    },
     "What should Dot remember?": {
       "comment": "Memory: the new note's field",
       "localizations": {
@@ -15264,6 +17380,39 @@
         }
       }
     },
+    "When Dot wants to": {
+      "comment": "Rules: introduces the action that triggers the rule",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot şunu yapmak istediğinde"
+          }
+        }
+      }
+    },
+    "When Dot wants to %@, it should ask me first.": {
+      "comment": "Rule sent to the drafter: the argument is the action the owner describes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot %@ istediğinde, önce bana sor."
+          }
+        }
+      }
+    },
+    "When Dot wants to %@, it should stop and let me do it.": {
+      "comment": "Rule sent to the drafter: the argument is the action the owner wants Dot to hand back",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot %@ istediğinde, dur ve benim yapmama izin ver."
+          }
+        }
+      }
+    },
     "When Dot works": {
       "comment": "System: keep-awake is on, nothing works now",
       "localizations": {
@@ -15293,6 +17442,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu bot ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür."
+          }
+        }
+      }
+    },
+    "When: %@": {
+      "comment": "Skill proposal: when the skill fits; the argument is that",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne zaman: %@"
           }
         }
       }
@@ -15348,6 +17508,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayrıştırıcı testi neden yalnızca CI'da başarısız oluyor?"
+          }
+        }
+      }
+    },
+    "Why it fits": {
+      "comment": "Plugin proposal: why the scout proposes it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neden uygun"
           }
         }
       }
@@ -15462,6 +17633,17 @@
         }
       }
     },
+    "Work order %@ of %@ has not moved for %lld days": {
+      "comment": "Manager review: a stuck work order",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ botunun %1$@ iş emri %3$lld gündür ilerlemedi"
+          }
+        }
+      }
+    },
     "Work orders": {
       "comment": "Bot profile: the work the lead handed to the bot\nTool row of Dot's own tool: the agents' work orders",
       "localizations": {
@@ -15550,6 +17732,17 @@
         }
       }
     },
+    "Working on step %lld": {
+      "comment": "Plan sheet: the step the run works on; the argument is its number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. adım üzerinde çalışıyor"
+          }
+        }
+      }
+    },
     "Working on the Mac": {
       "comment": "Work line: a step on the Mac's screen",
       "localizations": {
@@ -15557,6 +17750,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'te çalışıyor"
+          }
+        }
+      }
+    },
+    "Would have matched %lld of %lld steps.": {
+      "comment": "Rules preview: number of matching steps and total steps checked",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld adımın %1$lld tanesiyle eşleşirdi."
           }
         }
       }
@@ -15667,6 +17871,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazıya dökülüyor…"
+          }
+        }
+      }
+    },
+    "Writing model": {
+      "comment": "Models: the model drafting or editing copy starts on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazı modeli"
           }
         }
       }
@@ -15935,6 +18150,17 @@
         }
       }
     },
+    "Your Mac remembers which task notifications to send to this phone.": {
+      "comment": "Notifications footer: these preferences belong to this phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’iniz bu telefona hangi görev bildirimlerini göndereceğini hatırlar."
+          }
+        }
+      }
+    },
     "Your Mac's Dot lists no app to connect. Update Dot on the Mac.": {
       "comment": "Connect apps: the empty state's line",
       "localizations": {
@@ -16046,7 +18272,7 @@
       }
     },
     "Your name": {
-      "comment": "General: the owner's name",
+      "comment": "Profile: the owner's name",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16111,6 +18337,28 @@
         }
       }
     },
+    "a routine": {
+      "comment": "Manager review: a routine whose name is not shown",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bir rutin"
+          }
+        }
+      }
+    },
+    "a work order": {
+      "comment": "Manager review: a work order whose title is not shown",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bir iş emri"
+          }
+        }
+      }
+    },
     "agent agents helpers chat": {
       "comment": "Settings search synonyms of Agents (space separated)",
       "localizations": {
@@ -16118,6 +18366,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ajan ajanlar yardımcılar sohbet"
+          }
+        }
+      }
+    },
+    "an objective": {
+      "comment": "Manager review: an objective whose title is not shown",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bir hedef"
           }
         }
       }
@@ -16195,6 +18454,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "bağlayıcılar uygulamalar hizmetler hesaplar"
+          }
+        }
+      }
+    },
+    "cost unknown": {
+      "comment": "Usage: a cost with no price known",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maliyet bilinmiyor"
           }
         }
       }
@@ -16338,6 +18608,28 @@
         }
       }
     },
+    "iPhone calendar": {
+      "comment": "Tool row: the iPhone's calendars read through Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone takvimi"
+          }
+        }
+      }
+    },
+    "iPhone location": {
+      "comment": "Tool row: the iPhone's location asked through Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone konumu"
+          }
+        }
+      }
+    },
     "in progress": {
       "comment": "VoiceOver: a plan step's state",
       "localizations": {
@@ -16345,6 +18637,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "sürüyor"
+          }
+        }
+      }
+    },
+    "keys api key providers token": {
+      "comment": "Settings search synonyms of AI services (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "anahtarlar api anahtarı sağlayıcılar token anahtar"
+          }
+        }
+      }
+    },
+    "language timestamps clock queue steer confirmations voice dictation": {
+      "comment": "Settings search synonyms of General (space separated)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "language timestamps clock queue steer confirmations voice dictation"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dil saat biçimi kuyruk yönlendir onay ses dikte"
           }
         }
       }
@@ -16382,13 +18702,19 @@
         }
       }
     },
-    "name language timestamps clock queue steer confirmations voice dictation": {
-      "comment": "Settings search synonyms of General (space separated)",
+    "name owner assistant paired mac": {
+      "comment": "Settings search synonyms of Profile (space separated)",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name owner assistant paired mac"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ad dil saat biçimi kuyruk yönlendir onay ses dikte"
+            "value": "ad isim kullanıcı asistan eşlenmiş mac"
           }
         }
       }
@@ -16404,6 +18730,17 @@
         }
       }
     },
+    "no routine": {
+      "comment": "Manager review: a new bot of a split takes no routine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rutin yok"
+          }
+        }
+      }
+    },
     "notes remember lessons proposals pin trash restore forget": {
       "comment": "Settings search synonyms of Memory (space separated)",
       "localizations": {
@@ -16411,6 +18748,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "notlar hatırla dersler öneriler sabitle çöp geri getir unut"
+          }
+        }
+      }
+    },
+    "on a plan": {
+      "comment": "Usage: a cost paid by a subscription",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abonelikle"
           }
         }
       }
@@ -16644,6 +18992,64 @@
         }
       }
     },
+    "stopped": {
+      "comment": "VoiceOver: a plan step where the run was stopped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "durduruldu"
+          }
+        }
+      }
+    },
+    "takes %@": {
+      "comment": "Manager review: the routines a new bot of a split takes over",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devraldığı: %@"
+          }
+        }
+      }
+    },
+    "task.open": {
+      "comment": "Toast of a routed message: opens the task it went to",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aç"
+          }
+        }
+      }
+    },
+    "task.stopped": {
+      "comment": "Tasks sheet: the task's run was stopped",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdu"
+          }
+        }
+      }
+    },
     "the Agents page": {
       "comment": "Where on the Mac: the web app's page of agents (after 'Open on the Mac:')",
       "localizations": {
@@ -16859,6 +19265,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "· sormadan"
+          }
+        }
+      }
+    },
+    "~%@ + plan": {
+      "comment": "Inspector: a run's estimated dollars, part of it on a subscription; the argument is the dollars",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%@ + plan"
           }
         }
       }

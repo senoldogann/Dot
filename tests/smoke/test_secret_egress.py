@@ -291,6 +291,8 @@ async def test_a_yolo_run_that_read_nothing_outside_finishes_a_shell_and_a_file_
     turns: list[ScriptedTurn] = [
         _turn("shell", {"command": "printf hi"}),
         _turn("write_file", {"path": "note.txt", "content": "hello"}),
+        # The look at the note, which a run makes before it ends done (item 2096).
+        _turn("read_file", {"path": "note.txt"}),
         _turn("shell", {"command": told}),
         _turn(FINISH_TOOL, {"answer": "Done.", "success": True}),
     ]
@@ -315,7 +317,8 @@ async def test_a_yolo_run_that_read_nothing_outside_finishes_a_shell_and_a_file_
                 ended: RunRecord = await manager.wait(run.id)
             assert ended.status == "done", ended
             results: list[EventRecord] = await runtime.store.events_of_kind(run.id, "tool_result", 10)
-            shell, written, sent = results[0], results[1], results[2]
+            shell, written, read, sent = results[0], results[1], results[2], results[3]
+            assert (read.data["tool"], read.data["ok"]) == ("read_file", True), read.data
             assert (shell.data["tool"], shell.data["ok"]) == ("shell", True), shell.data
             assert (written.data["tool"], written.data["ok"]) == ("write_file", True), written.data
             assert (sent.data["tool"], sent.data["ok"]) == ("shell", True), sent.data

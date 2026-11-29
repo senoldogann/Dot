@@ -223,7 +223,10 @@ from dotagent.agent.verify import (
     checked_facts,
     missing_paths,
     new_facts,
+    open_acts_note,
     paths_note,
+    record_ids,
+    unverified_result,
     with_outcomes,
 )
 from dotagent.agent.vision import text_for_blind_model
@@ -253,7 +256,7 @@ from dotagent.core.errors import (
 from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import agent_folder
-from dotagent.core.text import CHARS_PER_TOKEN, redact_known, truncate_middle
+from dotagent.core.text import CHARS_PER_TOKEN, redact_json, redact_known, truncate_middle
 from dotagent.core.together import await_together
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.harness.components import GivenText
@@ -323,6 +326,7 @@ from dotagent.store.endings import (
     PREFIX_CUT_SHORT,
     PREFIX_MODEL_REFUSED,
     RESULT_EMPTY_REPLIES,
+    UNVERIFIED_MARK,
 )
 from dotagent.store.kinds import KindPlan, kind_plan
 from dotagent.store.models import (
@@ -383,6 +387,7 @@ from dotagent.tools.office import (
     READ_CHAT_TOOL,
     SEND_TO_CHAT_TOOL,
 )
+from dotagent.tools.phone_app import PHONE_APP_TOOLS
 from dotagent.tools.posts import POST_TOOLS
 from dotagent.tools.recall import RECALL_TOOL
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
@@ -627,6 +632,7 @@ class RunOutcome(FrozenModel):
     # The steps of the text replies the answer restates (item 620), which the run's page leaves out; the manager writes
     # them into the run's ``run_finished`` event once the run's inbox is shut.
     restated: tuple[int, ...] = ()
+    goal_blocked: bool = False
 
 
 class RunEnd(FrozenModel):
@@ -1591,26 +1597,74 @@ def scheduled_goal_end(reason: str, ended: RunOutcome) -> RunOutcome:
 
 
 def owner_wait_end(reason: str, ended: RunOutcome) -> RunOutcome:
-    """The end of a schedule's firing whose goal check found that the goal cannot be reached without the owner (item
-    1952): done, not failed, with the check's words under the answer and what the run needs from them kept, so that the
-    owner is asked once, by the end's notice, and the schedule's row does not count a failure the owner has to clear."""
+    """The end of a run whose goal check found that the goal cannot be reached without the owner (items 1952 and 2070):
+    done, not failed, with the check's words under the answer and what the run needs from them kept, so that the owner
+    is asked once, by the end's notice, the run's end reads "waiting for the owner" (``owner_wait``) and a schedule's
+    row does not count a failure the owner has to clear."""
     marked: str = _with_check_note(ended.result, f"{OWNER_WAIT_NOTE}{reason}")
-    return ended.model_copy(update={"status": "done", "result": marked})
+    return ended.model_copy(update={"status": "done", "result": marked, "goal_blocked": True})
+
+
+EVIDENCE_REMINDER_EVENT: str = "evidence_reminder"
+
+
+def evidence_end(facts: RunFacts, ended: RunOutcome, reminded: bool) -> RunOutcome | SendBack | None:
+    """What the record of a run's calls makes of the end it reached (item 2096): ``None`` when it is not a finish with
+    success, or no act of the run is open (each act a later call was seen to hold, or none made), so the end goes on to
+    the goal check, when on, as before; the run sent back once with its open acts; or, when it was sent back already,
+    the run ended not verified: failed, its answer kept with its open acts under :data:`UNVERIFIED_MARK`. No model is
+    asked: the end rests on the record alone."""
+    if ended.status != "done" or not facts.open_acts:
+        return None
+    if not reminded:
+        return SendBack(note=open_acts_note(facts.open_acts))
+    return unverified_end(facts, ended)
+
+
+def unverified_end(facts: RunFacts, ended: RunOutcome) -> RunOutcome:
+    """The end of a run whose finish with success left acts no call of it was seen to hold (item 2096)."""
+    return RunOutcome(
+        status="failed",
+        result=unverified_result(ended.result, facts.open_acts, UNVERIFIED_MARK),
+        needs=ended.needs,
+    )
+
+
+async def emit_evidence_reminder(agent: AgentRun, facts: RunFacts) -> None:
+    """The event of a run sent back for its open acts (item 2096), which its page and the evals read. Their targets
+    have the secrets Dot holds masked, as a call's own event masks its action's."""
+    known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
+    acts: JsonValue = redact_json([act.model_dump(mode="json") for act in facts.open_acts], known)
+    await agent.runtime.bus.emit(agent.run.id, EVIDENCE_REMINDER_EVENT, {"open_acts": acts}, True)
 
 
 async def _owner_blocked_end(
     agent: AgentRun, verdict: GoalVerdict, goal: Message, settled: RunOutcome, ended: RunOutcome
 ) -> RunOutcome:
-    """``settled``, or the end of a firing blocked on the owner (:func:`owner_wait_end`): the goal check said the goal
-    cannot be reached, and the run's own finish says what it needs from the owner, or the firing began under the note
-    that the owner was asked already (:data:`OWNER_WAIT_OPEN`, which the scheduler writes into the run's first message,
-    where only Dot's words are). Only a schedule's firing is judged so; any other run that cannot reach its goal
-    failed."""
-    if verdict.decision != "blocked" or not await _is_firing(agent.runtime, agent.run):
+    """``settled``, or the end of a run blocked on the owner (:func:`owner_wait_end`): the goal check said the goal
+    cannot be reached, and the owner is what it waits on. A schedule's firing waits on them when its own finish says
+    what it needs from them, or it began under the note that they were asked already (:data:`OWNER_WAIT_OPEN`, which
+    the scheduler writes into the run's first message, where only Dot's words are; item 1952). Any other run at the top
+    of a chat waits on them when its finish says what it needs from them, or it left them a card still open: an
+    approval, a question or a step kept for them (item 2070), whose answer carries the work on. A helper (its need is
+    the run's that asked it) and a session of a campaign (its campaign follows its needs and questions) fail, and so
+    does a run that cannot reach its goal and asked nothing of the owner."""
+    if verdict.decision != "blocked":
         return settled
-    if ended.needs.strip() == "" and OWNER_WAIT_OPEN not in goal.content:
-        return settled
-    return owner_wait_end(shorten_reason(verdict.reason), ended)
+    asked: bool = ended.needs.strip() != ""
+    if await _is_firing(agent.runtime, agent.run):
+        waits: bool = asked or OWNER_WAIT_OPEN in goal.content
+    elif agent.run.parent_run_id is not None or agent.run.campaign_id is not None:
+        waits = False
+    else:
+        waits = asked or await _left_for_the_owner(agent.runtime, agent.run.id)
+    return owner_wait_end(shorten_reason(verdict.reason), ended) if waits else settled
+
+
+async def _left_for_the_owner(runtime: Runtime, run_id: str) -> bool:
+    """Whether the run ``run_id`` left the owner a card that is still open: a question or an approval it left, or a step
+    it kept for them (``left``), which their answer carries on in the chat (item 2070)."""
+    return any(record.status == "left" for record in await runtime.store.run_approvals(run_id))
 
 
 def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, patience: int) -> RunOutcome | SendBack:
@@ -1625,6 +1679,7 @@ def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, pati
             status="failed",
             result=_with_check_note(ended.result, f"the goal cannot be reached from here. {reason}"),
             needs=ended.needs,
+            goal_blocked=True,
         )
     if verdict.decision == "improve":
         # The goal is reached: a run whose rounds ran out on making it better is done (K3-04 of the code review of
@@ -1656,6 +1711,7 @@ def _after_limit_verdict(verdict: GoalVerdict, ended: RunOutcome) -> RunOutcome:
             status="failed",
             result=_with_check_note(ended.result, f"the goal cannot be reached from here. {reason}"),
             needs=ended.needs,
+            goal_blocked=True,
         )
     return RunOutcome(
         status="failed",
@@ -1996,6 +2052,9 @@ async def _ask_checker(
         claimed_success=ended.status == "done",
         keep_going=keep_going_ask(run.goal) is not None,
         follow_ups=await follow_ups_of(agent.runtime, run),
+        # The ids of the record's entries the facts list, which an "achieved" must point to (item 2097).
+        record_ids=record_ids(facts),
+        cites_record=True,
     )
     # The typed judge, when one is on, refuses a claim it finds clearly false before the review model is called.
     if request.claimed_success:
@@ -2020,6 +2079,8 @@ async def _ask_checker(
                     "show."
                 ),
                 unproven_steps=(),
+                evidence=(),
+                answer_only=False,
             )
     try:
         verdict: GoalVerdict = await _checked(agent, checker, request, facts)
@@ -2033,6 +2094,8 @@ async def _ask_checker(
                 "reason": shorten_reason(error.message),
                 # No step was judged; every goal check says how many it could not bear out, which the evals count.
                 "unproven_steps": [],
+                # Nor did it point to the record (item 2097): every goal check carries the key.
+                "evidence": [],
                 "check": sent_back + 1,
                 "patience": patience,
                 "final": True,
@@ -2117,6 +2180,8 @@ async def check_goal(
             "decision": asked.decision,
             "reason": shorten_reason(asked.reason),
             "unproven_steps": list(asked.unproven_steps),
+            # The record's entries the verdict pointed to (item 2097).
+            "evidence": list(asked.evidence),
             "check": sent_back + 1,
             "patience": patience,
             "final": isinstance(settled, RunOutcome),
@@ -2147,6 +2212,7 @@ async def _check_goal_at_limit(
             "decision": asked.decision,
             "reason": shorten_reason(asked.reason),
             "unproven_steps": list(asked.unproven_steps),
+            "evidence": list(asked.evidence),
             "check": sent_back + 1,
             "patience": agent.runtime.config.agent.goal_patience,
             "final": True,
@@ -2977,7 +3043,8 @@ async def withheld_tools(
 ) -> frozenset[str]:
     """The tools of ``offered`` that ``run`` is not given now, by what Dot holds as it starts, the same for a run of
     Dot's own loop and one on the owner's Claude plan (items 1063 and 1068): the browser's while Settings › Browser
-    keeps every run off it (item 354); the mail and calendars (item 424) without an account ``signed_in``; the logins
+    keeps every run off it (item 354); the mail and calendars (item 424) without an account ``signed_in``; the Dot Next
+    app's calendars, reminders and location (item 2051) while no phone holds Dot Next open (item 2127); the logins
     of 1Password (item 493) while it is not connected, and those of Dot's own vault (item 621) while it holds none;
     messaging and work orders with no teammate, unless the run may make one (item 99: then they stay, so a teammate
     made mid-run can be messaged at once); the objectives in an agent's run (item 908: they are Dot's own); the skill
@@ -2994,6 +3061,10 @@ async def withheld_tools(
         names.add(CONSULT_TOOL)
     if not signed_in:
         names |= {name for name in offered if group_of(name) == ACCOUNTS_GROUP}
+    # Only a paired phone's request waits on the link, so a phone present is a paired one (item 2127): a run started
+    # while Dot Next is not open is not offered tools that could only say the phone cannot be reached.
+    if runtime.phone_link.present() is None:
+        names |= PHONE_APP_TOOLS
     if not team and CREATE_AGENT_TOOL not in offered:
         names |= {MESSAGE_AGENT_TOOL, *WORK_ORDER_TOOLS}
     if run.agent_id is not None:
@@ -3306,6 +3377,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     failure_reminded: bool = False
     targets_reminded: bool = False
     paths_reminded: bool = False
+    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096).
+    evidence_reminded: bool = False
     # The step of the newest reminder of the goal (weak tier); 0 before the first.
     reminded_at: int = 0
     # Acting steps in a row whose acts carried one step each on one page or application, and what the last one was.
@@ -3973,6 +4046,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 unproved: RunOutcome | None = _after_proof_at_limit(limit_proof, ended)
                 if unproved is not None:
                     return run_end(agent, history, goal, _with_restated(restating, unproved), facts)
+            if ended.status == "done" and facts.open_acts:
+                # Past the limit nothing sends the run back to look: an act no call was seen to hold ends it not
+                # verified (item 2096), and no goal check is asked.
+                return run_end(agent, history, goal, _with_restated(restating, unverified_end(facts, ended)), facts)
             at_limit: RunOutcome = (
                 ended
                 if checker is None
@@ -4022,6 +4099,19 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                     watch = clear_window(watch)
                     history.append(await _stored_note(agent, proved.note))
                     continue
+            # The record holds a finish with success to the acts it shows held (item 2096), before the goal check.
+            recorded: RunOutcome | SendBack | None = evidence_end(facts, ended, evidence_reminded)
+            if isinstance(recorded, SendBack):
+                evidence_reminded = True
+                nudges = 0
+                watch = clear_window(watch)
+                history.append(await _stored_note(agent, recorded.note))
+                await emit_evidence_reminder(agent, facts)
+                continue
+            if isinstance(recorded, RunOutcome):
+                if not agent.inbox.asks():
+                    return run_end(agent, history, goal, _with_restated(restating, recorded), facts)
+                continue
             if unclosed and checker is not None and not plan_handed:
                 # The reminder bound is spent. Goal mode's checker takes the finish; an open plan still blocks a
                 # finish the checker does not accept, and one more finish with steps open reaches the progress stop.

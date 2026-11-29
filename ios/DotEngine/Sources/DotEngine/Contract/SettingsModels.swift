@@ -109,9 +109,17 @@ public struct ModelsConfig: Codable, Sendable, Hashable {
     public let effort: String
     public let helpers: [String]
     public let standby: [String]
-    /// The model a run of a kind of task starts on when none is chosen for it (item 1889; `security`), absent from a
-    /// daemon before it and for a kind left to the main model.
+    /// The model a run of a kind of task starts on when none is chosen for it (items 1889 and 1928: `security`, `quick`,
+    /// `deep`, `writing`, `code`), absent from a daemon before it and for a kind left to the main model.
     public let kinds: [String: String]?
+    /// The model of another family that checks goals and helpers' results (item 1929), "" when off; `nil` from a daemon
+    /// before it.
+    public let checkOtherFamily: String?
+
+    enum CodingKeys: String, CodingKey {
+        case main, vision, fast, review, effort, helpers, standby, kinds
+        case checkOtherFamily = "check_other_family"
+    }
 
     public init(main: String, vision: String, fast: String, review: String, effort: String, helpers: [String], standby: [String]) {
         self.main = main
@@ -122,6 +130,7 @@ public struct ModelsConfig: Codable, Sendable, Hashable {
         self.helpers = helpers
         self.standby = standby
         self.kinds = nil
+        self.checkOtherFamily = nil
     }
 }
 
@@ -254,14 +263,46 @@ public struct BudgetView: Codable, Sendable, Hashable {
     }
 }
 
-/// `GET /api/usage`: the days' tokens and the plan's windows (item 1403).
+/// `GET /api/usage`: the days' tokens and the plan's windows (item 1403), and what the period's runs came to (item
+/// 2139; `nil` from a Mac before it).
 public struct UsageView: Codable, Sendable, Hashable {
     public let days: [UsageDay]
     public let windows: [UsageWindow]
+    public let results: RunResults?
 
-    public init(days: [UsageDay], windows: [UsageWindow]) {
+    public init(days: [UsageDay], windows: [UsageWindow], results: RunResults?) {
         self.days = days
         self.windows = windows
+        self.results = results
+    }
+}
+
+/// What runs came to beside what they cost (item 2139): `results` of `GET /api/usage` (no `scheduleId`) or a schedule's
+/// of `GET /api/schedules/results`. `verified` ended done; `quiet` firings started no run, their watched sources
+/// unchanged (item 2138), and `savedTokens` is what those would have spent at the runs' mean.
+public struct RunResults: Codable, Sendable, Hashable {
+    public let scheduleId: String?
+    public let runs: Int
+    public let verified: Int
+    public let tokens: Int
+    public let quiet: Int
+    public let savedTokens: Int
+    public let cost: CostEstimate?
+
+    public init(scheduleId: String?, runs: Int, verified: Int, tokens: Int, quiet: Int, savedTokens: Int, cost: CostEstimate?) {
+        self.scheduleId = scheduleId
+        self.runs = runs
+        self.verified = verified
+        self.tokens = tokens
+        self.quiet = quiet
+        self.savedTokens = savedTokens
+        self.cost = cost
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case runs, verified, tokens, quiet, cost
+        case scheduleId = "schedule_id"
+        case savedTokens = "saved_tokens"
     }
 }
 
@@ -437,17 +478,20 @@ public struct ScheduleOptions: Codable, Sendable, Hashable {
     public let approvals: String?
     public let goalMode: Bool?
     public let timezone: String?
+    /// The sources each firing reads first, without a model (item 2138); `nil` from a Mac before it.
+    public let watch: [String]?
 
-    public init(model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?) {
+    public init(model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?, watch: [String]?) {
         self.model = model
         self.effort = effort
         self.approvals = approvals
         self.goalMode = goalMode
         self.timezone = timezone
+        self.watch = watch
     }
 
     enum CodingKeys: String, CodingKey {
-        case model, effort, approvals, timezone
+        case model, effort, approvals, timezone, watch
         case goalMode = "goal_mode"
     }
 }
@@ -470,7 +514,8 @@ public struct ScheduleAgent: Codable, Sendable, Hashable {
 }
 
 /// The body of `PATCH /api/schedules/{id}`: the whole schedule as it should stand (the daemon takes no partial edit).
-/// `agent_id` is left out, so the schedule keeps its agent; `enabled` is left out, so it keeps its switch.
+/// `agent_id` is left out, so the schedule keeps its agent; `enabled` is left out, so it keeps its switch; `watch` is
+/// left out when `nil`, so the schedule keeps its watched sources (item 2138).
 public struct ScheduleEdit: Codable, Sendable, Hashable {
     public let name: String
     public let goal: String
@@ -482,8 +527,12 @@ public struct ScheduleEdit: Codable, Sendable, Hashable {
     public let approvals: String?
     public let goalMode: Bool?
     public let timezone: String?
+    public let watch: [String]?
 
-    public init(name: String, goal: String, cron: String?, at: String?, mode: String, model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?) {
+    public init(
+        name: String, goal: String, cron: String?, at: String?, mode: String, model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?,
+        watch: [String]?
+    ) {
         self.name = name
         self.goal = goal
         self.cron = cron
@@ -494,10 +543,11 @@ public struct ScheduleEdit: Codable, Sendable, Hashable {
         self.approvals = approvals
         self.goalMode = goalMode
         self.timezone = timezone
+        self.watch = watch
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, goal, cron, at, mode, model, effort, approvals, timezone
+        case name, goal, cron, at, mode, model, effort, approvals, timezone, watch
         case goalMode = "goal_mode"
     }
 
@@ -514,6 +564,7 @@ public struct ScheduleEdit: Codable, Sendable, Hashable {
         try container.encode(approvals, forKey: .approvals)
         try container.encode(goalMode, forKey: .goalMode)
         try container.encode(timezone, forKey: .timezone)
+        try container.encodeIfPresent(watch, forKey: .watch)
     }
 }
 
@@ -710,4 +761,61 @@ public struct RepairWorkerView: Codable, Sendable, Hashable {
         case worker
         case workerLost = "worker_lost"
     }
+}
+
+/// One model of a custom provider (item 1949), as `GET /api/providers/custom` names it.
+public struct CustomProviderModel: Codable, Sendable, Hashable {
+    public let id: String
+
+    public init(id: String) { self.id = id }
+}
+
+/// A custom provider's table (`[providers.custom.<name>]`), the parts the phone shows.
+public struct CustomProviderConfig: Codable, Sendable, Hashable {
+    public let baseURL: String
+    public let wire: String
+    public let models: [CustomProviderModel]
+    public let listModels: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case baseURL = "base_url"
+        case wire = "protocol"
+        case models
+        case listModels = "list_models"
+    }
+
+    public init(baseURL: String, wire: String, models: [CustomProviderModel], listModels: Bool) {
+        self.baseURL = baseURL
+        self.wire = wire
+        self.models = models
+        self.listModels = listModels
+    }
+}
+
+/// A provider the owner added on the Mac (item 1949): its name (the prefix of its models), its table and whether
+/// its key is set. The key itself never leaves the Mac.
+public struct CustomProviderView: Codable, Sendable, Hashable, Identifiable {
+    public let name: String
+    public let config: CustomProviderConfig
+    public let keySet: Bool
+
+    public var id: String { name }
+
+    enum CodingKeys: String, CodingKey {
+        case name, config
+        case keySet = "key_set"
+    }
+
+    public init(name: String, config: CustomProviderConfig, keySet: Bool) {
+        self.name = name
+        self.config = config
+        self.keySet = keySet
+    }
+}
+
+/// `GET /api/providers/custom` (item 1949).
+public struct CustomProvidersView: Codable, Sendable, Hashable {
+    public let providers: [CustomProviderView]
+
+    public init(providers: [CustomProviderView]) { self.providers = providers }
 }

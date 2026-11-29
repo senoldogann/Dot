@@ -15,6 +15,7 @@ from dotagent.config import SchedulerConfig
 from dotagent.core.errors import InvalidValueError, NotFoundError, RunConflict
 from dotagent.events import SYSTEM_RUN_ID
 from dotagent.harness.schedule import STEP_OFF, StepSchedule, schedule_of
+from dotagent.llm.pricing import PriceBook, tier_sizes
 from dotagent.memory.lifecycle import (
     Decided,
     ForgetProposal,
@@ -67,8 +68,10 @@ from dotagent.scheduler.plans import (
     schedule_zone,
 )
 from dotagent.scheduler.timing import format_local
+from dotagent.scheduler.watch import watch_sources
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import refuse_from_a_phone
+from dotagent.server.routine_results import routine_results
 from dotagent.server.rule_replay import candidate_rule, preview_rule, rules_usage
 from dotagent.server.rule_shadow import rule_views
 from dotagent.server.views import (
@@ -102,6 +105,7 @@ from dotagent.server.views import (
     TrashedNote,
     TrashView,
     UnmergeView,
+    UsageQuery,
 )
 from dotagent.store.db import Store
 from dotagent.store.models import (
@@ -115,6 +119,8 @@ from dotagent.store.models import (
     ScheduleOptions,
     ScheduleRecord,
 )
+from dotagent.store.results import RoutineResults
+from dotagent.store.stats import local_day_start
 
 
 def _checked_pattern(pattern: str) -> str:
@@ -508,6 +514,15 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
         await store.get_thread(thread_id)
         return await thread_automations(ctx, thread_id)
 
+    @router.get("/schedules/results")
+    async def schedules_results(query: Annotated[UsageQuery, Query()]) -> tuple[RoutineResults, ...]:
+        """What each schedule's runs of the last ``days`` local days came to beside what they cost (item 2139): how
+        many ended and how many of them ended done, their tokens and dollars, and the firings its watched sources kept
+        quiet (item 2138) with the tokens those saved at its runs' mean."""
+        book: PriceBook | None = ctx.runtime.prices.book
+        since: float = local_day_start(time.time(), query.days - 1)
+        return await routine_results(store, book, tier_sizes(book), since)
+
     @router.get("/schedules/{schedule_id}")
     async def get_schedule(schedule_id: str) -> ScheduleView:
         return await view_of(await store.get_schedule(schedule_id))
@@ -533,6 +548,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 notify=request.notify,
                 agent_id=request.agent_id,
                 precheck=request.precheck,
+                watch=watch_sources(request.watch),
             ),
         )
         if not request.enabled:
@@ -546,6 +562,8 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
         agent_id: str | None = request.agent_id if "agent_id" in request.model_fields_set else kept.agent_id
         # Its check likewise (item 1855): left out it stays, null removes it.
         precheck: str | None = request.precheck if "precheck" in request.model_fields_set else kept.precheck
+        # Its watched sources likewise (item 2138): left out they stay, an empty list removes them.
+        watch: tuple[str, ...] = watch_sources(request.watch) if "watch" in request.model_fields_set else kept.watch
         plan: ScheduleRequest = ScheduleRequest(
             name=request.name,
             goal=request.goal,
@@ -570,6 +588,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 # 2026-11-01); a schedule the owner makes anew is theirs.
                 from_outside=kept.from_outside,
                 precheck=precheck,
+                watch=watch,
             ),
         )
         # Left out, on or off stays as it is now, not as a form saw it when it opened (item 723).

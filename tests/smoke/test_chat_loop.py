@@ -254,7 +254,7 @@ async def test_slash_loop_shows_the_loop_over_the_composer_and_its_stop_ends_it(
                 # A loop with no rhythm is said how to write it, and nothing is sent.
                 await box.fill("/loop check the build")
                 await box.press("Enter")
-                await expect(page.get_by_text("Write /loop, how often and the message")).to_be_visible()
+                await expect(page.get_by_text("Ask again every so often: /loop 30m <message>")).to_be_visible()
                 await page.close()
         finally:
             await browser.close()
@@ -272,7 +272,7 @@ async def test_slash_loop_in_a_new_chat_starts_it_with_its_loop(tmp_path: Path) 
                 # A loop with no rhythm is said how to write it, and no chat starts.
                 await box.fill("/loop check the build")
                 await box.press("Enter")
-                await expect(page.get_by_text("Write /loop, how often and the message")).to_be_visible()
+                await expect(page.get_by_text("Ask again every so often: /loop 30m <message>")).to_be_visible()
                 await expect(page).to_have_url(f"{address}/#/runs")
                 # The slash menu offers /loop beside the modes; picked, it is written for the rhythm and the message.
                 await box.fill("")

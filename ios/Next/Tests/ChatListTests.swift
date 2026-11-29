@@ -15,6 +15,24 @@ final class ChatListTests: XCTestCase {
         return try JSONDecoder().decode(ThreadRow.self, from: Data(json.utf8))
     }
 
+    /// Item 2096: a chat whose newest run ended not verified says so in amber, not Failed in red; any other failure is
+    /// still Failed.
+    func testAChatWhoseRunEndedNotVerifiedSaysSo() throws {
+        func ended(_ reason: String?) throws -> ThreadRow {
+            let reasonJSON: String = reason.map { ",\"latest_end_reason\":\"\($0)\"" } ?? ""
+            let json: String = """
+                {"summary":{"id":"v","title":"v","source":"ui","created_at":1,"updated_at":1,"pinned_at":null,
+                "run_count":1,"latest_run_id":"run_v","latest_status":"failed","latest_created_at":1,"unread":true,
+                "actor_id":null,"last_message":"","last_role":"assistant"\(reasonJSON)},"revision":1,"asks":0}
+                """
+            return try JSONDecoder().decode(ThreadRow.self, from: Data(json.utf8))
+        }
+        XCTAssertEqual(chatStatus(of: try ended("unverified")), .notVerified)
+        XCTAssertEqual(ChatStatus.notVerified.tone, .warn)
+        XCTAssertEqual(chatStatus(of: try ended(nil)), .failed)
+        XCTAssertEqual(chatStatus(of: try ended("goal_check_refused")), .failed)
+    }
+
     /// Item 1914: words half-written to a new chat with one bot never open in a new chat with another.
     @MainActor func testEachBotKeepsItsOwnNewChatDraft() {
         XCTAssertEqual(AppModel.newChatDraft(agent: nil), AppModel.newChatDraft, "Dot's is the draft a reset fills")
@@ -96,7 +114,7 @@ final class ChatListTests: XCTestCase {
             id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
         let built: [Bot] = DotEngine.bots(
-            agents: [AgentSummary(record: dot, home: nil), AgentSummary(record: agent, home: nil)], rows: [dots, agents, campaign], pinned: [],
+            agents: [AgentSummary(record: dot, home: nil, load: nil), AgentSummary(record: agent, home: nil, load: nil)], rows: [dots, agents, campaign], pinned: [],
             fallbackDot: dot, gone: [])
         let dotsAsTheHomeCounts: ChatListScope = .botChats(bot: "dot", agent: nil)
         XCTAssertTrue(dotsAsTheHomeCounts.holds(campaign, bots: built), "a campaign's chat is Dot's, as on the home")
@@ -105,7 +123,7 @@ final class ChatListTests: XCTestCase {
         XCTAssertEqual(ChatListScope.botChats(bot: "agt_1", agent: "agt_1").agent, "agt_1", "the pencil starts a chat with the bot")
         let newer: ThreadRow = try row("d", status: "done", asks: 0, pinned: false, actor: nil)
         let later: [Bot] = DotEngine.bots(
-            agents: [AgentSummary(record: dot, home: nil)], rows: [dots, newer], pinned: [], fallbackDot: dot, gone: [])
+            agents: [AgentSummary(record: dot, home: nil, load: nil)], rows: [dots, newer], pinned: [], fallbackDot: dot, gone: [])
         XCTAssertTrue(dotsAsTheHomeCounts.holds(newer, bots: later), "item 1965: a chat made after the page opened is there")
     }
 }

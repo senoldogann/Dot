@@ -97,6 +97,19 @@ struct UsagePage: View {
         SettingsScroll(title: String(localized: "Usage", comment: "Settings row: the tokens of the last days")) {
             LoadedPage(state: state, macPlace: String(localized: "Settings › Models › Usage", comment: "Where on the Mac: the usage"), retry: { Task { await load() } }) { usage in
                 let most: Int = max(usage.days.map { $0.inputTokens + $0.outputTokens }.max() ?? 1, 1)
+                if let results = usage.results {
+                    // What the week's tasks came to beside their cost (item 2139), as the web's Usage says it.
+                    GroupedSection(
+                        header: String(localized: "Verified results", comment: "Usage: runs that ended done and what one cost"),
+                        footer: String(
+                            localized: "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.",
+                            comment: "Schedule edit: what its results count")
+                    ) {
+                        Text(resultsWords(results, locale: locale)).textRole(.body).foregroundStyle(Tone.text).tabularNumbers()
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
+                            .accessibilityIdentifier("usage.results")
+                    }
+                }
                 GroupedSection(
                     header: String(localized: "Last 7 days", comment: "Usage: the days shown"),
                     footer: String(localized: "Tokens read and written by every model call, as the Mac counts them.", comment: "Usage: what is counted")

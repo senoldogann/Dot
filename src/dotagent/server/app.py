@@ -38,6 +38,7 @@ from dotagent.core.errors import (
     SkillError,
     ToolExecutionError,
     ToolInputError,
+    TooManyRequests,
     UndoError,
     VaultRefused,
     VoiceError,
@@ -67,6 +68,7 @@ from dotagent.server.routes_channels import channels_router
 from dotagent.server.routes_code_review import code_review_router
 from dotagent.server.routes_connections import connections_router
 from dotagent.server.routes_data import memories_router, rules_router, schedules_router
+from dotagent.server.routes_desktop_app import desktop_app_router
 from dotagent.server.routes_drafts import drafts_router
 from dotagent.server.routes_files import files_router, looks_router
 from dotagent.server.routes_gallery import gallery_router
@@ -77,8 +79,10 @@ from dotagent.server.routes_keys import keys_router
 from dotagent.server.routes_mcp import mcp_router
 from dotagent.server.routes_pages import pages_router
 from dotagent.server.routes_phone import phone_router
+from dotagent.server.routes_phone_asks import phone_asks_router
 from dotagent.server.routes_phone_metrics import phone_metrics_router
 from dotagent.server.routes_proactive import proactive_router
+from dotagent.server.routes_providers import providers_router
 from dotagent.server.routes_queue import queue_router
 from dotagent.server.routes_reactions import reactions_router
 from dotagent.server.routes_repair import repair_router
@@ -113,6 +117,7 @@ _STATUS_BY_ERROR: tuple[tuple[type[DotError], int], ...] = (
     (PhoneRefused, 403),
     (PhoneOnly, 403),
     (VaultRefused, 403),
+    (TooManyRequests, 429),
     (NotFoundError, 404),
     (RunConflict, 409),
     (UndoError, 409),
@@ -213,11 +218,13 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(proof_router(ctx.token, phones))
     app.include_router(system_router(ctx, pages.build, phones))
     app.include_router(about_router(ctx))
+    app.include_router(desktop_app_router(ctx))
     app.include_router(runs_router(ctx))
     app.include_router(queue_router(ctx))
     app.include_router(reactions_router(ctx))
     app.include_router(tells_router(ctx))
     app.include_router(iphone_router(ctx))
+    app.include_router(phone_asks_router(ctx))
     app.include_router(threads_router(ctx))
     app.include_router(rules_router(ctx))
     app.include_router(memories_router(ctx))
@@ -234,7 +241,8 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(connections_router(ctx))
     app.include_router(mcp_router(ctx))
     app.include_router(gallery_router(ctx))
-    app.include_router(keys_router(ctx))
+    app.include_router(keys_router(ctx, phones))
+    app.include_router(providers_router(ctx))
     app.include_router(websearch_router(ctx))
     app.include_router(themes_router())
     app.include_router(pages_router(ctx))
