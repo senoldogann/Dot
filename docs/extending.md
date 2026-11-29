@@ -739,7 +739,8 @@ evals use that to measure what the words change
 
 `dotx mcp list` starts the servers of `[[mcp]]` tables, those of plugins and the one that comes with Dot, which it
 marks `built-in` (not the ones added on Connectors), and shows the tools each offers, or why one does not start.
-Only tools are used (no resources, prompts or sampling).
+Tools, resources and prompts are used (no sampling): a resource a server lists is read through the `mcp_resource`
+tool, and a prompt it lists is a starter in the composer, expanded into editable text without starting a run.
 A server at a URL may
 sign in as MCP's authorization asks (OAuth): `oauth = true` has
 Dot send the token it keeps for it, which **Sign in again** on [Settings › Connectors](#settings--connectors) gets, and the servers added
