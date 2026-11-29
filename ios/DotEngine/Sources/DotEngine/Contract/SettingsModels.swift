@@ -112,8 +112,8 @@ public struct ModelsConfig: Codable, Sendable, Hashable {
     /// The model a run of a kind of task starts on when none is chosen for it (items 1889 and 1928: `security`, `quick`,
     /// `deep`, `writing`, `code`), absent from a daemon before it and for a kind left to the main model.
     public let kinds: [String: String]?
-    /// The model of another family that checks goals and helpers' results (item 1929), "" when off; `nil` from a daemon
-    /// before it.
+    /// The check of goals and helpers' results by a model of another family (items 1929 and 2114): "" picks the model for
+    /// each task from the owner's own models, "off" turns it off, else the model named; `nil` from a daemon before it.
     public let checkOtherFamily: String?
 
     enum CodingKeys: String, CodingKey {

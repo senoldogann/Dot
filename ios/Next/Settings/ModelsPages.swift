@@ -48,6 +48,8 @@ struct ModelsPage: View {
     @State private var state: Loadable<ModelsPicture> = .loading
     @State private var problem: SettingsFailure?
     @State private var picking: ModelPick?
+    /// The other-family check's setting while the switch's write is under way.
+    @State private var checkPending: String?
 
     private var macPlace: String { String(localized: "Settings › Models", comment: "Where on the Mac: the Models page") }
 
@@ -97,12 +99,62 @@ struct ModelsPage: View {
             pickRow(String(localized: "Review model", comment: "Models: the role that double-checks Dot's work"), current: picture.config.review, use: .dotsTools, none: nil, picture: picture) {
                 api, ref throws(DaemonRequestError) in try await api.setRole(.review, model: ref)
             }
-            pickRow(
-                String(localized: "Other-family check model", comment: "Models: the model of another family that checks goals and helpers' results (item 1929)"),
-                current: picture.config.checkOtherFamily ?? "", use: .otherFamilyCheck,
-                none: String(localized: "Off", comment: "Models: the other-family check is switched off"), picture: picture
-            ) { api, ref throws(DaemonRequestError) in try await api.setCheckOtherFamily(ref) }
         }
+        otherFamilyCheck(picture)
+    }
+
+    /// The check by a model of another family (items 1929 and 2114), as the web's rows under the roles: on unless "off",
+    /// the model Automatic ("") or one named, and under them what Automatic asks for tasks on the main model, or that no
+    /// model of the owner's can.
+    @ViewBuilder private func otherFamilyCheck(_ picture: ModelsPicture) -> some View {
+        let setting: String = checkPending ?? picture.config.checkOtherFamily ?? ""
+        GroupedSection(
+            header: String(localized: "Check by another family", comment: "Models section: a model of another family checks the work (item 2114)"),
+            footer: otherFamilyNote(setting, picture: picture)
+        ) {
+            ToggleRow(
+                systemImage: nil, title: String(localized: "Check with another model family", comment: "Models: the switch of the other-family check (item 2114)"),
+                description: String(localized: "Before a task ends done, or a helper reports, a model of another family than the one that did the work checks it.", comment: "Models: what the other-family check does"),
+                isOn: checkBinding(setting))
+            if setting != "off" {
+                pickRow(
+                    String(localized: "Other-family check model", comment: "Models: the model of another family that checks goals and helpers' results (item 1929)"),
+                    current: setting, use: .otherFamilyCheck,
+                    none: String(localized: "Automatic", comment: "Models: the other-family check picks a model of the owner's for each task (item 2114)"), picture: picture
+                ) { api, ref throws(DaemonRequestError) in try await api.setCheckOtherFamily(ref) }
+            }
+        }
+    }
+
+    /// The words under the check: what Automatic asks for tasks on the main model, or why it asks none; nil otherwise.
+    private func otherFamilyNote(_ setting: String, picture: ModelsPicture) -> String? {
+        guard setting.isEmpty else { return nil }
+        let main: String = modelLabel(picture.config.main, in: picture.options)
+        let found: OtherFamilyPick = otherFamilyPick(picture.config, in: picture.options)
+        if found.family == nil {
+            return String(localized: "Dot cannot tell which family \(main) is of, so its tasks get the usual check.", comment: "Models: the main model's family is unknown; the argument is its name")
+        }
+        if found.pick.isEmpty {
+            return String(
+                localized: "None of your models is of another family than \(main), so its tasks get the usual check. Add a provider of another family on the Mac in Settings › Providers and make one of its models the review model or a fallback, or pick a check model here.",
+                comment: "Models: no model of the owner's can check the main model's tasks from another family; the argument is its name")
+        }
+        return String(localized: "Tasks on \(main) are checked by \(modelLabel(found.pick, in: picture.options)).", comment: "Models: the model the automatic check asks; the arguments are the main model and the check model")
+    }
+
+    /// The switch writes "" (Automatic) or "off"; it shows the new state while the Mac saves it.
+    private func checkBinding(_ setting: String) -> Binding<Bool> {
+        Binding(
+            get: { setting != "off" },
+            set: { on in
+                let next: String = on ? "" : "off"
+                checkPending = next
+                Task {
+                    _ = await apply({ api throws(DaemonRequestError) in try await api.setCheckOtherFamily(next) }) { picture, config in picture.with(config: config) }
+                    checkPending = nil
+                }
+            }
+        )
     }
 
     /// The model each kind of task starts on when none is chosen for it (items 1889 and 1928), as the web's Task models.
@@ -340,6 +392,32 @@ struct ModelsPage: View {
             return box.failure
         }
     }
+}
+
+/// What the automatic other-family check (item 2114, `other_family_chain` in llm/roles.py, the web's `otherFamilyPick`)
+/// does for tasks on the main model: `family`, the main model's family (nil when unknown: they get the usual check), and
+/// `pick`, the first of the review model, the fallbacks and the task models whose family is known and differs from it and
+/// whose provider answers review questions ("" for none).
+struct OtherFamilyPick: Equatable, Sendable {
+    let family: String?
+    let pick: String
+}
+
+/// The automatic check's pick for `config`'s main model, the families as `options` give them (pure).
+func otherFamilyPick(_ config: ModelsConfig, in options: [ProviderModels]) -> OtherFamilyPick {
+    var families: [String: String] = [:]
+    for provider in options {
+        for model in provider.models { if let family = model.family { families[model.ref] = family } }
+    }
+    guard let family = families[config.main] else { return OtherFamilyPick(family: nil, pick: "") }
+    let kinds: [String: String] = config.kinds ?? [:]
+    let named: [String] = [config.review] + config.standby + ["security", "quick", "deep", "writing", "code"].compactMap { kinds[$0] }
+    // Zen's free models answer only as OpenCode's own agent, which a review question cannot use (`answers_role`).
+    let pick: String? = named.first { ref in
+        guard !ref.hasPrefix("opencode:"), let other = families[ref] else { return false }
+        return other != family
+    }
+    return OtherFamilyPick(family: family, pick: pick ?? "")
 }
 
 /// A kind of task of `[models] kinds` and how the page names it, in the web's order (`views/system.js`).
