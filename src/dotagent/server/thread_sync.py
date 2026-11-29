@@ -32,6 +32,7 @@ from pydantic import Field, JsonValue
 
 from dotagent.agent.helper_reports import kept_detached
 from dotagent.agent.manager import RunManager
+from dotagent.agent.pages import PAGE_EVENT
 from dotagent.core.errors import DotError, InvalidValueError, NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
@@ -78,6 +79,7 @@ from dotagent.store.models import (
     ThreadRevision,
     ThreadSummary,
 )
+from dotagent.tools.cards import CARDS_EVENT
 
 log = get_logger(__name__)
 
@@ -181,7 +183,9 @@ class ThreadView(FrozenModel):
     """A chat's small state at ``revision`` (module docstring). ``runs`` are its newest runs, oldest first, and
     ``older`` whether older ones are left (read them with ``before``); ``newest`` is the chat's newest run's page,
     ``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its
-    cursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``."""
+    cursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.
+    ``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:
+    their page references and the card events that hold a chart."""
 
     revision: int
     thread: ThreadRecord
@@ -191,6 +195,7 @@ class ThreadView(FrozenModel):
     newest: RunDetail | None
     newest_events: list[EventRecord]
     newest_events_cut: bool
+    shown_events: list[EventRecord] = Field(default_factory=list)
     queue: QueueView
     asks: list[ApprovalRecord]
     helpers: list[HelperView]
@@ -291,6 +296,27 @@ def contract_schema() -> str:
     return json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+# The id a stored page gets (`Store.add_shown_page`): "page_" and 18 random bytes, URL-safe base64.
+_PAGE_ID: re.Pattern[str] = re.compile(r"page_[A-Za-z0-9_-]{24}")
+
+
+def shown_in_conversation(events: list[EventRecord]) -> list[EventRecord]:
+    """The events a phone draws in the conversation of a run whose events it has not read, from
+    :meth:`Store.shown_events_for_runs`: the page references whose id is shaped as a stored page's (a malformed one is
+    dropped here, not sent to every client) and the card events, which that query already narrowed to those holding a
+    chart. Every other kind is left out."""
+    return [
+        event
+        for event in events
+        if event.kind == CARDS_EVENT or (event.kind == PAGE_EVENT and _is_page_reference(event.data))
+    ]
+
+
+def _is_page_reference(data: JsonObject) -> bool:
+    page: JsonValue = data.get("page_id")
+    return isinstance(page, str) and _PAGE_ID.fullmatch(page) is not None
+
+
 def terminals_of(ctx: ServerContext, thread_id: str) -> list[TerminalView]:
     return [
         TerminalView(
@@ -330,6 +356,9 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         newest=newest,
         newest_events=events[-NEWEST_EVENTS:],
         newest_events_cut=len(events) > NEWEST_EVENTS,
+        shown_events=shown_in_conversation(
+            await store.shown_events_for_runs([run.id for run in runs], PAGE_EVENT, CARDS_EVENT)
+        ),
         queue=await queue_view(ctx, thread_id),
         asks=await store.thread_asks(thread_id),
         helpers=helpers,
