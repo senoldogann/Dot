@@ -2,6 +2,7 @@
 names, only the owner's posts with the trigger taken, and the settings the owner types checked. The pages are fixtures
 cut to the markup Dot reads; no browser and no network."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from dotagent.proactive.mentions import (
     MentionsRequest,
     PlatformState,
     checked_settings,
+    first_look,
     has_trigger,
     kept_seen,
     linkedin_handle,
@@ -86,6 +88,7 @@ def test_the_message_is_the_owners_words_then_where_the_post_is() -> None:
         author="o",
         text="@Dot review this",
         links=("https://t.co/a",),
+        posted_at=0.0,
     )
     assert task_words(post) == (
         "@Dot review this\n\n(Your post on X, where you asked this: https://x.com/o/status/1)\nIts links: https://t.co/a"
@@ -134,22 +137,24 @@ def test_the_settings_refuse_a_trigger_with_a_space_and_switching_on_with_no_han
 def test_a_changed_handle_looks_afresh_and_switching_on_looks_at_once() -> None:
     primed: PlatformState = PlatformState(handle="o", primed=True, seen=("1",), next_look_at=500.0)
     book: MentionsBook = MentionsBook(settings=MentionSettings(enabled=False, x_handle="o"), x=primed)
-    on: MentionsBook = with_settings(book, MentionSettings(enabled=True, x_handle="o"))
+    on: MentionsBook = with_settings(book, MentionSettings(enabled=True, x_handle="o"), 1000.0)
     assert on.x.seen == ("1",) and on.x.next_look_at == 0.0
     assert not on.x.primed, "a post written while it was off is taken as handled by the first look again"
+    assert on.x.since == 1000.0, "the first look runs only what was written after the switch"
     retriggered: MentionsBook = with_settings(
-        on.model_copy(update={"x": primed}), MentionSettings(enabled=True, x_handle="o", trigger="@Bot")
+        on.model_copy(update={"x": primed}), MentionSettings(enabled=True, x_handle="o", trigger="@Bot"), 2000.0
     )
     assert not retriggered.x.primed and retriggered.x.next_look_at == 0.0, "an old post with the new trigger is not run"
+    assert retriggered.x.since == 2000.0
     same: MentionsBook = with_settings(
-        on.model_copy(update={"x": primed}), MentionSettings(enabled=True, x_handle="o", minutes=10)
+        on.model_copy(update={"x": primed}), MentionSettings(enabled=True, x_handle="o", minutes=10), 3000.0
     )
     assert same.x == primed, "a change of the minutes alone keeps what was handled"
-    other: MentionsBook = with_settings(book, MentionSettings(enabled=True, x_handle="someone"))
-    assert other.x == PlatformState(handle="someone"), "what was handled was another account's"
+    other: MentionsBook = with_settings(book, MentionSettings(enabled=True, x_handle="someone"), 4000.0)
+    assert other.x == PlatformState(handle="someone", since=4000.0), "what was handled was another account's"
 
 
-def test_x_and_linkedin_pages_as_drawn_now_give_the_owners_posts() -> None:
+def test_x_and_linkedin_pages_as_drawn_now_give_the_owners_posts_with_when_each_was_made() -> None:
     x: tuple[Post, ...] = x_posts(_page("x_profile_now.html"))
     assert [(post.author, post.id) for post in x] == [
         ("stranger", "2127075109893169728"),
@@ -159,13 +164,30 @@ def test_x_and_linkedin_pages_as_drawn_now_give_the_owners_posts() -> None:
     reply: Post = x[1]
     assert reply.text == "@Dot give me a report about today", "'Replying to' is not the owner's words"
     assert reply.url == "https://x.com/OwnerHandle/status/2127076871500849728"
+    assert reply.posted_at == datetime(2026, 11, 29, 16, 27, tzinfo=UTC).timestamp()
     linkedin: tuple[Post, ...] = linkedin_posts(_page("linkedin_activity_now.html"))
-    assert [post.author for post in linkedin] == ["owner-id", "owner-id"]
+    assert [(post.author, post.posted_at) for post in linkedin] == [
+        ("owner-id", datetime(2026, 11, 29, 16, 27, tzinfo=UTC).timestamp()),
+        ("owner-id", datetime(2026, 11, 28, 9, 0, tzinfo=UTC).timestamp()),
+    ]
     assert linkedin[0].text == "@Dot give me a report about today"
     assert [post.id for post in owners_mentions(x, "x", "ownerhandle", "@Dot")] == [
         "2126601992401969728",
         "2127076871500849728",
     ], "the stranger's post the owner answered is never theirs"
+
+
+def test_the_first_look_runs_only_what_the_owner_wrote_after_switching_on() -> None:
+    switched_on: float = datetime(2026, 11, 29, 16, 19, tzinfo=UTC).timestamp()
+    looked: float = datetime(2026, 11, 29, 16, 40, tzinfo=UTC).timestamp()
+    mentions: tuple[Post, ...] = owners_mentions(x_posts(_page("x_profile_now.html")), "x", "OwnerHandle", "@Dot")
+    old, fresh = first_look(mentions, switched_on, looked)
+    assert [post.id for post in fresh] == ["2127076871500849728"], "written at 16:27, after the switch at 16:19"
+    assert [post.id for post in old] == ["2126601992401969728"]
+    before, none = first_look(mentions, switched_on, datetime(2026, 11, 29, 16, 20, tzinfo=UTC).timestamp())
+    assert none == () and len(before) == 2, "a post that says it was made after the look is not run"
+    legacy, nothing = first_look(mentions, None, looked)
+    assert nothing == () and len(legacy) == 2, "a book that never recorded the switch runs nothing old"
 
 
 def test_the_handled_posts_are_kept_once_each_and_the_oldest_let_go() -> None:

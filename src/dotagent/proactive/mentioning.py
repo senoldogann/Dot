@@ -2,18 +2,20 @@
 their own profile pages on X and LinkedIn in its browser, where they are signed in (no paid API, no model), and a post
 of theirs that holds the trigger and was not handled before becomes a message in the chat "From X" or "From LinkedIn".
 
-Why the profile and not the notifications: a post the owner writes is not among their own notifications (X and
-LinkedIn notify the account mentioned, not the one writing), while their profile's Posts and Replies (X) and recent
-activity, posts and comments (LinkedIn), list exactly what they wrote, beside what others wrote that the page shows
-around it (the post answered, a repost), which :func:`~dotagent.proactive.mentions.owners_mentions` leaves out.
+Why the profile and not the notifications: a post the owner writes is not among their own notifications (X and LinkedIn
+notify the account mentioned, not the one writing), while their profile's Posts and Replies (X) and recent activity,
+posts and comments (LinkedIn), list exactly what they wrote, beside what others wrote that the page shows around it (the
+post answered, a repost), which :func:`~dotagent.proactive.mentions.owners_mentions` leaves out.
 
-A look is :func:`look_platform`. The first look for a handle only takes what is there as handled: an old post is never
-run. A page is read once the posts it lists are drawn (X and LinkedIn fetch them with scripts seconds after the page
-parsed). A post is written down as handled before its message is posted, so a look cut halfway, a restart or a Check now
-beside the loop never runs one twice. The message is the owner's, posted as the iMessage channel posts theirs: it
-starts a run in the chat when none works there, else waits in its queue, with the choices the chat keeps. Nothing
-looks, and nothing is posted, while the emergency stop is engaged. A look that fails says why on the page (signed
-out, a page Dot cannot read) and is tried again at the next turn; it is never taken as "nothing new"."""
+A look is :func:`look_platform`. The first look for a handle takes as handled what the owner wrote before they switched
+it on (or changed the handle or the trigger): an old post is never run, and one written after it runs, even when the
+first looks that succeed come later. A page is read once the posts it lists are drawn (X and LinkedIn fetch them with
+scripts seconds after the page parsed). A post is written down as handled before its message is posted, so a look cut
+halfway, a restart or a Check now beside the loop never runs one twice. The message is the owner's, posted as the
+iMessage channel posts theirs: it starts a run in the chat when none works there, else waits in its queue, with the
+choices the chat keeps. Nothing looks, and nothing is posted, while the emergency stop is engaged. A look that fails
+says why on the page (signed out, a page Dot cannot read) and is tried again at the next turn; it is never taken as
+"nothing new"."""
 
 import asyncio
 import contextlib
@@ -42,6 +44,7 @@ from dotagent.proactive.mentions import (
     Picked,
     PlatformState,
     change_book,
+    first_look,
     handle_of,
     kept_seen,
     owners_mentions,
@@ -289,25 +292,21 @@ async def _look(runtime: Runtime, manager: RunManager, platform: Platform, now: 
             ),
         )
         return LookOutcome(platform=platform, end="failed", posts=0, mentions=0, posted=0, error=empty)
-    if not state.primed or state.handle != handle:
-        # The first look for this handle: what is there is taken as handled, and nothing old is run.
-        await _write_state(
-            runtime,
-            platform,
-            lambda kept: PlatformState(
-                handle=handle,
-                primed=True,
-                seen=kept_seen((), [post.id for post in mentions]),
-                looked_at=now,
-                next_look_at=next_look,
-                last=f"first look: {len(posts)} posts read; {len(mentions)} of yours with {trigger} already there are "
-                "left as they are",
-            ),
-        )
-        log.info("mention_primed", platform=platform, posts=len(posts), mentions=len(mentions))
-        return LookOutcome(
-            platform=platform, end="primed", posts=len(posts), mentions=len(mentions), posted=0, error=None
-        )
+    first: bool = not state.primed or state.handle != handle
+    left: int = 0
+    if first:
+        # The first look for this handle: what the owner wrote before they switched it on is taken as handled, and
+        # nothing old is run; what they wrote after it runs below.
+        old, fresh = first_look(mentions, state.since if state.handle == handle else None, now)
+        primed: dict[str, str | bool | tuple[str, ...]] = {
+            "handle": handle,
+            "primed": True,
+            "seen": kept_seen((), [post.id for post in old]),
+        }
+        await _write_state(runtime, platform, lambda kept: kept.model_copy(update=primed))
+        state = state.model_copy(update=primed)
+        left = len(old)
+        log.info("mention_primed", platform=platform, posts=len(posts), mentions=len(mentions), fresh=len(fresh))
     posted: int = 0
     for post in mentions:
         if post.id in state.seen:
@@ -346,12 +345,22 @@ async def _look(runtime: Runtime, manager: RunManager, platform: Platform, now: 
                 "next_look_at": next_look,
                 "error": None,
                 "error_at": None,
-                "last": f"{len(posts)} posts read; {posted} new with {trigger}",
+                "last": (
+                    f"first look: {len(posts)} posts read; {left} of yours with {trigger} from before "
+                    f"you switched it on are left as they are, {posted} newer started"
+                    if first
+                    else f"{len(posts)} posts read; {posted} new with {trigger}"
+                ),
             }
         ),
     )
     return LookOutcome(
-        platform=platform, end="looked", posts=len(posts), mentions=len(mentions), posted=posted, error=None
+        platform=platform,
+        end="primed" if first else "looked",
+        posts=len(posts),
+        mentions=len(mentions),
+        posted=posted,
+        error=None,
     )
 
 

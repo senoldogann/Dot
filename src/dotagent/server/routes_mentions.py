@@ -7,6 +7,8 @@ or off, change the trigger and the minutes and check now, but a handle is set or
 (:func:`~dotagent.server.guard.refuse_from_a_phone`), so that a phone that is taken cannot leave Dot taking an
 account of the taker's as the owner after the phone is removed."""
 
+import time
+
 from fastapi import APIRouter, Request
 
 from dotagent.core.types import FrozenModel
@@ -45,12 +47,13 @@ def mentions_router(ctx: ServerContext) -> APIRouter:
         """Keep the owner's settings (422 for a handle or a trigger that is not one, and for switching on with no
         handle). A handle changed by a phone is refused (403)."""
         wanted: MentionSettings = checked_settings(request)
+        now: float = time.time()
 
         def change(kept: MentionsBook) -> MentionsBook:
             # Checked in the same write as the change, so no other change slips between the look and the write.
             if (wanted.x_handle, wanted.linkedin_handle) != (kept.settings.x_handle, kept.settings.linkedin_handle):
                 refuse_from_a_phone(http.scope, "change whose posts Dot takes as yours")
-            return with_settings(kept, wanted)
+            return with_settings(kept, wanted, now)
 
         return mentions_view(await change_book(ctx.runtime.store, change))
 

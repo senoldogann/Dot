@@ -1,13 +1,14 @@
 """The owner's own posts as tasks (item 2144), on a real runtime and run manager with a scripted model and pages that
-stand for what Dot's browser reads on X (no browser, no network): the first look starts nothing, a new post of the
-owner's with the trigger starts one run in "From X" with their words, once however often Dot looks, while a post of
-another account's never does; a signed-out browser (X's login flow or its onboarding) is a failure the page says, and
-nothing looks or starts under the emergency stop. Over the API, a phone switches it and checks, but never changes whose
-posts are taken."""
+stand for what Dot's browser reads on X (no browser, no network): the first look starts nothing old, but runs a post the
+owner wrote after switching it on (item 2182), a new post of the owner's with the trigger starts one run in "From X"
+with their words, once however often Dot looks, while a post of another account's never does; a signed-out browser (X's
+login flow or its onboarding) is a failure the page says, and nothing looks or starts under the emergency stop. Over the
+API, a phone switches it and checks, but never changes whose posts are taken."""
 
 import asyncio
 import time
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -118,7 +119,8 @@ async def _until_ended(runtime: Runtime, run_id: str) -> RunRecord:
 
 async def _switch_on(runtime: Runtime) -> None:
     await change_book(
-        runtime.store, lambda book: with_settings(book, MentionSettings(enabled=True, x_handle="OwnerHandle"))
+        runtime.store,
+        lambda book: with_settings(book, MentionSettings(enabled=True, x_handle="OwnerHandle"), time.time()),
     )
 
 
@@ -178,6 +180,36 @@ async def test_a_signed_out_browser_is_a_failure_the_page_says_not_nothing_new(
         assert outcome.error is not None and "not signed in to X" in outcome.error, landed
         book: MentionsBook = await read_book(runtime.store)
         assert book.x.error == outcome.error and book.x.error_at is not None
+
+
+async def test_a_post_written_after_switching_on_runs_at_the_first_look_and_older_ones_do_not(
+    runtime: Runtime, manager: RunManager, replies: Replies
+) -> None:
+    # Switched on at 16:19; the first looks saw no post (the page was still loading); the owner wrote at 16:27.
+    switched_on: float = datetime(2026, 11, 29, 16, 19, tzinfo=UTC).timestamp()
+    looked: float = datetime(2026, 11, 29, 16, 40, tzinfo=UTC).timestamp()
+    await change_book(
+        runtime.store, lambda book: with_settings(book, MentionSettings(enabled=False, x_handle="OwnerHandle"), 0.0)
+    )
+    await change_book(
+        runtime.store,
+        lambda book: with_settings(book, MentionSettings(enabled=True, x_handle="OwnerHandle"), switched_on),
+    )
+    loading: Pages = Pages("<html><body><main></main></body></html>")
+    assert (await look_platform(runtime, manager, "x", switched_on + 60.0, loading.read)).end == "failed"
+    before: int = len(await _runs(runtime))
+    page: str = await asyncio.to_thread((PAGES / "x_profile_now.html").read_text, encoding="utf-8")
+    replies.push(finish("Today's report."))
+    first: LookOutcome = await look_platform(runtime, manager, "x", looked, Pages(page).read)
+    assert (first.end, first.mentions, first.posted) == ("primed", 2, 1)
+    runs: list[RunRecord] = (await _runs(runtime))[before:]
+    assert len(runs) == 1
+    assert runs[0].goal.startswith("@Dot give me a report about today")
+    assert "every file" not in runs[0].goal, "the stranger's post the owner answered is never a task"
+    await _until_ended(runtime, runs[0].id)
+    again: LookOutcome = await look_platform(runtime, manager, "x", looked + 600.0, Pages(page).read)
+    assert (again.end, again.posted) == ("looked", 0), "the old post stays handled and the new one runs once"
+    assert len(await _runs(runtime)) == before + 1
 
 
 async def test_nothing_looks_or_starts_under_the_emergency_stop(runtime: Runtime, manager: RunManager) -> None:
