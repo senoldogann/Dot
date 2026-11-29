@@ -90,6 +90,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2043](2043.md) | done | 2026-11-27 | Show when the Mac was last reachable |
 | [2042](2042.md) | implemented | 2026-11-27 | Show task notifications and Live Activities in DotNext |
 | [2041](2041.md) | implemented | 2026-11-27 | Task notifications use the goal check's outcome and the same words across surfaces |
+| [2040](2040.md) | done | 2026-11-27 | Several secrets on one card, on the phone and on the web |
 | [2039](2039.md) | done | 2026-11-27 | The files search reads only the newest calls and attachments: 24 s to 0.1 s on a big store |
 | [2038](2038.md) | done | 2026-11-27 | DotNext: the marks of an answer's references are drawn once |
 | [2037](2037.md) | done | 2026-11-27 | DotNext: a whole answer is parsed once, not each time its row is drawn |
