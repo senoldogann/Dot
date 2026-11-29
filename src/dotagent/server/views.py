@@ -8,6 +8,7 @@ from pydantic import Field, JsonValue, StrictBool, StringConstraints, model_vali
 from dotagent.agent.account import RunAccount
 from dotagent.agent.attachments import MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, AttachedFile, AttachmentKind
 from dotagent.agent.authorization import StepDecision
+from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.lanes import RoutedMessage
 from dotagent.agent.learning_health import LearningHealth
 from dotagent.agent.lessons import Disliked, RunLessons
@@ -15,6 +16,8 @@ from dotagent.agent.proof import ProofSpec
 from dotagent.agent.resume import CutOff
 from dotagent.agent.skill_history import VersionDetail
 from dotagent.agent.skill_proposals import ProposalView
+from dotagent.agent.team_load import BotLoad
+from dotagent.agent.team_review import ReviewEvery, TeamReview
 from dotagent.agent.templates import MOST_TEMPLATE_QUESTIONS, TEMPLATE_ANSWER_CHARS
 from dotagent.agent.welcome import LANGUAGE_CHARS
 from dotagent.browser.look import PageLook
@@ -207,6 +210,21 @@ class AssistantRequest(FrozenModel):
     introduced: bool | None = None
 
 
+class DesktopAppView(FrozenModel):
+    """``[desktop_app]`` as the config file holds it: whether the desktop shell opens at login, and the language of its
+    own words."""
+
+    start_at_login: bool
+    language: Literal["en", "tr"]
+
+
+class DesktopAppRequest(FrozenModel):
+    """A change of ``[desktop_app]``; what is left out stays as it is."""
+
+    start_at_login: bool | None = None
+    language: Literal["en", "tr"] | None = None
+
+
 # The first steps of a Dot that has just started with an empty store (item 811): the owner's name, the passwords of the
 # vault, iMessage, the phone, the connected apps and a first chat.
 type FirstStepId = Literal["name", "passwords", "imessage", "phone", "apps", "chat"]
@@ -359,6 +377,18 @@ class ChatSearchQuery(FrozenModel):
     limit: int = Field(default=20, ge=1, le=50)
 
 
+class ChatSearchHit(FrozenModel):
+    """A find of the chat search as the phone and the web show it (``ChatHit``, item 1882), with the run whose work the
+    message belongs to (``run_id``: the web opens the chat on it, at the message), ``None`` for a chat with no run."""
+
+    thread_id: str
+    seq: int
+    kind: Literal["m", "r"]
+    ref: str
+    snippet: str
+    run_id: str | None
+
+
 class HelpersQuery(FrozenModel):
     limit: int = Field(default=50, ge=1, le=200)
 
@@ -450,7 +480,8 @@ MessageKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{16,64}$")]
 
 
 class StartRunRequest(FrozenModel):
-    """Start a run. ``model``, ``effort``, ``approvals`` and ``goal_mode`` left out take the configured ones; ``speed``
+    """Start a run. ``mode``, ``model``, ``effort``, ``speed``, ``approvals`` and ``goal_mode`` left out take the chat's
+    for a message to a chat (``thread_id``, item 2071), else the configured ones; ``speed``
     is ``fast`` for fast mode, on a model that has it (item 223); ``once`` is a choice for this message only (item 251):
     ``ultrathink`` asks the model for its Max level, ``ultracode`` for its Extra high level and tells the run to split
     its independent parts across delegated runs, while the chat keeps ``effort``. ``plugins``, ``skills`` and
@@ -548,7 +579,7 @@ class SteerRequest(FrozenModel):
 
 class QueueMessageRequest(FrozenModel):
     """Put a message in a chat's queue (item 148), with the choices of the run it starts; those left out take the
-    configured ones then, as for ``StartRunRequest``."""
+    chat's (item 2071), as for ``StartRunRequest`` with a ``thread_id``."""
 
     text: str = Field(min_length=1, max_length=_GOAL_CHARS)
     mode: ChatMode = "task"
@@ -565,6 +596,18 @@ class QueueMessageRequest(FrozenModel):
     accounts: list[PickedName] = Field(default_factory=list, max_length=MAX_PICKED_ACCOUNTS)
     plan_first: bool = False
     key: MessageKey | None = None
+
+
+def sent_choices(request: StartRunRequest | QueueMessageRequest) -> MessageChoices:
+    """The choices a message's request names, as :func:`dotagent.agent.chat_choices.message_choices` takes them."""
+    return MessageChoices(
+        mode=request.mode,
+        model=request.model,
+        effort=request.effort,
+        speed=request.speed,
+        approvals=request.approvals,
+        goal_mode=request.goal_mode,
+    )
 
 
 def picks_of(plugins: Sequence[str], skills: Sequence[str], accounts: Sequence[str], plan_first: bool) -> RunPicks:
@@ -607,9 +650,12 @@ class QueuedFile(FrozenModel):
 
 
 class QueuedMessageView(QueuedMessage):
-    """A queued message with the files it carries named, so editing it puts them back in the box (item 376)."""
+    """A queued message with the files it carries named, so editing it puts them back in the box (item 376), and
+    whether it may start now as a task of its own of its chat (``separate``, item 2131: **Run separately**, which moves
+    it to a new task, ``POST /api/queue/{id}/move`` with no thread)."""
 
     files: list[QueuedFile]
+    separate: bool
 
 
 class QueueView(FrozenModel):
@@ -846,6 +892,8 @@ class ScheduleCreateRequest(FrozenModel):
     # Item 1855: the file name of a check in Dot's checks folder that each firing runs first; only a repeating
     # schedule takes one.
     precheck: str | None = Field(default=None, max_length=80)
+    # Item 2138: the sources each firing reads first, without a model (a page's address, "mail", "github").
+    watch: tuple[str, ...] = Field(default=(), max_length=5)
     # Item 464: false saves it switched off, as a template's schedule is until the owner has read its goal; the room for
     # one more switched on is checked when it is switched on.
     enabled: bool = True
@@ -876,6 +924,8 @@ class ScheduleUpdateRequest(FrozenModel):
     agent_id: str | None = None
     # Left out, the schedule keeps its check (item 1855), as a client from before it sends none; null removes it.
     precheck: str | None = Field(default=None, max_length=80)
+    # Left out, the schedule keeps its watched sources (item 2138), as a client from before it sends none.
+    watch: tuple[str, ...] = Field(default=(), max_length=5)
     # Left out (item 723), the schedule stays switched on or off as it is now: a form opened before the owner switched
     # it in the list put its old state back when it was saved.
     enabled: bool | None = None
@@ -982,9 +1032,12 @@ class SandboxRequest(FrozenModel):
 
 
 class FreeModeRequest(FrozenModel):
-    """Whether the owner's free mode is on (item 922): ``[policy] free``."""
+    """Whether the owner's free mode is on (item 922): ``[policy] free``. ``confirmed`` says that a phone's app showed
+    what free mode means and the owner said yes to it (item 2125): a phone's key switches it on only with it; the
+    installation's token needs none."""
 
     free: bool
+    confirmed: StrictBool = False
 
 
 class FreeModeView(FrozenModel):
@@ -1085,6 +1138,29 @@ class AgentSummary(FrozenModel):
     latest: RunRecord | None
     latest_title: str | None
     home: ThreadSummary | None = None
+    # What it carries and why it is overloaded, if it is (item 2067).
+    load: BotLoad | None = None
+
+
+class TeamReviewView(FrozenModel):
+    """The manager review (item 2068) as the pages show it: who reviews and how often, when the next review is due
+    (``None`` while it is off), whether one is under way, the newest review and the error of the last try that failed
+    ("" for none)."""
+
+    manager: str
+    every: ReviewEvery
+    last_at: float | None
+    next_at: float | None
+    running: bool
+    review: TeamReview | None
+    error: str
+
+
+class TeamReviewSettings(FrozenModel):
+    """The body of ``PUT /api/team-review``: the bot that reviews the team (Dot's id for Dot) and how often."""
+
+    manager: str
+    every: ReviewEvery
 
 
 class WorkOrderView(FrozenModel):
@@ -1412,6 +1488,7 @@ class AgentDetail(FrozenModel):
     usage: AgentUsage | None = None
     work: AgentWork | None = None
     home: ThreadSummary | None = None
+    load: BotLoad | None = None
 
 
 class CampaignChip(FrozenModel):
@@ -2179,6 +2256,11 @@ class McpServerView(FrozenModel):
     # Tools of a server that is up whose schema Dot could not hand to the model. Empty when none were dropped.
     # The server's state stays ``ready``: the whole server is ``left_out`` only when it is not connected.
     left_out: tuple[McpLeftOut, ...] = ()
+    # It signs in with an OAuth client the owner registered (item 2111).
+    owner_client: bool = False
+    # GitHub's server (item 2113): whether Dot asks it for its read tools alone; ``None`` for any other server, or one
+    # not added on the Connectors page, whose switch is where it is set up.
+    read_only: bool | None = None
 
 
 class McpOfferedTool(FrozenModel):
@@ -2227,6 +2309,8 @@ class McpServiceView(FrozenModel):
     signs_in: bool
     logo: str | None
     added: bool
+    # How to make the OAuth client the service signs in with (item 2111); ``None`` for one that registers its own.
+    setup: str | None = None
 
 
 class McpServersView(FrozenModel):
@@ -2234,6 +2318,16 @@ class McpServersView(FrozenModel):
 
     servers: tuple[McpServerView, ...]
     services: tuple[McpServiceView, ...]
+
+
+class McpClientAdd(FrozenModel):
+    """The OAuth client the owner registered with the authorization server of a server they add by its address (item
+    2111): its id and secret, kept in Dot's ``.env`` like a service's key, and the scopes to ask for (none: those the
+    server's metadata lists)."""
+
+    client_id: str
+    client_secret: str | None
+    scopes: tuple[str, ...]
 
 
 class McpServerAdd(FrozenModel):
@@ -2247,6 +2341,8 @@ class McpServerAdd(FrozenModel):
     origin: str
     # The values of the service's secrets, by name (item 408): kept in Dot's ``.env``, never in the record.
     secrets: dict[str, str] = Field(default_factory=dict)
+    # An OAuth client the owner registered for a server added by its address (item 2111).
+    client: McpClientAdd | None = None
 
 
 class McpReconnect(FrozenModel):
@@ -2255,22 +2351,39 @@ class McpReconnect(FrozenModel):
     origin: str
 
 
+class McpReadOnly(FrozenModel):
+    """``PUT /mcp/servers/{name}/read-only``: whether Dot asks GitHub's server for its read tools alone (item 2113)."""
+
+    on: bool
+
+
 class McpSwitch(FrozenModel):
     """``PUT /mcp/servers/{name}/switch``: whether a server that comes with Dot is on (item 583)."""
 
     on: bool
 
 
+class KeyCheck(FrozenModel):
+    """The last check of a provider's key since the daemon started (item 2054): whether the provider took it, its words
+    (the provider's own, as the check's result carries them) and when, in seconds since the epoch."""
+
+    ok: bool
+    detail: str
+    at: float
+
+
 class KeyView(FrozenModel):
     """The API key of one provider as the Settings page shows it; the value never leaves the daemon. ``source`` is where
     the key in use comes from (``None``: it is not set), ``saved`` whether Dot's ``.env`` file holds one (the page saves
-    and removes only that one), ``tail`` the last characters of the key in use ("" when unset or too short)."""
+    and removes only that one), ``tail`` the last characters of the key in use ("" when unset or too short), ``check``
+    the last check of that key (``None``: none since the key changed or the daemon started)."""
 
     provider: str
     name: str
     source: SecretSource | None
     saved: bool
     tail: str
+    check: KeyCheck | None
 
 
 class KeysView(FrozenModel):

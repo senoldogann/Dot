@@ -41,11 +41,14 @@
         /// A run that wrote its answer and finished with it in slightly other words (item 1996): the answer stands once.
         case restated = "n2-restated"
         /// The main run has stopped and only waits for a helper it delegated to (its newest step's one open call is a
-        /// delegate): the capsule says "Waiting on 1 helper" (the owner's report of 2026-11-27). In `n2-chat` the run works
+        /// delegate): the capsule says "Waiting for 1 helper" (the owner's report of 2026-11-27). In `n2-chat` the run works
         /// beside its helper and says "Working".
         case helpersWait = "n2-helpers"
         /// The first run a schedule fired (owner 2026-11-27): its message is the routine's compact row, not a bubble.
         case routine = "n2-routine"
+        /// The chat with a file's preview open over it (the owner's shot of 2026-11-28): the file `-DotNextFile <name>`
+        /// names, from the fixture daemon (`FileFixture`).
+        case file = "n2-file"
         /// A chat with several tasks (item 2013): the capsule's "N tasks" and the tasks sheet.
         case tasks = "n2-tasks"
 
@@ -148,7 +151,7 @@
         private func viewJSON(now: Double) -> String {
             let queue: String =
                 self == .queue || self == .editing || self == .work
-                ? #"[{"id":"q1","thread_id":"thr_fixture","position":1,"text":"Connect everything to real data, as a Grok-like assistant would, and keep the tool calls visible","created_at":1,"source":"phone"},{"id":"q2","thread_id":"thr_fixture","position":2,"text":"Then send me the screenshots of the new designs","created_at":2,"source":"phone"}]"#
+                ? #"[{"id":"q1","thread_id":"thr_fixture","position":1,"text":"Connect everything to real data, as a Grok-like assistant would, and keep the tool calls visible","created_at":1,"source":"phone","separate":true},{"id":"q2","thread_id":"thr_fixture","position":2,"text":"Then send me the screenshots of the new designs","created_at":2,"source":"phone"}]"#
                 : "[]"
             let sourceA: String = self == .routine ? "schedule" : "phone"
             let schedules: String =

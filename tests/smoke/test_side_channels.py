@@ -328,8 +328,11 @@ async def test_a_search_finds_the_chats_of_a_channel_folded_or_not(
         await search.fill("garden")
         await expect(_section(page)).to_have_count(0)
         await expect(page.locator("#sidebar .side-runs .side-chat")).to_have_count(1)
-        await search.fill("nothing like it")
-        await expect(page.locator("#sidebar .side-note")).to_have_text("No chat matches “nothing like it”.")
+        # A word no chat says: since item 2032 the search finds a message holding any of its words too ("like" or
+        # "it" of an answer), and the list says nothing while it shows finds. The finds say "Searching…" while the
+        # Mac looks, and go once it found nothing: in the end the one note left is the list's.
+        await search.fill("xyzzy")
+        await expect(page.locator("#sidebar .side-note")).to_have_text(["No chat matches “xyzzy”."])
         await expect(_section(page)).to_have_count(0)
         # Enter opens the first chat the search found, in a section as among the days.
         await search.fill("imess")

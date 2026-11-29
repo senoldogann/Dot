@@ -232,11 +232,27 @@ public struct QueuedMessageView: Codable, Sendable, Hashable {
     public let text: String
     public let createdAt: Double
     public let source: String
+    /// Whether it may start now as a task of its own of its chat (item 2131, **Run separately**): a plain message of a
+    /// chat that may run several tasks and is not a team's. A daemon before it says nothing, which is `false`.
+    public var separate: Bool = false
 
     enum CodingKeys: String, CodingKey {
-        case id, position, text, source
+        case id, position, text, source, separate
         case threadId = "thread_id"
         case createdAt = "created_at"
+    }
+}
+
+extension QueuedMessageView {
+    public init(from decoder: any Decoder) throws {
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        threadId = try container.decode(String.self, forKey: .threadId)
+        position = try container.decode(Int.self, forKey: .position)
+        text = try container.decode(String.self, forKey: .text)
+        createdAt = try container.decode(Double.self, forKey: .createdAt)
+        source = try container.decode(String.self, forKey: .source)
+        separate = try container.decodeIfPresent(Bool.self, forKey: .separate) ?? false
     }
 }
 
@@ -619,9 +635,12 @@ public struct ModelOption: Codable, Sendable, Hashable {
     public let free: Bool?
     /// It can see images: the vision model must (item 232).
     public let vision: Bool?
+    /// The model's lineage (`llm/families.py`), which an other-family check needs; `nil` when unknown or from an older
+    /// daemon.
+    public let family: String?
 
     enum CodingKeys: String, CodingKey {
-        case ref, label, efforts, tools, free, vision
+        case ref, label, efforts, tools, free, vision, family
         case defaultEffort = "default_effort"
         case contextLength = "context_length"
         case fastMode = "fast_mode"

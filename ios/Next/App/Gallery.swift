@@ -274,8 +274,8 @@ private struct HelpersGallery: View {
     var body: some View {
         GroupedSection(header: String(localized: "Agents", comment: "Title of the sheet of a chat's helpers"), footer: nil) {
             VStack(spacing: 0) {
-                ForEach(Samples.helperRuns(now: .now)) { run in
-                    HelperRow(run: run, open: {}, stop: {})
+                ForEach(Samples.helpers(now: .now), id: \.runId) { helper in
+                    HelperRowView(line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: [], models: [])), open: {}, stop: {})
                 }
             }
             .padding(.horizontal, Space.groupedGutter)
@@ -342,7 +342,7 @@ struct SampleChatScreen: View {
         }
         .sheet(item: $panel) { panel in
             switch panel {
-            case .agents: AgentsSheet(runs: Samples.helperRuns(now: .now), close: { self.panel = nil })
+            case .agents: AgentsSheet(helpers: Samples.helpers(now: .now), close: { self.panel = nil })
             case .background: BackgroundWorkSheet(items: Samples.backgroundWork, close: { self.panel = nil })
             case .files, .queue, .inspector, .model, .plan, .tasks:
                 EmptyState(

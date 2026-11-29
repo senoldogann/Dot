@@ -2,12 +2,6 @@ import DotEngine
 import SwiftUI
 import UIKit
 
-/// Where each chat was read last, so a chat opens where the owner left it (plan §13 S5). In memory for the session.
-@MainActor
-enum ChatScrollMemory {
-    static var anchors: [String: String] = [:]
-}
-
 /// The chat screen's drawings, counted by reference (writing it draws nothing again). Debug builds with
 /// `-DotNextRenderMeter 1` show the count to the UI tests, which check that a scene settles (item 1932).
 @MainActor
@@ -42,12 +36,6 @@ func chatHasStream(_ thread: String, starting: [String: String]) -> Bool {
     starting[thread] == nil
 }
 
-/// The row of a chat that came into sight last, kept by reference: writing it draws nothing again (item 1848).
-@MainActor
-final class ReadingMark {
-    var topVisible: String?
-}
-
 /// One chat (wave N2, plan §4.1): the transcript with its work log, the ask dock in the composer's place, the
 /// composer with Send / Queue / Stop, the queue with its edit, the header's quick panels and the run inspector.
 struct ChatScreen: View {
@@ -56,6 +44,8 @@ struct ChatScreen: View {
     let initialPanel: ChatPanel?
     /// Begins the edit of the first queued message at once (the debug fixtures); `false` in the app.
     let editsFirstQueued: Bool
+    /// The search's find of a message in this chat: the chat opens with Find in chat on its word, at that message.
+    let find: ChatFind?
     @Environment(AppModel.self) private var model: AppModel
     @AppStorage("toolCallMode") private var toolModeRaw: String = DotEngine.ToolCallMode.hideAll.rawValue
     @AppStorage(PrefKey.showSteps) private var showStepsEverywhere: Bool = true
@@ -80,7 +70,6 @@ struct ChatScreen: View {
     @State private var showsJump: Bool = false
     /// Whether the transcript is at its end now, as the scroll last said.
     @State private var atEnd: Bool = true
-    @State private var reading: ReadingMark = ReadingMark()
     /// How many times the screen was drawn, for the debug render meter (item 1932).
     @State private var renders: RenderMeter = RenderMeter()
     @State private var toast: ToastMessage?
@@ -112,6 +101,8 @@ struct ChatScreen: View {
     /// Find in chat (the bot menu's): the words looked for and which find is shown; `nil` while the bar is closed.
     @State private var finding: String?
     @State private var findIndex: Int = 0
+    /// The snippet of the search's find this chat opened at, until its message is scrolled to.
+    @State private var findSnippet: String?
 
     private var chat: ChatProjection? { model.chats[thread] }
     private var view: ThreadView? { chat?.view }
@@ -181,7 +172,7 @@ struct ChatScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .modifier(HelperChats(thread: thread, helpers: helpers.map(\.threadId), opened: $openedHelper))
             .navigationDestination(item: $openedTask) { taskThread in
-                ChatScreen(thread: taskThread, initialPanel: nil, editsFirstQueued: false).environment(\.pushedFrom, thread)
+                ChatScreen(thread: taskThread, initialPanel: nil, editsFirstQueued: false, find: nil).environment(\.pushedFrom, thread)
             }
             .overlay(alignment: .topLeading) {
                 if RenderMeter.shown {
@@ -210,7 +201,6 @@ struct ChatScreen: View {
                 PhaseMeter.enter("list")
                 if chatHasStream(thread, starting: model.startingChats) { model.close(thread) }
                 if edit == nil { model.keep(draft: draft, of: thread) }
-                if let topVisible = reading.topVisible { ChatScrollMemory.anchors[thread] = topVisible }
             }
             // A new chat keeps this screen when the daemon names it (item 2025): the outbox key's opening is closed and the
             // named thread opened, so its stream and its answer reach the screen; the words typed meanwhile go with it.
@@ -288,8 +278,6 @@ struct ChatScreen: View {
                         }
                     }
                     .id(block.id)
-                    // Kept outside the view's state: a row coming into sight must not draw the whole screen again.
-                    .onAppear { reading.topVisible = block.id }
                 }
                 if startingSince != nil {
                     // The message went out and no run has started yet: motion at once, replaced in place by the run's
@@ -327,9 +315,11 @@ struct ChatScreen: View {
                 LoadingState(message: String(localized: "Syncing…", comment: "Chat subtitle: the chat is being brought up to date"))
             }
         }
-        // A short chat stands at the top under the header; a long one opens at its end (the lead's look at N1c), or
-        // where the owner left it.
+        // A short chat stands at the top under the header; a long one opens at its end (the lead's look at N1c), every
+        // time, with its first frame drawn there, never at the top and then moved (item 2132, the owner's word of
+        // 2026-11-28: a chat opened again stood at its top, at a place the phone had kept that it could no longer find).
         .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(.bottom, for: .initialOffset)
         .scrollPosition($position)
         // A row opened or closed by the owner stays where it is: the follow stops (see `disclosureToggled`).
         .environment(\.disclosureToggled, { pinned = false })
@@ -369,12 +359,7 @@ struct ChatScreen: View {
         }
         .task(id: thread) {
             try? await Task.sleep(for: .milliseconds(80))
-            if let anchor = ChatScrollMemory.anchors[thread] {
-                pinned = false
-                position.scrollTo(id: anchor, anchor: .top)
-            } else {
-                await showEnd()
-            }
+            await showEnd()
         }
         .safeAreaInset(edge: .bottom) { bottom(items) }
         .safeAreaInset(edge: .top) {
@@ -395,14 +380,29 @@ struct ChatScreen: View {
                         },
                         close: { self.finding = nil }
                     )
-                    .onChange(of: found.first) { _, first in
-                        if let first {
-                            pinned = false
+                    // `initial`: a chat the search opened may hold its finds already when the bar appears.
+                    .onChange(of: found.first, initial: true) { _, first in
+                        guard let first else { return }
+                        pinned = false
+                        if let snippet = findSnippet {
+                            // The search's message, once: later finds of the words go as Find in chat's own.
+                            findSnippet = nil
+                            findIndex = findStart(items, found: found, snippet: snippet)
+                            position.scrollTo(id: found[findIndex], anchor: .center)
+                        } else {
                             position.scrollTo(id: first, anchor: .center)
                         }
                     }
                 }
             }
+        }
+        .task(id: thread) {
+            // Opened from a find of the search: Find in chat on its word, at its message (once the chat has drawn).
+            guard let find else { return }
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            findSnippet = find.snippet
+            findIndex = 0
+            finding = find.word
         }
     }
 
@@ -452,7 +452,7 @@ struct ChatScreen: View {
             // The run's helpers as one row where it started them, a tap away from a card of each (item 1957); the
             // capsule's people segment keeps them a tap away too.
             HelperGroupRow(
-                lines: list.map { HelperEntry(helper: $0, engine: engineLine($0, models: model.models)) },
+                lines: list.map { HelperEntry(helper: $0, line: helperRowLine(helperRowFacts($0, stopsAsked: [], models: model.models))) },
                 open: { openedHelper = HelperChatRef(thread: $0) })
         case .plan:
             // The plan is the chip beside the capsule (item 1880), never a card in the stream.
@@ -770,6 +770,7 @@ struct ChatScreen: View {
         if let botChat {
             BotHeader(
                 chat: botChat,
+                alive: capsuleStatus == .working || capsuleStatus == .starting,
                 find: {
                     findIndex = 0
                     finding = ""
@@ -815,7 +816,7 @@ struct ChatScreen: View {
         }
     }
 
-    /// The capsule's words in place of "Working" (item 1880, the owner's reference app): "Waiting on N helpers" only while
+    /// The capsule's words in place of "Working" (item 1880, the owner's reference app): "Waiting for N helpers" only while
     /// the main run has stopped and every open call of its step waits on a helper (`waitsOnHelpers`, the owner's report of
     /// 2026-11-27; N the helpers it still waits for); `nil` while it works itself, even with helpers at work beside it,
     /// which the capsule says as "Working" with the turn's clock and the helpers' own segment.
@@ -823,7 +824,7 @@ struct ChatScreen: View {
         guard capsuleStatus == .working, let run = activeRun, let chat, waitsOnHelpers(of: chat, run: run.id) else { return nil }
         let waited: Int = newestRunHelpers.filter { helperState($0.status).isLive && $0.blocking }.count
         guard waited > 0 else { return nil }
-        return String(localized: "Waiting on \(waited) helpers", comment: "Capsule: the run waits for its helpers; the argument is how many still work")
+        return String(localized: "Waiting for \(waited) helpers", comment: "Capsule: the run waits for its helpers; the argument is how many still work")
     }
 
     /// The plan of the chat's newest run, live as its steps are done; `nil` when that run keeps none. Zen filters the
@@ -836,12 +837,10 @@ struct ChatScreen: View {
     @ViewBuilder private func sheet(_ panel: ChatPanel) -> some View {
         switch panel {
         case .plan:
-            ScrollView {
-                PlanSteps(steps: newestPlan(builtItems) ?? [])
-                    .padding(.horizontal, Space.gutter)
-                    .padding(.vertical, Space.m)
-            }
-            .inspectorSheet(title: String(localized: "Plan", comment: "Inspector section: the run's plan"), close: { self.panel = nil })
+            // The plan as its run left it: a step in progress when the run failed or was stopped says so.
+            let end: PlanEnd = PlanEnd(runStatus: ownRuns.last?.status)
+            PlanSheet(steps: planAtEnd(newestPlan(builtItems) ?? [], end: end), end: end)
+                .fittedInspectorSheet(title: String(localized: "Plan", comment: "Inspector section: the run's plan"), close: { self.panel = nil })
         case .agents:
             LiveAgentsSheet(thread: thread, close: { self.panel = nil })
         case .background:

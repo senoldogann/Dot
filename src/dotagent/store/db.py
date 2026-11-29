@@ -46,11 +46,13 @@ from dotagent.notify.tells import (
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
-from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs
+from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs, uses_of_schedules
 from dotagent.store.endings import RESULT_RESTARTED, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
 from dotagent.store.models import (
+    BOT_HELD_WORK_ORDERS,
+    DOT_AGENT_ID,
     NO_PICKS,
     OBJECTIVE_MOVES,
     OCCUPIED_STATUSES,
@@ -69,6 +71,7 @@ from dotagent.store.models import (
     AwakeNotes,
     AwayRule,
     Behavior,
+    BotLoadRow,
     BrowserMode,
     BudgetSpent,
     CampaignEntry,
@@ -85,6 +88,7 @@ from dotagent.store.models import (
     DraftRecord,
     DraftStatus,
     EventRecord,
+    FileHit,
     FollowUpOf,
     HarnessExperience,
     HarnessProbe,
@@ -153,6 +157,7 @@ from dotagent.store.models import (
 )
 from dotagent.store.perf import PerfTable, PerfWindow, read_perf
 from dotagent.store.provenance import note_origin
+from dotagent.store.results import ResultCount, ended_since, routines_since
 from dotagent.store.revisions import COUNTER_KEY as REVISION_COUNTER_KEY
 from dotagent.store.revisions import DELETED_END, DELETED_PREFIX, bump_statements, revision_statements
 from dotagent.store.stats import (
@@ -436,6 +441,27 @@ _RUNS_FROM: str = (
     " AND later.parent_run_id IS NULL AND later.rewound_at IS NULL"
     " AND (later.created_at, later.rowid) >= (SELECT created_at, rowid FROM runs WHERE id = ?)"
     " ORDER BY later.created_at, later.rowid"
+)
+# What the files search reads (``search_chat_files``), newest first and no further back than these, so that a search
+# costs the same on a store of years: the latest calls (a write is found among them) and the latest events that carry
+# the owner's attachments. Read through ``events_kind_ts`` backwards, each stops at its limit.
+_FILE_CALLS_READ: int = 50_000
+_FILE_ATTACHMENTS_READ: int = 5_000
+_WRITING_TOOLS: tuple[str, ...] = ("write_file", "edit_file")
+_ATTACHED_FILES: str = (
+    "SELECT events.run_id AS run_id, events.ts AS ts, json_extract(file.value, '$.name') AS name,"
+    " json_extract(file.value, '$.id') AS attachment_id FROM (SELECT run_id, ts, data FROM events WHERE kind = ?"
+    " ORDER BY ts DESC LIMIT ?) AS events, json_each(events.data, '$.files') AS file ORDER BY events.ts DESC"
+)
+_WRITE_CALLS: str = (
+    "SELECT calls.run_id AS run_id, calls.ts AS ts, json_extract(calls.data, '$.call_id') AS call_id,"
+    " json_extract(calls.data, '$.args.path') AS path FROM (SELECT run_id, ts, data FROM events"
+    " WHERE kind = 'tool_call' ORDER BY ts DESC LIMIT ?) AS calls"
+    " WHERE json_extract(calls.data, '$.tool') IN (?, ?) AND json_type(calls.data, '$.args.path') = 'text'"
+)
+_WRITES_DONE: str = (
+    "SELECT run_id, json_extract(data, '$.call_id') AS call_id, ts FROM events WHERE kind = 'tool_result' AND ts >= ?"
+    " AND json_extract(data, '$.tool') IN (?, ?) AND json_extract(data, '$.ok') = 1"
 )
 
 
@@ -1312,10 +1338,19 @@ def _schedule(row: aiosqlite.Row) -> ScheduleRecord:
             skills=_skills_of(row["skills"]),
             from_outside=bool(row["from_outside"]),
             precheck=row["precheck"],
+            watch=_watch_of(row["watch"]),
         ),
         runs_failed_in_row=row["runs_failed_in_row"],
         skipped_in_row=row["skipped_in_row"],
     )
+
+
+def _watch_of(stored: str | None) -> tuple[str, ...]:
+    """The sources a schedule's firings look at first (item 2138), from their column: a JSON list, or none."""
+    if not stored:
+        return ()
+    sources: object = parse_json_value(stored, "a schedule's watched sources")
+    return tuple(source for source in sources if isinstance(source, str)) if isinstance(sources, list) else ()
 
 
 def _skills_of(stored: str | None) -> tuple[str, ...]:
@@ -1341,13 +1376,14 @@ type _OptionValues = tuple[
     str | None,
     int,
     str | None,
+    str | None,
 ]
 
 
 def _option_values(options: ScheduleOptions) -> _OptionValues:
     """The schedule columns that hold ``options``, in the order model, effort, approvals, goal_mode, timezone,
     history_runs, same_chat, speed, stop_after_failures, notify, agent_id, skills (a JSON list, or NULL for none),
-    from_outside, precheck."""
+    from_outside, precheck, watch (a JSON list, or NULL for none)."""
     goal_mode: int | None = None if options.goal_mode is None else int(options.goal_mode)
     same_chat: int | None = None if options.same_chat is None else int(options.same_chat)
     return (
@@ -1365,6 +1401,7 @@ def _option_values(options: ScheduleOptions) -> _OptionValues:
         dumps_compact(list(options.skills)) if options.skills else None,
         int(options.from_outside),
         options.precheck,
+        dumps_compact(list(options.watch)) if options.watch else None,
     )
 
 
@@ -1472,6 +1509,8 @@ _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
     # The file name of the check a firing runs first, in Dot's checks folder (item 1855); NULL for none. Before
     # skipped_in_row, which a test drops and adds again, so that a new database's columns stay in one order.
     ("precheck", "TEXT"),
+    # The sources a firing looks at first, a JSON list (item 2138); NULL for none. Before skipped_in_row, as precheck.
+    ("watch", "TEXT"),
     # How many firings in a row were skipped with no run (item 1401); 0 for every schedule from before.
     ("skipped_in_row", "INTEGER NOT NULL DEFAULT 0"),
 )
@@ -3692,6 +3731,85 @@ class Store:
             for row in rows
         ]
 
+    async def search_chat_files(self, terms: Sequence[str], limit: int) -> list[FileHit]:
+        """The files of the chats whose name or path holds every one of ``terms`` (folded words, see
+        :func:`dotagent.memory.words.search_terms`), newest first, at most ``limit``, each file once per chat: what the
+        owner attached to a message (the ``attachments`` and ``steer`` events) and what a run wrote or edited with
+        ``write_file`` or ``edit_file`` in a call that did its job. A helper's file stands under the chat of the run at
+        the root of its line, the chat the owner sees. It reads no further back than the newest
+        :data:`_FILE_CALLS_READ` calls and :data:`_FILE_ATTACHMENTS_READ` events of each kind that carry attachments, so
+        that a search costs the same on a store of years (item 2039: 24 s before on 2.4 million events, 0.1 s since)."""
+        if not terms:
+            return []
+        attached: list[aiosqlite.Row] = []
+        for kind in ("attachments", "steer"):
+            attached.extend(await self._all(_ATTACHED_FILES, (kind, _FILE_ATTACHMENTS_READ)))
+        calls: list[aiosqlite.Row] = await self._all(_WRITE_CALLS, (_FILE_CALLS_READ, *_WRITING_TOOLS))
+        done: dict[tuple[str, str], float] = {}
+        if calls:
+            since: float = min(float(row["ts"]) for row in calls)
+            for row in await self._all(_WRITES_DONE, (since, *_WRITING_TOOLS)):
+                done[(str(row["run_id"]), str(row["call_id"]))] = float(row["ts"])
+        # (time, run, kind, name, path, attachment id), newest first; a write once its result said it did its job.
+        files: list[tuple[float, str, Literal["attachment", "made"], str, str, str | None]] = [
+            (
+                float(row["ts"]),
+                str(row["run_id"]),
+                "attachment",
+                str(row["name"] or ""),
+                str(row["name"] or ""),
+                str(row["attachment_id"] or "") or None,
+            )
+            for row in attached
+        ]
+        for row in calls:
+            at: float | None = done.get((str(row["run_id"]), str(row["call_id"])))
+            if at is not None:
+                path: str = str(row["path"])
+                files.append((at, str(row["run_id"]), "made", Path(path).name, path, None))
+        files.sort(key=lambda file: file[0], reverse=True)
+        matching = [file for file in files if file[3] != "" and all(term in fold_search(file[4]) for term in terms)]
+        roots: dict[str, tuple[str, str]] = await self._run_roots({file[1] for file in matching})
+        found: dict[tuple[str, str, str], FileHit] = {}
+        for at, run_id, kind, name, path, attachment_id in matching:
+            root: tuple[str, str] | None = roots.get(run_id)
+            if root is None:
+                continue
+            key: tuple[str, str, str] = (root[1], kind, path)
+            if key in found:
+                continue
+            found[key] = FileHit(
+                thread_id=root[1], run_id=root[0], kind=kind, name=name, path=path, attachment_id=attachment_id, at=at
+            )
+            if len(found) >= limit:
+                break
+        return list(found.values())
+
+    async def _run_roots(self, run_ids: set[str]) -> dict[str, tuple[str, str]]:
+        """The run at the root of each run's line of helpers and its chat, ``(root id, thread id)`` by run id, read up
+        the ``parent_run_id`` links; a run the store no longer holds is left out."""
+        parents: dict[str, tuple[str | None, str]] = {}
+        wanted: set[str] = set(run_ids)
+        while wanted:
+            chunk: list[str] = sorted(wanted)[:_IN_CHUNK]
+            wanted.difference_update(chunk)
+            marks: str = ", ".join("?" for _ in chunk)
+            for row in await self._all(f"SELECT id, thread_id, parent_run_id FROM runs WHERE id IN ({marks})", chunk):
+                parent: str | None = row["parent_run_id"]
+                parents[str(row["id"])] = (None if parent is None else str(parent), str(row["thread_id"]))
+                if parent is not None and str(parent) not in parents:
+                    wanted.add(str(parent))
+        roots: dict[str, tuple[str, str]] = {}
+        for run_id in run_ids:
+            current: str = run_id
+            seen: set[str] = set()
+            while current in parents and parents[current][0] is not None and current not in seen:
+                seen.add(current)
+                current = str(parents[current][0])
+            if current in parents:
+                roots[run_id] = (current, parents[current][1])
+        return roots
+
     async def chat_messages_around(self, thread_id: str, seq: int, before: int, after: int) -> list[ChatMessage]:
         """The user's and the assistant's messages of the chat's history around place ``seq``: the ``before`` that come
         at or before it and the ``after`` that come after, in order, with their text whole; a call's own words and a
@@ -5072,6 +5190,19 @@ class Store:
         """The tokens by model of the runs created since ``since``, by local day (item 1856), read on a read-only
         connection."""
         return await asyncio.to_thread(uses_by_day, self._database, since, sizes)
+
+    async def token_uses_of_schedules(self, since: float, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
+        """The tokens by model of the schedules' runs created since ``since``, by schedule (item 2139), read on a
+        read-only connection."""
+        return await asyncio.to_thread(uses_of_schedules, self._database, since, sizes)
+
+    async def ended_since(self, since: float) -> ResultCount:
+        """The runs created since ``since`` that ended, and how many ended done (item 2139)."""
+        return await asyncio.to_thread(ended_since, self._database, since)
+
+    async def routines_since(self, since: float) -> dict[str, ResultCount]:
+        """The runs of each schedule created since ``since`` that ended, by schedule (item 2139)."""
+        return await asyncio.to_thread(routines_since, self._database, since)
 
     async def token_uses_of_runs(self, run_ids: Sequence[str], sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
         """The tokens by model of each of ``run_ids`` (item 1856), read on a read-only connection."""
@@ -7904,8 +8035,8 @@ class Store:
         await self._db.execute(
             "INSERT INTO schedules(id, name, cron, run_at, goal, mode, enabled, created_at, last_run_at, next_run_at,"
             " thread_id, last_status, model, effort, approvals, goal_mode, timezone, history_runs, same_chat, speed,"
-            " stop_after_failures, notify, agent_id, skills, from_outside, precheck)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " stop_after_failures, notify, agent_id, skills, from_outside, precheck, watch)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 name,
@@ -7946,7 +8077,7 @@ class Store:
             "UPDATE schedules SET name = ?, cron = ?, run_at = ?, goal = ?, mode = ?, model = ?, effort = ?,"
             " approvals = ?, goal_mode = ?, timezone = ?, history_runs = ?, same_chat = ?, speed = ?,"
             " stop_after_failures = ?, notify = ?, agent_id = ?, skills = ?, from_outside = ?, precheck = ?,"
-            " enabled = ?,"
+            " watch = ?, enabled = ?,"
             " next_run_at = ?,"
             " runs_failed_in_row = 0, skipped_in_row = 0,"
             " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"
@@ -8667,6 +8798,88 @@ class Store:
             (TEAM_SOURCE, agent_id, agent_id, limit),
         )
         return [_run(row) for row in rows]
+
+    async def bot_load_rows(
+        self, since: float, prior_since: float, skipped_sources: tuple[str, ...]
+    ) -> list[BotLoadRow]:
+        """What each bot carries (item 2067), Dot's row first, then each agent's: its open work orders (not one
+        escalated to the owner, which the bot no longer holds), its routines, the active objectives its open orders
+        serve (Dot's: every active one) and its runs started at or after ``since`` and between ``prior_since`` and
+        ``since`` (a bot's order attempts and the parts its runs hand out are its own; the parts Dot's runs hand out,
+        which carry no bot, are not Dot's runs but parts of them), of the stored runs and of the ledger of those whose
+        chats were deleted (item 1323), the runs of ``skipped_sources`` aside (the pre-push code reviews are not a
+        bot's work). Counts only: nothing a run wrote is read."""
+        marks: str = ",".join("?" for _ in skipped_sources) or "''"
+        held: str = ",".join("?" for _ in BOT_HELD_WORK_ORDERS)
+        rows = await self._all(
+            "WITH bots AS (SELECT ? AS id UNION ALL SELECT id FROM agents),"
+            " every_run AS ("
+            "  SELECT coalesce(agent_id, ?) AS aid, status, steps, created_at, source FROM runs"
+            "  WHERE parent_run_id IS NULL OR agent_id IS NOT NULL"
+            "  UNION ALL SELECT coalesce(agent_id, ?), status, steps, created_at, source FROM run_ledger"
+            "  WHERE (parent_run_id IS NULL OR agent_id IS NOT NULL) AND id NOT IN (SELECT id FROM runs)),"
+            f" counted AS (SELECT * FROM every_run WHERE source NOT IN ({marks})),"
+            " ran AS (SELECT aid,"
+            "  sum(created_at >= ?) AS runs, sum(created_at >= ? AND status = 'done') AS done,"
+            "  sum(created_at >= ? AND status = 'failed') AS failed,"
+            "  sum(CASE WHEN created_at >= ? THEN steps ELSE 0 END) AS steps,"
+            "  sum(created_at >= ? AND created_at < ?) AS prior_runs,"
+            "  sum(created_at >= ? AND created_at < ? AND status = 'done') AS prior_done"
+            "  FROM counted GROUP BY aid),"
+            " newest AS (SELECT aid, max(created_at) AS last_run_at FROM counted GROUP BY aid),"
+            f" open_orders AS (SELECT agent_id AS aid, count(*) AS n FROM work_orders WHERE status IN ({held})"
+            "  GROUP BY agent_id),"
+            " routines AS (SELECT coalesce(agent_id, ?) AS aid, sum(enabled) AS active, count(*) AS n FROM schedules"
+            "  GROUP BY 1),"
+            " aims AS (SELECT w.agent_id AS aid, count(DISTINCT w.objective_id) AS n FROM work_orders AS w"
+            "  JOIN objectives AS o ON o.id = w.objective_id"
+            f"  WHERE o.status = 'active' AND w.status IN ({held}) GROUP BY w.agent_id)"
+            " SELECT bots.id AS agent_id, coalesce(open_orders.n, 0) AS open_orders,"
+            " coalesce(routines.active, 0) AS active_routines, coalesce(routines.n, 0) AS routines,"
+            " CASE WHEN bots.id = ? THEN (SELECT count(*) FROM objectives WHERE status = 'active')"
+            "  ELSE coalesce(aims.n, 0) END AS objectives,"
+            " coalesce(ran.runs, 0) AS runs, coalesce(ran.done, 0) AS done, coalesce(ran.failed, 0) AS failed,"
+            " coalesce(ran.steps, 0) AS steps, coalesce(ran.prior_runs, 0) AS prior_runs,"
+            " coalesce(ran.prior_done, 0) AS prior_done, newest.last_run_at AS last_run_at"
+            " FROM bots LEFT JOIN ran ON ran.aid = bots.id LEFT JOIN newest ON newest.aid = bots.id"
+            " LEFT JOIN open_orders ON open_orders.aid = bots.id LEFT JOIN routines ON routines.aid = bots.id"
+            " LEFT JOIN aims ON aims.aid = bots.id",
+            (
+                DOT_AGENT_ID,
+                DOT_AGENT_ID,
+                DOT_AGENT_ID,
+                *skipped_sources,
+                since,
+                since,
+                since,
+                since,
+                prior_since,
+                since,
+                prior_since,
+                since,
+                *BOT_HELD_WORK_ORDERS,
+                DOT_AGENT_ID,
+                *BOT_HELD_WORK_ORDERS,
+                DOT_AGENT_ID,
+            ),
+        )
+        return [
+            BotLoadRow(
+                agent_id=str(row["agent_id"]),
+                open_orders=int(row["open_orders"]),
+                active_routines=int(row["active_routines"]),
+                routines=int(row["routines"]),
+                objectives=int(row["objectives"]),
+                runs=int(row["runs"]),
+                done=int(row["done"]),
+                failed=int(row["failed"]),
+                steps=int(row["steps"]),
+                prior_runs=int(row["prior_runs"]),
+                prior_done=int(row["prior_done"]),
+                last_run_at=None if row["last_run_at"] is None else float(row["last_run_at"]),
+            )
+            for row in rows
+        ]
 
     async def latest_agent_runs(self) -> dict[str, RunRecord]:
         """The newest run of every agent that ran, by agent id."""
