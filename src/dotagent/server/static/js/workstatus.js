@@ -162,6 +162,8 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   let open = 0;
   // An approval or a question of the run waits for the reader: its card says what, the line that the run waits.
   let asking = false;
+  // A desktop step waits for the owner to step away from the Mac (item 2222), until its `desktop_away`.
+  let away = false;
   // The step writes its message: the message itself says what goes on, and the line steps aside.
   let writing = false;
   let halting = false;
@@ -183,7 +185,12 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     if (waiting) {
       return "queued";
     }
-    return asking ? "waiting" : "";
+    if (asking) {
+      return "waiting";
+    }
+    // A desktop step waits for the owner to step away from the Mac (item 2222): a state of its own, said to a screen
+    // reader as the others are, and kept while words are written, as on the phone.
+    return away ? "away" : "";
   }
 
   function phrase() {
@@ -196,6 +203,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     }
     if (now === "waiting") {
       return t("work.waitingForYou");
+    }
+    if (now === "away") {
+      return t("work.awayWaiting");
     }
     if (told !== "") {
       return told;
@@ -346,6 +356,15 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       const next = callKind(data.tool);
       const about = describeArguments(data.args).trim();
       become(next, "", Object.hasOwn(DETAILED, next) && about !== "" ? DETAILED[next](about) : "");
+    } else if (record.kind === "desktop_waiting_away") {
+      // A desktop step waits for the owner to step away from the Mac (item 1890): the line says so, not "Working on the
+      // Mac", which read as a step that hung (item 2222). `desktop_away` ends the wait, and the line says the work again
+      // in the words it had, as the phone's does.
+      away = true;
+      paint();
+    } else if (record.kind === "desktop_away") {
+      away = false;
+      paint();
     } else if (record.kind === "approval_requested") {
       asking = true;
       writing = false;
@@ -366,6 +385,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       detail = "";
       open = 0;
       asking = false;
+      away = false;
       writing = false;
       halting = false;
       waiting = false;

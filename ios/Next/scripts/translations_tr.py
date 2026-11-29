@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2222: the live line of a desktop step that waits for the owner to step away from the Mac.
+    "Waiting for you to step away from the Mac": "Mac'ten uzaklaşmanı bekliyor",
     # Items 2208-2210: Channels, keeping the Mac awake and Web search on the phone.
     "iMessage and progress messages": "iMessage ve ilerleme mesajları",
     "channels imessage messages progress": "kanallar imessage mesajlar ilerleme",

@@ -26,6 +26,7 @@ const CORE = {
   "work.searchOf": "Searching the web for “{what}”",
   "work.waitingFor": "Waiting for {name}",
   "work.waitingForYou": "Waiting for you",
+  "work.awayWaiting": "Waiting for you to step away from the Mac",
   "work.queued": "Waiting to start",
   "work.stopping": "Stopping",
   "work.showSteps": "Show the steps",

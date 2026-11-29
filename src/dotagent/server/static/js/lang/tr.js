@@ -25,6 +25,7 @@ const CORE = {
   "work.searchOf": "Web'de arıyor: “{what}”",
   "work.waitingFor": "{name} bekleniyor",
   "work.waitingForYou": "Sizi bekliyor",
+  "work.awayWaiting": "Mac'ten uzaklaşmanızı bekliyor",
   "work.queued": "Başlamayı bekliyor",
   "work.stopping": "Durduruluyor",
   "work.showSteps": "Adımları göster",

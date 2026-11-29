@@ -20,6 +20,9 @@ public enum WorkNow: Sendable, Equatable {
     case writing
     /// An approval or a question waits for the owner.
     case waitingForYou
+    /// A desktop step waits for the owner to step away from the Mac (`desktop_waiting_away` with no `desktop_away` after
+    /// it, item 1890): said so, not "Working on the Mac", which read as a step that hung (item 2222).
+    case waitingAway
     /// Stop was pressed and the run has not ended.
     case stopping
 }
@@ -41,6 +44,11 @@ public func workNow(of chat: ChatProjection, run: String, stopping: Bool) -> Wor
     let asked: Set<String> = Set(events.filter { $0.kind == "approval_requested" }.compactMap { $0.data["approval_id"]?.string })
     let decided: Set<String> = Set(events.filter { $0.kind == "approval_decided" }.compactMap { $0.data["approval_id"]?.string })
     if !asked.subtracting(decided).isEmpty { return .waitingForYou }
+    if let wait: Int = events.lastIndex(where: { $0.kind == "desktop_waiting_away" }),
+        !events[wait...].contains(where: { $0.kind == "desktop_away" })
+    {
+        return .waitingAway
+    }
     if let words: String = chat.writing[run], !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .writing }
     if let thought: LiveThought = chat.thinking[run], !thought.text.isEmpty { return .thinking }
     let lastStep: Int? = events.lastIndex { $0.kind == "assistant" }

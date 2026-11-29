@@ -280,6 +280,18 @@ final class WorkLogTests: XCTestCase {
         XCTAssertNil(now([started, event(8, "run_finished", ["status": .string("done")])]), "an ended run has no line")
     }
 
+    func testTheLiveLineSaysThatADesktopStepWaitsForTheOwnerToStepAway() {
+        // Item 2222: "Working on the Mac" for minutes read as a step that hung; the wait of item 1890 is said.
+        let started: EventRecord = event(1, "run_started", [:])
+        let told: EventRecord = event(
+            2, "assistant", ["step": .int(1), "text": .string("Chrome'da tıklıyorum."), "tool_calls": .array([.string("desktop_act")])])
+        let act: EventRecord = event(3, "tool_call", ["call_id": .string("c1"), "tool": .string("desktop_act"), "args": .object(["app": .string("Google Chrome")])])
+        let waits: EventRecord = event(4, "desktop_waiting_away", ["step": .int(1), "came_back": .bool(false)])
+        XCTAssertEqual(now([started, told, act, waits]), .waitingAway, "the wait is said over what the message told")
+        let gone: EventRecord = event(5, "desktop_away", ["step": .int(1), "end": .string("away")])
+        XCTAssertEqual(now([started, told, act, waits, gone]), .told("Chrome'da tıklıyorum"), "the wait over, the work again")
+    }
+
     func testTheLiveLineSaysWhatTheMessageToldWhileItsCallsRun() {
         let step: EventRecord = event(
             2, "assistant", ["step": .int(1), "text": .string("**Kanıt netleşti.** Son bir kontrol yapıyorum."), "tool_calls": .array([.string("shell")])])

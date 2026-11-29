@@ -1,6 +1,6 @@
-"""A desktop step never holds a run for minutes unseen (items 2220 and 2221): the look after a batch has a
-deadline of its own, and an AppleScript's keys through System Events are Dot's own input rather than the owner's
-return. Fakes stand in for accessibility, the events and macOS's
+"""A desktop step never holds a run for minutes unseen (items 2222, 2221 and 2220): the look after a batch
+has a deadline of its own, an AppleScript's keys through System Events are Dot's own input rather than the owner's
+return, and the wait for the owner to step away is short. Fakes stand in for accessibility, the events and macOS's
 clock of the last input, so nothing reaches the screen."""
 
 import time
@@ -15,7 +15,7 @@ from dotagent.desktop.actions import Effect, Inspection, StepEnv
 from dotagent.desktop.presence import OwnerPresence
 from dotagent.desktop.safety import StepContext
 from dotagent.desktop.session import DesktopSession, StepReview, closing_timeout_note, no_browser_chrome
-from dotagent.desktop.types import ActOutcome, AppInfo, DisplayInfo, Rect, Step
+from dotagent.desktop.types import ActOutcome, AppInfo, DisplayInfo, Rect, Snapshot, Step
 from dotagent.tools.apple import posts_input
 
 _CHROME: AppInfo = AppInfo(
@@ -144,6 +144,37 @@ async def test_a_read_of_the_window_that_blocks_does_not_hold_the_batch(
         await held.close()
 
 
+async def test_a_read_that_blocks_while_chrome_wakes_its_accessibility_does_not_hold_the_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pre-push review's case: Chrome shows almost nothing to accessibility, the look asks it to wake, and a read
+    of that wake does not answer. The rest it owes is queued behind the read, not awaited, so the deadline holds."""
+    held: DesktopSession = _session(tmp_path, monkeypatch)
+    monkeypatch.setattr(ax, "wait_until_quiet", lambda pid, quiet_s, max_s: None)
+    monkeypatch.setattr(ax, "app_element", lambda pid, timeout_s: "app-element")
+    monkeypatch.setattr(ax, "wake_accessibility", lambda element: None)
+    rested: list[object] = []
+    monkeypatch.setattr(ax, "rest_accessibility", rested.append)
+    monkeypatch.setattr(session, "_WAKE_POLL_S", 0.01)
+    reads: list[int] = []
+
+    def walk(*args: object) -> session._Walk:
+        reads.append(len(reads))
+        if len(reads) > 1:
+            time.sleep(_HANG_S)  # the read during the wake does not answer
+        bare = Snapshot(pid=_CHROME.pid, nodes=(), elements={}, next_ref=1, truncated=False, elapsed_ms=0.0, skipped={})
+        return session._Walk(snapshot=bare, windows=(), scale=1.0)
+
+    monkeypatch.setattr(session, "_walk_job", walk)
+    try:
+        outcome, took = await _click(held)
+        _assert_sent_and_unread(outcome, took)
+        assert len(reads) == 2 and rested == [], "the rest waits behind the read that does not answer"
+    finally:
+        await held.close()
+    assert rested == ["app-element"], "the rest the wake owed ran once the read let go"
+
+
 async def test_an_applescripts_keys_are_dots_own_and_not_the_owners_return(tmp_path: Path) -> None:
     """The run of 2026-11-30: ⌘V sent through System Events reset macOS's clock, and the next desktop_act waited two
     minutes for the owner to step away from input that was Dot's."""
@@ -182,3 +213,9 @@ def test_which_scripts_post_input() -> None:
     # A script that only reads through System Events posts nothing: its span must not hide the owner's touch.
     assert not posts_input('tell application "System Events" to get name of every process whose frontmost is true')
     assert not posts_input('tell application "Notes" to make new note with properties {body:"click here"}')
+    assert not posts_input('tell application "System Events" to display dialog "click OK"')
+
+
+def test_the_wait_for_the_owner_to_step_away_is_short() -> None:
+    # A step that waits for the owner to step away holds the run at most two minutes (it was four hours).
+    assert load_default_config().desktop.away_wait_s <= 120

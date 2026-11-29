@@ -941,9 +941,13 @@ every mode but `yolo` (item 433).
   clock of the last input; Dot's own events reset that clock too, so the input that falls within a step Dot sent is
   taken as Dot's. While you are here, a step of `desktop_act` that moves the pointer or sends keys (a real click, a
   double or right click, hover, scroll, drag, type, paste, a key, `activate`) is not sent, and nor is the front taken
-  for it: the run shows "Waiting for you to step away", and the batch goes on with that step once you are away,
-  off the tool's time limit, at most for `desktop.away_wait_s` (4 hours); a message you write to the run ends the wait
-  so that the model reads it. A step you approve at the Mac still waits for you to step away, and then goes without
+  for it: the run shows "Waiting for you to step away", its live line on the phone and on the web says "Waiting for
+  you to step away from the Mac" (not "Working on the Mac", item 2222), and the batch goes on with that step once
+  you are away, off the tool's time limit, at most for `desktop.away_wait_s` (2 minutes); past it the model reads
+  that the step waits for you and goes on with press, focus, set_value or menu, or tries again later. As you count as
+  away only after `away_after_s` (10 minutes), a step that finds you at the Mac goes in that batch only if your last
+  touch was about 8 minutes ago or more: otherwise it is, in practice, not sent, in every mode, yolo and free too. A message you
+  write to the run ends the wait so that the model reads it. A step you approve at the Mac still waits for you to step away, and then goes without
   being asked again, unless it now asks for more. Press, focus, set_value, menu and a click done as a press go at once, as they move no
   pointer. Your first touch while Dot works ends its use of them at the next step, and the run says that you came
   back; your input while Dot is posting a step is hidden by Dot's own, and the next one after it is seen. A wait is
@@ -952,9 +956,7 @@ every mode but `yolo` (item 433).
   `apple_script` or an `osascript` sends through System Events. The span of an `apple_script` that speaks to System
   Events is taken as Dot's own input, as a step's is (item 2221), so its keys never read as your return and hold the
   next step back; an `osascript` run from `shell` is not. The wait counts toward the run's own wall-clock cap
-  (`run_max_minutes`): a run whose wait goes past it is told to finish, and its reply after that ends it, so a task run
-  (120 minutes by default) never waits the full 4 hours. A Mac whose idle time cannot be read counts as one the owner
-  is at.
+  (`run_max_minutes`). A Mac whose idle time cannot be read counts as one the owner is at.
 - Every batch of `desktop_act` ends within its tool's 120 s, the wait for you aside: the look after the steps (the wait
   for the window to settle and the read of it) has 20 s of its own (item 2220); past them the result lists what the
   steps did and says that the window was not read, so the model takes a `desktop_snapshot` rather than the run
