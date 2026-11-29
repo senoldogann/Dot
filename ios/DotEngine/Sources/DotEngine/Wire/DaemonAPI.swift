@@ -59,11 +59,17 @@ public struct DaemonAPI: Sendable {
     }
 
     func data(_ request: URLRequest, path: String, delegate: (any URLSessionTaskDelegate)?) async throws(DaemonRequestError) -> Data {
+        try await data(request, path: path, delegate: delegate, on: session)
+    }
+
+    /// Sends `request` on `carrier`: the ordinary session, or the stream session for a read whose first byte may take
+    /// longer than the ordinary session's 10 s of silence.
+    func data(_ request: URLRequest, path: String, delegate: (any URLSessionTaskDelegate)?, on carrier: URLSession) async throws(DaemonRequestError) -> Data {
         let data: Data
         let response: URLResponse
         Traffic.shared.requested(sending: request.httpBody?.count ?? 0)
         do {
-            (data, response) = try await session.data(for: request, delegate: delegate)
+            (data, response) = try await carrier.data(for: request, delegate: delegate)
         } catch let error as URLError {
             throw .transport(path: path, underlying: error)
         } catch {
@@ -384,18 +390,19 @@ extension DaemonAPI {
 
     /// The models of every provider the daemon knows (`GET /api/models`). The daemon asks each provider afresh once its
     /// kept list is old: OpenCode and Claude Code list theirs by starting their program, which may take up to a minute
-    /// (`[providers.opencode] start_timeout_s`, `claude_code/models.py` ANSWER_S), so this read waits as long as the
-    /// session lets a request run instead of a read's 10 s; with 10 s the pickers said "Your Mac could not be reached"
-    /// and offered no model whenever the lists were cold (measured 2026-11-29: 5 s on a throwaway home, past 10 s on a
-    /// busy Mac).
+    /// (`[providers.opencode] start_timeout_s`, `claude_code/models.py` ANSWER_S), so this read goes on the stream
+    /// session, whose limits do not cut it, with a silence limit of its own (`modelsTimeout`): the ordinary session's
+    /// 10 s of silence wins over a longer limit set on the request, and with it the pickers said "Your Mac could not be
+    /// reached" and offered no model whenever the lists were cold (measured 2026-11-29: 5 s on a throwaway home, past
+    /// 10 s on a busy Mac).
     public func models() async throws(DaemonRequestError) -> [ProviderModels] {
         var listing: URLRequest = request(method: "GET", path: "/api/models", query: [], body: nil)
         listing.timeoutInterval = Self.modelsTimeout
-        return try decode(try await data(listing, path: "/api/models"), path: "/api/models")
+        return try decode(try await data(listing, path: "/api/models", delegate: nil, on: streamSession), path: "/api/models")
     }
 
-    /// How long `models()` waits: the session's own limit on a whole request (`makeSession`).
-    static let modelsTimeout: TimeInterval = 60
+    /// How long `models()` waits for the daemon's first byte: OpenCode and Claude Code may each take up to a minute.
+    static let modelsTimeout: TimeInterval = 150
 
     /// Whether the Mac's emergency stop holds (`GET /api/failsafe`).
     public func failsafe() async throws(DaemonRequestError) -> FailsafeState { try await get("/api/failsafe", query: []) }
