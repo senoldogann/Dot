@@ -46,11 +46,28 @@ def _bucket(sizes: Sequence[int]) -> str:
     return "(" + " + ".join(f"(i > {int(size)})" for size in sizes) + ")"
 
 
+# The runs of schedules (item 2139), each with its schedule as ``schedule_id``: a run of a schedule's chat that a
+# firing started, and those of deleted chats the ledger keeps.
+ROUTINE_RUNS: str = (
+    "(SELECT r.id, r.model, r.input_tokens, r.output_tokens, r.created_at, r.status, t.schedule_id"
+    " FROM runs AS r JOIN threads AS t ON t.id = r.thread_id WHERE r.source = 'schedule' AND t.schedule_id IS NOT NULL"
+    " UNION ALL SELECT id, model, input_tokens, output_tokens, created_at, status, schedule_id FROM run_ledger"
+    " WHERE source = 'schedule' AND schedule_id IS NOT NULL)"
+)
+
+
 def _uses(
     database: Path, key: str, where: str, params: Sequence[object], sizes: Sequence[int]
 ) -> dict[str, list[TokenUse]]:
     """The token uses of the runs ``where`` selects, by the ``key`` of each run. Blocking."""
-    sql: str = _USES_SQL.format(key=key, runs=_ALL_RUNS, where=where, bucket=_bucket(sizes))
+    return _uses_of(database, _ALL_RUNS, key, where, params, sizes)
+
+
+def _uses_of(
+    database: Path, runs: str, key: str, where: str, params: Sequence[object], sizes: Sequence[int]
+) -> dict[str, list[TokenUse]]:
+    """The token uses of the ``runs`` ``where`` selects, by the ``key`` of each run. Blocking."""
+    sql: str = _USES_SQL.format(key=key, runs=runs, where=where, bucket=_bucket(sizes))
     try:
         with closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=_BUSY_TIMEOUT_S)) as connection:
             rows: list[tuple[object, ...]] = connection.execute(sql, (*params, CALL_EVENT)).fetchall()
@@ -98,3 +115,9 @@ def uses_of_family(database: Path, run_id: str, sizes: Sequence[int]) -> dict[st
         (run_id, run_id, run_id),
         sizes,
     )
+
+
+def uses_of_schedules(database: Path, since: float, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
+    """The token uses of the runs of schedules created since ``since``, by the id of each one's schedule (item 2139).
+    Blocking."""
+    return _uses_of(database, ROUTINE_RUNS, "r.schedule_id", "r.created_at >= ?", (since,), sizes)

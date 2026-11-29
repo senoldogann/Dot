@@ -16,6 +16,7 @@ import { draftCard, draftsBar } from "./drafts.js";
 import { actorFace } from "./actors.js";
 import { faceState } from "./face.js";
 import { helperCard } from "./helpercard.js";
+import { engineLine } from "./helperrow.js";
 import { icon } from "./icons.js";
 import { foldSteps } from "./layout.js";
 import { parseSourcedBlocks } from "./markdown.js";
@@ -29,7 +30,7 @@ import { blockNode, prose } from "./prose.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { callKind, describeArguments, flowIcon, flowWords, GENERATED_PICTURE_TOOL, narrates, pictureCard, shortPaths, toolRow, toolWords } from "./tools.js";
 import { detailsFold } from "./ui.js";
-import { callPhrase } from "./workstatus.js";
+import { callPhrase, firstWordsPhrase } from "./workstatus.js";
 
 const GOAL_CHARS = 160;
 const LATEST_CHARS = 140;
@@ -186,12 +187,13 @@ function sayKind(node, progress, live) {
 
 // What stands between two of the agent's lines without anyone else speaking: its steps, thoughts and notes, and what
 // it asks or shows on the way (a card, a hand-off to an agent, a page, a restart).
-const NOT_SPEAKING = "details.steps, details.thought, .note, .approval, .agent-handoff, .shown-page, details.restart";
+// Dot's first words (item 2018) come before the run's own and leave its first message its speaker's name.
+const NOT_SPEAKING = "details.steps, details.thought, .note, .approval, .agent-handoff, .shown-page, details.restart, .say-first";
 
 /** Whether a line of the agent's put at the end of `container` is the first since someone else spoke. */
 function speaksFirst(container) {
   for (let at = container.lastElementChild; at !== null; at = at.previousElementSibling) {
-    if (at.matches(".bubble.say")) {
+    if (at.matches(".bubble.say:not(.say-first)")) {
       return false;
     }
     if (!at.matches(NOT_SPEAKING)) {
@@ -387,6 +389,12 @@ function paintGroup(group) {
   if (READER_OPEN.has(group.node) && group.node.open !== READER_OPEN.get(group.node)) {
     group.node.open = READER_OPEN.get(group.node);
   }
+}
+
+/** The engine line of a delegated run's row as its model now stands (helperrow.js); none before the run says it. */
+function paintEngine(panel) {
+  const line = engineLine(panel.helper.model, panel.helper.effort);
+  panel.engine.replaceChildren(...(line === null ? [] : [line]));
 }
 
 /**
@@ -759,6 +767,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     const meta = el("span", { class: "visually-hidden" }, data.mode ?? "task");
     // The last line of the delegated run: its step and tool, then how it ended and how many steps it took.
     const progress = el("span", { class: "child-last small muted meta-facts child-progress" }, el("span", null, STARTING));
+    // Its provider's mark, model and level (helperrow.js), as every helper row says them (owner 2026-11-28); empty
+    // until the run says its model.
+    const engine = el("span", { class: "child-engine" });
     const time = el("span", { class: "child-time" });
     const word = el("span", { class: "child-word" });
     paintWord(word, "running");
@@ -787,6 +798,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
           " ",
           el("span", { class: "child-goal" }, clip(shortPaths(data.goal ?? ""), GOAL_CHARS)),
         ),
+        engine,
         progress,
       ),
       meta,
@@ -829,7 +841,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     };
     card.attach(summary, helper, () => actorFace(data.agent_id ?? runId, faceState(helper.status), null));
     // `line`: the facts its last line shows (see paintChild); `showSteps()` puts the run's steps in the row.
-    const panel = { node, face, status, word, meta, progress, line: STARTING, time, steps: 0, helper, flock: null, showSteps };
+    const panel = { node, face, status, word, meta, engine, progress, line: STARTING, time, steps: 0, helper, flock: null, showSteps };
+    paintEngine(panel);
     const scope = makeScope({ runId, actorId: data.agent_id ?? runId, container: inner, panel, parent, began: ts });
     // The agent the run is of, by its name (item 668): its answer stands in the parent's conversation as its message.
     scope.agentName = agentName;
@@ -1123,6 +1136,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       scope.panel.meta.textContent = `${scope.panel.meta.textContent} · ${record.data.model}`;
       scope.panel.helper.model = record.data.model;
+      paintEngine(scope.panel);
     },
 
     run_finished(scope, record) {
@@ -1153,7 +1167,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         actorId: scope.actorId,
         // A run that stopped for what only the owner gives waits on them, and says so (item 1061).
         // A helper's needs go to the run that asked it, not to the owner: only the root run waits on them.
-        status: isRoot ? outcomeOf(status, needs) : status,
+        status: isRoot ? outcomeOf(status, needs, record.data.waiting === true) : status,
         text: result,
         endedAt: record.ts,
         startedAt: scope.began,
@@ -1174,7 +1188,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (isRoot) {
         // The answer is drawn whole, its foot with it (item 366 typed a finished answer in again over two seconds; the
         // words were all there, so the copy and the foot waited on a show).
-        onAnswer(answer, { status: outcomeOf(status, needs), needs });
+        onAnswer(answer, { status: outcomeOf(status, needs, record.data.waiting === true), needs });
         onRunStatus({ status, model: null, endedAt: record.ts });
         return;
       }
@@ -1332,6 +1346,22 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         scope.panel.helper.calls += 1;
       }
       showCall(scope, { id: data.call_id, tool: data.tool, args: data.args });
+    },
+
+    // Dot's first words (item 2018): said at once as the run starts, then the fast model's line of what it looks at first
+    // in their place, while the run had said nothing. They are Dot's words, not a step: drawn in every way of showing
+    // the work.
+    first_words(scope, record) {
+      if (scope.runId !== rootRunId) {
+        return;
+      }
+      const words = el("div", null, prose(firstWordsPhrase(record.data.text ?? "")));
+      const shown = scope.container.querySelector(":scope > .say-first");
+      if (shown !== null) {
+        shown.replaceChildren(words);
+        return;
+      }
+      scope.container.append(el("div", { class: "bubble say say-first", role: "article", "aria-label": t("outcome.update") }, words));
     },
 
     tool_result(scope, record) {
@@ -1848,6 +1878,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       scope.panel.meta.textContent = scope.panel.meta.textContent.replace(` · ${data.from}`, ` · ${data.to}`);
       scope.panel.helper.model = data.to;
+      paintEngine(scope.panel);
     },
 
     // The run's model declined its task and was given the task's grounds once, openly (item 1889): the program's scope,

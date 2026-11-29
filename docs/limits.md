@@ -10,10 +10,10 @@
   formats use Ollama's compatible endpoints as a stand-in; `pytest -m hosted` repeats the calls against the real
   services with your own keys (tiny requests, skipped when a key is missing).
 - **Verified with real models:** the approval modes and goal mode. `tests/smoke/test_run_modes_live.py` puts real
-questions to the review model and the goal check, and runs whole runs in `yolo`, `auto` and goal mode on
-`ollama:minimax-m2.7:cloud` against a temporary home. What the gate does with each answer of the review model, and what
-each mode waives, is tested exactly in `tests/smoke/test_approval_modes.py` with the real store and broker. Judging is
-model work, so another review model may judge differently.
+questions to the review model and the goal check, and exercises whole runs in `yolo`, `auto` and goal mode against a
+temporary home. The suite uses the packaged [default models](models.md#models-and-providers). What the gate does with
+each answer of the review model, and what each mode waives, is tested exactly in `tests/smoke/test_approval_modes.py`
+with the real store and broker. Judging is model work, so another review model may judge differently.
 - **Not verified live:** MCP against third-party servers (the HTTP and SSE transports ran against a local fixture
 server); macOS older than 15.2 (the error messages for it were run with a faked answer, the Mac they ran on has macOS
 26); the notification banner of the web UI, which needs your permission in the browser; `dotx browser import-chrome`
@@ -76,7 +76,7 @@ skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran o
   `delegate_day_tokens` none); 0 is no cap. They count what the Usage page counts (input and output, cached input
   included) and a run counts on the day it began. Before the calls of a step run, a run past one waits and asks you:
   **Continue** lets as many tokens again go past that cap (for the run, or for the day), **Stop** ends the run as the
-  Stop button does, and no answer within `approval_timeout_s` stops it. It asks in every mode, Pay or send (yolo) and
+  Stop button does, and no answer within `approval_timeout_s` stops it. It asks in every mode, Pay (yolo) and
   free mode included: your own word ([Freedom](freedom.md)). Two runs past the same day's cap get one card, and its
   answer holds for both. What you let past a cap is kept until the daemon restarts; then the next step past it asks
   again. A step that only finishes or closes its plan is not held, a step at work when a cap passes goes on, and a

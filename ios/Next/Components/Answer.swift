@@ -29,7 +29,7 @@ struct AnswerView: View {
         let blocks: [DrawnBlock] = shown >= markdown.count ? DrawnAnswers.blocks(of: markdown) : drawnBlocks(String(markdown.prefix(shown)))
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                view(of: block, fading: index == blocks.count - 1 ? tail : 0)
+                MarkdownBlockView(block: block, fading: index == blocks.count - 1 ? tail : 0)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,8 +59,16 @@ struct AnswerView: View {
             }
         }
     }
+}
 
-    @ViewBuilder private func view(of block: DrawnBlock, fading: Int) -> some View {
+/// One block of markdown as an answer draws it: a heading, a paragraph, a list's item, a code block, a table that
+/// scrolls sideways, a quote or a rule; the newest `fading` characters of its words fading in. The chat's answers and
+/// a Markdown file's preview draw their blocks with it.
+struct MarkdownBlockView: View {
+    let block: DrawnBlock
+    let fading: Int
+
+    var body: some View {
         switch block {
         case .heading(let level, let text):
             ReferenceText(text: fadedTail(text, characters: fading), role: level <= 1 ? .title : level == 2 ? .headline : .body).fontWeight(.semibold)
@@ -107,17 +115,20 @@ enum DrawnBlock {
 /// The blocks of `markdown` (`markdownBlocks`) with the words of each parsed (`answerInline`; words it cannot parse
 /// show as they are).
 func drawnBlocks(_ markdown: String) -> [DrawnBlock] {
+    markdownBlocks(markdown).map(drawnBlock)
+}
+
+/// One block with its words parsed for drawing (`answerInline`; words it cannot parse show as they are). Pure.
+func drawnBlock(_ block: MarkdownBlock) -> DrawnBlock {
     func inline(_ text: String) -> AttributedString { (try? answerInline(markdown: text)) ?? AttributedString(text) }
-    return markdownBlocks(markdown).map { block in
-        switch block {
-        case .heading(let level, let text): .heading(level: level, text: inline(text))
-        case .paragraph(let text): .paragraph(inline(text))
-        case .listItem(let depth, let number, let text): .listItem(depth: depth, number: number, text: inline(text))
-        case .code(let language, let text): .code(language: language, text: text)
-        case .table(let header, let rows): drawnTable(header: header.map(inline), rows: rows.map { $0.map(inline) })
-        case .quote(let text): .quote(inline(text))
-        case .rule: .rule
-        }
+    return switch block {
+    case .heading(let level, let text): .heading(level: level, text: inline(text))
+    case .paragraph(let text): .paragraph(inline(text))
+    case .listItem(let depth, let number, let text): .listItem(depth: depth, number: number, text: inline(text))
+    case .code(let language, let text): .code(language: language, text: text)
+    case .table(let header, let rows): drawnTable(header: header.map(inline), rows: rows.map { $0.map(inline) })
+    case .quote(let text): .quote(inline(text))
+    case .rule: .rule
     }
 }
 

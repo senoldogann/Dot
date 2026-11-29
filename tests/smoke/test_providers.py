@@ -142,9 +142,14 @@ async def test_the_providers_are_a_column_of_marks_and_a_page_of_the_one_chosen(
             assert await wide.locator(".providers-list").get_attribute("role") == "group"
             assert await rows.locator("xpath=self::*[@role]").count() == 0
             assert await rows.first.get_attribute("aria-current") == "true"
-            await rows.filter(has_text="Anthropic").click()
+            await rows.filter(has=wide.locator(".provider-name", has_text="Anthropic")).click()
             assert (await wide.locator(".provider-title").text_content()) == "Anthropic"
-            assert await rows.filter(has_text="Anthropic").get_attribute("aria-current") == "true"
+            assert (
+                await rows.filter(has=wide.locator(".provider-name", has_text="Anthropic")).get_attribute(
+                    "aria-current"
+                )
+                == "true"
+            )
             assert await wide.locator(".provider-item[aria-current]").count() == 1
             await wide.screenshot(path=str(tmp_path / "wide-dark-anthropic.png"))
             # A key's last characters are set in mono at the size of their line (item 576). The key goes to the
