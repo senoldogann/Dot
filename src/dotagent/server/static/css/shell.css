@@ -1521,7 +1521,7 @@ a.stage-name-link {
 .menu-label-noted {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   white-space: normal;
 }
 
