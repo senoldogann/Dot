@@ -248,11 +248,19 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     announcer.textContent = now === "" ? "" : phrase();
   }
 
+  /** An attribute of the line written only when it changes: the line is painted at every event of a streaming run, and
+   * the browser styles the page again for each write, the same value or not. */
+  function put(name, value) {
+    if (element.getAttribute(name) !== value) {
+      element.setAttribute(name, value);
+    }
+  }
+
   function paint() {
     const now = state();
-    element.dataset.state = working ? (writing && now === "" ? "quiet" : "working") : "over";
+    put("data-state", working ? (writing && now === "" ? "quiet" : "working") : "over");
     // A state of its own draws no typing dots: the run does not wait for its model then.
-    element.dataset.kind = now === "" ? kind : now;
+    put("data-kind", now === "" ? kind : now);
     const line = working ? `${phrase()}…` : "";
     if (line !== words.textContent) {
       // A new span, so that the new words fade in as the first ones did.
@@ -268,9 +276,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     if (messagesOnly()) {
       element.removeAttribute("aria-expanded");
     } else {
-      element.setAttribute("aria-expanded", String(shown));
+      put("aria-expanded", String(shown));
     }
-    element.title = toggleWords;
+    put("title", toggleWords);
     announce();
   }
 
