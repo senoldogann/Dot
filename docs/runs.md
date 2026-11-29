@@ -301,7 +301,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
   a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
-  (a theme), a helper's report. A failed call proves nothing. A
+  (a theme), a picture `generate_image` shows the model as it writes it, a helper's report. A failed call proves
+  nothing, and a step you did yourself when a rule handed it to you is none of the run's: it is no act, no file the
+  run wrote and no evidence (item 2166). A
   run that made no act at all (it read, searched, fetched and answered) needs no evidence.
 
   A `finish` with success that leaves such an act open is sent back once with the list (the `evidence_reminder`

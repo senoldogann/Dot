@@ -51,6 +51,13 @@ def _call(tool: str, arguments: dict[str, object]) -> ScriptedTurn:
     return ScriptedTurn(text="", calls=(ScriptedCall(tool=tool, arguments=arguments),))
 
 
+def _read_back(paths: tuple[str, ...]) -> ScriptedTurn:
+    """The look at the files a run changed before it ends done (item 2096)."""
+    return ScriptedTurn(
+        text="", calls=tuple(ScriptedCall(tool="read_file", arguments={"path": path}) for path in paths)
+    )
+
+
 def _script() -> list[ScriptedTurn]:
     return [
         _call("write_file", {"path": "notes.md", "content": "one\ntwo\nthree\n"}),
@@ -58,6 +65,7 @@ def _script() -> list[ScriptedTurn]:
         _call("write_file", {"path": "site/page.html", "content": PAGE}),
         _call("edit_file", {"path": "app.py", "old": "x = 1", "new": "x = 2"}),
         _call("write_file", {"path": "tool.py", "content": TOOL}),
+        _read_back(("notes.md", "site/page.html", "app.py", "tool.py")),
         _call(FINISH_TOOL, {"answer": ANSWER, "success": True}),
     ]
 

@@ -53,7 +53,14 @@ def _script() -> list[ScriptedTurn]:
     done: dict[str, object] = {"answer": "Done.", "success": True}
     return [
         _turn("shell", {"command": "echo first"}),
-        _turn("write_file", {"path": "made.txt", "content": "made\n"}),
+        ScriptedTurn(
+            text="",
+            calls=(
+                ScriptedCall(tool="write_file", arguments={"path": "made.txt", "content": "made\n"}),
+                # Read back, as a run looks at what it wrote before it ends done (item 2096).
+                ScriptedCall(tool="read_file", arguments={"path": "made.txt"}),
+            ),
+        ),
         _turn(FINISH_TOOL, done),
         _turn("shell", {"command": "echo second"}),
         _turn("shell", {"command": "echo third"}),

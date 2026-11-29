@@ -1,13 +1,15 @@
 """The acts of a run that only a later look can prove (item 2096): which stay open, what closes them, and how the end
 of a run reads them. Every outcome here is scripted; nothing runs."""
 
+from dataclasses import replace
+
 from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.loop import RunOutcome, SendBack, evidence_end
 from dotagent.agent.resume import handoff_of
 from dotagent.agent.verify import OpenAct, RunFacts, new_facts, with_outcomes
 from dotagent.core.outcomes import StepTally
 from dotagent.core.types import JsonObject
-from dotagent.llm.types import ToolCall
+from dotagent.llm.types import ImageData, ToolCall
 from dotagent.policy.types import ActionInfo, ActionKind, Flag
 from dotagent.scheduler.recovery import retry_why
 from dotagent.store.endings import UNVERIFIED_MARK, classify_ending
@@ -128,6 +130,19 @@ def test_a_ledger_changed_by_its_pipeline_tools_is_their_own_record() -> None:
         == ()
     )
     assert [act.target for act in _open([_write(ledger)])] == [ledger]
+
+
+def test_a_step_the_owner_did_and_a_picture_shown_as_it_is_written_leave_nothing_open() -> None:
+    """A hand-off's result is no error, yet the run did not write the file: the owner did it, or chose to (item 481),
+    so it adds nothing to the run's facts. A picture its tool shows the model in the same result is looked at as it is
+    written."""
+    handed: ToolOutcome = replace(
+        _ran("write_file", "write", "/w/notes.txt", ok("The user handled this step themselves."), (), {}), refused=True
+    )
+    assert with_outcomes(new_facts(), [handed]) == new_facts()
+    picture: ImageData = ImageData(media_type="image/png", data_b64="iVBORw0KGgo=")
+    drawn: ToolResult = ToolResult(text="Saved /w/card.png", images=(picture,), is_error=False)
+    assert _open([_ran("generate_image", "write", "/w/card.png", drawn, (), {})]) == ()
 
 
 def _done(answer: str) -> RunOutcome:

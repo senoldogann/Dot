@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2166](2166.md) | done | 2026-11-29 | Main is green again: a handed-off step and a picture shown as it is written are no open act; the scripted runs read back |
 | [2165](2165.md) | done | 2026-11-29 | The iPhone's table of a file tells a number cell without a regex built for every cell |
 | [2164](2164.md) | done | 2026-11-29 | Main is green again: the browser runs read back what they wrote, the iPhone tests measure a medium sheet at its scale |
 | [2163](2163.md) | done | 2026-11-29 | A continuing work's ledger changed by its tools is their own record, not an act to read back |
