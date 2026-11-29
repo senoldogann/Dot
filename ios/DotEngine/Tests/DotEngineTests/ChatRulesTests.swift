@@ -76,6 +76,47 @@ final class ChatRulesTests: XCTestCase {
         XCTAssertEqual(chosenAnswer(chosen: ["Monday", "Tuesday"], written: " after 5 "), "Monday; Tuesday\nafter 5")
     }
 
+    /// The asks a run left and went on without (`left`, item 2223) come in the chat's view as the daemon writes them and
+    /// stand in the dock as waiting ones, each of its kind and answerable: a question with options, one of free text, a
+    /// secret's card of one value and of several fields, a step kept for the owner and a hand-off.
+    func testTheAsksARunLeftAreDecodedAndOfferedInTheDock() throws {
+        let json: String = #"""
+            [
+              {"id":"q_opts","run_id":"run_a","created_at":1,"status":"left","tool":"ask_user","summary":"Which plan?","severity":"question",
+               "args":{"question":"Which plan?","options":[{"label":"Basic","description":"Cheaper","recommended":true},{"label":"Pro","description":""}],"multiple":false},
+               "note":"","kept_until":null},
+              {"id":"q_free","run_id":"run_a","created_at":2,"status":"left","tool":"ask_user","summary":"What name?","severity":"question",
+               "args":{"question":"What name?","options":[],"multiple":false},"note":"","kept_until":null},
+              {"id":"s_one","run_id":"run_a","created_at":3,"status":"left","tool":"ask_secret","summary":"The 2FA code","severity":"secret",
+               "args":{"label":"The 2FA code","why":"To sign in","name":"CODE","fields":[{"name":"CODE","label":"Code","kind":"secret","min_chars":8,"max_chars":8192}]},
+               "note":"","kept_until":null},
+              {"id":"s_many","run_id":"run_a","created_at":4,"status":"left","tool":"ask_secret","summary":"The login","severity":"secret",
+               "args":{"label":"The login","why":"To sign in","fields":[{"name":"USER","label":"User","kind":"text","min_chars":8,"max_chars":8192},{"name":"PASS","label":"Password","kind":"secret","min_chars":8,"max_chars":8192}]},
+               "note":"","kept_until":null},
+              {"id":"kept","run_id":"run_a","created_at":5,"status":"left","tool":"shell","summary":"Push the branch","severity":"high",
+               "args":{"target":"git push"},"note":"","kept_until":99},
+              {"id":"hand","run_id":"run_a","created_at":6,"status":"pending","tool":"handoff","summary":"Solve the captcha","severity":"handoff",
+               "args":{},"note":"","kept_until":null}
+            ]
+            """#
+        let records: [ApprovalRecord] = try JSONDecoder().decode([ApprovalRecord].self, from: Data(json.utf8))
+        let entries: [DockEntry] = dockEntries(
+            asks: records, chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: [], decided: [:], answeredHere: [])
+        XCTAssertEqual(entries.map(\.id), ["q_opts", "q_free", "s_one", "s_many", "kept", "hand"])
+        XCTAssertEqual(entries.map(\.ask.kind), [.question, .question, .secret, .secret, .approval, .handoff])
+        XCTAssertTrue(entries.allSatisfy { $0.phase == .pending && $0.phase.answerable }, "a left ask takes an answer as a waiting one")
+        XCTAssertEqual(entries[0].ask.options.map(\.label), ["Basic", "Pro"])
+        XCTAssertTrue(entries[0].ask.options[0].recommended)
+        XCTAssertEqual(entries[1].ask.text, "What name?")
+        XCTAssertTrue(entries[1].ask.options.isEmpty)
+        XCTAssertEqual(entries[2].ask.secretFields, [], "a card of one secret keeps its one box")
+        XCTAssertEqual(entries[3].ask.secretFields.map(\.name), ["USER", "PASS"])
+        XCTAssertTrue(entries[4].ask.kept)
+        XCTAssertEqual(
+            submittedAnswers(entries, drafts: ["q_opts": QuestionDraft(chosen: ["Pro"], written: ""), "q_free": QuestionDraft(chosen: [], written: "Dot")])
+                .map(\.answer), ["Pro", "Dot"])
+    }
+
     func testTheComposersButtonsSayWhatAPressDoes() {
         XCTAssertEqual(composerButtons(hasContent: false, runActive: false, followUp: .queue, editing: false), ComposerButtons(primary: .send, alternate: nil, enabled: false))
         XCTAssertEqual(composerButtons(hasContent: true, runActive: false, followUp: .queue, editing: false), ComposerButtons(primary: .send, alternate: nil, enabled: true))

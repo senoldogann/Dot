@@ -1220,6 +1220,39 @@ final class ChatUITests: XCTestCase {
         add(shot)
     }
 
+    /// The asks a finished run left and went on without stand in the dock as the waiting ones do (item 2223: the owner saw
+    /// only "Dot asked and went on"), with Show steps off too: a question with options, one of free text, a secret in a box
+    /// that shows no letter, a card of several secrets and a kept step, each answerable.
+    @MainActor
+    func testTheAsksARunLeftStandInTheDockWithStepsHidden() {
+        let app: XCUIApplication = launch("n2-left", defaults: ["-showSteps", "NO"])
+        XCTAssertTrue(app.staticTexts["Which plan shall I buy?"].waitForExistence(timeout: 10), "the left question is offered")
+        XCTAssertTrue(app.staticTexts["1 / 5"].exists, "every ask the run left: \(app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch.label)")
+        let basic: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Basic")).firstMatch
+        XCTAssertTrue(basic.exists, "its options")
+        basic.tap()
+        XCTAssertTrue(basic.isSelected)
+        app.buttons["Next ask"].tap()
+        XCTAssertTrue(app.staticTexts["What shall the site be called?"].waitForExistence(timeout: 3))
+        let written: XCUIElement = app.textFields["ask.written"].exists ? app.textFields["ask.written"] : app.textViews["ask.written"]
+        XCTAssertTrue(written.exists, "a question of free text takes written words")
+        written.tap()
+        written.typeText("Dot's garden")
+        XCTAssertTrue(app.buttons["ask.submit"].isEnabled, "both questions have an answer")
+        app.buttons["Next ask"].tap()
+        XCTAssertTrue(app.staticTexts["3 / 5"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.secureTextFields["The code Stripe sent to your phone"].exists, "a secret is typed in a box that shows no letter")
+        app.buttons["Next ask"].tap()
+        XCTAssertTrue(app.secureTextFields["secret.field.HOST_PASS"].waitForExistence(timeout: 3), "a card of several secrets")
+        app.buttons["Next ask"].tap()
+        XCTAssertTrue(app.staticTexts["5 / 5"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Allow once"].exists, "a kept step is allowed once")
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "left-asks"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// "Load earlier activity" (item 2115): a chat whose view says older runs are left has the pill above its first
     /// message; a fixture has no engine behind it, so a tap says the page could not be loaded and offers to try again. A
     /// chat with none left has no pill.

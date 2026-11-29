@@ -332,6 +332,39 @@ async def test_a_chats_view_holds_the_drafts_that_still_take_an_answer(served: S
     assert shown == [(waiting.id, "waiting"), (failed.id, "failed")]
 
 
+async def test_a_chats_view_holds_the_questions_its_runs_left_until_they_are_answered(served: Served) -> None:
+    """A question and a secret's card that a run left and went on without (``question_left``) wait for the owner as a
+    card the run waits for does: the phone's dock reads them from the view, and the list counts them (item 2223: the
+    view held only the cards a run waited for, so the phone never offered a question the run left). An answered one
+    is gone from both."""
+    store: Store = served.runtime.store
+    chat: ThreadRecord = await store.create_thread("Chat", "ui")
+    root: RunRecord = await _run(store, chat.id, None)
+    question_args: dict[str, JsonValue] = {
+        "question": "Which plan?",
+        "options": [{"label": "Basic", "description": "", "recommended": True}],
+        "multiple": False,
+    }
+    secret_args: dict[str, JsonValue] = {"label": "The code Stripe sent", "why": "to sign in", "name": "CODE"}
+    question = await served.runtime.approvals.leave(root.id, "ask_user", "Which plan?", "question", question_args)
+    secret = await served.runtime.approvals.leave(root.id, "ask_secret", "The code Stripe sent", "secret", secret_args)
+    answered = await served.runtime.approvals.leave(root.id, "ask_user", "Which day?", "question", {})
+    await served.runtime.approvals.resolve(answered.id, True, "ui", "Monday")
+    await store.finish_run(root.id, "done", "ok")
+
+    view: dict[str, object] = (await served.http.get(f"/api/threads/{chat.id}/view")).json()
+    shown: list[tuple[str, str, str]] = [(one["id"], one["status"], one["severity"]) for one in view["asks"]]  # type: ignore[attr-defined]
+    assert shown == [(question.id, "left", "question"), (secret.id, "left", "secret")]
+    assert view["asks"][0]["args"]["options"][0]["label"] == "Basic"  # type: ignore[index, call-overload]
+    listed: dict[str, object] = (await served.http.get("/api/threads/view")).json()
+    (row,) = [one for one in listed["threads"] if one["summary"]["id"] == chat.id]  # type: ignore[attr-defined]
+    assert row["asks"] == 2
+
+    await served.runtime.approvals.resolve(question.id, False, "ui", "")
+    view = (await served.http.get(f"/api/threads/{chat.id}/view")).json()
+    assert [one["id"] for one in view["asks"]] == [secret.id]  # type: ignore[attr-defined, index]
+
+
 async def _until_synchronized(frames: AsyncIterator[Frame], got: list[EventRecord]) -> dict[str, object]:
     async with asyncio.timeout(_WAIT_S):
         async for frame in frames:
