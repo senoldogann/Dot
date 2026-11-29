@@ -64,7 +64,7 @@ async def test_a_row_says_its_run_waits_on_its_helpers(login_env: dict[str, str]
                         await page.locator(".stagebar-left button").first.click()
                     row: Locator = page.locator(f'.side-run[href="#/runs/{parent.id}"]').first
                     await expect(row.locator(".side-chat-live")).to_have_text(words, timeout=15_000)
-                    await expect(row.locator(".side-working")).to_be_visible()
+                    await expect(row.locator(".side-live")).to_be_visible()
                     # The words say how many: no count of the helpers beside them.
                     await expect(row.locator(".side-helpers")).to_have_count(0)
                     await page.screenshot(path=str(tmp_path / f"row-waits-{width}.png"))

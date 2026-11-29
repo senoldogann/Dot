@@ -198,8 +198,10 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                     await expect(_row(page, title).locator(".side-agent")).to_have_text("Dot")
                 await expect(_row(page, FLIGHTS).locator(".side-badge")).to_have_attribute("data-code", "SC")
                 await expect(_row(page, FLIGHTS).locator(".side-agent")).to_have_text("Scout")
-                # The chat at work says Working at its right, in place of its age; a failed chat says so in its name.
-                await expect(_row(page, TIDY).locator(".side-working")).to_contain_text("Working")
+                # The chat at work wears the live mark at its right, in place of its age, and says Working… in its
+                # last line (DotNext's rows); a failed chat says so in its name.
+                await expect(_row(page, TIDY).locator(".side-live")).to_have_count(1)
+                await expect(_row(page, TIDY).locator(".side-chat-working")).to_have_text("Working…")
                 await expect(_row(page, TIDY).locator(".side-age")).to_have_count(0)
                 await expect(_row(page, FORM).locator("a.side-run")).to_have_attribute(
                     "aria-label", re.compile(r"\bfailed\b")
