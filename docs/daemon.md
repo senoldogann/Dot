@@ -78,8 +78,9 @@ chat of it at work stands with what works like every chat (item 202) and comes b
 pinned stays under Pinned.
 Above the list: a search over the titles (⌘K or `/`) with three small buttons at its right (item 1328, after the reference
 app's): the **agents' menu**, the **+** that makes a new agent (item 1259, where item 834's new chat stood until item 1245: a
-dialog of its face (shape and colour) and its name, then its page, whose box starts its conversation; its instructions, model
-and actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
+dialog of its face (shape and colour), its name, what it should do and its instructions, which the bot instructions writer
+writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and
+actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
 one conversation, as each agent is. The agents' menu lists Dot and your agents, each its badge, its name and how many chats it
 has, to its conversation (item 1245 for Dot: its home chat, the owner's newest with Dot, else the home, which a message from the home
 does not go on in since item 1350; item 1233 for an agent:

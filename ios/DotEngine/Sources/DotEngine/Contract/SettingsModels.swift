@@ -115,10 +115,13 @@ public struct ModelsConfig: Codable, Sendable, Hashable {
     /// The check of goals and helpers' results by a model of another family (items 1929 and 2114): "" picks the model for
     /// each task from the owner's own models, "off" turns it off, else the model named; `nil` from a daemon before it.
     public let checkOtherFamily: String?
+    /// The model that writes a new bot's instructions (item 2149), "" for the main model; `nil` from a daemon before it.
+    public let instructionsWriter: String?
 
     enum CodingKeys: String, CodingKey {
         case main, vision, fast, review, effort, helpers, standby, kinds
         case checkOtherFamily = "check_other_family"
+        case instructionsWriter = "instructions_writer"
     }
 
     public init(main: String, vision: String, fast: String, review: String, effort: String, helpers: [String], standby: [String]) {
@@ -131,6 +134,7 @@ public struct ModelsConfig: Codable, Sendable, Hashable {
         self.standby = standby
         self.kinds = nil
         self.checkOtherFamily = nil
+        self.instructionsWriter = nil
     }
 }
 

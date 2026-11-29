@@ -15,6 +15,7 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | `helper_cooldown_s` | how long a model that could not answer is left out of `helpers` and `standby`             | `600`                       |
 | `context`           | a model's context size where it is not `[agent] context_tokens` (see below); Settings › Models sets it | `{}`         |
 | `check_other_family` | the check of a run's goal and a helper's result by a model of another family: `""` picks one per run, `"off"` turns it off, or a model | `""` (automatic) |
+| `instructions_writer` | the model that writes a new bot's instructions from its name and brief ([Bots](agents-and-campaigns.md#bots)); Settings › Models sets it | `""` (the main model) |
 | `kinds`             | models for kinds of work: `security`, `quick`, `deep`, `writing`, `code`; Settings › Models sets them | `{}` |
 
 The default for both roles, [GLM-5.3-Flash on Ollama Cloud](https://ollama.com/library/glm-5.3-flash), supports tool
@@ -72,6 +73,10 @@ inherits its parent’s model. If a mapped model is unavailable at launch, Dot r
 `[recon] owned_hosts` or a bug bounty scope ([Security scan](security.md)).
 The phone's Settings › Models has the same **Task models** and **Other-family check model** rows (item 2088); its
 check model is picked from the models of a known family that answer review questions, as the route takes them.
+**Bot instructions writer**, on the Mac's page and the phone's (item 2149), chooses the model that writes a new bot's
+instructions (`PUT /api/models/instructions-writer`, `[models] instructions_writer`), or **Default model** (on the
+phone, Main model) for the main model; each draft is one question with no action, so any model may write it but one
+that answers only as its own agent (Zen's free models; the Claude plan answers single questions), which is refused.
 Under the roles, the page says how many schedules and agents run on each model, each chosen on its own page; and
 **Night's learning and self-repair** chooses the model of each role of the improvement loop ([The
 harness](harness.md)) and Self-repair's model, as Settings › Self-repair does. **Usage**, before the list of every

@@ -130,7 +130,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
 
 4. Dot's iPhone app (items 997 and 1353, `ios/`, installed from Xcode for now; what follows is the first app, `ios/Dot`.
    Its rewrite Dot Next, `ios/Next`, opens on the owner's bots instead (items 1881-1885): Dot large on top and one row
-   per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name and job, or
+   per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name, what it
+   should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
+   instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
    off, as the web's Agents page makes one) or a group chat (a team of the owner's bots, or a ready team, item 2061:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats", and a team's sheet lists
@@ -402,7 +404,8 @@ brings messages there (item 332).
 At a phone's width (720 px and under) Dot is laid out like a phone app (items 294 to 298). The sidebar is the
 list of chats over the whole screen, the phone's home (item 991), and the same component as a Mac's, a finger's room
 larger (item 1328, after the reference app's): the search at the top with three small buttons at its right (the agents'
-menu, a new agent (item 1259: its face and its name, then its conversation) and a message to Dot), the chats as rows of three
+menu, a new agent (item 1259: its face, its name, what it should do and its instructions, item 2150, then its
+conversation) and a message to Dot), the chats as rows of three
 lines (the agent's badge and name, the title, the last line; item 1327), the dock of **Working** and **Settled** under them
 and, at the foot under the thumb, four small buttons: Settings, Connect apps (item 492), Watch the Mac and Models. The agents
 are the menu behind the first button, not rows of faces (until item 1328, the agents you worked with last stood as rows of

@@ -2333,3 +2333,16 @@ TR.update(
         'Allow %@ to act on %@?': '%1$@ adlı botun %2$@ üzerinde işlem yapmasına izin verilsin mi?',
     }
 )
+
+# Landed from #1351.
+TR.update(
+    {
+        'Bot instructions writer': 'Bot talimat yazıcısı',
+        'Writing the instructions…': 'Talimatlar yazılıyor…',
+        'Some steps lack a check or the failures table is missing: edit them or write again.': 'Bazı adımlarda denetim yok ya da hata tablosu eksik: düzenleyin veya yeniden yazın.',
+        'Read and edit them, then save.': 'Okuyun, düzenleyin, sonra kaydedin.',
+        'Leave empty and Dot writes them from the name and the job when you press Create.': "Boş bırakın; Oluştur'a bastığınızda Dot adından ve işinden yazar.",
+        'Write instructions': 'Talimatları yaz',
+        'Write again': 'Yeniden yaz',
+    }
+)

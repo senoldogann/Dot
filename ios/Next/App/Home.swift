@@ -654,18 +654,39 @@ func snippetText(_ snippet: String) -> AttributedString {
     return out
 }
 
-/// A new bot (PLAN §27): its name and what it should do; the daemon makes it and it greets the owner in its chat.
+/// A new bot (PLAN §27): its name, what it should do and its instructions, which the Mac's bot instructions writer
+/// writes (item 2150) with Write instructions, or on Create when they are left empty, and which the owner reads and
+/// edits before a second Create saves the bot; the daemon makes it and it greets the owner in its chat.
 struct NewBotSheet: View {
     let made: (AgentRecord) -> Void
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var name: String = ""
     @State private var does: String = ""
+    @State private var instructions: String = ""
     @State private var making: Bool = false
+    @State private var writing: Bool = false
+    @State private var lacking: Bool = false
+    @State private var written: Bool = false
     @State private var problem: SettingsFailure?
     @FocusState private var nameFocused: Bool
+    @FocusState private var instructionsFocused: Bool
 
-    private var ready: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !making }
+    private var named: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var ready: Bool { named && !making && !writing }
+    private var instructionsEmpty: Bool { instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var instructionsFooter: String {
+        if writing { return String(localized: "Writing the instructions…", comment: "New bot: the instructions writer is at work") }
+        if lacking {
+            return String(
+                localized: "Some steps lack a check or the failures table is missing: edit them or write again.",
+                comment: "New bot: the check of the written instructions found a part missing")
+        }
+        if written { return String(localized: "Read and edit them, then save.", comment: "New bot: the instructions were written") }
+        return String(
+            localized: "Leave empty and Dot writes them from the name and the job when you press Create.", comment: "New bot: what an empty instructions field does")
+    }
 
     var body: some View {
         NavigationStack {
@@ -704,6 +725,37 @@ struct NewBotSheet: View {
                         .padding(Space.groupedGutter)
                         .accessibilityIdentifier("newBot.does")
                     }
+                    GroupedSection(header: String(localized: "Instructions", comment: "New bot: the field of the bot's instructions"), footer: instructionsFooter) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            TextField(
+                                String(localized: "Instructions", comment: "New bot: the field of the bot's instructions"), text: $instructions, axis: .vertical
+                            )
+                            .textRole(.body)
+                            .lineLimit(4...24)
+                            .focused($instructionsFocused)
+                            .disabled(writing)
+                            .padding(Space.groupedGutter)
+                            .accessibilityIdentifier("newBot.instructions")
+                            Divider().padding(.leading, Space.groupedGutter)
+                            Button { write() } label: {
+                                HStack(spacing: Space.xs) {
+                                    if writing { ProgressView() } else { Image(systemName: "sparkles") }
+                                    Text(
+                                        instructionsEmpty
+                                            ? String(localized: "Write instructions", comment: "New bot: has the Mac write the instructions")
+                                            : String(localized: "Write again", comment: "New bot: has the Mac write the instructions again"))
+                                }
+                                .textRole(.body)
+                                .frame(maxWidth: .infinity, minHeight: Metric.row, alignment: .leading)
+                                .padding(.horizontal, Space.groupedGutter)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(RowPressStyle())
+                            .foregroundStyle(Tone.text)
+                            .disabled(!ready)
+                            .accessibilityIdentifier("newBot.write")
+                        }
+                    }
                 }
                 .padding(.horizontal, Space.gutter)
                 .readableColumn()
@@ -730,15 +782,37 @@ struct NewBotSheet: View {
         .presentationDetents([.large])
     }
 
+    /// Create: instructions left empty are written first and shown; the next Create saves the bot with them as edited.
     private func create() {
         guard ready else { return }
+        if instructionsEmpty {
+            write()
+            return
+        }
         making = true
         Task {
-            switch await model.createBot(name: name, does: does) {
+            switch await model.createBot(name: name, does: does, instructions: instructions) {
             case .success(let record): made(record)
             case .failure(let box): problem = box.failure
             }
             making = false
+        }
+    }
+
+    private func write() {
+        guard ready else { return }
+        writing = true
+        problem = nil
+        Task {
+            switch await model.writeInstructions(name: name, does: does) {
+            case .success(let draft):
+                instructions = draft.instructions
+                lacking = !draft.problems.isEmpty
+                written = true
+                instructionsFocused = true
+            case .failure(let box): problem = box.failure
+            }
+            writing = false
         }
     }
 }

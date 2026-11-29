@@ -1212,7 +1212,7 @@ function providersInUse(status) {
     return [];
   }
   const { models } = status;
-  const refs = [...MODEL_ROLES.map((role) => models[role]), ...Object.values(models.kinds ?? {}), models.check_other_family ?? ""];
+  const refs = [...MODEL_ROLES.map((role) => models[role]), ...Object.values(models.kinds ?? {}), models.check_other_family ?? "", models.instructions_writer ?? ""];
   return [...new Set(refs.filter((ref) => ref !== "").map(providerOf))];
 }
 
@@ -1670,6 +1670,21 @@ function buildModels(isDisposed, asked, head) {
           ? t("views.system.otherFamilyCheckNone", { main })
           : t("views.system.otherFamilyCheckPicks", { main, model: modelName(pick) });
   }
+  // The model that writes a new bot's instructions from its name and brief (item 2149): one question per draft, so a
+  // model that answers only as its own agent cannot; "" is the main model, which the blank row names.
+  const instructionsWriter = modelSetting({
+    label: t("views.system.botInstructionsWriter"),
+    hint: t("views.system.writesANewBotSInstructions"),
+    className: "models-role",
+    can: () => true,
+    takes: (provider) => answersRole("review", provider),
+    refused: t("views.system.thisServiceSModelsCannot"),
+    none: t("views.system.defaultModel"),
+    choose: async (ref) => {
+      await api.put("/models/instructions-writer", { model: ref });
+      toast("ok", ref === "" ? t("views.system.botInstructionsUseTheMainModel") : t("views.system.botInstructionsUseModelname", { modelName: modelName(ref) }));
+    },
+  });
   const roles = ROLE_SETTINGS.map((setting) => ({
     role: setting.role,
     control: modelSetting({
@@ -1867,7 +1882,7 @@ function buildModels(isDisposed, asked, head) {
   const element = el(
     "div",
     { class: "set-sections" },
-    setSection({ title: t("views.system.roles"), body: setCard(planRow, main.element, ...roles.map(({ control }) => control.element), look.element, lookFailed, checkSwitch.element, alternateCheck.element, checkNote, usage) }),
+    setSection({ title: t("views.system.roles"), body: setCard(planRow, main.element, ...roles.map(({ control }) => control.element), look.element, lookFailed, checkSwitch.element, alternateCheck.element, checkNote, instructionsWriter.element, usage) }),
     setSection({ title: t("views.system.taskModels"), lead: t("views.system.usedWhenYouHavenT"), body: setCard(...kinds.map(({ control }) => control.element)) }),
     setSection({ title: t("views.system.nightSLearningAndSelf"), body: setCard(...learning.map(({ control }) => control.element), learningFailed, repairRow) }),
     standby.element,
@@ -1895,7 +1910,8 @@ function buildModels(isDisposed, asked, head) {
     const mainModel = status === null ? "" : status.models.main;
     const kindModels = kinds.map(({ kind }) => status?.models.kinds?.[kind] ?? "");
     const checkModel = status?.models.check_other_family ?? "";
-    const chosen = JSON.stringify([...roles.map(({ role }) => status?.models[role] ?? ""), ...kindModels, checkModel]);
+    const writerModel = status?.models.instructions_writer ?? "";
+    const chosen = JSON.stringify([...roles.map(({ role }) => status?.models[role] ?? ""), ...kindModels, checkModel, writerModel]);
     const standbyModels = status === null ? [] : status.models.standby;
     const standbyKey = standbyModels.join(" ");
     const inUse = providersInUse(status);
@@ -1915,6 +1931,7 @@ function buildModels(isDisposed, asked, head) {
     search.placeholder = t("views.system.searchPart", { part: tCount(providers.reduce((count, provider) => count + provider.models.length, 0), "views.system.countModel", "views.system.countModels") });
     main.paint(providers, mainModel, null);
     paintCheck(providers, status === null ? null : status.models);
+    instructionsWriter.paint(providers, writerModel, mainModel === "" ? null : mainModel);
     for (const [index, { control }] of kinds.entries()) {
       control.paint(providers, kindModels[index], null);
     }

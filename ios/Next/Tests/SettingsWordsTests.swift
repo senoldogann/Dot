@@ -141,6 +141,9 @@ final class SettingsWordsTests: XCTestCase {
         let offered: [String] = modelCandidates(options, for: .otherFamilyCheck).flatMap { $0.models.map(\.ref) }
         XCTAssertEqual(offered, ["openrouter:kimi", "claude_code:opus"])
         XCTAssertEqual(TaskKindRow.all.map(\.kind), ["security", "quick", "deep", "writing", "code"], "the web's order")
+        XCTAssertEqual(
+            modelCandidates(options, for: .singleQuestion).flatMap { $0.models.map(\.ref) }, ["openrouter:kimi", "openrouter:odd", "claude_code:opus"],
+            "the bot instructions writer takes any model that answers one question (item 2149)")
     }
 
     /// Item 2114: the automatic check asks, for tasks on the main model, the first of the review model, the fallbacks and

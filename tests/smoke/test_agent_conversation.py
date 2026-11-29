@@ -288,6 +288,8 @@ async def test_the_plus_makes_an_agent_and_a_phone_lists_its_chat_as_the_mac_doe
             create: Locator = dialog.get_by_role("button", name="Create")
             await expect(create).to_be_disabled()
             await dialog.get_by_role("textbox", name="Name").fill("Quill")
+            # Instructions written by hand: Create writes them only when the box is empty (item 2150).
+            await dialog.get_by_role("textbox", name="Instructions").fill("Draft short notes.")
             await create.click()
             await page.wait_for_url(re.compile(r".*#/agents/agt_[a-z0-9_]+$"))
             agent_id: str = page.url.rsplit("/", 1)[1]

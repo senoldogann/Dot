@@ -700,6 +700,8 @@ async def test_an_agent_made_on_the_page_opens_its_first_chat_where_it_speaks_fi
             await page.goto(f"http://{host}:{port}/#/agents")
             await page.get_by_role("button", name="New bot").first.click()
             await page.get_by_role("textbox", name="Name").fill("Reklamcı")
+            # Instructions written by hand: Create writes them only when the box is empty (item 2150).
+            await page.get_by_role("textbox", name="Instructions").fill("Reklam metinleri yaz.")
             await page.get_by_role("button", name="Create bot").click()
             await expect(page).to_have_url(re.compile(r"#/runs/run_"))
             await expect(page.locator(".timeline")).to_contain_text("Merhaba, ben Reklamcı!")

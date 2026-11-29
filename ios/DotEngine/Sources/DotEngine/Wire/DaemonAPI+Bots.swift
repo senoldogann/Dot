@@ -6,6 +6,13 @@ import Foundation
 private struct WelcomeBody: Encodable { let language: String }
 
 extension DaemonAPI {
+    /// A new bot's instructions written by the daemon's instructions writer (`POST /api/agents/instructions`, item 2150);
+    /// nothing is saved.
+    public func writeInstructions(_ request: InstructionsDraftRequest) async throws(DaemonRequestError) -> WrittenInstructions {
+        // A draft is one model call of up to two rounds, which takes tens of seconds on a slow model.
+        try await slowSend("POST", "/api/agents/instructions", body: Self.json(request), wait: 180)
+    }
+
     /// Makes an agent (`POST /api/agents`).
     public func createAgent(_ request: AgentRequest) async throws(DaemonRequestError) -> AgentRecord {
         try await send("POST", "/api/agents", body: Self.json(request))

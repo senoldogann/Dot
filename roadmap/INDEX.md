@@ -24,6 +24,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
 | [2153](2153.md) | built | 2026-11-28 | One helper row everywhere, This chat's rows with their glyphs, and its Cost a cost |
 | [2152](2152.md) | built | 2026-11-28 | A run closes the browser tabs it used when it ends, and runs at work at once never touch each other's tabs |
+| [2150](2150.md) | built | 2026-11-28 | A new bot's instructions written from its name and its job |
+| [2149](2149.md) | built | 2026-11-28 | Settings › Models: the bot instructions writer |
 | [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
 | [2144](2144.md) | built | 2026-11-28 | Your posts on X and LinkedIn: a post of yours with "@Dot" becomes a task, nobody else's ever does |
 | [2143](2143.md) | built | 2026-11-28 | Dot Next in the share sheet: a post or a page from any app goes to Dot as a task, kept when the Mac is away |

@@ -109,6 +109,13 @@ final class BotsLiveUITests: XCTestCase {
         does.tap()
         does.typeText("Watch the market and tell me each morning")
         shot(app, "new-bot")
+        // Create with the instructions left empty has the Mac write them (item 2150): they are shown to be read and
+        // edited, and the next Create saves the bot.
+        app.buttons["newBot.create"].tap()
+        let instructions: XCUIElement = app.descendants(matching: .any)["newBot.instructions"]
+        let written: XCTestExpectation = expectation(for: NSPredicate(format: "value CONTAINS %@", "Way of working"), evaluatedWith: instructions)
+        wait(for: [written], timeout: 30)
+        shot(app, "new-bot-instructions")
         app.buttons["newBot.create"].tap()
 
         // Its chat opens under its header: the pill with its name, and it greets first.

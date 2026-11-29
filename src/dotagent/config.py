@@ -502,6 +502,8 @@ class ModelsConfig(FrozenModel):
     # A model of another family checks a run's goal and a helper's result (item 1929): "" picks one per run from the
     # owner's models (item 2114, dotagent.llm.roles.other_family_chain), "off" turns it off, a model is the one asked.
     check_other_family: Literal["", "off"] | ModelReference = ""
+    # The model that writes a new bot's instructions from its name and brief (item 2149), "" for the main model.
+    instructions_writer: Literal[""] | ModelReference = ""
 
     @field_validator("check_other_family")
     @classmethod
@@ -512,6 +514,13 @@ class ModelsConfig(FrozenModel):
                 raise ValueError(
                     "check_other_family must name a model of a known family that can answer review questions"
                 )
+        return value
+
+    @field_validator("instructions_writer")
+    @classmethod
+    def _a_single_question_model(cls, value: str) -> str:
+        if value != "" and not answers_role("review", value.partition(":")[0].strip()):
+            raise ValueError("instructions_writer must name a model that answers a single question")
         return value
 
     @field_validator("search")
