@@ -84,6 +84,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2032](2032.md) | done | 2026-11-27 | The search's chips: All, Messages, Bots, Files, on the phone and the web |
 | [2031](2031.md) | done | 2026-11-27 | A living face while a chat works, on the phone and the web |
 | [2030](2030.md) | done | 2026-11-27 | A swipe on a message quotes it and does not pull the chat back |
+| [2029](2029.md) | done | 2026-11-27 | MCP resources and prompts: Dot reads a server's resources and offers its prompts as starters |
 | [2027](2027.md) | built | 2026-11-27 | What Dot resumes on its own is marked by the run its chain began with: the asks of items 850 and 860 hold |
 | [2026](2026.md) | built | 2026-11-27 | Dot's own tools keep the seal of a run nobody started: no daemon-side read or write of what its sandbox seals |
 | [2025](2025.md) | done | 2026-11-27 | A new chat's first message opens the one chat screen, on the phone and on the web |

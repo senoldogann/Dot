@@ -91,6 +91,11 @@ const CORE = {
   "composer.modelOptions": "Model and options",
   "composer.boxTitle": "Type / for commands and skills, @ for agents, teams, chats, accounts and apps, # for this chat's files",
   "composer.boxTitleNoChat": "Type / for commands and skills, @ for agents, teams, chats, accounts and apps",
+  "slash.mcpPrompts": "MCP prompts",
+  "composer.starterDescription": "Fill in the starter, then review it in your draft before sending.",
+  "composer.starterRequired": "Required",
+  "composer.starterOptional": "Optional",
+  "composer.insertStarterDraft": "Insert draft",
   "composer.pickersFailed": "Some of the list could not be read: {problem}",
   // The Options menu: approvals, goal mode, keep going, plan first, and the picks of a message (runmodes.js,
   // picks.js).
