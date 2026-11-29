@@ -600,8 +600,9 @@ _HAND_REPLIES: str = (
 
 _LEFT_QUESTIONS: str = (
     "Questions: nobody answers during this run. ask_user leaves your question for the user and returns at once; go on "
-    "with what does not depend on the answer. If nothing can be done without it, end the run and say exactly what you "
-    "need: the user's answer carries the work on later."
+    "with what does not depend on the answer. If nothing can be done without it, end the run with finish: each decision "
+    "the user must make goes in its questions, one card each, anything else in needs_from_user, and neither is listed in "
+    "the answer too; the user's answer carries the work on later."
 )
 
 _QUESTIONS_GO_ON: str = (
