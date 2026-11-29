@@ -116,7 +116,11 @@ def _turn(*calls: ScriptedCall) -> ScriptedTurn:
 
 
 DONE: ScriptedTurn = _turn(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "The sum is 5.", "success": True}))
-WRITE: ScriptedTurn = _turn(ScriptedCall(tool="write_file", arguments={"path": "sum.txt", "content": "5\n"}))
+# The write and its read back in one step, as a run must look before it ends done (item 2096).
+WRITE: ScriptedTurn = _turn(
+    ScriptedCall(tool="write_file", arguments={"path": "sum.txt", "content": "5\n"}),
+    ScriptedCall(tool="read_file", arguments={"path": "sum.txt"}),
+)
 # The skill writer's answer, as the review model gives it.
 SKILL_WRITTEN: ScriptedTurn = _turn(
     ScriptedCall(

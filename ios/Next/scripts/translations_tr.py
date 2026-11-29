@@ -2040,3 +2040,10 @@ TR.update(
         "Providers you added": "Eklediğin sağlayıcılar",
     }
 )
+
+# Item 2096: a run that ended not verified.
+TR.update({
+    "Not verified": "Doğrulanmadı",
+    "A task is not verified": "Bir görev doğrulanmadı",
+    "Not verified: Dot never checked part of what it did": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi",
+})
