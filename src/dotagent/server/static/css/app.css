@@ -3966,6 +3966,86 @@ dialog.modal.versions-dialog {
   font-size: var(--text-lg);
 }
 
+/* Dot's welcome on an empty home (item 2184): the greeting is a message in Dot's voice, each word fading in as it
+   streams, and under the composer the starters, two to a row (one on a narrow window), each a quiet box of the page's. */
+.home-welcome {
+  max-width: 34rem;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+.welcome-word {
+  animation: welcome-in var(--motion-slow) var(--ease) both;
+}
+
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.home-starters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  animation: welcome-in var(--motion-slow) var(--ease) both;
+}
+
+.home-starter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-lg);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--box-shadow);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--motion-quick) var(--ease), color var(--motion-quick) var(--ease);
+}
+
+.home-starter:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.home-starter > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.home-starter-title {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .home-starters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+  .home-starter {
+    min-height: var(--touch-target);
+    font-size: var(--text-ui);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-word,
+  .home-starters {
+    animation: none;
+  }
+}
+
 /* One line of now (item 72): what works, what waits, what ended, what was learned, what is due. */
 .home-now {
   margin: 0;

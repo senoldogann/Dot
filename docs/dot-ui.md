@@ -55,7 +55,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 
 | Page | View file | What it is for |
 |---|---|---|
-| Home | `runs.js` | Dot's presence and the composer; one conversation at a time. A part that arrives over the composer while you write in it (the setup card, the first conversation) scrolls the page so that the composer and its open panel stay in sight. |
+| Home | `runs.js` | Dot's presence and the composer; one conversation at a time. A part that arrives over the composer while you write in it (the setup card, the first conversation) scrolls the page so that the composer and its open panel stay in sight. While there is no chat, Dot's welcome (`welcome.js`, `welcomewords.js`, item 2184) takes the greeting's place: a message in Dot's voice in the interface's language, streamed word by word once for an empty Dot and at once after that or under Reduce Motion (no model is called), and under the composer up to four starters from what is set up (Google's inbox and day when it is ready, else Connect Google, the sign-ins, the phone; then prompts that need nothing), each filling the composer or opening its settings page; the first steps' card waits while it stands. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model. |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
