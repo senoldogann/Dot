@@ -48,6 +48,9 @@ here points at a test that no longer exists.
 - `tests/unit/test_prompt_cache_stable.py::test_only_a_message_of_the_users_is_said_to_have_started_the_run` — a run
   that a post of the owner's own on X or LinkedIn started was told Dot started it, since its source `mention` was known
   to nothing that names the owner's sources (item 2144's review).
+- `tests/unit/test_goal_check_mark.py::test_the_web_and_the_phone_read_the_mark_the_daemon_writes` — the goal check's
+  mark the web and the phone cut a run's answer at was a copy of the daemon's, which nothing kept equal (item 2130's
+  review).
 - `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
   eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
   came with Dot, a plugin or `[skills] dirs` (item 2091's review).

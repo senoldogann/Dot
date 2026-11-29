@@ -1661,6 +1661,24 @@ async def _owner_blocked_end(
     return owner_wait_end(shorten_reason(verdict.reason), ended) if waits else settled
 
 
+async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
+    """``ended``, or the end of a run with no goal check (goal mode off) that stopped on the owner (item 2130): a run at
+    the top of a chat that did not reach its goal and left them a card still open (the questions of its finish, a
+    question or a step it left) waits on them, as a goal check's blocked verdict makes it (item 2070,
+    :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A helper, a
+    session of a campaign and a run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply;
+    resumed ones too), whose own follow-ups read a failed end, keep their end."""
+    if ended.status != "failed" or agent.run.parent_run_id is not None or agent.run.campaign_id is not None:
+        return ended
+    # An origin that cannot be read (a resume chain whose first run is gone) may be a firing: it keeps its end too.
+    origin: str | None = await origin_source(agent.runtime, agent.run)
+    if origin is None or origin in UNWATCHED_SOURCES:
+        return ended
+    if not await _left_for_the_owner(agent.runtime, agent.run.id):
+        return ended
+    return owner_wait_end("its questions wait on the chat.", ended)
+
+
 async def _left_for_the_owner(runtime: Runtime, run_id: str) -> bool:
     """Whether the run ``run_id`` left the owner a card that is still open: a question or an approval it left, or a step
     it kept for them (``left``), which their answer carries on in the chat (item 2070)."""
@@ -4160,7 +4178,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 await runtime.bus.emit(run.id, "answer_paths", {"missing": list(missing)}, True)
                 continue
         settled: RunOutcome | SendBack = (
-            ended if checker is None else await check_goal(agent, checker, history, goal, ended, sent_back, facts)
+            await asked_owner_end(agent, ended)
+            if checker is None
+            else await check_goal(agent, checker, history, goal, ended, sent_back, facts)
         )
         if isinstance(settled, RunOutcome):
             if not agent.inbox.asks():

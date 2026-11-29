@@ -40,6 +40,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
 | [2132](2132.md) | built | 2026-11-28 | DotNext: a chat opened again starts at its end |
 | [2131](2131.md) | built | 2026-11-28 | An agent's chat runs an unrelated request beside its work, and a queued message runs separately |
+| [2130](2130.md) | done | 2026-11-28 | A run that waits on the owner's decisions ends with them as one question card |
+| [2129](2129.md) | done | 2026-11-28 | Every working chat's face lives in the chat list, on one clock |
+| [2128](2128.md) | done | 2026-11-28 | Show steps off shows no step at all, on the phone and the web |
 | [2127](2127.md) | done | 2026-11-28 | A calendar question reads one source first: the open iPhone's calendars, then the accounts, then the Mac's Calendar |
 | [2126](2126.md) | built | 2026-11-28 | Free mode is switched on from the phone after a sheet that says what it means and Face ID |
 | [2125](2125.md) | built | 2026-11-28 | A paired phone may switch free mode on, after its confirmation, and the Mac is told |

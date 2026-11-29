@@ -1532,13 +1532,64 @@
           "type": "string"
         },
         "needs_from_user": {
-          "description": "What you could not do without the user: exactly what they need to give, decide or do, shown to them under the answer. Leave it out when nothing is needed.",
+          "description": "What else you could not do without the user (not a decision): what they need to give or do, shown under the answer. Leave it out when nothing is needed.",
           "type": "string"
         },
         "nothing_new": {
           "default": false,
           "description": "A scheduled run that found nothing new since its last: true, and its end is not pushed.",
           "type": "boolean"
+        },
+        "questions": {
+          "description": "Decisions only the user can make, when the work cannot go on without them. They are asked on one card and their answers carry the work on; never list them in the answer too.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "multiple": {
+                "default": false,
+                "description": "True if several may be chosen.",
+                "type": "boolean"
+              },
+              "options": {
+                "description": "Answers to pick from; the user may write their own.",
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "description": {
+                      "description": "What it leads to, if the label does not say.",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "A few words.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "recommended": {
+                      "default": false,
+                      "description": "True on the one you recommend.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "question": {
+                "description": "One decision, as a precise question.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          },
+          "maxItems": 6,
+          "type": "array"
         },
         "success": {
           "description": "True only if the goal was fully achieved and you verified the result.",

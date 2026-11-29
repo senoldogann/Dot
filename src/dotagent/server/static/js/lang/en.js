@@ -30,6 +30,7 @@ const CORE = {
   "work.stopping": "Stopping",
   "work.showSteps": "Show the steps",
   "work.hideSteps": "Hide the steps",
+  "work.openPanel": "Open this chat's panel",
   // A line of the run told as a conversation (item 1976): a page it looks at, and how long the run has worked.
   "work.firstWords": "Looking into it…",
   "work.forSeconds": "{count} s",
@@ -168,6 +169,7 @@ const CORE = {
   "code.copy": "Copy the code",
   "code.copyTable": "Copy the table",
   "code.copied": "Copied",
+  "run.goalCheck": "Goal check",
   "run.retry": "Retry",
   "run.retryTitle": "Retry this message?",
   "run.retryMessage": "Take this chat back to before your message and send it again, with its files. The answer and what came after it leave the chat.",

@@ -13,7 +13,7 @@ from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import CLI_SOURCE, UI_SOURCE
 from dotagent.tools.context import AskMode
 from dotagent.tools.delegate import DELEGATE_SOURCE
-from dotagent.tools.meta import ASK_USER_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
 from dotagent.tools.replies import PASS_REPLY_TOOL
 from dotagent.tools.team import TEAM_SOURCE
 
@@ -55,6 +55,19 @@ def test_the_system_prompt_is_the_same_whoever_started_the_run() -> None:
     assert all(note.startswith("[system note] How this run was started") for note in notes)
     assert "started by the user's own message" in notes[0]
     assert "nobody is watching" in notes[1] and "the user's own message" not in notes[1]
+
+
+def test_a_run_whose_questions_are_left_puts_its_decisions_in_finish_and_one_with_no_finish_in_its_reply() -> None:
+    """Item 2130: a run with finish leaves the owner's decisions as its questions, never as a list in its answer; a run
+    with no finish (a chat ends with its reply) is told to say what it needs in that reply."""
+    tools: list[str] = ["shell", ASK_USER_TOOL, FINISH_TOOL]
+    finishing: str = started_note(collect_prompt_inputs(
+        "task", SCHEDULE_SOURCE, "aggressive", "yolo", "leave", False, False, Path("/tmp/work"), [], 0,
+        tools, [], 0, None, [], None, (), (), None, "full", NO_HARNESS,
+    ))  # fmt: skip
+    assert "goes in its questions, one card each" in finishing and "say exactly what you need" not in finishing
+    replying: str = started_note(_from(SCHEDULE_SOURCE, "leave"))
+    assert "say exactly what you need" in replying and "in its questions" not in replying
 
 
 def test_only_a_message_of_the_users_is_said_to_have_started_the_run() -> None:

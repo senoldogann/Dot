@@ -2,8 +2,8 @@ import XCTest
 
 @testable import DotEngine
 
-/// The chat told as a conversation, "Show steps" off (items 1915 and 1976): Dot's words and the lines of the calls its
-/// words did not tell, no steps while the run works, and one fold of the steps before a finished run's answer.
+/// The chat told as a conversation, "Show steps" off (items 1915, 1976 and 2128): Dot's words, the asks and how runs
+/// ended, and no step of any kind, while the run works or once it ended.
 final class ConversationTests: XCTestCase {
     private func event(_ id: Int, _ kind: String, _ data: [String: JSONValue]) -> EventRecord {
         EventRecord(id: id, runId: "run_a", ts: Double(id), kind: kind, data: data)
@@ -54,28 +54,35 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(items.map(\.id), ["u:run_a", "a:10"])
     }
 
-    func testAFinishedRunKeepsTheConversationAndFoldsItsStepsBeforeTheAnswer() {
-        let finished: [EventRecord] = events + [step(30, "", ["finish"]), event(31, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
+    /// Item 2128, the owner's test of 2026-11-28: with Show steps off a finished run showed its calls behind "Worked for".
+    /// A finished run is its words and its answer: no fold, no call, no thought; its plan stays as the one row the stream
+    /// never draws (the capsule's plan segment reads it).
+    func testAFinishedRunIsItsWordsAndItsAnswerWithNoFoldAndNoStep() {
+        let planned: [EventRecord] = [event(5, "plan", ["steps": .array([.object(["text": .string("Open the site"), "status": .string("done")])])])]
+        let finished: [EventRecord] =
+            planned + events + [event(25, "assistant", ["step": .int(25), "thinking": .string("Now the form."), "text": .string("")]), step(30, "", ["finish"]),
+                event(31, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
         let items: [TranscriptItem] = conversation(of: chat(status: "done", finished, pageEvents: nil), pending: [], streaming: true, context: .none)
-        XCTAssertEqual(items.map(\.id), ["u:run_a", "a:10", "f:t:c11", "r:run_a"])
-        guard case .work(let fold) = items[2] else { return XCTFail("the steps fold before the answer") }
-        XCTAssertEqual(fold.items.map(\.id), ["t:c11", "t:c21"])
+        XCTAssertEqual(items.map(\.id), ["u:run_a", "plan:run_a", "a:10", "r:run_a"])
     }
 
-    /// Item 1996: a failed step is no row while the run works, and a finished run's fold holding it is drawn folded (the
-    /// owner's shot: every step of an ended run showed with Show steps off, its fold opened by one failed page).
-    func testAFailedStepIsNoRowAndItsFoldStartsFolded() {
+    /// Items 1996 and 2128: a failed step is no row while the run works, nor once the run ended.
+    func testAFailedStepIsNoRowWhileTheRunWorksNorOnceItEnded() {
         let failing: [EventRecord] =
             events + [event(30, "tool_call", ["call_id": .string("c30"), "tool": .string("shell"), "args": .object([:])]),
                 event(31, "tool_result", ["call_id": .string("c30"), "ok": .bool(false), "text": .string("no such command")])]
+        let isStep: (TranscriptItem) -> Bool = { item in
+            switch item {
+            case .tool, .work, .thought, .helpers: true
+            default: false
+            }
+        }
         let working: [TranscriptItem] = conversation(of: chat(status: "running", failing, pageEvents: nil), pending: [], streaming: true, context: .none)
-        XCTAssertFalse(working.contains { if case .tool = $0 { true } else { false } }, "no step row, a failed one neither")
+        XCTAssertFalse(working.contains(where: isStep), "no step row, a failed one neither")
         let ended: [EventRecord] = failing + [event(40, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
         let items: [TranscriptItem] = conversation(of: chat(status: "done", ended, pageEvents: nil), pending: [], streaming: true, context: .none)
-        guard let fold: WorkFold = items.compactMap({ if case .work(let fold) = $0 { fold } else { nil } }).first else { return XCTFail("one fold") }
-        XCTAssertTrue(fold.hasFailure)
-        XCTAssertFalse(fold.startsOpen, "folded with Show steps off, its failure inside")
-        XCTAssertEqual(items.filter { if case .work = $0 { true } else { false } }.count, 1)
+        XCTAssertFalse(items.contains(where: isStep), "no fold and no step once it ended")
+        XCTAssertEqual(items.map(\.id), ["u:run_a", "a:10", "r:run_a"])
     }
 
     /// Item 1996, the owner's shot of 2026-11-27: the model wrote its answer, then called finish with it in slightly

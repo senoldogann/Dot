@@ -79,9 +79,13 @@ said nothing yet (no words of its own, no call, no question): once it speaks the
 second voice beside the task's own words, and a fast model that fails or takes more than 12 s leaves the first words as
 they were. Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
 the task's steps. A schedule's, a helper's or a review's task has none.
-On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this choice:
-the line wears the bot's face, no step shows while the run works (a failed one neither), and a finished run's steps fold
-behind one *Worked for* line before its answer, folded even with a failed step in it (item 1996). A helper's chat
+With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
+of the memory, no helper's row (one that asks you something stays, with its card), no *Show the steps* in an answer's
+foot, and the line under the conversation, pressed, opens the chat's panel on its Task tab instead of the steps; once
+the run is over the line goes. On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this
+choice: the line wears the bot's face and, pressed, opens This chat, whose switch shows the steps; no step shows while
+the run works or once it ended (a failed one neither, and no *Worked for* line), and no helpers' row (item 2128, the
+owner's test of 2026-11-28: tool calls still showed behind *Worked for* and in the helpers' row). A helper's chat
 shows its steps as the chat that started it does, unless its own This chat sheet chose, and opens as the bottom sheet
 from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
 with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
@@ -358,8 +362,17 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   standby](models.md#models-and-providers)); the model is not paused for other runs. A final answer that declines the
   task is not a technical block: it is asked again once with the task's grounds when the task is in scope, then the
   run ends with the model's words and its page offers **Restart on…** (see the same page).
-- `finish` can say what the run could not do without you (`needs_from_user`): the run's page shows it under the answer
-  as "What Dot needs from you", and `dotx run` prints it after the answer. A run that failed so is stored `failed`, but
+- A run that cannot go on without decisions only you can make ends with them as questions (item 2130): its `finish`
+  names each one (`questions`, at most six, with options where there are some, the recommended one marked), and they are
+  left on the chat as `ask_user` leaves a question, on the one card of the chat's questions (one Submit answers them
+  all), while the answer says in a line or two where the work stands. Your answers carry the work on in that chat. The
+  run ends **Waiting for you** (`owner_wait`) with goal mode on or off, offers no Retry or Continue, and the goal
+  check's words, which the daemon keeps under the answer, are shown only in the run's panel (the web's Task tab, under
+  More; the phone's This chat), never as the answer's. A question that asks for a secret refuses the finish, as
+  `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
+  `ask_user` leaves there is.
+- `finish` can say what the run could not do without you that is not a decision (`needs_from_user`): the run's page
+  shows it under the answer as "What Dot needs from you", and `dotx run` prints it after the answer. A run that failed so is stored `failed`, but
   its page says "Waiting on you", not "The task failed", and the line that offers Continue says that a message below
   answers it (item 1061); the phone ends it "Waiting for you" too. A run the goal check found waits on you ends done
   and waiting ([Autonomy](autonomy.md), item 2070), and reads the same.

@@ -29,6 +29,7 @@ import { createDockSheets } from "../docksheet.js";
 import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
+import { goalCheckNote } from "../answerwords.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
 import { levelLabel } from "../efforts.js";
 import {
@@ -545,11 +546,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // 539). The facts of the run (its model, its approvals, its work, its time, its mode and its id), how it was set up
   // and where its time went fold away under More, closed the first time (items 452 and 544); a line of the set-up that
   // warns is counted beside its title.
+  // What the goal check made of the run's end (item 2130): the run's own business, here under More, never in its answer.
+  const goalCheckWords = el("p", { class: "small muted" });
+  const goalCheck = el("div", { class: "run-goal-check", hidden: true }, el("h4", { class: "small" }, t("run.goalCheck")), goalCheckWords);
+  function paintGoalCheck(result) {
+    const note = goalCheckNote(result);
+    goalCheck.hidden = note === "";
+    setText(goalCheckWords, note);
+  }
+  paintGoalCheck(run.result ?? "");
   const more = panelFold({
     id: "run-more",
     title: t("panel.more"),
     actions: null,
-    body: el("div", { class: "run-more" }, details.element, setup.element, cost.element),
+    body: el("div", { class: "run-more" }, details.element, goalCheck, setup.element, cost.element),
     openAtFirst: false,
   });
 
@@ -1848,6 +1858,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   function onAnswer(node, ended) {
     answerNode = node;
+    // An end that carries no result keeps the note the record gave the panel.
+    if (typeof ended.result === "string") {
+      paintGoalCheck(ended.result);
+    }
     context.onAnswer(node, ended);
     // An end under the reader's eyes is said once to a screen reader, as the line said the states before it.
     if (!openedFinished) {
@@ -1858,8 +1872,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     // The way to the steps is in the answer's foot, where the pointer rests (item 842), not a line of its own under it.
     // It starts from whether the steps are shown: the line may have shown them while the run worked (the review).
     const stepsShown = workStatus.shown();
-    // Retry (item 1185) under the answer of a message of yours that the chat can go back to before.
-    if (retriable) {
+    // Retry (item 1185) under the answer of a message of yours that the chat can go back to before; not under one that
+    // waits on you (item 2130): its questions carry the work on, and Retry would ask again what it asked.
+    if (retriable && ended.status !== "waiting") {
       node.querySelector(".answer-foot .answer-facts")?.before(
         el(
           "button",
@@ -2294,6 +2309,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     queued: status === "queued",
     face: actorFace(agent !== null ? agent.id : run.parent_run_id === null ? "dot" : run.id, "working", null),
     startedAt: run.created_at,
+    // "Messages only" shows no step (item 2128): the line opens the chat's panel, whose Show steps shows them.
+    onOpen: () => inspector.openTab("run"),
     onToggle: (shown) => {
       // The steps open or fold above what was pressed: it stays where the reader's finger is, and the conversation
       // moves around it (the owner's word: Show the steps threw the chat up). The press is the line or an answer's

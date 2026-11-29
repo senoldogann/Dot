@@ -181,7 +181,10 @@ digest as before. Its verdict is one of:
   for you), ends **done** the same way (item 2070), its end stored as "waiting for the owner" (`owner_wait`): the web and
   the phone say **Waiting for you** with what it needs, not "The run failed", the notice of its end says Dot is waiting
   for you, and the card stays on the chat; your answer to it carries the work on in that chat, as for any card left for
-  you, and so does a message of yours. A run that asked nothing of you fails as before.
+  you, and so does a message of yours. A run that asked nothing of you fails as before. With goal mode off, a run at
+  the top of a chat that ends short of its goal and left you a card still open (the questions of its finish, item 2130)
+  ends the same way, but for a run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply),
+  whose follow-ups read its failed end.
 - `scheduled` (item 675): all the run can do now is done, and what is left waits on something only time brings (a reply
   to what it sent, a payment, a site's review, a moment the goal names), which a run scheduled in the same chat picks
   up. The run ends as done, with the check's words under its answer. The checker is shown the chat's schedules that are
@@ -272,7 +275,8 @@ refused at once until you write to it again (item 456, [Safety](safety.md#safety
 anything but a payment, item 2140, whatever the run's own mode), nobody answers the agent's own questions
 (`ask_user`) while it works, and `[agent] questions` decides what they do. With `leave` (the default) the question is
 stored as `left`, the timeline shows it where it was asked, and the run goes on with what does not depend on the answer,
-or ends and says what it needs; its status never turns `blocked`. The run's page shows its open questions in the panel at the
+or ends with what it needs in `finish`: each decision as one of its `questions`, a card of its own, anything else in
+`needs_from_user`, neither listed in the answer (item 2130); its status never turns `blocked`. The run's page shows its open questions in the panel at the
 composer's place ([The daemon](daemon.md), item 973), during the run and after it, and `dotx run` prints each one when it is left and lists the open ones after
 the answer. Your answer (`POST /api/approvals/{id}/decision`) goes to the conversation as your message, "Answer to your
 question “…”: …": into the run working there, or else as a new run on it, whose goal is the goal of the run that asked

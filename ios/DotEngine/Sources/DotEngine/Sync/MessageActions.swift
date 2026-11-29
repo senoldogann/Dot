@@ -15,6 +15,23 @@ let ownerWait: String = "owner_wait"
 /// needs): "Waiting for you", not "The run failed".
 public let waitingEnd: String = "waiting"
 
+/// The mark under which the daemon writes what the goal check made of a run's answer (`store/endings.py`
+/// `GOAL_CHECK_MARK`): the check's own words, the run inspector's, never the answer's (item 2130).
+let goalCheckMark: String = "\n\n---\nGoal check: "
+
+/// A run's answer as the owner reads it: its words before the goal check's note, if it has one. Pure.
+public func answerWords(_ result: String) -> String {
+    guard let mark: Range<String.Index> = result.range(of: goalCheckMark) else { return result }
+    return String(result[..<mark.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+/// What the goal check made of a run's answer, its last note, for the run inspector; `nil` when it has none. Pure.
+public func goalCheckNote(_ result: String) -> String? {
+    guard let mark: Range<String.Index> = result.range(of: goalCheckMark, options: .backwards) else { return nil }
+    let note: String = String(result[mark.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+    return note.isEmpty ? nil : note
+}
+
 /// The run an owner's message of the transcript belongs to: `u:<run>` (its goal); `nil` for a message still on its way
 /// (`p:`) or a steer into a run (`s:`), which no rewind reaches.
 public func runOfOwnerMessage(_ itemId: String) -> String? {
@@ -64,6 +81,12 @@ public struct EndOffer: Equatable, Sendable {
         self.retry = retry
         self.cutOff = cutOff
     }
+}
+
+/// What the end card of a run with the status `status` offers: nothing for one that waits on the owner (item 2130: its
+/// question card above carries the work on, and Retry or Continue would ask again what it asked), else `offer`. Pure.
+public func endOffer(_ offer: EndOffer, status: String) -> EndOffer {
+    status == waitingEnd ? EndOffer(resume: false, retry: false, cutOff: nil) : offer
 }
 
 /// `newest` is the chat's newest run as the view gives it; `run` the run the card ends.
