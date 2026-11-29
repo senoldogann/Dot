@@ -142,6 +142,8 @@
   "outcome.failedEmpty": "a catalogue key or an id, not shown as it is",
   "outcome.waiting": "a catalogue key or an id, not shown as it is",
   "outcome.waitingEmpty": "a catalogue key or an id, not shown as it is",
+  "outcome.unverified": "a catalogue key or an id, not shown as it is",
+  "outcome.unverifiedEmpty": "a catalogue key or an id, not shown as it is",
   "pasted-text-${time}.${markdown ? \"md\" : \"txt\"}": "the file name of a pasted text",
   "path": "a field's name for the program",
   "phone": "a field's name for the program",

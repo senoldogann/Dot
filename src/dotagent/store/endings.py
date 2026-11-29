@@ -45,6 +45,9 @@ GOAL_CHECK_MARK: str = "\n\n---\nGoal check: "
 # without them, and the run ends done with that need shown, not failed (the ending ``owner_wait``). A schedule's next
 # firings read it, and skip that part until the owner answers.
 OWNER_WAIT_NOTE: str = "the goal waits on the owner, who is asked above, not on the run. "
+# Between the answer of a run and the acts no call of it was seen to hold (item 2096): a finish with success that left
+# such an act after one reminder ends failed under this mark, never done, and the goal check is not asked.
+UNVERIFIED_MARK: str = "\n\n---\nNot verified: "
 # What the goal check's note starts with when no model could answer it (item 1402): the run's work stands, not checked.
 # Any other note under the mark is the check's own word on the end.
 GOAL_CHECK_UNAVAILABLE: str = "the check could not run"
@@ -56,6 +59,7 @@ type Ending = Literal[
     "failed",
     "goal_check_refused",
     "goal_check_unavailable",
+    "unverified",
     "stalled",
     "limit",
     "empty_replies",
@@ -78,6 +82,7 @@ ENDING_LABELS: dict[Ending, str] = {
     "failed": "failed (the agent's own report, or an error of the model service)",
     "goal_check_refused": "refused by the goal check",
     "goal_check_unavailable": "goal check could not run (answer not verified)",
+    "unverified": "not verified (an act of the run that no call of it was seen to hold)",
     "stalled": "stopped by the progress watchdog",
     "limit": "stopped at its limit of minutes or tokens",
     "empty_replies": "empty replies from the model",
@@ -110,6 +115,8 @@ def _failed_ending(result: str) -> Ending:
         return "process_died"
     if result.startswith(PREFIX_INTERNAL_ERROR):
         return "internal_error"
+    if UNVERIFIED_MARK in result:
+        return "unverified"
     if GOAL_CHECK_MARK in result:
         return _goal_check_ending(result)
     return "failed"

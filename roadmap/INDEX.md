@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2163](2163.md) | done | 2026-11-29 | A continuing work's ledger changed by its tools is their own record, not an act to read back |
 | [2162](2162.md) | done | 2026-11-29 | The code-review settings test passes the phone-limits server its notifier |
 | [2161](2161.md) | done | 2026-11-29 | DotEngine declares CostEstimate once |
 | [2160](2160.md) | done | 2026-11-29 | Main's iPhone run is green again: the AI services test finds the key's state row by its identifier |
@@ -40,6 +41,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
 | [2099](2099.md) | done | 2026-11-28 | The web's file panel draws code, Markdown and grids a page at a time, through item 2017's code view |
 | [2098](2098.md) | done | 2026-11-28 | A file's preview on the iPhone reads by its format: Markdown formatted, tables as grids, the end clear of the controls |
+| [2097](2097.md) | built | 2026-11-28 | The goal check points to the record: "achieved" names the calls that show it, or it is not taken |
+| [2096](2096.md) | built | 2026-11-28 | Done needs the record: an act a run made is seen to hold before the run ends done, or it ends "not verified" |
 | [2095](2095.md) | done | 2026-11-28 | Desktop shell: opens at login, keeps its window's place, speaks the web UI's language, looks for updates daily |
 | [2094](2094.md) | done | 2026-11-28 | Dot.app's WebKit memory measured: no page is held by Dot; Settings › General lets go of its listeners |
 | [2091](2091.md) | done | 2026-11-28 | Evals from real runs graded on trajectory, skill ablation, cost per call |

@@ -13,17 +13,31 @@ import os
 import re
 from collections.abc import Collection, Sequence
 from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import JsonValue
 
 from dotagent.agent.continuity import identifiers
 from dotagent.agent.executor import ToolOutcome
+from dotagent.core.outcomes import StepTally, tally_unverified
 from dotagent.core.text import redact_secrets
 from dotagent.core.types import FrozenModel
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
+from dotagent.tools.base import ToolResult
+from dotagent.tools.pipeline import (
+    PIPELINE_BEGIN_TOOL,
+    PIPELINE_CLIENT_TOOL,
+    PIPELINE_END_TOOL,
+    PIPELINE_OUTCOME_TOOL,
+)
 
 _FAILURES_KEPT: int = 10
+# The entries of the record the goal check reads and cites (item 2097): the newest calls of the run.
+_EVIDENCE_KEPT: int = 40
+# The open acts kept (item 2096): far more than a run leaves open, so none is lost from the end's check.
+_OPEN_KEPT: int = 60
 _CHECKS_KEPT: int = 6
 _WRITTEN_KEPT: int = 30
 _NAMED_KEPT: int = 300
@@ -46,6 +60,63 @@ _CHECK_COMMAND: re.Pattern[str] = re.compile(
     r"|(?:cargo|go|swift|dotnet|deno)\s+(?:test|build|check|clippy|vet|lint))"
     r"(?=[\s;&|):]|$)"
 )
+# Where a command of a line starts (item 2096): the line's start or a separator, then what only wraps the command
+# (variables set for it, a runner that starts it), so that the tool's name is the program the line runs, not an
+# argument of another ("pip install pytest", "ls test_calc.py", "echo make" run no check).
+_COMMAND_START: str = (
+    r"(?:^|&&|\|\||[;|(])\s*(?:\w+=\S*\s+)*"
+    r"(?:(?:sudo|env|time|uv\s+run|npx|bunx|pnpm\s+exec|poetry\s+run|python3?\s+-m)\s+)*"
+)
+# A check that runs as the command of a line (item 2096), the one kind of check that shows a file the run wrote held.
+_CHECK_RUN: re.Pattern[str] = re.compile(
+    _COMMAND_START
+    + r"(?:\./)?(?:pytest|unittest|tox|nox|ruff|mypy|pyright|flake8|pylint|tsc|eslint|biome|jest|vitest|mocha|rspec"
+    r"|phpunit|xcodebuild|gradlew?|mvn|make|cmake|ninja"
+    r"|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|build|lint|check|typecheck)"
+    r"|(?:cargo|go|swift|dotnet|deno)\s+(?:test|build|check|clippy|vet|lint))"
+    r"(?=[\s;&|):]|$)"
+)
+# A test file run by its name as the command of a line (``python3 test_calc.py``, ``node app.test.js``, item 2096).
+_TEST_RUN: re.Pattern[str] = re.compile(
+    _COMMAND_START + r"(?:python3?|node|bun|deno\s+run|ruby|sh|bash|php)\s+(?:\S+/)?"
+    r"(?:test_[\w.\-]+\.\w+|[\w.\-]+_test\.\w+|[\w.\-]+\.(?:test|spec)\.\w+)(?=[\s;&|):]|$)"
+)
+# The separators of the commands of a line, and a variable set for a command (``FOO=1 cat a.md``).
+_SEGMENT: re.Pattern[str] = re.compile(r"&&|\|\||[;|()]")
+_ASSIGNMENT: re.Pattern[str] = re.compile(r"\w+=\S*")
+# Programs that name a file without looking at what it holds (item 2096, the pre-push review): a listing, a test of
+# its kind or its being there, a move, a copy, a removal, a change of its mode, an echo of its name.
+_NOT_A_LOOK: frozenset[str] = frozenset(
+    {
+        "ls",
+        "stat",
+        "test",
+        "[",
+        "file",
+        "du",
+        "touch",
+        "rm",
+        "mv",
+        "cp",
+        "ln",
+        "chmod",
+        "chown",
+        "mkdir",
+        "echo",
+        "printf",
+    }
+)
+# What only wraps the program of a command (the pre-push review): the same wrappers _COMMAND_START strips.
+_WRAPPERS: frozenset[str] = frozenset({"sudo", "env", "time", "npx", "bunx"})
+_WRAPPER_PAIRS: frozenset[tuple[str, str]] = frozenset(
+    {("uv", "run"), ("pnpm", "exec"), ("poetry", "run"), ("python", "-m"), ("python3", "-m")}
+)
+# Writes that are their tool's own record (item 2163): a continuing work's ledger changed by its tools, which parse it,
+# apply a change Dot's code makes of the call's fields under the record's lock and say what they kept, as a note or a
+# memory saved does. Only the file tools' free text needs a later look.
+_OWN_RECORD_WRITES: frozenset[str] = frozenset(
+    {PIPELINE_CLIENT_TOOL, PIPELINE_BEGIN_TOOL, PIPELINE_END_TOOL, PIPELINE_OUTCOME_TOOL}
+)
 _SPACED_WORD: re.Pattern[str] = re.compile(r" [\w.@+\-]+(?:/[\w.@+\-]+)*")
 
 
@@ -59,17 +130,45 @@ class CallFact(FrozenModel):
     result: str
 
 
+# What an act that only a later look can prove acted on (item 2096): a file the file tools wrote, a page a run typed
+# into or clicked on, the screen a run typed into or clicked on.
+type OpenActKind = Literal["file", "page", "screen"]
+
+
+class OpenAct(FrozenModel):
+    """An act of the run that no later call of it has been seen to hold yet (item 2096): ``tool`` made it and
+    ``target`` is what it acted on (the file's path, the page's address, the screen's window or point)."""
+
+    kind: OpenActKind
+    tool: str
+    target: str
+
+
+class EvidenceItem(FrozenModel):
+    """A successful call of the run as its record holds it (item 2097): ``tool`` made it, ``kind`` is the kind the
+    policy gave it, ``target`` what it acted on and ``result`` the first and the last line of what it returned."""
+
+    tool: str
+    kind: str
+    target: str
+    result: str
+
+
 class RunFacts(FrozenModel):
     """What the harness observed of a run's work, newest last. ``failures`` are the failed calls that no later success
     of the same tool and target followed, ``resolved`` the failed calls that one did follow (the run found how to make
     them work), ``checks`` the commands that test, build or lint (one that runs again replaces its entry), ``written``
-    the files the file tools wrote or edited, and ``named`` the paths and addresses that successful calls named."""
+    the files the file tools wrote or edited, ``named`` the paths and addresses that successful calls named, and
+    ``open_acts`` the acts no later call has been seen to hold yet (:func:`open_after`, item 2096) and ``evidence``
+    the newest successful calls, which the goal check cites by id (:func:`record_ids`, item 2097)."""
 
     written: tuple[str, ...]
     failures: tuple[CallFact, ...]
     resolved: tuple[CallFact, ...]
     checks: tuple[CallFact, ...]
     named: tuple[str, ...]
+    open_acts: tuple[OpenAct, ...] = ()
+    evidence: tuple[EvidenceItem, ...] = ()
 
 
 class NamedPath(FrozenModel):
@@ -81,7 +180,7 @@ class NamedPath(FrozenModel):
 
 
 def new_facts() -> RunFacts:
-    return RunFacts(written=(), failures=(), resolved=(), checks=(), named=())
+    return RunFacts(written=(), failures=(), resolved=(), checks=(), named=(), open_acts=(), evidence=())
 
 
 def _flat(text: str, limit: int) -> str:
@@ -140,6 +239,127 @@ def _with_newest(kept: tuple[str, ...], new: Sequence[str]) -> tuple[str, ...]:
     return tuple(dict.fromkeys([*(value for value in kept if value not in fresh), *new]))
 
 
+def is_check(command: str) -> bool:
+    """Whether a command line tests, builds or lints, as the facts list it: a known tool's name where a command
+    stands, or a test file run by its name."""
+    return _CHECK_COMMAND.search(command) is not None or _TEST_RUN.search(command) is not None
+
+
+def runs_check(command: str) -> bool:
+    """Whether a command line runs a check as one of its commands (item 2096): a known tool, or a test file by its name,
+    as the program a command of the line starts, never as an argument of another."""
+    return _CHECK_RUN.search(command) is not None or _TEST_RUN.search(command) is not None
+
+
+def _site(target: str) -> str:
+    """The site of a page's address (its host), or the target itself when it is not an address: a look at a page
+    is a look at what an act on its site did, after a click that led on to another page of it."""
+    if target.startswith(_ADDRESS_STARTS):
+        return urlsplit(target).netloc.lower()
+    return target
+
+
+def _program(segment: str) -> str:
+    """The program a command of a line starts, by its name: its first word past the variables set for it and what
+    only wraps it (``sudo``, ``env``, ``uv run``, ``python3 -m``), as :data:`_COMMAND_START` reads a check's."""
+    words: list[str] = [word for word in segment.split() if _ASSIGNMENT.fullmatch(word) is None]
+    while words:
+        if words[0] in _WRAPPERS:
+            words = words[1:]
+        elif len(words) > 1 and (words[0], words[1]) in _WRAPPER_PAIRS:
+            words = words[2:]
+        else:
+            break
+    return os.path.basename(words[0]) if words else ""
+
+
+def _names_file(command: str, path: str) -> bool:
+    """Whether a command of the line looks at the file at ``path`` by naming it: its whole path, or its name, as a
+    word of a command whose program reads what it is given. A command that only lists, tests or moves files (``ls``,
+    ``stat``, ``mv``) names a file without looking at what it holds, so it is no look (the pre-push review). The file
+    run as the program of a command (``./hello.sh``) is looked at by running it."""
+    name: str = os.path.basename(path)
+    if name == "":
+        return False
+    whole: re.Pattern[str] = re.compile(rf"(?<![\w.\-/]){re.escape(path)}(?![\w.\-/])")
+    named: re.Pattern[str] = re.compile(rf"(?<![\w.\-/]){re.escape(name)}(?![\w.\-/])")
+    return any(
+        _program(segment) == name
+        or (
+            _program(segment) not in _NOT_A_LOOK
+            and (whole.search(segment) is not None or named.search(segment) is not None)
+        )
+        for segment in _SEGMENT.split(command)
+    )
+
+
+def _act_held(tally: StepTally | None) -> bool:
+    """Whether an act call's own tally (item 1744) says every step of it was seen to hold: no tally says nothing."""
+    return tally is not None and not tally_unverified(tally)
+
+
+def _shows_lines_of(output: str, path: str) -> bool:
+    """Whether a command's output shows lines of the file at ``path`` as a search prints them (``src/a.py:3: ...``):
+    its name followed by a colon. A listing of names (``ls``) shows that a file is there, not what it holds."""
+    name: str = os.path.basename(path)
+    return name != "" and re.search(rf"(?<![\w.\-]){re.escape(name)}:", output) is not None
+
+
+def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: bool) -> bool:
+    """Whether a successful call classified as ``action``, which returned ``result``, is the look that shows ``act``
+    held: a read of the file, a command that names it or prints lines of it, a check that ran as a command and passed; a
+    read of a page of the same site, or a later act there whose own tally saw each step hold; a look at the screen, or
+    such an act on it."""
+    match act.kind:
+        case "file":
+            return (
+                (action.kind == "read" and os.path.normpath(action.target) == os.path.normpath(act.target))
+                or (
+                    action.kind == "shell"
+                    and (_names_file(action.target, act.target) or _shows_lines_of(result.text, act.target))
+                )
+                or check_passed
+            )
+        case "page":
+            # Only a look at the same site: a read of another site's page says nothing of what this act did.
+            same_site: bool = _site(_whole(action.target)) == _site(act.target)
+            return same_site and (
+                action.kind == "browser_read"
+                or (action.kind in ("browser_input", "browser_click") and _act_held(result.tally))
+            )
+        case "screen":
+            return action.kind == "desktop_observe" or (action.kind == "desktop_input" and _act_held(result.tally))
+
+
+def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct | None:
+    """The act a successful call classified as ``action`` leaves open, or ``None``: one its own record proves (a
+    command, a message sent, a value fetched, an act whose tally says each step held) leaves none."""
+    if action.kind == "write" and "self_change" not in action.flags and tool not in _OWN_RECORD_WRITES:
+        # A change of Dot's own files (a theme, its settings) is its tool's own record: what holds them is sealed from
+        # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``).
+        return OpenAct(kind="file", tool=tool, target=action.target)
+    if action.kind in ("browser_input", "browser_click") and not _act_held(tally):
+        return OpenAct(kind="page", tool=tool, target=_whole(action.target))
+    if action.kind == "desktop_input" and not _act_held(tally):
+        return OpenAct(kind="screen", tool=tool, target=_whole(action.target))
+    return None
+
+
+def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result: ToolResult) -> tuple[OpenAct, ...]:
+    """The acts still open after a call classified as ``action`` ended (item 2096). A failed call proves nothing and
+    opens nothing; a successful one closes the open acts it looks at (:func:`_closes`) and opens the act it made, when
+    only a later look can prove that act (:func:`_opened`). The same act made again stays open once, at its newest
+    place."""
+    if result.is_error:
+        return acts
+    check_passed: bool = action.kind == "shell" and runs_check(action.target)
+    kept: list[OpenAct] = [act for act in acts if not _closes(act, action, result, check_passed)]
+    made: OpenAct | None = _opened(action, tool, result.tally)
+    if made is not None:
+        kept = [*(act for act in kept if act != made), made]
+    return tuple(kept[-_OPEN_KEPT:])
+
+
 def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
     action: ActionInfo | None = outcome.action
     if action is None or action.kind == "meta":
@@ -161,7 +381,7 @@ def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
     elif earlier is not None:
         resolved = (*(fact for fact in resolved if (fact.tool, fact.target) != (tool, target)), earlier)
     checks: tuple[CallFact, ...] = facts.checks
-    if action.kind == "shell" and _CHECK_COMMAND.search(action.target) is not None:
+    if action.kind == "shell" and is_check(action.target):
         checks = (
             *(fact for fact in checks if fact.target != target),
             CallFact(tool=tool, target=target, ok=succeeded, result=_ends(outcome.result.text)),
@@ -178,6 +398,15 @@ def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
         resolved=resolved[-_FAILURES_KEPT:],
         checks=checks[-_CHECKS_KEPT:],
         named=named[-_NAMED_KEPT:],
+        open_acts=open_after(facts.open_acts, action, tool, outcome.result),
+        evidence=(
+            (
+                *facts.evidence,
+                EvidenceItem(tool=tool, kind=action.kind, target=target, result=_ends(outcome.result.text)),
+            )
+            if succeeded
+            else facts.evidence
+        )[-_EVIDENCE_KEPT:],
     )
 
 
@@ -268,11 +497,30 @@ def _listed(values: Sequence[str]) -> list[str]:
     return [*shown, f"- and {more} more"] if more > 0 else shown
 
 
+def record_ids(facts: RunFacts) -> tuple[str, ...]:
+    """The ids of the record's entries as :func:`render_facts` lists them (item 2097): ``E1`` the oldest kept."""
+    return tuple(f"E{index}" for index in range(1, len(facts.evidence) + 1))
+
+
+def evidence_lines(facts: RunFacts) -> list[str]:
+    """The record's entries, a line each with its id, as the goal check reads and cites them (item 2097)."""
+    return [
+        f"- {key}: {item.tool} {shown_target(item.target)}: {item.result or 'no output'}"
+        for key, item in zip(record_ids(facts), facts.evidence, strict=True)
+    ]
+
+
 def render_facts(facts: RunFacts, missing: Sequence[str], unopened: Sequence[str]) -> str:
     """The facts as the goal check reads them: every section, with "none" when it is empty. ``missing`` are the paths
     the final answer names that do not exist and that no successful call named, ``unopened`` the addresses it names
-    that no call opened."""
+    that no call opened. The record's entries come first, with the ids a verdict cites (item 2097), and the acts no
+    later call was seen to hold (item 2096)."""
     sections: tuple[tuple[str, list[str]], ...] = (
+        (
+            "The record: each successful call of the run, newest last, with its id (cite these ids in evidence)",
+            evidence_lines(facts),
+        ),
+        ("Acts of the run that no later call was seen to hold", open_act_lines(facts.open_acts)),
         ("Files the file tools wrote or edited", _listed(facts.written)),
         (
             "Failed calls that no later success of the same tool and target followed",
@@ -307,3 +555,39 @@ def paths_note(missing: Sequence[str]) -> str:
         "it, or correct the answer to where it really is. If the answer names them on purpose (they were removed, or "
         "it reports them as missing), call finish again with the same answer."
     )
+
+
+# How much of an answer an end not verified keeps before its mark (item 2096): below the 20,000 characters the run's
+# end keeps (``agent.manager._RESULT_CHARS``), so the cut never takes the mark that says how it ended.
+_UNVERIFIED_ANSWER_CHARS: int = 16_000
+_ACT_WORDS: dict[OpenActKind, str] = {
+    "file": "file written, not read back since",
+    "page": "page acted on, not read since",
+    "screen": "screen acted on, not looked at since",
+}
+
+
+def open_act_lines(acts: Sequence[OpenAct]) -> list[str]:
+    """The open acts, a line each, as a model and the owner read them: what was acted on, by which tool, and what no
+    later call did."""
+    return _listed([f"{shown_target(act.target)} ({act.tool}: {_ACT_WORDS[act.kind]})" for act in acts])
+
+
+def open_acts_note(acts: Sequence[OpenAct]) -> str:
+    """The note that sends a run back once because it finished with success while acts of it are open (item 2096)."""
+    listed: str = "\n".join(open_act_lines(acts))
+    return (
+        "[system note] You finished with success, but no call of this run has shown that these acts of it held:\n"
+        f"{listed}\nA run ends done only on what its calls show, not on its words. Look at each one now: read the "
+        "file back (or run the check that tests it), read the page after the click or the input, look at the screen "
+        "after the input. Then finish with what the looks showed. If you finish again with any of them still not "
+        "looked at, the run ends not verified, with your answer kept."
+    )
+
+
+def unverified_result(answer: str, acts: Sequence[OpenAct], mark: str) -> str:
+    """The result of a run that ended not verified (item 2096): its answer, cut so the end keeps the mark, then
+    ``mark`` and the acts no call of it was seen to hold."""
+    kept: str = answer if len(answer) <= _UNVERIFIED_ANSWER_CHARS else f"{answer[:_UNVERIFIED_ANSWER_CHARS]}…"
+    listed: str = "\n".join(open_act_lines(acts))
+    return f"{kept}{mark}no call of the run showed that these acts held, so the run is not done:\n{listed}"
