@@ -20,8 +20,10 @@ struct ChartTone: Equatable, Sendable {
     }
 }
 
-/// Dot's chart palette (item 2116): the web's `--chart-*` tokens in `themes.css`, the same values, so a chart reads
-/// alike on the phone, the web and in a shown page. `tests/unit/test_chart_palette_parity.py` holds the two equal.
+/// Dot's chart palette (item 2116): the web's `--chart-*` tokens, the same values, so a chart reads alike on the phone,
+/// the web and in a shown page. The web's tokens in `themes.css` arrive with pull request #1318; until then these values
+/// are held to item 2116's table, and `tests/unit/test_chart_palette_parity.py` holds them to `themes.css` once it
+/// defines the tokens.
 /// Eight series hues in a fixed order, a one-hue ramp for a magnitude (low to high), two poles and a grey middle for
 /// values around a midpoint, and a gain's and a loss's colour.
 enum ChartPalette {
