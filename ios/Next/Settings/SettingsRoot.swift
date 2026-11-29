@@ -281,8 +281,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "voice", String(localized: "Voice", comment: "Settings row: voice typing"), "", "voice dictation microphone transcribe speech bluetooth airpods carplay",
             String(localized: "voice dictation microphone transcribe speech", comment: "Settings search synonyms of Voice (space separated)"), .voice),
         entry(
-            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider",
-            String(localized: "model main review vision code review", comment: "Settings search synonyms of Models (space separated)"), .models),
+            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens",
+            String(localized: "model main review vision code review chat size context window", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
             "caps", String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), "",
             "budget cost spend tokens limit cap plan window", String(localized: "budget cost spend tokens limit", comment: "Settings search synonyms of the caps (space separated)"), .caps),
@@ -290,8 +290,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "schedules", String(localized: "Scheduled tasks", comment: "Settings row"), agents, "schedules cron repeat morning brief loops automations",
             String(localized: "schedules repeat morning brief", comment: "Settings search synonyms of Scheduled tasks (space separated)"), .schedules),
         entry(
-            "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), agents, "rules permissions approvals policy ask safety allow deny",
-            String(localized: "permissions approvals policy ask safety", comment: "Settings search synonyms of Rules (space separated)"), .rules),
+            "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), agents, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
+            String(localized: "permissions approvals policy ask safety sandbox checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
         entry(
             "memory", String(localized: "Memory", comment: "Settings row"), agents, "notes remember lessons search proposals pin trash restore forget",
             String(localized: "notes remember lessons proposals pin trash restore forget", comment: "Settings search synonyms of Memory (space separated)"), .memory),
@@ -310,8 +310,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "usage tokens days", comment: "Settings search synonyms of Usage (space separated)"), .usage),
         entry(
             "maintenance", String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), system,
-            "updates versions resume restart continue claude opencode cli performance battery hangs crashes data",
-            String(localized: "updates versions resume restart continue performance battery hangs crashes", comment: "Settings search synonyms of Maintenance (space separated)"), .maintenance),
+            "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language",
+            String(localized: "updates versions resume restart continue performance battery hangs crashes desktop app login language", comment: "Settings search synonyms of Maintenance (space separated)"), .maintenance),
         entry(
             "mentions", String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), agents,
             "x twitter linkedin posts mentions trigger social tasks",

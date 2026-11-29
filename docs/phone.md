@@ -54,9 +54,11 @@ once a pairing code is. **Sign-in code** keeps a row of dots in the code's place
 code** takes its place. Beside a shown code stands a QR code for the iPhone app Dot Next, of
 `dotnext://pair?host=https://<Dot's name>&code=<the code>` (`GET /api/phone/pair-qr`: only the code that is good now,
 never words of the caller's, and only for the Mac's own key, as a phone makes no code): the iPhone's camera opens Dot
-Next with the address and the code filled, and one tap pairs it. Dot Next's Settings hold what you need away from the
-Mac to direct, watch, answer or stop Dot. The Settings list ends with "More settings are on your Mac" and its pages are
-native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
+Next with the address and the code filled, and one tap pairs it. Dot Next's Settings are to hold every setting of the
+Mac's (the owner's decision of 2026-11-29, items 2205 on, which replaced "what you need away from the Mac"; the table of
+every setting and where it stands is in [roadmap/2205.md](../roadmap/2205.md)); what the daemon refuses to a phone's key
+is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
+with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
 on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect; adding a
 connected app, a sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
@@ -64,6 +66,12 @@ which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Permissi
 them. Open a rule to see what it matches and how often it decided a step in the last 30 days. To add a rule, describe
 the action and choose **Ask me first** or **Leave it to me**. Dot shows the draft and checks it against past steps before
 you can save it. Add rules that let Dot proceed without asking and manage existing rules in the Mac's **Settings › Rules**.
+Its **Safety** section (item 2205) switches on the sandbox of Dot's commands (`PUT /api/shell/sandbox`) and the extra
+checker (`PUT /api/judge`, which needs the TypeSafe key); either stands greyed once on, as switching one off is done on
+the Mac (the daemon refuses a phone's off, item 678). **Models** chooses the chat size of each model in use (item 2206,
+`PUT /api/models/context`): a menu of the default and the sizes the Mac allows, or the size alone for a model whose own
+program keeps its window. **Maintenance › Dot app on your Mac** (item 2207, `PUT /api/desktop-app`) switches whether
+Dot.app opens at login and chooses the language of its menus.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
 **Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed.
 In Settings, **Skills** lists learned skills and their

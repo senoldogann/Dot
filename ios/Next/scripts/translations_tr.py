@@ -20,6 +20,22 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Items 2205-2207: the safety switches, the chat size of each model and Dot.app's own settings on the phone.
+    "Safety": "Güvenlik",
+    "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez.",
+    "Run commands in a sandbox": "Komutları korumalı alanda çalıştır",
+    "Outside yolo, the commands of tasks start in macOS's sandbox.": "Yolo dışında görevlerin komutları macOS'un korumalı alanında başlar.",
+    "Extra checker": "Ek denetçi",
+    "TypeSafe checks the clicks and steps no rule knows.": "TypeSafe, hiçbir kuralın bilmediği tıklamaları ve adımları denetler.",
+    "Needs the TypeSafe key first: Settings › AI services.": "Önce TypeSafe anahtarı gerekir: Ayarlar › Yapay zekâ hizmetleri.",
+    "Chat size": "Sohbet boyutu",
+    "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.": "Bir modelin görevi, eski kısmı özetlemeden önce sohbetin ne kadarını tutar. Daha büyüğü adım başına daha pahalıdır; modelin bir sonraki görevinden itibaren geçerlidir.",
+    "Summarises past %@": "%@ sonrasını özetler",
+    "Default (%@)": "Varsayılan (%@)",
+    "Dot app on your Mac": "Mac'indeki Dot uygulaması",
+    "Applies on your Mac within a second.": "Mac'inde bir saniye içinde uygulanır.",
+    "Open at login": "Oturum açılınca aç",
+    "Menu language": "Menü dili",
     # Item 2203: the Mac's Ollama in every model list, what it lacks, and its Pull.
     "No chat model on this Mac's Ollama — pull one.": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
     "Pull a model…": "Model indir…",
@@ -800,9 +816,9 @@ TR: dict[str, str] = {
     'connection tailscale address key pair diagnose network': 'bağlantı tailscale adres anahtar eşleştir tanıla ağ',
     'haptics vibration reactions': 'dokunsal titreşim tepkiler',
     'health emergency stop version': 'sağlık acil durdur sürüm',
-    'model main review vision code review': 'model ana inceleme görme kod incelemesi',
+    'model main review vision code review chat size context window': 'model ana inceleme görme kod incelemesi sohbet boyutu bağlam pencere',
     'notes remember lessons proposals': 'notlar hatırla dersler öneriler',
-    'permissions approvals policy ask safety': 'izinler onaylar politika sor güvenlik',
+    'permissions approvals policy ask safety sandbox checker free mode': 'izinler onaylar politika sor güvenlik korumalı alan denetçi serbest mod',
     'push alerts banner': 'anlık bildirim uyarı afiş',
     'schedules repeat morning brief': 'zamanlamalar tekrar sabah özeti',
     'theme dark light mode text size font tool calls zen streaming': 'tema karanlık açık mod metin boyutu yazı tipi araç çağrıları zen akış',
@@ -968,7 +984,7 @@ TR: dict[str, str] = {
     "Opens the Mac's live screen; nothing plays until you open it.": "Mac'in canlı ekranını açar; sen açana kadar hiçbir şey oynamaz.",
     "Recent": "Son",
     "Search chats": "Sohbetlerde ara",
-    "updates versions resume restart continue performance battery hangs crashes": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme",
+    "updates versions resume restart continue performance battery hangs crashes desktop app login language": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue": "güncellemeler sürümler sürdür yeniden başlat devam",
     # V1 (items 1838-1840): watch the Mac, follow a run live, take its page over. Words of the web's watch.* and
     # computer.js where they exist.

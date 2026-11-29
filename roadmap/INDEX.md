@@ -8,6 +8,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2218](2218.md) | done | 2026-11-29 | The small-window compaction fixture counts the post cards of `show_cards` |
 | [2217](2217.md) | done | 2026-11-29 | A phone's details drawer closes with a button the size of the bar's switches again |
+| [2207](2207.md) | built | 2026-11-29 | Dot.app's own settings on the phone: open at login and the language of its menus |
+| [2206](2206.md) | built | 2026-11-29 | The chat size of each model in use, chosen on the phone |
+| [2205](2205.md) | built | 2026-11-29 | Every setting on both the phone and the Mac: the inventory, and the safety switches on the phone |
 | [2203](2203.md) | built | 2026-11-29 | Ollama in every model list, with a Pull for the models this Mac lacks |
 | [2202](2202.md) | done | 2026-11-29 | The web UI's style sheets hold no `:has()` outside a selector's subject: a streaming answer no longer styles the whole page at every word |
 | [2201](2201.md) | done | 2026-11-29 | A model's refusal moves the owner's task to a model of another family |

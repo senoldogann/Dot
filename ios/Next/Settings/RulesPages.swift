@@ -14,19 +14,29 @@ func approvalSummary(_ mode: String) -> String {
     }
 }
 
-/// What the Rules page reads: the daemon's approval mode and free mode.
+/// What the Rules page reads: the daemon's approval mode, free mode and the two safety switches (item 2205); a part an
+/// older daemon does not answer is `nil` and left out.
 struct RulesPicture: Sendable {
     let approvals: String
     let free: FreeModeView?
+    let sandbox: SandboxView?
+    let judge: JudgeView?
+
+    func with(free: FreeModeView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge) }
+    func with(sandbox: SandboxView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge) }
+    func with(judge: JudgeView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge) }
 }
 
-/// Settings › Agents › Rules, what a phone needs of it (PLAN §26): the approval mode Dot's tasks start in, with what
-/// asks in it, free mode, and the owner's rules.
+/// Settings › Agents › Rules: the approval mode Dot's tasks start in, with what asks in it, free mode, the safety
+/// switches of the Mac's Settings › Rules and Settings › AI services (item 2205), and the owner's rules. A safety switch
+/// is switched on here and off on the Mac alone: the daemon refuses a phone's off (item 678), so a lost phone cannot
+/// loosen what guards the Mac.
 struct RulesPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<RulesPicture> = .loading
     @State private var problem: SettingsFailure?
     @State private var confirmingFree: Bool = false
+    @State private var busy: Bool = false
 
     private var macPlace: String { String(localized: "Settings › Rules", comment: "Where on the Mac: the Rules page") }
 
@@ -54,6 +64,7 @@ struct RulesPage: View {
                             isOn: Binding(get: { mode.free }, set: { on in if on { confirmingFree = true } else { Task { await switchFreeOff() } } }))
                     }
                 }
+                safety(picture)
             }
             SavedRulesSection(macPlace: macPlace)
         }
@@ -67,14 +78,62 @@ struct RulesPage: View {
         }
     }
 
+    /// The sandbox of Dot's commands and the extra checker: on is one tap here, off is on the Mac (the switch stands
+    /// greyed while on); the checker needs its service's key before it can be switched on.
+    @ViewBuilder private func safety(_ picture: RulesPicture) -> some View {
+        if picture.sandbox != nil || picture.judge != nil {
+            GroupedSection(
+                header: String(localized: "Safety", comment: "Rules section: the sandbox of Dot's commands and the extra checker"),
+                footer: String(
+                    localized: "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.",
+                    comment: "Rules: why a safety switch goes off only on the Mac")
+            ) {
+                if let sandbox = picture.sandbox {
+                    ToggleRow(
+                        systemImage: "shippingbox", title: String(localized: "Run commands in a sandbox", comment: "Rules: the switch of the macOS sandbox of Dot's commands"),
+                        description: String(localized: "Outside yolo, the commands of tasks start in macOS's sandbox.", comment: "Rules: what the command sandbox does"),
+                        isOn: Binding(get: { sandbox.sandbox }, set: { on in if on { Task { await switchSandboxOn() } } })
+                    )
+                    .disabled(busy || sandbox.sandbox)
+                    .accessibilityIdentifier("rules.sandbox")
+                }
+                if let judge = picture.judge {
+                    ToggleRow(
+                        systemImage: "checkmark.shield", title: String(localized: "Extra checker", comment: "Rules: the switch of the typed judge (TypeSafe)"),
+                        description: judge.keySet || judge.on
+                            ? String(localized: "TypeSafe checks the clicks and steps no rule knows.", comment: "Rules: what the extra checker does")
+                            : String(localized: "Needs the TypeSafe key first: Settings › AI services.", comment: "Rules: the extra checker cannot be switched on without its key"),
+                        isOn: Binding(get: { judge.on }, set: { on in if on { Task { await switchJudgeOn() } } })
+                    )
+                    .disabled(busy || judge.on || !judge.keySet)
+                    .accessibilityIdentifier("rules.judge")
+                }
+            }
+        }
+    }
+
     private func load() async {
         let status: Loadable<StatusView> = await model.read { api throws(DaemonRequestError) in try await api.fullStatus() }
         guard case .loaded(let current) = status else {
             if case .failed(let failure) = status { state = .failed(failure) }
             return
         }
-        let free: Loadable<FreeModeView> = await model.read { api throws(DaemonRequestError) in try await api.freeMode() }
-        state = .loaded(RulesPicture(approvals: current.approvals, free: free.value))
+        async let free: Loadable<FreeModeView> = model.read { api throws(DaemonRequestError) in try await api.freeMode() }
+        async let sandbox: Loadable<SandboxView> = model.read { api throws(DaemonRequestError) in try await api.sandbox() }
+        async let judge: Loadable<JudgeView> = model.read { api throws(DaemonRequestError) in try await api.judge() }
+        let parts: (Loadable<FreeModeView>, Loadable<SandboxView>, Loadable<JudgeView>) = (await free, await sandbox, await judge)
+        // A part an older daemon lacks is left out; any other failure of one is said above the page.
+        problem = [failureToSay(parts.0), failureToSay(parts.1), failureToSay(parts.2)].compactMap { $0 }.first
+        state = .loaded(RulesPicture(approvals: current.approvals, free: parts.0.value, sandbox: parts.1.value, judge: parts.2.value))
+    }
+
+    /// The failure of one part's read worth saying: none for a part an older daemon lacks (or a Mac the page already
+    /// says is unreachable).
+    private func failureToSay<Value: Sendable>(_ read: Loadable<Value>) -> SettingsFailure? {
+        switch read {
+        case .failed(.daemonTooOld), .failed(.unreachable), .loaded, .loading: nil
+        case .failed(let failure): failure
+        }
     }
 
     private func switchFreeOff() async {
@@ -86,7 +145,29 @@ struct RulesPage: View {
         }
     }
 
+    private func switchSandboxOn() async {
+        busy = true
+        switch await model.write({ api throws(DaemonRequestError) in try await api.switchSandboxOn() }) {
+        case .success(let sandbox):
+            problem = nil
+            if let picture = state.value { state = .loaded(picture.with(sandbox: sandbox)) }
+        case .failure(let box): problem = box.failure
+        }
+        busy = false
+    }
+
+    private func switchJudgeOn() async {
+        busy = true
+        switch await model.write({ api throws(DaemonRequestError) in try await api.switchJudgeOn() }) {
+        case .success(let judge):
+            problem = nil
+            if let picture = state.value { state = .loaded(picture.with(judge: judge)) }
+        case .failure(let box): problem = box.failure
+        }
+        busy = false
+    }
+
     private func show(_ free: FreeModeView) {
-        if let picture = state.value { state = .loaded(RulesPicture(approvals: picture.approvals, free: free)) }
+        if let picture = state.value { state = .loaded(picture.with(free: free)) }
     }
 }
