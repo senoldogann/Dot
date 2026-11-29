@@ -265,7 +265,7 @@ async def test_the_cost_card_of_a_task_at_work_says_what_it_has_used_so_far_with
         try:
             for width in (1280, 390):
                 page: Page = await _open_panel(browser, address, run.id, width, "light")
-                shown: Locator = page.locator(".inspector").get_by_role("tabpanel")
+                shown: Locator = page.locator(".inspector .inspector-list")
                 more: Locator = shown.get_by_role("button", name="More")
                 if await more.get_attribute("aria-expanded") == "false":
                     await more.click()
@@ -298,7 +298,7 @@ async def test_the_cost_card_of_a_task_at_work_says_what_it_has_used_so_far_with
         browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
             page = await _open_panel(browser, address, run.id, 1280, "light")
-            shown = page.locator(".inspector").get_by_role("tabpanel")
+            shown = page.locator(".inspector .inspector-list")
             more = shown.get_by_role("button", name="More")
             if await more.get_attribute("aria-expanded") == "false":
                 await more.click()

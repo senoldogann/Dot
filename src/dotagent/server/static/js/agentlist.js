@@ -6,8 +6,8 @@
 // Since item 1332 the panel tells them as a developer tool's details panel does: a Lineage section, "Lineage · 2
 // running", with the task that leads and, under it, its subagents that work, each a mark, its title, how long it has
 // worked and a dot for how it stands; and a row "Previous agents" with how many failed and how many there are, whose
-// fold holds the rows of those that ended. The Agents tab has all of it; the Task tab a compact Lineage whose
-// "Previous agents" row opens the Agents tab.
+// fold holds the rows of those that ended. The side panel has all of it (a compact Lineage whose
+// "Previous agents" row opens it is a view of its own).
 
 import { actorFace } from "./actors.js";
 import { api } from "./api.js";
@@ -56,10 +56,10 @@ function doingWords(helper) {
  * The agents of the chat `threadId`. `lead` is the task of the page, `{ id, goal, actor, since, state() }` (`actor` the id
  * of the face it wears, `since` when it began in seconds, `state()` its status while it works, else null), and
  * `helper(runId)` is what the conversation on the page keeps of a helper as it works (timeline.js), null for one it does
- * not show. `onOpenAgents()` opens the Agents tab (the compact Lineage's "Previous agents" goes there).
+ * not show. `onOpenAgents()` opens the panel at the Lineage (the compact Lineage's "Previous agents" goes there).
  *
  * Returns `lineage({ compact })` (a Lineage section: `{ element }`; each call a view of its own, all painted from the one
- * list; the full one, for the Agents tab, holds the fold of the runs that ended, so it is made once), `refresh()` (read the list again; resolves to
+ * list; the full one, for the side panel, holds the fold of the runs that ended, so it is made once), `refresh()` (read the list again; resolves to
  * the number of agents), `fail(text)` (say why the list could not be read) and `tick(now)` (the time of the agents that
  * work counts on, `now` in seconds, and what they do with it).
  */

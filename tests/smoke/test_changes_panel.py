@@ -175,10 +175,9 @@ async def test_the_changes_tab_counts_the_files_and_opens_each_on_its_diff(
                 await expect(page.locator(".answer").last).to_be_visible()
                 if width < 960:
                     await page.locator("button[aria-label='Task details']").click()
-                tab: Locator = page.get_by_role("tab", name="Changes")
-                await expect(tab).to_contain_text("4")
-                await tab.click()
                 section: Locator = page.locator("#panel-run-changes")
+                # The section's head counts the files (item 2173: the count stood beside the Changes tab).
+                await expect(page.locator("[data-section='changes'] .changes-total")).to_contain_text("4 files")
                 await expect(section.locator("details.change")).to_have_count(4)
                 # Every file starts closed, and what it shows is drawn once it is opened (item 674).
                 await expect(section.locator("details.change[open]")).to_have_count(0)

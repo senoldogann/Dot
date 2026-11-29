@@ -110,8 +110,7 @@ async def _agents_tab(browser: Browser, client: httpx.AsyncClient, run_id: str) 
     await page.evaluate("localStorage.setItem('dot.inspector', 'on')")
     await page.goto(f"http://127.0.0.1:{port}/#/runs/{run_id}")
     panel: Locator = page.locator(".inspector")
-    await panel.get_by_role("tab", name="Bots").click()
-    return page, panel.locator(".inspector-panel:not([hidden])")
+    return page, panel.locator(".inspector-list")
 
 
 async def test_the_agents_tab_opens_with_the_chats_agent_and_edits_it_in_the_panel(
@@ -126,7 +125,12 @@ async def test_the_agents_tab_opens_with_the_chats_agent_and_edits_it_in_the_pan
         browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
         try:
             page, shown = await _agents_tab(browser, client, run_id)
-            await expect(shown.locator(".panel-section-title")).to_have_text(["Lineage", "Bot"])
+            # The Lineage over the agent's section, in the panel's one card (item 2173).
+            await expect(
+                shown.locator(
+                    "[data-section='lineage'] .panel-section-title, [data-section='agent'] .panel-section-title"
+                )
+            ).to_have_text(["Lineage", "Bot"])
             card: Locator = shown.locator(".agent-panel")
             await expect(card.locator(".agent-panel-name")).to_have_text("Scout")
             await expect(card.locator(".agent-panel-role")).to_have_text("Finds and checks sources")

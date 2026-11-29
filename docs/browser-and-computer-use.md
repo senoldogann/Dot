@@ -155,8 +155,8 @@ its screenshots are drawn at it, so a pixel of one is a pixel for `click_at`. A 
 Dot's own Chrome keeps its own zoom. Dot's own Chrome is let go of and starts with them at the next call that needs it;
 the tabs Dot opens in your Chrome are told the colour scheme one by one, and keep the size of its window and the zoom of
 each site. Before, Dot's own Chrome told every page Playwright's default, light. **Show Dot's computer when a task opens
-the browser** (kept in the browser you read Dot in, on by default) opens the details panel on its Screen tab when a run
-at work first uses its browser, beside the chat on a wide window, without making it the panel or the tab you chose; its
+the browser** (kept in the browser you read Dot in, on by default) opens the details panel at Dot's computer when a run
+at work first uses its browser, beside the chat on a wide window, without making it the panel or the section you chose; its
 switch hides it, and a phone keeps the button of its bar. Dot has no row for where links open (a link in Dot's chats
 opens in the browser you read Dot in, and Sign in… covers signing in for Dot).
 
@@ -988,7 +988,7 @@ it at up to 1920 pixels on its longest side and 60 frames a second, the Mac's ha
 frames a second, about 15 ms to encode a frame, 8% of one core and 1 to 1.5 Mbit/s for an ordinary desktop, the first
 picture within a third of a second.
 
-- It only watches: the mouse and the keyboard stay the Mac's. The Screen tab of a chat's side panel shows the same stream
+- It only watches: the mouse and the keyboard stay the Mac's. The Mac's screen section of a chat's side panel (hidden until you turn it on in Show in details) shows the same stream
   while it is on screen (item 1322), so a phone with that tab open is a viewer too.
 - One capture serves every page that watches; it starts with the first and stops a second or two after the last one
   closes or goes out of sight, so nothing is captured while nobody watches, and macOS shows its screen recording mark

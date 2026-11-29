@@ -385,7 +385,7 @@ async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_
     own_home: Path, width: int
 ) -> None:
     """Item 2128, the owner's test of 2026-11-28: with the steps hidden, tool calls still showed. With Messages only (a
-    chat's own Show steps off is the same choice) a press of the line opens the chat's panel on its Task tab, whose Show
+    chat's own Show steps off is the same choice) a press of the line opens the chat's panel at its Messages, whose Show
     steps shows them, instead of the steps; once the run is over, its answer offers no steps and the line is gone."""
     async with _served(own_home, _SILENT_TURNS) as (manager, address, port):
         run: RunRecord = await _start(manager)
@@ -397,7 +397,7 @@ async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_
                 await expect(line).to_have_attribute("data-state", "working")
                 await expect(line).to_have_attribute("title", "Open this chat's panel")
                 await line.click()
-                await expect(page.locator(".inspector-panel[data-tab='run']")).to_be_visible()
+                await expect(page.locator(".inspector [data-section='messages']")).to_be_in_viewport()
                 await expect(page.locator(".run-thread.steps-shown")).to_have_count(0)
                 await expect(page.locator(".tool-sum").locator("visible=true")).to_have_count(0)
                 async with asyncio.timeout(60):

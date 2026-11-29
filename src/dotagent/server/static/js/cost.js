@@ -1,5 +1,5 @@
 // The bill of a run: what it cost and where it went, from `GET /runs/{id}/stats` (store.stats.RunCosts). A section of
-// the side panel's Run tab, under its More (item 452), the details saying the minutes and the tokens; its list says
+// the side panel, under its More (item 452), the details saying the minutes and the tokens; its list says
 // where the minutes went (the model, the summaries, the tools, the gate) and what the tokens, the compactions and the
 // delegated runs came to. A task that is still at work says first what it has used so far, its time, its tokens and its
 // steps, and the window of the Claude plan its newest step saw (item 1403): the owner sets no ceiling, so what is

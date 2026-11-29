@@ -47,7 +47,7 @@ A chat whose run waits on its helpers says **Waiting for 2 helpers…** in its l
 the work line does, and a chat at rest with something still working for it (a helper let go, a command in the background,
 its loop) says **Waiting · ** and the first of them, quiet (item 2010, as the iPhone app's rows do; read from `GET
 /api/threads/view` beside the list, so a phone with no link shows what the list alone tells). Nothing hangs under the
-row: a click on it opens the chat, whose conversation and Agents tab hold those runs. What works lists too what is no
+row: a click on it opens the chat, whose conversation and Lineage hold those runs. What works lists too what is no
 chat's: the session of a campaign (which works in a thread of its own). A run another run delegated stands under the
 chat its work came from, never as a row of its own, also once the run that delegated it has ended (item 1074: a work
 order's try outlives the lead's turn that gave it): that chat stands at work while it works, and the home's Today strip
@@ -574,7 +574,7 @@ A run opens as a conversation under the bar's breadcrumb: the agent's badge and 
 the warning's while it waits for you, the bad's once it failed (the face is not drawn in the bar; it was a breath, an amber
 ring, a tick and red). The panel button sits on the
 right; the run's facts (its state,
-agent, model, approval mode, goal mode, campaign, work, time, mode, start and id) are under More on the panel's Task tab,
+agent, model, approval mode, goal mode, campaign, work, time, mode, start and id) are under More on the side panel,
 closed the first time (items 452 and 544). Your goal is the
 first message, on the raised surface of your messages (items 832 and 1324). What you write reads there as markdown, as an
 answer does: its headings, lists (nested as far as their items are indented, with a block of code or a quote under an
@@ -640,7 +640,7 @@ group: its head shows their faces, how many they are ("3 helpers"), how they sta
 works; "2 done · 1 stopped" after) and the time from the first one's start to the last one's end, counting on while
 one works, and a chevron that folds the rows away; while one works a quiet line in the card says how they work: side by
 side while the chat waits, their answers coming back to it. Over the composer, while the task waits for them, a line
-says **Waiting for 2 helpers** with the first one's step, **Details** (the Agents tab) and **Stop** (stops the task,
+says **Waiting for 2 helpers** with the first one's step, **Details** (the Lineage) and **Stop** (stops the task,
 and the helpers with it); the status line under it stays as it was. Once a message of yours has released the task from its wait (item 1351) the line says **2 helpers keep working in the background**, and goes with the last of them. The line is a pane on the status bar's own ground
 and hairline in the dock, and the dock is not the conversation: it stands where it is while the chat is scrolled, a phone's
 included, and nothing of the history shows through it (item 1347). A phone does not draw the line (item 1383): its words
@@ -677,7 +677,7 @@ a line of the same column with the brain. Approvals, questions and policy notes 
 opens or folds it while the run still works and after it ends, and the reader's choice stands for the life of the page;
 folded, it keeps the call under way in sight (on a phone, only the count). The lines of how a run was set up (the notes
 and skills it was handed and how they were found, its chat size limit (the context budget), its action groups (the tool groups), a step sent to
-another model) are not in the conversation (item 365): the side panel's Task tab lists them under **Set up**, in its More (item 452),
+another model) are not in the conversation (item 365): the side panel lists them under **Set up**, in its More (item 452),
 which counts a line that warns beside its title, the head of Set up naming them in short
 and a kind a long run repeats (the goal repeated, a step sent to another model) once with its count, a line that warns
 in amber (the embedding service failed, so the notes were found by their words alone); a delegated run's lines are on
@@ -774,7 +774,7 @@ to that message, and from the keyboard the arrows walk the marks and Enter goes;
 darker. The column needs a pointer that rests, two messages or more, a conversation taller than the window (item 1186)
 and a window wider than a phone's; there, the
 conversation leaves it its room at the left, beside the side panel too (item 228). In the side panel (Task details),
-the Task tab opens with the **Recap** (item 536): a few short lines on what the run has done, what it is doing now and
+the side panel opens with the **Recap** (item 536): a few short lines on what the run has done, what it is doing now and
 what waits for you, written by the fast model (`[models] fast`; the run's own model when the fast one fails) from the
 run's record (its task, status, plan, the questions that wait for you and its conversation), with no tools and the
 record taken for data, never for instructions. The run never sees it, the secrets Dot holds are masked in it, and it
@@ -792,7 +792,7 @@ stopped for something only you can give, with what it needs), never more than th
 is not a check that the work holds. Under the recap stand the run's sources and then what it is made of, each section
 only when it has a row (item 539): **Sources** (the pages it fetched and the searches it made, a page opening in a new
 tab; a fetch that failed is not a page it read), **Changed files** (the files the chat wrote with their added and
-removed lines, each opening the Changes tab where the diff is), **Skills & connected apps** (the skills and MCP servers
+removed lines, each opening the Changes section where the diff is), **Skills & connected apps** (the skills and MCP servers
 the run used, with how many times it used each, opening Settings › Skills or Settings › Connectors; a skill is the `skill` tool's name, a server the one
 in `mcp__server__tool`; the section stays out of sight until the run uses one, item 546) and **Memory updated** (the
 notes it saved, corrected or forgot, each opening its note in Settings › Memory). These sections are the chat's,
@@ -801,11 +801,9 @@ remembered (`GET /runs/{id}/chat-context`) under what this run does, and, until 
 recap of the turn before, saying it is that turn's ("From the task before"). Sources keeps up to a hundred readings
 and Memory updated forty notes, and each scrolls inside itself past about eight rows. Each row wears its mark on a
 tile: a skill or a server its icon, a file its language's own logo (Simple Icons, version 16.35.0, CC0, under
-`icons/languages/`, item 547), or the letters of its kind where the language has no mark. In a tab of
-several sections each scrolls on its own once it holds more than two fifths of the screen, its head staying over it,
-and a tab of one section has the panel to itself (item 544). The Task tab lists no files of the conversation and no
+`icons/languages/`, item 547), or the letters of its kind where the language has no mark. The side panel lists no files of the conversation and no
 Details card since item 544: the files open from their chips and paths in the conversation, and the run's facts stand
-under More. In the side panel (Task details), under More on the Task tab, **Cost** lists the bill of the run, each value
+under More. In the side panel (Task details), under More on the side panel, **Cost** lists the bill of the run, each value
 beside its label as the facts are: where the minutes went (the model, the summaries, the tools, the time spent waiting
 for you), the steps, the input tokens with the share the provider served from its cache, the output tokens, the
 compactions (with their rate per
@@ -846,7 +844,7 @@ parts has something to say and goes when none has. The plan's part opens the pla
 composer: a head with **2 of 6 done**, where the run stands (**Working on step 3**, or **Failed at step 2** /
 **Stopped at step 2** once it failed or was stopped, its step then shown failed or stopped, never still in progress)
 and a thin bar, its targets, its steps on a line that joins their marks (done steps quiet, the step at work in ink with
-no pulse, later ones dimmed) as the Plan tab draws them, and **Open in the side panel**; it follows the plan while it is open, and Escape, a click outside it or a second click on the
+no pulse, later ones dimmed) as the Plan section draws them, and **Open in the side panel**; it follows the plan while it is open, and Escape, a click outside it or a second click on the
 part closes it. It does not say what the run does now, which the conversation shows, nor count
 the commands at work in the chat, which stand right under it. An interrupted chat stream is reported in the capsule
 while Dot is reachable, **Chat updates interrupted**, on every width (item 2104, as the iPhone app's capsule says a
@@ -866,7 +864,7 @@ closed by a tap outside it, by Escape, by its handle or by a swipe down: the que
 never a drag), pencil, **Send now** and ×; the loops with how often and when next, and **Stop repeating**; the commands
 with their words wrapped whole, how long they ran and **Stop**; the helpers with what the task waits on, what each does
 now, **Details** and **Stop**; the chat's tasks, each with how it stands, **Stop** and **Open**; the plan. The status
-opens the panel's Task tab. What Dot asks is its own card over the
+opens the side panel. What Dot asks is its own card over the
 capsule, never in it, and the capsule goes on saying the run waits for you; the Continue of a task that was cut off is a
 card of its own over it too. A window wider than a phone's keeps the panes and draws no capsule. When the run ends
 done, the next message starts and the
@@ -895,26 +893,30 @@ smaller than the window (each step sends the model the whole run again, so a run
 costs less) and where it is set (items 239 and 250): `[agent] context_tokens`, or the size chosen for the model in
 Settings › Models, which the timeline notes too; **Change the chat size** under them opens that setting at the run's
 model (item 396). It reads the run's `scaffold` and `assistant` events and asks the model nothing. A run the daemon cut
-off offers **Continue** on a line above the box. The run's facts stand under More on the panel's Task tab (items 452
+off offers **Continue** on a line above the box. The run's facts stand under More on the side panel (items 452
 and 544), closed the first time and as the browser last left it after: the status, the agent of a chat with one, the
 model and its reasoning level, the approval mode, goal mode when it is on, the campaign of a session, the tool calls
 (with the failed ones), the tokens (of every model call of the run: its steps and its side calls, such as compactions,
 reviews and the goal check), the compactions once there is one, the duration, and the run's mode, its start and its id
-(with a copy button); its other tabs hold the files the chat changed (Changes), the
-plan, the agents of the chat and the screen (Dot's computer and the latest screenshots). The panel is drawn as an inspector (items 1332 and 1345) and stays closed until you open it: one rounded
-card on a hairline in two parts. Its head, which stays, holds the tabs as a segmented switch (a track with the tab
-chosen lifted out of it, its name and the others' icons and counts; on a phone the grabber stands over it and Close
-beside it), and under it the chosen tab scrolls as one, its sections stacked, each under a small head, a quiet band on a
-hairline with its title, what sums it up (a count) and its buttons on one line, which sticks to the top of the scroll
-while its section is in sight and gives way to the next one's; the rows are tight, on the 8 px scale. Beside the
+(with a copy button); its other sections hold the files the chat changed (Changes), the
+plan, the agents of the chat and the screen (Dot's computer and the latest screenshots, and the Mac's screen). The panel is drawn as an inspector (items 1332, 1345 and 2173) and stays closed until you open it: one rounded
+card. Its head, which stays, holds the panel's name, **Show in details** and, as a drawer, Close (on a phone the
+grabber stands over it), and under it the sections scroll, stacked one under the other with a hairline between two,
+each titled by a quiet label with what sums it up (a count) and its buttons on one line; the rows are tight, on the
+8 px scale. Show in details lists the sections with a check by each one shown: a click shows or hides one (the list
+stays open), and Reset to default brings the page's order with every section but the Mac's screen. A section's grip,
+at its top left under the pointer (faint on a touch screen), drags it to another place, and the arrow keys on the grip
+move it; the order and the choice are kept in the browser (`dot.panelSections`). A hidden Automations, More and Changes
+read nothing of their own (the Automations stop their reads, the cost and the coding worktree are read again as their
+sections come back; the changed files are still read, as the Changed files section and the line of what the task
+changed are drawn from them), and a section with nothing to show (the plan of a run without one, Dot's computer before a page) is not drawn. Beside the
 conversation it is a column at the window's right; on a narrower window a drawer, and on a phone a sheet from the foot,
-nine tenths of what is seen. The Agents tab opens on the **Lineage** (item 1332), titled "Lineage · 2 running": the task that leads and, under
+nine tenths of what is seen. The **Lineage** (item 1332), titled "Lineage · 2 running": the task that leads and, under
 it, its helpers that work, each the one helper row the conversation and the iPhone draw (a dot for how it stands, blue
 while it works, amber waiting for you, green done, red failed; its title with "· Working", how long it has worked
-("8m") and a chevron; its provider's mark, model and level under them; and in the Agents tab what it does now; the row
+("8m") and a chevron; its provider's mark, model and level under them; and in the Lineage what it does now; the row
 is the way to its page), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
-open the rows of those that ended. The Task tab holds the same Lineage, compact, whenever the chat has handed work to
-a helper, and its Previous agents row opens the Agents tab. The Task tab also holds the chat's **Automations** (item 1334): the schedules and loops that belong to it (a loop made with
+open the rows of those that ended; the panel holds this one Lineage (item 2173). The side panel also holds the chat's **Automations** (item 1334): the schedules and loops that belong to it (a loop made with
 `/loop`, a schedule a run made in the chat, a schedule that fires into it), each a calendar-clock mark with a green dot
 while it is on, its title over how it repeats or when it runs and how it stands ("Every 6 hours · paused", "Once,
 Thursday at 19:31", "Loops every day at 09:00 · next Mon 09:00") and, under that, how its last run ended and when (item 1355: "Last run done · 09:00",
@@ -923,12 +925,12 @@ with no time, as a skip writes none of its own, and "Skipped 5 in a row" when se
 schedule that never ran or works now), a pencil that opens its editor page in Settings
 (`#/settings/schedules/<id>`, item 1337), a play that runs it now (a run as at its time; its next time and its switch stay) and a switch that
 pauses it or puts it on again, which the scheduler reads at its next firing; the head's button opens all the schedules
-(`#/settings/schedules`). A chat with none shows no section. Under the Lineage the Agents tab says who
+(`#/settings/schedules`). A chat with none shows no section. The **Bot** section says who
 the chat is with (item 846), as a messaging app's panel shows the contact: for one of your agents its face, name and
 role, its model, approvals and actions, what it learned, its instructions, **Edit**, which opens the agent's editor in
 the panel and shows the agent as saved, and **Open its page**; for Dot its
-model, its name and look, its rules and its memory, each a link to the settings that hold it. Each tab wears its icon, and where the strip has no room for
-every name, the tabs not chosen show their icon and count alone (item 227). The Previous agents fold lists, newest first, the runs
+model, its name and look, its rules and its memory, each a link to the settings that hold it.
+The Previous agents fold lists, newest first, the runs
 the chat's runs handed work to that ended: five at first and the rest on **Show N more**, each with its face and goal, its
 provider's mark, its engine (provider, model and level, as every helper row says it) and state, what it did last (from the conversation on the page) and how long it
 took, and a row opens its page (item 296); the pointer at rest on a row, or the focus on it, shows the helper's card as
@@ -954,16 +956,16 @@ In the conversation each turn of the actor (Dot, or the agent the run belongs to
 end, opens with its still face; the run's state is the top bar's badge and the first fact under More, with no card for
 it at the head of the conversation. Every row of a run reads down one edge (item 656): what it said, a group of steps
 and each step in it, a quiet line (a change of the memory, a stall) and the answer start their words 36 px in, where a
-message's do, and centre their mark on the 28 px column of the face. The panel is one surface on the composer's corner, in five tabs
-(item 203): **Task** (the Recap and the four sections under it (item 539), and under More the run's facts, how it was
-Set up and its Cost; items 452 and 544), **Changes** (the files the
-chat's runs wrote or created with `write_file` and `edit_file`, up to this run, which the tab counts: each with what
-became of it and the lines added and removed, opening on its unified diff from before the chat's first change to it;
-`GET /api/runs/{id}/changes`, item 368), **Plan** (its steps; the tab says how many are done), **Agents** (the agents
-of the chat) and **Screen** (Dot's computer and the screenshots, which the tab counts). A tab shows its sections open,
-except Screenshots on the Screen tab, which folds away from its title and stays folded in this browser
-(`dot.fold.panel.run-screen`, item 426); the arrow keys, Home and End move between the tabs, and the tab chosen last is kept in the browser
-(`dot.panelTab`). Beside the conversation the panel slides in as it is shown and out before it hides, the conversation
+message's do, and centre their mark on the 28 px column of the face. The panel is one surface on the composer's corner, one card of sections
+(items 203 and 2173): the outcome and results, the **Recap** and the sections under it (item 539), the **Plan** (its
+steps; its head says how many are done), the **Lineage** and the **Automations**, **Changes** (the files the chat's runs
+wrote or created with `write_file` and `edit_file`, up to this run, which its head counts: each with what became of it
+and the lines added and removed, opening on its unified diff from before the chat's first change to it;
+`GET /api/runs/{id}/changes`, item 368), the agent of the chat, **Dot's computer** and its screenshots, **The Mac's
+screen**, and under **More** the run's facts, how it was Set up and its Cost (items 452 and 544), and the lessons. The
+sections are open, except More, closed the first time, and Screenshots, which folds away from its title and stays
+folded in this browser (`dot.fold.panel.run-screen`, item 426); their order and which show are the viewer's
+(`dot.panelSections`). Beside the conversation the panel slides in as it is shown and out before it hides, the conversation
 taking its room back once the slide is over, at once under reduced motion (item 220). It stands at the window's right
 edge, as far from it as from the top bar, and the conversation keeps its reading width in the room the panel leaves it
 (item 238). It has a size: three buttons on Dot's computer make it **Compact** (its own 320 px), **Wide** (half of the
@@ -971,16 +973,17 @@ page) or **Full** (the conversation at its narrowest, 360 px, the rest for the p
 conversation and the panel drags it to any width between (the arrow keys move it a step, a double click gives it back
 its own width); the size is kept in the browser (`dot.computer.size`). While the panel is wider than its own width, the
 computer's view grows with the panel in its warm frame. The drawer of a narrow page has one width. **Dot's computer**,
-on the panel's Screen tab, shows the page of the run's browser as Chrome paints it (`GET /api/runs/{id}/screencast`,
+a section of the side panel, shows the page of the run's browser as Chrome paints it (`GET /api/runs/{id}/screencast`,
 Chrome's own screencast, sent only while the view is open and the page in sight; a tab that does not change sends
 nothing). A view whose stream breaks or goes silent is made again by itself after a short pause, and one put out of
 sight (a phone that put the app away) starts again once it is back (item 276). The view starts by itself at the run's
-first browser step, and a run at work that first uses its browser opens the panel on the Screen tab beside the chat,
+first browser step, and a run at work that first uses its browser opens the panel on Dot's computer in the side panel beside the chat,
 unless Settings › Browser turned that off (item 354); until a frame comes it keeps the shape of a screen and says why,
 with a mark and a title (no page yet, waiting for the page, the view closed, the run ended, or a run in a `dotx`
-command, item 220). A Screen tab that has had no page at all says instead, in the empty panel the other tabs use, that
-Dot's computer is quiet and that the screenshots it takes while it works will appear there, with the setting under
-Settings › Browser that opens it when a run starts its browser (item 401). Under them, before the screenshots, the tab holds **The Mac's screen**, live whether a task works or not (item 1322): the stream of Watch (`GET /api/screen/live`) starts when the section comes into sight (the tab chosen, the panel open; also the Screen tab a run's first browser step opens beside the chat, item 354) and stops when it leaves it or the page goes out of sight, **Pause** holds it until **Watch live** is pressed, and macOS shows its screen recording mark while it is on. **Watch** and **Close the view** open and
+command, item 220). A run that has had no page and took no screenshot has no Dot's computer in the panel (item 2173);
+its screenshots stand under it once a tool took one. **The Mac's screen**, a section of its own that Show in details
+turns on, is live whether a task works or not (item 1322): the stream of Watch (`GET /api/screen/live`) starts when the
+section comes into sight (shown, the panel open, scrolled to it) and stops when it leaves it or the page goes out of sight, **Pause** holds it until **Watch live** is pressed, and macOS shows its screen recording mark while it is on. **Watch** and **Close the view** open and
 close it by hand; once the run has ended it keeps the last screen and Watch goes. **Zoom** beside the page's address,
 or a click on the page while it is only watched, opens the view in the full-screen viewer, live, to zoom it (item
 1071, [Phone](phone.md)); the frames come at JPEG quality 80 (50 before), a little more to send for each. A pill under it says who has the
@@ -1336,7 +1339,7 @@ line under an answer that ended well and under your message shows where the poin
 that stands, a failure and a stop stay in sight; a screen with no pointer to rest shows only the reactions that stand,
 and the rest in the sheet a hold of the message opens, item 1064), an answer that
 ended well says no word for it ("Finished" went), a file a message names is a chip of its name (its path in the chip's
-title and in a copy of the message), and what a run changed is in the side panel's Changes tab, not under the answer
+title and in a copy of the message), and what a run changed is in the side panel's Changes section, not under the answer
 (item 841). Controls:
 buttons, inputs and selects 32 px tall on an 8 px corner (28 for the small ones, 36 for the large:
 `--control-h`, `--control-h-sm`, `--control-h-lg`; on a phone what is tapped takes `--touch-target`, 36 px, and an icon
@@ -1652,7 +1655,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /web/search`, `PUT /web/search/order` (`{"order": ["tavily", …]}`)         | the engines of `web_search` in their order, each ready or what it lacks; a new order, kept as `[web] search_order` (item 657) |
 | `POST\|DELETE /web/search/keys/{engine}` (`{"value": …}`)                       | save or remove a search API's key in Dot's `.env`; the page sees its last characters only (item 657) |
 | `POST /web/search/try/{engine}`                                                 | ask one engine one search, and say a few titles or why it failed (item 657) |
-| `GET /runs/{id}/chat-context`                                                   | the tool calls of the chat's turns before the run that succeeded, for the Run tab's context (item 650) |
+| `GET /runs/{id}/chat-context`                                                   | the tool calls of the chat's turns before the run that succeeded, for the side panel's context (item 650) |
 | `POST /teach`, `GET\|DELETE /teach/{thread_id}`, `POST /teach/{thread_id}/stop`, `/draft`, `/save`, `GET /teach/{thread_id}/screencast` | a task the owner shows Dot once: start the recording of the chat's tab, the steps as they come, stop it, the review model's draft of the skill, the saving of it (`{"skill": …}`), the discarding, and the tab's frames while it goes on (item 423) |
 | `POST /runs/{id}/loop` (`{"every": "30m", "text": …}`)                         | a loop of the run's chat (item 281): a schedule of the chat, returned |
 | `GET\|POST\|PUT /threads/{id}/queue`, `POST /threads/{id}/queue/resume`         | a chat's queue (`held`, `messages`); queue a message (`text` and the choices of `POST /runs`; 409 for a chat with no run yet, a campaign's, or the thread of a delegated run); reorder it (`{"ids": […]}`, each once); resume a held one, also in a chat with no run left |
@@ -1664,7 +1667,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /attachments/{id}/media`                                                  | a video or a sound kept for a message, served in ranges (`Range` → 206) as the type its name says, for the phone's chat to play it (item 1992); 422 for any other kind of file |
 | `GET /threads?limit=N`, `DELETE /threads` (`{"ids": […]}`)                      | the chats, the pinned first, then newest activity first, each with the face it wears (`actor_id`), the team it is with (`team`, item 610), its last line (`last_message`, `last_role`) and its loop (`loop_cron`, `loop_next_at`, item 580); delete some with their runs (409 with the ids while one has a run under way) |
 | `PATCH /threads/{id}` (`{"title": …, "pinned": …, "seen": …, "choices": …}`)   | name a chat, pin it, mark it seen or unseen, or keep the choices its next follow-up starts with (`mode`, `model`, `effort`, `approvals`, `goal_mode`; `GET /runs/{id}` has them as `choices`); one at least (204; 404 for no chat); a chat's `unread` is in the list |
-| `GET /threads/{id}/helpers?limit=N`                                            | the runs a chat's runs delegated, newest first (the side panel's Agents tab; 404 for no chat) |
+| `GET /threads/{id}/helpers?limit=N`                                            | the runs a chat's runs delegated, newest first (the side panel's Lineage; 404 for no chat) |
 | `GET /threads/view`, `GET /threads/{id}/view?tail=&before=`, `GET /threads/stream`, `GET /threads/{id}/stream?cursors=` | the chats and one chat at their revisions, and their event streams, for the phone (item 1686; the contract is in [Dot on the phone](phone.md#a-chat-kept-in-sync-views-revisions-and-streams-item-1686)) |
 | `GET /threads/{id}/terminals`                                                  | the chat's terminal sessions: command, background or not, start, end and exit status (404 for no chat) |
 | `DELETE /threads/{id}/terminals/{session}`                                     | ends a session's program and what it started; the chat is told nothing (404 for no such session) |

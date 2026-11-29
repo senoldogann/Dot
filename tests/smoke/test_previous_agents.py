@@ -1,7 +1,6 @@
-"""The agents of a chat (item 227): the side panel's Agents tab lists the runs the chat's runs handed work to, newest
+"""The agents of a chat (item 227): the side panel's Lineage lists the runs the chat's runs handed work to, newest
 first, five at first and the rest on "Show N more", each with its goal, its state and model and how long it took, and a
-row opens the helper's page; the tab counts them, and a chat with none says where they would show. Every tab wears its
-icon, and where the strip has no room for every name, the tabs not chosen keep their icon alone.
+row opens the helper's page; "Previous bots" counts them, and a chat with none says where they would show.
 ``GET /api/threads/{id}/helpers`` gives the list. Runs seeded in the store, served by a real server, beside the
 conversation and as a drawer on a phone, light and dark."""
 
@@ -193,17 +192,14 @@ async def test_the_agents_tab_lists_the_chats_helpers_newest_first_wide_and_on_a
             for index, (width, scheme) in enumerate(_SHOTS):
                 page: Page = await _open(browser, address, latest.id, width, scheme)
                 panel: Locator = page.locator(".inspector")
-                tabs: Locator = panel.locator(".inspector-tab")
-                await expect(tabs).to_have_text(["Task", "Changes", "Plan", "Bots 7", "Screen"])
-                # Every tab wears its icon.
-                await expect(panel.locator(".inspector-tab > svg.icon")).to_have_count(5)
-                agents_tab: Locator = panel.get_by_role("tab", name="Bots")
-                await agents_tab.click()
-                await expect(agents_tab).to_have_attribute("aria-selected", "true")
-                shown: Locator = panel.locator(".inspector-panel:not([hidden])")
-                # The Lineage stands over who the chat is with (items 846 and 1331); "Previous agents" under the task
-                # that leads says how many failed and how many there are, and opens the rows of those that ended.
-                await expect(shown.locator(".panel-section-title")).to_have_text(["Lineage", "Bot"])
+                shown: Locator = panel.locator("[data-section='lineage']")
+                # The Lineage stands over who the chat is with (items 846, 1331 and 2173); "Previous agents" under the
+                # task that leads says how many failed and how many there are, and opens the rows of those that ended.
+                await expect(shown.locator(".panel-section-title")).to_have_text("Lineage")
+                titles: list[str] = await panel.locator(".inspector-group:visible").evaluate_all(
+                    "(groups) => groups.map((group) => group.dataset.section)"
+                )
+                assert titles.index("lineage") < titles.index("agent"), titles
                 previous: Locator = shown.get_by_role("button", name=re.compile("^Previous bots"))
                 await expect(previous).to_have_text(re.compile(r"1 failed\s*7"))
                 await expect(shown.locator(".lineage-lead")).to_have_count(1)
@@ -219,11 +215,6 @@ async def test_the_agents_tab_lists_the_chats_helpers_newest_first_wide_and_on_a
                 )
                 await expect(rows.locator(".agent-model")).to_have_text(["Ollama · scripted · Medium"] * _FIRST_ROWS)
                 await expect(rows.first).to_have_attribute("href", f"#/runs/{newest_first[0].id}")
-                # The panel at its usual width has no room for every name: the tabs not chosen keep their icon.
-                hidden_label: Locator = panel.get_by_role("tab", name="Task").locator(".inspector-tab-label")
-                label_width: float = await hidden_label.evaluate("(label) => label.getBoundingClientRect().width")
-                assert label_width <= 1, label_width
-                await expect(agents_tab.locator(".inspector-tab-label")).to_be_visible()
                 await page.screenshot(path=str(tmp_path / f"agents-{width}-{scheme}.png"), animations="disabled")
                 if index == 0:
                     more: Locator = shown.get_by_role("button", name="Show 2 more")
@@ -237,13 +228,10 @@ async def test_the_agents_tab_lists_the_chats_helpers_newest_first_wide_and_on_a
                     await rows.first.click()
                     await expect(page).to_have_url(f"{address}/#/runs/{newest_first[0].id}")
                 await page.close()
-            # A chat without helpers says where they would show, and its tab counts nothing.
+            # A chat without helpers says where they would show.
             page = await _open(browser, address, lone.id, 1280, "light")
             panel = page.locator(".inspector")
-            agents_tab = panel.get_by_role("tab", name="Bots")
-            await agents_tab.click()
-            await expect(agents_tab).to_have_text("Bots")
-            shown = panel.locator(".inspector-panel:not([hidden])")
+            shown = panel.locator("[data-section='lineage']")
             await expect(shown.locator(".hint")).to_have_text(
                 "When Dot hands part of the work to a helper, it shows here."
             )
@@ -257,7 +245,7 @@ async def test_the_agents_tab_lists_the_chats_helpers_newest_first_wide_and_on_a
 async def test_a_row_of_the_agents_tab_shows_its_helpers_card_on_a_rest_wide_and_none_on_a_phone(
     runtime: Runtime, address: str, tmp_path: Path
 ) -> None:
-    """Resting the pointer on a row of the Agents tab shows the helper's card as the conversation's rows do (item 226):
+    """Resting the pointer on a row of the Lineage shows the helper's card as the conversation's rows do (item 226):
     its whole goal, its model and level, how it ended and after how long; each row its own, none for a finger."""
     chat: ThreadRecord = await runtime.store.create_thread("Close the books of March", "test")
     parent: RunRecord = await _ended(runtime, chat.id, "Close the books of March", None, "done")
@@ -270,8 +258,7 @@ async def test_a_row_of_the_agents_tab_shows_its_helpers_card_on_a_rest_wide_and
             for scheme in ("light", "dark"):
                 page: Page = await _open(browser, address, parent.id, 1280, scheme)
                 panel: Locator = page.locator(".inspector")
-                await panel.get_by_role("tab", name="Bots").click()
-                shown: Locator = panel.locator(".inspector-panel:not([hidden])")
+                shown: Locator = panel.locator(".inspector-list")
                 await shown.get_by_role("button", name=re.compile("^Previous bots")).click()
                 rows: Locator = shown.locator(".agent-row")
                 card: Locator = shown.locator(".helper-card")
@@ -314,9 +301,8 @@ async def test_a_row_of_the_agents_tab_shows_its_helpers_card_on_a_rest_wide_and
             # A finger has no rest to show it by: on a phone the row only opens.
             page = await _open(browser, address, parent.id, 390, "dark", touch=True)
             panel = page.locator(".inspector")
-            await panel.get_by_role("tab", name="Bots").click()
             await panel.get_by_role("button", name=re.compile("^Previous bots")).click()
-            row: Locator = panel.locator(".inspector-panel:not([hidden]) .agent-row").first
+            row: Locator = panel.locator(".inspector-list .agent-row").first
             await expect(row).to_be_visible()
             await row.hover()
             await page.wait_for_timeout(1000)
@@ -330,7 +316,7 @@ async def test_a_row_of_the_agents_tab_shows_its_helpers_card_on_a_rest_wide_and
 async def test_a_list_that_cannot_be_read_says_so_and_not_what_it_would_say_of_an_empty_one(
     runtime: Runtime, address: str, tmp_path: Path
 ) -> None:
-    """A read that fails leaves the Agents tab with the problem alone (item 1332): the Lineage's note of what shows
+    """A read that fails leaves the Lineage with the problem alone (item 1332): the Lineage's note of what shows
     once Dot hands work to a subagent is for a list that was read and is empty, and it stood beside the error."""
     chat: ThreadRecord = await runtime.store.create_thread("Read the brief", "test")
     run: RunRecord = await _ended(runtime, chat.id, "Read the brief", None, "done")
@@ -348,8 +334,7 @@ async def test_a_list_that_cannot_be_read_says_so_and_not_what_it_would_say_of_a
             await page.goto(f"{address}/#/runs/{run.id}")
             panel: Locator = page.locator(".inspector")
             await expect(panel).to_be_visible()
-            await panel.get_by_role("tab", name="Bots").click()
-            shown: Locator = panel.locator(".inspector-panel:not([hidden])")
+            shown: Locator = panel.locator(".inspector-list")
             await expect(shown.locator(".lineage-problem")).to_contain_text("The bots could not be loaded")
             await expect(shown.locator(".lineage-note")).to_be_hidden()
             await expect(shown.locator(".lineage-previous")).to_be_hidden()

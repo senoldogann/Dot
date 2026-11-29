@@ -28,7 +28,7 @@ const EMPTY_STATES = {
 };
 
 /**
- * The section of the panel's Screen tab for the run `runId`, which is `active` (still going on in the daemon),
+ * The Dot's computer section of the side panel for the run `runId`, which is `active` (still going on in the daemon),
  * `elsewhere` (going on in a dotx command) and `held` (the reader has its browser); `name` is the actor whose browser
  * it is ("Dot has control"), `sizes` the size chooser of the panel (stagesize.js), above the view beside the page's
  * address.

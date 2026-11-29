@@ -1,6 +1,6 @@
 // The Changes of a chat (item 368): the files its runs wrote or created with write_file and edit_file, read from their
 // journals of file changes (`GET /api/runs/{id}/changes`), each with the lines added and removed and opening on its
-// unified diff; a file without a diff says why. The side panel's Changes tab holds them and counts the files.
+// unified diff; a file without a diff says why. The side panel's Changes section holds them and counts the files.
 
 import { api } from "./api.js";
 import { codeView, fileLines } from "./codeview.js";
@@ -134,11 +134,11 @@ function fileRow(file, open) {
 }
 
 /**
- * The Changes section of the run `runId`'s chat: `refresh()` reads them again, a file opened staying open; `onCount(n)`
- * gets the number of files each time they changed, `onFiles(files)` the files themselves; `head`, a node over the files
+ * The Changes section of the run `runId`'s chat: `refresh()` reads them again, a file opened staying open (its head
+ * counts the files); `onFiles(files)` gets the files each time they changed; `head`, a node over the files
  * (item 841: what the run changed, with its Undo).
  */
-export function changesSection({ runId, onCount, onFiles, head = null }) {
+export function changesSection({ runId, onFiles, head = null }) {
   const body = el("div", { class: "changes" });
   // `head` stands over the files: the line of what the run changed and its Undo (item 841, runchanges.js).
   const section = panelSection({ id: "run-changes", title: t("changes.changes"), actions: null, body: el("div", { class: "changes-holder" }, head, body) });
@@ -168,7 +168,6 @@ export function changesSection({ runId, onCount, onFiles, head = null }) {
         ? [el("div", { class: "small muted" }, t("changes.noFileWasWrittenIn"))]
         : view.files.map((file) => fileRow(file, opened.has(file.path)))),
     );
-    onCount(view.files.length);
     onFiles(view.files);
   }
 

@@ -159,7 +159,7 @@
   --mark-teal: #0f8a78;
   --mark-orange: #c95b14;
   --mark-green: #2a8d5c;
-  /* The kind of a file on its tile in the Run tab (item 539): the blue of a mark rather than a theme's accent, so a
+  /* The kind of a file on its tile in the side panel (item 539): the blue of a mark rather than a theme's accent, so a
      file reads as a file in every look. */
   --file-kind: light-dark(#3a6fc4, #7fabf0);
   --on-file-kind: light-dark(#ffffff, #0f2036);

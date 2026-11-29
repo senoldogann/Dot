@@ -215,7 +215,7 @@ later messages are told no team.
 The chat wears the team: the sidebar's row shows the team's name as its bot, and its name ahead of its last
 words, while the chat's latest run is Dot's, which leads the team, and the bar of a run of Dot's there the team's name in its
 breadcrumb (items 1327 and 1329; the faces of two bots stood in both until then); a bot you put in the chat answers as itself, its run's bar and, while
-its run is the latest, the row showing its badge and name. The Task tab's Details name the team, a link to its page. The API: `GET
+its run is the latest, the row showing its badge and name. The side panel's Details name the team, a link to its page. The API: `GET
 /api/teams` (each team with its bots as they are now and its
 newest chat), `GET /api/teams/{id}` (with its chats), `POST /api/teams` (201; `name`, `purpose` and `agents`, the ids of
 your bots in order; 422 for an id that is not one of your bots, one named twice, or none), `PUT /api/teams/{id}`

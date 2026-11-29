@@ -1,6 +1,6 @@
 // How a run was set up (item 365): the notes and the skills it was handed and how they were found, its context budget,
 // its tool groups, the model a step went to, and the corrections the run made on its own (item 1117). The conversation
-// keeps none of these lines; the side panel's Run tab lists them under Set up, in its More (item 452), its head naming
+// keeps none of these lines; the side panel lists them under Set up, in its More (item 452), its head naming
 // them in short. A line that warns (the embedding service
 // failed, so the notes were found by their words alone) keeps its tone there, and More counts it beside its title.
 
@@ -54,7 +54,7 @@ export function setupSummary(lines) {
 }
 
 /**
- * The Set up section of the Run tab, hidden until the run's first line of how it was set up. `add(line)` lists one
+ * The Set up section of the side panel, hidden until the run's first line of how it was set up. `add(line)` lists one
  * more: `{ kind, short, iconName, text, tone, details }`, `tone` "" or "warn" or "bad", `details` the program's own words for a failure (a closed fold under the text); `warnings()` counts the lines that warn.
  */
 export function setupSection() {

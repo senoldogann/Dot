@@ -1,9 +1,9 @@
-"""The side panel of a run in tabs (item 203): Run (the recap, the context and, folded under More, the facts and the
-cost, item 544), Plan, Agents and Screen, one at a time, the plan's steps done beside its tab; in a tab of several
-sections each scrolls on its own, and a tab of one section has the panel to itself; the arrows, Home and End move
-between the tabs, and the tab chosen last is kept. Beside the conversation the panel slides in and out, at once under
-reduced motion, and the Screen tab without a frame keeps the shape of a screen and says why (item 220). A scripted run
-with a plan, served by a real server, beside the conversation and as a drawer on a phone, light and dark."""
+"""The side panel of a run as one card of sections (item 2173): the recap, the plan with its steps done in its head, the
+Lineage, the changes, the agent, the facts and the cost folded under More (item 544), and the rest, in the order a
+viewer chose; the checklist of its head shows or hides each one, with Reset to default, and a section's grip moves it
+(a drag, or the arrow keys), both kept for the next page. Beside the conversation the panel slides in and out, at once
+under reduced motion (item 220). A scripted run with a plan, served by a real server, beside the conversation and as a
+drawer on a phone, light and dark."""
 
 import asyncio
 import time
@@ -38,7 +38,11 @@ _STEPS: tuple[str, ...] = ("Read the brief", "Draft the outline", "Write the sum
 _WAIT_COMMAND: str = "sleep 300"
 _STEP_WAIT_S: float = 20.0
 _RUN_WAIT_S: float = 30.0
-_TABS: list[str] = ["Task", "Changes", "Plan 1/3", "Bots", "Screen"]
+# The titles of the sections the panel shows, in order.
+_SHOWN_TITLES: str = (
+    "() => [...document.querySelectorAll('.inspector-group:not([hidden]) .panel-section-title')]"
+    ".filter((node) => node.checkVisibility()).map((node) => node.textContent.trim())"
+)
 # Whether the panel is leaving, whether it is hidden, and whether the conversation keeps room for it.
 _PANEL_STATE: str = (
     "() => [document.querySelector('.inspector').dataset.leaving ?? '', document.querySelector('.inspector').hidden,"
@@ -59,6 +63,11 @@ _PLACES: str = (
     "() => [document.querySelector('.inspector').getBoundingClientRect().toJSON(),"
     " document.querySelector('.run-main').getBoundingClientRect().toJSON(), document.documentElement.clientWidth]"
 )
+
+
+def _at(titles: list[str], name: str) -> int:
+    """Where the section whose title begins with ``name`` stands among ``titles`` (a Lineage's says how many run)."""
+    return next(index for index, title in enumerate(titles) if title.startswith(name))
 
 
 def _turn(*calls: ScriptedCall) -> ScriptedTurn:
@@ -169,7 +178,7 @@ async def _shoot(page: Page, path: Path) -> None:
     await page.screenshot(path=str(path), animations="disabled")
 
 
-async def test_the_side_panel_shows_one_tab_at_a_time_and_keeps_the_one_chosen_wide_and_on_a_phone(
+async def test_the_side_panel_is_one_card_of_sections_the_viewer_shows_hides_and_moves_wide_and_on_a_phone(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     manager, address = served
@@ -183,99 +192,115 @@ async def test_the_side_panel_shows_one_tab_at_a_time_and_keeps_the_one_chosen_w
             for index, (width, scheme) in enumerate(_SHOTS):
                 page: Page = await _open_panel(browser, address, run.id, width, scheme)
                 panel: Locator = page.locator(".inspector")
-                tabs: Locator = panel.get_by_role("tablist", name="Task details").get_by_role("tab")
-                # The four tabs, the plan's steps done beside Plan; Run first, its sections open.
-                await expect(tabs).to_have_text(_TABS)
-                run_tab: Locator = panel.get_by_role("tab", name="Task")
-                await expect(run_tab).to_have_attribute("aria-selected", "true")
-                shown: Locator = panel.get_by_role("tabpanel")
-                await expect(shown).to_have_count(1)
-                # No Files card and no Details card (item 544): the facts a glance does not need fold away under
-                # More, closed the first time (item 452).
-                top: Locator = shown.locator(":scope > .panel-section:not([hidden])")
-                # The run used no skill and no MCP server, so Skills & MCP stays out of sight (item 546); the chat's own
-                # Show steps leads the tab (item 2103).
-                await expect(top.locator(":scope > .panel-section-head .panel-section-title")).to_have_text(
-                    ["Messages", "Recap", "More"]
-                )
-                await expect(shown.locator("#panel-run-skills")).to_be_hidden()
-                # The tab scrolls as one under the panel's head, each section's head sticking to its top (item 1345).
+                # One card, no tabs (item 2173): a head with the panel's name and its checklist over the sections.
+                await expect(panel.get_by_role("tablist")).to_have_count(0)
+                await expect(panel.locator(".inspector-title")).to_have_text("Details")
+                # The sections in the order a viewer who chose nothing sees them, the plan's steps done in its head;
+                # the run used no skill and no MCP server, so Skills & MCP stays out of sight (item 546).
+                titles: list[str] = await page.evaluate(_SHOWN_TITLES)
+                # The chat's own Show steps leads the panel (item 2103).
+                assert titles[0] == "Messages", titles
+                for first, then in (("Recap", "Plan"), ("Plan", "Lineage"), ("Lineage", "Changes"), ("Bot", "More")):
+                    assert _at(titles, first) < _at(titles, then), titles
+                assert "Skills & connected apps" not in titles, titles
+                await expect(panel.locator("#panel-run-skills")).to_be_hidden()
+                await expect(panel.locator("[data-section='plan'] .panel-summary")).to_have_text("1/3")
+                for step in _STEPS:
+                    await expect(panel.locator("#panel-run-plan")).to_contain_text(step)
+                # The sections scroll as one under the panel's head.
                 scrolling: Locator = panel.locator(".inspector-body")
                 assert await scrolling.evaluate("(body) => getComputedStyle(body).overflowY") == "auto"
-                assert await scrolling.evaluate("(body) => getComputedStyle(body).maxHeight") == "none"
-                more: Locator = shown.get_by_role("button", name="More")
+                more: Locator = panel.get_by_role("button", name="More")
                 if index == 0:
                     await expect(more).to_have_attribute("aria-expanded", "false")
-                    await expect(shown.get_by_label("Details")).to_be_hidden()
+                    await expect(panel.get_by_label("Details", exact=True)).to_be_hidden()
                 if await more.get_attribute("aria-expanded") == "false":
                     await more.click()
                 # The facts under More: the run's state, its id among them.
-                await expect(shown.get_by_label("Details")).to_contain_text("running")
-                await expect(shown.get_by_label("Details")).to_contain_text("Task ID")
-                bill: Locator = shown.get_by_label("Cost of this task")
+                facts: Locator = panel.locator(".run-more").get_by_label("Details", exact=True)
+                await expect(facts).to_contain_text("running")
+                await expect(facts).to_contain_text("Task ID")
+                bill: Locator = panel.get_by_label("Cost of this task")
                 await expect(bill).to_be_visible()
                 await expect(bill).to_contain_text("Usage in")
                 # More says nothing over itself when no set-up warns.
-                await expect(top.locator(":scope > .panel-section-head .panel-summary")).to_have_text(["", "", ""])
+                summary: Locator = panel.locator(
+                    "[data-section='more'] > .panel-section > .panel-section-head > .panel-summary"
+                )
+                assert await summary.evaluate("(node) => node.textContent") == ""
+                # The run has opened no page in a browser: Dot's computer says so in the shape of a screen (the section
+                # stands in the panel once the run holds its browser or took a screenshot).
+                computer: Locator = panel.locator("[data-section='computer'] section.computer")
+                await expect(computer.locator(".computer-empty")).to_have_attribute("data-state", "no-page")
+                await expect(computer.locator(".computer-empty-title")).to_have_text("No page yet")
                 # The drawer has its own way out; beside the conversation, the header's button closes the panel.
                 close: Locator = panel.get_by_role("button", name="Close the details")
                 if width < 960:
                     await expect(close).to_be_visible()
                 else:
                     await expect(close).to_be_hidden()
-                await _shoot(page, tmp_path / f"panel-run-{width}-{scheme}.png")
-                # The plan's tab: its steps at once, nothing to unfold.
-                await panel.get_by_role("tab", name="Plan").click()
-                await expect(shown.locator(".panel-section-title")).to_have_text(["Plan"])
-                # A tab of one section has the panel to itself: its body is not held to a share of the screen.
-                plan_body: Locator = shown.locator("#panel-run-plan")
-                assert await plan_body.evaluate("(body) => getComputedStyle(body).maxHeight") == "none"
-                for step in _STEPS:
-                    await expect(shown).to_contain_text(step)
-                await _shoot(page, tmp_path / f"panel-plan-{width}-{scheme}.png")
-                if index == 2:
-                    # On a phone too, the drawer opens on the tab chosen last.
-                    await page.reload()
+                await _shoot(page, tmp_path / f"panel-{width}-{scheme}.png")
+                # The checklist: a check by each section shown, the Mac's screen off at first; a section unchecked
+                # leaves the panel at once, the list staying open, and stays out on the next page.
+                await panel.get_by_role("button", name="Show in details").click()
+                checklist: Locator = page.get_by_role("menu", name="Show in details")
+                await expect(checklist).to_be_visible()
+                recap_check: Locator = checklist.get_by_role("menuitemcheckbox", name="Recap")
+                await expect(recap_check).to_have_attribute("aria-checked", "true")
+                await expect(checklist.get_by_role("menuitemcheckbox", name="The Mac's screen")).to_have_attribute(
+                    "aria-checked", "false"
+                )
+                await _shoot(page, tmp_path / f"panel-checklist-{width}-{scheme}.png")
+                await recap_check.click()
+                await expect(recap_check).to_have_attribute("aria-checked", "false")
+                await expect(checklist).to_be_visible()
+                await expect(panel.locator("[data-section='recap']")).to_be_hidden()
+                await page.keyboard.press("Escape")
+                await expect(checklist).to_be_hidden()
+                await page.reload()
+                if width < 960:
                     await page.get_by_role("button", name="Task details").click()
-                    await expect(page.locator(".inspector").get_by_role("tab", name="Plan")).to_have_attribute(
-                        "aria-selected", "true"
-                    )
+                await expect(panel.locator("[data-section='plan']")).to_be_visible()
+                await expect(panel.locator("[data-section='recap']")).to_be_hidden()
+                # Reset to default brings it back and closes the list.
+                await panel.get_by_role("button", name="Show in details").click()
+                await checklist.get_by_role("menuitem", name="Reset to default").click()
+                await expect(checklist).to_be_hidden()
+                await expect(panel.locator("[data-section='recap']")).to_be_visible()
                 if index == 0:
-                    # The keys of a tab list: the arrows go round, Home and End go to the ends.
-                    plan_tab: Locator = panel.get_by_role("tab", name="Plan")
-                    # WebKit does not focus a button that is clicked.
-                    await plan_tab.focus()
-                    await page.keyboard.press("ArrowRight")
-                    await expect(panel.get_by_role("tab", name="Bots")).to_be_focused()
-                    await expect(shown.locator(".panel-section-title")).to_have_text(["Lineage", "Bot"])
-                    # The Screen tab opens the Mac's screen live, a task or not (item 1322): the stream is asked for as
-                    # the tab comes into sight, and Pause holds it.
-                    async with page.expect_request("**/api/screen/live"):
-                        await page.keyboard.press("End")
-                    screen_tab: Locator = panel.get_by_role("tab", name="Screen")
-                    await expect(screen_tab).to_have_attribute("aria-selected", "true")
-                    await expect(shown.locator(".panel-section-title")).to_have_text(
-                        ["Dot's computer", "The Mac's screen", "Screenshots"]
-                    )
-                    await expect(shown.get_by_role("button", name="Pause")).to_be_visible()
-                    # The run has opened no page in a browser: the view says so in the shape of a screen.
-                    await expect(shown.locator(".computer-empty")).to_have_attribute("data-state", "no-page")
-                    await expect(shown.locator(".computer-empty-title")).to_have_text("No page yet")
-                    await _shoot(page, tmp_path / f"panel-screen-{width}-{scheme}.png")
-                    await page.keyboard.press("ArrowRight")
-                    await expect(run_tab).to_be_focused()
-                    await page.keyboard.press("ArrowLeft")
-                    await expect(screen_tab).to_be_focused()
-                    await page.keyboard.press("Home")
-                    await expect(run_tab).to_have_attribute("aria-selected", "true")
-                    # Only the chosen tab is in the tab order.
-                    await expect(panel.locator(".inspector-tab[tabindex='0']")).to_have_count(1)
-                    # The tab chosen last is the one a page shows next.
-                    await plan_tab.click()
+                    # A grip moves its section: the arrow keys move it past the one above, kept for the next page.
+                    plan_grip: Locator = panel.get_by_role("button", name="Move Plan")
+                    await plan_grip.focus()
+                    await page.keyboard.press("ArrowUp")
+                    await expect(plan_grip).to_be_focused()
+                    titles = await page.evaluate(_SHOWN_TITLES)
+                    assert _at(titles, "Plan") < _at(titles, "Recap"), titles
+                    # A drag of the Lineage's grip to the top of the panel puts it first.
+                    lineage_grip: Locator = panel.get_by_role("button", name="Move Lineage")
+                    await panel.locator("[data-section='lineage']").hover()
+                    grip_box = await lineage_grip.bounding_box()
+                    list_box = await panel.locator(".inspector-list").bounding_box()
+                    assert grip_box is not None and list_box is not None
+                    await page.mouse.move(grip_box["x"] + 4, grip_box["y"] + 4)
+                    await page.mouse.down()
+                    await page.mouse.move(grip_box["x"] + 4, list_box["y"] + 2, steps=8)
+                    await expect(panel.locator(".inspector-drop")).to_be_visible()
+                    await page.mouse.up()
+                    await expect(panel.locator(".inspector-drop")).to_be_hidden()
                     await page.reload()
-                    await expect(page.locator(".inspector").get_by_role("tab", name="Plan")).to_have_attribute(
-                        "aria-selected", "true"
-                    )
+                    await expect(panel.locator("#panel-run-plan")).to_contain_text(_STEPS[0])
+                    titles = await page.evaluate(_SHOWN_TITLES)
+                    assert titles[0].startswith("Lineage"), titles
+                    assert _at(titles, "Plan") < _at(titles, "Recap"), titles
+                    # The Mac's screen, turned on, is asked for live as it comes into sight (item 1322).
+                    await panel.get_by_role("button", name="Show in details").click()
+                    async with page.expect_request("**/api/screen/live"):
+                        await checklist.get_by_role("menuitemcheckbox", name="The Mac's screen").click()
+                        await page.keyboard.press("Escape")
+                        await panel.locator("[data-section='macScreen']").scroll_into_view_if_needed()
+                    await expect(panel.get_by_role("button", name="Pause")).to_be_visible()
+                    await panel.get_by_role("button", name="Show in details").click()
+                    await checklist.get_by_role("menuitem", name="Reset to default").click()
                 await page.close()
         finally:
             await browser.close()
@@ -310,11 +335,10 @@ async def _ended_run(runtime: Runtime) -> RunRecord:
 async def test_the_screenshots_section_folds_away_from_its_title_and_stays_folded_on_the_next_page(
     runtime: Runtime, served: tuple[RunManager, str]
 ) -> None:
-    """The Screenshots section of the Screen tab (item 426): its title is a button that folds the section away, and the
-    choice is kept for the next page, wide and on a phone."""
+    """The Screenshots under Dot's computer (item 426): there once a tool returned one (item 2173), its title a button
+    that folds the section away, and the choice is kept for the next page, wide and on a phone."""
     _, address = served
-    # A run that began and ended with no call: the Screen tab's sections do not depend on what it did. The script of
-    # the module is spent by the tests before this one.
+    # A run that took one screenshot and ended. The script of the module is spent by the tests before this one.
     chat: ThreadRecord = await runtime.store.create_thread("Summarise the brief", "test")
     run: RunRecord = await runtime.store.create_run(
         chat.id,
@@ -332,6 +356,39 @@ async def test_the_screenshots_section_folds_away_from_its_title_and_stays_folde
         None,
         None,
     )
+    await runtime.store.add_event(
+        run.id,
+        "assistant",
+        {"step": 1, "text": "", "thinking": "", "tool_calls": ["screenshot"], "seconds": 0.1, "finish": "tool_calls"},
+    )
+    await runtime.store.add_event(
+        run.id,
+        "tool_call",
+        {"call_id": "call_1", "tool": "screenshot", "args": {}, "timeout_s": 30.0},
+    )
+    await runtime.store.add_event(
+        run.id,
+        "tool_result",
+        {
+            "call_id": "call_1",
+            "tool": "screenshot",
+            "ok": True,
+            "text": "taken",
+            "images": ["shot-1.png"],
+            "seconds": 0.1,
+            "waited_s": 0.0,
+            "summary": "Took a screenshot",
+            "kind": "desktop",
+            "risk": "low",
+            "target": "",
+            "site": "",
+            "steps": 0,
+            "channel": "desktop",
+            "tainted": False,
+            "flags": [],
+            "names_dot": "",
+        },
+    )
     await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
@@ -339,24 +396,22 @@ async def test_the_screenshots_section_folds_away_from_its_title_and_stays_folde
             for width in (1280, 390):
                 page: Page = await _open_panel(browser, address, run.id, width, "light")
                 panel: Locator = page.locator(".inspector")
-                await panel.get_by_role("tab", name="Screen").click()
                 section: Locator = panel.locator(".panel-fold", has_text="Screenshots")
                 fold: Locator = section.locator(".panel-fold-toggle")
                 body: Locator = section.locator(".panel-section-body")
+                await section.scroll_into_view_if_needed()
                 # Open the first time, its title a button with its state.
                 await expect(fold).to_have_attribute("aria-expanded", "true")
                 await expect(body).to_be_visible()
                 await fold.click()
                 await expect(fold).to_have_attribute("aria-expanded", "false")
                 await expect(body).to_be_hidden()
-                # Folded, it stays folded on the next page; the section above it (Dot's computer) never folds.
+                # Folded, it stays folded on the next page.
                 await page.reload()
                 if width < 960:
                     await page.get_by_role("button", name="Task details").click()
-                await panel.get_by_role("tab", name="Screen").click()
                 await expect(fold).to_have_attribute("aria-expanded", "false")
                 await expect(body).to_be_hidden()
-                await expect(panel.get_by_role("tabpanel").locator(".panel-fold")).to_have_count(1)
                 await fold.click()
                 await expect(fold).to_have_attribute("aria-expanded", "true")
                 await expect(body).to_be_visible()
@@ -369,8 +424,8 @@ async def test_the_side_panel_slides_in_and_out_beside_the_conversation(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     """Item 220: beside the conversation the panel slides out before it hides, the conversation keeping its room until
-    the slide is over, and slides in as it is shown; under reduced motion it goes and comes at once. The Screen tab of
-    a run that has ended keeps the shape of a screen and says so, wide and on a phone, light and dark."""
+    the slide is over, and slides in as it is shown; under reduced motion it goes and comes at once. A run that has
+    ended with no page has no Dot's computer in the panel, wide and on a phone, light and dark."""
     _, address = served
     run: RunRecord = await _ended_run(runtime)
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
@@ -405,12 +460,11 @@ async def test_the_side_panel_slides_in_and_out_beside_the_conversation(
                 await page.close()
             for width, scheme in _SHOTS:
                 page = await _open_panel(browser, address, run.id, width, scheme)
-                await page.locator(".inspector").get_by_role("tab", name="Screen").click()
-                # A run that has had no page: the Screen tab says Dot's computer is quiet, in the empty panel the other
-                # tabs use (item 401); the computer's card, with its sizes and its states, comes with a page.
-                await expect(page.locator(".inspector").get_by_text("Dot's computer is quiet")).to_be_visible()
+                # A run that has had no page and took no screenshot has no Dot's computer in the panel (item 2173);
+                # the computer's card, with its sizes and its states, comes with a page.
+                await expect(page.locator(".inspector [data-section='computer']")).to_be_hidden()
                 await expect(page.locator(".inspector section.computer")).to_be_hidden()
-                await _shoot(page, tmp_path / f"panel-screen-quiet-{width}-{scheme}.png")
+                await _shoot(page, tmp_path / f"panel-quiet-{width}-{scheme}.png")
                 await page.close()
         finally:
             await browser.close()

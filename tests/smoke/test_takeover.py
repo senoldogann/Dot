@@ -455,9 +455,7 @@ async def test_the_run_page_shows_the_computer_card_with_the_pill_wide_and_on_a_
                 await page.goto(f"http://{host}:{port}/#/runs/{run.id}")
                 await page.get_by_role("button", name="Task details").click()
                 card: Locator = page.locator("section.computer")
-                # Dot's computer is in the panel's Screen tab (item 203), not the tab the panel opens on.
-                await expect(card).to_be_hidden()
-                await page.get_by_role("tab", name="Screen").click()
+                # Dot's computer is a section of the panel's one card (item 2173).
                 await expect(card).to_be_visible()
                 await expect(card.locator(".computer-pill")).to_contain_text("You have control")
                 await expect(card.get_by_role("button", name="Return control")).to_be_visible()
@@ -479,7 +477,6 @@ async def test_the_run_page_shows_the_computer_card_with_the_pill_wide_and_on_a_
             await page.goto(ui_url(host, port, TOKEN))
             await page.goto(f"http://{host}:{port}/#/runs/{run.id}")
             await page.get_by_role("button", name="Task details").click()
-            await page.get_by_role("tab", name="Screen").click()
             await expect(page.locator("section.computer .computer-pill")).to_be_visible()
             assert (await client.post(f"/api/runs/{run.id}/handback")).status_code == 202
             async with asyncio.timeout(_RUN_WAIT_S):
@@ -547,7 +544,6 @@ async def test_the_view_comes_back_by_itself_after_a_break_and_a_silence_and_res
             casts: _Casts = _Casts([_BREAK, _SILENT, first, _SILENT, second], jpeg)
             await page.route("**/api/runs/*/screencast", casts.answer)
             await page.get_by_role("button", name="Task details").click()
-            await page.get_by_role("tab", name="Screen").click()
             card: Locator = page.locator("section.computer")
             await card.get_by_role("button", name="Watch").click()
             await casts.until_asked(2)
@@ -606,7 +602,6 @@ async def test_the_view_of_dots_computer_zooms_in_the_full_screen_viewer(
             casts: _Casts = _Casts([shown], jpeg)
             await page.route("**/api/runs/*/screencast", casts.answer)
             await page.get_by_role("button", name="Task details").click()
-            await page.get_by_role("tab", name="Screen").click()
             card: Locator = page.locator("section.computer")
             zoom: Locator = card.get_by_role("button", name="Zoom into Dot's computer")
             await expect(zoom).to_be_hidden()

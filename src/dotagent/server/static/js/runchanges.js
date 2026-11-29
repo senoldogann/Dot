@@ -1,8 +1,8 @@
-// What the chat's run changed on this Mac (item 597), once it has ended: at the head of the side panel's Changes tab
+// What the chat's run changed on this Mac (item 597), once it has ended: at the head of the side panel's Changes section
 // (item 841: it stood under the answer, which a chat with a personal agent does not want, Dot being no editor), the
 // files its file tools created and changed, as the undo journal has them (`GET /runs/{id}/actions`), each a button to
 // the file beside the conversation, and Undo, which takes the changes back after a question; Review, which opened the
-// Changes tab, is left out where the line stands in it. Not an editor's list: one line of what Dot did and the way
+// Changes section, is left out where the line stands in it. Not an editor's list: one line of what Dot did and the way
 // back, and nothing for a run that changed no file. A command's own writes are in no journal and so not here
 // (docs/autonomy.md); the run's own notes are left out. A run that also acted with a tool the journal does not hold (a
 // command, the browser, the screen, a message) says how many such steps it ran and that Undo cannot take them back, with
@@ -128,7 +128,7 @@ function baseName(path) {
 }
 
 /**
- * The card of what the run `runId` changed, at the head of the Changes tab (item 841). `onReview()` opens that tab, and
+ * The card of what the run `runId` changed, at the head of the Changes section (item 841). `onReview()` opens that section, and
  * null leaves Review out, as the run page does; `onUndone()` runs after an Undo, for the page to read its Changes and
  * Files again. Returns `{ element, load() }`: `load()` reads the
  * run's undo plan and draws the card, which stays empty and hidden for a run that changed no file.
@@ -194,10 +194,10 @@ export function runChangesCard({ runId, onReview, onUndone }) {
   }
 
   /** Take the run's file changes back, from the plan as it is now, not as it was when the line was drawn: a file the
-   * owner changed since, here or in the Changes tab, is no longer the run's to take back. The line is drawn again from
+   * owner changed since, here or in the Changes section, is no longer the run's to take back. The line is drawn again from
    * the plan afterwards, also when a file could not go back, so that it says what did. */
   // An action of the owner's says what went wrong as a toast (`attempt`): the plan not read, a file not taken back. Only
-  // the line's own reading, as the answer comes, keeps quiet, the Changes tab having the files all the same.
+  // the line's own reading, as the answer comes, keeps quiet, the Changes section having the files all the same.
   function takeBack() {
     // A second press while the first reads the plan or asks is let go, so that one Undo asks once.
     if (busy) {
@@ -236,7 +236,7 @@ export function runChangesCard({ runId, onReview, onUndone }) {
         undone = true;
       }
     } finally {
-      // The page's Changes tab and Files card read the files again, so that they tell what the line tells, and the line
+      // The page's Changes section and Files card read the files again, so that they tell what the line tells, and the line
       // is drawn from the plan as the Undo left it, also when a file could not go back.
       onUndone();
       draw(await read());
@@ -253,7 +253,7 @@ export function runChangesCard({ runId, onReview, onUndone }) {
       draw(await read());
     } catch (error) {
       // The line's own reading as the answer comes: a plan that cannot be read leaves the line out, said in the console,
-      // and the Changes tab has the files all the same.
+      // and the Changes section has the files all the same.
       console.warn("what the run changed could not be read", error);
     }
   }

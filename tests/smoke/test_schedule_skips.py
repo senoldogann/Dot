@@ -135,8 +135,7 @@ async def test_the_chats_automations_and_the_schedules_row_say_how_many_firings_
                     if width < 960:
                         await page.get_by_role("button", name="Task details").click()
                     await expect(page.locator(".inspector")).to_be_visible()
-                    await page.locator(".inspector").get_by_role("tab", name="Task").click()
-                    last: Locator = page.locator(".inspector-panel:not([hidden]) .automations .automation-last")
+                    last: Locator = page.locator(".inspector-list .automations .automation-last")
                     await expect(last).to_have_text(said)
                     assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                     await page.screenshot(path=str(tmp_path / f"automations-{width}-{scheme}-{chat_run.id}.png"))

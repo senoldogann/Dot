@@ -104,7 +104,7 @@ skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran o
   the approvals it waits on, to that process, and marks it as cut off only once the process has ended (the daemon never
   resumes such a run on its own).
 - Undo: only `write_file`, `edit_file` and `write_notes` are in the journal, not shell commands, the browser or the
-  desktop. A run's line of what it changed, at the head of the Changes tab, says how many of its steps (and its helpers')
+  desktop. A run's line of what it changed, at the head of the Changes section, says how many of its steps (and its helpers')
   ran with a command, the browser, the screen, a message or a connected app, and that Undo cannot take them back
   (`outside` of `GET /api/runs/{id}/actions`, item 1404): the steps that ran, never what they did (a command may only
   have read), and not the pages it opened, which read. A run that changed no file shows the sentence alone. A run keeps

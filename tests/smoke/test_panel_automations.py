@@ -192,7 +192,6 @@ async def _open(
     if width < 960:
         await page.get_by_role("button", name="Task details").click()
     await expect(page.locator(".inspector")).to_be_visible()
-    await page.locator(".inspector").get_by_role("tab", name="Task").click()
     return page
 
 
@@ -217,7 +216,7 @@ async def test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and
             browser: Browser = await getattr(playwright, engine).launch(headless=True)
             try:
                 page: Page = await _open(browser, address, run.id, width, scheme, engine == "webkit")
-                section: Locator = page.locator(".inspector-panel:not([hidden]) .automations")
+                section: Locator = page.locator(".inspector-list .automations")
                 await expect(section.locator(".panel-section-title")).to_have_text("Automations3")
                 rows: Locator = section.locator(".automation-row")
                 # Those of this chat and no other's.
@@ -329,7 +328,7 @@ async def test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and
         browser = await playwright.chromium.launch(headless=True)
         try:
             page = await _open(browser, address, lonely_run.id, 1280, "light", False)
-            await expect(page.locator(".inspector-panel[data-tab='run'] .automations")).to_be_hidden()
+            await expect(page.locator(".inspector-list .automations")).to_be_hidden()
             await expect(page.locator(".automation-row")).to_have_count(0)
         finally:
             await browser.close()

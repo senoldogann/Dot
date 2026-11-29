@@ -482,8 +482,7 @@ async def _one_size(
     if width < 960 or panel != "on":
         await page.get_by_role("button", name="Task details", exact=True).click()
     details: Locator = page.locator(".inspector")
-    await details.get_by_role("tab", name="Task").click()
-    await expect(details.get_by_role("tabpanel").locator(".panel-section-title").first).to_be_visible()
+    await expect(details.locator(".inspector-list").locator(".panel-section-title").first).to_be_visible()
     await expect(details.locator(".panel-section-title", has_text=re.compile(r"^Files$"))).to_have_count(0)
 
     # The file stays beside the conversation as the chat goes on at its next run (item 406): a message sent from the

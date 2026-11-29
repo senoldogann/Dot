@@ -415,11 +415,11 @@ async def test_a_run_that_opens_its_browser_shows_its_page_beside_the_chat(site:
             # The run waits on its question with its page open: the panel shows it, beside the chat, by itself.
             await expect(wide.locator(".approval").first).to_be_visible(timeout=30_000)
             panel: Locator = wide.locator(".inspector")
-            await expect(panel.get_by_role("tab", name="Screen")).to_have_attribute("aria-selected", "true")
+            await expect(panel.locator("[data-section='computer']")).to_be_in_viewport()
             await expect(wide.locator("[data-inspector='on']")).to_have_count(1)
             await wide.screenshot(path=tmp_path / "shown-1280-light.png")
             # Nothing of the reader's choices changed: the next page follows them again.
-            assert await wide.evaluate("localStorage.getItem('dot.panelTab')") is None
+            assert await wide.evaluate("localStorage.getItem('dot.panelSections')") is None
             # The panel's switch hides it, as it came.
             details: Locator = wide.get_by_role("button", name="Task details")
             await expect(details).to_have_attribute("aria-pressed", "true")

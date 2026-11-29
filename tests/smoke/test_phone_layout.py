@@ -226,22 +226,22 @@ async def test_a_phones_run_page_and_list_of_chats_are_laid_out_for_a_phone(own_
                     await page.screenshot(path=str(tmp_path / f"run-{scheme}.png"))
 
                     # The helpers' segment opens a sheet of them, whose Details open the panel as a sheet from the foot,
-                    # on the Agents tab.
+                    # at the Lineage.
                     await helpers_segment.click()
                     await page.locator(".dock-sheet:not([hidden])").get_by_role("button", name="Details").click()
                     sheet: Locator = page.locator(".inspector[data-mode='drawer']")
                     await expect(sheet).to_have_attribute("data-open", "true")
-                    await expect(sheet.get_by_role("tab", name="Bots")).to_have_attribute("aria-selected", "true")
+                    await expect(sheet.locator("[data-section='lineage']")).to_be_in_viewport()
                     await expect(sheet.locator(".inspector-grabber")).to_be_visible()
                     height: int = await page.evaluate("window.innerHeight")
                     box: FloatRect = await _box(sheet)
                     assert round(box["y"] + box["height"]) == height, (box, height)
                     assert box["y"] > height * 0.05, (box, height)
                     # The Lineage (item 1332): the task that leads and the subagents that work, a dot for each.
-                    rows: Locator = sheet.locator(".inspector-panel:not([hidden]) a.lineage-row")
+                    rows: Locator = sheet.locator(".inspector-list a.lineage-row")
                     await expect(rows).to_have_count(len(_HELPERS))
                     await expect(rows.locator(".lineage-dot.s-running")).to_have_count(len(_HELPERS))
-                    lineage: Locator = sheet.locator(".inspector-panel:not([hidden]) .lineage")
+                    lineage: Locator = sheet.locator(".inspector-list .lineage")
                     await expect(lineage.locator(".panel-section-title")).to_have_text(
                         f"Lineage · {len(_HELPERS)} running"
                     )
@@ -271,7 +271,7 @@ async def test_a_phones_run_page_and_list_of_chats_are_laid_out_for_a_phone(own_
                     await page.screenshot(path=str(tmp_path / f"computer-{scheme}.png"))
                     await full.get_by_role("button", name="Close Dot's computer").click()
                     await expect(full).to_have_count(0)
-                    await expect(page.locator("#inspector-panel-screen .computer")).to_have_count(1)
+                    await expect(page.locator("[data-section='computer'] .computer")).to_have_count(1)
 
                     # The sidebar is the list of chats over the whole screen, the phone's home: the Mac's own sidebar
                     # (item 1328), the title, the search with the agents' menu, a new agent and a message to Dot at its
