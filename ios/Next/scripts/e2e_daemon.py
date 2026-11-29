@@ -661,9 +661,10 @@ async def seed_activity(runtime: Runtime) -> None:
         [],
         "Re: The March invoice",
         "Hi Ayşe,\n\nThanks, the invoice is paid; the receipt is attached.\n\nŞenol",
+        None,
     )
     refused: DraftRecord = await store.add_draft(
-        mail.id, "message", ["+90 555 111 22 33"], [], "", "Running ten minutes late, see you at the café."
+        mail.id, "message", ["+90 555 111 22 33"], [], "", "Running ten minutes late, see you at the café.", None
     )
     await store.claim_draft(refused.id, list(refused.to), [], "", refused.body)
     await store.settle_draft(refused.id, "Messages could not reach the number.")
