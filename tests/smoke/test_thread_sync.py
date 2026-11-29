@@ -22,6 +22,7 @@ import pytest_asyncio
 from dotagent import events as events_module
 from dotagent.agent.helper_reports import DetachedHelper, keep_detached
 from dotagent.agent.manager import RunManager
+from dotagent.agent.pages import PAGE_EVENT
 from dotagent.config import load_config
 from dotagent.core.paths import db_path, ensure_layout
 from dotagent.core.types import JsonValue
@@ -30,10 +31,11 @@ from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
-from dotagent.server.thread_sync import follow_thread, watch_revisions
+from dotagent.server.thread_sync import ThreadView, follow_thread, watch_revisions
 from dotagent.store import db as db_module
 from dotagent.store.db import Store
-from dotagent.store.models import NO_PICKS, EventRecord, RunRecord, ThreadRecord
+from dotagent.store.models import NO_PICKS, EventRecord, RunRecord, ShownPage, ThreadRecord
+from dotagent.tools.cards import CARDS_EVENT
 
 pytestmark = pytest.mark.asyncio
 
@@ -221,6 +223,58 @@ async def test_a_chats_view_holds_its_state_at_a_revision_that_every_writer_move
             told: dict[str, object] = await _changed(frames, gone.id)
             assert told["deleted"] is True
     assert (await http.get(f"/api/threads/{gone.id}/view")).status_code == 404
+
+
+async def test_a_cold_chat_view_includes_pages_and_charts_from_older_runs_in_its_window(served: Served) -> None:
+    store: Store = served.runtime.store
+    chat: ThreadRecord = await store.create_thread("Charts", "ui")
+    earlier: RunRecord = await _run(store, chat.id, None)
+    page: ShownPage = await store.add_shown_page(earlier.id, "Sales", "<p>Chart</p>")
+    event: EventRecord = await store.add_event(earlier.id, PAGE_EVENT, {"page_id": page.id, "title": page.title})
+    chart: EventRecord = await store.add_event(
+        earlier.id,
+        CARDS_EVENT,
+        {
+            "version": 1,
+            "cards": [
+                {"kind": "table", "title": "Rows", "columns": ["A"], "rows": [["1"]]},
+                {
+                    "kind": "chart",
+                    "title": "Sales",
+                    "chart_type": "bar",
+                    "x": ["Jan"],
+                    "series": [{"name": "2026", "values": [3]}],
+                },
+            ],
+        },
+    )
+    await store.add_event(
+        earlier.id,
+        CARDS_EVENT,
+        {"version": 1, "cards": [{"kind": "choice", "prompt": "Go?", "options": ["Yes", "No"]}]},
+    )
+    await store.add_event(earlier.id, PAGE_EVENT, {"page_id": "../api/status", "title": "Not a page"})
+    # A cards member that is not an object is skipped, never parsed: the chat's view still answers.
+    odd: EventRecord = await store.add_event(
+        earlier.id,
+        CARDS_EVENT,
+        {"version": 1, "cards": ["oops", 7, None, {"kind": "chart", "title": "Odd", "chart_type": "pie", "x": ["a"]}]},
+    )
+    await store.add_event(earlier.id, "assistant", {"text": "Words are not shown events.", "step": 1})
+    await store.finish_run(earlier.id, "done", "The chart is above.")
+    latest: RunRecord = await _run(store, chat.id, None)
+
+    address: str = f"/api/threads/{chat.id}/view"
+    answer: httpx.Response = await served.http.get(address)
+    assert answer.status_code == 200, answer.text
+    view: ThreadView = ThreadView.model_validate_json(answer.content)
+    assert view.newest is not None and view.newest.run.id == latest.id
+    assert view.shown_events == [event, chart, odd], "a card event without a chart and a malformed page stay out"
+    assert event not in view.newest_events
+
+    narrow: httpx.Response = await served.http.get(address, params={"tail": 1})
+    assert narrow.status_code == 200, narrow.text
+    assert ThreadView.model_validate_json(narrow.content).shown_events == []
 
 
 async def test_a_row_says_how_many_helpers_its_run_waits_on(served: Served) -> None:
