@@ -8,23 +8,25 @@ contract, and `tests/unit/test_freedom_contract.py` is what makes it executable.
 
 ## The guarantee
 
-**A run in yolo, and every run while free mode is on, asks the owner nothing, and every tool action runs unasked.**
+**A run in yolo, and every run while free mode is on, asks the owner nothing but a payment, and every other tool action
+runs unasked.**
 
 - **Yolo** (`approvals = "yolo"` of the run; the chat's pill "Pay", item 443): the gate waives every question and
   every hand-off, each with the reason it would have asked for: the question that outside content raises, the one about
-  Dot's own files (`_OWN_FILES_REASON`), money and credentials, a login filled from a vault (`_VAULT_REASON`), a message
-  or a post in the owner's name, a release, a pre-approved spend, the preset's and the owner's `ask` rules', and the
-  refusal of a read of their secrets or of data sent out; all but the payment of the table below. The step runs and its
-  record says what it would have asked.
+  Dot's own files (`_OWN_FILES_REASON`), credentials, a login filled from a vault (`_VAULT_REASON`), a message
+  or a post in the owner's name, a release, the preset's and the owner's `ask` rules', and the refusal of a read of
+  their secrets or of data sent out; all but the payment of the table below. The step runs and its record says what it
+  would have asked.
 - **Free mode** (`[policy] free = true`, Settings › Rules › How Dot asks, `PUT /api/policy/free`, item 922): the same
-  for every run of every chat, whatever its own approval mode, from its next step on (a run reads the switch for its own questions when it starts), and the payment, the message or
-  mail sent for the owner, the public post and the release too, and the payment (the gate's `held` is empty while it is
-  on).
+  for every run of every chat, whatever its own approval mode, from its next step on (a run reads the switch for its
+  own questions when it starts), the message or mail sent for the owner, the public post and the release too. The
+  payment asks in free mode as everywhere (item 2140).
 
 **Freedom costs no speed.** The gate of such a run is one policy decision and one record; it awaits no answer and no kept
-step (the pace the owner set for a site, which spaces the public actions of the browser, is the one wait left, and is
+step but a payment's, which is the owner's in every run (item 2140) and waits for their yes or is kept as any mode keeps
+it (the pace the owner set for a site, which spaces the public actions of the browser, is the other wait left, and is
 theirs), and a call's `tool_result` event keeps `waited_s`, the time it spent at the gate. A change that puts a wait in
-that path breaks the contract as an ask does. Outside the gate, a desktop step that would take the Mac's own pointer or
+that path for any step but a payment breaks the contract as an ask does. Outside the gate, a desktop step that would take the Mac's own pointer or
 keyboard while the owner is at the Mac waits for them to step away (item 1890, the owner's own rule of 2026-11-25,
 `[desktop] input_only_when_away`): it asks nothing, in every mode, and is in
 [Browser and computer use](browser-and-computer-use.md). The background driver of `[desktop] background_driver` (item
@@ -37,22 +39,35 @@ What still waits for the owner's yes. Nothing else does.
 
 | Where | What asks | The code |
 | --- | --- | --- |
-| Yolo, a chat the owner opened (item 860) or one Dot opened on its own initiative (item 2069) | a payment, handed to them by the money stop (one within the caps they pre-approved for its site is their question instead), never answered by a model, a schedule's run in their chat included | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent` |
+| Every run in every mode, yolo and free mode included: a chat the owner opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run nobody started, a helper (item 2140) | a payment, handed to them by the money stop (one within the caps they pre-approved for its site is their question instead, whose yes lets Dot make that one payment), never answered by a model, a rule or a "don't ask again" | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent` |
 
-That is yolo's one ask, the owner's word of 2026-11-28 (item 2069): "Yolo modda hiçbir şey sormasın, sadece ödeme
-işlerinde sorsun". Before it, item 860 asked a message or mail sent for the owner and a public post in their chats too,
-and had the review model judge such a step of a schedule's run there; item 850 asked a message, a post and a release
-in a chat Dot opened on its own initiative, in yolo as in every mode. In yolo all of these go now, unasked and recorded,
-**in a chat Dot opened on its own initiative too**: a run of Dot's own initiative in yolo (`[initiative] approvals`,
-yolo by default) sends a mail, posts and puts a change live without the owner's yes, and only its payments wait for
-them. A run nobody watches (a chat a schedule or a watcher opened) asked nothing in yolo and still asks nothing, a
-payment neither.
+That is the one ask of yolo and of free mode. Yolo's is the owner's word of 2026-11-28 (item 2069): "Yolo modda hiçbir
+şey sormasın, sadece ödeme işlerinde sorsun"; the same day they made it every run's (item 2140): every payment waits for
+their explicit yes, per transaction, in every mode, a run nobody watches included, before Dot books or buys anything
+that charges money. Before item 2140 a yolo run asked a payment only in a chat the owner opened or one of Dot's own
+initiative, so a schedule's or a watcher's yolo run paid unasked, and free mode asked nothing at all, a payment neither
+(item 922). **Free mode now asks a payment too**: the owner's word names every mode, and they confirmed this line when
+they approved item 2140's pull request (#1355) on 2026-11-29.
+
+A run nobody watches asks a payment as any run does: the card goes on its chat, the owner's phone gets the push
+(`approval_requested`), and the run shows "Waiting for you" until `[policy] approval_timeout_s`. Unanswered, the
+payment ends as `[policy] unanswered` says, in yolo too: refused (the run is told so and goes on without paying), or
+kept for the owner (`park`). It is never done by anybody's answer but the owner's. The caps of `[policy.spend]` are a
+limit on top of that yes, never an answer of their own: within them the owner's yes lets Dot pay, over them the
+payment is handed to the owner in every mode. Before item 2140 the review model of `auto` answered a payment within the
+caps, and a yolo run paid over them.
+
+Before item 2069, item 860 asked a message or mail sent for the owner and a public post in their chats too, and had the
+review model judge such a step of a schedule's run there; item 850 asked a message, a post and a release in a chat Dot
+opened on its own initiative, in yolo as in every mode. In yolo all of these go now, unasked and recorded, **in a chat
+Dot opened on its own initiative too**: a run of Dot's own initiative in yolo (`[initiative] approvals`, yolo by
+default) sends a mail, posts and puts a change live without the owner's yes, and only its payments wait for them.
 
 Outside yolo and free mode, a chat Dot opened on its own initiative still asks before a message, a post or a release, in
 `ask`, `auto` and `supervised` (item 850: `initiative_guard`, `_INITIATIVE_REASON` and `_INITIATIVE_FLAGS` in
 `policy/engine.py`); that is no part of this contract, whose modes are yolo and free.
 
-Free mode keeps not even the payment. What it keeps is below, as known asks: they are not decisions of the gate.
+Besides the payment, what free mode keeps is below, as known asks: they are not decisions of the gate.
 
 ## What still refuses
 
@@ -139,7 +154,7 @@ is told so. A run that did what the policy would have asked about can always be 
   that row of the table is, so it adds no ask. A real
   `RunGate` on a real store decides each in every way a run can stand: yolo and free (also over `ask`, `auto` and
   `supervised`, in a chat of Dot's own, after outside content), and yolo alone in each kind of chat. Where this page names an
-  ask (a payment, in yolo, in a chat of the owner's or of Dot's own initiative) the owner is asked and nothing else;
+  ask (a payment, in every way) the owner is asked and nothing else;
   everywhere else the call goes through unasked and a step the policy would have asked about leaves a record saying
   why.
 - **Every tool of the registry has a row** or says why it has none, so a tool added later without one fails the test.
@@ -147,13 +162,13 @@ is told so. A run that did what the policy would have asked about can always be 
   broker, its method taken as a value and `getattr`, and which modules import the broker's class; a call made through a name
   it cannot tie to the broker is for the review to find.
 - **A scripted run through the real loop**, with a browser that presses nothing, ends done in free mode with no approval
-  event and no `ask_user`, and records why it would have asked; the same run in yolo alone asks only about the payment,
-  and records the post as yolo's. Its run reads back the file it wrote and its browser's presses say they were seen to
-  take, as a run must to end done (item 2096, [How a run works](runs.md#how-a-run-works)); a yolo or free run that
-  never looks at what it did is sent back once and ends not verified, and neither the reminder nor that end asks
-  anything. Item 2096 changes the end a run reaches, never what it may do.
-- **The gate adds no wait**: no approval and no sleep is awaited in a run that asks nothing, with no pace set for the site
-  (a pace is the owner's own wait, above).
+  event and no `ask_user`, and records why it would have asked; the same run with a payment, in yolo and in free mode,
+  asks only about the payment, and records the post as yolo's. Its run reads back the file it wrote and its browser's
+  presses say they were seen to take, as a run must to end done (item 2096, [How a run works](runs.md#how-a-run-works));
+  a yolo or free run that never looks at what it did is sent back once and ends not verified, and neither the reminder
+  nor that end asks anything. Item 2096 changes the end a run reaches, never what it may do.
+- **The gate adds no wait**: no approval and no sleep is awaited in a yolo or free run for any step but a payment, with
+  no pace set for the site (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.
 
 [REVIEW.md](../REVIEW.md) makes the review of every push read for it.

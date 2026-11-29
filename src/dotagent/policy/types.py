@@ -63,9 +63,9 @@ Flag = Literal[
 ]
 
 # The flags of an action that pays, sends a message or mail for the owner or posts in their name: what reaches other
-# people in their name (item 860's class; since item 2069 yolo asks only the payment of it,
-# ``policy.engine.payment_guard``). A call of one that was cut while it ran may have been done, and a run that goes on
-# could do it a second time (``agent.resume``, ``claude_code.cut``).
+# people in their name (item 860's class; since item 2069 yolo asks only the payment of it, and since item 2140 every
+# run does, ``policy.engine.payment_guard``). A call of one that was cut while it ran may have been done, and a run that
+# goes on could do it a second time (``agent.resume``, ``claude_code.cut``).
 OUTWARD_FLAGS: frozenset[Flag] = frozenset({"financial", "message_send", "public_post"})
 
 Preset = Literal["aggressive", "balanced", "cautious"]
@@ -87,7 +87,7 @@ DecisionSource = Literal[
     "spend",
     # The owner's question for a message, a post or a release in a chat of Dot's own initiative (item 850).
     "initiative",
-    # The owner's question in yolo for a payment, in a chat they opened or one of Dot's own initiative (item 2069).
+    # The owner's question for a payment, in every run and every mode, free mode included (item 2140).
     "owner_asks",
     # A step of a run nobody started that reads or writes what its sandbox seals, refused in every mode (item 2026).
     "seal",

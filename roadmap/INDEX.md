@@ -31,6 +31,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2143](2143.md) | built | 2026-11-28 | Dot Next in the share sheet: a post or a page from any app goes to Dot as a task, kept when the Mac is away |
 | [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |
 | [2141](2141.md) | done | 2026-11-28 | The web composer's `/`, `@` and `#` work as the phone's: the same lists, sections, words, tokens and send |
+| [2140](2140.md) | built | 2026-11-28 | Every payment waits for the owner's yes, in every mode and every run |
 | [2139](2139.md) | built | 2026-11-28 | The cost of a verified result, per routine and for the week |
 | [2138](2138.md) | built | 2026-11-28 | A routine runs its model only when what it watches changed |
 | [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |

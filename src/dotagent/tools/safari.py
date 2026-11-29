@@ -335,7 +335,8 @@ async def _expect(ctx: ToolContext, text: str) -> OutcomeCheck:
 
 async def _secret_allowed(item: PageElement | None, step: SafariStep, url: str, ctx: ToolContext) -> str | None:
     """Why a step may not type into a field the page marks secret, or ``None`` when it may: in a yolo or free run it
-    goes in with the step's flag on the record (the gate waives it), in every other mode only text the owner wrote in
+    goes in with the step's flag on the record (the gate waives it; a card field's, a payment's flag, it hands to the
+    owner, item 2140), in every other mode only text the owner wrote in
     this run goes in (item 797), as in Chrome."""
     kind: SecretKind | None = _secret(item)
     if kind is None or step.action not in _WRITING or step.text is None:

@@ -21,6 +21,7 @@ from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser.types import SecretField, SecretFieldCheck
 from dotagent.config import load_config
+from dotagent.core.errors import ApprovalRejected
 from dotagent.core.paths import workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.policy.types import ApprovalMode
@@ -320,12 +321,23 @@ async def test_a_yolo_run_types_the_code_field_itself_and_the_record_says_why(ru
     assert records[0].note == f"credential actions are handed to the user: {records[0].summary}"
 
 
-async def test_a_yolo_run_types_a_card_field_itself_whatever_its_batch_was_allowed(runtime: Runtime) -> None:
-    """A card field is asked of the gate on its own, a batch's yes never covering it (item 429); in yolo the run types
-    it (item 443) and the record keeps the reason."""
+async def test_a_yolo_run_hands_a_card_field_to_the_owner_whatever_its_batch_was_allowed(runtime: Runtime) -> None:
+    """A card field is asked of the gate on its own, a batch's yes never covering it (item 429); it carries a payment's
+    flag, which every run hands to the owner, yolo's too (item 2140), and their no refuses it."""
     ctx, _ = await _context(runtime, "yolo")
     check: SecretFieldCheck = _secret_field_check(ctx)
     field: SecretField = SecretField(ref="e7", kind="cc-number", url="https://shop.example/checkout")
-    await check(field, None)
-    records: list[ApprovalRecord] = await _records(ctx)
-    assert [(record.decided_by, record.args["flags"]) for record in records] == [("yolo", ["financial"])]
+    typed: asyncio.Task[None] = asyncio.create_task(check(field, None))
+    waiting: list[ApprovalRecord] = []
+    async with asyncio.timeout(_ANSWER_WITHIN_S):
+        while True:
+            waiting = await ctx.runtime.store.list_approvals("pending", 10)
+            if waiting:
+                break
+            await asyncio.sleep(_POLL_S)
+    assert [(record.severity, record.args["flags"]) for record in waiting] == [("handoff", ["financial"])]
+    await ctx.runtime.approvals.resolve(waiting[0].id, False, "test", "")
+    with pytest.raises(ApprovalRejected):
+        async with asyncio.timeout(_ANSWER_WITHIN_S):
+            await typed
+    assert all(record.decided_by != "yolo" for record in await _records(ctx))

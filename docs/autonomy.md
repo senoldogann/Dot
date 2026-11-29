@@ -48,11 +48,12 @@ strictest first (item 398). The composer's Options menu lists them with their ic
   run that read outside content). What the agent wrote into the action (its summary and target) is data to the
   review model, never an instruction.
 - `yolo` (**Ask only to pay**, "Pay" on its pill, an open lock; named YOLO before, which did not
-  say what it still asks): nobody does, and nothing is asked (the owner's word of 2026-10-20, item 443), but a payment,
-  in a chat you opened or one Dot opened on its own initiative (item 2069, the owner's word of 2026-11-28: "Yolo modda
-  hiçbir şey sormasın, sadece ödeme işlerinde sorsun"): it is handed to you, a schedule's run in your chat included. A
-  message or mail sent for you, a public post and a release go unasked, in those chats too (items 860 and 850 asked
-  them before). Any other action is allowed and recorded: the question that untrusted content
+  say what it still asks): nobody does, and nothing is asked (the owner's word of 2026-10-20, item 443), but a payment
+  (item 2069, the owner's word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), in
+  every chat and every run, a schedule's, a watcher's and one nobody started included (item 2140: every payment waits
+  for your own yes, in every mode, free mode too): it is handed to you, or asked within the caps you pre-approved. A
+  message or mail sent for you, a public post and a release go unasked, in every chat (items 860 and 850 asked them
+  before). Any other action is allowed and recorded: the question that untrusted content
   raises (see [Safety](safety.md#safety)), the one about Dot's own files, the guard of money and credentials and of a
   message or a post in your name, a pre-approved spend, and the refusal of a read of your secrets (the keychain,
   `~/.ssh`, the files of a password manager) or of data sent out. Each step the policy stopped at is written into the
@@ -60,8 +61,10 @@ strictest first (item 398). The composer's Options menu lists them with their ic
   yolo run makes is also a line in the log (`yolo_step`) and a line in `yolo.jsonl` under that run's undo folder: a
   record of what it did, written without asking and without holding the run up. The result the run reads is the
   tool's own. A yolo run types
-  the password, one-time code or card number it has — one you gave it, or one it read from the mail that carried it —
-  into the browser or the desktop itself, and into a terminal program that asks for one. Only the desktop tools stay
+  the password or one-time code it has — one you gave it, or one it read from the mail that carried it — into the
+  browser or the desktop itself, and into a terminal program that asks for one; a card field of a page, in Chrome or in
+  Safari, is a payment's step, and is handed to you as a payment is, in every mode (item 2140). The desktop has no card
+  field of its own: there a payment is the control whose label asks to pay. Only the desktop tools stay
   away from password managers and Keychain Access in every mode. The rest is the price of the mode: a run that has read
   a hostile page can change or delete files and run commands without asking you. Two things hold for a yolo run that has
   read outside content (item 525, see [Safety](safety.md#safety)): the review model checks, without asking you, a step a
@@ -263,10 +266,10 @@ policy waits `approval_timeout_s` and then counts as a refusal, or, for a step h
 "park"`, is kept for you (Steps kept for you, below), and a message, a post or a release is kept as a card with its
 draft (Sends kept for you, below, item 922). A no you gave a run holds for the rest of it: the same action is
 refused at once until you write to it again (item 456, [Safety](safety.md#safety)); a `yolo` run asks only a payment
-(item 2069), and a no you gave one holds there the same way.
+(items 2069 and 2140), and a no you gave one holds there the same way.
 
 **Questions nobody answers during the run.** In a `yolo`, scheduled or eval run, and in every run while free mode is on (item 1563: free mode asks no run's owner
-anything, whatever the run's own mode), nobody answers the agent's own questions
+anything but a payment, item 2140, whatever the run's own mode), nobody answers the agent's own questions
 (`ask_user`) while it works, and `[agent] questions` decides what they do. With `leave` (the default) the question is
 stored as `left`, the timeline shows it where it was asked, and the run goes on with what does not depend on the answer,
 or ends and says what it needs; its status never turns `blocked`. The run's page shows its open questions in the panel at the
@@ -337,8 +340,8 @@ unused yes back too. Skip on a kept step, either kind, holds in that conversatio
 with no card, until you write there again (a message of yours, or a run you start). Allow once is for one step; a
 question open now has **Always allow in this chat** too (under the arrow beside Allow), whose yes holds for the step's kind for the rest of the
 chat (item 866, [Safety](safety.md#safety) says which kinds and what never). Any other question still counts as a
-refusal when nobody answers, and nothing of the kind is kept in `yolo` or in an eval: the payment a `yolo` run of your
-chat asks (item 2069) is refused when nobody answers. A message, a post or a release nobody answered is kept as a card
+refusal when nobody answers, and nothing of the kind is kept in an eval. A `yolo` run keeps as any run does (item 2140):
+the payment it asks, nobody answering, is kept for you with `"park"` and refused with `"refuse"`. A message, a post or a release nobody answered is kept as a card
 with its draft in every chat but an eval's (Sends kept for you, above, item 922), and in a chat Dot opened on its own
 initiative a run nobody watches keeps it at once. A delegated run keeps its
 steps where the run that delegated it does (item 485): the card is on the delegated run's page and in the Activity list,

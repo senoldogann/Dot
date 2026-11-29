@@ -216,7 +216,7 @@ async def test_the_owners_questions_in_yolo_say_so_and_offer_no_rule(
                 "Dot opened on its own initiative, Dot asks you about this in every approval mode but yolo"
                 in initiative
             )
-            assert "waits for you whatever the approval mode, yolo too" in owners
+            assert "A payment waits for you in every approval mode, yolo and free mode too" in owners
             assert not initiative_rule and not owners_rule
         finally:
             await browser.close()
@@ -306,8 +306,8 @@ async def test_a_settled_step_is_one_line_with_its_command_once_and_the_rest_und
             # Nor the fixed sentence of why Dot asks, nor the action again under Details (a payment in yolo).
             buy: str = "Pay 10 USD to a shop with your card (real money)"
             drawn = await page.evaluate(_SETTLED, [f"{buy} — {PAYMENT_REASON}", "payment:shop:10", ""])
-            assert drawn["what"] == buy and "In yolo too" not in drawn["line"], drawn
-            assert buy not in drawn["details"] and "In yolo too" not in drawn["details"], drawn
+            assert drawn["what"] == buy and PAYMENT_REASON not in drawn["line"], drawn
+            assert buy not in drawn["details"] and PAYMENT_REASON not in drawn["details"], drawn
             # A step's label beside its command stays one short word on the line.
             drawn = await page.evaluate(_SETTLED, [summary, target, ""])
             assert drawn["what"] == "Run" and not drawn["wraps"], drawn

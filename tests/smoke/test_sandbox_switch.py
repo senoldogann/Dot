@@ -279,7 +279,7 @@ async def test_the_rules_page_shows_the_switch_and_moves_it(login_env: dict[str,
                 await browser.close()
 
 
-FREE: str = "Free mode: Dot asks you nothing"
+FREE: str = "Free mode: Dot asks you only before a payment"
 # The sidebar is painted when the route is chosen. The Rules section is added only once the settings module has
 # loaded and mounted (views/rules.js, the title "How Dot asks"). Playwright's five-second expect ends while that
 # import is still running on a busy runner, with the sidebar up and the section not in the page yet.
@@ -359,7 +359,7 @@ async def test_a_phone_switches_free_mode_on_after_the_dialog_and_off_with_one_t
                     await switch.click()
                     dialog: Locator = page.locator("dialog[open]")
                     await expect(dialog).to_contain_text("Switch on free mode?")
-                    await expect(dialog).to_contain_text("Dot pays without asking")
+                    await expect(dialog).to_contain_text("every payment still waits for your yes")
                     await page.screenshot(path=tmp_path / f"free-mode-phone-{width}.png")
                     await dialog.get_by_role("button", name="Cancel").click()
                     await expect(switch).to_have_attribute("aria-checked", "false")

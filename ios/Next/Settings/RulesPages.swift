@@ -37,7 +37,7 @@ struct RulesPage: View {
                 let free: Bool = picture.free?.free ?? false
                 GroupedSection(
                     header: String(localized: "Approval mode", comment: "Rules: the mode tasks start in"),
-                    footer: free ? String(localized: "Free mode is on: no task asks you anything.", comment: "Rules: free mode holds") : approvalSummary(picture.approvals)
+                    footer: free ? String(localized: "Free mode is on: no task asks you anything but a payment.", comment: "Rules: free mode holds") : approvalSummary(picture.approvals)
                 ) {
                     ListRow(systemImage: nil, title: String(localized: "Tasks start in", comment: "Rules: the default approval mode"), description: nil, accessory: .detail(approvalWords(picture.approvals)))
                 }
@@ -45,12 +45,12 @@ struct RulesPage: View {
                     GroupedSection(
                         header: nil,
                         footer: String(
-                            localized: "On, no task asks you anything, in any chat and any mode, payments included. Switching it on here asks Face ID and tells your Mac.",
+                            localized: "On, no task asks you anything but a payment, in any chat and any mode. Switching it on here asks Face ID and tells your Mac.",
                             comment: "Rules: what free mode is")
                     ) {
                         // On asks first (item 2126): the sheet says what it means and asks Face ID; off is one tap.
                         ToggleRow(
-                            systemImage: nil, title: String(localized: "Free mode: Dot asks you nothing", comment: "Rules: free mode's switch"), description: nil,
+                            systemImage: nil, title: String(localized: "Free mode: Dot asks you only before a payment", comment: "Rules: free mode's switch"), description: nil,
                             isOn: Binding(get: { mode.free }, set: { on in if on { confirmingFree = true } else { Task { await switchFreeOff() } } }))
                     }
                 }

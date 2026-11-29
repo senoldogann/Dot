@@ -2612,18 +2612,19 @@ class RunManager:
         # A run of a chat the owner opened (a bot's chat among them) asks what its mode asks, and in yolo the review
         # model checks the steps a note planted, since the note marks its reader (items 962 and 963, the owner's
         # choice), unless the owner turned that check off; and the reader, marked, sends no note on. A run of Dot's
-        # own initiative asks the owner a payment in yolo (item 2069), and a message, a post or a release in the other
-        # modes (item 850): its note goes to none that would do them unasked (the security review of item 2069: a yolo
-        # sender's note had a schedule's yolo run pay unasked).
+        # own initiative asks the owner a message, a post or a release outside yolo (item 850): its note goes to none
+        # that would do them unasked. Every run asks a payment since item 2140 (the security review of item 2069 had
+        # found a yolo sender's note make a schedule's yolo run pay unasked), so a yolo sender's note is refused here
+        # more than it needs; lifting that is a change of its own.
         owners_reader: bool = target.gate.owners_chat and (
             target.gate.approval_mode_now() != "yolo" or self._runtime.config.policy.yolo_taint_check
         )
         if sender.gate.owners_word and not (target.gate.owners_word or owners_reader):
             raise PolicyDenied(
-                "a run of Dot's own initiative asks the owner before a payment, or a message, a post or a release "
-                "outside yolo, and the run at work in that chat (a schedule's or a watcher's, or one of yours in yolo "
-                "with [policy] yolo_taint_check off) does not: a note would have it do them unasked. Say it in this "
-                "chat instead",
+                "a run of Dot's own initiative sends no note to the run at work in that chat (a schedule's or a "
+                "watcher's, or one of yours in yolo with [policy] yolo_taint_check off): outside yolo it asks the "
+                "owner before a message, a post or a release, which that run would do unasked. Say it in this chat "
+                "instead",
                 {"run_id": note.from_run_id, "thread_id": thread_id},
             )
         tainted: bool = True
@@ -5090,7 +5091,7 @@ class RunManager:
             )
             # A chat Dot opened on its own initiative (item 850): its runs, the ones the owner's answers start there
             # among them, and their helpers ask the owner before a message, a post or a release, in every mode but
-            # yolo, and before a payment in yolo (item 2069).
+            # yolo; a payment every run asks (item 2140).
             opener: str | None = None if marked_by is None else await runtime.store.opened_by(marked_by[0])
             # The source the run's chain began with (item 2016's origin): a resumed run's is the run it resumes, a
             # resumed helper's the run at the top of its delegations.
@@ -5111,9 +5112,9 @@ class RunManager:
                 if marked_by is None
                 else marked_source == INITIATIVE_SOURCE or opener == INITIATIVE_SOURCE
             )
-            # A chat the owner opened (item 860): in yolo its payments are theirs (item 2069), whatever started the run
-            # there (a schedule a run of the chat made goes on in it: the third pre-push review of item 860). A chat of
-            # a schedule, a watcher or Dot's own is not. A delegated run takes its parent's.
+            # A chat the owner opened (item 860), whatever started the run there (a schedule a run of the chat made goes
+            # on in it: the third pre-push review of item 860): a note of a run of Dot's own initiative may reach it
+            # (``note_chat``). A chat of a schedule, a watcher or Dot's own is not. A delegated run takes its parent's.
             owners_chat: bool = (
                 (parent is not None and parent.gate.owners_chat)
                 if marked_by is None
@@ -5168,12 +5169,10 @@ class RunManager:
             # A step it hands to the owner, or a question for their yes, that nobody answers in time is kept for them
             # where [policy] unanswered says so (items 482, 483): in its chat, or for a session of a campaign in the
             # campaign's conversation, shared by its sessions (item 484); a delegated run keeps them where the run that
-            # delegated it does, so that the answer reaches the run at the top (item 485); never in yolo or an eval.
-            # A yolo run of a chat of Dot's own initiative asks a payment (item 2069), and keeps it as a run that asks
-            # does.
-            kept_mode: ApprovalMode = "ask" if owners_word and approval_mode == "yolo" else approval_mode
+            # delegated it does, so that the answer reaches the run at the top (item 485); never in an eval. A yolo run
+            # keeps them too: the one step it asks, a payment (item 2140), is kept as a run that asks keeps it.
             if parent_run_id is not None:
-                gate.keep_for(None if parent is None or kept_mode == "yolo" else parent.gate.parking)
+                gate.keep_for(None if parent is None else parent.gate.parking)
                 # A helper keeps its sends where the run that delegated it does (item 922).
                 gate.keep_sends_for(None if parent is None else parent.gate.send_parking)
             else:
@@ -5182,7 +5181,7 @@ class RunManager:
                 )
                 schedule_id: str | None = await runtime.store.schedule_of_thread(thread_id)
                 parking: Parking | None = parking_for(
-                    runtime.config.policy, kept_mode, source == EVAL_SOURCE, conversation_id, campaign_id, schedule_id
+                    runtime.config.policy, source == EVAL_SOURCE, conversation_id, campaign_id, schedule_id
                 )
                 gate.keep_for(parking)
                 # A run keeps its sends for the owner's yes, whatever [policy] unanswered says (item 922): at once in

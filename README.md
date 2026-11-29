@@ -147,8 +147,8 @@ send to yourself in Messages on your iPhone starts a run too, and its answer com
   money and credentials are handed to you and a message or a post in your name needs a yes (the review model's in
   `auto`), whatever your rules say; a `yolo` run asks nothing else — the other steps it does, and each step's record
   keeps the reason it would have asked for — and what the other modes refuse, a read of your secrets or data sent out,
-  it does as well, but a payment is yours in `yolo` too, in a chat you opened and in one Dot opened on its own
-  initiative (item 2069): a message, a mail, a post and a release go unasked in `yolo`. In a chat Dot opened on its own
+  it does as well, but a payment is yours in `yolo` too (item 2069), and in free mode, in every chat and every run, one
+  nobody watches included (item 2140): a message, a mail, a post and a release go unasked in `yolo`. In a chat Dot opened on its own
   initiative, a message, a post or a project's change put live waits for your own yes in every other mode, `auto` too
   (item 850, [Proactive](docs/proactive.md)). See [Autonomy](docs/autonomy.md).
 - **What leaves this Mac.** There is no telemetry; the desktop app asks GitHub for its latest version and, on your
