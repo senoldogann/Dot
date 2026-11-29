@@ -128,7 +128,7 @@ export function userMessage({ text, sentAt, files, editFromHere }) {
  * Whether the user's message `message` can join the one under it on a touch screen (item 1205): nothing stands between
  * its bubble and its foot and no reaction stands on it. It is said on the message (`data-joins`) whenever what it holds
  * changes, for app.css to read with sibling selectors: a `:has()` over the message there cost every change of the page a
- * style pass (item 2202).
+ * style pass (item 2202). Every change of what a message holds (a reaction, its files, its picks) calls it again.
  * @param {Element} message
  */
 function markJoins(message) {

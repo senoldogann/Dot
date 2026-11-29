@@ -1750,6 +1750,7 @@ input[type="radio"] {
     flex: 1 1 100%;
   }
 
+  .card-head > .spacer:has(~ .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)),
   .card-head > .grow ~ .spacer:has(~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)),
   .card-head > .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono) ~ .spacer {
     display: none;
