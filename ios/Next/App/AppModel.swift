@@ -272,7 +272,14 @@ final class AppModel {
     var answeredHere: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "answeredHere") ?? []) {
         didSet { UserDefaults.standard.set(Array(answeredHere.suffix(300)), forKey: "answeredHere") }
     }
-    @ObservationIgnored let images: NSCache<NSString, UIImage> = NSCache()
+    /// Screenshots and pictures of messages, decoded, kept up to about 48 MB by their bytes (`imageCost`): a decoded
+    /// screenshot of 1,600 px is up to 7.7 MB, and a browser run shows dozens; without a limit they were all kept until
+    /// the system's memory pressure, which counts against the app's footprint first.
+    @ObservationIgnored let images: NSCache<NSString, UIImage> = {
+        let cache: NSCache<NSString, UIImage> = NSCache()
+        cache.totalCostLimit = 48 * 1024 * 1024
+        return cache
+    }()
     @ObservationIgnored private let videoPreviews: NSCache<NSString, VideoPreviewBox> = NSCache()
     /// The app's own performance record, sent to the paired Mac (item 1926).
     @ObservationIgnored let perf: PerfReporter = PerfReporter(file: PerfReporter.defaultFile)
@@ -687,7 +694,7 @@ extension AppModel {
         do {
             let data: Data = try await engine.api.image(named: name)
             guard let image: UIImage = ImageSizing.decoded(data, longest: ImageSizing.display) else { return nil }
-            images.setObject(image, forKey: name as NSString)
+            images.setObject(image, forKey: name as NSString, cost: imageCost(image))
             return image
         } catch {
             logger.warning("a screenshot could not be read name=\(name, privacy: .public) error=\(String(describing: error), privacy: .public)")
@@ -703,12 +710,18 @@ extension AppModel {
         do {
             let data: Data = try await engine.api.attachmentPicture(id)
             guard let image: UIImage = ImageSizing.decoded(data, longest: ImageSizing.display) else { return nil }
-            images.setObject(image, forKey: key)
+            images.setObject(image, forKey: key, cost: imageCost(image))
             return image
         } catch {
             logger.warning("an attached picture could not be read id=\(id, privacy: .public) error=\(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    /// The bytes a decoded picture holds in memory.
+    private func imageCost(_ image: UIImage) -> Int {
+        guard let picture: CGImage = image.cgImage else { return Int(image.size.width * image.size.height * image.scale * image.scale * 4) }
+        return picture.bytesPerRow * picture.height
     }
 
     /// The asset a message's video or sound is played from, streamed from the Mac in ranges with the phone's key.
