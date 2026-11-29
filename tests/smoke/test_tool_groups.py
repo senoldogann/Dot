@@ -210,6 +210,7 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
     off: list[str] = [
         "waits",
         "browser",
+        "travel",
         "memory_admin",
         "todos",
         "pipeline",
@@ -237,6 +238,7 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
             "off": [
                 "waits",
                 "browser",
+                "travel",
                 "memory_admin",
                 "todos",
                 "pipeline",
@@ -264,6 +266,7 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
             "off": [
                 "waits",
                 "browser",
+                "travel",
                 "todos",
                 "pipeline",
                 "drafts",
@@ -303,6 +306,7 @@ async def test_the_next_run_of_a_thread_starts_with_the_groups_the_thread_used(l
             "off": [
                 "waits",
                 "browser",
+                "travel",
                 "memory_admin",
                 "todos",
                 "pipeline",
