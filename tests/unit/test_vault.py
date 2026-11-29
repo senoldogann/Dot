@@ -244,6 +244,22 @@ def test_an_address_carries_a_value_however_its_escapes_write_it(address: str, c
     assert in_address(address, ["Pässwort1", "pa%s word", "482913", "abcd"]) == carries
 
 
+@pytest.mark.parametrize(
+    ("address", "carries"),
+    [
+        ("https://shop.example/pin?code=123", True),
+        ("https://shop.example/123/next", True),
+        ("https://shop.example/x?code=%31%32%33", True),
+        ("https://shop.example/static/app.123f9a.js", False),
+        ("https://shop.example/cart?page=1234", False),
+    ],
+)
+def test_a_short_value_is_carried_only_as_a_whole_part_of_an_address(address: str, carries: bool) -> None:
+    """A three-digit PIN refuses a request that sends it, and not every request whose address holds its digits inside
+    a longer word (item 2194)."""
+    assert in_address(address, ["123"]) == carries
+
+
 def test_an_address_that_carries_a_value_is_named_by_its_host_its_scheme_or_alone() -> None:
     live: tuple[str, ...] = ("secret-value",)
     assert BrowserSession._named("https://example.com/x?p=secret-value", live, True) == (
