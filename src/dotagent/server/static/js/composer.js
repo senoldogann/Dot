@@ -24,6 +24,7 @@ import { openMenu, openOnHold } from "./menu.js";
 import { createMicrophone } from "./microphone.js";
 import { markdownMirror } from "./mirror.js";
 import { loadPalette } from "./palette.js";
+import { field } from "./panels.js";
 import { arePicks, createPicks } from "./picks.js";
 import { readPref, removePref, writePref } from "./prefs.js";
 import { QUOTE_EVENT, quoteInto, splitQuote } from "./quotebutton.js";
@@ -42,6 +43,7 @@ import {
   withoutWord,
 } from "./slash.js";
 import { openTeachPanel } from "./teach.js";
+import { formDialog } from "./ui.js";
 
 const DRAFT_PREFIX = "dot.draft.";
 // The draft key of a new chat's composer.
@@ -55,6 +57,7 @@ const FRESH_MS = 30_000;
 const PICKER_ICONS = {
   command: "squareTerminal",
   skill: "sparkles",
+  prompt: "squarePen",
   agent: "user",
   team: "users",
   chat: "message",
@@ -287,6 +290,14 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
   function pick(item) {
     const { start } = range;
     const caret = textarea.selectionStart;
+    if (item.starter !== undefined) {
+      askStarter(item, start, caret);
+      return;
+    }
+    put(item, start, caret);
+  }
+
+  function put(item, start, caret) {
     const replaced = item.run === undefined ? completing(textarea.value, start, caret, item.token) : withoutWord(textarea.value, start, caret);
     textarea.value = replaced.text;
     textarea.setSelectionRange(replaced.caret, replaced.caret);
@@ -295,6 +306,38 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
     edited();
     textarea.focus();
     item.run?.();
+  }
+
+  // An MCP server's prompt (item 2029): ask for its arguments, then put the text the server expands it to in the box as
+  // a draft in place of the word; nothing is sent.
+  function askStarter(item, start, caret) {
+    const { server, prompt } = item.starter;
+    close();
+    const fields = prompt.arguments.map((argument) => ({
+      argument,
+      input: el("input", { class: "input", type: "text", required: argument.required, autocomplete: "off" }),
+    }));
+    void formDialog({
+      title: item.name,
+      description: t("composer.starterDescription"),
+      body: fields.map(({ argument, input }) =>
+        field(argument.name, input, argument.description ?? t(argument.required ? "composer.starterRequired" : "composer.starterOptional")),
+      ),
+      submitLabel: t("composer.insertStarterDraft"),
+      valid: () => fields.every(({ argument, input }) => !argument.required || input.value.trim() !== ""),
+      onSubmit: async () => {
+        const args = Object.fromEntries(fields.filter(({ input }) => input.value !== "").map(({ argument, input }) => [argument.name, input.value]));
+        const { text } = await api.post("/mcp/prompts/expand", { server, name: prompt.name, arguments: args });
+        const replaced = withoutWord(textarea.value, start, caret);
+        const at = replaced.caret;
+        textarea.value = `${replaced.text.slice(0, at)}${text}${replaced.text.slice(at)}`;
+        textarea.setSelectionRange(at + text.length, at + text.length);
+        autosize();
+        edited();
+        textarea.focus();
+      },
+      returnFocus: textarea,
+    });
   }
 
   // The panel follows the caret: open on a word that starts with `/`, `@` or `#`, closed anywhere else.
