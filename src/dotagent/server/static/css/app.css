@@ -125,6 +125,8 @@
   --weight-title: calc(var(--weight-text) + 200);
   --tracking-title: -0.01em;
   --tracking-caps: 0.04em;
+  /* The phone's uppercase section header: 1.2 pt of tracking on its 13 pt label. */
+  --tracking-header: 0.09em;
   /* Shape (item 1324): a scale on a base of 0.5 rem, one token for each kind of box and named for it. What is fully
      round takes --radius-pill below; no list of that is kept anywhere else. A look may round them differently
      (themes.css). */
@@ -138,9 +140,11 @@
   --radius-bubble: 10px;
   --radius-joined: 4px;
   --pad-bubble: 8px 12px;
-  /* The composer: 14 px whether its words wrap or not. */
-  --radius-composer: 14px;
-  --radius-composer-wrapped: 14px;
+  /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
+  --radius-composer: 27px;
+  --radius-composer-wrapped: 27px;
+  /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */
+  --radius-picker: 20px;
   /* A menu and its rows: a menu on 10 px, a row on 6, 28 px tall. */
   --radius-menu: 10px;
   --radius-row: 6px;
@@ -209,6 +213,11 @@
   --motion-spin: 0.8s;
   --motion-moment: 3s;
   --motion-shimmer: 1.8s;
+  /* A living face (actors.js `liven`): ten bobs and a flip in one turn; a found message's ring, and the glow of a
+     living face under reduced motion. */
+  --motion-face: 16s;
+  --motion-find: 2.4s;
+  --motion-glow: 2.4s;
   /* A slow turn: the arrows of the loop mark beside a chat in the sidebar that runs on a loop (shell.css .side-loop). */
   --motion-turn: 6s;
   /* A chat that opens (item 643): how long it waits before it shows that it is opening, and the rhythm of the three
@@ -793,6 +802,111 @@ input[type="radio"] {
 .avatar[data-state="working"] {
   animation: pulse-face var(--motion-pulse) ease-in-out infinite;
   animation-play-state: var(--endless);
+}
+
+/* The living face of a chat at work (actors.js `liven`): ten short bobs in a turn of 16 s, the first with a flip about
+   its upright axis, each face at its own moment and where the page's clock has it (`--live-delay`, actors.js
+   `keepPhase`), so a face moved to a new row goes on; one animation of the transform, which the compositor draws. Its
+   eyes glance from the script. Off screen it stands still. */
+.avatar[data-living] {
+  animation: face-live var(--motion-face) ease-in-out var(--live-delay, 0s) infinite;
+  animation-play-state: var(--endless);
+}
+
+.avatar[data-living][data-offscreen] {
+  animation-play-state: paused;
+}
+
+@keyframes face-live {
+  0% {
+    transform: translateY(0) rotateY(0deg);
+  }
+
+  5% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  10% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  15% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  20% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  25% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  30% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  35% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  40% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  45% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  50% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  55% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  60% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  65% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  70% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  75% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  80% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  85% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  90% {
+    transform: translateY(0) rotateY(360deg);
+  }
+
+  95% {
+    transform: translateY(-6%) rotateY(360deg);
+  }
+
+  100% {
+    transform: translateY(0) rotateY(360deg);
+  }
+}
+
+@keyframes face-glow {
+  50% {
+    opacity: 0.55;
+  }
 }
 
 /* A face whose run just ended blinks once, then rests. */
@@ -2247,6 +2361,34 @@ input[type="radio"] {
   margin-top: var(--space-2);
 }
 
+/* An OAuth client of the owner's on the add form (item 2111): the tick that shows its fields, and the fields, spaced
+   as the form's own; and the label beside GitHub's read-only switch (item 2113), on the switch's line. */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.own-client {
+  display: grid;
+  gap: 16px;
+}
+
+.own-client[hidden] {
+  display: none;
+}
+
+.catalogue-setup {
+  margin: 0;
+}
+
+.plugin-switch-label {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 /* The mark of a service, a plugin or a skill (items 437 and 946): a quiet tile a step up from the card, its logo or
    icon in the theme's ink, the same in every look and scheme. */
 .plugin-mark {
@@ -2754,6 +2896,51 @@ input[type="radio"] {
 
 .scout-line.hint {
   margin: 0;
+}
+
+/* The manager review of the team (item 2068), above the work orders. */
+/* The card's own lines sit in its row padding, as the work orders' rows do. */
+.team-review > p,
+.team-review-settings {
+  margin: 0;
+  padding: var(--pad-row);
+}
+
+.team-review > p + p {
+  padding-top: 0;
+}
+
+.team-review-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.team-review-settings .field {
+  margin: 0;
+}
+
+.team-review-when {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.team-findings {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3) var(--space-6);
+}
+
+.team-proposal-list {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-4);
+}
+
+.team-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .scout-card {
@@ -4468,7 +4655,8 @@ dialog.modal.versions-dialog {
   }
 }
 
-/* The send: round and in ink, quiet while the box holds no text (pressed then, it puts the caret in the box). */
+/* The send: round, in the theme's action colour, quiet while the box holds no text (pressed then, it puts the caret in
+   the box). */
 .composer .btn.send {
   width: 32px;
   height: 32px;
@@ -4492,6 +4680,24 @@ dialog.modal.versions-dialog {
 @media (hover: hover) {
   .composer[data-stop] .btn.send:hover:not(:disabled) {
     opacity: 0.9;
+  }
+}
+
+/* In the Neutral look, the phone's (DotNext's palette: its primary action is the ink itself, there is no accent hue),
+   the send and its Stop are the round ink button the phone draws; a look of its own keeps its action colour. */
+:root[data-theme="neutral"] .composer:not([data-empty]) .btn.send,
+:root[data-theme="neutral"] .composer[data-stop] .btn.send {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+@media (hover: hover) {
+  :root[data-theme="neutral"] .composer:not([data-empty]) .btn.send:hover:not(:disabled),
+  :root[data-theme="neutral"] .composer[data-stop] .btn.send:hover:not(:disabled) {
+    border-color: var(--text);
+    background: var(--text);
+    opacity: 0.85;
   }
 }
 
@@ -4589,25 +4795,55 @@ dialog.modal.versions-dialog {
 
 /* The plan over the composer (item 644): the capsule's plan part opens it, a bubble a little wider than the composer's
    menus, its head saying how far the plan has come, its steps as the Plan tab draws them, and the way to that tab. */
-.composer-popover:has(.plan-popover-head) {
+.composer-popover:has(.plan-head) {
   width: 380px;
   max-height: min(480px, var(--room, 480px));
   gap: var(--space-2);
   padding: var(--space-3);
 }
 
-.plan-popover-head {
+/* The plan's head (the owner's report of 2026-11-28): "2 of 6 done", where the run stands, and a thin bar of how far it
+   came, red once the run failed. */
+.plan-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font-weight: var(--weight-label);
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
 }
 
-.plan-popover-count {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-text);
+.plan-head-count {
+  font-size: var(--text-md);
+  font-weight: var(--weight-label);
   font-variant-numeric: tabular-nums;
+}
+
+.plan-head-state {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.plan-head[data-end="failed"] .plan-head-state {
+  color: var(--bad);
+}
+
+.plan-bar {
+  display: block;
+  height: 6px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.plan-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+}
+
+.plan-head[data-end="failed"] .plan-bar-fill {
+  background: var(--bad);
 }
 
 .plan-popover-open {
@@ -4792,6 +5028,9 @@ dialog.modal.versions-dialog {
   position: relative;
 }
 
+/* The pickers' panel as the phone draws it (Composer.swift `suggestionList`): a card of the phone's 20 px corner, a
+   step of the grid above and below its rows (the phone's 7 pt on the web's 4 px grid), at most 230 px tall so the box
+   under it stays in sight. */
 .slash-menu {
   position: absolute;
   left: 0;
@@ -4800,11 +5039,12 @@ dialog.modal.versions-dialog {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  max-height: 360px;
+  gap: var(--space-2);
+  max-height: 230px;
   overflow-y: auto;
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-picker);
+  border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-float);
   animation: fade-in var(--motion-quick) var(--ease);
@@ -4819,45 +5059,28 @@ dialog.modal.versions-dialog {
      and 16px keep the menu off the bar. */
   .slash-menu {
     max-height: min(
-      320px,
+      230px,
       calc(100dvh - var(--seen-top, 0px) - var(--seen-bottom, 0px) - var(--composer-h, var(--dock-h, 96px)) - 16px)
     );
   }
 }
 
-/* The menu's sections (item 537): the commands, the skills, the MCP tools; a hairline between them, no title, and the
-   marks say what each is (a screen reader hears the title of each). */
+/* A section under its quiet uppercase header, as the phone's (the label size, semibold, 1.2 pt of tracking, the third
+   ink), a step of the grid over it and between it and its rows. */
 .slash-section {
   display: flex;
   flex-direction: column;
-}
-
-.slash-divider {
-  flex: none;
-  height: 1px;
-  margin: var(--space-2);
-  background: var(--border);
-}
-
-/* What the keys do, under the list; a touch screen has none of them. */
-.slash-foot {
-  position: sticky;
-  bottom: calc(-1 * var(--space-2));
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
-  margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 
-@media (hover: none) {
-  .slash-foot {
-    display: none;
-  }
+.slash-header {
+  padding: var(--space-2) var(--space-4) 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-header);
+  text-transform: uppercase;
 }
 
 /* The model menu (item 208, modelpicker.js): the rail of the favourites and the providers on its left,
@@ -5105,18 +5328,19 @@ dialog.modal.versions-dialog {
   }
 }
 
+/* A row as the phone's: the icon in its 22 px slot, the name, the description, 12 px apart and 16 px in from the edges
+   (the phone's 10.5 and 14 pt on the web's grid), 44 px tall at least. */
 .slash-option {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 40px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
+  min-height: 44px;
+  padding: 0 var(--space-4);
   cursor: pointer;
   transition: background var(--motion-quick) var(--ease);
 }
 
-/* A mark is a line icon in the menu's ink, with no ground (item 537); a server's own mark keeps its tile below. */
+/* The icon is a line icon in the second ink, as the phone's symbol is. */
 .slash-mark {
   display: inline-flex;
   align-items: center;
@@ -5130,29 +5354,13 @@ dialog.modal.versions-dialog {
 
 .slash-mark .icon,
 .slash-mark .plugin-logo {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
-/* A server and its tools wear their service's mark as its Customize tile does (items 477 and 946): on the quiet tile,
-   in the ink. */
-.slash-mark[data-mark="service"] {
-  color: var(--text);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.slash-mark[data-mark="service"] .icon,
-.slash-mark[data-mark="service"] .plugin-logo {
-  width: 14px;
-  height: 14px;
-}
-
-.slash-option[aria-selected="true"] {
-  background: var(--surface-2);
-}
-
+/* The keys' row and the pointer's (a desktop's own: the phone has neither, and a finger's panel marks no row). */
 @media (hover: hover) {
+  .slash-option[aria-selected="true"],
   .slash-option:hover {
     background: var(--surface-2);
   }
@@ -5164,7 +5372,7 @@ dialog.modal.versions-dialog {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-md);
+  font-size: var(--text-ui);
   color: var(--text);
 }
 
@@ -5174,11 +5382,11 @@ dialog.modal.versions-dialog {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .slash-note {
-  padding: 8px 8px;
+  padding: 0 var(--space-4);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -5276,16 +5484,58 @@ dialog.modal.versions-dialog {
   place-items: center;
 }
 
-.plan-step.in_progress .mark {
-  border-color: var(--accent);
-  animation: pulse var(--motion-pulse) ease-out infinite;
-  animation-play-state: var(--endless);
+/* The step at work: a filled ring in ink, no pulse (the owner's report of 2026-11-28: nothing spins or throbs); its
+   words in ink and weight, later steps dimmed, done ones quiet. */
+.plan-step.in_progress .mark,
+.plan-step.stopped .mark {
+  border-color: var(--text);
+  background: radial-gradient(circle, var(--text) 0 3px, transparent 3.5px);
+}
+
+.plan-step.stopped .mark {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.plan-step.stopped .mark .icon {
+  width: 7px;
+  height: 7px;
+}
+
+.plan-step:is(.in_progress, .stopped) .text {
+  color: var(--text);
+  font-weight: var(--weight-label);
+}
+
+.plan-step.pending .text {
+  color: var(--muted);
+}
+
+/* The steps on a vertical line that joins their marks. */
+.plan-timeline > .plan-step {
+  position: relative;
+  padding: 0 0 var(--space-3);
+}
+
+.plan-timeline > .plan-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  bottom: 2px;
+  left: 6px;
+  width: 2px;
+  border-radius: var(--radius-joined);
+  background: var(--border);
+}
+
+.plan-timeline > .plan-step.done:not(:last-child)::before {
+  background: var(--border-strong);
 }
 
 .plan-step.done .mark {
-  background: var(--fine);
-  border-color: var(--fine);
-  color: var(--on-fine);
+  background: var(--text-2);
+  border-color: var(--text-2);
+  color: var(--surface);
 }
 
 .plan-step.done .mark .icon {
@@ -5296,7 +5546,6 @@ dialog.modal.versions-dialog {
 
 .plan-step.done .text {
   color: var(--muted);
-  text-decoration: line-through;
 }
 
 .plan-step .body {
@@ -5379,6 +5628,24 @@ dialog.modal.versions-dialog {
    and only yours was boxed. */
 .bubble {
   min-width: 0;
+}
+
+/* The message a find of the chat search opened the chat at (chatfind.js): a ring of the focus colour that fades. */
+.find-hit {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: var(--radius-control);
+  animation: find-hit-fade var(--motion-find) ease-in forwards;
+}
+
+@keyframes find-hit-fade {
+  70% {
+    outline-color: var(--ring);
+  }
+
+  100% {
+    outline-color: transparent;
+  }
 }
 
 /* Your message in ink (item 832; the raised surface since item 79, the yellow staying Dot's face alone). Its padding is
@@ -8478,7 +8745,7 @@ dialog.message-sheet::backdrop {
 /* While Dot asks, the sheets of the chat's loops and of its commands at work give way (the owner's word of
    2026-11-05): drawn to tuck under the composer's top edge, they lay over the panel's head instead. They come back
    once nothing is asked. */
-.dock:has(> .asks:not([hidden])) > :is(.chat-loops, .background-work) {
+.dock:has(> .asks:not([hidden])) > :is(.chat-tasks, .chat-loops, .background-work) {
   display: none;
 }
 
@@ -8503,6 +8770,7 @@ dialog.message-sheet::backdrop {
 /* A dock with nothing to type in (a delegated run's, item 244) holds the run's pill; the commands at work in its chat
    close their sheet above the pill, with no frame to draw over its lower edge. */
 .dock.dock-bare .background-work,
+.dock.dock-bare .chat-tasks,
 .dock.dock-bare .chat-loops {
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-1);
@@ -8513,6 +8781,7 @@ dialog.message-sheet::backdrop {
    above the composer and under the queue; the frame is drawn over its lower edge, and it over the queue's. The loops
    of the chat (item 281) are the same sheet, above the commands. */
 .background-work,
+.chat-tasks,
 .chat-loops {
   position: relative;
   margin: 0 var(--space-4) calc(-1 * var(--radius-composer));
@@ -8524,11 +8793,13 @@ dialog.message-sheet::backdrop {
 
 .queue + .background-work,
 .queue + .chat-loops,
+.chat-tasks + .queue,
 .chat-loops + .background-work {
   z-index: 1;
 }
 
 .background-work + .composer,
+.chat-tasks ~ .composer,
 .chat-loops ~ .composer {
   position: relative;
   z-index: 2;
@@ -8632,6 +8903,80 @@ dialog.message-sheet::backdrop {
   color: var(--muted);
   font-weight: var(--weight-text);
   font-variant-numeric: tabular-nums;
+}
+
+/* The tasks of a chat with several (item 2013): the loops' look, with a head that folds nothing, and a Stop and an
+   Open at each row's end in one column. */
+.chat-tasks > .chat-tasks-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* The Stop and the Open of every row stand in one column at its end, an Open under an Open. */
+.chat-tasks .task-actions {
+  display: inline-grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: end;
+  gap: var(--space-1);
+}
+
+/* A row's dot says how its task stands, over the accent every background row's dot has. */
+.chat-tasks .task-row .status-dot.s-blocked {
+  background: var(--warn);
+}
+
+.chat-tasks .task-row .status-dot.s-done {
+  background: var(--fine);
+}
+
+.chat-tasks .task-row .status-dot.s-failed {
+  background: var(--bad);
+}
+
+.chat-tasks .task-row .status-dot.s-stopped {
+  background: var(--faint);
+}
+
+.chat-tasks .task-gap {
+  visibility: hidden;
+}
+
+.chat-tasks .task-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-tasks .task-row[aria-current="true"] .background-command {
+  font-weight: var(--weight-label);
+}
+
+/* On a task's own page, the line that says whose task it is, with the way back to the chat. */
+.lane-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.lane-line .icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.lane-line-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chat-loops-next {
@@ -9930,6 +10275,12 @@ dialog.modal.file-dialog[open] {
   .spinner,
   .status-ring.s-queued {
     animation: none;
+  }
+
+  /* A living face does not move: it glows, slowly, while its chat works. */
+  .avatar[data-living] {
+    animation: face-glow var(--motion-glow) ease-in-out infinite;
+    animation-play-state: var(--endless);
   }
 
   .switch::after,
@@ -12158,10 +12509,12 @@ button.attach-chip {
     height: 14px;
   }
 
-  /* What stops the run is a square one can put a thumb on, not a wide block (item 401). */
-  .composer[data-stop] .btn.send {
+  /* What stops the run is a square one can put a thumb on, not a wide block (item 401); in the Neutral look it stays the
+     phone's round button. */
+  :root:not([data-theme="neutral"]) .composer[data-stop] .btn.send {
     border-radius: var(--radius-sm);
   }
+
 
   .composer-pill {
     height: 36px;

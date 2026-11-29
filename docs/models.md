@@ -4,11 +4,11 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 
 | Key                 | Used for                                                                                  | Default                     |
 | ------------------- | ----------------------------------------------------------------------------------------- | --------------------------- |
-| `main`              | the agent loop of a run with no chosen model or task-kind mapping; Settings › Models sets it                    | `ollama:minimax-m2.7:cloud` |
+| `main`              | the agent loop of a run with no chosen model or task-kind mapping; Settings › Models sets it                    | `ollama:glm-5.3-flash:cloud` |
 | `vision`            | describing the images a tool returns, when `main` cannot see them; Settings › Models sets it | `ollama:gemma4:cloud`    |
 | `fast`              | writing the summary of a compaction (see [Tools](runs.md#tools)) and a run's recap (its page's Task tab, item 536); Settings › Models sets it | `ollama:gpt-oss:20b-cloud`  |
 | `search`            | relaying a web search through the Anthropic API's own search tool (see [Tools](runs.md#tools))   | `anthropic:claude-haiku-5-5` |
-| `review`            | answering the policy's questions in `auto` approvals, checking a run against its goal, and drawing its lessons; Settings › Models sets it | `ollama:minimax-m2.7:cloud` |
+| `review`            | answering the policy's questions in `auto` approvals, checking a run against its goal, and drawing its lessons; Settings › Models sets it | `ollama:glm-5.3-flash:cloud` |
 | `effort`            | default reasoning level of a run on `main` (see below)                                    | `medium`                    |
 | `helpers`           | models a run may ask for advice or hand a part of its work to (see below)                 | `[]`                        |
 | `standby`           | models a run moves to when its own model cannot answer (see below); Settings › Models sets it | `[]`                    |
@@ -16,6 +16,9 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | `context`           | a model's context size where it is not `[agent] context_tokens` (see below); Settings › Models sets it | `{}`         |
 | `check_other_family` | optional model for independent goal and helper checks, when its family differs from the worker | `""` (off) |
 | `kinds`             | models for kinds of work: `security`, `quick`, `deep`, `writing`, `code`; Settings › Models sets them | `{}` |
+
+The default for both roles, [GLM-5.3-Flash on Ollama Cloud](https://ollama.com/library/glm-5.3-flash), supports tool
+calls and has a 1M-token context window. Dot requests up to 262,144 tokens of context for cloud models by default.
 
 `review` checks the work of `main`. A model checking its own work is the weaker check, so pick a `review` model of
 another family than `main` when you can; `dotx doctor` warns while they are the same model, as they are by default.
@@ -53,6 +56,8 @@ When the request is ambiguous or the kind has no mapping, Dot uses the default f
 inherits its parent’s model. If a mapped model is unavailable at launch, Dot reports the failure. The existing
 `security` mapping applies to a start request that names no model and asks for security work on a host covered by
 `[recon] owned_hosts` or a bug bounty scope ([Security scan](security.md)).
+The phone's Settings › Models has the same **Task models** and **Other-family check model** rows (item 2088); its
+check model is picked from the models of a known family that answer review questions, as the route takes them.
 Under the roles, the page says how many schedules and agents run on each model, each chosen on its own page; and
 **Night's learning and self-repair** chooses the model of each role of the improvement loop ([The
 harness](harness.md)) and Self-repair's model, as Settings › Self-repair does. **Usage**, before the list of every
@@ -64,7 +69,13 @@ now for one at work) and a bar of its tokens against the busiest day. It is `GET
 the newest window of each kind that a step of the period recorded (`assistant.plan_window`, a Claude plan run's step; a
 task that did not run on the plan records none), and `top_runs`, the five runs of the period that used the most tokens
 (each its own: a helper is a run of its own), which the page lists under **Tasks that used the most**, each opening its
-task. **Caps** under it sets the caps of what the runs spend, in millions of tokens, with today's tokens in all and by
+task. **Verified results**, under the week's line (item 2139; the phone's Usage page too), says what the week's tasks
+came to beside what they cost: how many of the tasks begun in the week that have ended ended done (a task counts in the week it began, as the days do), what a verified result cost (the tokens and
+the dollars of every task of the week, failed ones too, over those that ended done; a task whose acts were not seen to
+hold ends failed, item 2096), and the quiet runs of schedules that watch sources (below, item 2138) with the tokens
+they would have spent at their schedules' mean. It is `results` of `GET /api/usage` (`runs`, `verified`, `tokens`,
+`quiet`, `saved_tokens`, `cost`), and each schedule's are `GET /api/schedules/results?days=7`, a line under its chips
+in the schedule's Details on Scheduled tasks and a section of its edit sheet on the phone. **Caps** under it sets the caps of what the runs spend, in millions of tokens, with today's tokens in all and by
 source (item 1731, [Limits](limits.md)). Beside the tokens of each day, of the week and of each costliest task, and
 on a task's Cost card (its own tokens, and with its helpers beside its cap), stands **an estimate in dollars** (item
 1856): see [What a run costs in dollars](#what-a-run-costs-in-dollars). Each role's box opens a model menu
@@ -683,6 +694,18 @@ sent the prompt again. The memory search (an OpenAI or ollama.com key) and the M
 read their keys when the daemon starts: after changing a key they use, restart the daemon (`dotx service restart`; a
 run in `yolo` asks for `dotx service restart --when-idle`, see [Daemon](daemon.md)).
 
+The daemon keeps the last check of each key since it started (item 2054, `check` in `GET /api/keys`; a change of the
+key or a restart forgets it). Dot Next's Settings › AI services manages the keys from the phone: the list, where a key
+that a provider refused at its last check reads so, and a provider's page with where its key comes from, its last
+check, **Check key**, **Add key** or **Replace key** in a secure field and **Remove key**. A key goes to the Mac and never
+comes back to the phone beyond the last four characters the web shows. The check's words are the provider's own, as the
+web shows them (OpenAI's refusal names a key by its own mask, its first three and last four characters). A phone may change keys at most
+5 times in 10 minutes (a removal of a key Dot does not hold changes nothing and does not count) and ask a key's check
+once in 10 seconds (429 past that); every key a phone saves or removes is
+told to you at once (the desktop notification, the push, your Messages channel), naming the provider and the phone, so
+that a phone that was taken cannot put a key of someone else's account in place of yours unseen. The web, on the
+installation's token, has none of these limits.
+
 ## Custom providers
 
 Any service that speaks one of the three protocols Dot already speaks can be added as a provider of its own (item
@@ -744,7 +767,7 @@ embeddings, no OpenAI encrypted reasoning beyond what the Responses wire carries
 Completions, Responses) or Anthropic's (Messages): 401 a refused key, 402 and a spent quota a model's pause, 429 a rate
 limit, the others an HTTP failure with the service's own words.
 
-**Settings › AI services › Add provider** does the same without the file: the name, the base URL, the protocol, whether
+**Settings › AI services › Add a service** does the same without the file: the name, the base URL, the protocol, whether
 it takes a key and the key, the models (each with what it can do) or "Also list the models it offers", and extra headers.
 **Fill from docs** takes the address of the provider's API documentation: Dot reads the page with its own web reader
 (public addresses only) and proposes the base URL, the protocol and the model ids the page's examples name; only when

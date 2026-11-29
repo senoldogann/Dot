@@ -1,8 +1,9 @@
 // One run as a conversation: the question, what Dot did about it, its answer, and the box to queue a message for after
 // the run, steer it or follow up on it.
 
-import { actorFace, dotFace, setActorState, teamDuo } from "../actors.js";
+import { actorFace, dotFace, liven, setActorState, teamDuo } from "../actors.js";
 import { agentList } from "../agentlist.js";
+import { revealFind } from "../chatfind.js";
 import { agentPanel } from "../agentpanel.js";
 import { automationsPanel } from "../automations.js";
 import { api, eventNotShown, follow, ONE_SHOT, query, readEventsTail, sharedGet, sse } from "../api.js";
@@ -25,7 +26,7 @@ import { createCostCard } from "../cost.js";
 import { createDetails } from "../details.js";
 import { createDockBar } from "../dockbar.js";
 import { createDockSheets } from "../docksheet.js";
-import { CHAT_BOX_PX, composerFrame, keepDraft, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
+import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
@@ -44,7 +45,9 @@ import {
 import { dotName, faceState, faceStateAtEnd } from "../face.js";
 import { icon } from "../icons.js";
 import { createInspector } from "../inspector.js";
-import { chatLoops, LOOP_COMMAND, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
+import { chatLoops, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
+import { chatTasks } from "../tasks.js";
+import { openTasks, routedWords } from "../taskwords.js";
 import { splitQuote } from "../quotebutton.js";
 import { createQueue } from "../queue.js";
 import { recapSection } from "../recap.js";
@@ -54,7 +57,8 @@ import { messageOutline } from "../outline.js";
 import { chatLoading, emptyPanel, errorPanel, panelFold, panelSection } from "../panels.js";
 import { LAST_CHAT_KEY, openingOf, readPref, removePref } from "../prefs.js";
 import { PAGE_ANSWER_EVENT } from "../pageframe.js";
-import { planBubble, planContent, planStep, planTargets } from "../planbubble.js";
+import { planBubble, planContent, planHeadView, planStep, planTargets } from "../planbubble.js";
+import { planAtEnd, planEnd } from "../planwords.js";
 import { createReactions, REACTION_EVENTS } from "../reactions.js";
 import { approvalLabel, heldChoice } from "../runmodes.js";
 import { emptyBoxWords } from "../composershape.js";
@@ -86,8 +90,8 @@ const NAMED_APPROVALS = new Set(["supervised", "auto", "yolo"]);
 const NEAR_BOTTOM_PX = 140;
 // How long a chat that opens finished keeps its foot in sight while what is above it settles (item 440).
 const SETTLE_OPEN_MS = 2500;
-// "/btw" followed by the side question; the question may span lines.
-const BTW_PATTERN = /^\/btw(?:\s+([\s\S]*))?$/i;
+// "/btw" or "/side" (the phone's same command) followed by the side question; the question may span lines.
+const BTW_PATTERN = /^\/(?:btw|side)(?:\s+([\s\S]*))?$/i;
 const TITLE_CHARS = 70;
 const QUOTE_CHARS = 160;
 // What cut a run off (agent/resume.py `CutOff`), as the line that offers to resume it says it (item 299).
@@ -251,10 +255,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The run is stopped from the composer's send while the box is empty, or from a delegated run's pill (item 120).
   function stopRun() {
     attempt(async () => {
+      // The Stop of a chat with several tasks stops every one of them (item 2013, the owner's word of 2026-11-27); each
+      // task's row has its own Stop.
+      const many = tasksNow !== null && tasksNow.tasks.length > 0;
+      const path = many ? `/threads/${tasksNow.chat_id}/stop` : `/runs/${runId}/cancel`;
       // With no link the Stop is kept and sent when the link is back, in order with what else was done (item 1523).
-      const stopped = await viaOutbox({ kind: "stop", chat: run.thread_id, method: "POST", path: `/runs/${runId}/cancel`, body: null }, () =>
-        api.post(`/runs/${runId}/cancel`, null),
-      );
+      const stopped = await viaOutbox({ kind: "stop", chat: run.thread_id, method: "POST", path, body: null }, () => api.post(path, null));
+      tasks.refresh();
       if (stopped !== null && typeof stopped === "object" && "kept" in stopped) {
         return;
       }
@@ -422,14 +429,21 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const done = steps.filter((step) => step.status === "done").length;
     planNow = { steps, targets, done };
     paintCapsule();
-    bubble?.paint(steps, targets);
+    bubble?.paint(steps, targets, status);
     inspector.setCount("plan", steps.length === 0 ? "" : `${done}/${steps.length}`);
     if (steps.length === 0) {
       planBody.replaceChildren(el("div", { class: "hint" }, NO_PLAN));
       return;
     }
-    // The native replaceChildren writes a null as the text "null", so a plan without targets passes nothing for them.
-    planBody.replaceChildren(...(targets === "" ? [] : [planTargets(targets)]), ...steps.map(planStep));
+    // The steps as the run left them (a step in progress when it failed or was stopped says so, item 2049). The native
+    // replaceChildren writes a null as the text "null", so a plan without targets passes nothing for them.
+    const end = planEnd(status);
+    const shown = planAtEnd(steps, end);
+    planBody.replaceChildren(
+      planHeadView(shown, end),
+      ...(targets === "" ? [] : [planTargets(targets)]),
+      el("div", { class: "plan-timeline" }, ...shown.map(planStep)),
+    );
   }
 
   function paintStats() {
@@ -438,6 +452,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     if (face.getAttribute("data-state") !== "done") {
       setActorState(face, faceState(status));
     }
+    // The face lives while the run works (the owner's ask of 2026-11-27) and rests when it ends, waits on the owner or fails.
+    liven(face, faceState(status) === "working", agent?.id ?? team?.id ?? run.id);
     details.paint({
       status,
       model,
@@ -789,29 +805,21 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   }
 
   // ------------------------------------------------------------------------------------------------ dock
-  // The shared frame (composer.js): Enter or ⌘Enter sends, as Settings › General chooses (never plain Return on a touch screen); "/" opens the slash menu,
-  // whose one command here asks on the side; what is typed and not sent is kept for this run.
+  // The shared frame (composer.js): Enter or ⌘Enter sends, as Settings › General chooses (never plain Return on a touch screen); "/", "@" and "#"
+  // open the pickers the phone has (slash.js); what is typed and not sent is kept for this run.
   const frame = composerFrame({
     label: t("run.message"),
     boxLabel: t("run.messageFor", { name: agent !== null ? agent.name : dotName() }),
     placeholder: "",
     maxPx: CHAT_BOX_PX,
-    commands: [
-      { label: "/btw", hint: t("run.btwHint"), insert: "/btw " },
-      // The dock shows no mode on Auto (item 495): a mode is named for the chat's next messages by its command.
-      ...MESSAGE_MODES.map((option) => ({
-        label: `/${option.id}`,
-        hint: `${option.label}: ${option.hint}`,
-        insert: "",
-        run: () => choices.setMode(option.id),
-      })),
-      LOOP_COMMAND,
-    ],
+    // The dock shows no mode on Auto (item 495): a mode is named for the chat's next messages by its command.
+    commands: modeCommands(MESSAGE_MODES, (id) => choices.setMode(id)),
     send: () => submit(false),
     sendLabel: t("composer.followUp"),
     draftKey: runId,
     listener: null,
     threadId: run.thread_id,
+    filesRun: runId,
   });
   const { textarea: input, attachments, sendButton: send } = frame;
   // How much of its context budget the run's last step filled (item 222), beside the send.
@@ -847,6 +855,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       queueNow = summary;
       paintCapsule();
     },
+    onRouted: (routed) => tellRouted(routed),
   });
   // ⌘⇧Enter sends what the box holds the other way than the send does (`steers`): to the run now, past the queue, or
   // into the queue where a message steers; with the box empty, it sends the queue's next message to the run. Escape
@@ -996,6 +1005,71 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       paintCapsule();
     },
   });
+  // The tasks of a chat with several (item 2013): their rows over the composer, a capsule's segment on a phone, and on a
+  // task's own page the line that says whose task it is.
+  /** @type {import("../taskwords.js").ChatTasks | null} */
+  let tasksNow = null;
+  const laneText = el("span", { class: "lane-line-text" });
+  const laneBack = el("button", { class: "btn ghost sm", type: "button", onclick: () => backToChat() }, t("tasks.back"));
+  const laneLine = el("div", { class: "lane-line", role: "note", hidden: true }, icon("layers"), laneText, laneBack);
+  const tasks = chatTasks({
+    threadId: run.thread_id,
+    onChange: (info) => {
+      tasksNow = info;
+      const lane = info !== null && info.chat_id !== run.thread_id;
+      laneLine.hidden = !lane;
+      if (lane) {
+        setText(laneText, t("tasks.taskOf", { chat: info.chat_title }));
+      }
+      paintCapsule();
+    },
+  });
+
+  /** Open the chat this task's page belongs to, at its newest run. */
+  function backToChat() {
+    const own = tasksNow?.tasks.find((task) => task.own);
+    if (own !== undefined) {
+      goOn(`/runs/${own.run_id}`);
+    }
+  }
+
+  /** Say where a message sent to a chat with several tasks went, with the way to it and Move (item 2013). */
+  async function tellRouted(routed) {
+    await tasks.refresh();
+    const chatId = tasksNow?.chat_id ?? run.thread_id;
+    const words = routedWords(routed, run.thread_id, chatId, tasks.titleOf(routed.thread_id));
+    if (words === null) {
+      return;
+    }
+    const open = () => {
+      const task = tasksNow?.tasks.find((each) => each.thread_id === routed.thread_id);
+      const target = routed.run_id ?? task?.run_id;
+      if (target !== undefined) {
+        goOn(`/runs/${target}`);
+      }
+    };
+    toast("ok", words.text, words.move ? { label: t("tasks.move"), run: () => moveRouted(routed) } : words.open ? { label: t("tasks.open"), run: open } : null);
+  }
+
+  /** Move a message the router sent to the wrong task: to another task of the chat, or to a new one. */
+  async function moveRouted(routed) {
+    const others = (tasksNow?.tasks ?? []).filter((task) => task.thread_id !== routed.thread_id);
+    const choices = others.map((task) => ({ value: task.thread_id, label: tasks.titleOf(task.thread_id), tone: "plain" }));
+    // A new task is no place for what started one already.
+    if (routed.kind !== "new") {
+      choices.push({ value: "", label: t("tasks.newTask"), tone: "primary" });
+    }
+    const chosen = await choiceDialog({ title: t("tasks.moveTo"), message: "", choices });
+    if (chosen === null) {
+      return;
+    }
+    const body = { to_thread_id: chosen === "" ? null : chosen };
+    await attempt(async () => {
+      const moved = routed.message_id !== null ? await api.post(`/queue/${routed.message_id}/move`, body) : await api.post(`/runs/${routed.run_id}/move`, body);
+      await tellRouted(moved);
+    });
+  }
+
   // The bar over the composer (items 297, 352, 360 and 401): the run's time, its helpers and the messages queued at its
   // left, and the way down at its right end, all in one pane of glass.
   const capsule = createCapsule({
@@ -1013,8 +1087,15 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // Dot asks stays its own card over the capsule. A computer's window keeps the panes.
   const sheets = createDockSheets();
   const dockBar = createDockBar({ onWork: () => inspector.openTab("run"), onStop: () => stopRun(), onEnd: () => goDown(), sheets });
-  const dock = el("div", { class: "dock" }, capsule.wait, statusBar, resumeLine, refusedLine.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
+  const dock = el("div", { class: "dock" }, laneLine, capsule.wait, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
   sheets.add("queue", { anchor: dockBar.segment("queue"), title: () => t("dock.queueTitle"), adopt: queue.element, onOpen: () => queue.expand() });
+  sheets.add("tasks", {
+    anchor: dockBar.segment("tasks"),
+    title: () => t("tasks.title"),
+    adopt: tasks.element,
+    onOpen: () => tasks.present(true),
+    onClose: () => tasks.present(false),
+  });
   sheets.add("loops", {
     anchor: dockBar.segment("loops"),
     title: () => t("loops.region"),
@@ -1026,12 +1107,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   sheets.add("helpers", { anchor: dockBar.segment("helpers"), title: () => t("run.helpers"), build: helpersSheet });
   sheets.add("plan", {
     anchor: dockBar.segment("plan"),
-    title: () => t("capsule.plan", { done: planNow.done, total: planNow.steps.length }),
+    title: () => t("planbubble.plan"),
     build: () =>
       planContent({
         steps: planNow.steps,
         targets: planNow.targets,
-        head: false,
+        status,
         openTab: () => {
           sheets.close("plan");
           inspector.openTab("plan");
@@ -1040,7 +1121,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
   // The plan over the composer (item 644): its part in the capsule opens it as a bubble above the dock.
   bubble = planBubble({ anchor: capsule.plan, frame: dock, onOpenTab: () => inspector.openTab("plan") });
-  bubble.paint(planNow.steps, planNow.targets);
+  bubble.paint(planNow.steps, planNow.targets, status);
 
   // Steer messages that are sent but not read yet; each one leaves when the run reports reading it, at once while its
   // model is at a step, after the tool at work otherwise (item 509).
@@ -1161,6 +1242,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const files = attachments.ids();
     sending = true;
     send.disabled = true;
+    // A message sent by touch puts the keyboard away (item 2133), so the answer has the screen; a tap on the box brings
+    // it back. With a pointer the box keeps the caret for the next message.
+    if (touchFirst()) {
+      input.blur();
+    }
     // A message that starts the chat's next run is in the chat at once (item 1999): its bubble, "Pending" and the
     // agent's "Starting…", its words out of the box; a steer and a queued message have notes of their own.
     const pending = active ? null : { node: pendingMessage(text), words: frame.takeWords() };
@@ -1250,7 +1336,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // while it works (`steers`, `other` the way ⌘⇧Enter sends), otherwise as the chat's next run, whose id is returned
   // (null for the others).
   async function deliver(text, files, other) {
-    if (active && !steers(other)) {
+    // A chat that may hold several tasks (item 2013), an agent's too (item 2131), sends every message through its queue,
+    // which sends it where it belongs, as the phone does: a message that starts the chat's next run then starts there.
+    const routes = !active && tasksNow !== null && tasksNow.cap > 1 && run.parent_run_id === null && run.campaign_id === null;
+    if ((active && !steers(other)) || routes) {
       // The level is checked against the model's own, so the models are known first.
       await choices.ready();
       const chosen = choices.value();
@@ -1503,6 +1592,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       loops: loopsNow,
       queue: queueNow,
       running: runningNow,
+      tasks: { open: tasksNow === null ? 0 : openTasks(tasksNow.tasks) },
     });
     sheets.repaint("helpers");
     sheets.repaint("plan");
@@ -1843,6 +1933,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       return;
     }
     status = update.status;
+    // The plan follows the run's end: a step in progress when it failed or was stopped says so (item 2049).
+    if (planNow.steps.length > 0) {
+      paintPlan(planNow.steps, planNow.targets);
+    }
     if (update.model !== null) {
       model = update.model;
     }
@@ -1854,6 +1948,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       if (active) {
         setActorState(face, faceStateAtEnd(update.status));
       }
+      liven(face, false, run.id);
       active = false;
       // The snapshot kept for a return to this page is of a run that is over: it draws at rest, and its replayed end
       // gives no tick.
@@ -2520,6 +2615,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     queue.dispose();
     background.dispose();
     loops.dispose();
+    tasks.dispose();
     panelWatch.disconnect();
     dockBar.dispose();
     sheets.dispose();
@@ -2723,7 +2819,11 @@ export function mount(root, ctx) {
   // The page shows its chat, scrolled where it opens, or why it cannot (item 328): sent once the frame that scrolls it
   // has run.
   function shown() {
-    requestAnimationFrame(() => root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true })));
+    requestAnimationFrame(() => {
+      root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true }));
+      // Opened from a find of the chat search: at the message it found, once the chat stands where it opens.
+      requestAnimationFrame(() => revealFind(root, runId));
+    });
   }
 
   attempt(open);

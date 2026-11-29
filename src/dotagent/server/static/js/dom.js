@@ -332,6 +332,11 @@ export function clock(ts) {
   return CLOCK.format(new Date(ts * 1000));
 }
 
+/** "5 Oct" */
+export function dayMonth(ts) {
+  return DAY.format(new Date(ts * 1000));
+}
+
 /** "14:03" */
 export function hourMinute(ts) {
   return HOUR_MINUTE.format(new Date(ts * 1000));

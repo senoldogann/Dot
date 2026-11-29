@@ -237,6 +237,12 @@ struct ComposerView: View {
         .onDisappear { preparing?.cancel() }
     }
 
+    /// The button's doing, after the keyboard went away for a message that goes (`putsKeyboardAway`, item 2133).
+    private func went(_ action: ComposerAction) {
+        if putsKeyboardAway(action, recording: voice.phase.isActive) { isFocused = false }
+        perform(action)
+    }
+
     /// The line over the pill: why dictation cannot start, or why the last recording ended early.
     private var voiceLine: String? {
         if case .failed(let words) = voice.phase { return words }
@@ -269,7 +275,7 @@ struct ComposerView: View {
                     if compact {
                         modelChip(.markOnly)
                         micButton
-                        ComposerButton(buttons: buttons, perform: perform).disabled(blocksSending)
+                        ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
                     }
                 }
                 if !compact {
@@ -278,7 +284,7 @@ struct ComposerView: View {
                         Spacer(minLength: 0)
                         modelChip(.named)
                         micButton
-                        ComposerButton(buttons: buttons, perform: perform).disabled(blocksSending)
+                        ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
                     }
                 }
             }
@@ -632,7 +638,7 @@ struct WorkingSummary: Equatable, Sendable {
     /// The chat's state in one word with the clock (item 1769: Working, never what the run does, which the
     /// transcript's live line says).
     let status: ChatStatus?
-    /// "Waiting on 2 helpers" in the status's place while the main run only waits for its helpers; `nil` while it takes
+    /// "Waiting for 2 helpers" in the status's place while the main run only waits for its helpers; `nil` while it takes
     /// a step of its own ("Working" and the turn's clock).
     let activity: String?
     /// Since when the run works: the capsule's clock ticks every second from it, whether events come or not; `nil`
@@ -649,15 +655,17 @@ struct WorkingSummary: Equatable, Sendable {
     /// How the link to the Mac stands while it is not live, in the status's place (item 1931); `nil` while the chat is
     /// live.
     let link: LinkLine?
+    /// The chat's tasks that work or wait on the owner (item 2013); 0 hides the segment.
+    let tasks: Int
 
     /// The pill opens with the link's words or the status.
     var leads: Bool { status != nil || link != nil }
-    var isEmpty: Bool { !leads && queued == 0 && helpersTotal == 0 && plan == nil }
+    var isEmpty: Bool { !leads && queued == 0 && helpersTotal == 0 && plan == nil && tasks == 0 }
 }
 
 /// The working capsule and the scroll-to-bottom circle in one glass container, so the two merge (plan §4.1, R-a §3).
 /// The capsule is one pill for everything about the chat's work, thin dividers between its segments (item 1880, the
-/// owner's reference app): "Working 1m 50s" or "Waiting on 2 helpers" | Stop | Plan 1/5 | queued | helpers done/total.
+/// owner's reference app): "Working 1m 50s" or "Waiting for 2 helpers" | Stop | Plan 1/5 | queued | helpers done/total.
 /// Each segment is its own button, at least 44 pt each way. It stays one line at the default text size: in words where
 /// they fit, else Stop, the plan and the queue as their glyphs with the numbers and "Working" as its clock alone (the
 /// smallest iPhone with every segment shown). No segment spins: the ticking clock says the run works. At the accessibility sizes the segments stack, as glyphs.
@@ -669,6 +677,7 @@ struct FloatingWorkingControl: View {
     let openPlan: () -> Void
     let openQueue: () -> Void
     let openHelpers: () -> Void
+    let openTasks: () -> Void
     let scrollToBottom: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
@@ -795,6 +804,19 @@ struct FloatingWorkingControl: View {
                 }
                 .accessibilityIdentifier("capsule.helpers")
             }
+            if summary.tasks > 0 {
+                if summary.leads || summary.canStop || summary.plan != nil || summary.queued > 0 || summary.helpersTotal > 0 { divider }
+                let words: String = String(localized: "\(summary.tasks) tasks", comment: "The capsule segment of the chat's tasks at work or waiting on the owner; the argument is their count")
+                segment(action: openTasks, label: words, inset: inset) {
+                    Label {
+                        Text(verbatim: glyphs ? "\(summary.tasks)" : words).lineLimit(1).fixedSize()
+                    } icon: {
+                        Image(systemName: "square.stack")
+                    }
+                    .textRole(.label).fontWeight(.medium).tabularNumbers().foregroundStyle(Tone.secondary)
+                }
+                .accessibilityIdentifier("capsule.tasks")
+            }
         }
         .padding(.horizontal, Space.xxs)
         .interactiveGlass(in: compact ? AnyShape(rounded(Radius.bubble)) : AnyShape(Capsule()))
@@ -822,7 +844,7 @@ struct FloatingWorkingControl: View {
     }
 }
 
-/// What a run does now, as the capsule's status word ("Waiting on 2 helpers"): its own width and no more, so that Stop,
+/// What a run does now, as the capsule's status word ("Waiting for 2 helpers"): its own width and no more, so that Stop,
 /// the plan and the helpers keep their room, and no spinner (the owner's report of 2026-11-27).
 struct ActivityWord: View {
     let text: String

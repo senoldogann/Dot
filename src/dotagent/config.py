@@ -734,6 +734,9 @@ class BrowserConfig(FrozenModel):
     navigation_backoff_ms: int = Field(ge=0)
     max_tabs: int = Field(ge=1)
     tab_idle_s: float = Field(gt=0, allow_inf_nan=False)
+    # How long the current tab of a chat stays open once its run has ended needing nothing of the owner, for the owner
+    # to look at it; 0, the default, closes every tab of the chat as the run ends.
+    keep_tabs_after_run_s: float = Field(ge=0, allow_inf_nan=False)
     # A tab of a chat that is not its current one closes once unused this long (item 696); 0 keeps it.
     background_tab_idle_s: float = Field(ge=0, allow_inf_nan=False)
     # Dot's own Chrome closes once unused this long (item 454); 0 keeps it open until the daemon stops.
@@ -788,6 +791,15 @@ class DesktopConfig(FrozenModel):
     launch_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     activate_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     osascript_timeout_s: float = Field(gt=0, allow_inf_nan=False)
+
+
+class DesktopAppConfig(FrozenModel):
+    """What the desktop shell (Dot.app, ``desktop/src-tauri``) reads of this file each second: whether it opens at
+    login, in the menu bar with its window hidden, and the language its own words (menu, tip, the page shown while the
+    daemon is down, update dialogs) are in, which the web UI in its window writes when its own language differs."""
+
+    start_at_login: bool
+    language: Literal["en", "tr"]
 
 
 type SnapshotSound = Literal["click", "pop", "glass", "off"]
@@ -1077,6 +1089,8 @@ class SchedulerConfig(FrozenModel):
     stop_after_failures: int = Field(ge=0, le=50)
     # Item 461: how the end of a schedule's run is told; a schedule may choose its own.
     notify: NotifyLevel
+    # Item 2138: a schedule watching sources runs its model at least once in this many firings, however quiet they look.
+    watch_look_every: int = Field(ge=1, le=100)
 
 
 class WatchersConfig(FrozenModel):
@@ -1167,6 +1181,50 @@ def _a_line_of_words(value: str) -> str:
     return words
 
 
+# A secret written whole as ``${NAME}``: what an owner's OAuth client is written as, never its values.
+MCP_SECRET_REFERENCE: str = r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$"
+# The parameters of an authorization request that Dot sets itself, which ``authorize_params`` may not name.
+MCP_AUTHORIZE_OWN_PARAMS: frozenset[str] = frozenset(
+    {
+        "client_id",
+        "client_secret",
+        "redirect_uri",
+        "response_type",
+        "state",
+        "scope",
+        "code_challenge",
+        "code_challenge_method",
+        "resource",
+    }
+)
+
+
+class McpOwnerClient(FrozenModel):
+    """An OAuth client the owner registered with the authorization server of an MCP server at a URL, for a server whose
+    authorization server registers no client itself (Google's, Slack's, Zoom's): Dot signs in with it, with PKCE and
+    its secret, and renews the access token with it. ``client_id`` and ``client_secret`` are references to secrets
+    (``${NAME}``), looked up like API keys (environment, ``.env``, Keychain), never the values; ``client_secret`` is
+    ``None`` for a public client. ``scopes`` are what Dot asks for (empty: what the server's metadata lists), and
+    ``authorize_params`` further parameters of the authorization request (Google's ``access_type = "offline"``), none of
+    those Dot sets itself. ``issuer`` is the authorization server the client was registered with: Dot signs in, and
+    sends the secret, to no other, whatever the MCP server's metadata names (``None``: the one it names)."""
+
+    client_id: str = Field(pattern=MCP_SECRET_REFERENCE)
+    client_secret: str | None = Field(default=None, pattern=MCP_SECRET_REFERENCE)
+    scopes: list[str] = Field(default_factory=list)
+    authorize_params: dict[str, str] = Field(default_factory=dict)
+    issuer: str | None = Field(default=None, pattern=r"^https://\S+$")
+
+    @model_validator(mode="after")
+    def _its_own_parameters_only(self) -> Self:
+        taken: list[str] = sorted(set(self.authorize_params) & MCP_AUTHORIZE_OWN_PARAMS)
+        if taken:
+            raise ValueError(f"authorize_params may not name what Dot sets itself: {', '.join(taken)}")
+        if any(scope.strip() == "" or any(char.isspace() for char in scope) for scope in self.scopes):
+            raise ValueError("a scope is one word, with no space in it")
+        return self
+
+
 class McpServerConfig(FrozenModel):
     """One MCP server Dot talks to (a ``[[mcp]]`` table): a ``command`` it starts and talks to over standard input and
     output, or a ``url`` it connects to over streamable HTTP (``transport = "http"``, the default for a URL) or the
@@ -1180,7 +1238,9 @@ class McpServerConfig(FrozenModel):
     web-research server that comes with Dot starts in its own data folder, where a run cannot write, so that no file
     a run leaves in the workspace runs in it or in a program it starts. ``description`` is what
     the server is for, in the owner's own words (item 659): the line of its tool group in a run's instructions says it,
-    and nothing the server says of itself, which stands there only for a server with no description.
+    and nothing the server says of itself, which stands there only for a server with no description. ``owner_client``
+    is an OAuth client the owner registered for a server that signs in (``oauth = true``) but registers no client
+    itself (:class:`McpOwnerClient`).
     """
 
     name: str = Field(pattern=MCP_NAME_PATTERN)
@@ -1197,6 +1257,7 @@ class McpServerConfig(FrozenModel):
     call_timeout_s: float = Field(default=120.0, gt=0)
     cwd: str | None = Field(default=None, min_length=1)
     description: Annotated[str, AfterValidator(_a_line_of_words)] = ""
+    owner_client: McpOwnerClient | None = None
 
     def transport_kind(self) -> McpTransport:
         """The transport in use: the one written down, else stdio for a command and streamable HTTP for a URL."""
@@ -1219,6 +1280,8 @@ class McpServerConfig(FrozenModel):
             raise ValueError("headers belong to a url; a command takes args and env")
         if self.url is None and self.oauth:
             raise ValueError("oauth belongs to a url; a command signs in by its own environment")
+        if self.owner_client is not None and not self.oauth:
+            raise ValueError("owner_client is the client a server that signs in takes: set oauth = true with it")
         if self.cwd is not None and self.command is None:
             raise ValueError("cwd belongs to a command; a server at a url has no folder of Dot's")
         if self.cwd is not None and not Path(self.cwd).is_absolute():
@@ -1535,6 +1598,7 @@ class AppConfig(FrozenModel):
     web: WebConfig
     browser: BrowserConfig
     desktop: DesktopConfig
+    desktop_app: DesktopAppConfig
     snapshots: SnapshotsConfig
     channels: ChannelsConfig
     reactions: ReactionsConfig

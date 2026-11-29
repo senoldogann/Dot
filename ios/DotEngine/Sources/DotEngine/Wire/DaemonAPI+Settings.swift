@@ -68,6 +68,11 @@ extension DaemonAPI {
 
     public func schedules() async throws(DaemonRequestError) -> [ScheduleView] { try await get("/api/schedules", query: []) }
 
+    /// What each schedule's runs of the last `days` came to beside what they cost (item 2139).
+    public func scheduleResults(days: Int) async throws(DaemonRequestError) -> [RunResults] {
+        try await get("/api/schedules/results", query: [URLQueryItem(name: "days", value: String(days))])
+    }
+
     public func setSchedule(_ id: String, enabled: Bool) async throws(DaemonRequestError) -> ScheduleView {
         try await send("POST", "/api/schedules/\(id)/\(enabled ? "enable" : "disable")", body: nil)
     }

@@ -473,6 +473,35 @@ echo "price is $price"
 if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}'; fi
 ```
 
+**Run only when something changed** (item 2138). A repeating schedule may name up to five sources to watch, one per
+line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API): a
+page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest messages of the
+inbox of every mail account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
+firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
+page without its scripts, styles and tags, so a new token in a script is no change), of any other answer whole, or of
+the ids of the messages or notifications listed. The firing starts no run, *quiet: nothing new on its watched
+sources*, which is no skip, only when every source was read and looks as it did when the schedule's last run that a
+firing started ended done. Every other case starts the run as before, with a line before its goal saying why, by the
+addresses alone (nothing a source holds reaches the run, so it starts no more tainted than before):
+
+- a source that could not be read (an answer other than 2xx, a timeout, a 429, no mail account, no GitHub token), each
+  page tried twice: a missed alert costs more than a model call. A page's redirects are followed on its own host only
+  (and, for a page on this Mac or a private network, its own port), at most three; one elsewhere (a page on
+  example.com that moves to this Mac, say), or a page that redirects more often, is not read, not tried again, and
+  counts as a source that could not be read;
+- a source never read before (a new schedule, a source added);
+- a source that changed;
+- the regular look: after `[scheduler] watch_look_every - 1` quiet firings in a row (6 by default), the next one runs
+  the model anyway, for a change the fingerprint cannot see.
+
+What a firing read becomes the schedule's only once its run ends done: a run that failed, was cancelled or did not
+start leaves the old fingerprints, so the next firing sees the change again. Run now ignores the sources. A schedule
+either runs a check first or watches sources, not both, and a one-time schedule watches none; the model's
+`schedule_create` cannot set them. The fingerprints and the times of the quiet firings of the last month are kept in
+the store's key/value table (`scheduler.watch.<id>`) and go with the schedule. A page behind a sign-in cannot be read
+this way: such a source fails every time, and the schedule runs as before. Each schedule's quiet runs, and the tokens
+they saved at its runs' mean, are counted in Usage ([Models](models.md), item 2139).
+
 **A reply goes to the chat it belongs to** (item 926). When a run sends a message for you (a mail's Send, a mail
 command, a script), Dot keeps the mail addresses that step and the run's calls so far named (the field To, a command's
 recipient) by the run's chat. A run that reads your mail on its own (a schedule such as one that reads your inbox every
@@ -482,12 +511,12 @@ that wrote to the sender last in 60 days and starts a run there, which reads the
 work (an application, an offer, a client's thread) rather than the schedule's chat answering it with no knowledge of
 it. That run's source is
 `reply`: nobody watches it, its goal is Dot's words, it starts untrusted (what it was handed comes of a mail a third
-party wrote), and in your chat the review model judges what it would send, as for a schedule's run there (item 860); it
-takes the chat's model and approval mode. The same sender is handed once in 12 hours; one no other chat wrote to, and a
+party wrote), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
+chat's model and approval mode. The same sender is handed once in 12 hours; one no other chat wrote to, and a
 reply to the finder's own chat, stay with the finder; while a run works in that chat it is handed later. Only a run of
 a schedule or a watcher of yours hands a reply on, refused by the code for any other run: what the reply's run sends
-in your chat is judged as that chat's, so a run of Dot's own initiative, whose messages ask you in every mode (item
-850), keeps its replies.
+in your chat is judged as that chat's, so a run of Dot's own initiative, whose messages ask you in every mode but
+yolo (item 850), keeps its replies.
 The reply's run is told, when the work keeps a record of its clients ([Continuing work](proactive.md#objectives)), to
 read it first, keep the reply there as a dated outcome with its sender, and begin an answer there before it sends it, so
 that a reply handed twice, or a run that broke off, sends nothing twice (item 1227). There is no watcher of the inbox:
@@ -545,8 +574,8 @@ the window's width, and **Back** in the bar leads to the list.
 **Run now** (a button of a schedule's row and at the head of its editor, `POST /api/schedules/<id>/run`, item 455) starts one of its runs at
 once, switched on or off, due or not; the row's button says, where the pointer rests on it, that it does real work, as at its time, with the approvals its run
 takes, and the run's page opens, where Stop is. The run goes as a firing goes: unattended, with the schedule's own
-choices (a yolo schedule's run asks nothing in a chat of its own; in one of your chats, with "the same chat", the review
-model judges its messages and posts and a payment is handed to you, item 860), the digest of its earlier runs, in a
+choices (a yolo schedule's run asks nothing in a chat of its own; in one of your chats, with "the same chat", a
+payment is handed to you and nothing else asks, item 2069), the digest of its earlier runs, in a
 chat of its own titled `<name> · <time> · by hand` (or in the schedule's chat, with "the same chat"), and its first
 message says it was started by hand.
 Nothing of when the schedule fires next nor of whether it is switched on changes: a one-time schedule is still due at

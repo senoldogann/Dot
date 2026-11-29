@@ -11,6 +11,15 @@ final class SettingsDetailTests: XCTestCase {
         try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
     }
 
+    func testFreeModeOnSaysItWasConfirmedAndOffDoesNot() throws {
+        let on: [String: Any] = try object(FreeModeSwitch(free: true, confirmed: true))
+        XCTAssertEqual(Set(on.keys), ["free", "confirmed"])
+        XCTAssertEqual(on["confirmed"] as? Bool, true)
+        let off: [String: Any] = try object(FreeModeSwitch(free: false, confirmed: false))
+        XCTAssertEqual(off["free"] as? Bool, false)
+        XCTAssertEqual(off["confirmed"] as? Bool, false)
+    }
+
     func testTheCodeReviewChangeSendsBothEfforts() throws {
         let config: CodeReviewConfig = try decode(
             CodeReviewConfig.self,

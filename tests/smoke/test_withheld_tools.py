@@ -3,6 +3,7 @@ Claude plan: the browser's tools while Settings › Browser keeps every run off 
 consulting with no helper that can answer, and the rest of `withheld_tools`. Both paths call it; this checks what it
 gives for a home with the browser off, no skill and no helper. No model is called."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -12,11 +13,13 @@ import pytest_asyncio
 from dotagent.agent.loop import run_helpers, run_skills, withheld_tools
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
+from dotagent.phone.asks import PhoneAsk
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.skills.types import SKILL_TOOL
 from dotagent.store.models import RunRecord
 from dotagent.tools.consult import CONSULT_TOOL
 from dotagent.tools.groups import BROWSER_GROUP, group_of
+from dotagent.tools.phone_app import PHONE_APP_TOOLS
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -68,3 +71,29 @@ async def test_the_browser_off_no_skill_and_no_helper_withhold_their_tools(runti
     assert (CONSULT_TOOL in withheld) == (not helpers)
     # What a run keeps whatever Dot holds.
     assert "read_file" not in withheld and "shell" not in withheld
+
+
+async def _never_gone() -> bool:
+    return False
+
+
+async def test_the_phones_tools_are_offered_only_while_dot_next_is_open(runtime: Runtime) -> None:
+    # Item 2127: a run started while no phone holds Dot Next open is not given tools that could only say the phone
+    # cannot be reached; one started while its request waits on the link is.
+    thread = await runtime.store.create_thread("Phone", "ui")
+    run: RunRecord = await runtime.store.create_run(
+        thread.id, "Look.", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None,
+        None,
+    )  # fmt: skip
+    offered: frozenset[str] = frozenset(runtime.registry.tools)
+    assert offered >= PHONE_APP_TOOLS
+    assert await withheld_tools(runtime, run, [], offered, False, False, ()) >= PHONE_APP_TOOLS
+    waiting: asyncio.Task[PhoneAsk | None] = asyncio.create_task(
+        runtime.phone_link.next_ask("phone-1", 60.0, _never_gone)
+    )
+    await asyncio.sleep(0)
+    try:
+        assert not PHONE_APP_TOOLS & await withheld_tools(runtime, run, [], offered, False, False, ())
+    finally:
+        waiting.cancel()
+        await asyncio.gather(waiting, return_exceptions=True)
