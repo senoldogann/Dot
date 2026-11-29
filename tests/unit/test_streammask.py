@@ -1,6 +1,7 @@
 """The text a step streams has its secrets masked as the message it stores has (item 551): one split between two deltas
 is found whole, and no delta shows the start of one that the next completes."""
 
+import asyncio
 import base64
 from collections.abc import Sequence
 from typing import Literal
@@ -40,7 +41,7 @@ async def _streamed(text: str, sizes: Sequence[int], known: Sequence[str] = (HEL
     """``text`` streamed in pieces of ``sizes`` (one after the other, again and again); what was shown before the
     stream ended, and what was shown in all."""
     screen: _Screen = _Screen()
-    mask: StreamMask = StreamMask(screen.show)
+    mask: StreamMask = StreamMask(screen.show, 0.0)
     mask.begin(known)
     start: int = 0
     index: int = 0
@@ -127,7 +128,7 @@ async def test_a_language_written_without_spaces_streams_too() -> None:
 
 async def test_thinking_and_text_are_masked_each_and_the_one_is_shown_when_the_other_starts() -> None:
     screen: _Screen = _Screen()
-    mask: StreamMask = StreamMask(screen.show)
+    mask: StreamMask = StreamMask(screen.show, 0.0)
     mask.begin((HELD,))
     for piece in ("I should read the file, ", f"it says {HELD[:9]}", f"{HELD[9:]} and that is a key."):
         await mask(StreamDelta(kind="thinking", text=piece))
@@ -142,7 +143,7 @@ async def test_thinking_and_text_are_masked_each_and_the_one_is_shown_when_the_o
 
 async def test_a_reset_drops_what_waits_and_is_passed_on_and_a_new_step_starts_clean() -> None:
     screen: _Screen = _Screen()
-    mask: StreamMask = StreamMask(screen.show)
+    mask: StreamMask = StreamMask(screen.show, 0.0)
     mask.begin((HELD,))
     await mask(StreamDelta(kind="text", text="The first of a reply that is asked again"))
     await mask(StreamDelta(kind="reset", text=""))
@@ -159,7 +160,7 @@ async def test_a_reset_drops_what_waits_and_is_passed_on_and_a_new_step_starts_c
 
 async def test_what_a_step_holds_is_masked_in_what_ends_the_stream_too() -> None:
     screen: _Screen = _Screen()
-    mask: StreamMask = StreamMask(screen.show)
+    mask: StreamMask = StreamMask(screen.show, 0.0)
     mask.begin((HELD,))
     await mask(StreamDelta(kind="text", text=f"key {HELD}"))
     assert HELD[:9] not in screen.text()
@@ -196,3 +197,102 @@ def test_a_steps_words_are_an_update_only_where_the_loop_cannot_take_them_as_the
     assert said_in_loop("task", True, False, False) == "either"
     assert said_in_loop("chat", True, False, True) == "message"
     assert (said_in_harness("task"), said_in_harness("chat")) == ("either", "message")
+
+
+async def test_deltas_heard_within_the_window_are_masked_and_shown_as_one_in_order() -> None:
+    """Item 2198: a model sending a word every few milliseconds made the daemon mask, publish and write each word
+    alone. The first delta after a pause is shown at once; those heard within the window after it go out together
+    when it passes, a thought before the text that follows it, the stored message's masking kept whole."""
+    screen: _Screen = _Screen()
+    # A window long enough that 200 deltas are heard within it on a loaded Mac too.
+    mask: StreamMask = StreamMask(screen.show, 0.5)
+    mask.begin((HELD,))
+    words: list[str] = [f"word{index} " for index in range(200)]
+    await mask(StreamDelta(kind="thinking", text="Thinking it over. "))
+    assert screen.text("thinking") == "Thinking it over. "
+    for word in words:
+        await mask(StreamDelta(kind="text", text=word))
+    await mask(StreamDelta(kind="text", text=f"the key is {HELD} "))
+    # The text that came within the window waits for it.
+    assert screen.text("text") == ""
+    await asyncio.sleep(0.8)
+    shown: int = len(screen.deltas)
+    assert shown <= 4, [delta.text for delta in screen.deltas]
+    await mask.flush()
+    assert screen.text("text") == redact_known("".join(words) + f"the key is {HELD} ", (HELD,))
+    assert HELD not in screen.text("text")
+    assert [delta.kind for delta in screen.deltas] == ["thinking"] + ["text"] * (len(screen.deltas) - 1)
+
+
+async def test_a_reset_drops_what_was_heard_and_not_shown() -> None:
+    """A step asked again (``reset``) shows nothing of what its first try sent within the window."""
+    screen: _Screen = _Screen()
+    mask: StreamMask = StreamMask(screen.show, 0.5)
+    mask.begin((HELD,))
+    await mask(StreamDelta(kind="text", text="first "))
+    await mask(StreamDelta(kind="text", text="dropped words "))
+    await mask(StreamDelta(kind="reset", text=""))
+    await asyncio.sleep(0.8)
+    await mask(StreamDelta(kind="text", text="again "))
+    await mask.flush()
+    assert [delta.kind for delta in screen.deltas] == ["text", "reset", "text"]
+    assert screen.deltas[0].text == "first "
+    assert screen.deltas[-1].text == "again "
+
+
+async def test_words_heard_go_out_before_a_thought_that_follows_them_and_when_a_call_begins() -> None:
+    """A change of kind shows what was heard of the other kind first; ``show_heard`` (a Claude Code or OpenCode call
+    beginning) shows what was heard at once, the word being written still waiting."""
+    screen: _Screen = _Screen()
+    mask: StreamMask = StreamMask(screen.show, 5.0)
+    mask.begin((HELD,))
+    await mask(StreamDelta(kind="text", text="Opening. "))
+    await mask(StreamDelta(kind="text", text="Heard within the window. "))
+    await mask(StreamDelta(kind="thinking", text="Then a thought. "))
+    assert [(delta.kind, delta.text) for delta in screen.deltas] == [
+        ("text", "Opening. "),
+        ("text", "Heard within the window. "),
+    ]
+    await mask(StreamDelta(kind="thinking", text="More of it, then a call: wri"))
+    await mask.show_heard()
+    assert screen.text("thinking") == "Then a thought. More of it, then a call: "
+    await mask.flush()
+    assert screen.text("thinking") == "Then a thought. More of it, then a call: wri"
+
+
+async def test_a_showing_a_timer_began_that_fails_fails_the_step() -> None:
+    """What ``show`` failed with when the window's timer showed the words is raised by the next delta or the flush:
+    the words are not lost without a trace."""
+    shown: list[StreamDelta] = []
+
+    async def failing(delta: StreamDelta) -> None:
+        if shown:
+            raise RuntimeError("the screens could not be told")
+        shown.append(delta)
+
+    # A window wide enough that the second delta is heard within it on a loaded Mac too, so the timer shows it.
+    mask: StreamMask = StreamMask(failing, 0.3)
+    mask.begin((HELD,))
+    await mask(StreamDelta(kind="text", text="first "))
+    await mask(StreamDelta(kind="text", text="second "))
+    await asyncio.sleep(0.6)
+    with pytest.raises(RuntimeError, match="could not be told"):
+        await mask.flush()
+    # Raised once: the next step begins clean, its first words shown at once.
+    shown.clear()
+    mask.begin((HELD,))
+    await mask(StreamDelta(kind="text", text="next step "))
+    await mask.flush()
+    assert [delta.text for delta in shown] == ["next step "]
+
+
+async def test_a_step_dropped_shows_nothing_it_heard_after_it() -> None:
+    """A step that failed is dropped (``drop``): its timer does not show its words after it."""
+    screen: _Screen = _Screen()
+    mask: StreamMask = StreamMask(screen.show, 0.3)
+    mask.begin((HELD,))
+    await mask(StreamDelta(kind="text", text="first "))
+    await mask(StreamDelta(kind="text", text="never shown "))
+    mask.drop()
+    await asyncio.sleep(0.6)
+    assert screen.text() == "first "

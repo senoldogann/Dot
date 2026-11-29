@@ -80,7 +80,7 @@ from dotagent.agent.loop import (
 )
 from dotagent.agent.narration import SameCall, opencode_call, tell_call
 from dotagent.agent.prompt import PromptInputs, build_system_prompt
-from dotagent.agent.streammask import StreamMask, delta_event, said_in_harness
+from dotagent.agent.streammask import STREAM_WINDOW_S, StreamMask, delta_event, said_in_harness
 from dotagent.browser.safety import UrlVerdict, browser_host, check_url, host_matches, url_flags
 from dotagent.core.errors import (
     ApprovalRejected,
@@ -556,7 +556,7 @@ class _Follow:
     stream: StreamMask = field(init=False)
 
     def __post_init__(self) -> None:
-        self.stream = StreamMask(self.show)
+        self.stream = StreamMask(self.show, STREAM_WINDOW_S)
 
     @property
     def runtime(self) -> Runtime:
@@ -582,6 +582,13 @@ class _Follow:
 
     async def follow(self) -> str:
         """Read the session's events until the agent has nothing left to do; the agent's last answer."""
+        try:
+            return await self._follow()
+        finally:
+            # A step that failed leaves no words heard for a timer to show after it (item 2198).
+            self.stream.drop()
+
+    async def _follow(self) -> str:
         while True:
             item: _Item | None = await self.next_item()
             if item is None:
@@ -717,6 +724,8 @@ class _Follow:
         step: _Step | None = self.step_of(event.message_id)
         if step is None:
             return
+        # The words before a call are shown before what the call does (item 2198).
+        await self.stream.show_heard()
         call: _Call = self.calls.setdefault(event.call_id, _Call())
         # A call at work keeps the session silent for as long as it takes (item 1940).
         if event.status == "running":
