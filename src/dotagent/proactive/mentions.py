@@ -68,11 +68,14 @@ class MentionsRequest(FrozenModel):
 
 class PlatformState(FrozenModel):
     """What a platform keeps between its looks: the handle its first look was made for (another handle looks afresh),
-    whether that look is made (it takes what is there as handled and starts nothing), the ids of the posts handled, the
-    oldest first, and how its last look went (``error`` None when it did not fail)."""
+    whether that look is made, the moment the owner switched it on or changed the handle or the trigger (``since``; None
+    in a book kept before it was recorded), the ids of the posts handled, the oldest first, and how its last look went
+    (``error`` None when it did not fail). The first look takes as handled the owner's posts made before ``since`` and
+    runs those made after it (:func:`first_look`)."""
 
     handle: str = ""
     primed: bool = False
+    since: float | None = None
     seen: tuple[str, ...] = ()
     looked_at: float | None = None
     next_look_at: float = 0.0
@@ -258,6 +261,15 @@ def task_words(post: Post) -> str:
     return "\n".join(lines)
 
 
+def first_look(mentions: Sequence[Post], since: float | None, now: float) -> tuple[tuple[Post, ...], tuple[Post, ...]]:
+    """The owner's posts with the trigger a first look found, split into those it takes as handled and those it runs:
+    a post made after ``since`` (the owner switched it on, or changed the handle or the trigger) and not after ``now``
+    runs; one made before, or at a moment that cannot be (later than the look), is handled and never run. With no
+    ``since`` every post is handled."""
+    fresh: tuple[Post, ...] = tuple(post for post in mentions if since is not None and since < post.posted_at <= now)
+    return tuple(post for post in mentions if post not in fresh), fresh
+
+
 def kept_seen(before: tuple[str, ...], ids: Sequence[str]) -> tuple[str, ...]:
     """``before`` with ``ids`` added at the end, each once, the oldest let go past :data:`SEEN_KEPT`."""
     added: tuple[str, ...] = (*before, *(one for one in dict.fromkeys(ids) if one not in before))
@@ -282,19 +294,21 @@ async def change_book(store: Store, change: Callable[[MentionsBook], MentionsBoo
     return _read(await store.kv_update(MENTIONS_KEY, lambda kept: change(_read(kept)).model_dump_json()))
 
 
-def with_settings(book: MentionsBook, settings: MentionSettings) -> MentionsBook:
-    """``book`` with the owner's new settings: a platform whose handle changed looks afresh (what it handled was
-    another account's); when the switch was turned on or the trigger changed, every platform makes its first look again
-    at once, so that a post written while it was off, or one that holds the new trigger, is taken as handled and never
-    run."""
+def with_settings(book: MentionsBook, settings: MentionSettings, now: float) -> MentionsBook:
+    """``book`` with the owner's new settings, made at ``now``: a platform whose handle changed looks afresh (what it
+    handled was another account's); when the switch was turned on or the trigger changed, every platform makes its first
+    look again at once. That look takes as handled a post made before ``now`` (written while it was off, or one that
+    holds the new trigger) and runs one made after it, so a post written before the first look succeeds is not lost."""
     changed: MentionsBook = book.model_copy(update={"settings": settings})
     for platform in PLATFORMS:
         state: PlatformState = state_of(book, platform)
         handle: str = handle_of(settings, platform)
         if handle != state.handle:
-            changed = with_state(changed, platform, PlatformState(handle=handle))
+            changed = with_state(changed, platform, PlatformState(handle=handle, since=now))
         elif (settings.enabled and not book.settings.enabled) or settings.trigger != book.settings.trigger:
-            changed = with_state(changed, platform, state.model_copy(update={"primed": False, "next_look_at": 0.0}))
+            changed = with_state(
+                changed, platform, state.model_copy(update={"primed": False, "next_look_at": 0.0, "since": now})
+            )
     return changed
 
 

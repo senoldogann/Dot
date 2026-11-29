@@ -384,9 +384,12 @@ and checks now; your accounts are set on the Mac alone.
   word of its own (`@Dot` is in "@dot review this", not in "@Dotty"). Everything the page shows around it that
   another account wrote (the post you answered, a repost, a quoted or reshared post, a stranger's comment) is never a
   task, whatever it says, even when it names Dot. The first look after you switch it on, after you change a
-  handle or after you change the trigger takes what is there as handled and starts nothing: an old post is never run.
-  A first look that finds no post at all (the page may still have been loading) is told as a failed look and made
-  again at the next turn, so a profile with no post yet starts taking posts from the look after its first one.
+  handle or after you change the trigger takes as handled what you wrote before that moment: an old post is never
+  run. A post you wrote after it runs, even when that first look comes later (item 2182): when a post was made is read
+  from its id, which X and LinkedIn number by the moment they were made, and the moment you switched it on from this
+  Mac's clock, so a Mac clock that runs behind by a minute could run a post written up to a minute before. A first
+  look that finds no post at all (the page may still have been loading) is told as a failed look and made again at
+  the next turn.
 - **What the run gets.** Your words as you wrote them, then where the post is and what it links to: "(Your post on X,
   where you asked this: <address>)". The message goes into a chat "From X" or "From LinkedIn", as a message of yours
   from iMessage goes into "iMessage": it starts a run there when none works, else waits in its queue, with the

@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2182](2182.md) | built | 2026-11-29 | Your posts: the first look runs what you wrote after switching it on |
 | [2181](2181.md) | built | 2026-11-29 | Your posts: a profile page is read once its posts are drawn, and X's onboarding wall is told as signed out |
 | [2176](2176.md) | done | 2026-11-29 | Settings › Channels shows no stray "null" under Your posts |
 | [2175](2175.md) | done | 2026-11-29 | Main's gate green again: the skill and small-window smoke tests count the batch's skill and card |

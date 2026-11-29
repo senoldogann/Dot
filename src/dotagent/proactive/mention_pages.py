@@ -40,6 +40,10 @@ READY_SELECTORS: dict[Platform, str] = {
     "x": 'article[data-testid="tweet"], [data-testid="emptyState"]',
     "linkedin": '[data-urn^="urn:li:activity:"], article[data-id^="urn:li:comment:"], .artdeco-empty-state',
 }
+# X's status ids and LinkedIn's activity and comment ids carry the moment they were made in their bits above the 22nd:
+# milliseconds since X's epoch (2010-11-04) and since 1970.
+_ID_TIME_SHIFT: int = 22
+_X_EPOCH_MS: int = 1288834974657
 _SPACES: re.Pattern[str] = re.compile(r"[ \t\r\f\v]+")
 _BLANK_LINES: re.Pattern[str] = re.compile(r"\n\s*\n+")
 
@@ -47,7 +51,8 @@ _BLANK_LINES: re.Pattern[str] = re.compile(r"\n\s*\n+")
 class Post(FrozenModel):
     """A post or a comment as its page shows it: ``id`` the platform's own (X's status number, LinkedIn's urn), ``url``
     where it is read, ``author`` the account its header names (an X handle or a LinkedIn public id, as the link writes
-    it), ``text`` its own words and ``links`` the addresses its words link to."""
+    it), ``text`` its own words, ``links`` the addresses its words link to and ``posted_at`` when it was made, read from
+    its id (seconds since 1970)."""
 
     platform: Platform
     id: str
@@ -55,6 +60,17 @@ class Post(FrozenModel):
     author: str
     text: str
     links: tuple[str, ...]
+    posted_at: float
+
+
+def x_posted_at(status: str) -> float:
+    """When the X post of ``status`` (its decimal id) was made, in seconds since 1970, read from the id itself."""
+    return ((int(status) >> _ID_TIME_SHIFT) + _X_EPOCH_MS) / 1000.0
+
+
+def linkedin_posted_at(number: str) -> float:
+    """When the LinkedIn activity or comment of id ``number`` was made, in seconds since 1970, read from the id."""
+    return (int(number) >> _ID_TIME_SHIFT) / 1000.0
 
 
 @dataclass
@@ -220,6 +236,7 @@ def x_posts(html: str) -> tuple[Post, ...]:
                 author=author,
                 text=text,
                 links=_web_links(words),
+                posted_at=x_posted_at(status),
             )
         )
     return tuple(posts)
@@ -261,6 +278,7 @@ def linkedin_posts(html: str) -> tuple[Post, ...]:
             author: str | None = _linkedin_author(pair[0])
             urn: str = node.attrs["data-urn"]
             url: str = f"https://www.linkedin.com/feed/update/{urn}/"
+            made: float = linkedin_posted_at(activity.group(1))
         elif comment is not None:
             pair = _own_part(
                 node,
@@ -277,6 +295,7 @@ def linkedin_posts(html: str) -> tuple[Post, ...]:
                 f"https://www.linkedin.com/feed/update/urn:li:activity:{comment.group(1)}/"
                 f"?commentUrn={quote(urn, safe='')}"
             )
+            made = linkedin_posted_at(comment.group(2))
         else:
             continue
         text: str = _text(pair[1])
@@ -290,6 +309,7 @@ def linkedin_posts(html: str) -> tuple[Post, ...]:
                 author=author,
                 text=text,
                 links=_web_links(pair[1]),
+                posted_at=made,
             )
         )
     return tuple(posts)
