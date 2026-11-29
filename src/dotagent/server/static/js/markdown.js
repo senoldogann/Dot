@@ -543,6 +543,48 @@ export function parseSourcedBlocks(text, depth = 0) {
 }
 
 /**
+ * @typedef {{ block: object, source: string }} SourcedBlock
+ * @typedef {{ text: string, blocks: SourcedBlock[], at: number[] }} GrowingRead
+ */
+
+/**
+ * `parseSourcedBlocks(text)` for a text that grows at its end, as a message being written does: `previous` is the read
+ * of an earlier text (null for none) and `at` the offset in the text where each block's first line starts. Of a text
+ * that begins with the previous one, every block but the last two is kept as it was read and only the rest of the text
+ * is read again, so a draw a frame costs the words written since the last blocks began rather than the whole message.
+ * A block is read from its own lines and the one line after them at most (`startsBlock` looks one line ahead; a list
+ * past blank lines looks at the first line after them), so only the block that holds the last, unfinished line and
+ * the block before it can read differently once more words come. Pure.
+ *
+ * @param {GrowingRead | null} previous
+ * @param {string} text
+ * @returns {GrowingRead}
+ */
+export function readGrowing(previous, text) {
+  const kept = previous !== null && text.startsWith(previous.text) ? Math.max(0, previous.blocks.length - 2) : 0;
+  const from = kept > 0 && previous !== null ? previous.at[kept] : 0;
+  const rest = text.slice(from);
+  const read = parseSourcedBlocks(rest);
+  const lines = rest.split("\n");
+  const at = previous === null ? [] : previous.at.slice(0, kept);
+  let line = 0;
+  let offset = from;
+  for (const sourced of read) {
+    // parseSourcedBlocks steps over blank lines between blocks; a block's source holds as many lines as it was read from.
+    while (lines[line].trim() === "") {
+      offset += lines[line].length + 1;
+      line += 1;
+    }
+    at.push(offset);
+    for (let count = sourced.source.split("\n").length; count > 0; count -= 1) {
+      offset += lines[line].length + 1;
+      line += 1;
+    }
+  }
+  return { text, blocks: previous === null ? read : previous.blocks.slice(0, kept).concat(read), at };
+}
+
+/**
  * Whether `text` reads as Markdown (item 269): one of its blocks is more than a paragraph, or a paragraph holds bold,
  * italics, code or a link with words of its own, as `parseBlocks` reads them. A bare address does not count.
  */

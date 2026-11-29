@@ -3,7 +3,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { linkWords, openFence, parseBlocks, parseInline, plainText, readsAsMarkdown, sourceLines } from "../../src/dotagent/server/static/js/markdown.js";
+import {
+  linkWords,
+  openFence,
+  parseBlocks,
+  parseInline,
+  parseSourcedBlocks,
+  plainText,
+  readGrowing,
+  readsAsMarkdown,
+  sourceLines,
+} from "../../src/dotagent/server/static/js/markdown.js";
 
 test("inline text keeps code, emphasis and links apart", () => {
   const parts = parseInline("Run `make` for **all** of [the docs](https://example.com/docs).");
@@ -415,4 +425,32 @@ test("a link whose words name another address says where it goes", () => {
   assert.equal(linkWords("Log in at bank.example", "https://evil.example"), "Log in at bank.example (evil.example)");
   assert.equal(linkWords("**bank.example**", "https://evil.example"), "**bank.example** (evil.example)");
   assert.equal(linkWords("report.pdf", "https://drive.google.com/file"), "report.pdf");
+});
+
+// Texts that change what earlier lines read as when more is written: a list that goes on past blank lines, a paragraph
+// whose next line turns out to be a table's rule (or stops being one), a fence closed later, quotes, a heading, CRLF.
+const GROWING = [
+  "## Where things stand\n\nThe brief ran at **07:00**.\n\n- one\n- two\n\n- three, after a blank line\n\n  indented under it\n\n1. first\n2. second\n\nAfter.",
+  "Intro line\n| a | b |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n\nAnd a line\n| x | y |\n| -x | not a rule |\n\nEnd.",
+  "Code:\n\n```python\ndef f(x):\n    return x\n```\n\n> a quote\n> goes on\n\n---\n\n* a\n  * nested\n    * deeper\n\nText `code` and [a link](https://example.com).",
+  "Line one\r\nLine two\r\n\r\n- item\r\n- item two\r\n\r\n# Title #\r\nlast",
+];
+
+test("a growing text read on from its last blocks reads as the whole text read at once", () => {
+  for (const whole of GROWING) {
+    for (const step of [1, 2, 3, 5, 8, 13]) {
+      let read = null;
+      for (let end = 0; end <= whole.length; end = end === whole.length ? end + 1 : Math.min(whole.length, end + step)) {
+        const text = whole.slice(0, end);
+        read = readGrowing(read, text);
+        assert.deepEqual(read.blocks, parseSourcedBlocks(text), `step ${step} at ${end} of ${JSON.stringify(whole.slice(0, 30))}`);
+      }
+    }
+  }
+});
+
+test("a text that does not begin with the one read before is read whole", () => {
+  const first = readGrowing(null, "# One\n\nTwo\n\nThree\n\nFour");
+  const other = readGrowing(first, "# Other\n\nwords");
+  assert.deepEqual(other.blocks, parseSourcedBlocks("# Other\n\nwords"));
 });
