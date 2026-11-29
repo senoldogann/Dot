@@ -6,6 +6,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2163](2163.md) | done | 2026-11-29 | A continuing work's ledger changed by its tools is their own record, not an act to read back |
+| [2162](2162.md) | done | 2026-11-29 | The code-review settings test passes the phone-limits server its notifier |
 | [2161](2161.md) | done | 2026-11-29 | DotEngine declares CostEstimate once |
 | [2160](2160.md) | done | 2026-11-29 | Main's iPhone run is green again: the AI services test finds the key's state row by its identifier |
 | [2159](2159.md) | done | 2026-11-29 | Main's browser run is green again: the connected-app form in plain words, two tests wait for what they check |
@@ -102,6 +104,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2011](2011.md) | done | 2026-11-27 | The web says "helper" ("yardımcı") where it said "subagent" ("alt ajan"), as the iPhone app does |
 | [2010](2010.md) | done | 2026-11-27 | A chat's row says when its run waits on its helpers, and what works for it while it rests, as DotNext's rows do |
 | [2009](2009.md) | in progress | 2026-11-27 | A bot's work lists the same on the phone and the web: handed-out time, judged by, finished objectives, hand-offs with their faces |
+| [2008](2008.md) | done | 2026-11-27 | The browser as the last resort: what a week of browser use was, and a run told to go straight to its page |
 | [2007](2007.md) | built | 2026-11-27 | A background driver for the desktop's steps, a trial: cua-driver sends them to the window, the Mac's pointer left alone |
 | [2005](2005.md) | done | 2026-11-27 | A step writes only the message it shortened, not the whole history |
 | [2004](2004.md) | done | 2026-11-27 | A run's start no longer reads every skill again, nor waits minutes for an embedding |
