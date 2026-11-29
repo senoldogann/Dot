@@ -55,9 +55,8 @@ code** takes its place. Beside a shown code stands a QR code for the iPhone app 
 `dotnext://pair?host=https://<Dot's name>&code=<the code>` (`GET /api/phone/pair-qr`: only the code that is good now,
 never words of the caller's, and only for the Mac's own key, as a phone makes no code): the iPhone's camera opens Dot
 Next with the address and the code filled, and one tap pairs it. Dot Next's Settings hold what you need away from the
-Mac to direct, watch, answer or stop Dot; setting up the Mac stays on the Mac, which the list's last line says ("More
-settings are on your Mac"), and no row of it opens the web app (item 1791). The one exception is **Connect apps** (items
-1861 and 1862): the Mac's Connectors catalogue, where a Mac application's step is started from the phone and answered
+Mac to direct, watch, answer or stop Dot. The Settings list ends with "More settings are on your Mac" and its pages are
+native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
 on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect; adding a
 connected app, a sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
@@ -70,7 +69,12 @@ you can save it. Add rules that let Dot proceed without asking and manage existi
 In Settings, **Skills** lists learned skills and their
 versions. Pin, rest, wake or share a skill from its page. Restoring creates a new version. Deleting permanently
 removes the skill and its versions. **Installed plugins** shows the plugins Dot reads. It moves a removed plugin or
-the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and Revert ask first. Its **Campaigns** (item 1895, under Agents) lists each
+the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and Revert ask first.
+**Maintenance › Diagnostics** shows Dot's processes, disk use,
+pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
+**Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
+use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
+Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **AI services** (item 2054, beside Models) lists each model provider with
 the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
