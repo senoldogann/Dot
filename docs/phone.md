@@ -176,7 +176,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
-   table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Not now (one card that pages through a run's waiting steps, the
+   table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Not now (one card that pages through a run's waiting steps and the questions, secrets' cards and kept steps a run left and went on without until they are answered, item 2223, the
    arrow beside Allow holding Allow once, Always allow in this chat and Allow all, as the web's, [The daemon](daemon.md)), one capsule
    over the composer (item 1390) whose segments are the run's status (waiting on you with its clock,
    waiting on N helpers; a run that simply works has no segment and the capsule no Stop, item 2105: the transcript's
@@ -1308,7 +1308,7 @@ with `before`) and
 events, 200 at most, `newest_events_cut` when older ones were left out), `shown_events` (the page references
 and the `cards_shown` events that hold a chart, products or a social post (item 2188), of the returned runs, with their original event ids for placement in
 the transcript), `queue` (as `GET /api/threads/{id}/queue`),
-`asks` (the approvals and questions waiting, its helpers' among them), `helpers` (the runs its runs started in chats of
+`asks` (the approvals and questions waiting, its helpers' among them, and the questions, secrets' cards and kept steps a run left and went on without, item 2223), `helpers` (the runs its runs started in chats of
 their own, newest first, the newest 50 at most (`background` is drawn from them), each with `run_id`, `thread_id` (the helper's own chat, which a row opens), `title` (the first
 sentence of its goal with no ids in it, 80 characters at most), `status`, `started_at`, `finished_at`, `provider`,
 `model`, `effort`, `step` while it works (`tool`, a short `target` from its arguments, the plain `line` such as "Running
@@ -1321,7 +1321,7 @@ each change of their status moves the chat's revision. 404 for no chat. A cold
 open is this one call, made beside the stream's.
 
 **`GET /api/threads/view`** answers the chats as the list shows them (`ThreadsView`): `revision`, the shared counter every
-chat's revision is taken from (it moves on a deleted chat too, so it may be above every chat's), and for each chat its `summary`, `revision` and `asks` (how many wait in it, a helper's counted in its
+chat's revision is taken from (it moves on a deleted chat too, so it may be above every chat's), and for each chat its `summary`, `revision` and `asks` (how many wait in it, those a run left among them, a helper's counted in its
 parent's chat).
 
 **`GET /api/threads/{id}/stream?cursors=<run id>:<event id>,...`** is the chat's event stream. `cursors` names, for

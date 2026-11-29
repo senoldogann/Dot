@@ -235,7 +235,7 @@ struct ChatListView: View {
     }
 
     /// A chat the daemon refuses to delete (409): its newest run queued, running, waiting on the owner or ending
-    /// (`WORKING_STATUSES`), or an ask open. A helper still at work is not in the row; its refusal comes back as a toast.
+    /// (`WORKING_STATUSES`). A helper still at work is not in the row; its refusal comes back as a toast.
     private func isWorking(_ row: ThreadRow) -> Bool {
         chatHoldsWork(row)
     }
@@ -458,10 +458,10 @@ struct ChatListView: View {
     }
 }
 
-/// Whether a chat holds work the daemon will not delete under (`WORKING_STATUSES`: queued, running, blocked, ending) or
-/// an ask open to the owner (pure).
+/// Whether a chat holds work the daemon will not delete under (`WORKING_STATUSES`: queued, running, blocked, ending), as
+/// `delete_threads` refuses it (pure). An ask a run left for the owner (item 2223) holds none: the chat goes with it.
 func chatHoldsWork(_ row: ThreadRow) -> Bool {
-    row.asks > 0 || ["queued", "running", "blocked", "ending"].contains(row.summary.latestStatus)
+    ["queued", "running", "blocked", "ending"].contains(row.summary.latestStatus)
 }
 
 extension AppModel {

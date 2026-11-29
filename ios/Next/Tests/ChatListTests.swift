@@ -95,7 +95,7 @@ final class ChatListTests: XCTestCase {
         XCTAssertTrue(chatHoldsWork(try row("a", status: "blocked", asks: 0, pinned: false, actor: nil)), "the daemon refuses a blocked chat")
         XCTAssertTrue(chatHoldsWork(try row("b", status: "queued", asks: 0, pinned: false, actor: nil)))
         XCTAssertTrue(chatHoldsWork(try row("c", status: "ending", asks: 0, pinned: false, actor: nil)))
-        XCTAssertTrue(chatHoldsWork(try row("d", status: "done", asks: 1, pinned: false, actor: nil)), "an ask open")
+        XCTAssertFalse(chatHoldsWork(try row("d", status: "done", asks: 1, pinned: false, actor: nil)), "an ask a run left goes with its chat")
         XCTAssertFalse(chatHoldsWork(try row("e", status: "failed", asks: 0, pinned: false, actor: nil)))
     }
 

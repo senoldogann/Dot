@@ -21,6 +21,9 @@
         case secrets = "n2-secrets"
         /// A hand-off.
         case handoff = "n2-handoff"
+        /// The asks a finished run left and went on without (item 2223: the phone once showed only "Dot asked and went
+        /// on"): a question with options, one of free text, a secret, a card of several secrets and a kept step.
+        case left = "n2-left"
         /// The queue sheet over a working chat.
         case queue = "n2-queue"
         /// A queued message being edited in the composer.
@@ -173,6 +176,22 @@
                               {"name":"ASC_KEY_ID","label":"Key ID","kind":"secret","min_chars":8,"max_chars":8192},
                               {"name":"ASC_KEY","label":"Key file (.p8)","kind":"file","min_chars":8,"max_chars":16384}]}}]
                 """#
+            case .left:
+                #"""
+                [{"id":"apr_l1","run_id":"run_b","created_at":1,"status":"left","tool":"ask_user","severity":"question","summary":"Which plan shall I buy?",
+                  "args":{"question":"Which plan shall I buy?","multiple":false,
+                    "options":[{"label":"Basic","description":"9 € a month","recommended":true},{"label":"Pro","description":"29 € a month"}]}},
+                 {"id":"apr_l2","run_id":"run_b","created_at":2,"status":"left","tool":"ask_user","severity":"question","summary":"What shall the site be called?",
+                  "args":{"question":"What shall the site be called?","options":[],"multiple":false}},
+                 {"id":"apr_l3","run_id":"run_b","created_at":3,"status":"left","tool":"ask_secret","severity":"secret","summary":"The code Stripe sent",
+                  "args":{"name":"STRIPE_CODE","label":"The code Stripe sent to your phone","why":"To finish signing in to Stripe."}},
+                 {"id":"apr_l4","run_id":"run_b","created_at":4,"status":"left","tool":"ask_secret","severity":"secret","summary":"The login",
+                  "args":{"label":"The hosting login","why":"To publish the site.",
+                    "fields":[{"name":"HOST_USER","label":"User name","kind":"text","min_chars":8,"max_chars":8192},
+                              {"name":"HOST_PASS","label":"Password","kind":"secret","min_chars":8,"max_chars":8192}]}},
+                 {"id":"apr_l5","run_id":"run_b","created_at":5,"status":"left","tool":"shell","severity":"high","summary":"Push the branch to GitHub",
+                  "args":{"target":"git push origin main"},"kept_until":9999999999}]
+                """#
             case .handoff:
                 #"""
                 [{"id":"apr_4","run_id":"run_b","created_at":1,"status":"pending","tool":"browser_click","severity":"handoff",
@@ -185,7 +204,7 @@
         private var runB: String {
             switch self {
             case .failed: "failed"
-            case .deleted, .restated, .shownPage, .charts, .products, .postCards: "done"
+            case .deleted, .restated, .shownPage, .charts, .products, .postCards, .left: "done"
             default: "running"
             }
         }
@@ -257,6 +276,12 @@
                 events.append(#"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"steer","data":{"text":"A helper that read the calendar ended: Tuesday 14:00 and Thursday 10:30 are free.","of_dot":true}}"#)
             case .asks:
                 events.append(#"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"approval_requested","data":{"approval_id":"apr_1","severity":"medium","summary":"Run a command that deletes the build folder"}}"#)
+            case .left:
+                events.append(contentsOf: [
+                    #"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"question_left","data":{"approval_id":"apr_l1","severity":"question","summary":"Which plan shall I buy?","args":{"question":"Which plan shall I buy?"}}}"#,
+                    #"{"id":30,"run_id":"run_b","ts":\#(b + 51),"kind":"question_left","data":{"approval_id":"apr_l3","severity":"secret","summary":"The code Stripe sent","args":{"label":"The code Stripe sent to your phone"}}}"#,
+                    #"{"id":31,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"The site is drafted; your answers carry it on."}}"#,
+                ])
             case .posts:
                 events.append(
                     #"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"assistant","data":{"text":"Two posts and five replies are drafted for tonight: replies to [Brandon Coates](https://x.com/brandoncoates), https://x.com/dg_codes_apps and https://x.com/rashem48.","step":5}}"#)
@@ -351,7 +376,7 @@
 
         private func rowsJSON(now: Double) -> String {
             """
-            [{"summary":{"id":"thr_fixture","title":"Dentist and the website","source":"phone","created_at":\(now - 3600),"updated_at":\(now),"pinned_at":null,"run_count":2,"latest_run_id":"run_b","latest_status":"running","latest_created_at":\(now - 2475),"unread":false,"actor_id":null,"last_message":"Book me the dentist","last_role":"user"},"revision":7,"asks":\(self == .asks ? 2 : self == .question ? 3 : self == .posts ? 8 : 0)}]
+            [{"summary":{"id":"thr_fixture","title":"Dentist and the website","source":"phone","created_at":\(now - 3600),"updated_at":\(now),"pinned_at":null,"run_count":2,"latest_run_id":"run_b","latest_status":"running","latest_created_at":\(now - 2475),"unread":false,"actor_id":null,"last_message":"Book me the dentist","last_role":"user"},"revision":7,"asks":\(self == .asks ? 2 : self == .question ? 3 : self == .posts ? 8 : self == .left ? 5 : 0)}]
             """
         }
     }

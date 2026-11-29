@@ -2254,22 +2254,27 @@ class Store:
         return [_run(row) for row in reversed(rows[:tail])], len(rows) > tail
 
     async def thread_asks(self, thread_id: str) -> list[ApprovalRecord]:
-        """The asks waiting for the owner of the chat's runs and of the helpers they started, oldest first."""
+        """The asks waiting for the owner of the chat's runs and of the helpers they started, oldest first: those a run
+        waits for (``pending``) and those a run left for them and went on without (``left``: a question, a secret's
+        card, a step kept for them), which the phone's dock offers as it does the others (item 2223)."""
         rows: list[aiosqlite.Row] = await self._all(
             "SELECT approvals.* FROM approvals JOIN runs AS ran ON ran.id = approvals.run_id"
-            " LEFT JOIN runs AS parent ON parent.id = ran.parent_run_id WHERE approvals.status = 'pending'"
+            " LEFT JOIN runs AS parent ON parent.id = ran.parent_run_id WHERE approvals.status IN ('pending', 'left')"
             " AND (ran.thread_id = ? OR parent.thread_id = ?) ORDER BY approvals.created_at",
             (thread_id, thread_id),
         )
         return [_approval(row) for row in rows]
 
     async def ask_counts(self) -> dict[str, int]:
-        """How many asks wait for the owner in each chat, a helper's counted in its parent's chat too."""
+        """How many asks wait for the owner in each chat, a helper's counted in its parent's chat too: those
+        :meth:`thread_asks` lists."""
         rows: list[aiosqlite.Row] = await self._all(
             "SELECT chat, COUNT(DISTINCT id) AS asks FROM (SELECT approvals.id AS id, ran.thread_id AS chat"
-            " FROM approvals JOIN runs AS ran ON ran.id = approvals.run_id WHERE approvals.status = 'pending'"
+            " FROM approvals JOIN runs AS ran ON ran.id = approvals.run_id"
+            " WHERE approvals.status IN ('pending', 'left')"
             " UNION ALL SELECT approvals.id, parent.thread_id FROM approvals JOIN runs AS ran ON ran.id ="
-            " approvals.run_id JOIN runs AS parent ON parent.id = ran.parent_run_id WHERE approvals.status = 'pending')"
+            " approvals.run_id JOIN runs AS parent ON parent.id = ran.parent_run_id"
+            " WHERE approvals.status IN ('pending', 'left'))"
             " GROUP BY chat",
             (),
         )
