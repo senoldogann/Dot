@@ -4011,9 +4011,11 @@ dialog.modal.versions-dialog {
   transition: background-color var(--motion-quick) var(--ease), color var(--motion-quick) var(--ease);
 }
 
-.home-starter:hover {
-  background: var(--surface-2);
-  color: var(--text);
+@media (hover: hover) {
+  .home-starter:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
 }
 
 .home-starter > svg {
