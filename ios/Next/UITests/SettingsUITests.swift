@@ -66,6 +66,20 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Reconnecting…"].waitForExistence(timeout: 5))
     }
 
+    func testSelfRepairShowsProblemsAndConfirmsStopping() {
+        let app: XCUIApplication = launch("settings-maintenance")
+        let repair: XCUIElement = app.buttons["Self-repair"].firstMatch
+        XCTAssertTrue(repair.waitForExistence(timeout: 10))
+        repair.tap()
+        let problem: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "A browser stopped responding")).firstMatch
+        XCTAssertTrue(problem.waitForExistence(timeout: 10))
+        app.buttons["Run now"].tap()
+        let stop: XCUIElement = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        XCTAssertTrue(app.buttons["Cancel"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     /// The rule tests tap the add sheet's own button, `rule.add`: the Rules page under the sheet holds an "Add rule" row too.
     func testARuleIsPreviewedBeforeItCanBeAdded() {
         let app: XCUIApplication = launch("settings-rules")

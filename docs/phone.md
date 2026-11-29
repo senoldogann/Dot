@@ -65,7 +65,8 @@ which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Permissi
 them. Open a rule to see what it matches and how often it decided a step in the last 30 days. To add a rule, describe
 the action and choose **Ask me first** or **Leave it to me**. Dot shows the draft and checks it against past steps before
 you can save it. Add rules that let Dot proceed without asking and manage existing rules in the Mac's **Settings › Rules**.
-**Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again. Its **Campaigns** (item 1895, under Agents) lists each
+**Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
+**Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed. Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **AI services** (item 2054, beside Models) lists each model provider with
 the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
