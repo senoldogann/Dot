@@ -76,6 +76,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2065](2065.md) | done | 2026-11-28 | A code review whose chat has a run under way starts in a new chat instead of failing |
 | [2062](2062.md) | done | 2026-11-28 | DotNext's Activity answers Dot's skill and plugin proposals |
 | [2061](2061.md) | done | 2026-11-28 | DotNext's "+" makes a bot from a template and a group chat with the owner's bots |
+| [2057](2057.md) | done | 2026-11-28 | Follow and control self-repair from Dot Next |
 | [2056](2056.md) | done | 2026-11-28 | Check the Mac's health and restart Dot from the phone |
 | [2055](2055.md) | done | 2026-11-28 | Read rules and add a rule that asks or hands a step back from Dot Next |
 | [2054](2054.md) | built | 2026-11-28 | DotNext: the AI services and their keys on the phone, write-only |

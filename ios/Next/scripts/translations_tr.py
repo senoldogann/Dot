@@ -1938,6 +1938,17 @@ TR.update(
         "Restart now?": "Şimdi yeniden başlatılsın mı?",
         "Dot is back": "Dot yeniden bağlandı",
         "Dot has not confirmed the restart yet. Check your Mac if it stays unreachable.": "Dot yeniden başladığını henüz doğrulamadı. Ulaşılamamaya devam ederse Mac'inizi kontrol edin.",
+        "Settings › Self-repair": "Ayarlar › Kendini onarma",
+        "Stop the night?": "Gece durdurulsun mu?",
+        "Overview": "Genel bakış",
+        "Waiting for the review": "İnceleme bekleniyor",
+        "Waiting for the checks": "Kontroller bekleniyor",
+        "Problems": "Sorunlar",
+        "Nothing in line": "Sırada bir şey yok",
+        "Dot has found nothing going wrong again and again.": "Dot tekrar tekrar ters giden bir şey bulmadı.",
+        "Pull request": "Değişiklik isteği",
+        "Fixed": "Düzeltildi",
+        "Closed": "Kapandı",
     }
 )
 
