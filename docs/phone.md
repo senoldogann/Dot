@@ -66,7 +66,11 @@ them. Open a rule to see what it matches and how often it decided a step in the 
 the action and choose **Ask me first** or **Leave it to me**. Dot shows the draft and checks it against past steps before
 you can save it. Add rules that let Dot proceed without asking and manage existing rules in the Mac's **Settings › Rules**.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
-**Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed. Its **Campaigns** (item 1895, under Agents) lists each
+**Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed.
+In Settings, **Skills** lists learned skills and their
+versions. Pin, rest, wake or share a skill from its page. Restoring creates a new version. Deleting permanently
+removes the skill and its versions. **Installed plugins** shows the plugins Dot reads. It moves a removed plugin or
+the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and Revert ask first. Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **AI services** (item 2054, beside Models) lists each model provider with
 the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
@@ -1218,8 +1222,9 @@ again every 30 seconds while it is on screen and when it is pulled down.
   one that cannot be applied now) and Drop drops it (`POST /api/skills/proposals/{id}/accept`, `DELETE
   /api/skills/proposals/{id}`); and the plugins the nightly scout proposes (`GET /api/plugin-scout`), each with what it
   does, why it fits, what it needs, its publisher and its review's risk; Install (asking first when its review rates it
-  medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). The Skills and Plugins pages
-  (learned skills, versions, installed plugins, Revert and Remove) stay on the Mac (PLAN §26).
+  medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Skills and
+  Installed plugins (item 2082) list the learned skills with their versions and the installed plugins, and pin, rest, wake,
+  share, restore, delete, revert or remove from the phone.
 - **Needs you, Working, Later today, Earlier today, Learned today**: the sections of `GET /api/activity`; a row of a run
   opens its chat (a delegated run the chat at the top of its chain), where an ask is answered with its whole card.
 - **Dot comes to you**: the morning brief and the evening check-in with their switches (`PUT /api/brief`, `PUT
