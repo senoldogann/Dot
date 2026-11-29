@@ -17,6 +17,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2189](2189.md) | done | 2026-11-29 | The clients' load check: a throwaway daemon that streams a long answer, runs a 50,000-line command, starts six helpers or works in silence |
 | [2188](2188.md) | built | 2026-11-29 | Social posts as post cards in the chat, not a page |
 | [2187](2187.md) | done | 2026-11-29 | Dot Next: Pair again and a pair link after a refused key open the pairing screen |
+| [2186](2186.md) | built | 2026-11-29 | Two iPhone UI tests on main pass again: the restart's popover and the full-screen page's link |
 | [2185](2185.md) | done | 2026-11-29 | DotNext: Dot welcomes an empty Dot in its new chat, with starters |
 | [2184](2184.md) | done | 2026-11-29 | An empty home: Dot welcomes the owner and offers real starters |
 | [2183](2183.md) | done | 2026-11-29 | A chat that is gone opens New chat, Dot.app's opening too |

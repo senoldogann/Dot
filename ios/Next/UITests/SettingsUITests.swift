@@ -58,11 +58,15 @@ final class SettingsUITests: XCTestCase {
         let restart: XCUIElement = app.buttons["Restart Dot"].firstMatch
         XCTAssertTrue(restart.waitForExistence(timeout: 5))
         restart.tap()
-        let cancel: XCUIElement = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        cancel.tap()
+        // iOS 26 shows the confirmation as a popover on the row, without a Cancel button: a tap outside dismisses it.
+        let confirm: XCUIElement = app.buttons["system.confirmRestart"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        app.otherElements["PopoverDismissRegion"].firstMatch.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Reconnecting…"].exists, "a dismissed confirmation restarts nothing")
         restart.tap()
-        app.buttons["system.confirmRestart"].tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
         XCTAssertTrue(app.staticTexts["Reconnecting…"].waitForExistence(timeout: 5))
     }
 

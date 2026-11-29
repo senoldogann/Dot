@@ -145,6 +145,9 @@ private struct PageWebView: UIViewRepresentable {
         web.scrollView.isScrollEnabled = height == nil
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        // The card's web view stays in the tree under the full-screen viewer, so both hold the page's links: the
+        // viewer's own is named for the tests that act inside it.
+        web.accessibilityIdentifier = height == nil ? "shownPage.viewer" : "shownPage.card"
         context.coordinator.open(in: web)
         return web
     }
