@@ -27,6 +27,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2150](2150.md) | built | 2026-11-28 | A new bot's instructions written from its name and its job |
 | [2149](2149.md) | built | 2026-11-28 | Settings › Models: the bot instructions writer |
 | [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
+| [2147](2147.md) | built | 2026-11-28 | Read-only Google site reporting for GA4, Ads and Search Console |
 | [2144](2144.md) | built | 2026-11-28 | Your posts on X and LinkedIn: a post of yours with "@Dot" becomes a task, nobody else's ever does |
 | [2143](2143.md) | built | 2026-11-28 | Dot Next in the share sheet: a post or a page from any app goes to Dot as a task, kept when the Mac is away |
 | [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |

@@ -19,6 +19,7 @@ import shlex
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
@@ -36,7 +37,7 @@ from dotagent.help.added import read_added_servers
 from dotagent.help.added import remove_server as take_back_added_server
 from dotagent.help.elsewhere import dot_server_name
 from dotagent.mcp.builtin import builtin_servers, switch_of
-from dotagent.mcp.catalogue import MCP_SERVICES, McpService, unversioned
+from dotagent.mcp.catalogue import MCP_SERVICES, McpService, on_this_install, unversioned
 from dotagent.mcp.connected import ConnectedServers, forget_connected, keep_connected, read_connected
 from dotagent.mcp.github import read_only_of, with_read_only
 from dotagent.mcp.hub import McpHub
@@ -134,7 +135,9 @@ def service_of(config: McpServerConfig) -> str | None:
     """The service of the catalogue ``config`` is a server of: the one at its URL, or the one started by its command
     and first arguments (the package), so that a server added by hand wears the service's mark too (item 408). The
     version written after a package is not compared (item 695): the catalogue pins one, and a server added before it did
-    (with ``@latest`` or none) is the service's still."""
+    (with ``@latest`` or none) is the service's still. A server saved on another install's Python is matched as this
+    install starts it (:func:`on_this_install`)."""
+    config = on_this_install(config)
     for service in MCP_SERVICES:
         if service.url is not None and service.url == config.url:
             return service.id
@@ -228,6 +231,13 @@ def secret_entries(service: McpService, given: Mapping[str, str]) -> dict[str, s
     broken: list[JsonValue] = [name for name in kept if len(given[name].strip().splitlines()) != 1]
     if broken:
         raise ConfigError("a secret is one line", {"service": service.id, "secrets": broken})
+    if "ADC_FILE" in kept:
+        adc = Path(given["ADC_FILE"].strip())
+        if not adc.is_absolute() or not adc.is_file():
+            raise ConfigError(
+                "enter the absolute path of the existing ADC file that Google Cloud CLI printed",
+                {"service": service.id},
+            )
     return {kept[name]: given[name].strip() for name in kept}
 
 
@@ -255,9 +265,12 @@ def service_config(service: McpService) -> McpServerConfig:
             headers=headers,
             oauth=client is not None,
             owner_client=client,
+            allow=list(service.allow),
         )
     env: dict[str, str] = {key: renamed(value) for key, value in service.env.items()}
-    return McpServerConfig(name=service.id, command=service.command, args=list(service.args), env=env)
+    return McpServerConfig(
+        name=service.id, command=service.command, args=list(service.args), env=env, allow=list(service.allow)
+    )
 
 
 def first_try(config: McpServerConfig) -> McpServerConfig:

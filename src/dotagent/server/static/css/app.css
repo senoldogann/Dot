@@ -2413,6 +2413,8 @@ input[type="radio"] {
 
 .catalogue-setup {
   margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .plugin-switch-label {
