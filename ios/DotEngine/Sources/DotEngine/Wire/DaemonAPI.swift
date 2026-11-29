@@ -410,8 +410,20 @@ extension DaemonAPI {
         try await sendVoid("PATCH", "/api/threads/\(thread)", body: Self.json(ChoicesBody(choices: choices)))
     }
 
-    /// The models of every provider the daemon knows (`GET /api/models`).
-    public func models() async throws(DaemonRequestError) -> [ProviderModels] { try await get("/api/models", query: []) }
+    /// The models of every provider the daemon knows (`GET /api/models`). The daemon asks each provider afresh once its
+    /// kept list is old: OpenCode and Claude Code list theirs by starting their program, which may take up to a minute
+    /// (`[providers.opencode] start_timeout_s`, `claude_code/models.py` ANSWER_S), so this read waits as long as the
+    /// session lets a request run instead of a read's 10 s; with 10 s the pickers said "Your Mac could not be reached"
+    /// and offered no model whenever the lists were cold (measured 2026-11-29: 5 s on a throwaway home, past 10 s on a
+    /// busy Mac).
+    public func models() async throws(DaemonRequestError) -> [ProviderModels] {
+        var listing: URLRequest = request(method: "GET", path: "/api/models", query: [], body: nil)
+        listing.timeoutInterval = Self.modelsTimeout
+        return try decode(try await data(listing, path: "/api/models"), path: "/api/models")
+    }
+
+    /// How long `models()` waits: the session's own limit on a whole request (`makeSession`).
+    static let modelsTimeout: TimeInterval = 60
 
     /// Whether the Mac's emergency stop holds (`GET /api/failsafe`).
     public func failsafe() async throws(DaemonRequestError) -> FailsafeState { try await get("/api/failsafe", query: []) }
