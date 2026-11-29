@@ -105,6 +105,10 @@ struct MaintenancePage: View {
                     NavigationRow(systemImage: "wrench.and.screwdriver",
                                   title: String(localized: "Self-repair", comment: "Settings: Dot's own repairs"),
                                   description: nil, detail: nil) { RepairPage() }
+                    NavigationRow(systemImage: "stethoscope", title: String(localized: "Diagnostics", comment: "Maintenance: diagnose Dot on the Mac"),
+                                  description: nil, detail: nil) { DiagnosticsPage() }
+                    NavigationRow(systemImage: "globe", title: String(localized: "Browser", comment: "Settings: Dot's browser"),
+                                  description: nil, detail: nil) { BrowserSettingsPage() }
                 }
                 if let performance = picture.performance { performanceSection(performance) }
             }
