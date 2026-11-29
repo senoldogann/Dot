@@ -28,7 +28,7 @@ the turn's run showed with `show_page` stands where it came, in its frame
 (item 426); the cards it showed with `show_cards` (item 1967) stand there too. That line opens and folds on a click while
 the run still works and after it ends, and the reader's choice stays; folded, it still says what call runs now, except on a phone, where it keeps only the count.
 Appearance › *Fold steps* says whether
-those lines start folded (Neutral and the palettes fold them, Paper does not). Settings › Interface › *Work in a chat* (item 663)
+those lines start folded (Neutral and the palettes fold them, Paper does not). Settings › Appearance › *Work in a chat* (item 663; a chat's own **Show steps** switch, under Messages at the head of its Task tab, shows every step or the messages alone for that chat, over this choice, kept by that browser, as the iPhone app's This chat sheet does)
 chooses between **Every step** and **What it is doing**, the default since item 830 (a browser that had Dot open before
 item 1246 dropped its choice once, with *Fold steps*, the side panel's and the composer's line of choices, so that it
 shows these defaults; the conversation as people chat,

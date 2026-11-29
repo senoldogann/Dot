@@ -4,6 +4,7 @@ menu brings the dot back, which the daemon keeps while another chat is opened an
 it."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -240,8 +241,8 @@ async def test_a_chat_that_waits_says_what_waits_and_shows_no_unread_dot_until_n
             await page.goto(ui_url(host, port, TOKEN))
             waiting: Locator = page.locator("#sidebar [data-section=waiting] .side-chat").filter(has_text=SHELVES)
             link: Locator = waiting.locator("a.side-run")
-            await expect(link.locator(".side-chat-waits")).to_have_text("Waiting for you: Write shelves.md")
-            await expect(link.locator(".side-waits-dot")).to_have_count(1)
+            await expect(link.locator(".side-chat-waits")).to_have_text("Needs you")
+            await expect(link).to_have_attribute("aria-label", re.compile("needs you: Write shelves.md"))
             await expect(link.locator(".side-unread")).to_have_count(0)
             label: str = await link.get_attribute("aria-label") or ""
             assert "unread" not in label, label

@@ -35,6 +35,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2113](2113.md) | built | 2026-11-28 | GitHub's MCP server in lockdown, and read-only as the owner's switch |
 | [2112](2112.md) | built | 2026-11-28 | Google's Workspace MCP servers (Gmail, Drive, Calendar) in the catalogue, and how the REST tools move to them |
 | [2111](2111.md) | built | 2026-11-28 | Connect an MCP server with an OAuth client the owner registered |
+| [2104](2104.md) | done | 2026-11-28 | An interrupted chat stream is said in the capsule on every width, as DotNext's capsule says a link's state; no note over the conversation |
+| [2103](2103.md) | done | 2026-11-28 | A chat's own Show steps on the web, in its panel, as DotNext's This chat sheet has it |
+| [2102](2102.md) | done | 2026-11-28 | The sidebar's chat list in DotNext's sections and row states: Pinned, Needs you, Working, then the days |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
 | [2099](2099.md) | done | 2026-11-28 | The web's file panel draws code, Markdown and grids a page at a time, through item 2017's code view |

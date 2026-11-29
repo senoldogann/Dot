@@ -1,10 +1,10 @@
 // The sidebar, one component on a Mac beside the page and on a phone as its drawer (items 1327 and 1328, after the reference app's):
 // a head with the title; the search with three small buttons at its right (the agents' menu, a new agent, a message to
-// Dot); the chats as rows of three lines, the pinned first and then the days; and, in a dock that keeps its place, Working
-// (what waits for the owner and what works, with a count and a fold) and Settled (the chats resting past a week, folded);
-// and, at the foot, four small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545), the Mac's screen live
-// and the models. A run stops from its composer (item 289). A row whose run works says Working and for how long (item
-// 122). A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it and deletes it (several
+// Dot); the chats as rows of three lines in DotNext's sections (item 1920): Pinned, Needs you (what waits for the owner),
+// Working (with a count and a fold), then the days; in a dock that keeps its place, Settled (the chats resting past a
+// week, folded); and, at the foot, four small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545), the Mac's screen live
+// and the models. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
+// wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it and deletes it (several
 // can be deleted at once); the pinned chats come first, under Pinned.
 // A chat whose latest run ended after it was last seen is unread (item 131): an accent dot, until it is opened, or Mark
 // read. Each chat stands once (item 202): a chat at work stands under Working, counting the runs it delegated (item 507),
@@ -17,7 +17,7 @@
 // chats it has, to its conversation (item 1233), else its page; under them All agents, a new agent and Campaigns.
 
 import { AGENTS_CHANGED_EVENT, ApiError, api, request, SCHEDULES_CHANGED_EVENT, sharedGet, TEAMS_CHANGED_EVENT } from "./api.js";
-import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText, workingFor } from "./dom.js";
+import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
 import { withoutPolicyReason } from "./approvalwords.js";
 import { isStoppedResult, runFailure, serviceWords } from "./errors.js";
 import { t, tCount } from "./i18n.js";
@@ -53,11 +53,12 @@ const WAIT_KINDS = new Set(["helper_released", "terminals_changed"]);
 // are rows as a messaging app's (item 836), with no heading: a row says that it waits or works itself, and its group's
 // name is for a screen reader.
 const ACTIVITY_SECTIONS = [
-  { key: "waiting", label: t("side.waiting") },
+  { key: "waiting", label: t("side.needsYou") },
   { key: "working", label: t("side.working") },
 ];
-// What a chat's row says while something of it waits for the owner, ahead of what waits (item 836).
-const WAITS_WORDS = t("side.waiting");
+// What a chat's row says while something of it waits for the owner (item 836), in DotNext's words (item 1920): "Needs
+// you", in the text's ink and the label's weight, the rest of what waits in its name for a screen reader.
+const WAITS_WORDS = t("side.needsYou");
 const DAY_LABELS = [t("side.today"), t("side.yesterday"), t("side.week"), t("side.older")];
 // Where Connect apps leads (item 545): the services' page of the settings (its address was under Customize until item 1336).
 const CONNECTORS_PATH = "#/settings/connectors";
@@ -98,8 +99,6 @@ const BUSY_MESSAGE = t("side.busy");
 const AGE_REFRESH_MS = 60_000;
 // The states of a run that works; one that waits for you is "blocked" and keeps its dot and its age.
 const WORKING = new Set(["queued", "running", "ending"]);
-// How often the time of a row that works is read again: its seconds count.
-const WORKING_REFRESH_MS = 1000;
 
 function startOfDay(now, daysBack) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack).getTime() / 1000;
@@ -166,28 +165,23 @@ function agentLabel(name, id) {
   return { name, id, code: badgeCode(name) };
 }
 
-/** What a row whose run works shows at its right, where its age sits at rest (item 122): a
- * dashed circle, "Working" and the time since the run was asked for, at `since` (seconds), in a quiet pill. */
-function workingSlot(since) {
+/** What a row whose run works shows at its right, where its age sits at rest (item 122), as DotNext's rows do (item
+ * 1920, `LiveMark`): three small dots that brighten in turn, still under reduced motion; its last line says Working. When
+ * the run was asked for (`since`, seconds) is in its title. */
+function liveMark(since) {
   return el(
     "span",
-    { class: "side-working", title: t("side.workingSince", { when: dateTime(since) }) },
-    icon("circleDashed"),
-    el("span", null, t("side.working")),
-    el("span", { class: "side-working-time", "data-since": String(since) }, workingFor(since)),
+    { class: "side-live", title: t("side.workingSince", { when: dateTime(since) }), "aria-hidden": "true" },
+    el("span"),
+    el("span"),
+    el("span"),
   );
 }
 
-/** What a row that waits for the owner shows at its right (item 836, the pill the reference app's rows have): the warning's dot,
- * "Waiting" and how long it has waited, since `since` (seconds). */
-function waitingSlot(since) {
-  return el(
-    "span",
-    { class: "side-waiting", title: t("side.waitingSince", { when: dateTime(since) }) },
-    el("span", { class: "status-dot s-blocked side-waits-dot" }),
-    el("span", null, t("side.waitingShort")),
-    el("span", { class: "side-working-time", "data-since": String(since) }, workingFor(since)),
-  );
+/** The age at a row's right (item 121), at `ts` (seconds): what a row at rest shows, and one that waits for the owner,
+ * as DotNext's rows do (item 1920). */
+function ageSlot(ts) {
+  return el("span", { class: "side-age", "data-ts": String(ts), title: dateTime(ts) }, age(ts));
 }
 
 /** What a row delegated, in words: "1 helper", "4 helpers", nothing for a row that delegated none (item 507). */
@@ -249,8 +243,7 @@ function rowTop(agent, right, liveKey) {
  * at the right; the chat's title, in the heavier weight, one line; and its last line, which holds the marks of its loop
  * and its campaign, the team it is with, what it delegated (item 507) or its last words — "You:" before the owner's own
  * (item 277) — and the dot of an unread chat. While something of it waits for the owner (`waits`, its rows of `GET
- * /activity`, oldest first) the last line says "Waiting for you:", what has waited longest and how many more wait, in the
- * warning's ink (item 836). */
+ * /activity`, oldest first) the last line says "Needs you", in the text's ink (items 836 and 2102). */
 function chatText(chat, agent, children, waits = null, right = null, unread = false) {
   const title = el("span", { class: "side-run-goal" }, clip(chat.title, 120));
   const top = rowTop(agent, right, WORKING.has(chat.latest_status) && waits === null ? chat.id : null);
@@ -262,8 +255,7 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   ];
   const dot = unread ? el("span", { class: "side-unread" }) : null;
   if (waits !== null) {
-    const more = waits.length > 1 ? ` (+${waits.length - 1})` : "";
-    return el("span", { class: "side-chat-text" }, top, title, waitsLine(`${WAITS_WORDS}: ${withoutPolicyReason(waits[0].title)}${more}`, ...marks));
+    return el("span", { class: "side-chat-text" }, top, title, waitsLine(WAITS_WORDS, ...marks));
   }
   // A chat its model service stopped says so in a few words of what stopped it (the service's sentence, a billing link
   // and all, stood here after item 1136); its own line stands in the chat. Any other chat ends on its last words.
@@ -279,10 +271,16 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
       : stopped === null
         ? serviceWords(chat.last_message ?? "").text
         : stopped.short;
-  const state = waitsOn(chat);
+  // A chat whose run works says so in its last line (DotNext's rows, item 1920), still: the live mark at its right is
+  // what moves, and a shimmer on every row at work redrew the list each frame. A run that waits on its helpers says so,
+  // shimmering (item 2010); a chat at rest that something works for says what, quietly.
+  const working = WORKING.has(chat.latest_status);
+  const waited = waitsOn(chat);
+  const plainWork = working && waited?.live !== true;
+  const state = plainWork ? { words: t("side.workingNow"), live: true } : waited;
   const said = words === "" || chat.last_role !== "user" || stopped !== null ? words : t("side.you", { words });
   const last = state === null ? said : state.words;
-  // A row that says it waits on its helpers says how many: the count beside it would say it twice.
+  // A row that says it works says nothing of its helpers, as DotNext's: the count beside it would say it twice.
   const helpers = state?.live === true ? null : helperChip(children);
   // A chat with a team (item 610) says which, ahead of its last words.
   const team = chat.team === null || chat.team === undefined ? null : el("span", { class: "side-chat-team", title: chat.team.name }, chat.team.name);
@@ -299,7 +297,10 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
           ? null
           : el(
               "span",
-              { class: state?.live === true ? "side-chat-words side-chat-live" : "side-chat-words", dataset: stopped === null || state !== null ? {} : { stopped: "" } },
+              {
+                class: plainWork ? "side-chat-words side-chat-working" : state?.live === true ? "side-chat-words side-chat-live" : "side-chat-words",
+                dataset: stopped === null || state !== null ? {} : { stopped: "" },
+              },
               last,
             ),
         dot,
@@ -348,7 +349,7 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
       ? isUnverified(chat.latest_status, chat.latest_end_reason)
         ? t("side.statusUnverified")
         : STATUS_WORD[chat.latest_status]
-      : `${WAITS_WORDS.toLowerCase()}: ${waits.map((row) => `${row.title}, ${row.detail}`).join("; ")}`,
+      : `${WAITS_WORDS.toLowerCase()}: ${waits.map((row) => `${withoutPolicyReason(row.title)}, ${row.detail}`).join("; ")}`,
     // A row that says it waits on its helpers says how many once.
     waits === null && waitsOn(chat)?.live === true ? undefined : helperWords(children),
     waits === null ? waitsOn(chat)?.words : undefined,
@@ -360,12 +361,7 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
     .filter((part) => part !== undefined && part !== "")
     .join(", ");
   const title = clip(chat.title, 120);
-  const right =
-    waits !== null
-      ? waitingSlot(waits[0].since)
-      : WORKING.has(chat.latest_status)
-        ? workingSlot(chat.latest_created_at)
-        : el("span", { class: "side-age", "data-ts": String(chat.updated_at), title: dateTime(chat.updated_at) }, age(chat.updated_at));
+  const right = waits === null && WORKING.has(chat.latest_status) ? liveMark(chat.latest_created_at) : ageSlot(chat.updated_at);
   return el(
     "a",
     {
@@ -386,7 +382,6 @@ function workRow(row, onNavigate, children, agent) {
   const detail = [row.channel, row.detail].filter((part) => part !== "");
   const campaign = row.kind === "campaign" ? CAMPAIGN_SESSION : null;
   const words = [...detail, helperWords(children)].filter((part) => part !== "").join(", ");
-  const helpers = helperChip(children);
   return el(
     "div",
     { class: "side-chat", dataset: { actor: row.actor_id ?? "" } },
@@ -402,16 +397,20 @@ function workRow(row, onNavigate, children, agent) {
       el(
         "span",
         { class: "side-chat-text" },
-        rowTop(agent, WORKING.has(row.status) ? workingSlot(row.since) : null, WORKING.has(row.status) ? row.href : null),
+        rowTop(agent, WORKING.has(row.status) ? liveMark(row.since) : null, WORKING.has(row.status) ? row.href : null),
         el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        helpers === null && detail.length === 0 && campaign === null
+        // Its last line, only when it has something to say: the campaign's mark, Working…, or what it does.
+        campaign === null && !WORKING.has(row.status) && detail.length === 0
           ? null
           : el(
               "span",
-              { class: helpers === null ? "side-chat-last" : "side-chat-last side-chat-helpers" },
+              { class: "side-chat-last" },
               campaign === null ? null : el("span", { class: "side-campaign", title: campaign, "aria-hidden": "true" }, icon("target")),
-              helpers,
-              helpers !== null || detail.length === 0 ? null : el("span", { class: "side-chat-words" }, detail.join(" · ")),
+              WORKING.has(row.status)
+                ? el("span", { class: "side-chat-words side-chat-working" }, t("side.workingNow"))
+                : detail.length === 0
+                  ? null
+                  : el("span", { class: "side-chat-words" }, detail.join(" · ")),
             ),
       ),
     ),
@@ -433,15 +432,15 @@ function waitingRow(row, onNavigate, agent) {
         class: "side-run",
         href: row.href,
         title: clip(row.title, 240),
-        "aria-label": `${clip(row.title, 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
+        "aria-label": `${clip(withoutPolicyReason(row.title), 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
         onclick: onNavigate,
       },
       el(
         "span",
         { class: "side-chat-text" },
-        rowTop(agent, waitingSlot(row.since), null),
+        rowTop(agent, ageSlot(row.since), null),
         el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        waitsLine([WAITS_WORDS, ...facts].join(" · ")),
+        waitsLine(WAITS_WORDS),
       ),
     ),
   );
@@ -822,9 +821,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const nodes = selecting
       ? [...list.querySelectorAll("input.side-check"), ...channelsNav.querySelectorAll("input.side-check"), ...settledNav.querySelectorAll("input.side-check")]
       : [
-          ...activityNav.querySelectorAll(needle === "" ? "[data-section=waiting] a.side-run" : "[data-section=waiting] [data-found] a.side-run"),
-          ...activityNav.querySelectorAll("[data-section=working] a.side-run"),
-          ...list.querySelectorAll("a.side-run"),
+          // In the list's order (the pinned, what waits, what works, the days); what waits that a search did not find
+          // stands in sight but out of the walk.
+          ...[...list.querySelectorAll("a.side-run")].filter(
+            (link) => needle === "" || link.closest("[data-section=waiting]") === null || link.closest("[data-found]") !== null,
+          ),
           ...channelsNav.querySelectorAll("a.side-run"),
           ...settledNav.querySelectorAll("a.side-run"),
         ];
@@ -1039,12 +1040,13 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     ids.push(...paintSettled(settled));
     pruneSections(ids);
     if (groups.length === 0) {
-      list.replaceChildren(...emptyNote(channelChats.length > 0 || settled.length > 0), ...olderNote());
+      list.replaceChildren(activityNav, ...emptyNote(channelChats.length > 0 || settled.length > 0), ...olderNote());
       pruneKept(shown);
       return;
     }
-    keepChildren(list, [
-      ...groups.map((group) => {
+    // What waits and what works stand under the pinned chats and over the days (DotNext's sections, item 1920).
+    const pinnedFirst = groups[0].label === t("side.pinned") ? 1 : 0;
+    const sections = groups.map((group) => {
         const section = keptGroups.get(group.label) ?? el("section", { class: "side-group" }, el("h3", { class: "side-label" }, group.label));
         keptGroups.set(group.label, section);
         keepChildren(section, [
@@ -1059,9 +1061,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
           }),
         ]);
         return section;
-      }),
-      ...olderNote(),
-    ]);
+      });
+    // Select stands on the line of the days' first label, under what waits and works, whose labels hold a count and a
+    // fold; on Pinned's when no day has a chat.
+    const days = sections.slice(pinnedFirst);
+    const pinned = sections.slice(0, pinnedFirst);
+    keepChildren(list, days.length === 0 ? [head, ...pinned, activityNav, ...olderNote()] : [...pinned, activityNav, head, ...days, ...olderNote()]);
     const labels = new Set(groups.map((group) => group.label));
     for (const label of keptGroups.keys()) {
       if (!labels.has(label)) {
@@ -1177,9 +1182,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return node;
   }
 
-  // What waits and what works, in the dock at the foot of the list as rows (item 836): what waits first, in every search, so
-  // that what the owner must answer is never out of sight; what works as a search finds it. Under Working's label, with
-  // the count of both, which folds what works and nothing that waits.
+  // What waits and what works, at the top of the list under the pinned chats, as DotNext's chat list stands (item 1920):
+  // Needs you, then Working, each a section with its label. What waits shows in every search, so that what the owner
+  // must answer is never out of sight; what works as a search finds it. Working's label, with its count, folds what works.
   function paintActivity() {
     const found = needle === "" ? work.working : work.working.filter((entry) => entry.chat !== null && matchesQuery(entry.chat, needle));
     const entries = { waiting: waits.waiting.map(waitingEntry), working: found.map(workingEntry) };
@@ -1187,12 +1192,16 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     activityNav.hidden = groups.length === 0;
     const folded = isFolded(DOCK_KEY) && needle === "";
     workingLabel.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
-    setText(workingCount, String(entries.waiting.length + entries.working.length));
+    setText(workingCount, String(entries.working.length));
     activityNav.replaceChildren(
-      workingLabel,
-      ...groups
-        .filter(({ key }) => !(folded && key === "working"))
-        .map(({ key, label }) => el("section", { class: "side-group", "data-section": key, "aria-label": label }, entries[key])),
+      ...groups.map(({ key, label }) =>
+        el(
+          "section",
+          { class: "side-group", "data-section": key, "aria-label": label },
+          key === "working" ? workingLabel : el("h3", { class: "side-label" }, label),
+          ...(folded && key === "working" ? [] : entries[key]),
+        ),
+      ),
     );
   }
 
@@ -1722,7 +1731,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       search.focus();
     }
   }
-  activityNav.addEventListener("keydown", walkRows);
   list.addEventListener("keydown", walkRows);
   channelsNav.addEventListener("keydown", walkRows);
   settledNav.addEventListener("keydown", walkRows);
@@ -1733,10 +1741,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   // The sidebar is one component, in the window beside the page and as the drawer over it on a phone (item 294): a head
   // with the title, the search row, the list and its dock, and the foot's four tools, the same on both.
-  const body = el("div", { class: "side-body" }, searchFinds.finds, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, head, bar, list, channelsNav));
-  // The dock under the list (the sidebar of the reference app): what works and waits under Working, then what rests past a week,
-  // Settled. It keeps its place while the list scrolls.
-  const dock = el("div", { class: "side-dock" }, activityNav, settledNav);
+  const body = el("div", { class: "side-body" }, searchFinds.finds, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, bar, list, channelsNav));
+  // The dock under the list (the sidebar of the reference app): what rests past a week, Settled. It keeps its place while
+  // the list scrolls; what waits and what works stand at the top of the list (item 1920).
+  const dock = el("div", { class: "side-dock" }, settledNav);
   // Settings has the owner's name for a screen reader, which it does not show (WCAG 2.5.3: the name holds what is shown).
   function paintOwner() {
     const owner = shownOwner().trim();
@@ -1787,12 +1795,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     // Dot's own rows and its entry read the name again (item 1265): a rename shows at once.
     void loadFaces();
   });
-  const workTicker = setInterval(() => {
-    for (const node of element.querySelectorAll(".side-working-time")) {
-      setText(node, workingFor(Number(node.dataset.since)));
-    }
-  }, WORKING_REFRESH_MS);
-
   return {
     element,
     focusSearch() {
@@ -1829,7 +1831,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       settingsNav.dispose();
       closeMenu();
       clearInterval(ageTicker);
-      clearInterval(workTicker);
       stopLifecycle();
       stopStream();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
