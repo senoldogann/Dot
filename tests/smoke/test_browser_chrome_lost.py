@@ -112,7 +112,7 @@ async def test_a_call_that_opens_a_page_goes_on_after_a_crash_and_the_page_carri
 async def test_a_chat_that_held_no_tab_when_chrome_crashed_is_told_nothing(session: BrowserSession, site: str) -> None:
     await session.open_url("held", f"{site}/", True)
     await session.open_url("quiet", f"{site}/", True)
-    await session.end_of_run("quiet", keep_current=False)
+    await session.end_of_run("quiet", 0.0)
     await _kill_chrome(session)
 
     view: PageView = await session.open_url("quiet", f"{site}/", True)

@@ -15,7 +15,7 @@ import { sendToWork } from "../sendwork.js";
 import { AGENTS_CHANGED_EVENT, api } from "../api.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
-import { composerFrame } from "../composer.js";
+import { composerFrame, modeCommands } from "../composer.js";
 import { ago, clip, el, modelName, setText, switchRow } from "../dom.js";
 import { allModels, chosenLevel, KEPT_SPEED, levelLabel } from "../efforts.js";
 import { icon } from "../icons.js";
@@ -1217,12 +1217,7 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     boxLabel: t("views.agents.message"),
     placeholder: emptyBoxWords(name, true),
     maxPx: MAX_GOAL_PX,
-    commands: MESSAGE_MODES.map((option) => ({
-      label: `/${option.id}`,
-      hint: `${option.label}: ${option.hint}`,
-      insert: "",
-      run: () => choices.setMode(option.id),
-    })),
+    commands: modeCommands(MESSAGE_MODES, (id) => choices.setMode(id)),
     send: submit,
     sendLabel: t("views.agents.start"),
     draftKey: null,

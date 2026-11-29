@@ -186,10 +186,14 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                     await page.get_by_role("button", name="Show sidebar").first.click()
                     # The boxes are read once the drawer has slid in, not on its way.
                     await expect(page.locator("#sidebar")).to_have_css("transform", "none")
-                # One row for every chat, the one at work among them, each with its agent's badge and name.
+                # One row for every chat, the one at work among them, each with its agent's badge and name; the one
+                # at work wears its agent's living face in its badge's place (item 2031).
                 await expect(page.locator("#sidebar .side-chat")).to_have_count(5)
-                await expect(page.locator("#sidebar .side-chat .side-badge")).to_have_count(5)
-                for title in (TRIP, INVOICE, FORM, TIDY):
+                await expect(page.locator("#sidebar .side-chat .side-badge")).to_have_count(4)
+                await expect(_row(page, TIDY).locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
+                await expect(_row(page, TIDY).locator(".side-badge")).to_have_count(0)
+                await expect(_row(page, TIDY).locator(".side-agent")).to_have_text("Dot")
+                for title in (TRIP, INVOICE, FORM):
                     await expect(_row(page, title).locator(".side-badge")).to_have_attribute("data-code", "DO")
                     await expect(_row(page, title).locator(".side-agent")).to_have_text("Dot")
                 await expect(_row(page, FLIGHTS).locator(".side-badge")).to_have_attribute("data-code", "SC")

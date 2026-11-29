@@ -493,10 +493,10 @@ struct DotMark: View {
     }
 }
 
-/// A helper of the stream's group with its engine in words ("Claude Code · Opus 5.5 · High", `engineLine`).
+/// A helper of the stream's group and the row every helper list draws of it (`HelperRowView`).
 struct HelperEntry: Equatable, Sendable {
     let helper: HelperView
-    let engine: String
+    let line: HelperRowLine
 }
 
 /// How many helpers of a group stand in one state.
@@ -599,7 +599,7 @@ struct HelperGroupRow: View {
             if expanded {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(lines, id: \.helper.runId) { line in
-                        HelperCardRow(line: line, open: { open(line.helper.threadId) })
+                        HelperRowView(line: line.line, open: { open(line.helper.threadId) }, stop: nil)
                     }
                 }
                 .padding(.horizontal, Space.s)
@@ -661,55 +661,5 @@ struct HelperClock: View {
                 .tabularNumbers().lineLimit(1).fixedSize()
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// One helper in the group's card (the owner's reference): a dot in its state's ink, its title on one line, "· Working"
-/// in that ink, its time and a chevron that opens its chat; under them, in grey, its provider's mark and its engine.
-/// At the accessibility sizes the title takes three lines and the time its own.
-struct HelperCardRow: View {
-    let line: HelperEntry
-    let open: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var mark: CGFloat = 13
-
-    var body: some View {
-        let state: HelperState = helperState(line.helper.status)
-        let start: Date = Date(timeIntervalSince1970: line.helper.startedAt)
-        let end: Date? = line.helper.finishedAt.map { Date(timeIntervalSince1970: $0) }
-        let large: Bool = dynamicTypeSize.isAccessibilitySize
-        Button(action: open) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                Circle().fill(helperInk(state)).frame(width: 7, height: 7)
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
-                        Text(line.helper.shortTitle).textRole(.footnote).foregroundStyle(Tone.text)
-                            .lineLimit(large ? 3 : 1).truncationMode(.tail)
-                            .layoutPriority(0)
-                        Text("· " + state.word).textRole(.footnote).foregroundStyle(helperInk(state))
-                            .lineLimit(1).fixedSize().layoutPriority(1)
-                    }
-                    HStack(alignment: .center, spacing: Space.xxs) {
-                        Image(providerMarkAsset(line.helper.provider)).resizable().renderingMode(.template).scaledToFit()
-                            .frame(width: mark, height: mark).foregroundStyle(Tone.tertiary)
-                        Text(line.engine).textRole(.label).foregroundStyle(Tone.tertiary).lineLimit(large ? 2 : 1)
-                    }
-                    if large { HelperClock(start: start, end: state.isLive ? nil : end ?? start) }
-                }
-                Spacer(minLength: Space.xs)
-                if !large { HelperClock(start: start, end: state.isLive ? nil : end ?? start) }
-                Symbol(name: "chevron.right", context: .chevron).foregroundStyle(Tone.glyph)
-            }
-            .padding(.vertical, Space.s)
-            .frame(minHeight: Metric.hit)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([line.helper.shortTitle, state.word, line.engine].filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityHint(String(localized: "Opens the helper's chat", comment: "VoiceOver hint of a helper row"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("helper.row")
     }
 }

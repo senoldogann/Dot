@@ -107,12 +107,32 @@ final class SettingsControlsUITests: XCTestCase {
         app.navigationBars["Connect apps"].buttons["Close"].tap()
     }
 
+    func testProfileAndGeneralOpenDifferentPages() {
+        let profile: XCUIElement = app.scrollViews.buttons["settings.profile"]
+        XCTAssertTrue(profile.waitForExistence(timeout: 5))
+        profile.tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["Dot's name"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["Your name"].exists)
+        let mac: XCUIElement = app.scrollViews.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Paired Mac, MacBook Air")).firstMatch
+        XCTAssertTrue(mac.exists)
+        XCTAssertEqual(app.scrollViews.textFields.count, 2, "only the two names are editable")
+        restore(to: "Settings")
+
+        element("General").tap()
+        XCTAssertTrue(app.navigationBars["General"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Language"].exists)
+        XCTAssertFalse(app.textFields["Dot's name"].exists)
+        XCTAssertFalse(app.textFields["Your name"].exists)
+    }
+
     /// Every control of each native page.
     func testEveryControlOfTheNativePagesDoesSomething() {
         // Each row of the settings sheet (PLAN §27) and the title of its page.
         let pages: [(String, String)] = [
             ("Dot's computer", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
-            ("Models", "Models"), ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Permissions", "Rules"),
+            ("Models", "Models"), ("AI services", "AI services"), ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Permissions", "Rules"),
             ("Memory", "Memory"), ("Agents", "Agents"), ("Campaigns", "Campaigns"), ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
         var dead: [String] = []

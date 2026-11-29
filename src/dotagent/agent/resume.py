@@ -141,6 +141,7 @@ type HandOff = Literal[
     "process_died",
     "blocked",
     "failed",
+    "unverified",
     "continued",
 ]
 type CallEnd = Literal["succeeded", "failed", "cut_off", "not_started"]
@@ -156,6 +157,10 @@ _CUT_OFF_TEXT: dict[CutOff, str] = {
 _HANDOFF_TEXT: dict[HandOff, str] = {
     "blocked": "The run that worked on this goal is blocked.",
     "failed": "The run that worked on this goal failed.",
+    "unverified": (
+        "The run that worked on this goal ended not verified: it made an act that no call of it was seen to hold "
+        "(its answer lists them). Look at each before you build on it."
+    ),
     "continued": "The owner said to continue the run that worked on this goal.",
 }
 
@@ -229,7 +234,7 @@ def handoff_of(run: RunRecord) -> HandOff | None:
     if run.status == "blocked":
         return "blocked"
     if run.status == "failed":
-        return "failed"
+        return "unverified" if classify_ending(run.status, run.result, run.end_reason) == "unverified" else "failed"
     return None
 
 

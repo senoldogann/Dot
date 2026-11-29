@@ -125,6 +125,8 @@
   --weight-title: calc(var(--weight-text) + 200);
   --tracking-title: -0.01em;
   --tracking-caps: 0.04em;
+  /* The phone's uppercase section header: 1.2 pt of tracking on its 13 pt label. */
+  --tracking-header: 0.09em;
   /* Shape (item 1324): a scale on a base of 0.5 rem, one token for each kind of box and named for it. What is fully
      round takes --radius-pill below; no list of that is kept anywhere else. A look may round them differently
      (themes.css). */
@@ -138,9 +140,11 @@
   --radius-bubble: 10px;
   --radius-joined: 4px;
   --pad-bubble: 8px 12px;
-  /* The composer: 14 px whether its words wrap or not. */
-  --radius-composer: 14px;
-  --radius-composer-wrapped: 14px;
+  /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
+  --radius-composer: 27px;
+  --radius-composer-wrapped: 27px;
+  /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */
+  --radius-picker: 20px;
   /* A menu and its rows: a menu on 10 px, a row on 6, 28 px tall. */
   --radius-menu: 10px;
   --radius-row: 6px;
@@ -2355,6 +2359,34 @@ input[type="radio"] {
 
 .skill-actions {
   margin-top: var(--space-2);
+}
+
+/* An OAuth client of the owner's on the add form (item 2111): the tick that shows its fields, and the fields, spaced
+   as the form's own; and the label beside GitHub's read-only switch (item 2113), on the switch's line. */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.own-client {
+  display: grid;
+  gap: 16px;
+}
+
+.own-client[hidden] {
+  display: none;
+}
+
+.catalogue-setup {
+  margin: 0;
+}
+
+.plugin-switch-label {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 /* The mark of a service, a plugin or a skill (items 437 and 946): a quiet tile a step up from the card, its logo or
@@ -4623,7 +4655,8 @@ dialog.modal.versions-dialog {
   }
 }
 
-/* The send: round and in ink, quiet while the box holds no text (pressed then, it puts the caret in the box). */
+/* The send: round, in the theme's action colour, quiet while the box holds no text (pressed then, it puts the caret in
+   the box). */
 .composer .btn.send {
   width: 32px;
   height: 32px;
@@ -4647,6 +4680,24 @@ dialog.modal.versions-dialog {
 @media (hover: hover) {
   .composer[data-stop] .btn.send:hover:not(:disabled) {
     opacity: 0.9;
+  }
+}
+
+/* In the Neutral look, the phone's (DotNext's palette: its primary action is the ink itself, there is no accent hue),
+   the send and its Stop are the round ink button the phone draws; a look of its own keeps its action colour. */
+:root[data-theme="neutral"] .composer:not([data-empty]) .btn.send,
+:root[data-theme="neutral"] .composer[data-stop] .btn.send {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+@media (hover: hover) {
+  :root[data-theme="neutral"] .composer:not([data-empty]) .btn.send:hover:not(:disabled),
+  :root[data-theme="neutral"] .composer[data-stop] .btn.send:hover:not(:disabled) {
+    border-color: var(--text);
+    background: var(--text);
+    opacity: 0.85;
   }
 }
 
@@ -4977,6 +5028,9 @@ dialog.modal.versions-dialog {
   position: relative;
 }
 
+/* The pickers' panel as the phone draws it (Composer.swift `suggestionList`): a card of the phone's 20 px corner, a
+   step of the grid above and below its rows (the phone's 7 pt on the web's 4 px grid), at most 230 px tall so the box
+   under it stays in sight. */
 .slash-menu {
   position: absolute;
   left: 0;
@@ -4985,11 +5039,12 @@ dialog.modal.versions-dialog {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  max-height: 360px;
+  gap: var(--space-2);
+  max-height: 230px;
   overflow-y: auto;
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-picker);
+  border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-float);
   animation: fade-in var(--motion-quick) var(--ease);
@@ -5004,45 +5059,28 @@ dialog.modal.versions-dialog {
      and 16px keep the menu off the bar. */
   .slash-menu {
     max-height: min(
-      320px,
+      230px,
       calc(100dvh - var(--seen-top, 0px) - var(--seen-bottom, 0px) - var(--composer-h, var(--dock-h, 96px)) - 16px)
     );
   }
 }
 
-/* The menu's sections (item 537): the commands, the skills, the MCP tools; a hairline between them, no title, and the
-   marks say what each is (a screen reader hears the title of each). */
+/* A section under its quiet uppercase header, as the phone's (the label size, semibold, 1.2 pt of tracking, the third
+   ink), a step of the grid over it and between it and its rows. */
 .slash-section {
   display: flex;
   flex-direction: column;
-}
-
-.slash-divider {
-  flex: none;
-  height: 1px;
-  margin: var(--space-2);
-  background: var(--border);
-}
-
-/* What the keys do, under the list; a touch screen has none of them. */
-.slash-foot {
-  position: sticky;
-  bottom: calc(-1 * var(--space-2));
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
-  margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 
-@media (hover: none) {
-  .slash-foot {
-    display: none;
-  }
+.slash-header {
+  padding: var(--space-2) var(--space-4) 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-header);
+  text-transform: uppercase;
 }
 
 /* The model menu (item 208, modelpicker.js): the rail of the favourites and the providers on its left,
@@ -5290,18 +5328,19 @@ dialog.modal.versions-dialog {
   }
 }
 
+/* A row as the phone's: the icon in its 22 px slot, the name, the description, 12 px apart and 16 px in from the edges
+   (the phone's 10.5 and 14 pt on the web's grid), 44 px tall at least. */
 .slash-option {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 40px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
+  min-height: 44px;
+  padding: 0 var(--space-4);
   cursor: pointer;
   transition: background var(--motion-quick) var(--ease);
 }
 
-/* A mark is a line icon in the menu's ink, with no ground (item 537); a server's own mark keeps its tile below. */
+/* The icon is a line icon in the second ink, as the phone's symbol is. */
 .slash-mark {
   display: inline-flex;
   align-items: center;
@@ -5315,29 +5354,13 @@ dialog.modal.versions-dialog {
 
 .slash-mark .icon,
 .slash-mark .plugin-logo {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
-/* A server and its tools wear their service's mark as its Customize tile does (items 477 and 946): on the quiet tile,
-   in the ink. */
-.slash-mark[data-mark="service"] {
-  color: var(--text);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.slash-mark[data-mark="service"] .icon,
-.slash-mark[data-mark="service"] .plugin-logo {
-  width: 14px;
-  height: 14px;
-}
-
-.slash-option[aria-selected="true"] {
-  background: var(--surface-2);
-}
-
+/* The keys' row and the pointer's (a desktop's own: the phone has neither, and a finger's panel marks no row). */
 @media (hover: hover) {
+  .slash-option[aria-selected="true"],
   .slash-option:hover {
     background: var(--surface-2);
   }
@@ -5349,7 +5372,7 @@ dialog.modal.versions-dialog {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-md);
+  font-size: var(--text-ui);
   color: var(--text);
 }
 
@@ -5359,11 +5382,11 @@ dialog.modal.versions-dialog {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .slash-note {
-  padding: 8px 8px;
+  padding: 0 var(--space-4);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -12487,10 +12510,12 @@ button.attach-chip {
     height: 14px;
   }
 
-  /* What stops the run is a square one can put a thumb on, not a wide block (item 401). */
-  .composer[data-stop] .btn.send {
+  /* What stops the run is a square one can put a thumb on, not a wide block (item 401); in the Neutral look it stays the
+     phone's round button. */
+  :root:not([data-theme="neutral"]) .composer[data-stop] .btn.send {
     border-radius: var(--radius-sm);
   }
+
 
   .composer-pill {
     height: 36px;
