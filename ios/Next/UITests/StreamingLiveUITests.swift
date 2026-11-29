@@ -183,6 +183,19 @@ final class StreamingLiveUITests: XCTestCase {
         sleep(1)
     }
 
+    /// A long answer (the "heavy:" script: about 1,500 words of thought and 3,000 of answer with tables and code, a word
+    /// every 10 ms) streams to its end in the open chat; the frame meter's "chat" line is the measure of what each word
+    /// costs as the answer grows (`e2e_streaming.sh <udid> <derived> testAHeavyAnswerIsMeasured`).
+    func testAHeavyAnswerIsMeasured() throws {
+        let app: XCUIApplication = try launch(scene: "live-chat")
+        type(app, "heavy: the whole report")
+        let end: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "That is the whole report")).firstMatch
+        XCTAssertTrue(end.waitForExistence(timeout: 900), "the long answer streamed to its end")
+        shot(app, "heavy streamed")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+    }
+
     /// What a run costs while the owner does not look: once the run is at work, the chat open for 4 s, then the home
     /// for 6 s, then the app in the background for 8 s (the long run, about 45 s, still at work), then the chat again to the
     /// run's end, which it catches up with (the phase meter writes one line per stretch).

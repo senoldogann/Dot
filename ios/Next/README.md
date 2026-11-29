@@ -229,7 +229,10 @@ curl -X POST -H "Authorization: Bearer dotnext-e2e-token" http://127.0.0.1:18765
 
 Build DotNext for the simulator signed locally (`CODE_SIGN_IDENTITY=-`, so it has its app group), pair with
 `http://127.0.0.1:18765` (debug builds only take a loopback address) and the code. The script's model replies by the
-message: `helper: …` starts a helper, `wait: …` waits in `wait_until`, `slow: …` takes 8 s. A debug launch with
+message: `helper: …` starts a helper, `wait: …` waits in `wait_until`, `slow: …` takes 8 s. For the clients' load check (item 2189): `heavy: …` streams a
+thought of about 1,500 words and an answer of about 3,000 a word every 10 ms, `bigcmd: …` runs a command of 50,000 lines
+(start the daemon with `--approvals yolo`), `helpers: …` starts six streaming helpers, and `quiet: …` keeps a run at
+work for 15 minutes saying nothing, for a page fed a recorded stream of its own. A debug launch with
 `-DotNextScene live-chat -DotNextProbe 20` sends 20 messages in the first chat and writes send → first event on screen
 to `Library/Caches/dotnext-latency.txt`. `ios/Next/scripts/e2e_streaming.sh <udid> <derived data> [test] [video]`
 runs `StreamingLiveUITests` on such a daemon: a new chat stays open when its first message is sent, and the
