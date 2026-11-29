@@ -67,7 +67,7 @@ you can save it. Add rules that let Dot proceed without asking and manage existi
 **Maintenance › Diagnostics** shows Dot's processes, disk use,
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
 **Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
-use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data.
+use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
 Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **AI services** (item 2054, beside Models) lists each model provider with
