@@ -55,6 +55,13 @@ TR: dict[str, str] = {
     "Why it fits": "Neden uygun",
     # A tool row of Dot's own: cards shown in the chat (item 1967).
     "Show cards": "Kart göster",
+    "MCP prompts": "MCP istemleri",
+    "Review the starter in your draft before sending.": "Göndermeden önce taslaktaki başlangıç metnini inceleyin.",
+    "Insert draft": "Taslağa ekle",
+    "MCP servers": "MCP sunucuları",
+    "Resources (%lld)": "Kaynaklar (%lld)",
+    "Prompts (%lld)": "İstemler (%lld)",
+    "Required": "Zorunlu",
     "Attachments of unsent messages were not kept.": "Gönderilmemiş mesajların ekleri saklanmadı.",
     "Not sent: an attachment could not be read on this phone": "Gönderilmedi: eklerden biri bu telefonda okunamadı",
     "Upload cancelled": "Yükleme iptal edildi",

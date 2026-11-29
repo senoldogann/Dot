@@ -19,18 +19,19 @@ const DOT_ID = "dot";
 const DOT_ROLE = "Your assistant";
 
 /**
- * @typedef {"command" | "skill" | "agent" | "team" | "chat" | "account" | "app" | "file"} PickerKind
- * @typedef {{ kind: PickerKind, token: string, name: string, detail: string, run?: () => void }} PickerItem
+ * @typedef {"command" | "skill" | "prompt" | "agent" | "team" | "chat" | "account" | "app" | "file"} PickerKind
+ * @typedef {{ kind: PickerKind, token: string, name: string, detail: string, run?: () => void, starter?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } } }} PickerItem
  *   A row: the token a pick puts in the text, its name, a quiet description; `run`, for a command the web acts on at
- *   once (a mode, /teach), puts nothing in the text and acts.
+ *   once (a mode, /teach), puts nothing in the text and acts; `starter`, for an MCP server's prompt (item 2029), has no
+ *   token: a pick asks for its arguments and puts the text the server expands it to in the box as a draft.
  * @typedef {{ kind: PickerKind, title: string, items: PickerItem[] }} PickerSection
- * @typedef {{ skills: PickerItem[], agents: PickerItem[], teams: PickerItem[], chats: PickerItem[], accounts: PickerItem[], apps: PickerItem[], files: PickerItem[] }} PickerCatalog
+ * @typedef {{ skills: PickerItem[], prompts: PickerItem[], agents: PickerItem[], teams: PickerItem[], chats: PickerItem[], accounts: PickerItem[], apps: PickerItem[], files: PickerItem[] }} PickerCatalog
  * @typedef {{ trigger: "/" | "@" | "#", word: string, start: number }} PickerWord
- * @typedef {{ palette: { skills: { name: string, description: string }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { name: string } }[] | null, chats: { id: string, title: string, pinned_at: number | null, latest_created_at: number }[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
+ * @typedef {{ palette: { skills: { name: string, description: string }[], prompts?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { name: string } }[] | null, chats: { id: string, title: string, pinned_at: number | null, latest_created_at: number }[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
  */
 
 /** @type {PickerCatalog} */
-export const EMPTY_CATALOG = { skills: [], agents: [], teams: [], chats: [], accounts: [], apps: [], files: [] };
+export const EMPTY_CATALOG = { skills: [], prompts: [], agents: [], teams: [], chats: [], accounts: [], apps: [], files: [] };
 
 /**
  * The word the caret ends that opens the panel: a word that starts with `/`, `@` or `#` and runs to the caret with no
@@ -98,6 +99,13 @@ export function pickerCatalog(sources, threadId, when) {
   const { palette, agents, teams, chats, changes } = sources;
   return {
     skills: (palette?.skills ?? []).map((skill) => ({ kind: "skill", token: `/${skill.name}`, name: skill.name, detail: skill.description })),
+    prompts: (palette?.prompts ?? []).map(({ server, prompt }) => ({
+      kind: "prompt",
+      token: "",
+      name: `${server} · ${prompt.name}`,
+      detail: prompt.description ?? "",
+      starter: { server, prompt },
+    })),
     agents: (agents ?? []).map(({ record }) => ({
       kind: "agent",
       token: mention(record.name),
@@ -132,6 +140,7 @@ function sectionTitle(kind) {
   return {
     command: t("slash.commands"),
     skill: t("slash.skills"),
+    prompt: t("slash.mcpPrompts"),
     agent: t("slash.agents"),
     team: t("slash.teams"),
     chat: t("slash.chats"),
@@ -165,6 +174,7 @@ export function pickerSections(found, commands, catalog, limit) {
       ? [
           ["command", commands],
           ["skill", catalog.skills],
+          ["prompt", catalog.prompts],
         ]
       : found.trigger === "@"
         ? [
