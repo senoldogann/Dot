@@ -3,21 +3,29 @@ taken out of what the browser tools of the same chat give back: a page that show
 value, an error that quotes a field. Every value is masked, a short one too: a three-digit PIN is a secret as a
 password is, and a word it cuts is the lesser cost (item 2194)."""
 
+import re
 from collections.abc import Iterable
 from urllib.parse import unquote
 
 from pydantic import JsonValue
 
 from dotagent.core.errors import DotError, ForbiddenUrlError
-from dotagent.core.secret_forms import mask_values
+from dotagent.core.secret_forms import forms_of, mask_values
 
 # What stands where a value was.
 MASK: str = "[filled from your vault]"
 # The shortest value masked: one character, so every value. The values are the ones the owner's vault or password
 # manager filled, not guesses, so a short one is a secret the page was given and not a word of the text; masking it may
-# hide an ordinary word of the same spelling, which is the only cost (item 2194: a three-digit PIN went to the model in
+# hide an ordinary word, or the part of one, of the same spelling (item 2194: a three-digit PIN went to the model in
 # clear).
 _MASKED_FROM_CHARS: int = 1
+# The shortest value an address carries wherever it stands in it (:func:`in_address`). A shorter one carries it only as
+# a whole part of the address, between the marks that part it (a path's segment, a query's name or value): an address
+# that holds the digits of a short PIN inside a longer word (``app.123f9a.js``) is not refused for it, as every request
+# of the tab would be once such a value was typed (item 2194).
+_CARRIED_INSIDE_FROM_CHARS: int = 4
+# The marks that part an address, for a short value read as a whole part of it.
+_ADDRESS_MARKS: re.Pattern[str] = re.compile(r"[/?&=#;:@,+ ]")
 # How many times over the escapes of an address are read back, for a value escaped again and again.
 _READ_BACK_TIMES: int = 3
 
@@ -49,12 +57,23 @@ def _read_back(address: str) -> frozenset[str]:
 
 
 def in_address(address: str, values: Iterable[str]) -> bool:
-    """Whether ``address`` carries one of ``values``: in any of the forms :func:`masked`
-    knows, in the address as it is or once its escapes are read back. Reading them back finds a value as a form or a
-    script escaped it, an escape left as it was, a byte of a Western European charset, or escapes of escapes, a few
-    times over; a value a script changed otherwise is not found."""
+    """Whether ``address`` carries one of ``values``: in any of the forms :func:`masked` knows, in the address as it
+    is or once its escapes are read back. Reading them back finds a value as a form or a script escaped it, an escape
+    left as it was, a byte of a Western European charset, or escapes of escapes, a few times over; a value a script
+    changed otherwise is not found. A value of :data:`_CARRIED_INSIDE_FROM_CHARS` characters or more is found anywhere
+    in the address; a shorter one, or a form of it, only as a whole part of it (:data:`_ADDRESS_MARKS`), unless it holds
+    one of those marks itself, when it is found anywhere as well."""
     kept: tuple[str, ...] = tuple(values)
-    return any(masked(reading, kept) != reading for reading in _read_back(address))
+    anywhere: tuple[str, ...] = tuple(
+        value for value in kept if len(value) >= _CARRIED_INSIDE_FROM_CHARS or _ADDRESS_MARKS.search(value)
+    )
+    whole: frozenset[str] = frozenset(
+        form for value in kept if value and value not in anywhere for form in forms_of(value)
+    )
+    return any(
+        (bool(anywhere) and masked(reading, anywhere) != reading) or not whole.isdisjoint(_ADDRESS_MARKS.split(reading))
+        for reading in _read_back(address)
+    )
 
 
 def masked_json(value: JsonValue, values: Iterable[str], mask: str = MASK) -> JsonValue:
