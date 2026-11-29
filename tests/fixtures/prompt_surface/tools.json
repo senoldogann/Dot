@@ -2747,14 +2747,14 @@
     }
   },
   {
-    "description": "Look at a site or a host the way a security engineer starts: its addresses, its TLS certificate, its HTTP answer and headers, and the technology it names, with what its owner should fix. With depth `ports` on a host you own or a registered scope allows (see `dotx scope check`), which ports answer and what their services say. It only reads: it sends no payload and tries no exploit.",
+    "description": "Look at a site or a host the way a security engineer starts: its addresses, its TLS certificate, its HTTP answer and headers, and the technology it names, with what its owner should fix. With depth `ports` on a host you own or a registered scope allows (see scope_list), which ports answer and what their services say. It only reads: it sends no payload and tries no exploit.",
     "name": "recon",
     "parameters": {
       "additionalProperties": false,
       "properties": {
         "depth": {
           "default": "passive",
-          "description": "`passive` reads the addresses, the TLS certificate, the HTTP answer and its headers, as a browser's visit does. `ports` also asks which common ports answer, and reads their banners: only on a host you own or that a registered scope allows — `dotx scope add` writes a program's scope in one command, and `dotx scope check <host>` says who covers a host.",
+          "description": "`passive` reads the addresses, the TLS certificate, the HTTP answer and its headers, as a browser's visit does. `ports` also asks which common ports answer, and reads their banners: only on a host you own or that a registered scope allows — scope_add registers a program's scope from its page, and scope_list says what is registered.",
           "enum": [
             "passive",
             "ports"
@@ -2986,6 +2986,56 @@
     }
   },
   {
+    "description": "Register a bug bounty program's or an engagement's scope, so that recon's port scan and security_scan may test its hosts. Read the program's published scope page with web_fetch first and pass it as source_url; each host must be written there or in the owner's own words. Use it instead of `dotx scope add`; it works under the sandbox. Never a private address, a local name or this Mac.",
+    "name": "scope_add",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "hosts": {
+          "description": "The in-scope host names as the program's scope page lists them (`*.acme.com` is kept as acme.com, which covers its subdomains). Each must be written on source_url's page or in the owner's own words.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "description": "The program's rules in a line: rate limit, what is out of scope, what is banned.",
+          "maxLength": 600,
+          "type": "string"
+        },
+        "program": {
+          "description": "The program's name with its platform, for example 'HackerOne · Acme' or 'Bugcrowd · Klaviyo'.",
+          "maxLength": 120,
+          "minLength": 2,
+          "type": "string"
+        },
+        "source_url": {
+          "default": "",
+          "description": "The program's published scope page, read with web_fetch in this run: a page of a bug bounty platform or of the program's own site. Empty only when the owner named every host themselves.",
+          "maxLength": 300,
+          "type": "string"
+        }
+      },
+      "required": [
+        "program",
+        "hosts"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "The hosts the owner owns and the bug bounty scopes registered, each with its program, page and rules.",
+    "name": "scope_list",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
     "description": "Search what was said in every chat of this Mac and every run's answer (no model): find words, then around a hit or read a run.",
     "name": "search_chats",
     "parameters": {
@@ -3127,7 +3177,7 @@
     }
   },
   {
-    "description": "Test the forms of a page you may test for SQL injection, reflected XSS, a login bypass and default credentials. Only a host you own or that a registered bug bounty scope allows is touched — `dotx scope add` writes a program's scope in one command — the payloads are read-only, and every form action must stay on that host. `depth = \"forms\"` lists the forms without sending anything.",
+    "description": "Test the forms of a page you may test for SQL injection, reflected XSS, a login bypass and default credentials. Only a host you own or that a registered bug bounty scope allows is touched — scope_add registers a program's scope from its page — the payloads are read-only, and every form action must stay on that host. `depth = \"forms\"` lists the forms without sending anything.",
     "name": "security_scan",
     "parameters": {
       "additionalProperties": false,
@@ -3149,7 +3199,7 @@
           "type": "integer"
         },
         "target": {
-          "description": "The page with the forms, on a host you own or a registered scope allows (`dotx scope check`): a URL (`https://example.com/login`) or a bare domain.",
+          "description": "The page with the forms, on a host you own or a registered scope allows (scope_list): a URL (`https://example.com/login`) or a bare domain.",
           "maxLength": 300,
           "minLength": 3,
           "type": "string"

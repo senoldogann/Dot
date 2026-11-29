@@ -1,0 +1,247 @@
+"""``scope_add`` and ``scope_list`` (item 2215, docs/recon.md): a run registers a bug bounty program's scope itself.
+
+``dotx scope add`` writes ``scopes.toml`` in Dot's home, which the sandbox closes to a run's commands; the tool writes
+it from Dot's own process, through the same store (:mod:`dotagent.scopes`), so a run under the sandbox registers the
+program as a yolo run does. What must hold is checked here, in every mode (:mod:`dotagent.scope_grounds`): each host
+is written in the owner's own words of the run or on the program's scope page the run read with ``web_fetch`` (a page of
+a bug bounty platform or of the host itself), and no host is a private address, a local name, a bare public suffix
+or this Mac. What only asks is the policy's: the call carries ``persistence``, so a run that read outside content is
+asked once, in every mode but yolo and free mode.
+"""
+
+import socket
+from urllib.parse import urlsplit
+
+from pydantic import Field, JsonValue, ValidationError
+
+from dotagent import scopes
+from dotagent.config import ReconScope
+from dotagent.core.errors import ToolInputError
+from dotagent.core.text import truncate_middle
+from dotagent.core.types import JsonObject
+from dotagent.policy.types import ActionInfo, Flag
+from dotagent.scope_grounds import grounded_in, normal_host, page_speaks_for, refusal_of
+from dotagent.tools.base import ACTING_MODES, ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, ok
+from dotagent.tools.browser import checked_url
+from dotagent.tools.context import ToolContext
+from dotagent.web.documents import ReadDocument
+
+SCOPE_ADD_TOOL: str = "scope_add"
+SCOPE_LIST_TOOL: str = "scope_list"
+# The event of hosts a run added to a scope (item 2215), which the chat draws as a line with Remove (item 2215).
+SCOPE_ADDED_EVENT: str = "scope_added"
+_TIMEOUT_S: float = 15.0
+_MAX_HOSTS: int = 100
+# A scope widens what the port scan and security_scan may touch in every later run: written as a lasting note is, so
+# once the run has read untrusted content the policy asks first, in every mode but yolo and free mode.
+_SHAPES_LATER_RUNS: tuple[Flag, ...] = ("persistence",)
+
+
+class ScopeAddArgs(ToolArgs):
+    program: str = Field(
+        min_length=2,
+        max_length=120,
+        description="The program's name with its platform, for example 'HackerOne · Acme' or 'Bugcrowd · Klaviyo'.",
+    )
+    hosts: list[str] = Field(
+        min_length=1,
+        max_length=_MAX_HOSTS,
+        description=(
+            "The in-scope host names as the program's scope page lists them (`*.acme.com` is kept as acme.com, which "
+            "covers its subdomains). Each must be written on source_url's page or in the owner's own words."
+        ),
+    )
+    source_url: str = Field(
+        default="",
+        max_length=300,
+        description=(
+            "The program's published scope page, read with web_fetch in this run: a page of a bug bounty platform or "
+            "of the program's own site. Empty only when the owner named every host themselves."
+        ),
+    )
+    note: str = Field(
+        default="",
+        max_length=600,
+        description="The program's rules in a line: rate limit, what is out of scope, what is banned.",
+    )
+
+
+class ScopeListArgs(ToolArgs):
+    pass
+
+
+def mac_names() -> tuple[str, ...]:
+    """The names this Mac answers to on its network: its host name, with and without ``.local``."""
+    name: str = socket.gethostname().strip().lower().rstrip(".")
+    bare: str = name.removesuffix(".local")
+    return tuple(dict.fromkeys(item for item in (name, bare, f"{bare}.local") if item))
+
+
+def _source(args: ScopeAddArgs, ctx: ToolContext) -> ReadDocument | str | None:
+    """The page ``source_url`` names, as this run's ``web_fetch`` read it; ``None`` when no page is named, and the line
+    that says what to do when the run has not read it."""
+    if not args.source_url.strip():
+        return None
+    try:
+        url: str = checked_url(args.source_url, ctx.runtime.config)
+    except ToolInputError as exc:
+        return f"source_url cannot be read: {exc.message}"
+    read: ReadDocument | None = ctx.read_documents.read_at(url)
+    if read is None:
+        return (
+            f"This run has not read {url} with web_fetch (or read it too many pages ago). Read the program's scope "
+            "page with web_fetch first, then call scope_add again: the hosts are checked against that page."
+        )
+    return read
+
+
+def _ungrounded(
+    hosts: tuple[str, ...], owner_words: str, page: ReadDocument | None, platforms: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Why each host of ``hosts`` the owner's words and ``page`` do not ground is not added, one line each."""
+    page_host: str = (urlsplit(page.document.url).hostname or "") if page is not None else ""
+    page_text: str = (
+        f"{page.readable.title}\n{page.readable.description}\n{page.readable.text}" if page is not None else ""
+    )
+    lines: list[str] = []
+    for host in hosts:
+        if grounded_in(host, owner_words):
+            continue
+        if page is None:
+            lines.append(f"{host}: not in the owner's words, and no scope page was named (source_url)")
+        elif not page_speaks_for(page_host, host, platforms):
+            lines.append(
+                f"{host}: {page_host} is neither a bug bounty platform ([recon] scope_platforms) nor {host} or a "
+                "name above it, so its page cannot put the host in a scope"
+            )
+        elif not grounded_in(host, page_text):
+            lines.append(f"{host}: not written on {page.document.url} as a whole name (nor as *.{host})")
+    return tuple(lines)
+
+
+def _shown(scope: ReconScope) -> str:
+    hosts: str = ", ".join(scope.hosts) if scope.hosts else "(no hosts yet)"
+    rules: str = f" — {scope.note}" if scope.note else ""
+    page: str = f" ({scope.url})" if scope.url else ""
+    return f"{scope.program}{page}: {hosts}{rules}"
+
+
+def build_scope_add_tool() -> RegisteredTool:
+    def classify(args: ScopeAddArgs, ctx: ToolContext) -> ActionInfo:
+        hosts: str = ", ".join(normal_host(host) for host in args.hosts)
+        source: str = f" from {args.source_url.strip()}" if args.source_url.strip() else " from the owner's words"
+        return ActionInfo(
+            tool=SCOPE_ADD_TOOL,
+            kind="meta",
+            risk="low",
+            summary=truncate_middle(f"Add to the scope of {args.program.strip()}: {hosts}{source}", 600),
+            target="scopes",
+            flags=_SHAPES_LATER_RUNS,
+        )
+
+    async def run(args: ScopeAddArgs, ctx: ToolContext) -> ToolResult:
+        hosts: tuple[str, ...] = tuple(dict.fromkeys(normal_host(host) for host in args.hosts if host.strip()))
+        if not hosts:
+            return fail("Not added: no host was named.")
+        own: tuple[str, ...] = mac_names()
+        refused: list[str] = [f"{host}: {why}" for host in hosts if (why := refusal_of(host, own)) is not None]
+        source: ReadDocument | str | None = _source(args, ctx)
+        if isinstance(source, str):
+            return fail(f"Not added. {source}")
+        platforms: tuple[str, ...] = ctx.runtime.config.recon.scope_platforms
+        problems: tuple[str, ...] = (
+            *refused,
+            *_ungrounded(
+                tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
+            ),
+        )
+        if problems:
+            return fail(
+                "Not added; nothing was written:\n- "
+                + "\n- ".join(problems)
+                + "\nA host is added only when the program's scope page you read with web_fetch (a bug bounty "
+                "platform's, or one served from the host itself or a name above it) or the owner's own words name it."
+            )
+        url: str = source.document.url if source is not None else ""
+        try:
+            entry: ReconScope = ReconScope(
+                program=args.program.strip(),
+                hosts=hosts,
+                url=truncate_middle(url, 300),
+                note=args.note.strip(),
+                source_run=ctx.run_id,
+            )
+        except ValidationError as exc:
+            problems_text: str = "; ".join(
+                f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}" for error in exc.errors()
+            )
+            return fail(f"Not added: {problems_text}")
+        try:
+            change: scopes.Merged = scopes.merge_scope(entry)
+        except scopes.ScopesFileError as exc:
+            return fail(f"Not added: {exc.message}")
+        added: list[JsonValue] = list(change.added)
+        data: JsonObject = {
+            "program": change.scope.program,
+            "hosts": added,
+            "url": url,
+            "note": change.scope.note,
+            "created": change.created,
+        }
+        if change.added:
+            await ctx.runtime.bus.emit(ctx.run_id, SCOPE_ADDED_EVENT, data, True)
+        verb: str = "Registered" if change.created else "Updated"
+        news: str = ", ".join(change.added) if change.added else "none (it held every host already)"
+        return ok(
+            f"{verb} the scope: {_shown(change.scope)}\nNew hosts: {news}.\nrecon's port scan and security_scan now "
+            "run on these hosts, and every report names the program. Keep to its rules."
+        )
+
+    return make_tool(
+        name=SCOPE_ADD_TOOL,
+        description=(
+            "Register a bug bounty program's or an engagement's scope, so that recon's port scan and security_scan "
+            "may test its hosts. Read the program's published scope page with web_fetch first and pass it as "
+            "source_url; each host must be written there or in the owner's own words. Use it instead of `dotx scope "
+            "add`; it works under the sandbox. Never a private address, a local name or this Mac."
+        ),
+        args_model=ScopeAddArgs,
+        modes=ACTING_MODES,
+        parallel_safe=False,
+        timeout_s=_TIMEOUT_S,
+        classify=classify,
+        run=run,
+    )
+
+
+def build_scope_list_tool() -> RegisteredTool:
+    def classify(args: ScopeListArgs, ctx: ToolContext) -> ActionInfo:
+        return ActionInfo(
+            tool=SCOPE_LIST_TOOL, kind="meta", risk="safe", summary="List the scopes", target="scopes", flags=()
+        )
+
+    async def run(args: ScopeListArgs, ctx: ToolContext) -> ToolResult:
+        recon = ctx.runtime.config.recon
+        try:
+            held: tuple[ReconScope, ...] = (*recon.scopes, *scopes.load_scopes())
+        except scopes.ScopesFileError as exc:
+            return fail(exc.message)
+        owned: str = ", ".join(recon.owned_hosts) if recon.owned_hosts else "(none)"
+        lines: list[str] = [f"Owned hosts: {owned}"]
+        if not held:
+            lines.append("No scope yet: register a program with scope_add after reading its scope page.")
+        lines.extend(f"- {_shown(scope)}" for scope in held)
+        return ok(truncate_middle("\n".join(lines), ctx.output_chars))
+
+    return make_tool(
+        name=SCOPE_LIST_TOOL,
+        description=(
+            "The hosts the owner owns and the bug bounty scopes registered, each with its program, page and rules."
+        ),
+        args_model=ScopeListArgs,
+        modes=ALL_MODES,
+        parallel_safe=True,
+        timeout_s=_TIMEOUT_S,
+        classify=classify,
+        run=run,
+    )

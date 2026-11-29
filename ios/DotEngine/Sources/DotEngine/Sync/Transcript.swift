@@ -226,6 +226,17 @@ public struct AskAnchor: Sendable, Equatable, Hashable {
     public let note: String
 }
 
+/// Hosts a run's `scope_add` added to a bug bounty program's scope (a `scope_added` event, item 2215).
+public struct AddedScope: Sendable, Equatable {
+    public let program: String
+    public let hosts: [String]
+
+    public init(program: String, hosts: [String]) {
+        self.program = program
+        self.hosts = hosts
+    }
+}
+
 /// One row of a chat's transcript, built from its projection (plan §4.1).
 public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// The owner's words: a run's goal or a message sent into a run. `delivery` is set while it is not yet plain;
@@ -248,6 +259,8 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// A row of social posts the run showed (`show_cards`, kind `post`, item 2188): the posts next to each other in one
     /// call, kept at its event as a chart is.
     case posts(id: String, posts: ShownPosts)
+    /// Hosts the run added to a program's scope (item 2215), kept at its event: one line with Remove.
+    case scopeAdded(id: String, scope: AddedScope)
     /// The message a routine sent into the chat (a schedule's, a watcher's or a hook's run, owner 2026-11-27): one compact
     /// row, "Routine · <its title>", whose chevron shows the whole `prompt`; never an owner's bubble.
     case automation(id: String, title: String, prompt: String)
@@ -270,7 +283,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _):
+            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -521,6 +534,13 @@ private func runItems(
                 }
             }
             endRow()
+        case "scope_added":
+            let hosts: [String] = (event.data["hosts"]?.array ?? []).compactMap(\.string)
+            guard let program: String = event.data["program"]?.string, !hosts.isEmpty else { continue }
+            items.append(
+                Built(
+                    item: .scopeAdded(id: "scope:\(event.id)", scope: AddedScope(program: program, hosts: hosts)), category: .page, start: event.ts,
+                    end: event.ts))
         case "plan":
             let steps: [PlanStep] = (event.data["steps"]?.array ?? []).compactMap { step in
                 guard let text: String = step["text"]?.string, !text.isEmpty else { return nil }

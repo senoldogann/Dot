@@ -132,7 +132,7 @@ async def test_a_host_that_is_not_the_owners_is_refused() -> None:
     result = await _run(SecurityArgs(target="https://example.com/login"), _context(owned=()))
     assert result.is_error
     assert "[recon] owned_hosts" in result.text
-    assert "dotx scope add" in result.text
+    assert "scope_add" in result.text
 
 
 async def test_a_host_in_a_scope_of_a_program_is_tested_and_the_program_is_named() -> None:

@@ -209,3 +209,46 @@ async def test_an_add_with_a_bad_host_says_so_in_one_line(tmp_path: Path, monkey
     assert out.startswith("The scope of 'Acme' was not written:")
     assert "Traceback" not in out
     assert not (tmp_path / "scopes.toml").exists()
+
+
+def test_merging_joins_new_hosts_and_keeps_the_held_ones() -> None:
+    held = (ReconScope(program="HackerOne · Acme", hosts=("owner.acme.com",), note="the owner's"),)
+    kept, change = scopes.merged(
+        held, ReconScope(program="hackerone · acme", hosts=("acme.com", "owner.acme.com"), url="https://h1/acme")
+    )
+    assert kept == (
+        ReconScope(
+            program="HackerOne · Acme",
+            hosts=("owner.acme.com", "acme.com"),
+            url="https://h1/acme",
+            note="the owner's",
+        ),
+    )
+    assert change.added == ("acme.com",) and not change.created
+    # A later run's rules and page never replace the held ones.
+    same, nothing = scopes.merged(
+        kept, ReconScope(program="HackerOne · Acme", hosts=("acme.com",), url="https://else", note="anything goes")
+    )
+    assert same == kept and nothing.added == ()
+    fresh, made = scopes.merged(kept, ReconScope(program="Bugcrowd · Other", hosts=("other.org",), source_run="run_1"))
+    assert made.created and made.added == ("other.org",) and fresh[-1].source_run == "run_1"
+
+
+def test_removing_hosts_keeps_the_rest_and_drops_a_scope_left_empty() -> None:
+    held = (
+        ReconScope(program="HackerOne · Acme", hosts=("owner.acme.com", "acme.com")),
+        ReconScope(program="Bugcrowd · Other", hosts=("other.org",)),
+    )
+    kept, change = scopes.without_hosts(held, "hackerone · acme", ("acme.com", "never.held"))
+    assert change.removed == ("acme.com",) and change.scope_left
+    assert kept[0].hosts == ("owner.acme.com",)
+    emptied, gone = scopes.without_hosts(kept, "Bugcrowd · Other", ("other.org",))
+    assert gone == scopes.Removed(removed=("other.org",), scope_left=False)
+    assert [scope.program for scope in emptied] == ["HackerOne · Acme"]
+
+
+def test_the_run_that_added_a_scope_is_read_back(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    scopes.merge_scope(ReconScope(program="HackerOne · Acme", hosts=("acme.com",), source_run="run_abc"))
+    [held] = scopes.load_scopes()
+    assert held.source_run == "run_abc"

@@ -494,6 +494,8 @@ struct ChatScreen: View {
             ShownPageCard(page: page)
         case .chart(_, let chart):
             ShownChartCard(chart: chart)
+        case .scopeAdded(_, let scope):
+            ScopeAddedRow(scope: scope)
         case .products(_, let products):
             ShownProductsCard(products: products, ask: { text in
                 await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil

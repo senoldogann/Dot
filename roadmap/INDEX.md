@@ -12,6 +12,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2220](2220.md) | done | 2026-11-30 | The look after a batch of desktop_act has a deadline of its own |
 | [2218](2218.md) | done | 2026-11-29 | The small-window compaction fixture counts the post cards of `show_cards` |
 | [2217](2217.md) | done | 2026-11-29 | A phone's details drawer closes with a button the size of the bar's switches again |
+| [2215](2215.md) | built | 2026-11-29 | A run registers a bug bounty program's scope itself: `scope_add` and `scope_list` |
 | [2214](2214.md) | built | 2026-11-29 | Speed and the open source licences on the phone |
 | [2213](2213.md) | built | 2026-11-29 | The night's self-improvement time and Snapshots on the phone |
 | [2212](2212.md) | built | 2026-11-29 | Skills of the Mac's other agents, added from the phone |

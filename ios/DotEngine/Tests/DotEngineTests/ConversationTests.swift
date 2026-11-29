@@ -165,6 +165,24 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", expected.id, "r:run_a"])
     }
 
+    /// Hosts a run's `scope_add` added (item 2215) stand as one line where they were added, in the conversation and in
+    /// every way of showing the work; an event without a program or a host is left out.
+    func testAScopeAddedLineStaysInItsPlaceAndAnEmptyOneIsLeftOut() {
+        let added: EventRecord = event(
+            11, "scope_added", ["program": .string("HackerOne · Acme"), "hosts": .array([.string("acme.com"), .string("api.acme-pay.io")]), "created": .bool(true)])
+        let empty: EventRecord = event(12, "scope_added", ["program": .string("HackerOne · Acme"), "hosts": .array([])])
+        let expected: TranscriptItem = .scopeAdded(id: "scope:11", scope: AddedScope(program: "HackerOne · Acme", hosts: ["acme.com", "api.acme-pay.io"]))
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Registered the scope.", []), added, empty,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Testing now.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(conversation(of: live, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "a:10", expected.id, "r:run_a"])
+        for mode in ToolCallMode.allCases {
+            let items: [TranscriptItem] = transcript(of: live, pending: [], mode: mode, streaming: true, context: .none)
+            XCTAssertEqual(items.filter { if case .scopeAdded = $0 { true } else { false } }, [expected], "\(mode)")
+        }
+    }
+
     /// A `show_cards` products card (item 2123) stands where it was shown, after a chart of the same event, live and
     /// from the view's shown events after a cold open; an item with a link that is not https, a bad currency or a
     /// foreign image name is left out or loses the name, and the others are numbered again.

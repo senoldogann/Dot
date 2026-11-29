@@ -383,6 +383,55 @@ struct DotNoteRow: View {
     }
 }
 
+/// The line a run's `scope_add` leaves in the chat (item 2215): the program and the hosts it added, and Remove, which
+/// takes them back out of the program's scope; the line then says Removed (or Already removed, when nothing was left).
+struct ScopeAddedRow: View {
+    let scope: AddedScope
+    @Environment(AppModel.self) private var model: AppModel
+    @State private var state: RemoveState = .idle
+
+    enum RemoveState: Equatable {
+        case idle
+        case removing
+        case removed(any: Bool)
+        case failed(String)
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+            Image(systemName: "checkmark.shield").foregroundStyle(Tone.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(String(localized: "Scope added: \(scope.program)", comment: "Chat: a task added hosts to a bug bounty program's scope; the argument is the program"))
+                    .textRole(.footnote).foregroundStyle(Tone.text)
+                Text(scope.hosts.joined(separator: ", ")).textRole(.footnote).foregroundStyle(Tone.secondary).textSelection(.enabled)
+                if case .failed(let words) = state { Text(words).textRole(.footnote).foregroundStyle(Tone.failure) }
+            }
+            Spacer(minLength: Space.xs)
+            switch state {
+            case .removed(let any):
+                Text(any
+                    ? String(localized: "Removed", comment: "Chat: the scope line after Remove took its hosts out")
+                    : String(localized: "Already removed", comment: "Chat: the scope line after Remove found nothing left to take out"))
+                    .textRole(.footnote).foregroundStyle(Tone.secondary)
+            default:
+                Button(String(localized: "Remove", comment: "Chat: takes the hosts a task added back out of the program's scope")) { Task { await remove() } }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(state == .removing)
+                    .accessibilityHint(String(localized: "Takes these hosts out of the program's scope", comment: "VoiceOver: what Remove on a scope line does"))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func remove() async {
+        state = .removing
+        switch await model.write({ api throws(DaemonRequestError) in try await api.removeScopeHosts(program: scope.program, hosts: scope.hosts) }) {
+        case .success(let done): state = .removed(any: !done.removed.isEmpty)
+        case .failure(let box): state = .failed(failureWords(box.failure, macPlace: String(localized: "Terminal: dotx scope list", comment: "Where on the Mac: the scopes")))
+        }
+    }
+}
+
 /// The footer of a run's final answer (plan §24): copy, the reactions on it and the menu that adds one (docs/runs.md), and
 /// the time the answer came. Quiet ink glyphs of one weight, close together; drawn under the final answer alone.
 struct ReactionsBar: View {

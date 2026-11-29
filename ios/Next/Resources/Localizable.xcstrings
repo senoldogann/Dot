@@ -2605,6 +2605,17 @@
         }
       }
     },
+    "Already removed": {
+      "comment": "Chat: the scope line after Remove found nothing left to take out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaten kaldırılmış"
+          }
+        }
+      }
+    },
     "Also undo the file changes": {
       "comment": "Edit from here: rewinds the chat and puts the files back",
       "localizations": {
@@ -15193,6 +15204,17 @@
         }
       }
     },
+    "Removed": {
+      "comment": "Chat: the scope line after Remove took its hosts out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaldırıldı"
+          }
+        }
+      }
+    },
     "Removed from the queue": {
       "comment": "Component gallery (debug builds): a heading or sample text\nToast after removing a queued message",
       "localizations": {
@@ -16003,6 +16025,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlayıcı"
+          }
+        }
+      }
+    },
+    "Scope added: %@": {
+      "comment": "Chat: a task added hosts to a bug bounty program's scope; the argument is the program",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapsam eklendi: %@"
           }
         }
       }
@@ -18454,6 +18487,17 @@
         }
       }
     },
+    "Takes these hosts out of the program's scope": {
+      "comment": "VoiceOver: what Remove on a scope line does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu alan adlarını programın kapsamından çıkarır"
+          }
+        }
+      }
+    },
     "Tap the eye of a model to hide it from this list or show it again.": {
       "comment": "Chat settings: how hiding a model works",
       "localizations": {
@@ -18654,6 +18698,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminal"
+          }
+        }
+      }
+    },
+    "Terminal: dotx scope list": {
+      "comment": "Where on the Mac: the scopes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal: dotx scope list"
           }
         }
       }

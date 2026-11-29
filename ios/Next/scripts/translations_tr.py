@@ -123,6 +123,12 @@ TR: dict[str, str] = {
     "Applies on your Mac within a second.": "Mac'inde bir saniye içinde uygulanır.",
     "Open at login": "Oturum açılınca aç",
     "Menu language": "Menü dili",
+    # Item 2215: the line a task's scope_add leaves in the chat, with Remove.
+    "Scope added: %@": "Kapsam eklendi: %@",
+    "Removed": "Kaldırıldı",
+    "Already removed": "Zaten kaldırılmış",
+    "Takes these hosts out of the program's scope": "Bu alan adlarını programın kapsamından çıkarır",
+    "Terminal: dotx scope list": "Terminal: dotx scope list",
     # Item 2203: the Mac's Ollama in every model list, what it lacks, and its Pull.
     "No chat model on this Mac's Ollama — pull one.": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
     "Pull a model…": "Model indir…",

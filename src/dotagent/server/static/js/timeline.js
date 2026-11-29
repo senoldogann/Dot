@@ -20,7 +20,7 @@ import { engineLine } from "./helperrow.js";
 import { icon } from "./icons.js";
 import { foldSteps } from "./layout.js";
 import { readGrowing } from "./markdown.js";
-import { answerMessage, besideLine, chatNoteLine, needsAside, outcomeOf, scheduleLine, userMessage } from "./messages.js";
+import { answerMessage, besideLine, chatNoteLine, needsAside, outcomeOf, scheduleLine, scopeLine, userMessage } from "./messages.js";
 import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { pageCard } from "./pageframe.js";
 import { sentPicks } from "./picks.js";
@@ -1584,6 +1584,11 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     // A schedule the run made (item 665): a line of the conversation that leads to it.
     schedule_made(scope, record) {
       place(scope, scheduleLine(record.data), record.ts);
+    },
+
+    // Hosts a run added to a bug bounty program's scope (item 2215): a line with Remove.
+    scope_added(scope, record) {
+      place(scope, scopeLine(record.data), record.ts);
     },
 
     // A request of its own sent as the run worked, started in a chat of its own (item 915): a line that leads to it.

@@ -249,6 +249,42 @@ export function besideLine(started) {
   );
 }
 
+/** The line a run's `scope_add` leaves in the chat (item 2215): the program and the hosts it added, which the port scan
+ * and the form check may now test, and Remove, which takes those hosts back out of the program's scope (a scope left
+ * with no host goes with them). `added` is the `scope_added` event's data. */
+export function scopeLine(added) {
+  const hosts = Array.isArray(added.hosts) ? added.hosts : [];
+  const label = t("messages.scopeAdded", { program: added.program, hosts: hosts.join(", ") });
+  const state = el("span", { class: "scope-line-state", role: "status" });
+  const remove = el("button", { class: "btn ghost sm scope-line-remove", type: "button", "aria-label": t("messages.scopeRemoveLabel", { program: added.program }) }, t("messages.scopeRemove"));
+  remove.addEventListener("click", async () => {
+    remove.disabled = true;
+    try {
+      const done = await api.post("/recon/scopes/remove-hosts", { program: added.program, hosts });
+      remove.remove();
+      setText(state, done.removed.length === 0 ? t("messages.scopeAlreadyRemoved") : t("messages.scopeRemoved"));
+    } catch (error) {
+      remove.disabled = false;
+      setText(state, t("messages.scopeRemoveFailed", { why: error instanceof Error ? error.message : String(error) }));
+    }
+  });
+  return el(
+    "div",
+    { class: "note schedule-line scope-line", title: label },
+    icon("shield"),
+    el(
+      "span",
+      { class: "scope-line-words" },
+      el("span", { class: "schedule-made" }, t("messages.scopeAddedLead")),
+      " ",
+      el("strong", null, added.program),
+      el("span", { class: "scope-line-hosts" }, ` — ${hosts.join(", ")}`),
+    ),
+    remove,
+    state,
+  );
+}
+
 /** The line a note from another chat leaves in this one (item 957): what a run of Dot's at work there told the run at
  * work here, and the way to that chat. The words are Dot's, never yours. `noted` is the `chat_note` event's data. */
 export function chatNoteLine(noted) {
