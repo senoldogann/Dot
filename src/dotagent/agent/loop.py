@@ -399,12 +399,12 @@ from dotagent.tools.work_orders import ASSIGN_WORK_TOOL, WORK_ORDER_TOOLS
 from dotagent.vault.onepassword import kept_token
 
 log = get_logger(__name__)
-# What a run is told when it starts while the owner's free mode is on (item 922): its steps wait for nobody, and a field
-# of a secret is typed as in yolo; the sandbox stays as its own mode has it.
-_FREE_MODE_LINE: str = (
-    "\n\nThe owner's free mode is on, as it stands when this run started: no step of yours waits for their answer, "
-    "a payment, a message or a post included; each is recorded with why it would have asked. Do what was asked, and "
-    "take no way around a refusal."
+# What a run is told when it starts while the owner's free mode is on (item 922): its steps wait for nobody but a
+# payment (item 2140), and a field of a secret is typed as in yolo; the sandbox stays as its own mode has it.
+FREE_MODE_LINE: str = (
+    "\n\nThe owner's free mode is on, as it stands when this run started: no step of yours waits for their answer but "
+    "a payment, which waits for their yes in every run; a message or a post goes on, recorded with why it would have "
+    "asked. Do what was asked, and take no way around a refusal."
 )
 # The event of a run's start that found its notes or skills by their words alone (item 256).
 EMBEDDING_FAILED: str = "embedding_failed"
@@ -1839,7 +1839,7 @@ async def _session_number(agent: AgentRun, campaign_id: str) -> int:
 
 def free_mode_line(runtime: Runtime) -> str:
     """What a run's prompt ends with while the owner's free mode is on as it starts (item 922), else nothing."""
-    return _FREE_MODE_LINE if runtime.approvals.free else ""
+    return FREE_MODE_LINE if runtime.approvals.free else ""
 
 
 async def run_harness_text(runtime: Runtime, run: RunRecord, held: tuple[str, ...]) -> GivenText:

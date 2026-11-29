@@ -15,6 +15,7 @@ import pytest
 
 from dotagent.agent.compact import drop_old_images
 from dotagent.agent.loop import (
+    FREE_MODE_LINE,
     AgentRun,
     RunOutcome,
     SendBack,
@@ -285,6 +286,9 @@ def test_the_prompt_tells_the_model_how_its_questions_are_answered() -> None:
     assert "you type in yourself" in _prompt("yolo", False)
     assert "other secrets" not in _prompt("yolo", False)
     assert "answered by a review model" not in _prompt("yolo", False)
+    # Free mode's line, which every harness adds to a run's prompt while it is on, names the payment too (item 2140).
+    assert "waits for their answer but a payment" in FREE_MODE_LINE
+    assert "a message or a post goes on" in FREE_MODE_LINE
 
 
 def test_the_prompt_keeps_the_model_from_asking_permission_for_an_action() -> None:

@@ -216,9 +216,9 @@ class RunGate:
 
     ``approval_mode`` says who answers a question the policy raises: the user (``supervised``, which also asks before
     every change the policy lets through, and ``ask``), the review model (``auto``) or nobody (``yolo``: the action runs
-    and only a record is kept). A yolo run asks nothing at all (item 443) — the guard of money, credentials, messages
-    and posts of item 429 included, and the refusal of secrets and exfiltration of item 433 — and the record of the step
-    keeps the reason it would have asked for. A change of Dot's own files is the user's in every mode but yolo (item
+    and only a record is kept). A yolo run asks nothing but a payment (items 443 and 2140) — the guard of credentials,
+    messages and posts of item 429 included, and the refusal of secrets and exfiltration of item 433 — and the record
+    of the step keeps the reason it would have asked for. A change of Dot's own files is the user's in every mode but yolo (item
     398); a research run stays read-only and a refusal that stands still refuses. ``owners_word`` is set for a run of
     a chat Dot opened on its own initiative (item 850): a message, a post or a release there is the owner's question
     in every mode but yolo, auto's too (:func:`dotagent.policy.engine.initiative_guard`). ``owners_chat`` is set for a
