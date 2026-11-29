@@ -609,11 +609,22 @@ default), `DOT_DESKTOP_BANK_K` the attempts of each task.
 
 How well Dot finishes work is measured, not guessed, in two ways.
 
-**`dotx perf [--window 24h|7d]`** (item 2003) is where the runs' seconds went, stage by stage, the table of
-Settings › Maintenance › Speed ([The daemon](daemon.md)): a run's start to its first model call and each read of that
-start, the time between two steps and Dot's own part of it, the model calls by model and purpose, the first word of a
-step's reply and each tool, each row with n, p50, p95, p99, the longest and how many took over 3 s. It reads the store
-read-only (`dotagent/store/perf.py`).
+**`dotx perf [--window 24h|7d] [--budget stage=seconds]`** (item 2003, and item 2196 for the budget) is where the
+runs' seconds went, stage by stage, the table of Settings › Maintenance › Speed ([The daemon](daemon.md)): a run's
+start to its first model call and each read of that start, the time between two steps and Dot's own part of it, the
+model calls by model and purpose, the first word of a step's reply and each tool, each row with n, p50, p95, p99, the
+longest and how many took over 3 s. It reads the store read-only (`dotagent/store/perf.py`). A `--budget` names a
+stage and the seconds it allows (`--budget gap_daemon=0.05`, given as often as wanted): the command adds the slowest
+row of that stage's 95th against it and exits 1 when one is over, or when the stage has no row in the window at all — a
+budget nothing answered is not a pass. `uv run dotx perf --budget gap_daemon=0.05` in a job after the night's runs is
+how a step that got slower is caught without a person reading the table.
+
+**`dotx bench [--iterations N] [--json]`** (item 2196) is what Dot's own pipeline costs on this Mac: the shell guard's
+reading of five lines (a read, a build, a pipeline, a download that is then run, a test run), the vault's mask of a
+browser tool's answer of about 110 KB, and an event's JSON. Each path prints n, p50 and p95 in microseconds and its
+calls a second; the first call of each is a warm-up and is not counted, so a table compares with the same Mac's
+earlier one, and `--json` keeps it. The guard's rows need macOS (the calls it reads are the kernel's) and say
+`macOS only` elsewhere. No model, no network, no page: it is the cost of the daemon itself.
 
 **`dotx stats [--days N]`** counts the runs that really happened (the last 30 days by default), those of deleted chats
 too as the run ledger keeps them (item 1323; their numbers, endings, tool calls, stalls and compactions count, their times,

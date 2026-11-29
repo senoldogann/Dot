@@ -580,10 +580,21 @@ class StatsCommand(FrozenModel):
 
 
 class PerfCommand(FrozenModel):
-    """`dotx perf` (item 2003): where the runs' seconds went in the last ``window``, stage by stage."""
+    """`dotx perf` (item 2003): where the runs' seconds went in the last ``window``, stage by stage; a ``budget`` of
+    ``stage=seconds`` lines asks the command to fail when the stage's slowest row is over (item 2196)."""
 
     name: Literal["perf"]
     window: Literal["24h", "7d"]
+    budget: tuple[str, ...] = ()
+
+
+class BenchCommand(FrozenModel):
+    """`dotx bench` (item 2196): what Dot's own pipeline costs here, ``iterations`` times each path, as a table or a
+    JSON line."""
+
+    name: Literal["bench"]
+    iterations: int = Field(default=200, ge=1)
+    as_json: bool = False
 
 
 class UndoCommand(FrozenModel):
@@ -723,6 +734,7 @@ type Command = Annotated[
     | EvalCostsCommand
     | StatsCommand
     | PerfCommand
+    | BenchCommand
     | DaemonCommand
     | OpenCommand
     | UrlCommand

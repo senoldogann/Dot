@@ -142,6 +142,7 @@ _FAMILIES: dict[str, str] = {
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
     "perf": "dotagent.cli_perf",
+    "bench": "dotagent.cli_bench",
     "daemon": "dotagent.cli_daemon",
     "open": "dotagent.cli_daemon",
     "url": "dotagent.cli_daemon",
@@ -784,6 +785,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="where the runs' seconds went, stage by stage: n, p50, p95, p99, the longest and how many took over 3 s",
     )
     perf.add_argument("--window", choices=["24h", "7d"], default="24h", help="the last 24 hours (default) or 7 days")
+    perf.add_argument(
+        "--budget",
+        metavar="STAGE=SECONDS",
+        action="append",
+        default=[],
+        help="exit 1 when a stage's slowest row of the window is over these seconds, e.g. gap_daemon=0.05",
+    )
+
+    bench = commands.add_parser(
+        "bench",
+        help="what Dot's own pipeline costs here: the shell guard, the vault mask and an event's JSON, in microseconds",
+    )
+    bench.add_argument("--iterations", type=int, default=200, help="how many times each path is measured (default 200)")
+    bench.add_argument(
+        "--json", dest="as_json", action="store_true", help="print the table as one JSON line, to keep and compare"
+    )
 
     commands.add_parser("daemon", help="run Dot in this terminal: the API, the web UI, the agent and the schedules")
     commands.add_parser("open", help="open the web UI of the running daemon in your default browser, signed in")
