@@ -6,6 +6,9 @@ from a commit whose macOS runs passed, and a red one is seen:
 
 - ``check``: prints the verdict for main's newest commit (or ``--sha``) and exits 0 when it is green, 1 when a run of it
   failed and 2 while one is still to come. Run it before updating the owner's Dot (docs/development.md).
+- ``browser-red``: prints the commit of the browser suite's run that speaks for main when that run failed, and nothing
+  when it passed or there is none. gate.yml's run of a push to main starts the suite again when it prints a commit and
+  the files changed since can affect the browser tests, so a fix clears a red night without a run by hand.
 - ``report``: the last job of each macOS workflow on main runs it (``--this-run``: its own run, not finished while it
   runs, is read from its other jobs). A red verdict opens the issue "main is red on macOS", or adds a comment to the
   open one, with the runs and jobs that failed; a green one closes it; a pending one leaves it.
@@ -148,20 +151,28 @@ def newest(workflow: str, runs: list[dict[str, object]], current: str | None) ->
     return max(runs, key=lambda r: str(r.get("created_at", ""))) if runs else None
 
 
+def red_browser_sha(runs: list[dict[str, object]]) -> str:
+    """The commit of the browser suite's run that speaks for main (:func:`newest`) when it failed; "" when it passed or
+    none was listed."""
+    chosen: dict[str, object] | None = newest(BROWSER, runs, None)
+    if chosen is None or chosen.get("conclusion") in GREEN:
+        return ""
+    return str(chosen.get("head_sha", ""))
+
+
+def _listed_runs(workflow: str, sha: str) -> list[dict[str, object]]:
+    listed: object = json.loads(
+        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{query(workflow, sha)}"])
+    )
+    if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
+        raise RuntimeError(f"the runs of {workflow} for {sha} came back as {listed!r}")
+    return [r for r in listed["workflow_runs"] if isinstance(r, dict)]
+
+
 def _runs(sha: str, current: str | None) -> list[Run]:
     found: list[Run] = []
     for workflow in WORKFLOWS:
-        listed: object = json.loads(
-            _gh(
-                [
-                    "api",
-                    f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{query(workflow, sha)}",
-                ]
-            )
-        )
-        if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
-            raise RuntimeError(f"the runs of {workflow} for {sha} came back as {listed!r}")
-        runs: list[dict[str, object]] = [r for r in listed["workflow_runs"] if isinstance(r, dict)]
+        runs: list[dict[str, object]] = _listed_runs(workflow, sha)
         chosen: dict[str, object] | None = newest(workflow, runs, current)
         if chosen is None:
             continue
@@ -244,8 +255,15 @@ def red_now() -> frozenset[int]:
 
 
 def main(arguments: list[str]) -> int:
+    if arguments == ["browser-red"]:
+        red: str = red_browser_sha(_listed_runs(BROWSER, ""))
+        if red:
+            print(red)
+        return 0
     if not arguments or arguments[0] not in ("check", "report"):
-        raise SystemExit("usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID")
+        raise SystemExit(
+            "usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID | browser-red"
+        )
     sha: str = arguments[arguments.index("--sha") + 1] if "--sha" in arguments else _main_sha()
     current: str | None = arguments[arguments.index("--this-run") + 1] if "--this-run" in arguments else None
     runs: list[Run] = _runs(sha, current)

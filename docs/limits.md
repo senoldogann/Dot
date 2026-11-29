@@ -10,10 +10,10 @@
   formats use Ollama's compatible endpoints as a stand-in; `pytest -m hosted` repeats the calls against the real
   services with your own keys (tiny requests, skipped when a key is missing).
 - **Verified with real models:** the approval modes and goal mode. `tests/smoke/test_run_modes_live.py` puts real
-questions to the review model and the goal check, and runs whole runs in `yolo`, `auto` and goal mode on
-`ollama:minimax-m2.7:cloud` against a temporary home. What the gate does with each answer of the review model, and what
-each mode waives, is tested exactly in `tests/smoke/test_approval_modes.py` with the real store and broker. Judging is
-model work, so another review model may judge differently.
+questions to the review model and the goal check, and exercises whole runs in `yolo`, `auto` and goal mode against a
+temporary home. The suite uses the packaged [default models](models.md#models-and-providers). What the gate does with
+each answer of the review model, and what each mode waives, is tested exactly in `tests/smoke/test_approval_modes.py`
+with the real store and broker. Judging is model work, so another review model may judge differently.
 - **Not verified live:** MCP against third-party servers (the HTTP and SSE transports ran against a local fixture
 server); macOS older than 15.2 (the error messages for it were run with a faked answer, the Mac they ran on has macOS
 26); the notification banner of the web UI, which needs your permission in the browser; `dotx browser import-chrome`

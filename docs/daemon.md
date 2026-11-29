@@ -241,16 +241,18 @@ in place (item 364), and the page scrolls to what does not fit. A section folds 
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the two new lists as `learned_today`
 and `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
-is the token's (`--radius-composer`), its edge a hairline that grows stronger under the pointer and in focus, on the
+is the token's (`--radius-composer`, the phone's pill of 27 px, item 2142), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface. While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
-the microphone and the round send, on one centre line. Longer words, a line break or a file open it: the words on top,
+the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
+action colour), on one centre line. Longer words, a line break or a file open it: the words on top,
 and under them the **+**, the model's mark with its name and, in grey, the mode when one is named, the reasoning's level
 and **Fast** (fast mode), the chevron, the ring, the microphone and the send. The empty box says **Message Dot** (by the
-name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** or **Tell the running task** while a task works,
-as Settings › General says a message goes then (the box's tooltip says that @ opens the apps and / the skills and
-commands, /btw among them). The files attached and the picks stand above the line. A file uploads as it is attached; a
-picture past a megabyte and 2048 pixels on its longer side goes as a JPEG of 2048 (its clear parts white), as a model
+name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** or **Tell the running task** while a task
+works, as Settings › General says a message goes then (the box's tooltip says what the marks open: / the commands and
+the skills, @ the agents, the teams, the chats, the accounts and the apps, and, in a chat, # the chat's files). The
+files attached and the picks stand above the line. A file uploads as it is attached; a picture past a megabyte and
+2048 pixels on its longer side goes as a JPEG of 2048 (its clear parts white), as a model
 reads it at about that size (one the browser cannot read fails on its chip, with the browser's words); a send pressed
 while files upload says to wait, once however often it is pressed (item 990). A photo shows itself at a thumbnail's
 size, its name its tooltip and its × at its corner, where another file keeps its icon, its name and its size. The
@@ -448,29 +450,24 @@ most two at once.
 Nothing is sent by voice alone: you read the box and send as usual. A message whose answer was lost
 on its way back (the page says the sending failed and keeps the message) is done once when it is sent again, here and in
 the box of a run: the page sends each new message with a key of its own, and the daemon answers the same message sent
-again with what its first sending made. `/` at the start of a word opens the slash menu over the box: the commands of
-the composer (`/auto`, `/task`, `/chat`, `/research` and `/loop` here; `/btw`, the modes and `/loop` in the box of a
-run), the skills by name with their description, and each MCP server with its tools, read from the daemon as a run reads
-them (`GET /api/palette`); letters filter, the arrows move, Enter or Tab picks and Escape closes. The menu stands in
-sections with a hairline between them and no title on the page (a screen reader hears each by name: Commands, Skills,
-Actions of connected apps): a row is a line icon, the name and under it its words, cut by an ellipsis rather than wrapped (item 537,
-after Qoder's menu: a terminal in a box for a command, the arrows of a loop for `/loop`, a puzzle piece for a skill),
-and under the list stands what the keys do (a touch screen has none, so it has no such line). An MCP tool is named in
-words, its server's first, as the row of a call to it is ("Web Research · Web crawl results", not `web-research /
-mcp__web-research__web_crawl_results`; item 581), and the letters find it by those words or by the names the model calls
-it by. A skill picked is a chip under the box, a tool the chip of its server, as from the **+** (below), and the slash
-word goes; a command does its work. `@` at the start of a word opens the menu of the servers and plugins alone (item
-367, and the owner's word of 2026-10-21, item 447) — the group the menu titles **Connected apps**, the plugins: each one by
-its name and the number of its tools, filtered by the letters after it — the skills and the servers' tools, which the
-slash menu carries, are not there; a pick is a chip and the at word goes. In both menus a server, and each of its tools,
-wears the mark its service's tile in Settings › Connectors wears, in the theme's ink on that quiet tile (item 946): the service's logo, else its icon or its
-letters (DeepWiki's magnifier, Context7's C7), the plug for a service with no mark of its own, and Dot's own icon, its
-own tile as an application's is, for a server of no service (web-research, a server added by hand; item 581, on its
-tile in Settings › Connectors and its chip too); and a skill wears the puzzle piece, here and as a chip and as the row of a call to the
-`skill` tool, plain in the ink of the text (item 537; the cards of Settings › Skills keep the marks of item 477: the download arrow
-of an imported skill, the brain of a learned one; the daemon's palette says which server is of which service). An `@`
-inside a word, as in an address, opens nothing. On a phone either menu takes the room the keyboard leaves above the
-composer and scrolls inside it. A run that waits for your approval is listed under Waits for you, below the composer,
+again with what its first sending made. `/`, `@` and `#` at the start of a word open the phone's pickers over the box (DotNext's, PLAN §22; the owner's word of
+2026-11-28 that the desktop's work as the phone's): one panel, each section under its quiet uppercase header, a row its
+line icon, its name and its words cut by an ellipsis, eight rows a section at most, filtered by the letters after the
+mark (case and accents aside, by the name or the token). `/` offers Dot's commands, the phone's six in its order —
+`/btw` (a side question the run does not see), `/side` (the same), `/loop` (ask again every so often), `/plan` (make a
+plan first, then do it), `/model` (switch the chat's model), `/stop` (stop the run at work) — then the box's own (the
+modes `/auto`, `/task`, `/chat`, `/research`, which the box of a run reaches only so, and `/teach` in a chat), then the
+skills, as `GET /api/palette` lists them. `@` offers the agents (`GET /api/agents`), the teams (`GET /api/teams`), the
+other chats, newest first (`GET /api/threads`), the Google and Microsoft accounts signed in, and then, the web's own,
+the connected apps (the MCP servers with tools, by name and the number of their tools). `#` offers the files the chat's
+runs changed (`GET /api/runs/{id}/changes`), with the lines added and removed. Letters filter, the arrows move, Enter or
+Tab picks, Escape closes, a click picks; a panel with no row shows nothing. A pick puts the item's token and a space in
+the words, as the phone's tap does (`/pdf`, `@Lead-Researcher`, `@"Dentist"`, `@me@example.com`, `#~/site/ci.yml`); a
+mode or `/teach` acts at once and leaves no word. At the send the box reads the words as the phone does: a skill's, an
+account's or a connected app's token becomes a pick of the message, a chip under it, and leaves the words; `/plan` as
+the first word asks for a plan first; `/stop` and `/model` act in place of a message; an agent's, a team's, a chat's
+and a file's tokens stay in the words. An `@` inside a word, as in an address, opens nothing. On a phone the panel
+takes the room the keyboard leaves above the composer, 230 px at most, and scrolls inside it. A run that waits for your approval is listed under Waits for you, below the composer,
 and leads to its chat. While it waits the card stands at the composer's place, in one panel headed "Your answer is
 needed" (item 973, after another agent app's), on a phone and a computer alike: the panel takes the composer's place while it is
 open (but for a run at work, whose composer holds its Stop and stays under it), counts its cards when there are several and scrolls inside itself, never taller than half the window, and its
@@ -514,14 +511,13 @@ menu of **Add files**, which opens the file picker (documents, photos and screen
 sheet), and **Teach a task** in a chat (item 423, [Teaching a task](browser-and-computer-use.md#teaching-a-task)); its
 tooltip says so: "Add files or teach a task". On a phone a
 finger's tap of the **+** opens the file picker at once, so the phone's own menu of the photos, the camera, a scan and
-the files comes up with no second tap, and a finger's hold opens the menu (item 1089); **/teach** in the slash menu
-teaches a task too, on every pointer, so that no way in needs the hold. The slash menu picks **Plugins** (the MCP servers with tools) and
-**Skills**, as `GET /api/palette` lists them; the at menu picks the plugins and the Google and Microsoft accounts signed
-in (items 447 and 496: an account picked starts the run with the mail and calendar tools and names the account to its
+the files comes up with no second tap, and a finger's hold opens the menu (item 1089); **/teach** in the `/` panel
+teaches a task too, on every pointer, so that no way in needs the hold. The `/` panel's skills and the `@` panel's connected apps and the Google and Microsoft accounts signed in are the
+message's picks once it goes (items 447 and 496: an account picked starts the run with the mail and calendar tools and names the account to its
 model; one that is no longer signed in is refused). The model is told first what the chips of the message are, each
 account by its provider (the Google account …), and that the message's words mean them when they say "these" or speak
 of a plugin, an app, an account or a skill without naming it (item 947). A plugin, an account or a skill picked stands under the box as its mark and its name in a
-colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as the menus do (item 530: the
+colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as its tile in Settings › Connectors does (item 530: the
 logo, the icon or the letters, in the chip's colour on no tile, item 946), Dot's own icon for a server of no service, and for any
 server until the daemon's palette has named it (a draft kept, a message sent; the plug before item 581); the chip of an
 account names its provider with the provider's mark (Google, Microsoft; item 946), its address in its title, once the
@@ -794,8 +790,8 @@ a run with no limit of minutes or tokens shows what it has spent as it spends it
 `GET /api/runs/{id}/stats` (the same numbers as `dotx stats --run
 ID`, with `plan_window`), read again every ten seconds while the run works and once at its end. A strip under the head links the other runs
 of the same thread, and the box at the bottom queues a message for after a run that is going on, or follows up on a
-finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button in the
-danger colour with a square) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
+finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button with a
+square: in the ink in the Neutral look, the phone's, and in the danger colour in a look of its own) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
 1174 and 1320; the loops of the chat have **Stop repeating** of their own, below). The box shows no choice of what a
 send does (item 1320): while the run works a message waits in the chat's queue, **After this
 task**, where its **Steer** sends it into the run at once (see [How a run works](runs.md#how-a-run-works)), unless
@@ -881,9 +877,10 @@ hairline with its title, what sums it up (a count) and its buttons on one line, 
 while its section is in sight and gives way to the next one's; the rows are tight, on the 8 px scale. Beside the
 conversation it is a column at the window's right; on a narrower window a drawer, and on a phone a sheet from the foot,
 nine tenths of what is seen. The Agents tab opens on the **Lineage** (item 1332), titled "Lineage · 2 running": the task that leads and, under
-it, its helpers that work, each a mark, its title, how long it has worked ("8m") and a dot for how it stands (blue
-while it works, amber waiting for you, green done, red failed; the row is the way to its page, and what it does now
-is its tooltip), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
+it, its helpers that work, each the one helper row the conversation and the iPhone draw (a dot for how it stands, blue
+while it works, amber waiting for you, green done, red failed; its title with "· Working", how long it has worked
+("8m") and a chevron; its provider's mark, model and level under them; and in the Agents tab what it does now; the row
+is the way to its page), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
 open the rows of those that ended. The Task tab holds the same Lineage, compact, whenever the chat has handed work to
 a helper, and its Previous agents row opens the Agents tab. The Task tab also holds the chat's **Automations** (item 1334): the schedules and loops that belong to it (a loop made with
 `/loop`, a schedule a run made in the chat, a schedule that fires into it), each a calendar-clock mark with a green dot
@@ -901,7 +898,7 @@ the panel and shows the agent as saved, and **Open its page**; for Dot its
 model, its name and look, its rules and its memory, each a link to the settings that hold it. Each tab wears its icon, and where the strip has no room for
 every name, the tabs not chosen show their icon and count alone (item 227). The Previous agents fold lists, newest first, the runs
 the chat's runs handed work to that ended: five at first and the rest on **Show N more**, each with its face and goal, its
-provider's mark, model and state, what it did last (from the conversation on the page) and how long it
+provider's mark, its engine (provider, model and level, as every helper row says it) and state, what it did last (from the conversation on the page) and how long it
 took, and a row opens its page (item 296); the pointer at rest on a row, or the focus on it, shows the helper's card as
 the conversation's rows do, with its whole goal, and a phone has none (item 426). It stays closed until the panel button
 in the head of the run opens it (the choice is kept in the browser); open, it sits beside the conversation from 960 px,
@@ -1590,7 +1587,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /health` (public), `GET /status`, `GET /models`, `GET /doctor`             | liveness (and `notifications`: `ok` while the phone push watches run, `down` when one stopped, `off` when none started), state of the daemon (the same `notifications`), models per provider (with their reasoning levels, and Ollama's retired models with what to use instead, item 1309), checks |
 | `POST /models/main` (`{"model": "provider:model"}`)                            | make the default model, kept in `config.toml` (422 for one that cannot call tools or of no known provider; the provider's error, 502, for one it does not know) |
 | `POST /models/roles` (`{"role": "review", "model": "provider:model"}`)         | make the fast, review or vision model, kept in `config.toml` (422 for one that cannot do that work) |
-| `GET\|PUT /policy/free` (`{"free": true}`) | the owner's free mode (item 922): on, no run asks anything (but a task's post in a meeting's chat, item 1138, and a join of a meeting that is not the owner's word, item 1150); kept in `config.toml` as `[policy] free`; a phone may switch it off, and gets 403 switching it on |
+| `GET\|PUT /policy/free` (`{"free": true}`) | the owner's free mode (item 922): on, no run asks anything (but a task's post in a meeting's chat, item 1138, and a join of a meeting that is not the owner's word, item 1150); kept in `config.toml` as `[policy] free`; a phone may switch it off, and on only with `"confirmed": true` (403 without it; item 2125), the Mac notified first (a notification `osascript` cannot show leaves it off); switches are taken one at a time, and every switch is logged as `free_mode_set` with who made it |
 | `PUT /initiative/look-model` (`{"model": "provider:model"}`, `""` for the default model) | make the model that looks for work on Dot's own initiative (item 916), kept in `config.toml` as `[initiative] look_model` (422 for one that cannot use actions, one of Zen's free models or of no known provider; the provider's error, 502, for one it does not know) |
 | `GET /providers/custom`, `PUT\|DELETE /providers/custom/{name}`, `POST /providers/custom/test`, `POST /providers/custom/docs` (`{"url": …}`) | the custom providers (item 1949, [Models](models.md#custom-providers)): list them with whether each key is set; add or change one (`base_url`, `protocol`, `needs_key`, `headers`, `models`, `list_models`), kept in `config.toml` and served from the next call, its key named `DOT_CUSTOM_<NAME>_API_KEY` and saved through `POST /keys/{name}`; remove one no setting names a model of, and the key Settings saved for it; one small real call with a key typed and kept nowhere; fields proposed from a documentation page, nothing saved. A phone's key may only list them (403) |
 | `PUT /models/standby` (`{"models": ["provider:model", …]}`)                    | the standby models in their order (item 478), kept in `config.toml` as `[models] standby`; `[]` for none (422 for one named twice, one that cannot call tools or one of Zen's free models) |

@@ -1,6 +1,13 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Item 2138/2139: watched sources and the cost of a verified result on the schedule edit and Usage pages.
+# File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
+# Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
+# Item 2131: Run separately on a queued message.
+# Item 2126: free mode switched on from the phone, after its sheet and Face ID.
+# DotNext owner profile.
+# GitHub's read-only switch in Connect apps (item 2113).
 # The manager review of the team (item 2068).
 # A bot that carries too much (item 2067).
 # Rules on the phone (item 2055).
@@ -732,7 +739,6 @@ TR: dict[str, str] = {
     'haptics vibration reactions': 'dokunsal titreşim tepkiler',
     'health emergency stop version': 'sağlık acil durdur sürüm',
     'model main review vision code review': 'model ana inceleme görme kod incelemesi',
-    'name language timestamps clock queue steer confirmations voice dictation': 'ad dil saat biçimi kuyruk yönlendir onay ses dikte',
     'notes remember lessons proposals': 'notlar hatırla dersler öneriler',
     'permissions approvals policy ask safety': 'izinler onaylar politika sor güvenlik',
     'push alerts banner': 'anlık bildirim uyarı afiş',
@@ -840,7 +846,6 @@ TR: dict[str, str] = {
     'Find a model': 'Model bul',
     'Folded, %lld models': 'Kapalı, %lld model',
     'Free': 'Ücretsiz',
-    'Free mode, which asks nothing, is switched for all of Dot on the Mac.': "Hiçbir şey sormayan serbest mod, Mac'te Dot'un tamamı için açılıp kapanır.",
     'Headsets and USB microphones not listed here': 'Burada adı geçmeyen kulaklıklar ve USB mikrofonlar',
     'Hide %@': '%@ modelini gizle',
     'High': 'Yüksek',
@@ -1266,6 +1271,13 @@ EN_PLURALS: dict[str, tuple[str, str]] = {
 # Helper S1 (items 1770-1774): Models' code review, Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
 TR.update(
     {
+        "Table": "Tablo",
+        "Show all %lld rows": "%lld satırın tümünü göster",
+        "The table stops at row %lld here; open it on the Mac for the rest.": "Tablo burada %lld. satırda bitiyor; geri kalanı için Mac'te açın.",
+        "Access": "Erişim",
+        "Read only": "Salt okunur",
+        "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar.",
+        "On, GitHub offers its read tools alone: Dot can look but not change anything there.": "Açıkken GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez.",
         "%@ is overloaded: %@": "%1$@ aşırı yüklü: %2$@",
         "%@ ran nothing for %lld days and has no work order or routine": "%1$@ %2$lld gündür hiçbir şey yapmadı; iş emri ya da rutini yok",
         "%@ reviewed the team %@": "%1$@ ekibi inceledi, %2$@",
@@ -1502,7 +1514,6 @@ TR.update(
         "Dot asks only before a payment.": "Dot yalnızca bir ödemeden önce sorar.",
         "Free mode is on: no task asks you anything.": "Serbest mod açık: hiçbir görev sana bir şey sormaz.",
         "Tasks start in": "Görevler şu modda başlar",
-        "On, no task asks you anything, in any chat and any mode. It is switched on from the Mac, not a phone.": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz. Telefondan değil, Mac'ten açılır.",
         "Free mode: Dot asks you nothing": "Serbest mod: Dot sana hiçbir şey sormaz",
         "Nothing remembered yet": "Henüz hatırlanan bir şey yok",
         "Ask Dot to remember something during a task.": "Bir görev sırasında Dot'tan bir şeyi hatırlamasını iste.",
@@ -1535,6 +1546,7 @@ TR.update(
         "Photos of unsent messages were not kept.": "Gönderilemeyen mesajların fotoğrafları saklanmadı.",
     }
 )
+EN_PLURALS.update({"Show all %lld rows": ("Show the %lld row", "Show all %lld rows")})
 # W2: the Activity tab (item 1826) and Agents: the English plural forms.
 EN_PLURALS.update(
     {
@@ -1881,11 +1893,93 @@ TR.update(
 
 # A new chat's first send opens the one chat screen (item 2025).
 TR.update({"Starting the chat…": "Sohbet başlatılıyor…"})
+
+# Settings › AI services: the providers' keys from the phone, write-only (item 2054).
+TR.update(
+    {
+        "%@ refused the key": "%@ anahtarı reddetti",
+        "%@ took the key": "%@ anahtarı kabul etti",
+        "A key goes to your Mac and is never shown again, here or on the Mac: only its last four characters.": "Anahtar Mac'ine gider ve bir daha ne burada ne Mac'te gösterilir: yalnızca son dört karakteri.",
+        "A key has no spaces or line breaks inside.": "Bir anahtarın içinde boşluk ya da satır sonu olmaz.",
+        "A key you save or remove here is told on your Mac, so that a change you did not make is seen.": "Burada kaydettiğin ya da kaldırdığın anahtar Mac'inde bildirilir; böylece senin yapmadığın bir değişiklik görülür.",
+        "AI services": "Yapay zekâ hizmetleri",
+        "API key": "API anahtarı",
+        "Add key": "Anahtar ekle",
+        "Add the %@ key": "%@ anahtarını ekle",
+        "Asking %@…": "%@ soruluyor…",
+        "Check key": "Anahtarı denetle",
+        "Connected · ••••%@": "Bağlı · ••••%@",
+        "Dot deletes the saved key from your Mac. The key itself stays valid at %@ until you cancel it there.": "Dot kayıtlı anahtarı Mac'inden siler. Anahtarın kendisi, sen orada iptal edene kadar %@ adresinde geçerli kalır.",
+        "Dot keeps it on your Mac, in a file only you can read. This phone keeps nothing of it.": "Dot onu Mac'inde, yalnızca senin okuyabildiğin bir dosyada tutar. Bu telefon ondan hiçbir şey saklamaz.",
+        "Dot was started with %@ already set, which comes before a key saved here. Change it on your Mac.": "Dot, %@ zaten ayarlıyken başlatıldı; bu, burada kaydedilen anahtardan önce gelir. Onu Mac'inde değiştir.",
+        "From the Keychain": "Anahtar Zinciri'nden",
+        "Kept": "Nerede",
+        "Last check": "Son denetim",
+        "Make one at %@.": "%@ adresinden bir tane oluştur.",
+        "No key yet": "Henüz anahtar yok",
+        "Not checked since the key changed or Dot started": "Anahtar değiştiğinden ya da Dot başladığından beri denetlenmedi",
+        "Optional": "İsteğe bağlı",
+        "Optional: an extra checker that reads button labels no rule knows and checks what a campaign claims.": "İsteğe bağlı: hiçbir kuralın bilmediği düğme etiketlerini okuyan ve bir kampanyanın iddialarını denetleyen ek bir denetleyici.",
+        "Optional: the online web search, and ollama.com without the Ollama app. The models the app runs need no key.": "İsteğe bağlı: çevrimiçi web araması ve Ollama uygulaması olmadan ollama.com. Uygulamanın çalıştırdığı modeller anahtar gerektirmez.",
+        "Paste the key": "Anahtarı yapıştır",
+        "Refused at the last check · ••••%@": "Son denetimde reddedildi · ••••%@",
+        "Remove key": "Anahtarı kaldır",
+        "Remove the %@ key?": "%@ anahtarı kaldırılsın mı?",
+        "Replace key": "Anahtarı değiştir",
+        "Replace the %@ key": "%@ anahtarını değiştir",
+        "Saved in Dot": "Dot'ta kayıtlı",
+        "Set when Dot was started": "Dot başlatılırken ayarlandı",
+        "Settings › AI services": "Ayarlar › Yapay zekâ hizmetleri",
+        "The Claude models.": "Claude modelleri.",
+        "The GPT models.": "GPT modelleri.",
+        "The Gemini models of a Google AI Studio key, free within their daily limits.": "Bir Google AI Studio anahtarının Gemini modelleri, günlük sınırları içinde ücretsiz.",
+        "The models of many labs, on one key and one balance.": "Birçok laboratuvarın modelleri, tek anahtar ve tek bakiyeyle.",
+        "The open models of an OpenCode Go subscription.": "Bir OpenCode Go aboneliğinin açık modelleri.",
+        "Variable": "Değişken",
+        "keys api key providers token": "anahtarlar api anahtarı sağlayıcılar token anahtar",
+    }
+)
+
 # A bot's Model page (item 2074).
 TR.update({"For chats that have no model of their own": "Kendi modeli olmayan sohbetler için"})
 
 # PN1: remote task alerts and the Live Activity.
 TR.update({
+    "cost unknown": "maliyet bilinmiyor",
+    "on a plan": "abonelikle",
+    "No task ended": "Biten görev yok",
+    "%lld of %lld tasks done": "%2$lld görevden %1$lld tanesi tamam",
+    "A verified result: %@ tokens, %@": "Doğrulanmış sonuç başına: %1$@ token, %2$@",
+    "%lld quiet runs, ~%@ tokens saved": "%1$lld sessiz çalışma, ~%2$@ token tasarruf",
+    "Run only when something changed": "Yalnız bir şey değişince çalış",
+    "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.": "Her satıra bir tane: bir sayfanın adresi, “mail” ya da “github”. Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı seferden en az biri modeli yine de çalıştırır.",
+    "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": "Başarısızlar dahil her görevin maliyeti, tamamlanan görevlere bölünür; sessiz çalışma, izlenen kaynakları değişmediği için model çalışmayan zamanlanmış bir seferdir.",
+    "Verified results": "Doğrulanmış sonuçlar",
+    "~%@ + plan": "~%@ + plan",
+    "On a plan": "Bir planda",
+    "Cost unknown": "Maliyet bilinmiyor",
+    "Cost unknown (no prices yet)": "Maliyet bilinmiyor (henüz fiyat yok)",
+    "%@ tokens": "%@ token",
+    "An estimate from the models' public prices.": "Modellerin herkese açık fiyatlarından bir tahmin.",
+    "Run separately": "Ayrı çalıştır",
+    "Starts it now as a separate task, beside the one at work": "Şimdi ayrı bir görev olarak, çalışanın yanında başlatır",
+    "It did not start: %@": "Başlamadı: %@",
+    "Switch on free mode?": "Serbest mod açılsın mı?",
+    "No task asks you anything": "Hiçbir görev sana bir şey sormaz",
+    "It holds in every chat and every mode, from the next step, until you switch it off: one tap here or on your Mac. Your Mac shows a notification that this phone switched it on.": "Bir sonraki adımdan itibaren, sen kapatana kadar her sohbette ve her modda geçerlidir: burada ya da Mac'inde tek dokunuşla kapanır. Mac'in, bu telefonun onu açtığını bir bildirimle gösterir.",
+    "Dot pays without asking": "Dot sormadan ödeme yapar",
+    "Sends mail and messages for you": "Senin adına e-posta ve mesaj gönderir",
+    "Posts and puts projects live by itself": "Kendi başına paylaşım yapar ve projeleri yayına alır",
+    "Records why it would have asked": "Neden soracağını kaydeder",
+    "Switch on": "Aç",
+    "Asks for Face ID or your passcode first.": "Önce Face ID'yi ya da parolanı ister.",
+    "Switch on free mode: no task asks you anything.": "Serbest modu aç: hiçbir görev sana bir şey sormaz.",
+    "On, no task asks you anything, in any chat and any mode, payments included. Switching it on here asks Face ID and tells your Mac.": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana bir şey sormaz; ödemeler de buna dahil. Burada açmak Face ID ister ve Mac'ine haber verir.",
+    "Free mode, which asks nothing, is switched for all of Dot in Settings › Permissions.": "Hiçbir şey sormayan serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır.",
+    "Profile": "Profil",
+    "Paired Mac": "Eşlenmiş Mac",
+    "name owner assistant paired mac": "ad isim kullanıcı asistan eşlenmiş mac",
+    "language timestamps clock queue steer confirmations voice dictation": "dil saat biçimi kuyruk yönlendir onay ses dikte",
     "A task is done": "Bir görev bitti",
     "A task failed": "Bir görev başarısız oldu",
     "A task is blocked": "Bir görev ilerleyemedi",
@@ -1915,15 +2009,6 @@ TR.update({
 # Item 2028: chart cards in the conversation (VoiceOver words of a chart).
 TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
 
-# Item 1949's custom providers on the Models page (left untranslated on main).
-TR.update({
-    "%@ + listed": "%@ + listelenenler",
-    "%lld models": "%lld model",
-    "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": "Mac’teki Ayarlar › Yapay zekâ hizmetleri’nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır.",
-    "Model used": "Kullanılan model",
-    "Providers you added": "Eklediğiniz sağlayıcılar",
-})
-
 # Items 2123 and 2124: products in the conversation and a product's sheet.
 TR.update({
     "%@, %@, %@": "%@, %@, %@",
@@ -1933,3 +2018,14 @@ TR.update({
     "Ask about this product": "Bu ürün hakkında sor",
     "Open in store": "Mağazada aç",
 })
+
+# Custom providers on the phone's Models page (item 1949) and the inspector's model row.
+TR.update(
+    {
+        "%@ + listed": "%@ + listelenenler",
+        "%lld models": "%lld model",
+        "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır.",
+        "Model used": "Kullanılan model",
+        "Providers you added": "Eklediğin sağlayıcılar",
+    }
+)

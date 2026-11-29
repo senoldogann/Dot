@@ -372,7 +372,8 @@ def build_phone_app_tools() -> tuple[RegisteredTool, ...]:
         make_tool(
             name=PHONE_CALENDAR_EVENTS_TOOL,
             description="The events of the calendars on the owner's iPhone between two days or moments: when, what, "
-            "where, which calendar." + reach,
+            "where, which calendar. They are every calendar the phone syncs (iCloud, Google, Exchange and the rest)."
+            + reach,
             args_model=CalendarEventsArgs,
             modes=ALL_MODES,
             parallel_safe=False,

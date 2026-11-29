@@ -574,3 +574,91 @@ async def test_your_own_mcp_server_is_added_from_a_dialog(address: str, mac_at_r
                 await page.close()
         finally:
             await browser.close()
+
+
+async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_show_where_to_make_it(
+    address: str, mac_at_rest: None, tmp_path: Path
+) -> None:
+    """Item 2111: Gmail's dialog (item 2112) says how to make the OAuth client in Google's console, shows the redirect
+    address to register (this page's own callback) and asks for the client's ID and secret as for a key; Add
+    connected app takes a client of yours behind its tick, with its ID, secret and scopes. The daemon's answers to the
+    adds are the test's own (Google is on the internet), wide and on a phone, where each dialog stays in the window."""
+    port: int = int(address.rpartition(":")[2])
+    added: list[JsonValue] = []
+
+    async def adding(route: Route) -> None:
+        if route.request.method != "POST":
+            await route.continue_()
+            return
+        added.append(route.request.post_data_json)
+        await route.fulfill(status=200, json={})
+
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(headless=True)
+        try:
+            for width, height, phone in ((1440, 900, False), (390, 844, True)):
+                added.clear()
+                page: Page = await browser.new_page(
+                    viewport={"width": width, "height": height},
+                    is_mobile=phone,
+                    has_touch=phone,
+                    reduced_motion="reduce",
+                )
+                await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                await page.route("**/api/mcp/servers", adding)
+                await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                await page.goto(f"{address}/#/customize/connectors")
+                await page.locator("[data-chip='all']").click()
+                gmail: Locator = _tile(page, "gmail")
+                await expect(gmail.locator(".chip")).to_have_text("Sign in")
+                dialog: Locator = await open_form(page, gmail.get_by_role("button", name="Add Gmail"), "Add Gmail")
+                await expect(dialog).to_contain_text("Use this client for an AI-powered agent")
+                await expect(dialog.get_by_label("Redirect address")).to_have_value(f"{address}/oauth/callback")
+                await dialog.get_by_label("Gmail: OAuth client ID").fill("id-1.apps.googleusercontent.com")
+                await dialog.get_by_label("Gmail: OAuth client secret").fill("secret-1")
+                await keeps_inside_the_window(page)
+                await foot_is_in_view(page, dialog)
+                await page.screenshot(path=str(tmp_path / f"own-client-service-{width}.png"))
+                await dialog.get_by_role("button", name="Add", exact=True).click()
+                await expect(dialog).to_have_count(0)
+                card: Locator = page.locator(".plugin-own")
+                own: Locator = await open_form(
+                    page, card.get_by_role("button", name="Add connected app"), "Add your own connected app"
+                )
+                await expect(own.get_by_label("Client ID")).to_be_hidden()
+                await own.get_by_label("Sign in with an app you registered with the service").check()
+                await own.get_by_label("Name of the connected app").fill("slack")
+                await own.get_by_label("Address or command").fill("https://mcp.slack.com/mcp")
+                await own.get_by_label("Client ID").fill("slack-id")
+                await own.get_by_label("Client secret").fill("slack-secret")
+                await own.get_by_label("Scopes").fill("search:read  chat:write")
+                await expect(own.get_by_label("Redirect address")).to_have_value(f"{address}/oauth/callback")
+                await keeps_inside_the_window(page)
+                await foot_is_in_view(page, own)
+                await page.screenshot(path=str(tmp_path / f"own-client-server-{width}.png"))
+                await own.get_by_role("button", name="Add", exact=True).click()
+                await expect(own).to_have_count(0)
+                assert added == [
+                    {
+                        "service": "gmail",
+                        "name": None,
+                        "address": None,
+                        "secrets": {"CLIENT_ID": "id-1.apps.googleusercontent.com", "CLIENT_SECRET": "secret-1"},
+                        "origin": address,
+                    },
+                    {
+                        "service": None,
+                        "name": "slack",
+                        "address": "https://mcp.slack.com/mcp",
+                        "secrets": {},
+                        "client": {
+                            "client_id": "slack-id",
+                            "client_secret": "slack-secret",
+                            "scopes": ["search:read", "chat:write"],
+                        },
+                        "origin": address,
+                    },
+                ], added
+                await page.close()
+        finally:
+            await browser.close()

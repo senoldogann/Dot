@@ -208,10 +208,11 @@ function phoneHomeScreen() {
   return apple && window.matchMedia("(display-mode: standalone)").matches;
 }
 
-/** Notifications, on the desktop and on the phone: the one setting that also depends on what the browser allows. */
+/** Notifications, on the desktop and on the phone: the one setting that also depends on what the browser allows.
+ * Returns the card and the function that stops what it listens to. */
 function buildNotifications() {
   if (inPhoneApp()) {
-    return buildAppNotifications();
+    return { element: buildAppNotifications(), dispose: () => undefined };
   }
   const setting = switchSetting({
     label: t("views.system.notifications"),
@@ -259,20 +260,18 @@ function buildNotifications() {
   // What the owner allowed meanwhile, in the browser's site settings or the iPhone's Settings, shows once they are back
   // (item 1079): before, the switch stayed as the page was first drawn until it was loaded again, which a Home Screen
   // app cannot be.
-  const element = el("div", { class: "card-pad stack" }, setting.element, always.element);
+  // The listeners go with the page (`dispose`): a page left while the window kept its focus held them, and the whole
+  // card through them, until the next focus or tab switch.
+  const listening = new AbortController();
   const again = () => {
-    if (!element.isConnected) {
-      document.removeEventListener("visibilitychange", again);
-      window.removeEventListener("focus", again);
-      return;
-    }
     if (document.visibilityState === "visible") {
       paint();
     }
   };
-  document.addEventListener("visibilitychange", again);
-  window.addEventListener("focus", again);
-  return section(t("views.system.notifications"), null, element);
+  document.addEventListener("visibilitychange", again, { signal: listening.signal });
+  window.addEventListener("focus", again, { signal: listening.signal });
+  const element = el("div", { class: "card-pad stack" }, setting.element, always.element);
+  return { element: section(t("views.system.notifications"), null, element), dispose: () => listening.abort() };
 }
 
 /** The desktop app (Dot.app, `[desktop_app]`): whether it opens at login, in the menu bar with its window hidden. The
@@ -3085,11 +3084,12 @@ function buildDotLookCard() {
 export function mountGeneral(root, ctx) {
   const look = buildDotLookCard();
   const voice = buildVoiceCard();
+  const notifications = buildNotifications();
   ctx.head.setLead(t("views.system.whatDotIsCalledAnd"));
   root.append(
     buildNameCard(),
     look.element,
-    buildNotifications(),
+    notifications.element,
     ...(inPhoneApp() ? [] : [buildDesktopAppCard()]),
     buildComposerCard(),
     voice.element,
@@ -3100,6 +3100,7 @@ export function mountGeneral(root, ctx) {
   return () => {
     look.dispose();
     voice.dispose();
+    notifications.dispose();
   };
 }
 
