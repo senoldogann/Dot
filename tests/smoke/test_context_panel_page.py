@@ -62,6 +62,8 @@ def _turns(workspace: Path, tags: list[str], site: str) -> list[ScriptedTurn]:
                             "content": f"Note {tag} {ext.rpartition('.')[2]}\n",
                         },
                     ),
+                    # Read back, as a run looks at what it wrote before it ends done (item 2096).
+                    ScriptedCall(tool="read_file", arguments={"path": str(workspace / f"note-{tag}-{ext}")}),
                 ),
             )
             for ext in ("0.py", "1.ts", "2.md", "3.rs")

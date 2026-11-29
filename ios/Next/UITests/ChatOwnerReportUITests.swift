@@ -19,7 +19,10 @@ extension ChatUITests {
         XCTAssertEqual(app.buttons.matching(identifier: "queue.apart").count, 1, "the first message may run separately, the second may not")
         let apart: XCUIElement = app.buttons["queue.apart"]
         XCTAssertTrue(apart.isHittable)
-        XCTAssertGreaterThanOrEqual(apart.frame.height, 44, "a tap target of 44 pt")
+        // The sheet opens at the medium detent, drawn at the window's width less 16 pt with its content scaled with it
+        // (96 %, as InspectorSheetUITests measures): the target is judged against 44 pt at that scale.
+        let scale: CGFloat = app.navigationBars["Queued"].frame.width / app.windows.firstMatch.frame.width
+        XCTAssertGreaterThanOrEqual(apart.frame.height, 44 * scale - 0.5, "a tap target of 44 pt (scale \(scale))")
         XCTAssertEqual(apart.label, "Run separately")
     }
 

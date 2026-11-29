@@ -48,6 +48,8 @@ def _turns(workspace: Path) -> list[ScriptedTurn]:
                 ScriptedCall(
                     tool="write_file", arguments={"path": str(workspace / f"note-{n}.md"), "content": f"Note {n}\n"}
                 ),
+                # Read back, as a run looks at what it wrote before it ends done (item 2096).
+                ScriptedCall(tool="read_file", arguments={"path": str(workspace / f"note-{n}.md")}),
             ),
         )
         for n in range(4)

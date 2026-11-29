@@ -68,7 +68,12 @@ async def login_env() -> dict[str, str]:
 
 def _write(path: Path, content: str) -> ScriptedTurn:
     return ScriptedTurn(
-        text="", calls=(ScriptedCall(tool="write_file", arguments={"path": str(path), "content": content}),)
+        text="",
+        calls=(
+            ScriptedCall(tool="write_file", arguments={"path": str(path), "content": content}),
+            # Read back, as a run looks at what it wrote before it ends done (item 2096).
+            ScriptedCall(tool="read_file", arguments={"path": str(path)}),
+        ),
     )
 
 

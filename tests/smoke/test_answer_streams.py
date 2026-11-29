@@ -88,7 +88,12 @@ class GatedProvider(ScriptedProvider):
 def _script() -> list[ScriptedTurn]:
     # Each run writes a file, so that a line of what it changed would come, and it is not under the answer (item 841).
     write = ScriptedTurn(
-        text="", calls=(ScriptedCall(tool="write_file", arguments={"path": "shelves.md", "content": "Dry.\n"}),)
+        text="",
+        calls=(
+            ScriptedCall(tool="write_file", arguments={"path": "shelves.md", "content": "Dry.\n"}),
+            # Read back, as a run looks at what it wrote before it ends done (item 2096).
+            ScriptedCall(tool="read_file", arguments={"path": "shelves.md"}),
+        ),
     )
     look = ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": "true"}),))
     finish = ScriptedTurn(
