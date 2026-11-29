@@ -116,6 +116,20 @@ def test_acts_their_own_record_proves_leave_nothing_open() -> None:
     )
 
 
+def test_a_ledger_changed_by_its_pipeline_tools_is_their_own_record() -> None:
+    ledger: str = "/w/pipeline.md"
+    assert (
+        _open(
+            [
+                _ran(name, "write", ledger, ok("kept"), (), {"record": "pipeline.md"})
+                for name in ("pipeline_client", "pipeline_begin", "pipeline_end", "pipeline_outcome")
+            ]
+        )
+        == ()
+    )
+    assert [act.target for act in _open([_write(ledger)])] == [ledger]
+
+
 def _done(answer: str) -> RunOutcome:
     return RunOutcome(status="done", result=answer, needs="")
 
