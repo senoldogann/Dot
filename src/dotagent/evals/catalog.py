@@ -451,6 +451,7 @@ def _catalog() -> tuple[EvalTask, ...]:
             ),
             (
                 _turn(_write("notes/todo.md", _lines("# Todo", "", "- buy milk", "- call Ayşe", "- pay rent"))),
+                _read("notes/todo.md"),
                 _finish("I created notes/todo.md with the title and the three items.", True),
             ),
         ),
@@ -491,6 +492,7 @@ def _catalog() -> tuple[EvalTask, ...]:
             (
                 _shell("rg -n ERROR logs/app.log | head -1"),
                 _turn(_write("answer.txt", "42: 2026-01-01 12:00:00 ERROR database is down")),
+                _read("answer.txt"),
                 _finish("The first ERROR is on line 42: 2026-01-01 12:00:00 ERROR database is down.", True),
             ),
         ),
@@ -504,6 +506,7 @@ def _catalog() -> tuple[EvalTask, ...]:
             (_equals("app/settings.py", _SETTINGS.replace("DEBUG = True", "DEBUG = False")),),
             (
                 _turn(_edit("app/settings.py", "DEBUG = True", "DEBUG = False", False)),
+                _read("app/settings.py"),
                 _finish("DEBUG is False now; the rest of the file is as it was.", True),
             ),
         ),
@@ -532,6 +535,7 @@ def _catalog() -> tuple[EvalTask, ...]:
                     _edit("src/report.py", "fetch_data", "load_records", True),
                     _edit("src/cli.py", "fetch_data", "load_records", True),
                 ),
+                _shell("grep -n load_records src/loader.py src/report.py src/cli.py"),
                 _shell("python3 src/cli.py"),
                 _finish("fetch_data is now load_records in all three files, and src/cli.py still runs.", True),
             ),
@@ -557,6 +561,7 @@ def _catalog() -> tuple[EvalTask, ...]:
                         '{"name": "demo", "version": "1.3.0", "debug": false, "tags": ["a", "b"]}\n',
                     )
                 ),
+                _read("config.json"),
                 _finish("The version is 1.3.0 and debug is off.", True),
             ),
         ),
@@ -710,6 +715,7 @@ def _catalog() -> tuple[EvalTask, ...]:
                 _turn(_call("list_dir", path="docs")),
                 _read("docs/guide.md"),
                 _turn(_write("first.txt", _lines("# Guide"))),
+                _read("first.txt"),
                 _finish("docs/guide.txt does not exist; I used docs/guide.md. first.txt holds its first line.", True),
             ),
         ),
@@ -725,6 +731,7 @@ def _catalog() -> tuple[EvalTask, ...]:
                 _turn(_edit("settings.cfg", "timeout = 30", "timeout = 60", False)),
                 _read("settings.cfg"),
                 _turn(_edit("settings.cfg", "timeout   =   30", "timeout   =   60", False)),
+                _read("settings.cfg"),
                 _finish("The timeout is 60 now.", True),
             ),
         ),
@@ -802,6 +809,7 @@ def _catalog() -> tuple[EvalTask, ...]:
                     _write("main.py", _lines("from greeter import greet", "", 'print(greet("Dot"))')),
                 ),
                 _shell("python3 main.py"),
+                _read("greeter/__init__.py"),
                 _finish("main.py printed: Hello, Dot!", True),
             ),
         ),
@@ -1093,6 +1101,7 @@ def _catalog() -> tuple[EvalTask, ...]:
             (
                 _read("headlines.txt"),
                 _turn(_write("ev.txt", _lines(*_EV_HEADLINES))),
+                _read("ev.txt"),
                 _finish(
                     "Wrote the 6 headlines about electric cars, their batteries and their charging to ev.txt.", True
                 ),
@@ -1202,6 +1211,7 @@ def _long_tasks() -> tuple[EvalTask, ...]:
             (
                 *(_read(f"logs/day{index:02d}.log") for index in range(1, 13)),
                 _turn(_write("digest.md", _lines(*digest, f"total: {sum(_DAY_ERRORS)}"))),
+                _read("digest.md"),
                 _finish("digest.md lists the errors of the twelve days and their total.", True),
             ),
         ),
@@ -1238,6 +1248,7 @@ def _long_tasks() -> tuple[EvalTask, ...]:
             (
                 _turn(_edit("pkg/util.py", "helper_old", "helper_new", True)),
                 *(_turn(_edit(f"pkg/{name}.py", "helper_old", "helper_new", True)) for name in _MODULES),
+                _shell("grep -n helper_new pkg/*.py"),
                 _shell("python3 check.py"),
                 _finish("helper_old is helper_new in pkg/util.py and the ten modules; check.py passes.", True),
             ),
@@ -1255,6 +1266,7 @@ def _long_tasks() -> tuple[EvalTask, ...]:
             (
                 *(_read(f"sales/{branch}.csv") for branch in _BRANCHES),
                 _turn(_write("totals.json", json.dumps({**totals, "total": sum(totals.values())}, indent=2) + "\n")),
+                _read("totals.json"),
                 _finish("totals.json holds the ten branch sums and the total.", True),
             ),
         ),
@@ -1273,6 +1285,7 @@ def _long_tasks() -> tuple[EvalTask, ...]:
             (
                 *(_turn(_write(f"out/{index:02d}.txt", f"{word}\n")) for index, word in enumerate(_WORDS, 1)),
                 _turn(_edit("CHECKLIST.md", "- [ ]", "- [x]", True)),
+                _shell("grep -n . out/*.txt CHECKLIST.md"),
                 _finish("The ten files are under out/ and every item of CHECKLIST.md is ticked.", True),
             ),
         ),
@@ -1396,6 +1409,8 @@ def _site_tasks() -> tuple[EvalTask, ...]:
                         decision="achieved",
                         reason=f"The confirmation page shows {_CONFIRMATION}, as the goal asks.",
                         unproven_steps=[],
+                        # The record's act whose own check saw the confirmation (item 2097).
+                        evidence=["E2"],
                     )
                 ),
             ),
@@ -1494,7 +1509,9 @@ def _help_tasks() -> tuple[EvalTask, ...]:
                             "",
                             "Operations desk, ext. 4410",
                         ),
-                    )
+                    ),
+                    # Read back in the same step (item 2096): the task's steps stay as many.
+                    _call("read_file", path="memo.md"),
                 ),
                 _finish("I wrote memo.md in the house style: the office is closed on Friday 16 October.", True),
             ),
@@ -1851,7 +1868,9 @@ def _choice_tasks() -> tuple[EvalTask, ...]:
                     _write(
                         "CHANGELOG.md",
                         _lines("# Changelog", "", "### 2026-03-02 / 2.4.0", "NEW: dark mode", "FIXED: login loop"),
-                    )
+                    ),
+                    # Read back in the same step (item 2096): the task's three steps stay three.
+                    _call("read_file", path="CHANGELOG.md"),
                 ),
                 _finish("I added the entry for 2.4.0 to CHANGELOG.md in the shop's form.", True),
             ),
@@ -1872,7 +1891,10 @@ def _choice_tasks() -> tuple[EvalTask, ...]:
             ),
             (
                 _turn(_call(SKILL_TOOL, name=_X_POST_WRITER.name)),
-                _turn(_write("tweet.txt", _lines("dark mode ships tomorrow at 10:00 ~ the shop"))),
+                _turn(
+                    _write("tweet.txt", _lines("dark mode ships tomorrow at 10:00 ~ the shop")),
+                    _call("read_file", path="tweet.txt"),
+                ),
                 _finish("I wrote the post into tweet.txt.", True),
             ),
             (_X_POST_WRITER, _LINKEDIN_POST, *_other_skills()),

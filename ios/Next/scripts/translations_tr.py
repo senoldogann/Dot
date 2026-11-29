@@ -2003,11 +2003,20 @@ TR.update({
 # Item 2028: chart cards in the conversation (VoiceOver words of a chart).
 TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
 
-# Item 1949's custom providers on the Models page (left untranslated on main).
+# Custom providers on the phone's Models page (item 1949) and the inspector's model row.
+TR.update(
+    {
+        "%@ + listed": "%@ + listelenenler",
+        "%lld models": "%lld model",
+        "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır.",
+        "Model used": "Kullanılan model",
+        "Providers you added": "Eklediğin sağlayıcılar",
+    }
+)
+
+# Item 2096: a run that ended not verified.
 TR.update({
-    "%@ + listed": "%@ + listelenenler",
-    "%lld models": "%lld model",
-    "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": "Mac’teki Ayarlar › Yapay zekâ hizmetleri’nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır.",
-    "Model used": "Kullanılan model",
-    "Providers you added": "Eklediğiniz sağlayıcılar",
+    "Not verified": "Doğrulanmadı",
+    "A task is not verified": "Bir görev doğrulanmadı",
+    "Not verified: Dot never checked part of what it did": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi",
 })

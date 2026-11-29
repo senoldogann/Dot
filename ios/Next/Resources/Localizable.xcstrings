@@ -1580,6 +1580,18 @@
         }
       }
     },
+    "A task is not verified": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev doğrulanmadı"
+          }
+        }
+      }
+    },
     "A task of %@": {
       "comment": "Under a task's title: the chat it is a task of; the argument is the chat's title",
       "localizations": {
@@ -1883,7 +1895,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac’teki Ayarlar › Yapay zekâ hizmetleri’nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
+            "value": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır."
           }
         }
       }
@@ -9609,6 +9621,28 @@
         }
       }
     },
+    "Not verified": {
+      "comment": "Status word: the run ended, but Dot never checked part of what it did",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı"
+          }
+        }
+      }
+    },
+    "Not verified: Dot never checked part of what it did": {
+      "comment": "Notice at the end of a run whose acts the record never showed to hold (item 2096)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi"
+          }
+        }
+      }
+    },
     "Not well": {
       "comment": "System: the daemon reports a problem",
       "localizations": {
@@ -11268,7 +11302,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eklediğiniz sağlayıcılar"
+            "value": "Eklediğin sağlayıcılar"
           }
         }
       }
