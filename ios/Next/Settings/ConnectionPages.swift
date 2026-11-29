@@ -110,6 +110,8 @@ struct MacPage: View {
     @State private var health: HealthView?
     @State private var forgetAsked: Bool = false
     @State private var toast: ToastMessage?
+    @State private var switchingAwake: Bool = false
+    @State private var awakeProblem: SettingsFailure?
 
     var body: some View {
         SettingsScroll(title: String(localized: "This Mac", comment: "Settings row: the paired Mac")) {
@@ -138,12 +140,20 @@ struct MacPage: View {
                 ) {
                     ListRow(systemImage: "point.3.connected.trianglepath.dotted", title: String(localized: "Tailscale", comment: "This Mac: Tailscale on the Mac"), description: nil, accessory: .detail(phone.tailnet.running ? String(localized: "Running", comment: "This Mac: Tailscale runs") : String(localized: "Off", comment: "This Mac: Tailscale is off")))
                     ListRow(systemImage: "lock", title: String(localized: "Served over HTTPS", comment: "This Mac: Dot is served on the tailnet"), description: nil, accessory: .detail(phone.tailnet.served ? String(localized: "Yes", comment: "A yes value") : String(localized: "No", comment: "A no value")))
-                    ListRow(systemImage: "cup.and.saucer", title: String(localized: "Keeps the Mac awake", comment: "This Mac: keep-awake while Dot works"), description: nil, accessory: .detail(phone.keepAwake ? String(localized: "Yes", comment: "A yes value") : String(localized: "No", comment: "A no value")))
+                    // Item 2209: switched from here too, as the Mac's Settings › Phone switches it.
+                    ToggleRow(
+                        systemImage: "cup.and.saucer", title: String(localized: "Keep the Mac awake while it charges", comment: "This Mac: the switch that keeps the Mac awake while it charges (item 2209)"),
+                        description: nil, isOn: Binding(get: { phone.keepAwake }, set: { on in Task { await switchAwake(on) } }))
+                        .disabled(switchingAwake)
+                        .accessibilityIdentifier("mac.keepAwake")
                 }
             }
+            if let awakeProblem { FailureBanner(failure: awakeProblem, macPlace: String(localized: "Settings › Phone", comment: "Where on the Mac: the Phone page"), retry: nil) }
             GroupedSection(
                 header: String(localized: "This phone's key", comment: "This Mac section: the phone's own key"),
-                footer: String(localized: "To make a new code or remove a phone: open on the Mac Settings › Phone. A phone's key cannot do either.", comment: "This Mac: footer under the key: the Mac's continuation")
+                footer: String(
+                    localized: "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.",
+                    comment: "This Mac: footer under the key: what only the Mac does (pairing codes, phones, hooks; item 2209)")
             ) {
                 Button { forgetAsked = true } label: {
                     ListRow(systemImage: "key", title: String(localized: "Forget this phone's key", comment: "Settings row: forgets the key this phone was paired with"), description: nil, accessory: .none)
@@ -224,6 +234,17 @@ struct MacPage: View {
         .padding(.vertical, Space.s)
         .frame(minHeight: Metric.row)
         .accessibilityElement(children: .combine)
+    }
+
+    private func switchAwake(_ on: Bool) async {
+        switchingAwake = true
+        switch await model.write({ api throws(DaemonRequestError) in try await api.setKeepAwake(on) }) {
+        case .success(let saved):
+            setup = .loaded(saved)
+            awakeProblem = nil
+        case .failure(let box): awakeProblem = box.failure
+        }
+        switchingAwake = false
     }
 
     private func diagnoseNow() async {
