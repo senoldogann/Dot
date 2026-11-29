@@ -184,7 +184,7 @@ export function mentionsCard() {
       view.picked.length === 0
         ? null
         : setSection({ title: t("mentions.taken"), lead: t("mentions.takenLead"), body: setCard(...view.picked.slice(0, 10).map(pickedRow)) });
-    holder.replaceChildren(setSection({ title: t("mentions.title"), lead: t("mentions.lead"), actions: checkButton, body: card }), picked);
+    holder.replaceChildren(setSection({ title: t("mentions.title"), lead: t("mentions.lead"), actions: checkButton, body: card }), ...(picked === null ? [] : [picked]));
     checkButton.disabled = !view.settings.enabled;
   }
 
