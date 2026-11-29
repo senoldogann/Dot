@@ -201,7 +201,8 @@ each stream had woken for every run's words, its queue overflowed and each loss 
 streams reaches the screens at most ten times a second (item 2198): its first words at once, then what came within
 a tenth of a second masked and told as one delta, in order, a step's words before what its calls do. The deltas are never
 stored, so a crash loses nothing stored by it: the step's stored message is the whole reply, and what a step streamed
-before a crash is lost with the step, as before.
+before a crash is lost with the step, as before. The Activity view reads the channel of its rows' newest tool results in
+one query that reads that field alone (item 2199), not a whole result for each of up to 60 rows.
 Between tries the page waits half a second, then longer, up to 8 seconds, and from half a second again once a stream is
 made; a page that comes back into view, or a browser back on the network, tries at once. The rules page reads its rules
 again when one is added, switched or deleted on another page. A page loaded before Dot was updated says so in a banner,

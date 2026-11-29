@@ -65,3 +65,41 @@ async def test_the_count_matches_the_views_sections_and_reads_no_run_events(tmp_
         assert len(statements) < 10, statements
     finally:
         await store.close()
+
+
+async def _statements_of_the_view(tmp_path: Path, ended_today: int) -> tuple[list[str], ActivityView]:
+    """What the whole Activity view asks of SQLite with ``ended_today`` runs that ended today, each with tool results
+    (the newest with a channel), one run at work."""
+    store: Store = await Store.open(tmp_path / f"dot-{ended_today}.sqlite3", tmp_path / "shots")
+    try:
+        thread: ThreadRecord = await store.create_thread("Work", "test")
+        for number in range(ended_today):
+            ended: RunRecord = await _run(store, thread, f"Ended {number}")
+            await store.add_event(ended.id, "tool_result", {"tool": "shell", "channel": "old", "text": "x" * 4000})
+            await store.add_event(ended.id, "tool_result", {"tool": "shell", "channel": f"c{number}", "text": "y"})
+            await store.finish_run(ended.id, "done", "ok")
+        working: RunRecord = await _run(store, thread, "Works")
+        await store.add_event(working.id, "tool_result", {"tool": "shell", "channel": "live", "text": "z" * 4000})
+        manager: RunManager = _Live([working.id], set())  # type: ignore[assignment]  # the activity reads only these
+        statements: list[str] = []
+        await store._db.set_trace_callback(statements.append)  # what the view asks of SQLite
+        view: ActivityView = await current_activity(store, manager)
+        await store._db.set_trace_callback(None)
+        return statements, view
+    finally:
+        await store.close()
+
+
+async def test_the_view_reads_the_channels_of_its_rows_in_one_query_whatever_their_number(tmp_path: Path) -> None:
+    """Item 2199: the view read each row's newest tool result whole, a query and up to 12,000 characters of JSON
+    decoded a row, for 60 rows. Now one query reads the channel field of every row: as many statements for 60 rows as
+    for 3, and none reads a whole event."""
+    few, few_view = await _statements_of_the_view(tmp_path, 3)
+    many, many_view = await _statements_of_the_view(tmp_path, _ENDED_TODAY)
+    # The 60 newest runs are read, the one at work among them: 59 ended rows, each with its newest result's channel.
+    assert len(many_view.recent) == _ENDED_TODAY - 1
+    assert all(row.channel == f"c{row.title.removeprefix('Ended ')}" for row in many_view.recent)
+    assert [row.channel for row in many_view.working] == ["live"]
+    assert [row.channel for row in few_view.working] == ["live"]
+    assert len(many) == len(few), many
+    assert not [statement for statement in many if "SELECT * FROM events" in statement]
