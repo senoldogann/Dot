@@ -197,7 +197,11 @@ uv run python scripts/main_macos_green.py check   # 0: main's newest commit pass
 It reads that commit's newest runs of `gate.yml` and `ios.yml` (ios.yml only when the push changed `ios/`), and the
 newest finished run of `browser.yml` on main (item 1936: the night's run of the whole browser suite, or one by hand with
 `gh workflow run browser.yml --ref main`; a run still going or cancelled is passed over), so a red night keeps main red
-until a later run of the whole suite passes; a commit with no gate run yet is not green. To see a branch's macOS run before its pull request merges, start it by hand:
+until a later run of the whole suite passes; a commit with no gate run yet is not green. While that run is red,
+the gate's run of a push to `main` whose files changed since the red run's commit can affect the whole suite
+(`scripts/browser_ci.py suite`: what runs the browser parts, and any file under `tests/smoke/`) starts `browser.yml` on
+main (its `browser-suite` job), so a fix clears it within the suite's half hour without a run by hand. A run of
+`browser.yml` on main is never stopped halfway; one that comes meanwhile waits. To see a branch's macOS run before its pull request merges, start it by hand:
 `gh workflow run gate.yml --ref <branch>` (every job) or `gh workflow run ios.yml --ref <branch>`.
 
 **Checks an agent cannot talk its way past** (item 2100). Each was prose until main went red over it on 2026-11-28:
@@ -279,7 +283,14 @@ cached, so a job does not download them when a previous run already did. The bro
 `test_browser_` and `test_phone_` (a new one joins by its name), the secret fields, the page guards and the face, in
 Google Chrome, Playwright's headless shell and WebKit (the phone's engine); a red one there hides nothing of the
 gate's. `.github/workflows/browser.yml` runs every browser test every night and when asked (`gh workflow run
-browser.yml --ref <branch>`), on one worker, for hours; a red night on main opens the issue "main is red on
+browser.yml --ref <branch>`), in four shards at once, each on a macOS runner of its own and one worker, about half an
+hour (the suite on one runner took two hours). `scripts/browser_shards.py` deals the test files to the shards by the
+seconds `.github/browser_times.json` records for each, longest first to the shard with the least so far, so a file
+keeps its shard until the times are recorded again; a new file goes to the shard its path's CRC-32 names. The job
+`browser` sums the shards up, under the name the single job had, and names each failed test. When the shards drift
+apart (a shard's time in the run's log), record the times again from a run's `browser-junit-*` artifacts: `gh run
+download <run> -p 'browser-junit-*' -D <dir>`, then `uv run python scripts/browser_shards.py times
+.github/browser_times.json <dir>/*/*.xml`, and commit the file. A red night on main opens the issue "main is red on
 macOS" and keeps the owner's Dot from being updated until a later run on main passes (item 1936). The phone's
 test of a network that wakes after the page comes back measures seconds of grace against the runner's clock, which a
 slow runner does not keep, so the core leaves it to the night and to your Mac. A browser test that leans on another
@@ -608,7 +619,8 @@ read-only (`dotagent/store/perf.py`).
 too as the run ledger keeps them (item 1323; their numbers, endings, tool calls, stalls and compactions count, their times,
 sites and causes of failure are gone with their events), per model: how they
 ended (finished, stopped by you, stopped by the progress watchdog, stopped at its limit, refused by the goal check, the
-goal check could not run so the answer is not verified (item 1402), cut off when the daemon died or shut down, internal
+goal check could not run so the answer is not verified (item 1402), not verified because an act of the run was never
+seen to hold (item 2096), cut off when the daemon died or shut down, internal
 error, still active), steps, input and output tokens, tool calls and how
 many of them failed, calls whose arguments were not valid JSON, stalls and compactions. A **Time** table follows, per
 model of the runs as above (a side call that another model answered counts under the run's model): the seconds the model

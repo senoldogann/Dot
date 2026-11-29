@@ -106,6 +106,20 @@ from dotagent.scheduler.recovery import (
     supersede_stored,
 )
 from dotagent.scheduler.timing import MissedFirings, format_local, newest_missed, next_firing
+from dotagent.scheduler.watch import QUIET_STATUS as WATCH_QUIET_STATUS
+from dotagent.scheduler.watch import (
+    Looked,
+    WatchDecision,
+    WatchState,
+    after_quiet,
+    after_wake,
+    look_sources,
+    watch_opening,
+)
+from dotagent.scheduler.watch import decide as decide_watch
+from dotagent.scheduler.watch import keep_done as keep_watch_done
+from dotagent.scheduler.watch import read_state as read_watch_state
+from dotagent.scheduler.watch import write_state as write_watch_state
 from dotagent.store.db import Store
 from dotagent.store.models import (
     WORKING_STATUSES,
@@ -998,7 +1012,15 @@ class Scheduler:
                 woken = await self._woken(record, record.options.precheck, due, following)
                 if woken is None:
                     return
-            await self._start_due(record, missed.newest, told_missed, now, zone, following, late, overdue_s, woken)
+            watched: str = ""
+            if record.options.watch:
+                said: str | None = await self._watched(record, due, following, now)
+                if said is None:
+                    return
+                watched = said
+            await self._start_due(
+                record, missed.newest, told_missed, now, zone, following, late, overdue_s, woken, watched
+            )
         finally:
             self._starting.discard(record.id)
             if late and record.id not in self._in_flight:
@@ -1053,6 +1075,25 @@ class Scheduler:
         log.info("schedule_check_quiet", schedule_id=record.id, check=name)
         await store.record_schedule_quiet(record.id, due, following, QUIET_STATUS)
         return None
+
+    async def _watched(self, record: ScheduleRecord, due: float, following: float | None, now: float) -> str | None:
+        """What the run of a firing of ``record`` is told of its watched sources (item 2138) when the look at them
+        wakes it; ``None`` when every source looks as it did after the schedule's last run that ended done, the firing
+        moved on to its next time as quiet, with no model call. A source that could not be read wakes the run."""
+        store: Store = self._runtime.store
+        state: WatchState = await read_watch_state(store, record.id)
+        looked: Looked = await look_sources(record.options.watch, self._runtime.accounts, None)
+        decision: WatchDecision = decide_watch(
+            state, record.options.watch, looked, self._runtime.config.scheduler.watch_look_every
+        )
+        if not decision.wake:
+            log.info("schedule_watch_quiet", schedule_id=record.id, sources=len(record.options.watch))
+            await write_watch_state(store, record.id, after_quiet(state, now))
+            await store.record_schedule_quiet(record.id, due, following, WATCH_QUIET_STATUS)
+            return None
+        log.info("schedule_watch_woke", schedule_id=record.id, why=decision.why, sources=list(decision.sources))
+        await write_watch_state(store, record.id, after_wake(state, record.options.watch, looked))
+        return watch_opening(decision, looked.failed)
 
     async def _adopt_resumed(self, record: ScheduleRecord) -> None:
         """Keep as the schedule's run at work one that was resumed by hand (item 553): the daemon's end cut a firing's
@@ -1289,11 +1330,14 @@ class Scheduler:
         late: bool,
         overdue_s: float,
         woken: CheckVerdict | None,
+        watched: str,
     ) -> None:
         """Start the run of the firing of ``record`` that was due at ``occurrence``, once :meth:`_fire` let it, with the
         ``missed`` firings before it that are told: the firing is written (its next time, its chat) before the run
         starts, so a crash can lose a firing but never repeat one. ``woken`` is what the schedule's check said when it
-        woke the firing (item 1855), which the run reads; ``None`` for a schedule without one."""
+        woke the firing (item 1855), which the run reads; ``None`` for a schedule without one. ``watched`` is
+        what the look at its watched sources said when it woke the firing (item 2138), read before the goal; "" without
+        sources."""
         store: Store = self._runtime.store
         if record.next_run_at is None:
             raise StoreError("a due schedule has no next run", {"schedule_id": record.id})
@@ -1318,6 +1362,8 @@ class Scheduler:
         if late:
             log.warning("schedule_fired_late", schedule_id=record.id, overdue_s=round(overdue_s), missed=missed)
         told: str = caught_up_goal(record.goal, occurrence, now, zone, missed) if late else record.goal
+        if watched:
+            told = f"{watched}\n\n{told}"
         started: RunRecord | None = None
         try:
             # Read inside the try (item 785): a store that fails here keeps a one-time schedule due, as a run that did
@@ -1684,6 +1730,9 @@ class Scheduler:
             failed_in_row: int | None = None
             try:
                 failed_in_row = await self._runtime.store.record_schedule_outcome(schedule_id, finished.status)
+                if finished.status == "done" and not by_hand:
+                    # What its firing's look read is the schedule's once its run ended done (item 2138).
+                    await keep_watch_done(self._runtime.store, schedule_id)
             except DotError as exc:
                 log.error(
                     "schedule_outcome_not_written",

@@ -236,6 +236,15 @@ _GOAL_SYSTEM: str = (
     "- The facts come from the harness, not from the agent: where they and the answer disagree, the facts are right. "
     "A path that does not exist is not a file the agent made; a failed call matters only when the goal needs what it "
     "would have done.\n"
+    "- When the facts open with the record (each successful call of the run with an id: E1, E2, ...) and the acts of "
+    "the run that no later call was seen to hold, that record, not the answer, the plan or the digest's prose, is "
+    "what shows that work was done. For achieved and improve, name in evidence the ids of the entries that show the "
+    "goal reached (the read that found the value, the command and its output, the call that sent the message, the "
+    "read of the page after the click); an id the record does not list is refused. An act the answer claims (a file "
+    "written, a message sent, a test passed, a page changed) that no entry shows was not done: decide continue and "
+    "say so. When that record lists no entry at all, achieved needs answer_only true, and only a goal that asks for "
+    "an answer alone, which the answer gives, is reached so: a goal that asks for an act is never reached by words. "
+    "When the facts hold no such record, judge from the digest as the rules below say.\n"
     "- Judge against the goal's own words. Do not add requirements, do not ask for polish nobody asked for and do not "
     "send the agent back for something the digest shows it did.\n"
     "- Targets are the agent's own measurable reading of a goal that names an outcome, not added requirements. Judge "
@@ -638,7 +647,9 @@ class GoalRequest(FrozenModel):
     a campaign's claim, which its sessions carry on). ``evidence`` is what the files it asked to read hold (item 1363):
     empty on the first ask, and set once on the ask that follows an inspect. ``inspectable`` says that this check may
     ask to read files the run wrote (item 1363): a campaign's check may not, its sessions have no run's facts behind
-    it."""
+    it. ``record_ids`` are the ids of the record's entries the facts list, and ``cites_record`` says that the verdict
+    must point to them (:func:`record_problem`, item 2097): true for a run's goal check, which has the run's record
+    behind it; false for a campaign's and a helper's final check."""
 
     goal: str
     plan: str
@@ -651,6 +662,8 @@ class GoalRequest(FrozenModel):
     follow_ups: str = ""
     evidence: str = ""
     inspectable: bool = True
+    record_ids: tuple[str, ...] = ()
+    cites_record: bool = False
 
 
 class GoalVerdict(FrozenModel):
@@ -680,6 +693,20 @@ class GoalVerdict(FrozenModel):
         description=(
             "For inspect: at most two files the facts list among the files the run wrote, with the lines to show. "
             "Empty for every other decision."
+        ),
+    )
+    evidence: tuple[str, ...] = Field(
+        default=(),
+        description=(
+            "For achieved and improve: the ids (E1, E2, ...) of the record's entries in the facts that show the goal "
+            "reached. Only ids the record lists."
+        ),
+    )
+    answer_only: bool = Field(
+        default=False,
+        description=(
+            "True when the goal asks for an answer alone, no act, and the answer gives it: needed for achieved when "
+            "the record lists no entry."
         ),
     )
 
@@ -2175,6 +2202,41 @@ def strictest_verdict(verdicts: Sequence[ReviewVerdict]) -> ReviewVerdict:
 _INSPECT_READS: int = 2
 
 
+def record_problem(verdict: GoalVerdict, record_ids: Sequence[str], cites_record: bool) -> str | None:
+    """What is wrong with how ``verdict`` points to the record (item 2097), or ``None``: an id the record does not list
+    is never taken; and where the check must cite the record (``cites_record``), achieved and improve name at least
+    one id when the record lists any, and say ``answer_only`` when it lists none."""
+    listed: set[str] = set(record_ids)
+    unknown: list[str] = [key for key in verdict.evidence if key not in listed]
+    if unknown:
+        return f"evidence names ids the record does not list: {', '.join(unknown)}; cite only ids from the facts"
+    if not cites_record or verdict.decision not in ("achieved", "improve"):
+        return None
+    if listed and not verdict.evidence:
+        return (
+            f"{verdict.decision} must name in evidence the ids of the record's entries that show the goal reached; "
+            "if no entry shows it, decide continue"
+        )
+    if not listed and not verdict.answer_only:
+        return (
+            "the record lists no call of the run: achieved only when the goal asks for an answer alone "
+            "(answer_only true); a goal that asks for an act is not reached, decide continue"
+        )
+    return None
+
+
+def _goal_recorded(verdict: GoalVerdict, request: GoalRequest) -> GoalVerdict:
+    """``verdict`` when it points to the record as :func:`record_problem` asks (item 2097); else the check is asked
+    again with what is wrong."""
+    problem: str | None = record_problem(verdict, request.record_ids, request.cites_record)
+    if problem is not None:
+        raise ProviderProtocolError(
+            problem,
+            {"decision": verdict.decision, "evidence": list(verdict.evidence), "listed": len(request.record_ids)},
+        )
+    return verdict
+
+
 def _goal_checked(verdict: GoalVerdict, *, inspected: bool, inspectable: bool = True) -> GoalVerdict:
     """The verdict as the goal check can use it (item 1363): inspect names one or two files to read and no decision,
     only where this check may read at all; every other decision names no file; and a check that has already read what it
@@ -2219,7 +2281,9 @@ def goal_checker_for(
         inspected: bool = bool(request.evidence)
         return await _decide_checked(
             question,
-            lambda verdict: _goal_checked(verdict, inspected=inspected, inspectable=request.inspectable),
+            lambda verdict: _goal_recorded(
+                _goal_checked(verdict, inspected=inspected, inspectable=request.inspectable), request
+            ),
             _ATTEMPTS,
         )
 

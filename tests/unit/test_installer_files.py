@@ -42,7 +42,10 @@ def test_the_providers_of_the_installer_are_the_ones_dotx_setup_offers() -> None
         choice = by_id[str(entry["provider"])]
         assert (entry["label"], entry["needs"]) == (choice.label, choice.needs)
         assert entry["key"] is (_key_name(config, choice.provider) is not None), choice.provider
-        assert isinstance(entry["models"], list) and all(isinstance(model, str) for model in entry["models"])
+        models = entry["models"]
+        assert isinstance(models, list) and all(isinstance(model, str) for model in models)
+        if choice.provider == "ollama":
+            assert models == [config.models.main.removeprefix("ollama:")]
 
 
 def test_the_words_the_installer_runs_are_ones_dotx_parses() -> None:
@@ -51,7 +54,7 @@ def test_the_words_the_installer_runs_are_ones_dotx_parses() -> None:
     setup = parse_command(build_parser(), ["setup", "--model", "openai:gpt-5.5", "--no-service", "--key-stdin"])
     assert isinstance(setup, SetupCommand)
     assert (setup.model, setup.no_service, setup.key_stdin) == ("openai:gpt-5.5", True, True)
-    keyless = parse_command(build_parser(), ["setup", "--model", "ollama:minimax-m2.7:cloud", "--no-service"])
+    keyless = parse_command(build_parser(), ["setup", "--model", load_default_config().models.main, "--no-service"])
     assert isinstance(keyless, SetupCommand) and not keyless.key_stdin
     service = parse_command(build_parser(), ["service", "install", "--launcher", "/x/dot-launcher"])
     assert isinstance(service, ServiceInstallCommand) and service.launcher == "/x/dot-launcher"

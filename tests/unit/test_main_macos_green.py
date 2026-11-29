@@ -134,3 +134,14 @@ def test_a_finished_green_commit_is_not_red_whatever_the_issue_says(monkeypatch:
     monkeypatch.setattr(green, "_runs", lambda sha, current: done)
     monkeypatch.setattr(green, "_open_issue", lambda: 42)
     assert green.red_now() == frozenset()
+
+
+def test_the_browser_suite_is_started_again_from_the_commit_of_its_failed_run_only() -> None:
+    """gate.yml's `browser-suite` starts browser.yml on main when the run that speaks for main failed: it diffs from
+    that run's commit. A run still going or cancelled does not speak; a passed one gives nothing to start."""
+    failed = {**_listed(2, "2026-11-26T01:44:00Z", "completed", "failure"), "head_sha": "bad"}
+    passed = {**_listed(1, "2026-11-25T01:44:00Z", "completed", "success"), "head_sha": "good"}
+    going = {**_listed(3, "2026-11-27T01:44:00Z", "in_progress", None), "head_sha": "new"}
+    assert green.red_browser_sha([going, failed, passed]) == "bad"
+    assert green.red_browser_sha([going, passed]) == ""
+    assert green.red_browser_sha([]) == ""
