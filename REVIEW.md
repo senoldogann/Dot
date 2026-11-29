@@ -31,6 +31,10 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/smoke/test_phone_keys.py::test_changes_a_phone_sends_at_once_are_held_to_its_limit` — changes a phone sent at
+  once each passed the limit before any was counted (item 2054's review).
+- `tests/smoke/test_phone_keys.py::test_a_check_that_began_before_a_change_records_nothing` — a check of the old key that
+  ended after a new key was saved showed its verdict against the new one (item 2054's security review).
 - `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
   eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
   came with Dot, a plugin or `[skills] dirs` (item 2091's review).
