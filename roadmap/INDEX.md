@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2217](2217.md) | done | 2026-11-29 | A phone's details drawer closes with a button the size of the bar's switches again |
 | [2203](2203.md) | built | 2026-11-29 | Ollama in every model list, with a Pull for the models this Mac lacks |
 | [2202](2202.md) | done | 2026-11-29 | The web UI's style sheets hold no `:has()` outside a selector's subject: a streaming answer no longer styles the whole page at every word |
 | [2201](2201.md) | done | 2026-11-29 | A model's refusal moves the owner's task to a model of another family |

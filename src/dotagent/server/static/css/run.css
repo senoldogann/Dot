@@ -1954,7 +1954,9 @@
   white-space: nowrap;
 }
 
-.inspector-head > .icon-btn .icon {
+/* Docked, the head's buttons are quiet; as a drawer they keep the size of the bar's switches, the sidebar's close
+   among them, so that the way out of the drawer reads as the bar's own. */
+.inspector[data-mode="docked"] .inspector-head > .icon-btn .icon {
   width: 15px;
   height: 15px;
 }
