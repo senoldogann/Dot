@@ -13,6 +13,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2199](2199.md) | built | 2026-11-29 | The Activity view reads its rows' channels in one query |
 | [2198](2198.md) | built | 2026-11-29 | What a model streams reaches the screens at most ten times a second |
 | [2197](2197.md) | built | 2026-11-29 | A run's stream hears its own runs alone and writes what came together in one piece |
+| [2194](2194.md) | built | 2026-11-29 | Every value the vault filled is held back, a short one too |
 | [2193](2193.md) | built | 2026-11-29 | The default posture's blind spots: an install, a process killed by name, an application `open` starts |
 | [2192](2192.md) | done | 2026-11-29 | DotNext keeps decoded screenshots and pictures up to 48 MB |
 | [2191](2191.md) | done | 2026-11-29 | The web's small moving face draws 30 frames a second and writes only what changed; the work line writes only what changed |
