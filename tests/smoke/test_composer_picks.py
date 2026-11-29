@@ -3,9 +3,9 @@ pick its group is off (a grouped run, the fixture MCP server); a picked skill an
 the run's first message, while the run's goal stays the owner's words; a queued message keeps its picks; picks a run
 cannot start with are refused, and nothing starts; Save skill writes the skill of a run that ended done after fewer
 acting steps than a skill needs on its own, and refuses a run with none. In the browser, wide and light, and on a phone
-and dark: the "+" opens the file picker, the at and slash menus pick plugins and skills and the Options menu Plan first,
-as chips, a chip goes with its ×, the picks go with the message and stand under it, and on a phone the chips wrap inside
-the box.
+and dark: the "+" opens the file picker, the at and slash panels put a plugin's and a skill's token in the words (as the
+phone's pickers do) and the chat's settings Plan first; the send makes the tokens picks, which go with the message and
+stand under it as chips, and a kept draft's chips wear their service's marks.
 
 No network and no model service is used: the scripted model plays the runs and answers as the review model too; the
 homes are throw-away directories.
@@ -546,7 +546,8 @@ async def test_the_menus_pick_plugins_skills_and_plan_first_as_chips_that_go_wit
                     await expect(chips).to_have_count(0)
                     # The "+" opens the file picker directly.
                     await expect(composer.get_by_role("button", name="Add files")).to_be_visible()
-                    # The "@" menu picks a server, and the "/" menu the skills (item 447).
+                    # The "@" panel puts a server's token in the words, and the "/" panel each skill's, as the phone's
+                    # taps put them; nothing is a chip until the message goes.
                     await goal.click()
                     await goal.type(f"@{SERVER}")
                     await expect(composer.locator(".slash-menu [role=option]").first).to_contain_text(SERVER)
@@ -555,6 +556,8 @@ async def test_the_menus_pick_plugins_skills_and_plan_first_as_chips_that_go_wit
                         await goal.type(f"/{name}")
                         await expect(composer.locator(".slash-menu [role=option]").first).to_contain_text(name)
                         await goal.press("Enter")
+                    await expect(goal).to_have_value(" ".join([f"@{SERVER}", *(f"/{name}" for name in skills)]) + " ")
+                    await expect(chips).to_have_count(0)
                     # The chat's settings hold Goal mode and Plan first, on every width (items 1202 and 2015).
                     await composer.locator(".composer-pill[data-pill='model']").click()
                     options_menu: Locator = page.get_by_role("dialog", name="Chat settings")
@@ -564,27 +567,15 @@ async def test_the_menus_pick_plugins_skills_and_plan_first_as_chips_that_go_wit
                         "aria-checked", "true"
                     )
                     await page.keyboard.press("Escape")
-                    await expect(chips).to_have_count(2 + len(skills))
-                    await expect(composer.locator(".pick-chip[data-kind='plugin']")).to_have_attribute(
-                        "data-name", SERVER
-                    )
+                    await expect(chips).to_have_count(1)
                     await page.screenshot(
                         path=str(tmp_path / f"chips-before-{width}-{scheme}.png"), animations="disabled"
                     )
-                    # A chip goes with its ×; the slash menu picks a skill as the same chip, and nothing is typed.
-                    await composer.get_by_role("button", name=f"Remove {SKILL_NAME}").click()
-                    await expect(chips).to_have_count(1 + len(skills))
-                    await goal.click()
-                    await goal.type("/weekly")
-                    await expect(composer.locator(".slash-menu [role=option]")).to_have_count(1)
-                    await goal.press("Enter")
-                    await expect(goal).to_have_value("")
-                    await expect(chips).to_have_count(2 + len(skills))
-                    await _fits(page, chips, composer)
-                    await page.screenshot(path=str(tmp_path / f"chips-{width}-{scheme}.png"), animations="disabled")
-                    # The picks go with the message and stand under it; the composer they left holds none.
+                    # The tokens become the message's picks as it goes and leave its words; the picks stand under it,
+                    # and the composer they left holds none.
                     await start_afresh(page)
-                    await goal.fill(GOAL)
+                    await goal.press("End")
+                    await goal.type(GOAL)
                     await goal.press("Enter")
                     await page.wait_for_url(re.compile(r"#/runs/[^/]+$"))
                     run_id: str = page.url.rpartition("/")[2]
@@ -602,7 +593,7 @@ async def test_the_menus_pick_plugins_skills_and_plan_first_as_chips_that_go_wit
                     assert (await _ended(runtime, manager, model, run_id, 0)).record.status == "done"
                     events: list[EventRecord] = await runtime.store.list_events(run_id, 0, _MAX_EVENTS)
                     assert list(_kind(events, PICKS_EVENT)) == [
-                        {"plugins": [SERVER], "skills": [*skills[1:], SKILL_NAME], "plan_first": True, "accounts": []}
+                        {"plugins": [SERVER], "skills": list(skills), "plan_first": True, "accounts": []}
                     ]
                     # The chips come back with the page, from the run's events.
                     await page.reload()
@@ -618,14 +609,14 @@ async def test_the_menus_pick_plugins_skills_and_plan_first_as_chips_that_go_wit
 
 
 @pytest.mark.browser
-async def test_an_at_word_picks_a_server_and_no_skill_and_the_slash_word_the_skill(
+async def test_an_at_word_offers_the_phones_rows_then_the_servers_and_the_slash_word_the_skills(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
-    """`@` at the start of a word opens the menu of the picks alone (item 367): the MCP servers and the plugins by name
-    with the number of their tools — and no skills, which the slash menu carries (the owner's word of 2026-10-21, item
-    446) — filtered by the letters after it; Enter makes the chip and takes the at word away, and an `@` inside a word
-    opens nothing. A server wears the logo its Customize tile wears, or the plug where it has none. Wide and light, and
-    on a phone and dark, where the menu keeps inside the room the keyboard leaves."""
+    """`@` at the start of a word opens the phone's panel (DotNext's pickers): the agents, then the web's connected apps
+    (MCP servers by name with the number of their tools, item 367) — and no skills, which the slash panel carries —
+    filtered by the letters after it; Enter puts the server's token in the words, which the send makes a pick, and an
+    `@` inside a word opens nothing. Wide and light, and on a phone and dark, where the panel keeps inside the room the
+    keyboard leaves."""
     with scratch_home() as home, eval_environment(home, {}):
         _write_skill(home)
         async with (
@@ -642,23 +633,23 @@ async def test_an_at_word_picks_a_server_and_no_skill_and_the_slash_word_the_ski
                     page.on("console", _collect_refusals(refused))
                     composer: Locator = page.locator(".composer")
                     goal: Locator = page.locator("textarea[aria-label='Goal']")
-                    chips: Locator = composer.locator(".pick-list .pick-chip")
                     menu: Locator = composer.locator(".slash-menu")
                     await goal.click()
                     await goal.type("Look it up @")
                     await expect(menu).to_be_visible()
-                    # The sections have no title on the page (item 537); a screen reader hears each.
-                    await expect(menu.locator("[role=group]").first).to_have_attribute("aria-label", "Connected apps")
+                    # The phone's sections first (Dot is an agent), the web's connected apps after them.
+                    await expect(menu.locator("[role=group][aria-label='Connected apps']")).to_have_count(1)
+                    labels: list[str | None] = [
+                        await group.get_attribute("aria-label") for group in await menu.locator("[role=group]").all()
+                    ]
+                    assert labels[0] == "Agents" and labels[-1] == "Connected apps", labels
                     server: Locator = menu.get_by_role("option").filter(has_text=SERVER).first
                     await expect(server.locator(".slash-hint")).to_have_text("10 actions")
+                    await expect(server.locator(".slash-mark svg")).to_have_attribute("data-icon", "plug")
                     await expect(menu.locator("[role=group][aria-label='Skills']")).to_have_count(0)
                     await expect(menu.locator("[role=group][aria-label='Commands']")).to_have_count(0)
-                    # A server added by hand has no service behind it: Dot's own icon, as its Customize tile has (items
-                    # 408 and 581).
-                    await expect(server.locator("img.plugin-logo.dot-mark")).to_have_count(1)
-                    await expect(server.locator(".slash-mark svg")).to_have_count(0)
-                    # The menu keeps inside the window, its top too; and a phone's keyboard, which pans the page without
-                    # resizing it, leaves it the band `--seen-top`..`--seen-bottom` above the dock (item 447).
+                    # The panel keeps inside the window, its top too; and a phone's keyboard, which pans the page
+                    # without resizing it, leaves it the band `--seen-top`..`--seen-bottom` above the dock (item 447).
                     box: dict[str, float] | None = await menu.bounding_box()
                     assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= width, box
                     assert box["y"] >= 0 and box["y"] + box["height"] <= 900, box
@@ -677,8 +668,8 @@ async def test_an_at_word_picks_a_server_and_no_skill_and_the_slash_word_the_ski
                             """() => Math.round(parseFloat(getComputedStyle(
                               document.querySelector(".composer")).getPropertyValue("--composer-h") || "0"))"""
                         )
-                        # The window less the 600px the keyboard takes, the dock's 96 and the 16 above the bar — less
-                        # than the 320px a menu may always be, so the room is what the keyboard leaves.
+                        # The window less the 600px the keyboard takes, the box and the 16 above the bar — less than
+                        # the 230px the phone's panel may always be, so the room is what the keyboard leaves.
                         window_h: int = await page.evaluate("() => window.innerHeight")
                         assert box_h > 0, box_h
                         assert room == window_h - 600 - box_h - 16, (room, window_h, box_h)
@@ -694,27 +685,22 @@ async def test_an_at_word_picks_a_server_and_no_skill_and_the_slash_word_the_ski
                     await expect(menu.get_by_role("option").first).to_contain_text(SERVER)
                     await goal.press("Enter")
                     await expect(menu).to_be_hidden()
-                    await expect(goal).to_have_value("Look it up ")
-                    await expect(composer.locator(".pick-chip[data-kind='plugin']")).to_have_attribute(
-                        "data-name", SERVER
-                    )
-                    # A skill is the slash menu's, not the at menu's (item 447): `@` finds none of it.
+                    await expect(goal).to_have_value(f"Look it up @{SERVER} ")
+                    # A skill is the slash panel's, not the at panel's: `@` finds none of it.
                     await goal.type(f"@{SKILL_NAME[:6]}")
-                    await expect(menu.get_by_role("option")).to_have_count(0)
+                    await expect(menu.locator("[role=group][aria-label='Skills']")).to_have_count(0)
                     await goal.fill("")
                     await goal.type(f"/{SKILL_NAME[:6]}")
                     await expect(menu).to_be_visible()
                     await expect(menu.locator("[role=group][aria-label='Skills']")).to_have_count(1)
                     await expect(menu.get_by_role("option")).to_have_count(1)
                     await goal.press("Enter")
-                    await expect(goal).to_have_value("")
-                    await expect(chips).to_have_count(2)
+                    await expect(goal).to_have_value(f"/{SKILL_NAME} ")
                     # An at inside a word, as in an address, is part of the words.
+                    await goal.fill("")
                     await goal.type("owner@example.org")
                     await expect(menu).to_be_hidden()
                     await expect(goal).to_have_value("owner@example.org")
-                    await _fits(page, chips, composer)
-                    await page.screenshot(path=str(tmp_path / f"at-chips-{width}-{scheme}.png"), animations="disabled")
                     assert refused == [], refused
                     await page.close()
             finally:
@@ -751,11 +737,6 @@ def _write_copied_skill(home: Path, theirs: Path) -> None:
 DOT_MARK: str = "logo:/icons/icon-96.png"
 
 
-def _titled(server: str) -> str:
-    """A server's name as the menu's row titles it (tools.js `titled`): `microsoft-learn` reads "Microsoft Learn"."""
-    return " ".join(word[0].upper() + word[1:] for word in re.split(r"[_-]+", server) if word != "")
-
-
 async def _mark_of(mark: Locator) -> str:
     """What a mark shows, as the page drew it: its logo's file (a picture, or a shape in one colour) or its icon's
     name."""
@@ -778,14 +759,16 @@ async def _mark_of(mark: Locator) -> str:
 
 
 @pytest.mark.browser
-async def test_the_menus_wear_the_marks_the_customize_page_wears(login_env: dict[str, str], tmp_path: Path) -> None:
-    """Items 447 and 477: a server of the at menu, and each of its tools in the slash menu, wear the mark its service's
-    Customize tile wears — a logo, an icon (DeepWiki's) or the plug (Context7's, item 542) — on a light ground, and a
-    server of no service Dot's own icon (item 581); a skill wears its Customize card's mark: an imported one's, a
-    learned one's, else its own. The daemon says which skill is a copy and which server is of which service, and a
-    server of the config at a service's address wears the service's mark on its own tile too. The menus' palette names
-    the catalogue's servers, with the directory's marks, since none answers offline. Wide and light, and on a phone and
-    dark."""
+async def test_the_chips_wear_the_marks_the_customize_page_wears_and_the_panels_the_phones_icons(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Items 477 and 530: a server's tile on the Customize page and its chip under the box wear the mark of its service
+    — a logo, an icon (DeepWiki's) or the plug (Context7's, item 542) — and a server of no service Dot's own icon (item
+    581); a skill's Customize card wears its own mark: an imported one's, a learned one's, else its own. The composer's
+    panels wear the phone's line icons (an envelope, the plug, sparkles), whatever the service. The daemon says which
+    skill is a copy and which server is of which service, and a server of the config at a service's address wears the
+    service's mark on its own tile too. The panels' palette names the catalogue's servers, with the directory's marks,
+    since none answers offline. Wide and light, and on a phone and dark."""
     with scratch_home() as home, eval_environment(home, {}):
         _write_skill(home)
         _write_copied_skill(home, tmp_path / "theirs")
@@ -866,68 +849,67 @@ async def test_the_menus_wear_the_marks_the_customize_page_wears(login_env: dict
                         for name in (COPIED_SKILL, SKILL_NAME)
                     }
                     assert cards == {COPIED_SKILL: "icon:download", SKILL_NAME: "icon:mail"}, cards
+                    # The composer reads the palette as it is made: the page is loaded again, through the route.
                     await page.goto(f"{address}/#/runs")
+                    await page.reload()
                     goal: Locator = page.locator("textarea[aria-label='Goal']")
                     menu: Locator = page.locator(".composer .slash-menu")
                     await goal.click()
                     await goal.type("@")
-                    await expect(menu.get_by_role("option")).to_have_count(len(MARKED) + 2)
-                    # The account stands in a group of its own, with its provider's logo (item 496).
+                    await expect(menu.locator("[role=group][aria-label='Connected apps'] [role=option]")).to_have_count(
+                        len(MARKED) + 1
+                    )
+                    # The panel's rows wear the phone's line icons, whatever the service: an envelope for an account,
+                    # the plug for every connected app (the owner's word of 2026-11-28: the desktop's panel as the
+                    # phone's).
                     account: Locator = menu.get_by_role("option").filter(has_text=ACCOUNT).locator(".slash-mark")
-                    assert await _mark_of(account) == "logo:/icons/plugins/google-icon.svg"
-                    # Picked, its chip names its provider with the provider's mark, its address in its title (item
-                    # 946); taken away again before the servers' turn.
-                    await menu.get_by_role("option").filter(has_text=ACCOUNT).click()
-                    chip: Locator = page.locator(f".composer .pick-chip[data-name='{ACCOUNT}']")
-                    await expect(chip.locator(".pick-name")).to_have_text("Google")
-                    await expect(chip).to_have_attribute("title", f"The Google account {ACCOUNT}")
-                    assert await _mark_of(chip.locator(".pick-mark")) == "logo:/icons/plugins/google-icon.svg"
-                    await chip.locator(".pick-remove").click()
-                    await goal.fill("")
-                    await goal.type("@")
-                    for name in MARKED:
-                        mark: Locator = menu.get_by_role("option").filter(has_text=name).locator(".slash-mark")
-                        assert await _mark_of(mark) == tiles[name], name
-                        # On the quiet tile of the Customize page, in the ink (item 946): no light ground of its own.
-                        ground: str = await mark.evaluate("(node) => getComputedStyle(node).backgroundColor")
-                        assert ground not in ("rgb(255, 255, 255)", "rgba(0, 0, 0, 0)"), (name, ground)
-                    fixture: Locator = menu.get_by_role("option").filter(has_text=SERVER).locator(".slash-mark")
-                    assert await _mark_of(fixture) == DOT_MARK
-                    await page.screenshot(path=str(tmp_path / f"at-marks-{width}-{scheme}.png"), animations="disabled")
-                    # Picked for the message, a server's chip wears the same mark (item 530): its service's, in the
-                    # chip's own colour on no tile (item 946), or Dot's own icon for a server of no service (item
-                    # 581).
+                    assert await _mark_of(account) == "icon:mail"
                     for name in (*MARKED, SERVER):
-                        await goal.fill("")
-                        await goal.type(f"@{name}")
-                        await menu.get_by_role("option").filter(has_text=name).first.click()
-                        chip_mark: Locator = page.locator(f".composer .pick-chip[data-name='{name}'] .pick-mark")
-                        assert await _mark_of(chip_mark) == (tiles[name] if name in MARKED else DOT_MARK), name
-                        chip_ground: str = await chip_mark.evaluate("(node) => getComputedStyle(node).backgroundColor")
-                        assert chip_ground == "rgba(0, 0, 0, 0)", (name, chip_ground)
-                    await page.screenshot(path=str(tmp_path / f"chips-{width}-{scheme}.png"), animations="disabled")
-                    for _ in range(len(MARKED) + 1):
-                        await page.locator(".composer .pick-remove").first.click()
+                        mark: Locator = menu.get_by_role("option").filter(has_text=name).first.locator(".slash-mark")
+                        assert await _mark_of(mark) == "icon:plug", name
+                    await page.screenshot(path=str(tmp_path / f"at-marks-{width}-{scheme}.png"), animations="disabled")
                     await goal.fill("")
                     await goal.type("/")
-                    for name in MARKED:
-                        tool: Locator = (
-                            menu.get_by_role("option")
-                            .filter(has_text=f"{_titled(name)} · Lookup")
-                            .locator(".slash-mark")
-                        )
-                        assert await _mark_of(tool) == tiles[name], name
                     skill_marks: dict[str, str] = {
                         name: await _mark_of(menu.get_by_role("option").filter(has_text=name).locator(".slash-mark"))
                         for name in (COPIED_SKILL, LEARNED_SKILL, SKILL_NAME)
                     }
-                    # A skill is a puzzle piece in the menu, whatever its Customize card draws (item 537).
-                    assert skill_marks == {name: "icon:puzzle" for name in (COPIED_SKILL, LEARNED_SKILL, SKILL_NAME)}, (
-                        skill_marks
-                    )
+                    assert skill_marks == {
+                        name: "icon:sparkles" for name in (COPIED_SKILL, LEARNED_SKILL, SKILL_NAME)
+                    }, skill_marks
+                    # No tool of a server is a row of its own: a server is picked by its `@` token.
+                    await expect(menu.get_by_role("option").filter(has_text=" · Lookup")).to_have_count(0)
                     await page.screenshot(
                         path=str(tmp_path / f"slash-marks-{width}-{scheme}.png"), animations="disabled"
                     )
+                    # The picks a message carries are chips that wear their service's mark (items 530 and 946): an
+                    # account's chip names its provider with the provider's logo, its address in its title, and a
+                    # server's its service's mark in the chip's own colour on no tile, or Dot's own icon for a server
+                    # of no service (item 581). A kept draft brings them back as the send makes them.
+                    await goal.fill("")
+                    await page.evaluate(
+                        """([servers, account]) => localStorage.setItem("dot.draft.home", JSON.stringify({
+                          text: "", files: [],
+                          picks: { plugins: servers, skills: [], accounts: [account], plan_first: false }
+                        }))""",
+                        [[*MARKED, SERVER], ACCOUNT],
+                    )
+                    await page.reload()
+                    chip: Locator = page.locator(f".composer .pick-chip[data-name='{ACCOUNT}']")
+                    await expect(chip.locator(".pick-name")).to_have_text("Google")
+                    await expect(chip).to_have_attribute("title", f"The Google account {ACCOUNT}")
+                    assert await _mark_of(chip.locator(".pick-mark")) == "logo:/icons/plugins/google-icon.svg"
+                    for name in (*MARKED, SERVER):
+                        chip_mark: Locator = page.locator(f".composer .pick-chip[data-name='{name}'] .pick-mark")
+                        await expect(chip_mark).to_have_count(1)
+                        assert await _mark_of(chip_mark) == (tiles[name] if name in MARKED else DOT_MARK), name
+                        chip_ground: str = await chip_mark.evaluate("(node) => getComputedStyle(node).backgroundColor")
+                        assert chip_ground == "rgba(0, 0, 0, 0)", (name, chip_ground)
+                    # On a phone the chips wrap inside the box.
+                    await _fits(page, page.locator(".composer .pick-list .pick-chip"), page.locator(".composer").first)
+                    await page.screenshot(path=str(tmp_path / f"chips-{width}-{scheme}.png"), animations="disabled")
+                    for _ in range(len(MARKED) + 2):
+                        await page.locator(".composer .pick-remove").first.click()
                     await goal.fill("")
                     await page.close()
             finally:

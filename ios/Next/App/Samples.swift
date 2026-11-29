@@ -1,4 +1,5 @@
 #if DEBUG
+import DotEngine
 import Foundation
 
 /// A chat as the placeholder screens of wave N0 show it; wave N1-client replaces this with the store's projection.
@@ -64,24 +65,20 @@ enum Samples {
     static let macName: String = "Studio Mac"
 
     /// The helpers of the sample chat, as the agents sheet lists them; the clocks run from these starts.
-    static func helperRuns(now: Date) -> [HelperRun] {
-        let engine: String = "Claude · Opus 5.5 · Medium"
+    static func helpers(now: Date) -> [HelperView] {
+        func helper(_ id: String, _ title: String, _ status: String, _ start: Double, _ end: Double?, _ model: String, _ step: HelperStep?) -> HelperView {
+            HelperView(
+                runId: id, parentRunId: "r0", threadId: "t-" + id, agentId: nil, title: title, status: status,
+                startedAt: now.addingTimeInterval(start).timeIntervalSince1970, finishedAt: end.map { now.addingTimeInterval($0).timeIntervalSince1970 },
+                provider: model == "opus" ? "claude_code" : "opencode_go", model: model, effort: "medium", step: step, blocking: true, stop: "")
+        }
         return [
-            HelperRun(
-                id: "r1", title: String(localized: "Find a free afternoon slot", comment: "Sample helper title (wave N0)"),
-                state: .working, startedAt: now.addingTimeInterval(-2475), endedAt: nil, engine: engine,
-                doing: String(localized: "Browsed dentist.example/booking", comment: "Sample helper step (item 1880)")),
-            HelperRun(
-                id: "r2", title: String(localized: "Check the deposit with Finance", comment: "Sample helper title (wave N0)"),
-                state: .waitingOnYou, startedAt: now.addingTimeInterval(-1412), endedAt: nil, engine: engine, doing: nil),
-            HelperRun(
-                id: "r3", title: String(localized: "Compare three clinics", comment: "Sample helper title (wave N0)"),
-                state: .done, startedAt: now.addingTimeInterval(-3900), endedAt: now.addingTimeInterval(-3100),
-                engine: "DeepSeek · V4 · High", doing: nil),
-            HelperRun(
-                id: "r4", title: String(localized: "Read the insurance terms", comment: "Sample helper title (wave N0)"),
-                state: .failed, startedAt: now.addingTimeInterval(-5000), endedAt: now.addingTimeInterval(-4700),
-                engine: engine, doing: nil),
+            helper(
+                "r1", String(localized: "Find a free afternoon slot", comment: "Sample helper title (wave N0)"), "running", -2475, nil, "opus",
+                HelperStep(tool: "browser_snapshot", target: "", line: "", at: now.timeIntervalSince1970)),
+            helper("r2", String(localized: "Check the deposit with Finance", comment: "Sample helper title (wave N0)"), "blocked", -1412, nil, "opus", nil),
+            helper("r3", String(localized: "Compare three clinics", comment: "Sample helper title (wave N0)"), "done", -3900, -3100, "deepseek-v4.1-flash", nil),
+            helper("r4", String(localized: "Read the insurance terms", comment: "Sample helper title (wave N0)"), "failed", -5000, -4700, "opus", nil),
         ]
     }
 

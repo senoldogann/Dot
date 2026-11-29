@@ -13,6 +13,18 @@ public struct FreeModeView: Codable, Sendable, Hashable {
     public init(free: Bool) { self.free = free }
 }
 
+/// `PUT /api/policy/free`'s body (item 2125): `confirmed` says that this phone showed what free mode means and the owner
+/// said yes to it, with Face ID or the passcode; the daemon takes a phone's switch on only with it.
+public struct FreeModeSwitch: Codable, Sendable, Hashable {
+    public let free: Bool
+    public let confirmed: Bool
+
+    public init(free: Bool, confirmed: Bool) {
+        self.free = free
+        self.confirmed = confirmed
+    }
+}
+
 // MARK: Memory (item 1773)
 
 /// The order `GET /api/memories` lists the notes in.

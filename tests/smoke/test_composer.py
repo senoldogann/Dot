@@ -1,5 +1,6 @@
 """The composer (items 64, 104 and 115): typing ``/`` on the new chat page opens the menu of commands and skills,
-letters filter it, the arrows move, Enter picks without sending (a skill as a chip, item 318), Escape closes;
+letters filter it, the arrows move, Enter picks without sending (a skill's token in the words, as the phone puts it),
+Escape closes;
 Shift+Enter breaks a line. The bar's pills open the Model and the Options menus, and the "+" goal mode; a draft
 survives a navigation; a photo in the box shows the picture itself, its name its tooltip, in one row beside the other
 files; on a desk the words have a line of their own and the controls the line under it (item 1249). Wide and on a
@@ -189,15 +190,16 @@ async def test_a_slash_opens_the_menu_letters_filter_it_and_enter_picks_without_
                 await goal.click()
                 await goal.type("/")
                 await expect(menu).to_be_visible()
-                # Five commands (Auto and the three modes, item 495, and /loop, item 400), the owner's skill and those
-                # that come with Dot (item 196).
-                await expect(menu.locator("[role=option]")).to_have_count(5 + 1 + len(_BUILT_IN))
-                # The sections have no titles on the page (item 537); a screen reader hears each.
-                labels: list[str | None] = [
-                    await section.get_attribute("aria-label") for section in await menu.locator("[role=group]").all()
-                ]
-                assert labels == ["Commands", "Skills"], labels
-                await expect(menu.locator("[role=option][aria-selected=true]")).to_contain_text("/auto")
+                # The phone's six commands, then the home's own (Auto and the three modes, item 495), whole; then the
+                # skills, the owner's and those that come with Dot (item 196), eight at most, as the phone shows them.
+                await expect(menu.locator("[role=group]").first.locator("[role=option]")).to_have_count(6 + 4)
+                await expect(menu.locator("[role=group]").nth(1).locator("[role=option]")).to_have_count(
+                    min(8, 1 + len(_BUILT_IN))
+                )
+                # Each section stands under its header, the phone's words.
+                headers: list[str] = await menu.locator(".slash-header").all_inner_texts()
+                assert [header.upper() for header in headers] == ["COMMANDS", "SKILLS"], headers
+                await expect(menu.locator("[role=option][aria-selected=true]")).to_contain_text("/btw")
                 assert await goal.get_attribute("aria-expanded") == "true"
                 await page.screenshot(path=str(tmp_path / f"slash-open-{width}.png"))
                 # Letters filter; the first match is active; the arrow keys move; Enter picks instead of sending.
@@ -206,21 +208,19 @@ async def test_a_slash_opens_the_menu_letters_filter_it_and_enter_picks_without_
                 await expect(menu.locator("[role=option][aria-selected=true]")).to_contain_text("scan-catalogue")
                 await goal.press("Enter")
                 await expect(menu).to_be_hidden()
-                # A skill is picked for the message as a chip (item 318): the slash word goes and nothing is typed.
-                await expect(goal).to_have_value("")
-                chip = page.locator(".composer .pick-chip[data-kind='skill']")
-                await expect(chip).to_have_attribute("data-name", "scan-catalogue")
-                await chip.get_by_role("button", name="Remove scan-catalogue").click()
-                await expect(chip).to_have_count(0)
+                # A skill's token goes in the words, as the phone's tap puts it (it is a pick once the message goes).
+                await expect(goal).to_have_value("/scan-catalogue ")
                 await expect(page).to_have_url(f"http://{host}:{port}/#/runs")
                 # A slash inside a word opens nothing; one after a space does, and Escape closes it.
+                await goal.fill("")
                 await goal.type("a/b")
                 await expect(menu).to_be_hidden()
                 await goal.type(" /")
                 await expect(menu).to_be_visible()
                 await goal.press("Escape")
                 await expect(menu).to_be_hidden()
-                # A command acts on the composer: /research picks the research mode and leaves no text behind.
+                # A command of the home's own acts on the composer: /research picks the research mode and leaves no
+                # text behind.
                 await goal.fill("")
                 await goal.type("/res")
                 await expect(menu.locator("[role=option]")).to_have_count(1)
@@ -766,12 +766,12 @@ async def _phone_box_has_its_line(browser: Browser, host: str, port: int) -> Non
     await menu.locator("summary", has_text="Mode").click()
     await expect(menu.get_by_role("listbox", name="Mode", exact=True)).to_be_visible()
     await menu.locator("summary", has_text="Approvals").click()
-    # The approval mode is no part of the model's name (the owner read "Pay or send" as one).
+    # The approval mode is no part of the model's name (the owner read "Pay" as one).
     await menu.locator(".pop-option[data-mode='yolo']").click()
     await expect(menu.locator(".pop-option[data-mode='yolo']")).to_have_attribute("aria-selected", "true")
-    await expect(model).not_to_contain_text("Pay or send")
+    await expect(model).not_to_contain_text(re.compile(r"\bPay\b"))
     # The row says the mode chosen as it is chosen.
-    await expect(menu.locator("summary", has_text="Approvals")).to_contain_text("Ask only to pay or send")
+    await expect(menu.locator("summary", has_text="Approvals")).to_contain_text("Ask only to pay")
     # A pick repaints the sheet: the row stays open, and the sheet stays within the screen.
     await menu.locator(".pop-option[data-mode='ask']").click()
     await expect(menu.locator(".pop-option[data-mode='ask']")).to_have_attribute("aria-selected", "true")
@@ -849,11 +849,11 @@ async def test_the_words_have_their_own_line_and_the_runs_choices_stand_in_the_b
                 await approvals.locator(".pop-option[data-mode='yolo']").click()
                 await close_settings(page)
                 await expect(options).to_be_visible()
-                await expect(options).to_contain_text("Pay or send")
+                await expect(options).to_contain_text("Pay")
                 await expect(options).not_to_have_attribute("data-tone", "warn")
                 # On a line of 440 px or less (the bar's own width, which its container query reads) its open lock
                 # alone, so that the model keeps its room; its name still says the mode.
-                await expect(options).to_have_accessible_name(re.compile(r"\bPay or send\b"))
+                await expect(options).to_have_accessible_name(re.compile(r"\bPay\b"))
                 pill = await options.bounding_box()
                 assert pill is not None
                 line: float = await composer.locator(".composer-bar").evaluate(
@@ -868,6 +868,194 @@ async def test_the_words_have_their_own_line_and_the_runs_choices_stand_in_the_b
                 await page.locator(".composer-popover .pop-option[data-mode='ask']").click()
                 await page.close()
             await _phone_box_has_its_line(browser, host, port)
+        finally:
+            await browser.close()
+
+
+async def _ended_run(client: httpx.AsyncClient, goal: str) -> dict[str, str]:
+    """A run of `goal` started through the API, once it ended done."""
+    started: httpx.Response = await client.post("/api/runs", json={"goal": goal})
+    assert started.status_code == 201, started.text
+    run: dict[str, str] = started.json()
+    for _ in range(200):
+        status: str = (await client.get(f"/api/runs/{run['id']}")).json()["run"]["status"]
+        if status == "done":
+            return run
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"the run of {goal!r} did not end done")
+
+
+# The tooltip of a chat's box: what each mark opens, `#` among them.
+_CHAT_BOX_TITLE: str = (
+    "Type / for commands and skills, @ for agents, teams, chats, accounts and apps, # for this chat's files"
+)
+# The files a chat's runs changed, as `GET /api/runs/{id}/changes` answers (server/changes.py): the scripted model
+# writes no file, so the page is given one.
+_CHANGES: dict[str, object] = {
+    "files": [
+        {
+            "path": "~/site/ci.yml",
+            "created": False,
+            "gone": False,
+            "added": 3,
+            "removed": 1,
+            "diff": "",
+            "note": None,
+            "changes": 1,
+            "changed_at": 1795880000.0,
+        }
+    ],
+    "added": 3,
+    "removed": 1,
+}
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (390, 844)], ids=["desktop", "phone"])
+async def test_slash_at_and_hash_open_the_phones_pickers_in_a_chat_and_the_send_reads_them_as_the_phone_does(
+    runtime: Runtime, client: httpx.AsyncClient, tmp_path: Path, width: int, height: int
+) -> None:
+    """The owner's word of 2026-11-28: the desktop's `#`, `/` and `@` work as the phone's (DotNext's pickers). In a
+    chat, `/` lists Dot's six commands, then the chat's own, then the skills; `@` the agents, the teams and the other
+    chats; `#` the files this chat's runs changed; each section under its header, letters filter, the arrows move,
+    Enter and Tab put the token and a space in the words. At the send a skill's token is a pick of the message and
+    `/plan` first asks a plan; `/model` opens the chat's settings and `/stop` stops nothing when nothing works, each in
+    place of a message."""
+    agent: httpx.Response = await client.post(
+        "/api/agents",
+        json={
+            "name": f"Lead Researcher {width}",
+            "role": "Finds sources",
+            "instructions": "",
+            "model": "",
+            "effort": None,
+            "approvals": None,
+        },
+    )
+    assert agent.status_code == 201, agent.text
+    team: httpx.Response = await client.post(
+        "/api/teams", json={"name": f"Launch {width}", "purpose": "Ship it", "agents": [agent.json()["id"]]}
+    )
+    assert team.status_code == 201, team.text
+    await _ended_run(client, f"Dentist visit {width}")
+    run: dict[str, str] = await _ended_run(client, f"Taxes {width}")
+    host: str = client.base_url.host
+    port: int | None = client.base_url.port
+    assert port is not None
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await browser.new_page(viewport={"width": width, "height": height})
+            await page.route(f"**/api/runs/{run['id']}/changes", lambda route: route.fulfill(json=_CHANGES))
+            sent: list[dict[str, object]] = []
+            page.on(
+                "request",
+                lambda request: (
+                    sent.append(request.post_data_json)
+                    if request.method == "POST" and request.url.endswith("/api/runs")
+                    else None
+                ),
+            )
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.goto(f"http://{host}:{port}/#/runs/{run['id']}")
+            box: Locator = page.locator(".dock .composer textarea")
+            menu: Locator = page.locator(".dock .slash-menu")
+            # A chat's box says what each mark opens, `#` among them.
+            await expect(box).to_have_attribute("title", _CHAT_BOX_TITLE)
+            await box.click()
+            # `/`: the phone's six commands in its order, the chat's own after them, then the skills.
+            await box.type("/")
+            await expect(menu.locator("[role=group]")).to_have_count(2)
+            commands: list[str] = await menu.locator("[role=group]").first.locator(".slash-label").all_inner_texts()
+            assert commands[:6] == ["/btw", "/side", "/loop", "/plan", "/model", "/stop"], commands
+            assert commands[6:] == ["/auto", "/task", "/chat", "/research", "/teach"], commands
+            await expect(menu.locator(".slash-header")).to_have_text(["Commands", "Skills"])
+            await page.screenshot(path=str(tmp_path / f"slash-{width}.png"))
+            await box.type("sc")
+            await box.press("Enter")
+            await expect(box).to_have_value("/scan-catalogue ")
+            # `@`: the agents (Dot first), the teams, the other chats (not this one), each under its header.
+            await box.fill("")
+            await box.type("@")
+            await expect(menu.locator(".slash-header")).to_have_text(["Agents", "Teams", "Chats"])
+            agent_row: Locator = menu.get_by_role("option").filter(has_text=f"Lead Researcher {width}")
+            await expect(agent_row.locator(".slash-hint")).to_have_text("Finds sources")
+            chats: Locator = menu.locator("[role=group][aria-label='Chats'] .slash-label")
+            await expect(chats.filter(has_text=f"Dentist visit {width}")).to_have_count(1)
+            await expect(chats.filter(has_text=f"Taxes {width}")).to_have_count(0)
+            await page.screenshot(path=str(tmp_path / f"at-{width}.png"))
+            await box.press("ArrowDown")
+            await expect(menu.locator("[role=option][aria-selected=true]")).to_have_count(1)
+            await box.type(f"lead-researcher-{width}")
+            await expect(menu.get_by_role("option")).to_have_count(1)
+            await box.press("Tab")
+            await expect(box).to_have_value(f"@Lead-Researcher-{width} ")
+            # `#`: the files this chat's runs changed, with the lines added and removed.
+            await box.fill("")
+            await box.type("#")
+            await expect(menu.locator(".slash-header")).to_have_text(["Files of this chat"])
+            await expect(menu.get_by_role("option").locator(".slash-hint")).to_have_text("+3 −1")
+            await page.screenshot(path=str(tmp_path / f"hash-{width}.png"))
+            await box.press("Enter")
+            await expect(box).to_have_value("#~/site/ci.yml ")
+            # Escape closes the panel; nothing matching shows no panel at all, as the phone shows none.
+            await box.fill("")
+            await box.type("#zzz")
+            await expect(menu).to_be_hidden()
+            # `/model` opens the chat's settings, `/stop` with nothing at work stops nothing: neither is a message.
+            # The word is a row of the open panel: the first Enter picks it, as the phone's tap does, the second sends.
+            await box.fill("/model")
+            await box.press("Enter")
+            await expect(box).to_have_value("/model ")
+            await box.press("Enter")
+            await expect(page.get_by_role("dialog", name="Chat settings")).to_be_visible()
+            await page.keyboard.press("Escape")
+            await expect(box).to_have_value("")
+            await box.fill("/stop")
+            await box.press("Enter")
+            await box.press("Enter")
+            await expect(box).to_have_value("")
+            assert sent == [], sent
+            # The send: `/plan` first asks a plan, a skill's token is a pick, and the words go without them.
+            await box.fill("/plan /scan-catalogue read the receipts")
+            await box.press("Enter")
+            for _ in range(200):
+                if sent:
+                    break
+                await asyncio.sleep(0.05)
+            assert len(sent) == 1, sent
+            body: dict[str, object] = sent[0]
+            assert body["goal"] == "read the receipts", body
+            assert body["skills"] == ["scan-catalogue"], body
+            assert body["plan_first"] is True, body
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (390, 844)], ids=["desktop", "phone"])
+async def test_the_box_is_the_phones_pill_and_its_send_the_ink_in_the_neutral_look(
+    runtime: Runtime, client: httpx.AsyncClient, width: int, height: int
+) -> None:
+    """Item 2142: the composer wears the phone's corner of 27 px, and in the Neutral look its send is the phone's round
+    ink button (DotNext has no accent hue), quiet while the box is empty."""
+    host: str = client.base_url.host
+    port: int | None = client.base_url.port
+    assert port is not None
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await browser.new_page(viewport={"width": width, "height": height})
+            await page.goto(ui_url(host, port, TOKEN))
+            composer: Locator = page.locator(".composer").first
+            await expect(composer).to_be_visible()
+            assert await page.evaluate("document.documentElement.dataset.theme") == "neutral"
+            assert await composer.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "27px"
+            send: Locator = composer.locator(".btn.send")
+            ink: str = await page.evaluate("getComputedStyle(document.body).color")
+            quiet: str = await send.evaluate("node => getComputedStyle(node).backgroundColor")
+            assert quiet != ink, quiet
+            await page.locator(GOAL).fill("Plan the trip")
+            await expect(send).to_have_css("background-color", ink)
+            assert await send.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "50%"
         finally:
             await browser.close()
 

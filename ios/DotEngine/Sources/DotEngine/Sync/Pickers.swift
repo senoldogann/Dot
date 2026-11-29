@@ -119,32 +119,45 @@ public struct MessagePicks: Codable, Sendable, Equatable {
     public static let none: MessagePicks = MessagePicks(skills: [], accounts: [], planFirst: false)
 }
 
-/// The words of a message and what it picked: `/plan` at its start asks for a plan first; a `/skill` or an `@account`
-/// token of the catalog becomes a pick and leaves the words (the web shows them as chips). Other words stay as typed.
+/// The words of a message and what it picked: `/plan` as its first word asks for a plan first; a `/skill` or an
+/// `@account` token of the catalog becomes a pick and leaves the words (the web shows them as chips), with the space or
+/// line break after it, so that a token the panel put at the start of a line is a pick too. Other words stay as typed.
 public func messagePicks(_ text: String, catalog: ComposerCatalog) -> (text: String, picks: MessagePicks) {
-    var words: [String] = text.components(separatedBy: " ")
+    // The words and the white space between them, each a part of its own, so that a line break stays where it was.
+    var parts: [String] = text.matches(of: /\s+|\S+/).map { String($0.output) }
     var planFirst: Bool = false
-    if let first: String = words.first, first.lowercased() == "/plan" || first.lowercased() == "/plan\n" {
+    if let first = parts.firstIndex(where: { !$0.allSatisfy(\.isWhitespace) }), parts[first].lowercased() == "/plan" {
         planFirst = true
-        words.removeFirst()
+        let next: Int = first + 1
+        parts.removeSubrange(first..<(next < parts.count && parts[next].allSatisfy(\.isWhitespace) ? next + 1 : next))
     }
     let skills: [String: String] = Dictionary(catalog.skills.map { ($0.token, $0.name) }, uniquingKeysWith: { first, _ in first })
     let accounts: [String: String] = Dictionary(catalog.accounts.map { ($0.token, $0.name) }, uniquingKeysWith: { first, _ in first })
     var pickedSkills: [String] = []
     var pickedAccounts: [String] = []
-    let kept: [String] = words.filter { word in
-        if let skill: String = skills[word] {
+    var kept: [String] = []
+    var dropSpace: Bool = false
+    for part in parts {
+        if part.allSatisfy(\.isWhitespace) {
+            if !dropSpace { kept.append(part) }
+            dropSpace = false
+            continue
+        }
+        dropSpace = false
+        if let skill: String = skills[part] {
             if !pickedSkills.contains(skill) { pickedSkills.append(skill) }
-            return false
+            dropSpace = true
+            continue
         }
-        if let account: String = accounts[word] {
+        if let account: String = accounts[part] {
             if !pickedAccounts.contains(account) { pickedAccounts.append(account) }
-            return false
+            dropSpace = true
+            continue
         }
-        return true
+        kept.append(part)
     }
-    let words_: String = kept.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-    return (words_, MessagePicks(skills: pickedSkills, accounts: pickedAccounts, planFirst: planFirst))
+    let words: String = kept.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+    return (words, MessagePicks(skills: pickedSkills, accounts: pickedAccounts, planFirst: planFirst))
 }
 
 /// A command the composer does itself rather than send as words.
