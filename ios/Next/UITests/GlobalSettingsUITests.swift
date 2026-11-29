@@ -26,8 +26,7 @@ final class GlobalSettingsUITests: XCTestCase {
         XCTAssertTrue(sandbox.isEnabled, "off, it can be switched on from the phone")
         sandbox.switches.firstMatch.tap()
         let on: NSPredicate = NSPredicate(format: "value == '1' AND isEnabled == false")
-        expectation(for: on, evaluatedWith: sandbox)
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: on, object: sandbox)], timeout: 5), .completed)
     }
 
     func testEachModelInUseHasItsChatSize() {
@@ -42,8 +41,7 @@ final class GlobalSettingsUITests: XCTestCase {
         let larger: XCUIElement = app.buttons["128K"]
         XCTAssertTrue(larger.waitForExistence(timeout: 5), "the menu offers the sizes the Mac allows")
         larger.tap()
-        expectation(for: NSPredicate(format: "label CONTAINS '128K'"), evaluatedWith: flash)
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '128K'"), object: flash)], timeout: 5), .completed)
     }
 
     func testDotAppsOwnSettingsStandInMaintenance() {

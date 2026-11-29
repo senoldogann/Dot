@@ -19,8 +19,7 @@ final class ReachSettingsUITests: XCTestCase {
         let progress: XCUIElement = app.switches["channels.progress"]
         XCTAssertEqual(progress.value as? String, "1")
         progress.switches.firstMatch.tap()
-        expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: progress)
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: progress)], timeout: 5), .completed)
     }
 
     func testWebSearchMovesAnEngineAndTriesOne() {
@@ -32,8 +31,7 @@ final class ReachSettingsUITests: XCTestCase {
         XCTAssertTrue(up.waitForExistence(timeout: 5))
         up.tap()
         let first: XCUIElement = app.buttons.matching(identifier: "webSearch.engine").element(boundBy: 0)
-        expectation(for: NSPredicate(format: "label BEGINSWITH 'Brave Search API'"), evaluatedWith: first)
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'Brave Search API'"), object: first)], timeout: 5), .completed)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'webSearch.key' AND label CONTAINS %@", "8f2a")).firstMatch.exists, "a key shows its last characters only")
         let research: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'webSearch.engine' AND label BEGINSWITH %@", "web-research")).firstMatch
         research.tap()
@@ -48,7 +46,6 @@ final class ReachSettingsUITests: XCTestCase {
         XCTAssertTrue(awake.waitForExistence(timeout: 15))
         XCTAssertEqual(awake.value as? String, "1")
         awake.switches.firstMatch.tap()
-        expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: awake)
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: awake)], timeout: 5), .completed)
     }
 }
