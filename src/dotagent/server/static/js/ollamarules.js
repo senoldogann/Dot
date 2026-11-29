@@ -4,7 +4,7 @@
 
 import { t } from "./i18n.js";
 
-export const OLLAMA = "ollama";
+const OLLAMA = "ollama";
 // What the pull's dialog offers besides the models the configuration names: one cloud model, served by ollama.com
 // through this Mac's Ollama, and two small ones that run on the Mac, each able to call tools.
 export const SUGGESTED_PULLS = ["gemma4:cloud", "qwen3:8b", "gpt-oss:20b"];

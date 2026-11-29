@@ -13,7 +13,7 @@ import { forgetModels } from "./state.js";
 import { formDialog, toast } from "./ui.js";
 
 // What the window hears once a pull has added a model: each list of models reads them again.
-export const MODELS_CHANGED = "dot:models-changed";
+const MODELS_CHANGED = "dot:models-changed";
 // How often the dialog reads the pull's progress.
 const POLL_MS = 700;
 
@@ -50,7 +50,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @param {{ name: string, missing: string[] }} options
  * @returns {Promise<boolean>}
  */
-export function openPullDialog({ name, missing }) {
+function openPullDialog({ name, missing }) {
   const input = el("input", { class: "input mono", type: "text", value: name, autocomplete: "off", spellcheck: "false", "aria-label": t("ollamapull.modelName"), placeholder: SUGGESTED_PULLS[0] });
   const chips = el(
     "div",
