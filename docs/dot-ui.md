@@ -15,10 +15,10 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
 
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
   bots' menu, a new bot, a message to Dot); the chats as rows of three lines (the bot's two-letter badge and name with
-  the age or "Working 3m" / "Waiting 3m" at the right; the title; a last line of the loop and campaign marks, the team, what
+  the age, or the live mark of a chat at work, at the right; the title; a last line of the loop and campaign marks, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
-  Previous 7 days); in a dock under the list, **Working** (what waits for the owner and what works, with a count and a fold
-  that never hides what waits) and **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
+  Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
+  and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
   code reviews and iMessage stand as sections of the same look; and at the foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button: each its badge, name and how many chats it has, to its conversation else its page,
