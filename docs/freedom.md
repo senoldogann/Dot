@@ -13,7 +13,7 @@ runs unasked.**
 
 - **Yolo** (`approvals = "yolo"` of the run; the chat's pill "Pay", item 443): the gate waives every question and
   every hand-off, each with the reason it would have asked for: the question that outside content raises, the one about
-  Dot's own files (`_OWN_FILES_REASON`), money and credentials, a login filled from a vault (`_VAULT_REASON`), a message
+  Dot's own files (`_OWN_FILES_REASON`), credentials, a login filled from a vault (`_VAULT_REASON`), a message
   or a post in the owner's name, a release, the preset's and the owner's `ask` rules', and the refusal of a read of
   their secrets or of data sent out; all but the payment of the table below. The step runs and its record says what it
   would have asked.

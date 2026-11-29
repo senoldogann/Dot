@@ -154,9 +154,9 @@ _APPROVALS_TEXT: dict[Literal["supervised", "auto", "yolo"], str] = {
         "not retry it and do not look for a way around it."
     ),
     "yolo": (
-        "yolo: nothing waits for the user — money, a password, a message or a post in their name; each flagged step is "
-        "recorded as what it did. Do what was asked yourself, ask only what you truly cannot, and take no way around a "
-        "refusal."
+        "yolo: nothing waits for the user but a payment, which waits for their yes in every run — a password, a "
+        "message or a post in their name goes on; each flagged step is recorded as what it did. Do what was asked "
+        "yourself, ask only what you truly cannot, and take no way around a refusal."
     ),
 }
 

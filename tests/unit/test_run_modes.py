@@ -73,7 +73,8 @@ ENDED: RunOutcome = RunOutcome(status="done", result="the first file is written"
         ("ask", "own_files", "auto", "user"),
         ("handoff", "hard_stop", "ask", "user"),
         ("handoff", "hard_stop", "auto", "user"),
-        # A yolo run asks nothing at all (item 443), money and credentials included.
+        # The table waives a hard stop in yolo (item 443); the gate holds a payment for the owner before it reads this
+        # (item 2140, ``payment_guard``), so money never takes this road.
         ("handoff", "hard_stop", "yolo", "waived"),
     ],
 )
@@ -277,10 +278,10 @@ def _prompt(approvals: ApprovalMode, goal_mode: bool) -> str:
 def test_the_prompt_tells_the_model_how_its_questions_are_answered() -> None:
     assert "Approvals:" not in _prompt("ask", False)
     assert "answered by a review model" in _prompt("auto", False)
-    assert "nothing waits for the user" in _prompt("yolo", False)
-    # A yolo run asks nothing at all (item 443): money, a password and a message in the owner's name included; a
+    assert "nothing waits for the user but a payment" in _prompt("yolo", False)
+    # A yolo run asks nothing but a payment (items 443 and 2140): a password and a message in the owner's name go on; a
     # code it can read or a password it was given it types itself.
-    assert "money, a password, a message or a post in their name" in _prompt("yolo", False)
+    assert "a password, a message or a post in their name goes on" in _prompt("yolo", False)
     assert "you type in yourself" in _prompt("yolo", False)
     assert "other secrets" not in _prompt("yolo", False)
     assert "answered by a review model" not in _prompt("yolo", False)
