@@ -284,15 +284,17 @@ async def change_book(store: Store, change: Callable[[MentionsBook], MentionsBoo
 
 def with_settings(book: MentionsBook, settings: MentionSettings) -> MentionsBook:
     """``book`` with the owner's new settings: a platform whose handle changed looks afresh (what it handled was
-    another account's), and every platform looks at once when the switch was turned on or a handle changed."""
+    another account's); when the switch was turned on or the trigger changed, every platform makes its first look again
+    at once, so that a post written while it was off, or one that holds the new trigger, is taken as handled and never
+    run."""
     changed: MentionsBook = book.model_copy(update={"settings": settings})
     for platform in PLATFORMS:
         state: PlatformState = state_of(book, platform)
         handle: str = handle_of(settings, platform)
         if handle != state.handle:
             changed = with_state(changed, platform, PlatformState(handle=handle))
-        elif settings.enabled and not book.settings.enabled:
-            changed = with_state(changed, platform, state.model_copy(update={"next_look_at": 0.0}))
+        elif (settings.enabled and not book.settings.enabled) or settings.trigger != book.settings.trigger:
+            changed = with_state(changed, platform, state.model_copy(update={"primed": False, "next_look_at": 0.0}))
     return changed
 
 

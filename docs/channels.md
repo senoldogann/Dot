@@ -381,8 +381,10 @@ and checks now; your accounts are set on the Mac alone.
 - **What is a task.** Only a post or a comment whose own header names your account and that holds the trigger as a
   word of its own (`@Dot` is in "@dot review this", not in "@Dotty"). Everything the page shows around it that
   another account wrote (the post you answered, a repost, a quoted or reshared post, a stranger's comment) is never a
-  task, whatever it says, even when it names Dot. The first look after you switch it on, or after you change a
-  handle, takes what is there as handled and starts nothing: an old post is never run.
+  task, whatever it says, even when it names Dot. The first look after you switch it on, after you change a
+  handle or after you change the trigger takes what is there as handled and starts nothing: an old post is never run.
+  A first look that finds no post at all (the page may still have been loading) is told as a failed look and made
+  again at the next turn, so a profile with no post yet starts taking posts from the look after its first one.
 - **What the run gets.** Your words as you wrote them, then where the post is and what it links to: "(Your post on X,
   where you asked this: <address>)". The message goes into a chat "From X" or "From LinkedIn", as a message of yours
   from iMessage goes into "iMessage": it starts a run there when none works, else waits in its queue, with the

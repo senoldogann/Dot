@@ -202,7 +202,7 @@ final class ShareModel {
             inbox.remove(kept)
             logger.info("shared to Dot: pictures=\(kept.files.count) addresses=\(self.shared.urls.count)")
             onDone()
-        } catch let error where error.isRetryable || (error.statusCode == 409 && error.detail.contains("being sent already")) {
+        } catch let error where error.isRetryable || (error.statusCode == 409 && error.detail.range(of: "being sent already", options: .caseInsensitive) != nil) {
             logger.notice("shared message kept for the app: error=\(error.description, privacy: .public)")
             stage = .kept
         } catch {

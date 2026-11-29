@@ -79,7 +79,12 @@ public struct ShareInbox: Sendable {
         var found: [SharedSend] = []
         for file in names where file.pathExtension == "json" {
             do {
-                found.append(try JSONDecoder().decode(SharedSend.self, from: Data(contentsOf: file)))
+                let send: SharedSend = try JSONDecoder().decode(SharedSend.self, from: Data(contentsOf: file))
+                // A record names only files `keep` wrote, `<id>-<n>.file` in this folder; any other name is not read.
+                for (number, kept) in send.files.enumerated() where kept.stored != "\(send.id)-\(number).file" {
+                    throw CocoaError(.fileReadInvalidFileName, userInfo: [NSFilePathErrorKey: kept.stored])
+                }
+                found.append(send)
             } catch {
                 Self.logger.error("a shared message could not be read: file=\(file.lastPathComponent, privacy: .public) error=\(String(describing: error), privacy: .public)")
                 try? FileManager.default.moveItem(at: file, to: file.appendingPathExtension("unreadable"))

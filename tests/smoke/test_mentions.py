@@ -126,6 +126,9 @@ async def test_a_new_post_of_the_owners_starts_one_run_with_their_words_and_no_s
     page: str = await asyncio.to_thread((PAGES / "x_with_replies.html").read_text, encoding="utf-8")
     pages: Pages = Pages(page)
 
+    loading: Pages = Pages("<html><body><main></main></body></html>")
+    empty: LookOutcome = await look_platform(runtime, manager, "x", time.time(), loading.read)
+    assert (empty.end, empty.posted) == ("failed", 0), "a first look that read no post primes on nothing"
     first: LookOutcome = await look_platform(runtime, manager, "x", time.time(), pages.read)
     assert (first.end, first.posted) == ("primed", 0)
     assert first.mentions == 2, "the owner's two old posts with @Dot are there, and left as they are"

@@ -263,6 +263,19 @@ async def _look(runtime: Runtime, manager: RunManager, platform: Platform, now: 
         return LookOutcome(platform=platform, end="failed", posts=0, mentions=0, posted=0, error=failed)
     mentions: tuple[Post, ...] = owners_mentions(posts, platform, handle, trigger)
     state: PlatformState = state_of(book, platform)
+    if (not state.primed or state.handle != handle) and not posts:
+        # A first look that read no post may have caught the page still loading: priming on it would run every old post
+        # the next look sees. It is a failed look, made again at the next turn.
+        empty: str = "the page showed no posts yet: the first look is made again at the next turn"
+        log.warning("mention_first_look_empty", platform=platform)
+        await _write_state(
+            runtime,
+            platform,
+            lambda kept: kept.model_copy(
+                update={"looked_at": now, "next_look_at": next_look, "error": empty, "error_at": now}
+            ),
+        )
+        return LookOutcome(platform=platform, end="failed", posts=0, mentions=0, posted=0, error=empty)
     if not state.primed or state.handle != handle:
         # The first look for this handle: what is there is taken as handled, and nothing old is run.
         await _write_state(

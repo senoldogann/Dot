@@ -136,6 +136,15 @@ def test_a_changed_handle_looks_afresh_and_switching_on_looks_at_once() -> None:
     book: MentionsBook = MentionsBook(settings=MentionSettings(enabled=False, x_handle="o"), x=primed)
     on: MentionsBook = with_settings(book, MentionSettings(enabled=True, x_handle="o"))
     assert on.x.seen == ("1",) and on.x.next_look_at == 0.0
+    assert not on.x.primed, "a post written while it was off is taken as handled by the first look again"
+    retriggered: MentionsBook = with_settings(
+        on.model_copy(update={"x": primed}), MentionSettings(enabled=True, x_handle="o", trigger="@Bot")
+    )
+    assert not retriggered.x.primed and retriggered.x.next_look_at == 0.0, "an old post with the new trigger is not run"
+    same: MentionsBook = with_settings(
+        on.model_copy(update={"x": primed}), MentionSettings(enabled=True, x_handle="o", minutes=10)
+    )
+    assert same.x == primed, "a change of the minutes alone keeps what was handled"
     other: MentionsBook = with_settings(book, MentionSettings(enabled=True, x_handle="someone"))
     assert other.x == PlatformState(handle="someone"), "what was handled was another account's"
 
