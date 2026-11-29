@@ -8,7 +8,8 @@ activity, posts and comments (LinkedIn), list exactly what they wrote, beside wh
 around it (the post answered, a repost), which :func:`~dotagent.proactive.mentions.owners_mentions` leaves out.
 
 A look is :func:`look_platform`. The first look for a handle only takes what is there as handled: an old post is never
-run. A post is written down as handled before its message is posted, so a look cut halfway, a restart or a Check now
+run. A page is read once the posts it lists are drawn (X and LinkedIn fetch them with scripts seconds after the page
+parsed). A post is written down as handled before its message is posted, so a look cut halfway, a restart or a Check now
 beside the loop never runs one twice. The message is the owner's, posted as the iMessage channel posts theirs: it
 starts a run in the chat when none works there, else waits in its queue, with the choices the chat keeps. Nothing
 looks, and nothing is posted, while the emergency stop is engaged. A look that fails says why on the page (signed
@@ -23,14 +24,14 @@ from urllib.parse import quote, urlsplit
 
 from dotagent.agent.manager import RunManager
 from dotagent.agent.mode_words import resolved_mode
-from dotagent.browser.session import RenderedDocument
+from dotagent.browser.session import PageReady, RenderedDocument
 from dotagent.channels.router import DEFAULT_CHOICES
 from dotagent.core.errors import DotError, NotFoundError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import failsafe_path
 from dotagent.core.types import FrozenModel
 from dotagent.proactive import MENTION_SOURCE
-from dotagent.proactive.mention_pages import Platform, Post, linkedin_posts, x_posts
+from dotagent.proactive.mention_pages import READY_SELECTORS, Platform, Post, linkedin_posts, x_posts
 from dotagent.proactive.mentions import (
     CHAT_TITLES,
     MENTIONS_CHAT_KEY,
@@ -57,15 +58,19 @@ log = get_logger(__name__)
 
 # How often the loop sees whether a platform is due.
 TICK_S: float = 30.0
-# The paths a platform sends a reader who is not signed in to.
+# How long a page read waits for its posts to be drawn (:data:`READY_SELECTORS`) after it settled.
+READY_WAIT_MS: int = 15_000
+# The paths a platform sends a reader who is not signed in to. X's onboarding (``/i/jf/onboarding/web?...&mode=login``)
+# is where a signed-out profile page lands now (seen 2026-11-29).
 _SIGN_IN_PATHS: dict[Platform, tuple[str, ...]] = {
-    "x": ("/i/flow/login", "/login", "/i/flow/signup"),
+    "x": ("/i/flow/login", "/login", "/i/flow/signup", "/i/jf/onboarding"),
     "linkedin": ("/login", "/authwall", "/checkpoint", "/uas/login", "/signup"),
 }
 _LOCKS: dict[Platform, asyncio.Lock] = {}
 
-# Reads a page in Dot's browser, where the owner is signed in: the address it ended on, its status and its HTML.
-type PageReader = Callable[[str], Awaitable[RenderedDocument]]
+# Reads a page in Dot's browser, where the owner is signed in, once an element the selector matches is drawn (or its
+# wait ended): the address it ended on, its status and its HTML.
+type PageReader = Callable[[str, str], Awaitable[RenderedDocument]]
 
 
 class MentionLookError(DotError):
@@ -117,8 +122,8 @@ def browser_reader(runtime: Runtime) -> PageReader:
     """Pages read in a scratch tab of Dot's main browser session, which holds the owner's sign-ins; the owner's own
     sites, so no rule of the web tools about public addresses applies."""
 
-    async def read(url: str) -> RenderedDocument:
-        return await runtime.browsers.main.read_page(url, public_only=False)
+    async def read(url: str, ready: str) -> RenderedDocument:
+        return await runtime.browsers.main.read_page_ready(url, PageReady(ready, READY_WAIT_MS), public_only=False)
 
     return read
 
@@ -203,7 +208,15 @@ async def post_task(runtime: Runtime, manager: RunManager, platform: Platform, t
 async def _read_posts(platform: Platform, handle: str, read: PageReader) -> tuple[Post, ...]:
     found: list[Post] = []
     for url in pages_of(platform, handle):
-        found.extend(posts_of(platform, await read(url)))
+        page: RenderedDocument = await read(url, READY_SELECTORS[platform])
+        posts: tuple[Post, ...] = posts_of(platform, page)
+        if not posts:
+            # Where the page ended and how much it held, so that a page that shows none can be told apart from one
+            # whose markup changed; none of its words.
+            log.info(
+                "mention_page_without_posts", platform=platform, landed=urlsplit(page.url).path, chars=len(page.html)
+            )
+        found.extend(posts)
     return tuple(found)
 
 

@@ -149,6 +149,25 @@ def test_a_changed_handle_looks_afresh_and_switching_on_looks_at_once() -> None:
     assert other.x == PlatformState(handle="someone"), "what was handled was another account's"
 
 
+def test_x_and_linkedin_pages_as_drawn_now_give_the_owners_posts() -> None:
+    x: tuple[Post, ...] = x_posts(_page("x_profile_now.html"))
+    assert [(post.author, post.id) for post in x] == [
+        ("stranger", "2127075109893169728"),
+        ("OwnerHandle", "2127076871500849728"),
+        ("OwnerHandle", "2126601992401969728"),
+    ]
+    reply: Post = x[1]
+    assert reply.text == "@Dot give me a report about today", "'Replying to' is not the owner's words"
+    assert reply.url == "https://x.com/OwnerHandle/status/2127076871500849728"
+    linkedin: tuple[Post, ...] = linkedin_posts(_page("linkedin_activity_now.html"))
+    assert [post.author for post in linkedin] == ["owner-id", "owner-id"]
+    assert linkedin[0].text == "@Dot give me a report about today"
+    assert [post.id for post in owners_mentions(x, "x", "ownerhandle", "@Dot")] == [
+        "2126601992401969728",
+        "2127076871500849728",
+    ], "the stranger's post the owner answered is never theirs"
+
+
 def test_the_handled_posts_are_kept_once_each_and_the_oldest_let_go() -> None:
     assert kept_seen(("a",), ["b", "a", "b"]) == ("a", "b")
     assert len(kept_seen(tuple(str(n) for n in range(500)), ["new"])) == 500

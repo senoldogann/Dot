@@ -34,6 +34,12 @@ _SILENT: frozenset[str] = frozenset({"script", "style", "noscript", "template", 
 _VOID: frozenset[str] = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 )
+# The element whose coming says a page has drawn what it lists (a post, a comment, or the words of an empty list): X and
+# LinkedIn fetch a profile's posts with scripts seconds after the page parsed (item 2181).
+READY_SELECTORS: dict[Platform, str] = {
+    "x": 'article[data-testid="tweet"], [data-testid="emptyState"]',
+    "linkedin": '[data-urn^="urn:li:activity:"], article[data-id^="urn:li:comment:"], .artdeco-empty-state',
+}
 _SPACES: re.Pattern[str] = re.compile(r"[ \t\r\f\v]+")
 _BLANK_LINES: re.Pattern[str] = re.compile(r"\n\s*\n+")
 
@@ -276,5 +282,14 @@ def linkedin_posts(html: str) -> tuple[Post, ...]:
         text: str = _text(pair[1])
         if author is None or text == "":
             continue
-        posts.append(Post(platform="linkedin", id=urn, url=url, author=author, text=text, links=_web_links(pair[1])))
+        posts.append(
+            Post(
+                platform="linkedin",
+                id=urn,
+                url=url,
+                author=author,
+                text=text,
+                links=_web_links(pair[1]),
+            )
+        )
     return tuple(posts)
