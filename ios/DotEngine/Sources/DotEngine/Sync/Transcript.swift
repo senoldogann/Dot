@@ -243,6 +243,8 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case page(id: String, page: ShownPage)
     /// A chart card the run showed (`show_cards`), kept at its event as a page is.
     case chart(id: String, chart: ShownChart)
+    /// A products card the run showed (`show_cards`, item 2123), kept at its event as a chart is.
+    case products(id: String, products: ShownProducts)
     /// The message a routine sent into the chat (a schedule's, a watcher's or a hook's run, owner 2026-11-27): one compact
     /// row, "Routine · <its title>", whose chevron shows the whole `prompt`; never an owner's bubble.
     case automation(id: String, title: String, prompt: String)
@@ -265,7 +267,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .firstWords(let id, _):
+            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .firstWords(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -507,9 +509,22 @@ private func runItems(
             guard let page: ShownPage = ShownPage(event: event) else { continue }
             items.append(Built(item: .page(id: "page:\(event.id)", page: page), category: .page, start: event.ts, end: event.ts))
         case "cards_shown":
-            for (index, chart) in ShownChart.charts(of: event).enumerated() {
-                items.append(
-                    Built(item: .chart(id: "chart:\(event.id):\(index)", chart: chart), category: .page, start: event.ts, end: event.ts))
+            // Each card the phone draws, in the event's order: a chart or a products row (the other kinds are the web's),
+            // each numbered among the cards of its kind.
+            var charts: Int = 0
+            var rows: Int = 0
+            for card in event.data["cards"]?.array ?? [] {
+                if let chart: ShownChart = ShownChart(card: card) {
+                    items.append(
+                        Built(item: .chart(id: "chart:\(event.id):\(charts)", chart: chart), category: .page, start: event.ts, end: event.ts))
+                    charts += 1
+                } else if let products: ShownProducts = ShownProducts(card: card) {
+                    items.append(
+                        Built(
+                            item: .products(id: "products:\(event.id):\(rows)", products: products), category: .page, start: event.ts,
+                            end: event.ts))
+                    rows += 1
+                }
             }
         case "plan":
             let steps: [PlanStep] = (event.data["steps"]?.array ?? []).compactMap { step in

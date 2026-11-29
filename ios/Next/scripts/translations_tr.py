@@ -2346,3 +2346,15 @@ TR.update(
         'Write again': 'Yeniden yaz',
     }
 )
+
+# Items 2122-2124: Dot's bubble, the products carousel and a product's sheet.
+TR.update(
+    {
+        '%@, %@, %@': '%@, %@, %@',
+        'Opens the product': 'Ürünü açar',
+        'Product %lld of %lld': 'Ürün %lld / %lld',
+        'The question was not sent. Try again.': 'Soru gönderilmedi. Tekrar deneyin.',
+        'Ask about this product': 'Bu ürün hakkında sor',
+        'Open in store': 'Mağazada aç',
+    }
+)

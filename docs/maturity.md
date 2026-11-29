@@ -56,6 +56,7 @@ content of a run is copied here, only counts and dates.
 | Meetings (Teams, Zoom) | unproven | Not built | |
 | The iPhone app (DotNext) | unproven | Being rewritten; not yet passed its parity list on the real phone | |
 | Pages and chart cards shown in a DotNext chat | unproven | Fixture coverage for the inline card, the full-screen viewer and the chart cards; a simulator measure of the scroll | The owner has yet to see them on the real iPhone |
+| Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124) | unproven | New: a fixture UI test of the row, the sheet and a question sent from it; the web's measured in a browser | The owner has yet to see them on the real iPhone |
 | The iPhone's calendars, reminders and location (`phone_calendar_*`, `phone_reminder_add`, `phone_location`, item 2051) | unproven | New: tests only (a fake phone on a served daemon, DotEngine's contract tests) | Not yet tried on the owner's real iPhone |
 | DotNext APNs and lock-screen Live Activity | unproven | Wire tests and a fake APNs transport | Verify registration, Turkish notices and Live Activity start, progress and end on the owner's signed iPhone |
 | A schedule's or watcher's check (item 1855) | unproven | New: tests only | |
