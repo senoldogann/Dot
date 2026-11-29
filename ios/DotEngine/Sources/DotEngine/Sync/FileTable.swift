@@ -66,9 +66,15 @@ public func fileTableColumnCharacters(_ rows: [[String]], sample: Int, minimum: 
 }
 
 /// Whether a cell reads as a number, which a table aligns to the right as a spreadsheet does (the web's `NUMBER` of
-/// filepanel.js): digits with signs, separators, spaces and a closing percent (pure).
+/// filepanel.js): an optional sign, digits with separators and spaces, a digit last and an optional closing percent,
+/// as `[-+]?[\d\s.,']*\d%?` reads, `\d` being any character that is a number (pure). Scanned by hand: a table asks it
+/// of every cell that scrolls into sight, and the regex took 56 µs a cell (a 5,000-row CSV's cells: 1.4 s, by hand 6 ms).
 public func fileTableCellIsNumber(_ cell: String) -> Bool {
-    cell.wholeMatch(of: /[-+]?[\d\s.,']*\d%?/) != nil
+    var characters: Substring = Substring(cell)
+    if let first = characters.first, first == "-" || first == "+" { characters = characters.dropFirst() }
+    if characters.last == "%" { characters = characters.dropLast() }
+    guard let last = characters.last, last.isNumber else { return false }
+    return characters.allSatisfy { $0.isNumber || $0.isWhitespace || $0 == "." || $0 == "," || $0 == "'" }
 }
 
 /// How a text file is read in the file preview, by its name: Markdown formatted, JSON laid out, code coloured by its

@@ -122,12 +122,13 @@ private struct FileTableRow: View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(widths.indices, id: \.self) { column in
                 let cell: String = column < cells.count ? cells[column] : ""
+                let number: Bool = header != nil && fileTableCellIsNumber(cell)
                 Text(verbatim: cell)
                     .textRole(.footnote)
                     .foregroundStyle(Tone.text)
                     .lineLimit(4)
-                    .multilineTextAlignment(header != nil && fileTableCellIsNumber(cell) ? .trailing : .leading)
-                    .frame(width: widths[column] - Space.s * 2, alignment: header != nil && fileTableCellIsNumber(cell) ? .trailing : .leading)
+                    .multilineTextAlignment(number ? .trailing : .leading)
+                    .frame(width: widths[column] - Space.s * 2, alignment: number ? .trailing : .leading)
                     .padding(.horizontal, Space.s)
             }
         }

@@ -44,6 +44,16 @@ final class AnswerReferencesTests: XCTestCase {
         XCTAssertTrue(fileTableCellIsNumber("-12%"))
         XCTAssertFalse(fileTableCellIsNumber("N12"))
         XCTAssertFalse(fileTableCellIsNumber(""))
+        XCTAssertTrue(fileTableCellIsNumber("+1 000"))
+        XCTAssertTrue(fileTableCellIsNumber("12'345"))
+        XCTAssertTrue(fileTableCellIsNumber("١٢٣"))
+        XCTAssertTrue(fileTableCellIsNumber("½"))
+        XCTAssertFalse(fileTableCellIsNumber("%"))
+        XCTAssertFalse(fileTableCellIsNumber("-"))
+        XCTAssertFalse(fileTableCellIsNumber("1."))
+        XCTAssertFalse(fileTableCellIsNumber("1%%"))
+        XCTAssertFalse(fileTableCellIsNumber("--1"))
+        XCTAssertFalse(fileTableCellIsNumber("2026-11-01"))
     }
 }
 
