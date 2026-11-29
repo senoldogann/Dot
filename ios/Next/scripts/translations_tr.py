@@ -42,6 +42,11 @@ TR: dict[str, str] = {
     "The message was not kept. Try sending it again.": "Mesaj saklanamadı. Yeniden göndermeyi dene.",
     "What is it for? (optional)": "Ne için? (isteğe bağlı)",
     "Your answers go into its instructions. Leave one empty to skip it.": "Cevapların talimatlarına eklenir. Atlamak için boş bırak.",
+    # A draft in the owner's own Gmail or Outlook (item 2047).
+    "Goes from": "Gönderen hesap",
+    "Open in Gmail": "Gmail'de aç",
+    "Open in Outlook": "Outlook'ta aç",
+    "It goes out from %@ as it stands on the card.": "Karttaki haliyle %@ hesabından gönderilir.",
     # The Dot Next app's own asks (item 2051), in the web's words.
     "iPhone calendar": "iPhone takvimi",
     "Add to iPhone calendar": "iPhone takvimine ekle",
