@@ -404,13 +404,17 @@ class McpConnection:
             current: _Live | None = self._live
             if current is not None and not current.broken and not current.owner.done() and await self._answers(current):
                 return current
-            if current is not None:
-                log.warning("mcp_server_restart", server=self.name)
-                await _release(current, self.name)
-                self._set_live(None)
-            started: _Live = await self._start()
-            self._set_live(started)
-            return started
+            return await self._replace(current)
+
+    async def _replace(self, current: _Live | None) -> _Live:
+        """Release ``current`` when there is one and start a new session. Called with ``_lock`` held."""
+        if current is not None:
+            log.warning("mcp_server_restart", server=self.name)
+            await _release(current, self.name)
+            self._set_live(None)
+        started: _Live = await self._start()
+        self._set_live(started)
+        return started
 
     async def _answers(self, live: _Live) -> bool:
         """Whether a session can be used: a server Dot started holds its session while it runs, and one reached at a URL
@@ -519,9 +523,20 @@ class McpConnection:
         tools: tuple[Tool, ...] = await self._list(live, "tools/list", live.client.list_tools, _page_tools)
         return tuple(_to_tool(self._config, tool) for tool in tools)
 
+    async def _usable_live(self) -> _Live:
+        """The current session as it is, or a new one when there is none or it broke, without the quiet check's ping."""
+        async with self._lock:
+            current: _Live | None = self._live
+            if current is not None and not current.broken and not current.owner.done():
+                return current
+            return await self._replace(current)
+
     async def discover_catalogue(self) -> None:
-        """Snapshot the listings of the resource and prompt capabilities the server advertised."""
-        live: _Live = await self._ensure_live()
+        """Snapshot the listings of the resource and prompt capabilities the server advertised. It runs right after
+        :meth:`list_tools` at connect, on the session that just answered, so it does not ping that session again (the
+        quiet check of item 513 is for a session that went quiet, and a second ping here spent it before the first
+        call); a session that broke since fails the listing, which the hub logs, and the next call connects again."""
+        live: _Live = await self._usable_live()
         resources: tuple[Resource, ...] = ()
         prompts: tuple[Prompt, ...] = ()
         if live.client.server_capabilities.resources is not None:
