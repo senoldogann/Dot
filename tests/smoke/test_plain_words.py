@@ -85,6 +85,9 @@ _LEFT_FOR_ITEM_626: tuple[str, ...] = ("sends the text it reads to a server", "G
 # The Usage and Caps sections of Settings › Models (item 1731) count what the tasks used in tokens, the unit the model
 # services count and bill in and the caps are set in; there is no plainer word for it.
 _TOKENS_OF_ITEM_1731: tuple[str, ...] = ("millions of tokens", "Millions of tokens", "each with its own tokens")
+# The results line of the same Usage section (item 2139) says in that unit what a verified result took and what the
+# quiet runs saved: "a verified result: 3.5k tokens", "~2M tokens saved".
+_TOKENS_OF_ITEM_2139: re.Pattern[str] = re.compile(r"\b[Aa] verified result: \S+ tokens\b|\S+ tokens saved\b")
 
 # What a person sees of a page: the text of what is drawn (not what a closed fold, a closed dialog or a hidden node
 # holds) and the words of the controls (title, aria-label, placeholder, alt).
@@ -481,6 +484,7 @@ class _Reader:
             shown: str = _ADDRESS.sub("", line)
             for product in (*_PRODUCTS, *_LEFT_FOR_ITEM_626, *_TOKENS_OF_ITEM_1731):
                 shown = shown.replace(product, "")
+            shown = _TOKENS_OF_ITEM_2139.sub("", shown)
             for found in (*JARGON.finditer(shown), *RUN_AS_A_THING.finditer(shown)):
                 self.problems.append(f"{where} ({self.width}): “{found.group(0).strip()}” in “{line[:110]}”")
 

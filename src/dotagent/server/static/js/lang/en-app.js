@@ -1323,12 +1323,12 @@ export const EN_APP = {
   "slash.files": "Files of this chat",
   "slash.oneAction": "{count} action",
   "slash.actions": "{count} actions",
-  "slash.btwHint": "Ask a side question the run does not see",
+  "slash.btwHint": "Ask a side question the task at work does not see",
   "slash.sideHint": "Same as /btw",
   "slash.loopHint": "Ask again every so often: /loop 30m <message>",
   "slash.planHint": "Make a plan first, then do it",
   "slash.modelHint": "Switch the model of this chat",
-  "slash.stopHint": "Stop the run at work",
+  "slash.stopHint": "Stop the task at work",
   // sourcelist.js
   "sourcelist.notExtracted": "\nNot extracted:\n",
   // stagesize.js
