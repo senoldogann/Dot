@@ -13,7 +13,7 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -103,6 +103,9 @@ _EXPECT_WAIT_S: float = 5.0
 _EXPECT_POLL_S: float = 0.25
 _EXPECT_BATCH_S: float = 10.0
 _EXPECTED_TEXT: str = "the window shows the expected text"
+# The longest the look after a batch (the wait for the window to settle and the read of it) may take: past it the
+# result says what the steps did and that the window was not read, instead of holding the run (item 2220).
+CLOSING_DEADLINE_S: float = 20.0
 _LOOK_AGAIN: str = "look again with desktop_snapshot"
 # What an accessibility call that failed says when the step it was for did not go out (:data:`ax._ACT_RETRY`).
 _NOTHING_DONE: str = "nothing was done"
@@ -155,6 +158,24 @@ class _Batch:
     # The step that waits for the owner to step away, with the steps after it (item 1890); None when none does.
     waits_from: int | None
     came_back: bool
+
+
+def _log_queued_failure(done: Future[None]) -> None:
+    """Log what a job queued on the worker thread with nothing waiting for it raised (:meth:`DesktopSession._queue`)."""
+    if not done.cancelled() and (error := done.exception()) is not None:
+        _log.warning("desktop_queued_job_failed", error=str(error), kind=type(error).__name__)
+
+
+# The window after a batch, the note of why there is none, and the thread's memory after the look.
+type _Closing = tuple[SnapshotView | None, str | None, ThreadDesktop]
+
+
+def closing_timeout_note(seconds: float) -> str:
+    """Why a batch's result has no window (item 2220): the look after the steps ran out of time."""
+    return (
+        f"the steps above went as they say, but the window did not settle and could not be read within {seconds:.0f} "
+        "s; take a desktop_snapshot (or a desktop_screenshot) to see what they did before going on"
+    )
 
 
 def _window_view(max_chars: int) -> ViewRequest:
@@ -491,6 +512,11 @@ class DesktopSession:
             stop.set()
             raise
 
+    def _queue(self, work: Callable[[], None]) -> None:
+        """``work`` on the desktop's worker thread, after what it runs now, not awaited: for what a cancelled call still
+        owes (item 2220). A failure is logged, as nothing waits for it."""
+        self._pool.submit(work).add_done_callback(_log_queued_failure)
+
     def _refuse_while_asking(self) -> None:
         since: float | None = self._asking_since
         if since is not None and time.monotonic() - since >= _ASKING_GRACE_S:
@@ -633,23 +659,29 @@ class DesktopSession:
         The application is told to stop again when nothing came of it."""
         self._wake_tried.add(app.pid)
         element: AXElement = await self._call(partial(ax.app_element, app.pid, self._config.ax_timeout_s))
-        await self._call(partial(ax.wake_accessibility, element))
-        woken: bool = False
         loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
         deadline: float = loop.time() + _WAKE_WAIT_S
         try:
+            # Inside the try: a wake cancelled while the application does not answer it is rested all the same.
+            await self._call(partial(ax.wake_accessibility, element))
             while loop.time() < deadline:
                 await asyncio.sleep(_WAKE_POLL_S)
                 walk: _Walk = await self._call(probe)
                 if len(walk.snapshot.nodes) > _WAKE_THRESHOLD:
-                    woken = True
                     self._woken[app.pid] = element
                     _log.info("accessibility_woken", app=app.name, pid=app.pid, nodes=len(walk.snapshot.nodes))
                     return walk
-            return None
-        finally:
-            if not woken:
-                await self._call(partial(ax.rest_accessibility, element))
+        except asyncio.CancelledError:
+            # Cancelled (the deadline of the look after a batch, item 2220, or the run's stop) while the worker thread
+            # may be in a read that does not answer: the rest is queued behind it, not awaited, so the cancel ends the
+            # wait.
+            self._queue(partial(ax.rest_accessibility, element))
+            raise
+        except Exception:
+            await self._call(partial(ax.rest_accessibility, element))
+            raise
+        await self._call(partial(ax.rest_accessibility, element))
+        return None
 
     async def _look(
         self, state: ThreadDesktop, app: AppInfo, request: ViewRequest
@@ -707,9 +739,7 @@ class DesktopSession:
         if safety.shows_own_window(app.name, app.bundle_id, app.pid, windows):
             raise DesktopError(_OWN_WINDOW_SHOWN, {"app": app.name})
 
-    async def _closing_view(
-        self, state: ThreadDesktop, app: AppInfo, max_chars: int
-    ) -> tuple[SnapshotView | None, str | None, ThreadDesktop]:
+    async def _closing_view(self, state: ThreadDesktop, app: AppInfo, max_chars: int) -> _Closing:
         """The window after a batch, at most ``max_chars`` of its text, or the reason there is none."""
         try:
             view, updated = await self._look(state, app, _window_view(max_chars))
@@ -1214,14 +1244,20 @@ class DesktopSession:
             batch: _Batch = await self._run_steps(
                 thread_id, memory.targeting(state, env.app.pid), env, steps, reviewer, who, first
             )
-            if batch.side_effects:
-                quiet_s: float = self._config.settle_quiet_ms / 1000
-                await self._call(
-                    partial(ax.wait_until_quiet, batch.env.app.pid, quiet_s, self._config.settle_ms / 1000)
-                )
-            view, note, updated = await self._closing_view(batch.state, batch.env.app, max_chars)
+            closed: _Closing | None = None
+            try:
+                async with asyncio.timeout(CLOSING_DEADLINE_S):
+                    closed = await self._close_batch(batch, max_chars)
+            except TimeoutError:
+                _log.warning("desktop_closing_timed_out", thread=thread_id, app=batch.env.app.name)
+            # The worker thread may still be in the look that ran out of time: nothing more is asked of it here, so that
+            # the result goes back now (the front left is noted at the next batch's end).
+            view, note, updated = (
+                closed if closed is not None else (None, closing_timeout_note(CLOSING_DEADLINE_S), batch.state)
+            )
             self._remember(thread_id, updated)
-            await self._note_front_left(thread_id)
+            if closed is not None:
+                await self._note_front_left(thread_id)
             return ActOutcome(
                 steps=batch.reports,
                 stopped=batch.stopped,
@@ -1230,6 +1266,13 @@ class DesktopSession:
                 waits_from=batch.waits_from,
                 owner_came_back=batch.came_back,
             )
+
+    async def _close_batch(self, batch: _Batch, max_chars: int) -> _Closing:
+        """The window after ``batch``: once it has settled when a step changed something, then read."""
+        if batch.side_effects:
+            quiet_s: float = self._config.settle_quiet_ms / 1000
+            await self._call(partial(ax.wait_until_quiet, batch.env.app.pid, quiet_s, self._config.settle_ms / 1000))
+        return await self._closing_view(batch.state, batch.env.app, max_chars)
 
     async def preview(self, thread_id: str, app: str | None, steps: Sequence[Step]) -> tuple[StepContext, ...]:
         """The context of each step as far as it is known before anything runs: used to judge a batch up front."""

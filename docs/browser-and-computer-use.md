@@ -953,6 +953,10 @@ every mode but `yolo` (item 433).
   (`run_max_minutes`): a run whose wait goes past it is told to finish, and its reply after that ends it, so a task run
   (120 minutes by default) never waits the full 4 hours. A Mac whose idle time cannot be read counts as one the owner
   is at.
+- Every batch of `desktop_act` ends within its tool's 120 s, the wait for you aside: the look after the steps (the wait
+  for the window to settle and the read of it) has 20 s of its own (item 2220); past them the result lists what the
+  steps did and says that the window was not read, so the model takes a `desktop_snapshot` rather than the run
+  hanging on the look.
 - A background driver, a trial, off by default (item 2007): with `desktop.background_driver = "cua"` the clicks,
   double and right clicks with no key held, typing, pastes, keys and scrolls of `desktop_act` go to the application's
   own window through [cua-driver](https://github.com/trycua/cua), whether that window is in front or covered, with the
