@@ -535,7 +535,7 @@ Empty by default.
 | Preset                 | Asks before                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `aggressive` (default) | privilege, system settings, installing software, public posts, messages sent for you, destructive actions outside the workspace, and a read that may reach a protected location or the clipboard |
-| `balanced`             | all of that, plus anything destructive or installing, anything of high risk, and writing or shell commands outside the workspace                                            |
+| `balanced`             | all of that, plus anything destructive, anything of high risk, and writing or shell commands outside the workspace                                                          |
 | `cautious`             | everything that is not read-only                                                                                                                                            |
 
 An install (item 2193) is asked about by every preset, the aggressive one among them: software it puts on the Mac stays
@@ -545,11 +545,12 @@ carries none.
 
 A process ended is destructive (item 2193), so no preset but the aggressive one lets a `kill` of one pid go unasked;
 `killall` and `pkill` name their targets and reach every process of that name, no work of the run's among them (Dot's
-daemon, the window server, an agent watching the Mac), and those ask in every preset (`privilege`). `open` names what
-it reaches (item 2193): an application (`open -a Terminal`, `open -b com.apple.Preview`) runs with your rights, outside
-Dot's sandbox, and carries `privilege`; an address (`open https://…`) reaches the network as an upload does, so it asks
-in the cautious preset and, in the others, once the run has read untrusted content; a file opened in its application
-(`open report.pdf`) stays a read-only line.
+daemon, the window server, an agent watching the Mac), which is destructive outside the workspace as a removal in your
+home folder is, and those ask in every preset. `open` names what it reaches (item 2193): an application (`open -a
+Terminal`, `open -b com.apple.Preview`) runs with your rights, outside Dot's sandbox, and carries `privilege`; an
+address (`open https://…`) reaches the network as an upload does, so it asks in the cautious preset and, in the others,
+once the run has read untrusted content, while an application the line names comes first (`open -a Safari https://…`
+carries `privilege`); a file opened in its application (`open report.pdf`) stays a read-only line.
 
 An upload (the flag `upload`: a file chosen in a page's upload control with `browser_upload`, which many pages send as
 soon as it is chosen; a `curl -T` or a form sent with a file; a push; a copy to another machine) is in no preset's
