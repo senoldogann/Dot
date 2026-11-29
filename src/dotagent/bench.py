@@ -16,6 +16,7 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 from pydantic import JsonValue
@@ -84,14 +85,21 @@ EVENT: dict[str, JsonValue] = {
 }
 
 
+@cache
+def _protected() -> tuple[Path, ...]:
+    """The default protected locations, read once, on the first call of a guard's row (its warm-up, which is not
+    counted). Reading them names their paths through the kernel, which only macOS can, so listing the rows elsewhere
+    does not read them."""
+    return expand_protected(load_default_config().policy.refused_paths, ())
+
+
 def _guard_call(line: str) -> Callable[[], None]:
     """A call that reads ``line`` as the guard does, in the folder this command was run in, with the default protected
     locations, as a run's guard reads it."""
     workspace: Path = Path.cwd()
-    protected: tuple[Path, ...] = expand_protected(load_default_config().policy.refused_paths, ())
 
     def call() -> None:
-        assess_shell(line, workspace, workspace, protected, ())
+        assess_shell(line, workspace, workspace, _protected(), ())
 
     return call
 
