@@ -114,6 +114,10 @@ public actor SyncStore {
     private var identity: DaemonIdentity?
     private var watchers: [UUID: AsyncStream<EngineSnapshot>.Continuation] = [:]
     private var runsAtSend: [String: Set<String>] = [:]
+    /// The accepted queued messages a removal of this phone is on its way for, by key: their overlay goes as soon as the
+    /// removal is in the outbox (the Mac's emptied queue can be read before the removal's outcome), and comes back if the
+    /// Mac refuses it.
+    private var removingQueued: [String: AcceptedMessage] = [:]
     private var eventsAtSend: [String: Int] = [:]
 
     public init(cache: SyncCache, clock: any EngineClock) {
@@ -416,10 +420,23 @@ public actor SyncStore {
         }
         state.outbox = items
         state.deletesAwaiting.formUnion(deletesUnderWay(items))
+        let removing: Set<String> = Set(items.compactMap { if case .removeQueued(_, let id) = $0.action { id } else { nil } })
+        for (key, message) in state.accepted where message.queuedId.map(removing.contains) == true {
+            removingQueued[key] = message
+            state.accepted[key] = nil
+        }
         publish()
     }
 
     public func outcome(_ outcome: OutboxOutcome) {
+        if case .refused(let item, _) = outcome, case .removeQueued(_, let queued) = item.action {
+            // The Mac kept the message in its queue: its overlay comes back.
+            for (key, message) in removingQueued where message.queuedId == queued {
+                state.accepted[key] = message
+                removingQueued[key] = nil
+            }
+            publish()
+        }
         if case .refused(let item, let failure) = outcome, case .delete(let thread) = item.action {
             state.deletesAwaiting.remove(thread)
             state.refusedDeletes[thread] = if case .refused(_, let detail) = failure { detail } else { "" }
@@ -437,6 +454,7 @@ public actor SyncStore {
             // Taken out of the queue here: it starts nothing and is steered nowhere, so its overlay goes now.
             let before: Int = state.accepted.count
             state.accepted = state.accepted.filter { $0.value.queuedId != queued }
+            removingQueued = removingQueued.filter { $0.value.queuedId != queued }
             if state.accepted.count != before { publish() }
             return
         }
