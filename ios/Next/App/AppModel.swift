@@ -329,6 +329,7 @@ final class AppModel {
             }
         }
         Task { await engine.supervisor.start() }
+        adoptShares(engine)
         let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
         self.asks = asks
         Task { await asks.start() }
@@ -417,6 +418,7 @@ final class AppModel {
             PhaseMeter.resume()
             perf.appeared()
             Task { await asks?.start() }
+            adoptShares(engine)
             Task {
                 await engine.supervisor.enterForeground()
                 // The record of the times away goes now, with the app open: nothing is sent from the background.
@@ -429,6 +431,13 @@ final class AppModel {
             Task { await asks?.stop() }
         default: break
         }
+    }
+
+    /// Takes what the share sheet kept and could not send into the outbox (item 2143): it goes when the link is up, as
+    /// any message typed here.
+    private func adoptShares(_ engine: Engine) {
+        guard let inbox: ShareInbox = ShareInbox.inGroup() else { return }
+        Task { _ = await engine.outbox.adopt(from: inbox) }
     }
 
     // MARK: Chats

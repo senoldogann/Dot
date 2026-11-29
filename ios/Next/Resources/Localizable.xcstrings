@@ -710,6 +710,35 @@
         }
       }
     },
+    "%lld new posts became tasks.": {
+      "comment": "Your posts: Check now posted tasks; the number is how many",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new post became a task."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new posts became tasks."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld yeni gönderi göreve dönüştü."
+          }
+        }
+      }
+    },
     "%lld notes": {
       "comment": "Memory: the number of notes\nMemory: the number of search hits",
       "localizations": {
@@ -794,6 +823,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld açık iş emri (en çok %lld olmalı)"
+          }
+        }
+      }
+    },
+    "%lld pictures": {
+      "comment": "Share sheet: how many pictures are shared",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld picture"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pictures"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld resim"
           }
         }
       }
@@ -900,6 +958,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld oturum"
+          }
+        }
+      }
+    },
+    "%lld shared items could not be read and are left out.": {
+      "comment": "Share sheet: some of what was shared could not be read; the number is how many",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld shared item could not be read and is left out."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld shared items could not be read and are left out."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılan %lld öğe okunamadı ve dışarıda bırakıldı."
           }
         }
       }
@@ -2975,7 +3062,7 @@
       }
     },
     "Cancel": {
-      "comment": "Edit sheet toolbar: discards the edits",
+      "comment": "Edit sheet toolbar: discards the edits\nShare sheet: closes it without sending",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3212,6 +3299,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtarı denetle"
+          }
+        }
+      }
+    },
+    "Check now": {
+      "comment": "Your posts: looks at once",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi bak"
           }
         }
       }
@@ -4710,7 +4808,7 @@
       }
     },
     "Done": {
-      "comment": "Campaign session: ended done\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nStatus word: the run finished",
+      "comment": "Campaign session: ended done\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nStatus word: the run finished\nShare sheet: closes it once the message is kept",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4775,6 +4873,17 @@
         }
       }
     },
+    "Dot Next could not read this iPhone's key. Open Dot Next and pair again.": {
+      "comment": "Share sheet: the Keychain could not be read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next bu iPhone'un anahtarını okuyamadı. Dot Next'i aç ve yeniden eşleştir."
+          }
+        }
+      }
+    },
     "Dot Next may not use the camera": {
       "comment": "QR scan: camera denied",
       "localizations": {
@@ -4826,6 +4935,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot Next sürümü"
+          }
+        }
+      }
+    },
+    "Dot Next's storage is not there. Reinstall Dot Next.": {
+      "comment": "Share sheet: the app group is missing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next'in depolama alanı yok. Dot Next'i yeniden yükle."
           }
         }
       }
@@ -4959,6 +5079,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot kayıtlı anahtarı Mac'inden siler. Anahtarın kendisi, sen orada iptal edene kadar %@ adresinde geçerli kalır."
+          }
+        }
+      }
+    },
+    "Dot did not take it: it is too long. Share less of it, then try again.": {
+      "comment": "Share sheet: the daemon refused a message that is too long",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bunu almadı: çok uzun. Daha azını paylaş, sonra yeniden dene."
           }
         }
       }
@@ -5194,6 +5325,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot sözlerinizi seçiminizden farklı okudu."
+          }
+        }
+      }
+    },
+    "Dot refused it (%lld). Try again, or open Dot Next.": {
+      "comment": "Share sheet: the daemon refused the message; the number is its status",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bunu reddetti (%lld). Yeniden dene ya da Dot Next'i aç."
           }
         }
       }
@@ -5562,6 +5704,17 @@
         }
       }
     },
+    "Each post is taken once.": {
+      "comment": "Your posts: a post is never run twice",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her gönderi bir kez alınır."
+          }
+        }
+      }
+    },
     "Each role plays on the review model unless one is chosen for it.": {
       "comment": "Models: the night's learning roles",
       "localizations": {
@@ -5921,6 +6074,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her gün saat %@"
+          }
+        }
+      }
+    },
+    "Every few minutes Dot reads your own profile in its browser on your Mac, where you are signed in, for posts of yours with the trigger. No model runs until one is new.": {
+      "comment": "Your posts: how the looks work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot birkaç dakikada bir, Mac'indeki oturum açık tarayıcısında kendi profilini okur ve tetikleyiciyi içeren gönderilerini arar. Yeni bir gönderi olmadıkça hiçbir model çalışmaz."
           }
         }
       }
@@ -8044,6 +8208,35 @@
         }
       }
     },
+    "Look every %lld minutes": {
+      "comment": "Your posts: how often Dot looks; the number is minutes",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Look every minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Look every %lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her %lld dakikada bir bak"
+          }
+        }
+      }
+    },
     "Looked %@": {
       "comment": "Watcher: when it last looked (relative, e.g. '5 min ago')",
       "localizations": {
@@ -8051,6 +8244,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Baktı: %@"
+          }
+        }
+      }
+    },
+    "Looked at %@: %@": {
+      "comment": "Your posts: when a platform was looked at and what it came to (the daemon's words)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ saatinde bakıldı: %2$@"
           }
         }
       }
@@ -8073,6 +8277,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bakıyorum…"
+          }
+        }
+      }
+    },
+    "Looks": {
+      "comment": "Your posts section: how each platform's looks go",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakışlar"
           }
         }
       }
@@ -8844,6 +9059,28 @@
         }
       }
     },
+    "New chat with %@": {
+      "comment": "Share sheet: start a new chat with one of the owner's agents; the name is the agent's",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ile yeni sohbet"
+          }
+        }
+      }
+    },
+    "New chat with Dot": {
+      "comment": "Share sheet: start a new chat with Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile yeni sohbet"
+          }
+        }
+      }
+    },
     "New mail": {
       "comment": "Watcher kind: new mail in a signed-in account",
       "localizations": {
@@ -9034,6 +9271,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hayır"
+          }
+        }
+      }
+    },
+    "No account given: not looked at.": {
+      "comment": "Your posts: a platform with no handle",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap girilmedi: bakılmıyor."
           }
         }
       }
@@ -9478,6 +9726,17 @@
         }
       }
     },
+    "Not looked at yet.": {
+      "comment": "Your posts: a platform not looked at yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz bakılmadı."
+          }
+        }
+      }
+    },
     "Not measured": {
       "comment": "Maintenance: Dot keeps no measure of this version",
       "localizations": {
@@ -9644,7 +9903,7 @@
       }
     },
     "Not set": {
-      "comment": "AI services: no key is set\nModels: a role with no model of its own",
+      "comment": "AI services: no key is set\nModels: a role with no model of its own\nYour posts: no handle given for a platform",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -9804,6 +10063,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz ölçüm yok. iOS ölçümlerini günde bir kez kadar verir; yalnızca Mac'ine gider."
+          }
+        }
+      }
+    },
+    "Nothing new with the trigger.": {
+      "comment": "Your posts: Check now found nothing new",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetikleyiciyle yeni bir şey yok."
           }
         }
       }
@@ -10336,6 +10606,17 @@
         }
       }
     },
+    "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": {
+      "comment": "Your posts: what the trigger does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu sözcüğü içeren kendi gönderilerin ve yorumların göreve dönüşür. Başka birinin yazdığı hiçbir şey, Dot'u ansa bile göreve dönüşmez."
+          }
+        }
+      }
+    },
     "Open": {
       "comment": "VoiceOver: an open provider group\nWork orders: the section of those not over",
       "localizations": {
@@ -10343,6 +10624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "Open Dot Next and pair it with your Mac first.": {
+      "comment": "Share sheet: the app is not paired yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Dot Next'i aç ve Mac'inle eşleştir."
           }
         }
       }
@@ -11136,6 +11428,17 @@
         }
       }
     },
+    "Posts taken": {
+      "comment": "Your posts section: the posts that became tasks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alınan gönderiler"
+          }
+        }
+      }
+    },
     "Preferred order": {
       "comment": "Settings › Voice section: the order the microphones are taken in",
       "localizations": {
@@ -11809,6 +12112,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son"
+          }
+        }
+      }
+    },
+    "Recent chats": {
+      "comment": "Share sheet: the chats the message can go into",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son sohbetler"
           }
         }
       }
@@ -13035,7 +13349,7 @@
       }
     },
     "Send": {
-      "comment": "Draft: sends it\nVoiceOver: the composer's send button",
+      "comment": "Draft: sends it\nVoiceOver: the composer's send button\nShare sheet: sends the message",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13151,6 +13465,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu şimdi %@ adresine gönderilsin mi?"
+          }
+        }
+      }
+    },
+    "Send to": {
+      "comment": "Share sheet: where the message goes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereye gönderilsin"
+          }
+        }
+      }
+    },
+    "Send to Dot": {
+      "comment": "Share sheet: its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a gönder"
           }
         }
       }
@@ -13463,6 +13799,17 @@
         }
       }
     },
+    "Settings › Channels": {
+      "comment": "Where on the Mac: the Channels page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Kanallar"
+          }
+        }
+      }
+    },
     "Settings › Connectors": {
       "comment": "Where on the Mac: the Connectors page",
       "localizations": {
@@ -13635,6 +13982,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şablon olarak paylaş…"
+          }
+        }
+      }
+    },
+    "Sharing": {
+      "comment": "Share sheet: the section that lists what is shared",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılan"
           }
         }
       }
@@ -14722,6 +15080,17 @@
         }
       }
     },
+    "Take my posts as tasks": {
+      "comment": "Your posts: the switch",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilerimi görev olarak al"
+          }
+        }
+      }
+    },
     "Take over": {
       "comment": "Live viewer: hold the run and use its page from the phone (web computer.js)",
       "localizations": {
@@ -14828,6 +15197,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan görevler"
+          }
+        }
+      }
+    },
+    "Tasks from X and LinkedIn": {
+      "comment": "Settings: the line under Your posts",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X ve LinkedIn'den görevler"
           }
         }
       }
@@ -15932,6 +16312,28 @@
         }
       }
     },
+    "This iPhone could not keep the message. Free some space, then try again.": {
+      "comment": "Share sheet: writing the message failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone mesajı saklayamadı. Biraz yer aç, sonra yeniden dene."
+          }
+        }
+      }
+    },
+    "This iPhone is no longer paired with Dot. Open Dot Next and pair again.": {
+      "comment": "Share sheet: the daemon refused the key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone artık Dot ile eşleşmiş değil. Dot Next'i aç ve yeniden eşleştir."
+          }
+        }
+      }
+    },
     "This iPhone's network": {
       "comment": "Diagnosis hop: the phone's own Wi-Fi or cellular link",
       "localizations": {
@@ -16284,6 +16686,17 @@
         }
       }
     },
+    "Trigger": {
+      "comment": "Your posts section: the word a post must hold",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetikleyici"
+          }
+        }
+      }
+    },
     "Trim video": {
       "comment": "Composer button: opens the video trimmer",
       "localizations": {
@@ -16489,6 +16902,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okunmamış"
+          }
+        }
+      }
+    },
+    "Untitled chat": {
+      "comment": "Share sheet: a chat with no title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlıksız sohbet"
           }
         }
       }
@@ -17413,6 +17837,17 @@
         }
       }
     },
+    "What should Dot do with it?": {
+      "comment": "Share sheet: the field for the owner's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bununla ne yapsın?"
+          }
+        }
+      }
+    },
     "What should Dot remember?": {
       "comment": "Memory: the new note's field",
       "localizations": {
@@ -18172,6 +18607,17 @@
         }
       }
     },
+    "Your Mac did not answer. Dot Next sends this when it reaches your Mac.": {
+      "comment": "Share sheet: the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in yanıt vermedi. Dot Next bunu Mac'ine ulaştığında gönderecek."
+          }
+        }
+      }
+    },
     "Your Mac does not let a phone do this.": {
       "comment": "Takeover refused to a phone's key",
       "localizations": {
@@ -18282,6 +18728,28 @@
         }
       }
     },
+    "Your accounts": {
+      "comment": "Your posts section: the owner's handles",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesapların"
+          }
+        }
+      }
+    },
+    "Your accounts are set on your Mac: what they post with the trigger runs as your own words.": {
+      "comment": "Your posts: why the handles are read-only here",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesapların Mac'inde ayarlanır: bu hesapların tetikleyiciyle paylaştıkları senin sözün olarak çalışır."
+          }
+        }
+      }
+    },
     "Your answer": {
       "comment": "Ask dock: the field of a question's answer",
       "localizations": {
@@ -18355,6 +18823,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senin adın"
+          }
+        }
+      }
+    },
+    "Your posts": {
+      "comment": "Settings row: the owner's posts on X and LinkedIn as tasks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilerin"
           }
         }
       }
@@ -19342,6 +19821,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "· sormadan"
+          }
+        }
+      }
+    },
+    "x twitter linkedin posts mentions trigger": {
+      "comment": "Settings search synonyms of Your posts (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "x twitter linkedin gönderi bahsetme tetikleyici"
           }
         }
       }

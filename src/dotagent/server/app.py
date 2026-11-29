@@ -77,6 +77,7 @@ from dotagent.server.routes_hooks import hooks_router
 from dotagent.server.routes_iphone import iphone_router
 from dotagent.server.routes_keys import keys_router
 from dotagent.server.routes_mcp import mcp_router
+from dotagent.server.routes_mentions import mentions_router
 from dotagent.server.routes_pages import pages_router
 from dotagent.server.routes_phone import phone_router
 from dotagent.server.routes_phone_asks import phone_asks_router
@@ -252,6 +253,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(phone_router(ctx, phones))
     app.include_router(phone_metrics_router(ctx, phones))
     app.include_router(channels_router(ctx))
+    app.include_router(mentions_router(ctx))
     app.include_router(snapshots_router(ctx))
     app.include_router(watch_router(ctx))
     app.include_router(hooks_router(ctx, status_for))
