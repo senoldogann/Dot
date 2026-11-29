@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2199](2199.md) | built | 2026-11-29 | The Activity view reads its rows' channels in one query |
 | [2198](2198.md) | built | 2026-11-29 | What a model streams reaches the screens at most ten times a second |
 | [2197](2197.md) | built | 2026-11-29 | A run's stream hears its own runs alone and writes what came together in one piece |
 | [2192](2192.md) | done | 2026-11-29 | DotNext keeps decoded screenshots and pictures up to 48 MB |

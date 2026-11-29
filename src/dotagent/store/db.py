@@ -5043,6 +5043,21 @@ class Store:
         )
         return [_event(row) for row in rows]
 
+    async def last_result_channels(self, run_ids: Sequence[str]) -> dict[str, str]:
+        """The channel of each run's newest ``tool_result`` event, by run, for the runs that have one with a channel
+        (the Activity view's rows, item 2199): one query, which reads the field alone, not the whole result."""
+        if not run_ids:
+            return {}
+        wanted: list[str] = list(dict.fromkeys(run_ids))
+        marks: str = ", ".join("(?)" for _ in wanted)
+        rows: list[aiosqlite.Row] = await self._all(
+            f"WITH ids(value) AS (VALUES {marks}) SELECT ids.value AS run_id, (SELECT json_extract(e.data, '$.channel')"
+            " FROM events AS e WHERE e.run_id = ids.value AND e.kind = 'tool_result' ORDER BY e.id DESC LIMIT 1)"
+            " AS channel FROM ids",
+            wanted,
+        )
+        return {str(row["run_id"]): row["channel"] for row in rows if isinstance(row["channel"], str)}
+
     async def events_of_kinds(self, run_id: str, kinds: Sequence[str], limit: int) -> list[EventRecord]:
         """The newest ``limit`` events of a run that are of any of ``kinds``, oldest first."""
         marks: str = ",".join("?" * len(kinds))

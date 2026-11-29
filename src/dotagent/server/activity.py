@@ -4,6 +4,7 @@ today (the journal and the lessons, item 72) and what is due later today. The si
 chats; the home's Today strip shows all five."""
 
 import time
+from collections.abc import Mapping
 from datetime import datetime
 
 from dotagent.agent.lessons import LESSON_TAG
@@ -17,14 +18,11 @@ from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
     CampaignRecord,
-    EventRecord,
     MemoryRecord,
     RunRecord,
     ScheduleRecord,
 )
 
-# The channel of a run is that of its latest tool result; a run without one has worked in no channel yet.
-_LAST_RESULT: int = 1
 # How many of the newest runs are read for the ones that ended today.
 _RECENT_RUNS: int = 60
 _TITLE_CHARS: int = 120
@@ -51,14 +49,6 @@ def _end_of_today(now: float) -> float:
 def _clock(moment: float) -> str:
     """``14:30``, in this Mac's zone, as the day's rows say when something is due."""
     return datetime.fromtimestamp(moment).astimezone().strftime("%H:%M")
-
-
-async def _channel(store: Store, run_id: str) -> str:
-    results: list[EventRecord] = await store.events_of_kind(run_id, "tool_result", _LAST_RESULT)
-    if not results:
-        return ""
-    channel: object = results[-1].data.get("channel")
-    return channel if isinstance(channel, str) else ""
 
 
 def _approval_row(approval: ApprovalRecord, run: RunRecord, kind: str, detail: str) -> ActivityRow:
@@ -101,15 +91,18 @@ async def _root_thread(store: Store, run: RunRecord) -> str | None:
     return top.thread_id
 
 
-async def _run_row(store: Store, run: RunRecord, section: str, kind: str, detail: str, title: str) -> ActivityRow:
-    """A row for a run; one that ended carries its minutes and its tokens."""
+async def _run_row(
+    store: Store, channels: Mapping[str, str], run: RunRecord, section: str, kind: str, detail: str, title: str
+) -> ActivityRow:
+    """A row for a run; one that ended carries its minutes and its tokens. ``channels``: the channel of each run's last
+    tool result (:meth:`Store.last_result_channels`), read for every row at once."""
     return ActivityRow(
         id=run.id,
         section=section,
         kind=kind,
         title=title,
         detail=detail,
-        channel=await _channel(store, run.id),
+        channel=channels.get(run.id, ""),
         since=run.created_at if run.finished_at is None else run.finished_at,
         href=f"#/runs/{run.id}",
         run_id=run.id,
@@ -123,14 +116,18 @@ async def _run_row(store: Store, run: RunRecord, section: str, kind: str, detail
     )
 
 
-async def _working_row(store: Store, run: RunRecord) -> ActivityRow:
+async def _working_row(store: Store, channels: Mapping[str, str], run: RunRecord) -> ActivityRow:
     """A run that works now: a session of a campaign, a run delegated by another, or a run of its own."""
     if run.campaign_id is not None:
         campaign: CampaignRecord = await store.get_campaign(run.campaign_id)
-        return await _run_row(store, run, "working", "campaign", "a session of the campaign", _title(campaign.title))
+        return await _run_row(
+            store, channels, run, "working", "campaign", "a session of the campaign", _title(campaign.title)
+        )
     if run.parent_run_id is not None:
-        return await _run_row(store, run, "working", "delegated", "a helper of another task", _title(run.goal))
-    return await _run_row(store, run, "working", "run", "", _title(run.goal))
+        return await _run_row(
+            store, channels, run, "working", "delegated", "a helper of another task", _title(run.goal)
+        )
+    return await _run_row(store, channels, run, "working", "run", "", _title(run.goal))
 
 
 def _note_row(note: MemoryRecord, kind: str) -> ActivityRow:
@@ -305,27 +302,39 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
             waiting.append(_approval_row(ask, asking, "approval", detail))
         else:
             waiting.append(_approval_row(ask, asking, "question", "left for you; answering carries the work on"))
+    # The runs the rows are of, read first, so that their channels are read in one query (item 2199): a query
+    # and a whole tool result decoded for each of 60 rows made the Activity view the slowest read a page opens with.
+    # A run at work shows every run it delegated (item 198): those that ended stay under it, until it ends too.
+    children: list[RunRecord] = []
+    for run in live.values():
+        if run.id in covered or run.parent_run_id is not None or manager.held(run.id):
+            continue
+        children.extend(
+            child for child in await store.list_child_runs(run.id) if child.id not in live and child.status in _ENDED
+        )
+    under: set[str] = {child.id for child in children}
+    today: float = start_of_today(now)
+    ended_today: list[RunRecord] = [
+        run
+        for run in await store.list_runs(_RECENT_RUNS, None)
+        if run.status in _ENDED and run.finished_at is not None and run.finished_at >= today and run.id not in under
+    ]
+    channels: dict[str, str] = await store.last_result_channels(
+        [*live, *(child.id for child in children), *(run.id for run in ended_today)]
+    )
     for run in live.values():
         if manager.held(run.id):
-            waiting.append(await _run_row(store, run, "waiting", "takeover", "you have its browser", _title(run.goal)))
+            waiting.append(
+                await _run_row(store, channels, run, "waiting", "takeover", "you have its browser", _title(run.goal))
+            )
             covered.add(run.id)
     for run in live.values():
         if run.id not in covered:
-            working.append(await _working_row(store, run))
-    # A run at work shows every run it delegated (item 198): those that ended stay under it, until it ends too.
-    ended_delegated: list[ActivityRow] = []
-    for run in live.values():
-        if run.id in covered or run.parent_run_id is not None:
-            continue
-        for child in await store.list_child_runs(run.id):
-            if child.id not in live and child.status in _ENDED:
-                ended_delegated.append(await _working_row(store, child))
-    under: set[str] = {row.id for row in ended_delegated}
-    recent: list[ActivityRow] = []
-    today: float = start_of_today(now)
-    for run in await store.list_runs(_RECENT_RUNS, None):
-        if run.status in _ENDED and run.finished_at is not None and run.finished_at >= today and run.id not in under:
-            recent.append(await _run_row(store, run, "recent", "run", "", _title(run.goal)))
+            working.append(await _working_row(store, channels, run))
+    ended_delegated: list[ActivityRow] = [await _working_row(store, channels, child) for child in children]
+    recent: list[ActivityRow] = [
+        await _run_row(store, channels, run, "recent", "run", "", _title(run.goal)) for run in ended_today
+    ]
     reflection: Reflection | None = await last_reflection(store)
     failed: ReflectionFailure | None = await reflection_failure(store)
     if failed is not None and failed.at >= today:
