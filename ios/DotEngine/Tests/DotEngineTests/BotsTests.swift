@@ -186,6 +186,18 @@ final class BotsTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(OutboxItem.Action.self, from: old), .newChat(text: "Hi", images: [], uploaded: [], start: nil, agent: nil))
     }
 
+    /// A chat's choices are sent whole, `null` for the daemon's (item 2169): the daemon's `ChatChoices` requires every
+    /// field, and a body without `effort`, `approvals` or `goal_mode` was refused, so a model with no levels (Zen's
+    /// big-pickle) picked on the phone was never kept.
+    func testAChatsChoicesAreSentWithEveryFieldNullForTheDaemons() throws {
+        let picked: ChatChoices = ChatChoices.daemons.with(model: "opencode:big-pickle", effort: nil)
+        let body: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(picked)) as? [String: Any])
+        XCTAssertEqual(Set(body.keys), ["mode", "model", "effort", "speed", "approvals", "goal_mode"])
+        XCTAssertEqual(body["model"] as? String, "opencode:big-pickle")
+        for name in ["effort", "approvals", "goal_mode"] { XCTAssertTrue(body[name] is NSNull, "\(name) is sent as null") }
+        XCTAssertEqual(try JSONDecoder().decode(ChatChoices.self, from: JSONEncoder().encode(picked)), picked)
+    }
+
     /// What a bot carries (item 2067) as `GET /api/agents` writes it, and a daemon from before it that sends none.
     func testABotsLoadIsReadAndMarksItOverloaded() throws {
         let json: String = """

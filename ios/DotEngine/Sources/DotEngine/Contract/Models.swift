@@ -214,6 +214,18 @@ public struct ChatChoices: Codable, Sendable, Hashable {
         case mode, model, effort, speed, approvals
         case goalMode = "goal_mode"
     }
+
+    /// Every field is written, `null` for the daemon's: its `ChatChoices` requires them all, and a body that leaves one
+    /// out (Swift's own encoding drops a `nil`) is refused with 422, so a model picked for a chat was never kept.
+    public func encode(to encoder: any Encoder) throws {
+        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(mode, forKey: .mode)
+        try container.encode(model, forKey: .model)
+        try container.encode(effort, forKey: .effort)
+        try container.encode(speed, forKey: .speed)
+        try container.encode(approvals, forKey: .approvals)
+        try container.encode(goalMode, forKey: .goalMode)
+    }
 }
 
 /// The newest run's page (`GET /api/runs/{id}`), the part the engine reads.
