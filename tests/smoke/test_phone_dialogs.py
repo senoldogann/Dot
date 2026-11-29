@@ -130,7 +130,7 @@ async def _served(home: Path) -> AsyncIterator[str]:
 
 async def _key_panel(page: Page) -> None:
     """On Providers a phone shows the list first: the provider's page has the button that asks for its key."""
-    await page.locator(".provider-item").filter(has_text="OpenAI").click()
+    await page.locator(".provider-item").filter(has=page.locator(".provider-name", has_text="OpenAI")).click()
 
 
 async def _nothing(page: Page) -> None:

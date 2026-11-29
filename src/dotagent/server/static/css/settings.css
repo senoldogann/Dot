@@ -1166,7 +1166,7 @@
 
 /* ---------- Custom providers (item 1949) ---------- */
 
-/* Add provider stands at the foot of the list, set apart from the providers above it. */
+/* Add a service stands at the foot of the list, set apart from the providers above it. */
 .provider-add {
   margin-top: var(--space-2);
   border-top: 1px solid var(--border);

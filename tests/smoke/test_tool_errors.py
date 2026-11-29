@@ -72,12 +72,14 @@ async def login_env() -> dict[str, str]:
 
 
 @asynccontextmanager
-async def _session(login_env: dict[str, str], call: ScriptedCall) -> AsyncIterator[tuple[Runtime, RunManager]]:
-    """A runtime in a throw-away home whose model makes ``call`` and then finishes, and its runs."""
+async def _session(
+    login_env: dict[str, str], calls: tuple[ScriptedCall, ...]
+) -> AsyncIterator[tuple[Runtime, RunManager]]:
+    """A runtime in a throw-away home whose model makes ``calls`` in one step and then finishes, and its runs."""
     with scratch_home() as home, eval_environment(home, {}):
         runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
         try:
-            turns: list[ScriptedTurn] = [ScriptedTurn(text="", calls=(call,)), *[_FINISH] * _SPARE]
+            turns: list[ScriptedTurn] = [ScriptedTurn(text="", calls=calls), *[_FINISH] * _SPARE]
             await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
             manager: RunManager = RunManager(runtime)
             try:
@@ -102,7 +104,7 @@ async def _results(runtime: Runtime, run: RunRecord, tool: str) -> list[JsonObje
 
 
 async def test_an_error_no_tool_expects_fails_the_call_and_the_run_goes_on(login_env: dict[str, str]) -> None:
-    async with _session(login_env, ScriptedCall(tool="faulty", arguments={})) as (runtime, manager):
+    async with _session(login_env, (ScriptedCall(tool="faulty", arguments={}),)) as (runtime, manager):
         runtime.registry.tools["faulty"] = _faulty_tool()
         ended: RunRecord = await _run(manager)
         assert ended.status == "done", ended.result
@@ -115,7 +117,9 @@ async def test_an_edit_keeps_the_crlf_line_ends_of_a_file(login_env: dict[str, s
     edit: ScriptedCall = ScriptedCall(
         tool="edit_file", arguments={"path": "lines.txt", "old": "two\nthree", "new": "2\n3\n3.5"}
     )
-    async with _session(login_env, edit) as (_, manager):
+    # The look after the edit, which a run makes before it ends done (item 2096).
+    read_back: ScriptedCall = ScriptedCall(tool="read_file", arguments={"path": "lines.txt"})
+    async with _session(login_env, (edit, read_back)) as (_, manager):
         path: Path = workspace_dir() / "lines.txt"
         await asyncio.to_thread(path.write_bytes, b"one\r\ntwo\r\nthree\r\nfour\r\n")
         ended: RunRecord = await _run(manager)
@@ -129,7 +133,7 @@ async def test_an_edit_of_a_file_that_is_not_utf8_fails_saying_so_and_the_run_go
     edit: ScriptedCall = ScriptedCall(
         tool="edit_file", arguments={"path": "latin.txt", "old": "au lait", "new": "noir"}
     )
-    async with _session(login_env, edit) as (runtime, manager):
+    async with _session(login_env, (edit,)) as (runtime, manager):
         path: Path = workspace_dir() / "latin.txt"
         await asyncio.to_thread(path.write_bytes, b"caf\xe9 au lait\n")
         ended: RunRecord = await _run(manager)

@@ -55,7 +55,7 @@ check() {
     if python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if ($2) else 1)"; then echo "ok    $1"; else echo "FAIL  $1" >&2; fail=1; fi
 }
 curl -fsS -H "$phone" "$base/api/phone/push-settings" | check "Notifications: Done, failed or blocked is off" 'd["done"] is False and d["needs_you"] is True'
-curl -fsS -H "$main" "$base/api/assistant" | check "General: Dot's name is Nokta" 'd["name"] == "Nokta"'
+curl -fsS -H "$main" "$base/api/assistant" | check "Profile: Dot's name is Nokta" 'd["name"] == "Nokta"'
 curl -fsS -H "$main" "$base/api/reactions/settings" | check "Chat: reactions start no follow-up" 'd["follow_ups"] is False'
 curl -fsS -H "$main" "$base/api/schedules" | check "Scheduled tasks: paused and renamed, its rhythm kept" \
     'd[0]["record"]["enabled"] is False and d[0]["record"]["name"] == "E2E brief edited" and d[0]["record"]["cron"] == "0 8 * * *"'

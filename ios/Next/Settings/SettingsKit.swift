@@ -6,6 +6,7 @@ import UIKit
 enum SettingsPage: Hashable, Sendable {
     case mac
     case notifications
+    case profile
     case general
     case appearance
     case chat
@@ -22,6 +23,8 @@ enum SettingsPage: Hashable, Sendable {
     case maintenance
     case campaigns
     case campaign(String)
+    case keys
+    case key(String)
     /// Your posts on X and LinkedIn as tasks (item 2144).
     case mentions
     /// The Connect apps sheet (item 1862): a search result that opens it, never pushed.

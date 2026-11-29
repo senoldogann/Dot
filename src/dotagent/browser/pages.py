@@ -125,6 +125,10 @@ class ThreadTabs:
     # pages one by one before it tells the context is gone, so a thread left with no tab a moment before that was
     # emptied by it (``monotonic`` time, 0 when never).
     emptied_at: float = 0.0
+    # When the tab a run that ended left for the owner closes (``monotonic`` time, 0 when none is due): the current
+    # tab a run kept for the owner's answer or for a look (:meth:`BrowserSession.end_of_run`). A call of the thread
+    # clears it.
+    release_at: float = 0.0
 
     def remove(self, tab: Tab) -> None:
         """Forget ``tab``; the active index keeps pointing at the same tab, or at its neighbour when it was active."""

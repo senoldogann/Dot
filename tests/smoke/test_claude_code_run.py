@@ -142,11 +142,12 @@ async def test_a_run_goes_whole_to_claude_code_and_its_calls_go_through_the_gate
     assert [(event.data["tool"], event.data["ok"]) for event in results] == [
         ("write_file", False),
         ("write_file", True),
+        ("read_file", True),
         ("finish", True),
     ]
     assert all(event.data["decision"] is not None or not event.data["ok"] for event in results)
     steps: list[EventRecord] = await room.runtime.store.events_of_kind(ended.id, "assistant", 10)
-    assert [event.data["tool_calls"] for event in steps] == [["write_file"], [], ["finish"], []]
+    assert [event.data["tool_calls"] for event in steps] == [["write_file", "read_file"], [], ["finish"], []]
     assert steps[0].data["input_tokens"] == 120 and steps[0].data["cached_tokens"] == 20
 
     # The plan's models were asked for first (item 1367): with the telemetry the list comes over, nothing else of the

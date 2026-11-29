@@ -68,7 +68,8 @@ struct SettingsSheet: View {
                 FailureBanner(failure: ownerProblem, macPlace: String(localized: "Settings › General", comment: "Where on the Mac: the General page"), retry: { Task { await readOwner() } })
             }
             GroupedSection(header: nil, footer: nil) {
-                PageRow(page: .general, systemImage: "person.crop.circle", title: owner.isEmpty ? String(localized: "You", comment: "Settings: the owner's card before their name is read") : owner, description: model.macName, detail: nil)
+                PageRow(page: .profile, systemImage: "person.crop.circle", title: owner.isEmpty ? String(localized: "You", comment: "Settings: the owner's card before their name is read") : owner, description: model.macName, detail: nil)
+                    .accessibilityIdentifier("settings.profile")
                 PageRow(page: .usage, systemImage: "chart.bar", title: String(localized: "Usage", comment: "Settings row: the tokens of the last days"), description: nil, detail: nil)
                 PageRow(page: .caps, systemImage: "gauge.with.dots.needle.33percent", title: String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), description: nil, detail: nil)
             }
@@ -91,6 +92,7 @@ struct SettingsSheet: View {
             }
             GroupedSection(header: nil, footer: nil) {
                 PageRow(page: .models, systemImage: "cpu", title: String(localized: "Models", comment: "Settings row"), description: nil, detail: nil)
+                PageRow(page: .keys, systemImage: "key", title: String(localized: "AI services", comment: "Settings row: the model providers and their API keys"), description: nil, detail: nil)
                 PageRow(page: .notifications, systemImage: "bell", title: String(localized: "Notifications", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .appearance, systemImage: "paintbrush", title: String(localized: "Appearance", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .chat, systemImage: "bubble.left.and.bubble.right", title: String(localized: "Chat", comment: "Settings row: chat preferences"), description: nil, detail: nil)
@@ -183,6 +185,7 @@ struct SettingsDestination: View {
         switch page {
         case .mac: MacPage()
         case .notifications: NotificationsPage()
+        case .profile: ProfilePage()
         case .general: GeneralPage()
         case .appearance: AppearancePage()
         case .chat: ChatSettingsPage()
@@ -199,6 +202,8 @@ struct SettingsDestination: View {
         case .maintenance: MaintenancePage()
         case .campaigns: CampaignsPage()
         case .campaign(let id): CampaignPage(id: id)
+        case .keys: KeysPage()
+        case .key(let name): KeyPage(name: name)
         case .mentions: MentionsPage()
         case .connectApps: EmptyView()
         }
@@ -255,8 +260,11 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "notifications", String(localized: "Notifications", comment: "Settings row"), "", "push alerts banner needs you done ready",
             String(localized: "push alerts banner", comment: "Settings search synonyms of Notifications (space separated)"), .notifications),
         entry(
-            "general", String(localized: "General", comment: "Settings row"), "", "name language timestamps clock follow-up queue steer confirmations voice dictation",
-            String(localized: "name language timestamps clock queue steer confirmations voice dictation", comment: "Settings search synonyms of General (space separated)"), .general),
+            "profile", String(localized: "Profile", comment: "Settings: the owner’s profile page"), "", "name owner assistant paired mac",
+            String(localized: "name owner assistant paired mac", comment: "Settings search synonyms of Profile (space separated)"), .profile),
+        entry(
+            "general", String(localized: "General", comment: "Settings row"), "", "language timestamps clock follow-up queue steer confirmations voice dictation",
+            String(localized: "language timestamps clock queue steer confirmations voice dictation", comment: "Settings search synonyms of General (space separated)"), .general),
         entry(
             "appearance", String(localized: "Appearance", comment: "Settings row"), "", "theme dark light mode text size font tool calls zen streaming reading width",
             String(localized: "theme dark light mode text size font tool calls zen streaming", comment: "Settings search synonyms of Appearance (space separated)"), .appearance),
@@ -303,5 +311,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
     ]
     all.append(campaignsIndexEntry())
+    all.append(keysIndexEntry())
     return all
 }
