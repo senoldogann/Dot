@@ -71,7 +71,7 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from dotagent.config import McpOwnerClient
+from dotagent.config import McpOwnerClient, McpServerConfig
 from dotagent.core.types import FrozenModel
 
 type ServiceKind = Literal["remote", "local"]
@@ -250,6 +250,25 @@ _ADS_GUIDE = "https://developers.google.com/google-ads/api/docs/developer-toolki
 _ANALYTICS_GUIDE = "https://developers.google.com/analytics/devguides/MCP"
 _SEARCH_CONSOLE_GUIDE = "https://developers.google.com/webmaster-tools/v1/how-tos/authorizing"
 _ADS_READ_ONLY = Path(__file__).with_name("google_ads_read_only.yaml")
+_ADS_TOOLS_CONFIG = "GOOGLE_ADS_MCP_TOOLS_CONFIG"
+# How the Search Console adapter of Dot's own package is started, on the Python Dot runs on.
+SEARCH_CONSOLE_ARGS: tuple[str, ...] = ("-I", "-m", "dotagent.mcp.search_console")
+
+
+def on_this_install(config: McpServerConfig) -> McpServerConfig:
+    """``config`` with the paths of Dot's own install it names taken from this install (item 2147): the Search Console
+    adapter started on the Python Dot runs on now, and Google Ads' read-only tools file where this install keeps it.
+    A connector is saved with the paths of the install that added it, and an update or a rebuilt environment moves
+    them, so they are read again each time the server is started or matched to its service."""
+    command: str | None = config.command
+    if tuple(config.args) == SEARCH_CONSOLE_ARGS:
+        command = sys.executable
+    env: dict[str, str] = dict(config.env)
+    if _ADS_TOOLS_CONFIG in env and Path(env[_ADS_TOOLS_CONFIG]).name == _ADS_READ_ONLY.name:
+        env[_ADS_TOOLS_CONFIG] = str(_ADS_READ_ONLY)
+    if command == config.command and env == config.env:
+        return config
+    return config.model_copy(update={"command": command, "env": env})
 
 
 def _adc_file(guide: str) -> tuple[ServiceSecret, ...]:
@@ -277,7 +296,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         args=("--from", "google-ads-mcp==0.0.6", "google-ads-mcp"),
         env={
             "GOOGLE_APPLICATION_CREDENTIALS": "${ADC_FILE}",
-            "GOOGLE_ADS_MCP_TOOLS_CONFIG": str(_ADS_READ_ONLY),
+            _ADS_TOOLS_CONFIG: str(_ADS_READ_ONLY),
         },
         secrets=_adc_file(_ADS_GUIDE),
         setup=_adc_setup(
@@ -291,7 +310,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
     McpService(
         id="google-analytics",
         name="Google Analytics 4",
-        does="Read GA4 traffic, key events and linked Google Ads accounts.",
+        does="Read GA4 traffic, key events and the Google Ads accounts tied to a property.",
         command="uvx",
         args=("--from", "analytics-mcp==1.1.0", "analytics-mcp"),
         env={"GOOGLE_APPLICATION_CREDENTIALS": "${ADC_FILE}", "ANALYTICS_MCP_ALLOW_WRITE": "false"},
@@ -314,7 +333,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         name="Google Search Console",
         does="Read Google Search clicks, impressions, top queries and top pages.",
         command=sys.executable,
-        args=("-I", "-m", "dotagent.mcp.search_console"),
+        args=SEARCH_CONSOLE_ARGS,
         env={"GOOGLE_APPLICATION_CREDENTIALS": "${ADC_FILE}", "CLOUDSDK_CORE_DISABLE_FILE_LOGGING": "true"},
         secrets=_adc_file(_SEARCH_CONSOLE_GUIDE),
         setup=_adc_setup(
