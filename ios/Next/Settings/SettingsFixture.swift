@@ -254,6 +254,17 @@
                     #"{"model":"claude_code:opus","effort":"high","fallback":["opencode_go:deepseek-v4.1-flash"],"fallback_effort":"high","small_model":"","small_max_lines":150,"max_minutes":15}"#
                 )
             case ("GET", "/api/policy/free"): return (200, #"{"free":false}"#)
+            case ("GET", "/api/shell/sandbox"): return (200, #"{"sandbox":false}"#)
+            case ("PUT", "/api/shell/sandbox"): return (200, #"{"sandbox":true}"#)
+            case ("GET", "/api/judge"): return (200, #"{"provider":"none","key_name":"TYPESAFE_API_KEY","key_set":true}"#)
+            case ("PUT", "/api/judge"): return (200, #"{"provider":"typesafe","key_name":"TYPESAFE_API_KEY","key_set":true}"#)
+            case ("PUT", "/api/models/context"):
+                return (
+                    200,
+                    #"{"ref":"opencode_go:deepseek-v4.1-flash","label":"DeepSeek V4.1 Flash","family":"deepseek","vision":true,"tools":true,"thinking":true,"context_length":200000,"own_context_length":null,"context":{"tokens":128000,"chosen":128000,"default":96000,"configured":96000,"most":null,"floor":32000,"ceiling":150000,"sizes":[64000,128000],"summarise_at":102400},"efforts":["low","medium","high"],"default_effort":"medium","fast_mode":false,"free":false}"#
+                )
+            case ("GET", "/api/desktop-app"): return (200, #"{"start_at_login":true,"language":"en"}"#)
+            case ("PUT", "/api/desktop-app"): return (200, #"{"start_at_login":false,"language":"en"}"#)
             case ("GET", "/api/skills/learned"):
                 return (200, #"{"items":[{"name":"weekly-review","description":"Read the week's notes","pinned":false,"resting":false,"retired":false,"shared":false,"agent_id":null}]}"#)
             case ("GET", "/api/skills/learned/weekly-review/versions"):
@@ -422,8 +433,14 @@
             let family: (String) -> String = { ref in
                 ["claude", "deepseek", "kimi", "gemma", "qwen"].first { ref.contains($0) } ?? ""
             }
+            // Item 2206: the Claude plan keeps its own window (no size to choose); the others offer two besides the default.
+            let context: (String) -> String = { ref in
+                ref.hasPrefix("claude_code")
+                    ? #"{"tokens":200000,"chosen":null,"default":200000,"configured":null,"most":null,"floor":32000,"ceiling":null,"sizes":[],"summarise_at":160000}"#
+                    : #"{"tokens":96000,"chosen":null,"default":96000,"configured":96000,"most":null,"floor":32000,"ceiling":150000,"sizes":[64000,128000],"summarise_at":76800}"#
+            }
             let option: (String, String) -> String = { ref, label in
-                #"{"ref":"\#(ref)","label":"\#(label)","family":"\#(family(ref))","vision":true,"tools":true,"thinking":true,"context_length":200000,"efforts":\#(ref == "claude_code:opus" ? #"["low","medium","high","xhigh","max"]"# : #"["low","medium","high"]"#),"default_effort":"medium","fast_mode":\#(ref == "claude_code:opus"),"free":\#(ref.hasPrefix("ollama"))}"#
+                #"{"ref":"\#(ref)","label":"\#(label)","family":"\#(family(ref))","vision":true,"tools":true,"thinking":true,"context_length":200000,"own_context_length":null,"context":\#(context(ref)),"efforts":\#(ref == "claude_code:opus" ? #"["low","medium","high","xhigh","max"]"# : #"["low","medium","high"]"#),"default_effort":"medium","fast_mode":\#(ref == "claude_code:opus"),"free":\#(ref.hasPrefix("ollama"))}"#
             }
             return "["
                 + #"{"provider":"claude_code","models":[\#(option("claude_code:sonnet", "Sonnet 5.5")),\#(option("claude_code:opus", "Opus 5.5"))],"error":null},"#

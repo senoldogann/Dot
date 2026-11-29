@@ -669,11 +669,17 @@ public struct ModelOption: Codable, Sendable, Hashable {
     /// The model's lineage (`llm/families.py`), which an other-family check needs; `nil` when unknown or from an older
     /// daemon.
     public let family: String?
+    /// The model's own window when Dot asks its provider for less of it (an Ollama model, item 221); `nil` otherwise.
+    public let ownContextLength: Int?
+    /// The context size of its runs and the sizes it may be given (item 250; item 2206 on the phone); `nil` from an
+    /// older daemon.
+    public let context: ContextChoice?
 
     enum CodingKeys: String, CodingKey {
-        case ref, label, efforts, tools, free, vision, family
+        case ref, label, efforts, tools, free, vision, family, context
         case defaultEffort = "default_effort"
         case contextLength = "context_length"
+        case ownContextLength = "own_context_length"
         case fastMode = "fast_mode"
     }
 }

@@ -2671,6 +2671,17 @@
         }
       }
     },
+    "Applies on your Mac within a second.": {
+      "comment": "Maintenance: when a desktop app setting takes effect",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde bir saniye içinde uygulanır."
+          }
+        }
+      }
+    },
     "Approval mode": {
       "comment": "Inspector row: the run's approval mode\nRules: the mode tasks start in",
       "localizations": {
@@ -3807,6 +3818,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbet ayarları"
+          }
+        }
+      }
+    },
+    "Chat size": {
+      "comment": "Models section: the context size of each model's runs",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet boyutu"
           }
         }
       }
@@ -5854,6 +5876,17 @@
         }
       }
     },
+    "Dot app on your Mac": {
+      "comment": "Maintenance section: the desktop app's own settings",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki Dot uygulaması"
+          }
+        }
+      }
+    },
     "Dot asked and went on": {
       "comment": "Transcript anchor: a question the run left",
       "localizations": {
@@ -7187,6 +7220,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açıkla: Dot nedenini söyler"
+          }
+        }
+      }
+    },
+    "Extra checker": {
+      "comment": "Rules: the switch of the typed judge (TypeSafe)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ek denetçi"
           }
         }
       }
@@ -8536,6 +8580,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ev"
+          }
+        }
+      }
+    },
+    "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.": {
+      "comment": "Models: what the chat size does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir modelin görevi, eski kısmı özetlemeden önce sohbetin ne kadarını tutar. Daha büyüğü adım başına daha pahalıdır; modelin bir sonraki görevinden itibaren geçerlidir."
           }
         }
       }
@@ -10095,6 +10150,17 @@
         }
       }
     },
+    "Menu language": {
+      "comment": "Maintenance: the language of Dot.app's own menus and words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menü dili"
+          }
+        }
+      }
+    },
     "Merge %@": {
       "comment": "Activity: a proposal that merges learned skills; the argument names them",
       "localizations": {
@@ -10509,6 +10575,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dar"
+          }
+        }
+      }
+    },
+    "Needs the TypeSafe key first: Settings › AI services.": {
+      "comment": "Rules: the extra checker cannot be switched on without its key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce TypeSafe anahtarı gerekir: Ayarlar › Yapay zekâ hizmetleri."
           }
         }
       }
@@ -12457,6 +12534,17 @@
         }
       }
     },
+    "Open at login": {
+      "comment": "Maintenance: Dot.app opens when the owner logs in to the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum açılınca aç"
+          }
+        }
+      }
+    },
     "Open full screen": {
       "comment": "VoiceOver action: opens the live picture full screen",
       "localizations": {
@@ -12805,6 +12893,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başka aileden denetim modeli"
+          }
+        }
+      }
+    },
+    "Outside yolo, the commands of tasks start in macOS's sandbox.": {
+      "comment": "Rules: what the command sandbox does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yolo dışında görevlerin komutları macOS'un korumalı alanında başlar."
           }
         }
       }
@@ -14984,6 +15083,17 @@
         }
       }
     },
+    "Run commands in a sandbox": {
+      "comment": "Rules: the switch of the macOS sandbox of Dot's commands",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komutları korumalı alanda çalıştır"
+          }
+        }
+      }
+    },
     "Run now": {
       "comment": "Schedule menu: runs it at once",
       "localizations": {
@@ -15090,6 +15200,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kim olarak çalışır"
+          }
+        }
+      }
+    },
+    "Safety": {
+      "comment": "Rules section: the sandbox of Dot's commands and the extra checker",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güvenlik"
           }
         }
       }
@@ -17298,6 +17419,17 @@
         }
       }
     },
+    "Summarises past %@": {
+      "comment": "Models: when a model's next task summarises; the argument is a token count like 80K",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sonrasını özetler"
+          }
+        }
+      }
+    },
     "Supervised": {
       "comment": "Approval mode: everything asks\nApproval mode: the owner approves every change",
       "localizations": {
@@ -17393,6 +17525,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sohbetin modelini değiştir"
+          }
+        }
+      }
+    },
+    "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.": {
+      "comment": "Rules: why a safety switch goes off only on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez."
           }
         }
       }
@@ -19435,6 +19578,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'inin tailnet adresini yaz, örneğin mac.your-tailnet.ts.net."
+          }
+        }
+      }
+    },
+    "TypeSafe checks the clicks and steps no rule knows.": {
+      "comment": "Rules: what the extra checker does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TypeSafe, hiçbir kuralın bilmediği tıklamaları ve adımları denetler."
           }
         }
       }
@@ -22198,13 +22352,13 @@
         }
       }
     },
-    "model main review vision code review": {
+    "model main review vision code review chat size context window": {
       "comment": "Settings search synonyms of Models (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "model ana inceleme görme kod incelemesi"
+            "value": "model ana inceleme görme kod incelemesi sohbet boyutu bağlam pencere"
           }
         }
       }
@@ -22310,13 +22464,13 @@
         }
       }
     },
-    "permissions approvals policy ask safety": {
+    "permissions approvals policy ask safety sandbox checker free mode": {
       "comment": "Settings search synonyms of Rules (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "izinler onaylar politika sor güvenlik"
+            "value": "izinler onaylar politika sor güvenlik korumalı alan denetçi serbest mod"
           }
         }
       }
@@ -22661,13 +22815,13 @@
         }
       }
     },
-    "updates versions resume restart continue performance battery hangs crashes": {
+    "updates versions resume restart continue performance battery hangs crashes desktop app login language": {
       "comment": "Settings search synonyms of Maintenance (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme"
+            "value": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme masaüstü uygulama oturum açma dil"
           }
         }
       }
