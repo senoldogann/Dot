@@ -110,6 +110,8 @@ struct ChatSettingsSheet: View {
                     get: { mode },
                     set: { picked in
                         draft.choices = choosing(picked, in: draft.choices, providers: providers)
+                        // The model may have gone back to the Mac's main: a choice for one message it lacks is put away.
+                        draft.once = fittingOnce(draft.once, efforts: chosen?.efforts ?? [])
                         // A chat writes no plan: the web hides plan first for it and sends none.
                         if picked == .chat { draft.planFirst = false }
                     }))
