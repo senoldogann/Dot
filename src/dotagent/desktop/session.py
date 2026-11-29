@@ -1274,6 +1274,21 @@ class DesktopSession:
             await self._call(partial(ax.wait_until_quiet, batch.env.app.pid, quiet_s, self._config.settle_ms / 1000))
         return await self._closing_view(batch.state, batch.env.app, max_chars)
 
+    async def own_input[T](self, work: Awaitable[T]) -> T:
+        """Await ``work``, which may post input to the Mac outside a step (an AppleScript's keys through System Events),
+        and note its span as Dot's own (item 2221): macOS's clock of the last input counts it as a touch, which
+        must not read as the owner's return. The presence is read first, so that the owner's own last input is known
+        before Dot's hides it."""
+        presence: OwnerPresence | None = self._presence
+        if presence is None:
+            return await work
+        presence.away()
+        began: float = presence.now()
+        try:
+            return await work
+        finally:
+            presence.note_own_input(began, presence.now())
+
     async def preview(self, thread_id: str, app: str | None, steps: Sequence[Step]) -> tuple[StepContext, ...]:
         """The context of each step as far as it is known before anything runs: used to judge a batch up front."""
         async with self._turn():
