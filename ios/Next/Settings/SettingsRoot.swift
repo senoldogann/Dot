@@ -2,8 +2,8 @@ import DotEngine
 import SwiftUI
 
 /// The one settings sheet (PLAN §27), opened from the owner's initials on the home: grouped cards in the order of the
-/// owner's reference, the native pages inside; what belongs to the Mac stays there (§26). A search with synonyms finds
-/// any page.
+/// owner's reference, the native pages inside: every setting of the Mac's, shown read only where the daemon refuses a
+/// phone's key (owner's decision 2026-11-29, items 2205-2214, which replaced §26). A search with synonyms finds any page.
 struct SettingsSheet: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var path: [SettingsPage]
