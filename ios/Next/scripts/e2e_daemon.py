@@ -23,6 +23,12 @@ choose the script:
 - "stream: ...": four steps that each think aloud for about 4 s and read a file, then a long markdown answer, all
   streamed word by word at about 40 words a second, the pace of a hosted model (the chat's streaming is measured on it);
   "stream long: ..." the same with ten steps, a file of its own each;
+- "heavy: ...": the clients' load check: a thought of about 1,500 words and an answer of about 3,000 (headings, lists,
+  a table and code), streamed a word every 10 ms, faster than a hosted model, so what each delta costs shows;
+- "bigcmd: ...": the run runs a command that prints 50,000 lines, then answers (approved with ``--approvals yolo``);
+- "helpers: ...": the run starts six helpers at once, each streaming a thought and an answer of its own;
+- "quiet: ...": the model takes 15 minutes to answer and says nothing meanwhile: a run at work that streams nothing, for
+  a check that feeds the page a recorded stream of its own;
 - "browse: ...": the run opens a local page in its (headless) browser, then waits 8 min with the tab open, so the phone
   can follow the browser live and take its page over (items 1839-1840); the page counts its clicks and shows what is
   typed in its field, and a clock on it ticks so the cast keeps sending frames;
@@ -132,6 +138,22 @@ ANSWER: str = "\n\n".join(
 )
 
 
+# The "heavy:" script's answer: the "stream:" answer with a table and a block of code, ten times over.
+HEAVY_TABLE: str = "| Client | Asked | Quote | Due |\n| --- | --- | --- | --- |\n" + "\n".join(
+    f"| Client {n} | a site and its shop | {1200 + n * 50} EUR | Friday |" for n in range(12)
+)
+HEAVY_CODE: str = (
+    "```python\n" + "\n".join(f"def step_{n}(value: int) -> int:\n    return value * {n}" for n in range(8)) + "\n```"
+)
+HEAVY_ANSWER: str = (
+    "\n\n".join(f"{ANSWER}\n\n{HEAVY_TABLE}\n\n{HEAVY_CODE}" for _ in range(10)) + "\n\nThat is the whole report."
+)
+# The command "bigcmd:" runs: 50,000 lines of a build's log.
+BIG_COMMAND: str = "seq -f 'line %g of the build log: compiling the module and linking its objects' 1 50000"
+# The goal of each of the six helpers "helpers:" starts, which the script streams for.
+HELPER_GOAL: str = "stream a report for the load check"
+
+
 # The page "browse:" opens: a button that counts its clicks, a field, and a clock that ticks so the cast sends frames.
 # What the page received (its clicks, its field's text) it reports to its own server at /state, which keeps it in
 # $DOT_HOME/play-page.json: the end-to-end check reads the page's own state, not Dot's count of what was sent.
@@ -223,6 +245,19 @@ class ScriptProvider:
             return await self._stream(request, sink, steps, 4)
         elif latest.startswith("stream long:"):
             return await self._stream(request, sink, steps, 10)
+        elif latest.startswith("heavy:") or latest.startswith(HELPER_GOAL):
+            return await self._heavy(request, sink, latest.startswith("heavy:"))
+        elif latest.startswith("bigcmd:") and not answered:
+            calls = (ToolCall(id=f"call_{self._calls}", name="shell", arguments={"command": BIG_COMMAND}),)
+        elif latest.startswith("helpers:") and not answered:
+            calls = tuple(
+                ToolCall(
+                    id=f"call_{self._calls}_{n}",
+                    name="delegate",
+                    arguments={"goal": f"{HELPER_GOAL} number {n}", "wait": False},
+                )
+                for n in range(6)
+            )
         elif latest.startswith("browse:") and tools_since == ["browser_new_tab"]:
             calls = (
                 ToolCall(
@@ -365,6 +400,9 @@ class ScriptProvider:
             )
         elif latest.startswith("fail:"):
             raise RuntimeError("the scripted model failed on purpose")
+        elif latest.startswith("quiet:"):
+            await asyncio.sleep(900)
+            text = f"Quietly: {owner[:60]}"
         elif latest.startswith("slow:"):
             await asyncio.sleep(8)
             text = f"Slowly: {owner[:60]}"
@@ -420,6 +458,26 @@ class ScriptProvider:
             raw=(),
         )
 
+    async def _heavy(self, request: ChatRequest, sink: DeltaSink, whole: bool) -> ModelReply:
+        """The "heavy:" script (``whole``: a thought of about 1,500 words and the long answer) or a helper's report (a
+        tenth of each), a word every 10 ms."""
+        thinking: str = " ".join(THOUGHT for _ in range(40 if whole else 4))
+        text: str = HEAVY_ANSWER if whole else f"{ANSWER}\n\n{HEAVY_TABLE}"
+        for kind, words in (("thinking", thinking), ("text", text)):
+            for word in words.split(" "):
+                await sink(StreamDelta(kind=kind, text=word + " "))
+                await asyncio.sleep(0.01)
+        return ModelReply(
+            model=request.model,
+            text=text,
+            thinking=thinking,
+            tool_calls=(),
+            usage=Usage(input_tokens=100, output_tokens=4000, cached_tokens=0),
+            finish="stop",
+            raw_finish="stop",
+            raw=(),
+        )
+
     async def model_info(self, model: str) -> ModelInfo:
         return ModelInfo(
             id=model,
@@ -440,8 +498,8 @@ class ScriptProvider:
         return None
 
 
-def prepare_home(model: str) -> None:
-    """Refuses a home that may be the owner's, then writes the throwaway home's config (``model``, supervised)."""
+def prepare_home(model: str, approvals: str) -> None:
+    """Refuses a home that may be the owner's, then writes the throwaway home's config (``model``, ``approvals``)."""
     for name in ("DOT_HOME", "DOT_LOG_DIR", "DOT_CHROME_DIR"):
         if name not in os.environ:
             raise SystemExit(f"{name} must name a throwaway folder")
@@ -456,7 +514,7 @@ def prepare_home(model: str) -> None:
     config.write_text(
         f'{CONFIG_MARK}\n[models]\nmain = "{model}"\n\n[browser]\nheadless = true\n\n'
         # No floor of free space: a check of the phone is not refused (507) by how full the Mac it runs on is.
-        '[policy]\napprovals = "supervised"\n\n[store]\nmin_free_gb = 0\n',
+        f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n',
         encoding="utf-8",
     )
 
@@ -824,9 +882,19 @@ def model_argument(args: list[str]) -> str:
     return args[at + 1]
 
 
+def approvals_argument(args: list[str]) -> str:
+    """The approval mode ``--approvals <mode>`` names (``yolo`` for the load check's command), else supervised."""
+    if "--approvals" not in args:
+        return "supervised"
+    at: int = args.index("--approvals")
+    if at + 1 >= len(args):
+        raise SystemExit("--approvals needs a mode, such as yolo")
+    return args[at + 1]
+
+
 if __name__ == "__main__":
     chosen: str = model_argument(sys.argv[2:])
-    prepare_home(chosen)
+    prepare_home(chosen, approvals_argument(sys.argv[2:]))
     asyncio.run(
         serve(
             int(sys.argv[1]),
