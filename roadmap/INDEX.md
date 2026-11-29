@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2162](2162.md) | done | 2026-11-29 | The code-review settings test passes the phone-limits server its notifier |
 | [2161](2161.md) | done | 2026-11-29 | DotEngine declares CostEstimate once |
 | [2160](2160.md) | done | 2026-11-29 | Main's iPhone run is green again: the AI services test finds the key's state row by its identifier |
 | [2159](2159.md) | done | 2026-11-29 | Main's browser run is green again: the connected-app form in plain words, two tests wait for what they check |
