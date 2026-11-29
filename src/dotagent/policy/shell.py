@@ -4322,7 +4322,9 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
         # ``-l`` of ``kill`` and ``killall`` lists the signals and a signal 0 only checks that a process is there:
         # neither ends one (``pkill -l`` ends them and prints their names).
         signal, pids = _kill_operands(args) if command == "kill" else ("", args)
-        if (command != "pkill" and "-l" in args) or (signal == "0" and pids and not _kills_a_group(pids)):
+        # Only pids may follow the 0: a shell reads every signal word in turn and sends the last (``kill -0 -KILL 1``).
+        checks: bool = signal == "0" and bool(pids) and all(pid.isdigit() and int(pid) > 0 for pid in pids)
+        if (command != "pkill" and "-l" in args) or checks:
             return [_finding("safe", (), f"{command} lists signals or checks a process")]
         # A pid the line takes from a command's output (``kill $(pgrep Dot)``, ``pgrep Dot | xargs kill``) is chosen by
         # a name, as ``pkill`` chooses it; a pid of 0 or below one names a process group, or every process the owner
