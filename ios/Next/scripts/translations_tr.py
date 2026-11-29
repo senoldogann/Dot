@@ -1,6 +1,7 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
 # Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
 # Item 2131: Run separately on a queued message.
 # Item 2126: free mode switched on from the phone, after its sheet and Face ID.
@@ -1269,6 +1270,9 @@ EN_PLURALS: dict[str, tuple[str, str]] = {
 # Helper S1 (items 1770-1774): Models' code review, Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
 TR.update(
     {
+        "Table": "Tablo",
+        "Show all %lld rows": "%lld satırın tümünü göster",
+        "The table stops at row %lld here; open it on the Mac for the rest.": "Tablo burada %lld. satırda bitiyor; geri kalanı için Mac'te açın.",
         "Access": "Erişim",
         "Read only": "Salt okunur",
         "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar.",
@@ -1541,6 +1545,7 @@ TR.update(
         "Photos of unsent messages were not kept.": "Gönderilemeyen mesajların fotoğrafları saklanmadı.",
     }
 )
+EN_PLURALS.update({"Show all %lld rows": ("Show the %lld row", "Show all %lld rows")})
 # W2: the Activity tab (item 1826) and Agents: the English plural forms.
 EN_PLURALS.update(
     {
