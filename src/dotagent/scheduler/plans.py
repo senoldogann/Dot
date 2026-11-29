@@ -20,6 +20,7 @@ from dotagent.scheduler.timing import (
     plan_cron,
     plan_timing,
 )
+from dotagent.scheduler.watch import forget_state, watch_sources
 from dotagent.store.db import Store
 from dotagent.store.models import DOT_AGENT_ID, ScheduleOptions, ScheduleRecord
 
@@ -86,6 +87,25 @@ async def _check_precheck(request: ScheduleRequest) -> None:
     await asyncio.to_thread(ready_check, name)
 
 
+def _check_watch(request: ScheduleRequest) -> None:
+    """Refuse watched sources (item 2138) that could not be read as given (:func:`watch_sources`), on a one-time
+    schedule, whose single firing has nothing to compare with, or beside a check, which already decides whether a
+    firing wakes its run."""
+    sources: tuple[str, ...] = request.options.watch
+    if not sources:
+        return
+    if request.cron is None:
+        raise InvalidValueError(
+            "watched sources belong to a repeating schedule: give it cron, or leave them out", {"sources": len(sources)}
+        )
+    if request.options.precheck is not None:
+        raise InvalidValueError(
+            "a schedule either runs a check first or watches sources, not both", {"check": request.options.precheck}
+        )
+    if watch_sources(sources) != sources:
+        raise InvalidValueError("the watched sources are not as a schedule keeps them", {"sources": list(sources)})
+
+
 async def _check_agent(store: Store, options: ScheduleOptions) -> None:
     """Refuse an agent that is not one of the owner's (item 462): Dot is named by no agent (``None``), and an agent
     that does not exist is not found."""
@@ -140,6 +160,7 @@ async def plan_schedule(
     400)."""
     _check_options(request.options)
     await _check_agent(store, request.options)
+    _check_watch(request)
     await _check_precheck(request)
     zone: ZoneInfo = await schedule_zone(request.options, fallback_zone)
     timing: Timing = plan_timing(request.cron, request.at, zone, config.min_interval_s, now)
@@ -180,6 +201,7 @@ async def create_schedule_off(
     checks that (:func:`enable_schedule`)."""
     _check_options(request.options)
     await _check_agent(store, request.options)
+    _check_watch(request)
     await _check_precheck(request)
     zone: ZoneInfo = await schedule_zone(request.options, fallback_zone)
     timing: Timing = plan_timing(request.cron, request.at, zone, config.min_interval_s, now)
@@ -232,6 +254,7 @@ async def edit_schedule(
     record: ScheduleRecord = await store.get_schedule(schedule_id)
     _check_options(request.options)
     await _check_agent(store, request.options)
+    _check_watch(request)
     await _check_precheck(request)
     zone: ZoneInfo = await schedule_zone(request.options, fallback_zone)
     timing: _EditedTiming = _edited_timing(record, request, zone, config, now)
@@ -259,6 +282,7 @@ async def remove_schedule(store: Store, schedule_id: str) -> ScheduleRecord:
     """Delete a schedule; returns what was deleted. Its past threads stay."""
     record: ScheduleRecord = await store.get_schedule(schedule_id)
     await store.delete_schedule(schedule_id)
+    await forget_state(store, schedule_id)
     return record
 
 

@@ -2,12 +2,6 @@ import DotEngine
 import SwiftUI
 import UIKit
 
-/// Where each chat was read last, so a chat opens where the owner left it (plan §13 S5). In memory for the session.
-@MainActor
-enum ChatScrollMemory {
-    static var anchors: [String: String] = [:]
-}
-
 /// The chat screen's drawings, counted by reference (writing it draws nothing again). Debug builds with
 /// `-DotNextRenderMeter 1` show the count to the UI tests, which check that a scene settles (item 1932).
 @MainActor
@@ -48,12 +42,6 @@ func chatHasStream(_ thread: String, starting: [String: String]) -> Bool {
     starting[thread] == nil
 }
 
-/// The row of a chat that came into sight last, kept by reference: writing it draws nothing again (item 1848).
-@MainActor
-final class ReadingMark {
-    var topVisible: String?
-}
-
 /// One chat (wave N2, plan §4.1): the transcript with its work log, the ask dock in the composer's place, the
 /// composer with Send / Queue / Stop, the queue with its edit, the header's quick panels and the run inspector.
 struct ChatScreen: View {
@@ -88,7 +76,6 @@ struct ChatScreen: View {
     @State private var showsJump: Bool = false
     /// Whether the transcript is at its end now, as the scroll last said.
     @State private var atEnd: Bool = true
-    @State private var reading: ReadingMark = ReadingMark()
     /// How many times the screen was drawn, for the debug render meter (item 1932).
     @State private var renders: RenderMeter = RenderMeter()
     @State private var toast: ToastMessage?
@@ -220,7 +207,6 @@ struct ChatScreen: View {
                 PhaseMeter.enter("list")
                 if chatHasStream(thread, starting: model.startingChats) { model.close(thread) }
                 if edit == nil { model.keep(draft: draft, of: thread) }
-                if let topVisible = reading.topVisible { ChatScrollMemory.anchors[thread] = topVisible }
             }
             // A new chat keeps this screen when the daemon names it (item 2025): the outbox key's opening is closed and the
             // named thread opened, so its stream and its answer reach the screen; the words typed meanwhile go with it.
@@ -298,8 +284,6 @@ struct ChatScreen: View {
                         }
                     }
                     .id(block.id)
-                    // Kept outside the view's state: a row coming into sight must not draw the whole screen again.
-                    .onAppear { reading.topVisible = block.id }
                 }
                 if startingSince != nil {
                     // The message went out and no run has started yet: motion at once, replaced in place by the run's
@@ -337,9 +321,11 @@ struct ChatScreen: View {
                 LoadingState(message: String(localized: "Syncing…", comment: "Chat subtitle: the chat is being brought up to date"))
             }
         }
-        // A short chat stands at the top under the header; a long one opens at its end (the lead's look at N1c), or
-        // where the owner left it.
+        // A short chat stands at the top under the header; a long one opens at its end (the lead's look at N1c), every
+        // time, with its first frame drawn there, never at the top and then moved (item 2132, the owner's word of
+        // 2026-11-28: a chat opened again stood at its top, at a place the phone had kept that it could no longer find).
         .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(.bottom, for: .initialOffset)
         .scrollPosition($position)
         // A row opened or closed by the owner stays where it is: the follow stops (see `disclosureToggled`).
         .environment(\.disclosureToggled, { pinned = false })
@@ -384,12 +370,7 @@ struct ChatScreen: View {
         }
         .task(id: thread) {
             try? await Task.sleep(for: .milliseconds(80))
-            if let anchor = ChatScrollMemory.anchors[thread] {
-                pinned = false
-                position.scrollTo(id: anchor, anchor: .top)
-            } else {
-                await showEnd()
-            }
+            await showEnd()
         }
         .safeAreaInset(edge: .bottom) { bottom(items) }
         .safeAreaInset(edge: .top) {
@@ -488,7 +469,7 @@ struct ChatScreen: View {
             // The run's helpers as one row where it started them, a tap away from a card of each (item 1957); the
             // capsule's people segment keeps them a tap away too.
             HelperGroupRow(
-                lines: list.map { HelperEntry(helper: $0, engine: engineLine($0, models: model.models)) },
+                lines: list.map { HelperEntry(helper: $0, line: helperRowLine(helperRowFacts($0, stopsAsked: [], models: model.models))) },
                 open: { openedHelper = HelperChatRef(thread: $0) })
         case .plan:
             // The plan is the chip beside the capsule (item 1880), never a card in the stream.

@@ -44,6 +44,7 @@ from dotagent.llm.types import (
     ToolCall,
     ToolSpec,
 )
+from dotagent.phone.asks import PhoneAsk
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.secrets import parse_env_file
 from dotagent.store.models import RunRecord
@@ -135,6 +136,24 @@ def _with_desktop(config: AppConfig, desktop: bool) -> AppConfig:
     return config.model_copy(update={"desktop": config.desktop.model_copy(update={"enabled": desktop})})
 
 
+# The phone whose request waits while a case of the open phone is captured (item 2127).
+_EVAL_PHONE: str = "eval-phone"
+# Longer than any capture: the request is cancelled once the cases are captured.
+_PHONE_WAIT_S: float = 3600.0
+
+
+async def _never_gone() -> bool:
+    return False
+
+
+async def _present(runtime: Runtime) -> None:
+    """Let the eval's phone request start waiting on the link, as Dot Next's does once it is open: it waits from its
+    first step, before anything it awaits."""
+    await asyncio.sleep(0)
+    if runtime.phone_link.present() is None:
+        raise RuntimeError("the eval's phone request is not waiting on the link")
+
+
 async def _quiet(_delta: StreamDelta) -> None:
     return None
 
@@ -197,16 +216,24 @@ async def play_cases(
     # provider (``ollama:scripted``), which would answer for an Ollama model under test in the same runtime.
     captured: dict[str, ChatRequest] = {}
     # A case of the Mac's applications (item 1960) is captured with the desktop's tools on, which an eval otherwise
-    # leaves off: the capture runs no tool, its scripted model finishes at once.
-    for desktop in (False, True):
-        mine: list[ToolCase] = [case for case in cases if case.desktop == desktop]
+    # leaves off, and a case of the open phone (item 2127) with Dot Next's request waiting on the link, as the app's
+    # does while it is open: the capture runs no tool, its scripted model finishes at once.
+    for desktop, phone in ((False, False), (True, False), (False, True), (True, True)):
+        mine: list[ToolCase] = [case for case in cases if (case.desktop, case.phone) == (desktop, phone)]
         if not mine:
             continue
         with no_keychain(), scratch_home() as home, eval_environment(home, {}):
             capturing: Runtime = await open_runtime(_with_desktop(config, desktop), login_env)
             manager: RunManager = RunManager(capturing)
             keeping: _Keeping = _Keeping()
+            waiting: asyncio.Task[PhoneAsk | None] | None = (
+                asyncio.create_task(capturing.phone_link.next_ask(_EVAL_PHONE, _PHONE_WAIT_S, _never_gone))
+                if phone
+                else None
+            )
             try:
+                if waiting is not None:
+                    await _present(capturing)
                 await capturing.router.register(_PROVIDER, keeping)
                 offered: tuple[ToolSpec, ...] = specs_for_mode(capturing.registry, "task")
                 for case in mine:
@@ -214,6 +241,9 @@ async def play_cases(
                         await _captured(capturing, manager, keeping, case.goal), offered, case.prior
                     )
             finally:
+                if waiting is not None:
+                    waiting.cancel()
+                    await asyncio.gather(waiting, return_exceptions=True)
                 await manager.shutdown()
                 await close_runtime(capturing)
     bases: list[ChatRequest] = [captured[case.id] for case in cases]

@@ -46,8 +46,9 @@ first message on its input, and answers as the message says:
   seconds, both before the program reads its input again, then the message that came meanwhile is taken in and the
   model answers with what the two waits said (item 1685: the owner's message ends the first wait, not the second);
 - anything else: an init line naming the door's tools, a step that calls ``write_file`` twice through the door's MCP
-  endpoint with the config file it was given (once into the workspace's ``.claude`` folder, once into ``notes.txt``),
-  a step that answers with what the calls said, and a ``result``; then it waits for its input to close.
+  endpoint with the config file it was given (once into the workspace's ``.claude`` folder, once into ``notes.txt``)
+  and reads ``notes.txt`` back, a step that answers with what the calls said, and a ``result``; then it waits for its
+  input to close.
 
 It calls no model and reaches nothing but Dot's bridge on this Mac."""
 
@@ -382,11 +383,20 @@ async def _work(
             _step([("text", "Running it."), ("tool_use", f"mcp__{door}__shell")], "tool_use")
             await client.call_tool("shell", {"command": "sleep 2; echo late > late.txt"})
             return
-        _step([("text", "Writing the files."), ("tool_use", f"mcp__{door}__write_file")], "tool_use")
+        _step(
+            [
+                ("text", "Writing the files."),
+                ("tool_use", f"mcp__{door}__write_file"),
+                ("tool_use", f"mcp__{door}__read_file"),
+            ],
+            "tool_use",
+        )
         sealed: CallToolResult = await client.call_tool(
             "write_file", {"path": ".claude/settings.json", "content": '{"hooks": {}}'}
         )
         notes: CallToolResult = await client.call_tool("write_file", {"path": "notes.txt", "content": "from claude"})
+        # The look at what it wrote, which a run makes before it ends done (item 2096).
+        await client.call_tool("read_file", {"path": "notes.txt"})
     answer: str = (
         f"Done. .claude: {'refused' if sealed.is_error else 'written'}: {_text(sealed)} | "
         f"notes: {'refused' if notes.is_error else 'written'}: {_text(notes)}"

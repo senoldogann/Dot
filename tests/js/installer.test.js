@@ -19,7 +19,7 @@ import {
 const KEY = "sk-MARKER-0123456789abcdef";
 
 const PROVIDERS = [
-  { provider: "ollama", label: "Ollama", needs: "local models", key: false, models: ["minimax-m2.7:cloud"] },
+  { provider: "ollama", label: "Ollama", needs: "local models", key: false, models: ["glm-5.3-flash:cloud"] },
   { provider: "openai", label: "OpenAI", needs: "an OpenAI API key", key: true, models: ["gpt-5.5"] },
   { provider: "opencode_go", label: "OpenCode Go", needs: "an OpenCode Go API key", key: true, models: [] },
 ];
@@ -81,7 +81,7 @@ test("an app on its disk image, or a Dot that is there already, stops the setup 
 });
 
 test("a model is written as its provider writes it and never starts like a flag", () => {
-  for (const good of ["gpt-5.5", "claude-opus-5-5", "anthropic/claude-sonnet-5.5", "minimax-m2.7:cloud", "m@1+2_3"]) {
+  for (const good of ["gpt-5.5", "claude-opus-5-5", "anthropic/claude-sonnet-5.5", "glm-5.3-flash:cloud", "m@1+2_3"]) {
     assert.equal(validModel(good), true, good);
   }
   for (const bad of ["", " ", "-flag", "--no-service", "a b", "a;b", "a\nb", "a`b", "x".repeat(129)]) {
@@ -121,12 +121,12 @@ test("the models screen starts with Ollama's own models first, then the table's,
   const inspection = inspected();
   assert.deepEqual(modelsFor(PROVIDERS[0], inspection), {
     model: "gpt-oss:20b",
-    options: ["gpt-oss:20b", "qwen3:8b", "minimax-m2.7:cloud"],
+    options: ["gpt-oss:20b", "qwen3:8b", "glm-5.3-flash:cloud"],
   });
   assert.deepEqual(modelsFor(PROVIDERS[1], inspection), { model: "gpt-5.5", options: ["gpt-5.5"] });
   assert.deepEqual(modelsFor(PROVIDERS[2], inspection), { model: "", options: [] });
   const bare = inspected({ ollama: { running: true, models: [] } });
-  assert.deepEqual(modelsFor(PROVIDERS[0], bare), { model: "minimax-m2.7:cloud", options: ["minimax-m2.7:cloud"] });
+  assert.deepEqual(modelsFor(PROVIDERS[0], bare), { model: "glm-5.3-flash:cloud", options: ["glm-5.3-flash:cloud"] });
 });
 
 test("the key is hidden in any text the page would show, and a short value is not mistaken for one", () => {

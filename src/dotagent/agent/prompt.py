@@ -342,6 +342,9 @@ out), browser_read_text to read long content, browser_screenshot only when layou
 by CSS selectors. For a page you built or check, browser_console reads its console and the errors it did not catch, \
 and browser_viewport sizes the tab to a phone's width before a screenshot. Log-ins persist in the browser \
 profile; when a site needs one, follow the rule on passwords under Trust and safety.
+- Start on the page the work is on, by the direct address you were given or found. Work in one tab: a new one \
+only to keep a page beside another, never a page you have open again. An act's result shows what changed; \
+snapshot only for what it left out.
 - A dialog, cookie or newsletter box open over the page is listed first, under "in front of the page", and takes \
 the clicks until it is closed. Deal with it first: decline cookies, close or dismiss newsletter and promotion boxes \
 (Close, X, No thanks, or press Escape), and accept or confirm only what the task needs. A log-in box follows the rule \
@@ -650,8 +653,8 @@ _DEVTOOLS: str = (
     "Dot's Chrome also takes DevTools connections at {address} once one of your browser calls has started it: a "
     "script of yours can drive it with the Chrome DevTools Protocol for what the browser tools do not do (Playwright's "
     "connect_over_cdp with no_defaults=True, noDefaults in Node, so that Dot's downloads stay as they are; Puppeteer's "
-    "connect with defaultViewport: null). Work in tabs your script opens, and leave the tabs of the browser tools to "
-    "them."
+    "connect with defaultViewport: null). Work in tabs your script opens, leave the tabs of the browser tools and of "
+    "other runs alone, and close your script's tabs before you finish."
 )
 _SCRIPT_TOOLS: frozenset[str] = frozenset({"shell", "terminal_send"})
 # The tools that run a command; a run with neither (an agent the owner gave none) is told so (item 936).
@@ -921,6 +924,26 @@ def _vault_section(tool_names: Sequence[str]) -> str:
     return "\n".join(["# Logins and contacts", *lines]) if lines else ""
 
 
+# Where the owner's events are read (item 2127), in the order to try them: one source answers a calendar question, and
+# a calendar's website in the browser comes after all of them. A tool is named only when the run has it.
+_CALENDAR_SOURCES: tuple[tuple[str, str], ...] = (
+    ("phone_calendar_events", "phone_calendar_events (every calendar their iPhone syncs; Dot Next is open on it now)"),
+    ("calendar_events", "calendar_events (the accounts they signed in)"),
+    ("apple_script", "the Calendar app through apple_script"),
+)
+
+
+def _calendars_section(tool_names: Sequence[str]) -> str:
+    """For a run that can read the owner's calendars through the phone or an account: which source to read first."""
+    if "phone_calendar_events" not in tool_names and "calendar_events" not in tool_names:
+        return ""
+    sources: list[str] = [line for tool, line in _CALENDAR_SOURCES if tool in tool_names]
+    return (
+        "# Calendars\n- For the owner's events read the first of these you have, and another only when it cannot "
+        f"answer: {', then '.join(sources)}. A calendar's website in the browser comes last."
+    )
+
+
 def _accounts_section(tool_names: Sequence[str]) -> str:
     """Only for a run with one of the tools of the accounts: an agent's tools may hold some of them only."""
     return _ACCOUNTS_SECTION if tools_in(tool_names, ACCOUNTS_GROUP) else ""
@@ -1110,6 +1133,7 @@ def build_system_prompt(inputs: PromptInputs) -> str:
         _tool_guidance_section(inputs.tool_guidance),
         _mcp_section(inputs.tool_names),
         _accounts_section(inputs.tool_names),
+        _calendars_section(inputs.tool_names),
         _vault_section(inputs.tool_names),
         _groups_section(inputs.tool_names, inputs.group_purposes),
         _skills_section(inputs.skills, inputs.skills_left, inputs.tool_names, inputs.skills_left_names),

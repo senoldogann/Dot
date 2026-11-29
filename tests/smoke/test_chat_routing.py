@@ -609,3 +609,78 @@ async def test_a_chats_view_lists_its_tasks_and_moves_with_them(login_env: dict[
         assert await runtime.store.thread_revision(chat.thread_id) > after_start
         ended: JsonObject = (await client.get(f"/api/threads/{chat.thread_id}/tasks")).json()
         assert [row["state"] for row in ended["tasks"]] == ["working", "ended"]
+
+
+async def test_an_agents_chat_starts_an_unrelated_request_beside_its_work_and_a_queued_one_runs_separately(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2131, the owner's report of 2026-11-28: in an agent's chat with ``chat_tasks = 5`` a second, unrelated
+    request queued behind the first, since an agent's chat was not routed. It is now, and its new task is the agent's;
+    the pages name the chat's agent with each message, which is still a plain one. A message the router keeps here
+    waits in the queue, which says it may start as a task of its own (``separate``), and **Run separately** starts it
+    so, as the agent's; a chat that runs one task at a time says it may not."""
+    gates: dict[str, asyncio.Event] = {"REPORT": asyncio.Event(), "XCOM": asyncio.Event(), "TRIP": asyncio.Event()}
+    model: _Model = _Model(gates, {})
+    async with _served(login_env, model, 5) as (runtime, manager, client):
+        agent = await runtime.store.create_agent("Scribe", "Writes", "Be brief.", "", None, None, (), None, None)
+        home = await runtime.store.create_thread("Scribe", UI_SOURCE, None, agent.id)
+        chat: RunRecord = await manager.start(
+            "Write the REPORT.",
+            "task",
+            SCRIPTED_MODEL,
+            home.id,
+            UI_SOURCE,
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        assert chat.agent_id == agent.id
+        model.route = 0
+        sent: httpx.Response = await client.post(
+            f"/api/threads/{home.id}/queue",
+            json={"text": X_GOAL, "mode": "task", "model": SCRIPTED_MODEL, "agent_id": agent.id},
+        )
+        assert sent.status_code == 201, sent.text
+        started: JsonObject = _routed(sent.json())
+        assert started["kind"] == "new", started
+        x_thread: str = str(started["thread_id"])
+        lane = await runtime.store.get_thread(x_thread)
+        assert lane.lane_of == home.id and lane.agent_id == agent.id
+        assert (await _newest(runtime, x_thread)).agent_id == agent.id
+        # The router keeps a follow-up where it was sent: it waits in the queue, which offers to run it separately.
+        model.route = 1
+        view: JsonObject = await _send(client, home.id, "Plan the TRIP.")
+        assert view["routed"] is None
+        listed: object = view["messages"]
+        assert isinstance(listed, list) and len(listed) == 1, view
+        queued: object = listed[0]
+        assert isinstance(queued, dict) and queued["separate"] is True, view
+        moved: httpx.Response = await client.post(f"/api/queue/{queued['id']}/move", json={"to_thread_id": None})
+        assert moved.status_code == 200, moved.text
+        apart: JsonObject = moved.json()
+        assert apart["kind"] == "new" and apart["thread_id"] not in (home.id, x_thread), apart
+        assert await runtime.store.list_queued(home.id) == []
+        trip: RunRecord = await _newest(runtime, str(apart["thread_id"]))
+        assert trip.goal == "Plan the TRIP." and trip.agent_id == agent.id
+    async with _served(login_env, _Model({"REPORT": asyncio.Event()}, {}), 1) as (runtime, manager, client):
+        chat = await manager.start(
+            "Write the REPORT.",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            UI_SOURCE,
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        one: JsonObject = await _send(client, chat.thread_id, "Plan the TRIP.")
+        waiting: object = one["messages"]
+        assert isinstance(waiting, list) and [message["separate"] for message in waiting] == [False], one
