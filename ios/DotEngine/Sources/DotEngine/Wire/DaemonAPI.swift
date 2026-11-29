@@ -304,6 +304,17 @@ extension DaemonAPI {
         try await get("/api/threads/\(thread)/view", query: [URLQueryItem(name: "tail", value: String(tail))])
     }
 
+    /// `GET /api/runs?thread_id=&before=&limit=` (item 1360): the chat's newest `limit` runs that began before `before`
+    /// (epoch seconds), newest first; the page "Load earlier activity" reads.
+    public func earlierRuns(_ thread: String, before: Double, limit: Int) async throws(DaemonRequestError) -> [RunRecord] {
+        try await get(
+            "/api/runs",
+            query: [
+                URLQueryItem(name: "thread_id", value: thread), URLQueryItem(name: "before", value: String(before)),
+                URLQueryItem(name: "limit", value: String(limit)),
+            ])
+    }
+
     public func status() async throws(DaemonRequestError) -> DaemonStatus { try await get("/api/status", query: []) }
 
     public func uploadAttachment(name: String, jpeg: Data) async throws(DaemonRequestError) -> String {

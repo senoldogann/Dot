@@ -459,6 +459,18 @@ final class AppModel {
         Task { await engine.supervisor.openChat(thread) }
     }
 
+    /// Reads the page of runs before those the open chat `thread` holds ("Load earlier activity"); whether it came.
+    func loadEarlier(_ thread: String) async -> Bool {
+        guard let engine else { return false }
+        do {
+            try await engine.loadEarlier(thread)
+            return true
+        } catch {
+            logger.warning("earlier activity could not be read thread=\(thread, privacy: .public) error=\(error.description, privacy: .public)")
+            return false
+        }
+    }
+
     func close(_ thread: String) {
         guard let engine else { return }
         if visiblePushThread == thread { visiblePushThread = nil }

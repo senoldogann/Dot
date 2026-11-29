@@ -6419,6 +6419,17 @@
         }
       }
     },
+    "Earlier activity could not be loaded. Try again": {
+      "comment": "The load-earlier pill after the read failed; a tap tries again",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki etkinlik yüklenemedi. Yeniden dene"
+          }
+        }
+      }
+    },
     "Earlier today": {
       "comment": "Activity: the runs that ended today",
       "localizations": {
@@ -9187,6 +9198,17 @@
         }
       }
     },
+    "Load earlier activity": {
+      "comment": "Pill above a long chat's oldest message: reads the messages before it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki etkinliği yükle"
+          }
+        }
+      }
+    },
     "Loading": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -9194,6 +9216,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yükleniyor"
+          }
+        }
+      }
+    },
+    "Loading earlier activity…": {
+      "comment": "The load-earlier pill while the older messages are read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki etkinlik yükleniyor…"
           }
         }
       }

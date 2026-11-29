@@ -8573,6 +8573,44 @@ dialog.message-sheet::backdrop {
   content-visibility: auto;
 }
 
+/* The pill above a long chat's turns that reads the page before them (as the reference app's "Load earlier activity"): quiet,
+   centred, in the muted words of the chat's notes. */
+.load-earlier {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.load-earlier .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.load-earlier:disabled {
+  cursor: progress;
+}
+
+@media (pointer: coarse) {
+  .load-earlier {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .load-earlier:not(:disabled):hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+}
+
 /* What an earlier turn did (item 374): its tool calls, open under its message as the run's own page shows them. */
 .turn-ops {
   display: flex;
@@ -13168,28 +13206,37 @@ dialog.teach {
   background: currentColor;
 }
 
+/* A card chart's series take the chart palette (themes.css) in its order. */
 .chat-mark-0 {
-  color: var(--text);
+  color: var(--chart-1);
 }
 
 .chat-mark-1 {
-  color: var(--card-mark-1);
+  color: var(--chart-2);
 }
 
 .chat-mark-2 {
-  color: var(--card-mark-2);
+  color: var(--chart-3);
 }
 
 .chat-mark-3 {
-  color: var(--card-mark-3);
+  color: var(--chart-4);
 }
 
 .chat-mark-4 {
-  color: var(--card-mark-4);
+  color: var(--chart-5);
 }
 
 .chat-mark-5 {
-  color: var(--card-mark-5);
+  color: var(--chart-6);
+}
+
+.chat-mark-6 {
+  color: var(--chart-7);
+}
+
+.chat-mark-7 {
+  color: var(--chart-8);
 }
 
 .chat-chart :is(g, circle)[class^="chat-mark-"] {

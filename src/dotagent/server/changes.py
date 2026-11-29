@@ -174,7 +174,7 @@ def chat_changes(root: Path, run_ids: Sequence[str], home: Path, workspace: Path
     )
 
 
-# The runs of a chat read for its Changes at most: as many as the page reads of the chat (history.js THREAD_LIMIT).
+# The runs of a chat read for its Changes at most: the most `GET /runs` lists at once.
 CHAT_RUNS: int = 200
 
 

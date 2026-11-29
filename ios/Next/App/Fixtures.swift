@@ -56,6 +56,9 @@
         /// A long finished chat: 24 turns, each with tool rows, Dot's words between them and an answer of headings,
         /// lists, a table, a code block and links, the scroll check's chat (`UITests/ChatScrollUITests.swift`).
         case long = "n2-long"
+        /// A long chat whose view says older runs are left: the "Load earlier activity" pill stands above its first
+        /// message (with no engine behind a fixture, a tap says the page could not be loaded).
+        case earlier = "n2-earlier"
         /// The chat with a file's preview open over it (the owner's shot of 2026-11-28): the file `-DotNextFile <name>`
         /// names, from the fixture daemon (`FileFixture`).
         case file = "n2-file"
@@ -194,7 +197,7 @@
                    {"id":"run_a","thread_id":"thr_fixture","goal":"Find out why the site's build fails on CI and fix it","mode":"task","model":"claude_code:opus","status":"done","created_at":\(now - 3000),"finished_at":\(now - 2866),"result":"","parent_run_id":null,"source":"\(sourceA)","effort":"medium","input_tokens":48210,"output_tokens":3120,"approvals":"auto"},
                    {"id":"run_b","thread_id":"thr_fixture","goal":"Book me the dentist for next week, afternoons if you can.","mode":"task","model":"claude_code:opus","status":"\(runB)","created_at":\(now - 2475),"finished_at":null,"result":"","parent_run_id":null,"source":"phone","effort":"medium","input_tokens":3212154,"output_tokens":8132,"approvals":"auto"}
                  ],
-                 "older":false,"newest":null,"newest_events":[],"newest_events_cut":false,
+                 "older":\(self == .earlier),"newest":null,"newest_events":[],"newest_events_cut":false,
                  "queue":{"held":false,"messages":\(queue),"beside_run_id":"run_b","beside_thread_id":null},
                  "asks":\(asks),
                  "helpers":[

@@ -428,20 +428,23 @@ async def test_a_run_opened_again_is_drawn_at_once_from_what_the_page_read_witho
             await browser.close()
 
 
-# The most runs of a chat one read gives (`GET /runs` takes 200 at most), and one more.
-_READ_AT_MOST: int = 200
+# The runs of a chat a page reads at a time (history.js PAGE_RUNS).
+_PAGE_RUNS: int = 30
+_PAGED_CHAT: int = 75
 
 
-async def test_a_chat_of_more_runs_than_the_page_reads_says_so_instead_of_counting_the_ones_it_read(
+async def test_a_long_chat_opens_with_its_newest_page_and_the_pill_reads_the_ones_before_in_place(
     runtime: Runtime, thread: tuple[str, list[RunRecord]], tmp_path: Path
 ) -> None:
-    """The page reads the newest 200 runs of a chat (item 559), and of a chat of more it said how many of those it did
-    not show and led to the oldest of them as the first run; a run older than all of them showed no earlier turn and
-    no word on why. Now both say that the earlier runs are not shown, without a count or a first run to name."""
+    """Item 2115: a long chat opens with the page of runs right before the one open, under a "Load earlier
+    activity" pill that reads the page before it and puts it above, the turn that was first staying where it stood;
+    the pill goes once no runs are left. A run a link opens, however old, shows the turns right before it; the chat's
+    first shows none and no pill, and a short chat has no pill (item 559 said a chat of more than 200 runs hid the
+    rest, with no way to them)."""
     address, short = thread
-    long: ThreadRecord = await runtime.store.create_thread("A long chat", "test")
+    long: ThreadRecord = await runtime.store.create_thread("A paged chat", "test")
     chat: list[RunRecord] = []
-    for index in range(_READ_AT_MOST + 1):
+    for index in range(_PAGED_CHAT):
         made: RunRecord = await runtime.store.create_run(
             long.id,
             f"Question {index}",
@@ -465,25 +468,42 @@ async def test_a_chat_of_more_runs_than_the_page_reads_says_so_instead_of_counti
         browser: Browser = await playwright.chromium.launch()
         try:
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="light")
-            await page.add_init_script(
-                "localStorage.setItem('dot.work', 'steps')"
-            )  # the steps this test reads (item 830)
             await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             await page.goto(ui_url(host, port, TOKEN))
-            note: Locator = page.locator(".history .note")
-            # The newest run of the chat and its first, which is older than the 200 read.
-            for opened in (chat[-1], chat[0]):
-                await page.goto(f"{address}/#/runs/{opened.id}")
-                await expect(page.locator(".bubble.user", has_text=opened.goal)).to_be_visible(timeout=15000)
-                await expect(note).to_have_text(
-                    "Earlier tasks of this chat are not shown: the page reads its latest 200."
-                )
-                await expect(page.locator(".history a", has_text="Open the first task")).to_have_count(0)
-            await page.screenshot(path=str(tmp_path / "chat-cut.png"))
-            # A chat of fewer runs says nothing of the kind.
+            turns: Locator = page.locator(".history > .turn")
+            pill: Locator = page.locator(".history > .load-earlier")
+            await page.goto(f"{address}/#/runs/{chat[-1].id}")
+            await expect(turns).to_have_count(_PAGE_RUNS, timeout=15000)
+            await expect(turns.first.locator(".bubble.user")).to_contain_text(
+                f"Question {_PAGED_CHAT - 1 - _PAGE_RUNS}"
+            )
+            await expect(pill).to_have_text("Load earlier activity")
+            first = await turns.first.element_handle()
+            assert first is not None
+            await pill.scroll_into_view_if_needed()
+            stood: float = await first.evaluate("(node) => node.getBoundingClientRect().top")
+            await pill.click()
+            await expect(turns).to_have_count(2 * _PAGE_RUNS)
+            await page.wait_for_timeout(300)
+            moved: float = await first.evaluate("(node) => node.getBoundingClientRect().top") - stood
+            assert abs(moved) < 2, f"the turn that was first moved {moved}px"
+            await page.screenshot(path=str(tmp_path / "chat-earlier.png"))
+            await pill.click()
+            await expect(turns).to_have_count(_PAGED_CHAT - 1)
+            await expect(turns.first.locator(".bubble.user")).to_contain_text("Question 0")
+            await expect(pill).to_have_count(0)
+            # A run a link opens shows the page right before it; the first run of the chat none.
+            await page.goto(f"{address}/#/runs/{chat[40].id}")
+            await expect(turns).to_have_count(_PAGE_RUNS, timeout=15000)
+            await expect(turns.first.locator(".bubble.user")).to_contain_text(f"Question {40 - _PAGE_RUNS}")
+            await expect(pill).to_have_count(1)
+            await page.goto(f"{address}/#/runs/{chat[0].id}")
+            await expect(page.locator(".bubble.user", has_text="Question 0")).to_be_visible(timeout=15000)
+            await expect(turns).to_have_count(0)
+            await expect(pill).to_have_count(0)
             await page.goto(f"{address}/#/runs/{short[-1].id}")
-            await expect(page.locator(".history .turn")).to_have_count(_TURNS - 1, timeout=15000)
-            await expect(note).to_have_count(0)
+            await expect(turns).to_have_count(_TURNS - 1, timeout=15000)
+            await expect(pill).to_have_count(0)
             await page.context.close()
         finally:
             await browser.close()

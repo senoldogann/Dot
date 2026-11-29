@@ -116,13 +116,30 @@
   --character-grey: #a3a3a3;
   --character-cream: light-dark(#d9d4c6, #f1efe9);
   --character-notify: #2496e8;
-  /* The five hues of a chat card's chart marks (item 1967), each held to 3:1 on every surface in both schemes
-     (tests/unit/test_css_tokens.py); the first mark is the ink. */
-  --card-mark-1: light-dark(#1d63c9, #5aa9f5);
-  --card-mark-2: light-dark(#0f7a4f, #3ecf8e);
-  --card-mark-3: light-dark(#9a5f00, #f0b429);
-  --card-mark-4: light-dark(#7a3fe0, #a78bfa);
-  --card-mark-5: light-dark(#b82d85, #f27cc9);
+  /* Dot's chart palette (item 2116), one look for every chart in the chat: a chat card's and a page's (show_page
+     gets them as THEME_VARIABLES). Eight series hues in a fixed order, each held to 3:1 on every surface of every look
+     in both schemes (tests/unit/test_css_tokens.py) and, in that order, apart for colour-blind eyes (each neighbour
+     ΔE ≥ 9 OKLab×100 under protan, deutan and tritan simulation, ≥ 17 for normal sight); a ramp of one hue for a
+     magnitude, low to high (in dark the high end is the light one); two poles and a grey middle for values around a
+     midpoint; a gain's and a loss's colour. */
+  --chart-1: light-dark(#2a78d6, #5195e5);
+  --chart-2: light-dark(#c4511f, #e46c38);
+  --chart-3: light-dark(#0f8c70, #1dac79);
+  --chart-4: light-dark(#a86f00, #c98500);
+  --chart-5: light-dark(#c2457a, #d96a9a);
+  --chart-6: light-dark(#008300, #22b022);
+  --chart-7: light-dark(#6250d6, #9085e9);
+  --chart-8: light-dark(#d03b3b, #e66767);
+  --chart-seq-1: light-dark(#cde2fb, #184f95);
+  --chart-seq-2: light-dark(#86b6ef, #256abf);
+  --chart-seq-3: light-dark(#3987e5, #3987e5);
+  --chart-seq-4: light-dark(#1c5cab, #86b6ef);
+  --chart-seq-5: light-dark(#0d366b, #cde2fb);
+  --chart-div-neg: light-dark(#d03b3b, #e66767);
+  --chart-div-mid: light-dark(#e6e4de, #3a3936);
+  --chart-div-pos: light-dark(#2a78d6, #5195e5);
+  --chart-pos: light-dark(#1b7349, #62cf98);
+  --chart-neg: light-dark(#b8322f, #ff8f88);
   /* The Claude mark of the composer's model pill (item 108), in Anthropic's own colour; every other mark is ink. */
   --mark-claude: #d97757;
   --knob: light-dark(#ffffff, #f5f5f5);
