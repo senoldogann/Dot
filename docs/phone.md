@@ -330,8 +330,8 @@ again, so the answer has the screen; the iPhone app does the same (item 2133).
 A phone that comes back to Dot finds it as it left it (item 328). Back from the background, the page makes its
 connections again without a word for 8 seconds, as long as a phone's network (a VPN such as Tailscale) takes to wake,
 counted from the return even for a connection that broke while the page was away (item 709);
-only a connection still not there then shows the bar's pill and, on a chat's page, a note that floats under the bar
-over the conversation, so that nothing read moves as it comes and goes. What changed meanwhile is read again, and only
+only a connection still not there then shows the bar's pill and, on a chat's page, the capsule over the composer says so
+(item 2104), with no note over the conversation, so that nothing read moves as it comes and goes. What changed meanwhile is read again, and only
 what changed is drawn again: the sidebar and the helpers keep the rows that did not. Opened again after iOS let it go,
 Dot does not wait for the network either: the service worker answers from its copy (below), and while the page waits
 for the daemon a curtain shows the chat it opens on, its bar and its composer with the draft, where the chat's page has
