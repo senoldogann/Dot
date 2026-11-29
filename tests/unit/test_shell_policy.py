@@ -1109,6 +1109,8 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("kill 0", "ask", "ask", "ask"),
     ("kill -0 -4321", "ask", "ask", "ask"),
     ("kill -0 -KILL 1234", "allow", "ask", "ask"),
+    ("sleep 60 & kill $!", "allow", "ask", "ask"),
+    ("kill -0 $!", "allow", "ask", "ask"),
     ("kill -0 -s 9 1234", "allow", "ask", "ask"),
     ("kill -TERM 1234", "allow", "ask", "ask"),
     ("pkill -l dotx", "ask", "ask", "ask"),
