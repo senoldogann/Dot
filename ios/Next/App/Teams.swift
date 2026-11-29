@@ -51,7 +51,7 @@ struct TeamSheet: View {
             .refreshable { await load() }
             .navigationDestination(isPresented: Binding(get: { started != nil }, set: { if !$0 { started = nil } })) {
                 if let key = started {
-                    ChatScreen(thread: model.startedChats[key] ?? key, initialPanel: nil, editsFirstQueued: false).id(key)
+                    ChatScreen(thread: model.startedChats[key] ?? key, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
                 }
             }
         }
@@ -81,7 +81,7 @@ struct TeamSheet: View {
             GroupedSection(header: String(localized: "Chats", comment: "Group chat: the team's chats"), footer: nil) {
                 ForEach(chats, id: \.id) { chat in
                     NavigationRow(systemImage: nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage, detail: nil) {
-                        ChatScreen(thread: chat.id, initialPanel: nil, editsFirstQueued: false)
+                        ChatScreen(thread: chat.id, initialPanel: nil, editsFirstQueued: false, find: nil)
                     }
                 }
             }
