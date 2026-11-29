@@ -1102,6 +1102,13 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("kill -l", "allow", "allow", "allow"),
     ("killall -l", "allow", "allow", "allow"),
     ("kill -0 1234", "allow", "allow", "allow"),
+    ("kill -s 0 1234", "allow", "allow", "allow"),
+    ("kill -9 -0", "ask", "ask", "ask"),
+    ("kill -s 9 -0", "ask", "ask", "ask"),
+    ("kill -- -1", "ask", "ask", "ask"),
+    ("kill 0", "ask", "ask", "ask"),
+    ("kill -0 -4321", "ask", "ask", "ask"),
+    ("kill -TERM 1234", "allow", "ask", "ask"),
     ("pkill -l dotx", "ask", "ask", "ask"),
 ]
 
