@@ -25,7 +25,8 @@ enum ModelUse: Sendable {
     case singleQuestion
 }
 
-/// The models of `options` that may be chosen for `use`, by provider, providers left empty dropped (pure).
+/// The models of `options` that may be chosen for `use`, by provider, providers left empty dropped but the Ollama on the
+/// Mac, which keeps its Pull (pure).
 func modelCandidates(_ options: [ProviderModels], for use: ModelUse) -> [ProviderModels] {
     let shut: Set<String> =
         switch use {
@@ -45,6 +46,10 @@ func modelCandidates(_ options: [ProviderModels], for use: ModelUse) -> [Provide
             case .singleQuestion: true
             case .main, .fast, .dotsTools: option.tools != false
             }
+        }
+        // The Ollama on the Mac stays, though it has no model for the use, with its Pull (item 2203).
+        if provider.provider == ollamaProvider, provider.pull == true {
+            return ProviderModels(provider: provider.provider, models: fit, error: nil, pull: true, missing: provider.missing)
         }
         return fit.isEmpty ? nil : ProviderModels(provider: provider.provider, models: fit, error: nil)
     }

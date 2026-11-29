@@ -918,6 +918,23 @@ export const EN_APP = {
   "modelpicker.favouriteName": "Favourite {name}",
   "modelpicker.noViewmodelsMatchTrim": "No {viewModels} match “{trim}”.",
   "modelpicker.noFavouritesYetStarA": "No favourites yet: star a model to keep it here.",
+  // ollamapull.js, ollamarules.js
+  "ollamapull.noChatModel": "No chat model on this Mac's Ollama — pull one.",
+  "ollamapull.noModelForThis": "None of the models on this Mac's Ollama can do this — pull one that can.",
+  "ollamapull.notOnThisMac": "Not on this Mac",
+  "ollamapull.pull": "Pull",
+  "ollamapull.pullModel": "Pull {model}",
+  "ollamapull.pullAModel": "Pull a model…",
+  "ollamapull.title": "Pull a model into Ollama",
+  "ollamapull.description": "Dot asks the Ollama on this Mac to download the model. A cloud model (its name ends in cloud) runs on ollama.com and takes little room.",
+  "ollamapull.modelName": "Model name",
+  "ollamapull.nameHint": "As ollama.com/library names it, such as qwen3:8b.",
+  "ollamapull.suggested": "Suggested models",
+  "ollamapull.statusPercent": "{status} — {percent}%",
+  "ollamapull.failed": "{model} could not be pulled: {error}",
+  "ollamapull.pulled": "{model} is on this Mac now.",
+  "ollamapull.lost": "Your Mac no longer knows of the pull of {model}. Pull it again.",
+  "ollamapull.chatOnly": "Chat only, no actions",
   // outboxrules.js
   // outline.js
   "outline.jumpToAMessage": "Jump to a message",

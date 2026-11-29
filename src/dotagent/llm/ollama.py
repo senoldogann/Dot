@@ -10,7 +10,7 @@ import ipaddress
 import json
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 
 import httpx
 from pydantic import JsonValue
@@ -184,10 +184,12 @@ def to_wire_messages(messages: tuple[Message, ...]) -> list[JsonObject]:
 
 
 class OllamaModelDetails(FrozenModel):
-    """What ``/api/show`` tells us about a model, including which ``think`` values it accepts."""
+    """What ``/api/show`` tells us about a model, including which ``think`` values it accepts and whether it can
+    ``chat`` (an embedding model, which only turns text into numbers, cannot)."""
 
     info: ModelInfo
     think_values: tuple[str | bool, ...]
+    chat: bool
 
 
 def _advertised_levels(values: tuple[str | bool, ...]) -> list[str]:
@@ -418,7 +420,10 @@ def parse_model_details(model: str, shown: JsonObject, num_ctx: int) -> OllamaMo
         efforts=think_ladder(thinking, values),
         free=False,
     )
-    return OllamaModelDetails(info=info, think_values=values)
+    # A model that says it embeds and not that it completes is an embedding model; any other, one a server too old to
+    # list capabilities says nothing of among them, is taken to chat, as before.
+    chat: bool = "embedding" not in caps or "completion" in caps
+    return OllamaModelDetails(info=info, think_values=values, chat=chat)
 
 
 def _on_this_mac(base_url: str) -> bool:
@@ -430,6 +435,13 @@ def _on_this_mac(base_url: str) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+class OllamaChatModels(FrozenModel):
+    """The ``models`` of a server that can chat, and the names of all it has (``installed``), embedding models too."""
+
+    models: tuple[ModelInfo, ...]
+    installed: tuple[str, ...]
 
 
 class DescribedModels(FrozenModel):
@@ -528,8 +540,11 @@ class OllamaProvider:
         (:func:`described_models`, item 1195), so that it does not take the rest of the list with it; it is
         remembered for :data:`RETIRED_TTL_S`, not asked about at every refresh of the list, and :meth:`retired` says
         which (item 1309). Any other failure fails the list as before."""
+        return await self._described(await self.installed_names())
+
+    async def _described(self, names: tuple[str, ...]) -> tuple[ModelInfo, ...]:
+        """The models of ``names``, the server's list, that it can describe (:meth:`list_models`)."""
         server: str = self._config.base_url
-        names: tuple[str, ...] = await self.installed_names()
         self._retired.forget_unlisted(server, names)
         asked: tuple[str, ...] = tuple(name for name in names if self._retired.active(server, name) is None)
         outcomes: list[ModelInfo | BaseException] = await asyncio.gather(
@@ -542,6 +557,42 @@ class OllamaProvider:
                 "ollama_model_retired", model=name, error=message, use=retirement.use, remove=f"ollama rm {name}"
             )
         return described.models
+
+    async def chat_models(self) -> OllamaChatModels:
+        """The models of :meth:`list_models` that can chat: an embedding model (Dot's notes use one) is left out, as
+        no conversation can run on it (item 2203); with every name the server listed, read once, so that what it
+        lacks is told from the same answer."""
+        names: tuple[str, ...] = await self.installed_names()
+        listed: tuple[ModelInfo, ...] = await self._described(names)
+        details: list[OllamaModelDetails] = [await self._details(info.id) for info in listed]
+        chat: tuple[ModelInfo, ...] = tuple(
+            info for info, described in zip(listed, details, strict=True) if described.chat
+        )
+        return OllamaChatModels(models=chat, installed=names)
+
+    def on_this_mac(self) -> bool:
+        """Whether the server is the Ollama on this Mac, the one the owner may pull models into from Dot's pages."""
+        return _on_this_mac(self._config.base_url)
+
+    async def pull(self, model: str, sink: Callable[[JsonObject], Awaitable[None]]) -> None:
+        """Ask the server to pull ``model`` (``POST /api/pull``) and hand each line of its progress to ``sink``, the
+        last one ``status: success`` or an ``error``. A refusal raises the provider's typed error and a broken
+        connection :class:`ProviderTransportError`; the caller decides whether to try again (Ollama goes on from what
+        it already has)."""
+        url: str = self._url("/api/pull")
+        payload: JsonObject = {"model": model, "stream": True}
+        context: JsonObject = request_context(url, payload)
+        try:
+            async with self._client.stream("POST", url, content=json.dumps(payload), headers=self._headers) as response:
+                await raise_for_provider_status(response, context, classify_ollama)
+                async for line in iter_ndjson(response, context):
+                    await sink(line)
+        except transport_error_types() as exc:
+            raise wrap_transport_error(exc, context) from exc
+
+    def forget_details(self) -> None:
+        """Forget what ``/api/show`` said of each model: a model pulled again may be another build under its name."""
+        self._details_cache.clear()
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         details: OllamaModelDetails = await self._details(request.model)

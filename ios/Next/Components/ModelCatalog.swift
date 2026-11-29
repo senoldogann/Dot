@@ -19,7 +19,7 @@ struct ModelCatalog<Options: View>: View {
     @Binding var marks: ModelMarks
     let pick: (ModelOption) -> Void
     /// Why the models or the daemon's defaults could not be read (`nil` while they are read or once they are), and how
-    /// to read them again.
+    /// to read them again; a model pulled into the Mac's Ollama reads them again with it too.
     let problem: String?
     let retry: () -> Void
     @ViewBuilder let options: () -> Options
@@ -57,6 +57,10 @@ struct ModelCatalog<Options: View>: View {
             }
             options()
             ForEach(groups) { group in providerSection(group) }
+            // The Ollama on the Mac, whenever its server answered: what it lacks, and its Pull (item 2203).
+            if query.isEmpty, filter == .all, let section = ollamaPullSection(providers) {
+                OllamaPullCard(section: section, pulled: retry)
+            }
             if query.isEmpty {
                 // A provider that listed nothing says why, as Settings › Models does.
                 ForEach(failedProviders(providers), id: \.provider) { failed in

@@ -329,7 +329,8 @@ struct AgentModelPage: View {
                 LoadedPage(state: options, macPlace: agentsOnTheMac, retry: { Task { await load() } }) { providers in
                     ModelCatalog(
                         providers: providers, defaultRef: model.chatDefaults?.model, chosenRef: picked.isEmpty ? nil : picked, query: query,
-                        filter: filter, managesHidden: false, marks: $marks, pick: { option in pick(option.ref) }, problem: nil, retry: {}
+                        filter: filter, managesHidden: false, marks: $marks, pick: { option in pick(option.ref) }, problem: nil,
+                        retry: { Task { await load() } }
                     ) {
                         if query.isEmpty { mainRow }
                     }

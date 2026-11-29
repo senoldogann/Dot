@@ -1933,6 +1933,18 @@ class ProviderModels(FrozenModel):
     problem: ProviderProblem | None
     # The models the provider's service retired and left out of ``models`` (item 1309); empty for every other provider.
     retired: list[RetiredModel] = Field(default_factory=list)
+    # Whether the owner may pull models into this provider from Dot's pages (item 2203): the Ollama on this Mac, when it
+    # answered; ``False`` for every other provider.
+    pull: bool = False
+    # The models Dot's configuration names that this Ollama no longer has (item 2203), shown as not on this Mac with
+    # a Pull beside them; empty for every other provider.
+    missing: list[str] = Field(default_factory=list)
+
+
+class OllamaPullRequest(FrozenModel):
+    """A pull the owner starts (item 2203): the name of the model, as Ollama takes it."""
+
+    model: str = Field(min_length=1, max_length=330)
 
 
 class PaletteSkill(FrozenModel):

@@ -6,6 +6,7 @@ import { api } from "./api.js";
 import { el, modelName } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { pickGroups } from "./ollamarules.js";
 import { modelPicker } from "./modelpicker.js";
 import { anchoredPopover } from "./popover.js";
 import { loadModels } from "./state.js";
@@ -20,9 +21,7 @@ export const MODEL_REFUSED = "model_refused";
  * @param {string} declined
  */
 function restartGroups(providers, declined) {
-  return providers
-    .map((one) => ({ provider: one.provider, models: one.models.filter((model) => model.tools && model.ref !== declined), why: null }))
-    .filter((group) => group.models.length > 0);
+  return pickGroups(providers, (model) => model.tools && model.ref !== declined);
 }
 
 /**

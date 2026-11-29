@@ -78,6 +78,17 @@
         }
       }
     },
+    "%@ could not be pulled: %@": {
+      "comment": "Pull sheet: the pull failed; the first argument is the model, the second Ollama's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ indirilemedi: %2$@"
+          }
+        }
+      }
+    },
     "%@ could not be read": {
       "comment": "Ask dock: a picked key file that could not be read; the argument is its name",
       "localizations": {
@@ -5910,6 +5921,17 @@
         }
       }
     },
+    "Dot asks the Ollama on your Mac to download the model. A cloud model (its name ends in cloud) runs on ollama.com and takes little room.": {
+      "comment": "Pull sheet: what a pull does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, Mac'indeki Ollama'dan modeli indirmesini ister. Bulut modeli (adı cloud ile biter) ollama.com'da çalışır ve az yer kaplar."
+          }
+        }
+      }
+    },
     "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
       "comment": "Connect apps detail: GitHub's read-only switch is on",
       "localizations": {
@@ -10216,6 +10238,17 @@
         }
       }
     },
+    "Model name": {
+      "comment": "Pull sheet: the field of the model's name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model adı"
+          }
+        }
+      }
+    },
     "Model used": {
       "comment": "Inspector row: the model the newest run worked on",
       "localizations": {
@@ -10916,6 +10949,17 @@
         }
       }
     },
+    "No chat model on this Mac's Ollama — pull one.": {
+      "comment": "Model picker: the Mac's Ollama answered but has no model that can chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin."
+          }
+        }
+      }
+    },
     "No chat open": {
       "comment": "iPad detail column when no chat is selected",
       "localizations": {
@@ -11407,6 +11451,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şimdi değil"
+          }
+        }
+      }
+    },
+    "Not on this Mac": {
+      "comment": "Model picker: a model the Mac's configuration names that its Ollama no longer has",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac'te yok"
           }
         }
       }
@@ -12089,6 +12144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ölçülenden eski"
+          }
+        }
+      }
+    },
+    "Ollama on this Mac": {
+      "comment": "Model picker section: the Mac's Ollama, what it lacks and its Pull",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac'teki Ollama"
           }
         }
       }
@@ -13638,6 +13704,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklediğin sağlayıcılar"
+          }
+        }
+      }
+    },
+    "Pull": {
+      "comment": "Model picker: pulls a model into the Mac's Ollama",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndir"
+          }
+        }
+      }
+    },
+    "Pull %@": {
+      "comment": "VoiceOver: pulls a model into the Mac's Ollama; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ modelini indir"
+          }
+        }
+      }
+    },
+    "Pull a model into Ollama": {
+      "comment": "Title of the sheet that pulls a model into the Mac's Ollama",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama'ya model indir"
+          }
+        }
+      }
+    },
+    "Pull a model…": {
+      "comment": "Model picker: opens the sheet that pulls a model into the Mac's Ollama",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model indir…"
           }
         }
       }
@@ -17162,6 +17272,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanıtları gönder"
+          }
+        }
+      }
+    },
+    "Suggested models": {
+      "comment": "Pull sheet: the names it offers",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önerilen modeller"
           }
         }
       }
@@ -21422,6 +21543,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'in bunu telefondan kabul etmiyor (%@). Mac'te aç: %@."
+          }
+        }
+      }
+    },
+    "Your Mac no longer knows of the pull of %@. Pull it again.": {
+      "comment": "Pull sheet: the Mac's Dot restarted and lost the pull; the argument is the model",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in artık %@ indirmesini bilmiyor. Yeniden indirin."
           }
         }
       }

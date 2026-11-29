@@ -262,3 +262,42 @@ func providerMarkAsset(_ provider: String) -> String {
     default: "provider-generic"
     }
 }
+
+/// The Ollama on the Mac in a model list (item 2203): shown whenever its server answered, though it has no model the list
+/// offers, with the models the Mac's configuration names that it lacks, each with a Pull.
+struct OllamaPullSection: Equatable, Sendable {
+    /// It has no model that can use actions: the list says so above its Pull.
+    let noChatModel: Bool
+    let missing: [String]
+}
+
+/// The provider id of Ollama, as the daemon names it.
+let ollamaProvider: String = "ollama"
+
+/// What a model list shows under the Ollama on the Mac, or `nil` when it did not answer, is not on the Mac, or the
+/// daemon is too old to say (pure).
+func ollamaPullSection(_ providers: [ProviderModels]) -> OllamaPullSection? {
+    guard let ollama = providers.first(where: { $0.provider == ollamaProvider }), ollama.pull == true, ollama.error == nil else { return nil }
+    return OllamaPullSection(noChatModel: !ollama.models.contains { $0.tools != false }, missing: ollama.missing ?? [])
+}
+
+/// The names the pull sheet offers besides the missing ones (the web's `SUGGESTED_PULLS`): one cloud model served by
+/// ollama.com through the Mac's Ollama, and two small ones that run on the Mac, each able to use actions.
+let suggestedOllamaPulls: [String] = ["gemma4:cloud", "qwen3:8b", "gpt-oss:20b"]
+
+/// The missing models first, then the suggested ones, each once (pure).
+func ollamaPullSuggestions(_ missing: [String]) -> [String] {
+    var seen: Set<String> = []
+    return (missing + suggestedOllamaPulls).filter { seen.insert($0).inserted }
+}
+
+/// The name a pull asks for: what was typed, trimmed, without the provider's `ollama:` (pure).
+func ollamaPullName(_ typed: String) -> String {
+    let trimmed: String = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.hasPrefix("\(ollamaProvider):") ? String(trimmed.dropFirst(ollamaProvider.count + 1)) : trimmed
+}
+
+/// How far the part a pull downloads has come, 0 to 1, or `nil` while no size is known (pure).
+func ollamaPullFraction(_ pull: OllamaPull) -> Double? {
+    pull.total > 0 ? min(1, Double(pull.completed) / Double(pull.total)) : nil
+}

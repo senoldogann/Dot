@@ -13,6 +13,7 @@ import { forgetModels, getSnapshot, loadModels, onChange, refresh } from "../sta
 import { attempt, confirmDialog, detailsFold, formDialog, toast } from "../ui.js";
 import { openProviderForm, PROTOCOLS } from "./customProvider.js";
 import { t } from "../i18n.js";
+import { onModelsChanged, pullBlock } from "../ollamapull.js";
 
 // What the key of each provider is for and where it is made. `needed`: the models of the provider work only with a key
 // (Ollama's run through the app on this Mac and need none; the typed judge is off unless the configuration names it).
@@ -398,6 +399,8 @@ function buildProvider(initial, isDisposed, host) {
   auth.hidden = view.name === "";
   const ownSection = about.custom === null ? null : customSection(about.custom, host);
   const panel = el("div", { class: "provider-panel" }, head, ownSection, auth, modelsSection, judgeSection);
+  // A model pulled into the Ollama on this Mac (item 2203) is listed at once.
+  onModelsChanged(panel, () => void readModels().then(paint));
 
   function show(ok, detail) {
     outcome.className = ok ? "note ok" : "note bad";
@@ -434,14 +437,18 @@ function buildProvider(initial, isDisposed, host) {
       return;
     }
     modelCount.textContent = String(entry.models.length);
+    // The Ollama on this Mac (item 2203): the models the configuration names that it lacks, and a Pull.
+    const pull = entry.pull === true ? pullBlock({ missing: entry.missing ?? [] }) : null;
     if (entry.models.length === 0) {
+      const empty = entry.pull === true ? t("ollamapull.noChatModel") : t("views.keys.thisServiceNamedNoModels");
       modelBox.replaceChildren(
         el(
           "div",
           { class: "note" },
           icon("info"),
-          el("span", null, MODELS_PROBLEM[entry.problem] ?? entry.error ?? t("views.keys.thisServiceNamedNoModels"), MODELS_PROBLEM[entry.problem] === undefined ? null : detailsFold(entry.error ?? "")),
+          el("span", null, MODELS_PROBLEM[entry.problem] ?? entry.error ?? empty, MODELS_PROBLEM[entry.problem] === undefined ? null : detailsFold(entry.error ?? "")),
         ),
+        pull,
       );
       filterModels();
       return;
@@ -465,6 +472,7 @@ function buildProvider(initial, isDisposed, host) {
         );
       }),
       showAll,
+      pull,
     );
     filterModels();
   }

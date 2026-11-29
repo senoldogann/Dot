@@ -11,6 +11,7 @@
 import { el, foldSearch, modelName } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { pullBlock } from "./ollamapull.js";
 import { readPref, writePref } from "./prefs.js";
 import { providerLabel, providerMark, providerOf } from "./providers.js";
 
@@ -206,6 +207,8 @@ export function modelPicker({ onPick, onMakeDefault }) {
     const list = el("div", { class: "model-list", id: listId, role: "listbox", "aria-label": t("modelpicker.models") });
     // What the list lacks: no model matches the search, or no model is a favourite yet.
     const note = el("p", { class: "model-note", hidden: true });
+    // Under the Ollama on this Mac (item 2203): the models the configuration names that it lacks, and a Pull.
+    const pullArea = el("div", { class: "model-pull", hidden: true });
     const railItems = views.map((id) => {
       const label = id === FAVOURITES ? t("modelpicker.favourites") : providerLabel(id);
       return el(
@@ -437,7 +440,10 @@ export function modelPicker({ onPick, onMakeDefault }) {
         children.push(modelRow(entry, keyboard ? key : null, view === FAVOURITES, favourites.includes(entry.info.ref)));
       });
       keyed = entries.slice(0, KEYED_ROWS).map(({ info }) => info.ref);
-      const closed = groups.find((group) => group.provider === view)?.why ?? null;
+      const viewed = groups.find((group) => group.provider === view);
+      const closed = viewed?.why ?? null;
+      pullArea.replaceChildren(...(viewed?.pull === undefined || searching ? [] : [pullBlock(viewed.pull)]));
+      pullArea.hidden = pullArea.childElementCount === 0;
       let lack = "";
       if (closed !== null) {
         lack = closed;
@@ -524,7 +530,7 @@ export function modelPicker({ onPick, onMakeDefault }) {
       "div",
       { class: "model-picker" },
       rail,
-      el("div", { class: "model-main" }, el("label", { class: "model-search" }, icon("search"), search), choosing, list, note),
+      el("div", { class: "model-main" }, el("label", { class: "model-search" }, icon("search"), search), choosing, list, note, pullArea),
     );
     // Escape leaves the choosing of the default, wherever the keys are in the menu, and the menu stays open.
     built.addEventListener("keydown", (event) => {
@@ -654,7 +660,8 @@ export function modelSections({ onPick, onMakeDefault }) {
     function row({ info, provider }, mixed, favourites) {
       const name = modelName(info.ref);
       const free = info.free ? (info.learns ? t("choices.freeMayTrain") : t("choices.free")) : "";
-      const hint = mixed ? [providerLabel(provider), free.toLowerCase()].filter((part) => part !== "").join(", ") : free;
+      const chatOnly = info.tools === false ? t("ollamapull.chatOnly") : "";
+      const hint = (mixed ? [providerLabel(provider), free.toLowerCase(), chatOnly.toLowerCase()] : [free, chatOnly]).filter((part) => part !== "").join(", ");
       const starred = favourites.includes(info.ref);
       const star = el(
         "button",
@@ -733,11 +740,20 @@ export function modelSections({ onPick, onMakeDefault }) {
       );
     }
 
-    function section(provider, entries, favourites) {
-      const open = folded.get(provider) ?? provider === chosenProvider;
+    function section(group, entries, favourites) {
+      const provider = group.provider;
+      const open = folded.get(provider) ?? (provider === chosenProvider || entries.length === 0);
       const count = () => el("span", { class: "sheet-section-count" }, String(entries.length));
       const head = el("summary", { class: "sheet-section-head" }, providerMark(provider), el("span", { class: "sheet-section-title" }, providerLabel(provider)), open ? null : count(), icon("chevron"));
-      const details = el("details", { class: "sheet-section", open }, head, card(entries.map((entry) => row(entry, false, favourites))));
+      // A provider kept with no model for the list says why (the Ollama on this Mac, item 2203), and its Pull follows.
+      const details = el(
+        "details",
+        { class: "sheet-section", open, dataset: { provider } },
+        head,
+        entries.length === 0 ? null : card(entries.map((entry) => row(entry, false, favourites))),
+        entries.length === 0 && group.why !== null ? el("p", { class: "sheet-note" }, group.why) : null,
+        group.pull === undefined ? null : pullBlock(group.pull),
+      );
       // A section folded shows how many models it holds, as the other assistant's does.
       details.addEventListener("toggle", () => {
         folded.set(provider, details.open);
@@ -772,8 +788,8 @@ export function modelSections({ onPick, onMakeDefault }) {
           children.push(el("div", { class: "sheet-heading" }, t("choices.favourites")), card(starred.map((entry) => row(entry, true, favourites))));
         }
         for (const group of groups) {
-          if (group.models.length > 0) {
-            children.push(section(group.provider, viewEntries(groups, group.provider, favourites), favourites));
+          if (group.models.length > 0 || group.pull !== undefined) {
+            children.push(section(group, viewEntries(groups, group.provider, favourites), favourites));
           }
         }
       }
