@@ -2,7 +2,7 @@ import DotEngine
 import SwiftUI
 
 // Activity's skill and plugin proposals (PLAN §26: Dot's proposals reach the owner through Activity; the Skills and
-// Plugins pages stay on the Mac): a merge or rewrite of learned skills to use or drop (item 585), and a plugin the
+// Installed plugins pages of Settings manage what is already there): a merge or rewrite of learned skills to use or drop (item 585), and a plugin the
 // nightly scout found to install or skip (item 712), each read and answered in a sheet.
 
 private var proposalsOnTheMac: String {
