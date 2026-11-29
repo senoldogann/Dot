@@ -2190,7 +2190,7 @@
     }
   },
   {
-    "description": "The events of the calendars on the owner's iPhone between two days or moments: when, what, where, which calendar. Answers only while Dot Next is open on the owner's iPhone.",
+    "description": "The events of the calendars on the owner's iPhone between two days or moments: when, what, where, which calendar. They are every calendar the phone syncs (iCloud, Google, Exchange and the rest). Answers only while Dot Next is open on the owner's iPhone.",
     "name": "phone_calendar_events",
     "parameters": {
       "additionalProperties": false,

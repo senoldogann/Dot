@@ -37,6 +37,10 @@ final class PickerTests: XCTestCase {
         XCTAssertEqual(text, "summarise the report for")
         XCTAssertEqual(picks, MessagePicks(skills: ["pdf"], accounts: ["me@example.com"], planFirst: true))
         XCTAssertEqual(messagePicks("@Researcher look", catalog: catalog).text, "@Researcher look", "a mention of an agent stays in the words")
+        // A token the panel put at the start of a line is a pick too, and the line break after it goes with it.
+        let (lines, linePicks): (String, MessagePicks) = messagePicks("/plan\n/pdf\nread this\nand that", catalog: catalog)
+        XCTAssertEqual(lines, "read this\nand that")
+        XCTAssertEqual(linePicks, MessagePicks(skills: ["pdf"], accounts: [], planFirst: true))
     }
 
     func testCommandsTheComposerDoesItself() {

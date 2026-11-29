@@ -4,7 +4,7 @@
     "label": "Ollama",
     "needs": "local models, and cloud models with an Ollama account",
     "key": false,
-    "models": ["minimax-m2.7:cloud"]
+    "models": ["glm-5.3-flash:cloud"]
   },
   {
     "provider": "openai",

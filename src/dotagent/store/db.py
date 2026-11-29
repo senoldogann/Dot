@@ -46,7 +46,7 @@ from dotagent.notify.tells import (
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
-from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs
+from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs, uses_of_schedules
 from dotagent.store.endings import RESULT_RESTARTED, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
@@ -157,6 +157,7 @@ from dotagent.store.models import (
 )
 from dotagent.store.perf import PerfTable, PerfWindow, read_perf
 from dotagent.store.provenance import note_origin
+from dotagent.store.results import ResultCount, ended_since, routines_since
 from dotagent.store.revisions import COUNTER_KEY as REVISION_COUNTER_KEY
 from dotagent.store.revisions import DELETED_END, DELETED_PREFIX, bump_statements, revision_statements
 from dotagent.store.stats import (
@@ -1338,10 +1339,19 @@ def _schedule(row: aiosqlite.Row) -> ScheduleRecord:
             skills=_skills_of(row["skills"]),
             from_outside=bool(row["from_outside"]),
             precheck=row["precheck"],
+            watch=_watch_of(row["watch"]),
         ),
         runs_failed_in_row=row["runs_failed_in_row"],
         skipped_in_row=row["skipped_in_row"],
     )
+
+
+def _watch_of(stored: str | None) -> tuple[str, ...]:
+    """The sources a schedule's firings look at first (item 2138), from their column: a JSON list, or none."""
+    if not stored:
+        return ()
+    sources: object = parse_json_value(stored, "a schedule's watched sources")
+    return tuple(source for source in sources if isinstance(source, str)) if isinstance(sources, list) else ()
 
 
 def _skills_of(stored: str | None) -> tuple[str, ...]:
@@ -1367,13 +1377,14 @@ type _OptionValues = tuple[
     str | None,
     int,
     str | None,
+    str | None,
 ]
 
 
 def _option_values(options: ScheduleOptions) -> _OptionValues:
     """The schedule columns that hold ``options``, in the order model, effort, approvals, goal_mode, timezone,
     history_runs, same_chat, speed, stop_after_failures, notify, agent_id, skills (a JSON list, or NULL for none),
-    from_outside, precheck."""
+    from_outside, precheck, watch (a JSON list, or NULL for none)."""
     goal_mode: int | None = None if options.goal_mode is None else int(options.goal_mode)
     same_chat: int | None = None if options.same_chat is None else int(options.same_chat)
     return (
@@ -1391,6 +1402,7 @@ def _option_values(options: ScheduleOptions) -> _OptionValues:
         dumps_compact(list(options.skills)) if options.skills else None,
         int(options.from_outside),
         options.precheck,
+        dumps_compact(list(options.watch)) if options.watch else None,
     )
 
 
@@ -1498,6 +1510,8 @@ _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
     # The file name of the check a firing runs first, in Dot's checks folder (item 1855); NULL for none. Before
     # skipped_in_row, which a test drops and adds again, so that a new database's columns stay in one order.
     ("precheck", "TEXT"),
+    # The sources a firing looks at first, a JSON list (item 2138); NULL for none. Before skipped_in_row, as precheck.
+    ("watch", "TEXT"),
     # How many firings in a row were skipped with no run (item 1401); 0 for every schedule from before.
     ("skipped_in_row", "INTEGER NOT NULL DEFAULT 0"),
 )
@@ -5178,6 +5192,19 @@ class Store:
         connection."""
         return await asyncio.to_thread(uses_by_day, self._database, since, sizes)
 
+    async def token_uses_of_schedules(self, since: float, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
+        """The tokens by model of the schedules' runs created since ``since``, by schedule (item 2139), read on a
+        read-only connection."""
+        return await asyncio.to_thread(uses_of_schedules, self._database, since, sizes)
+
+    async def ended_since(self, since: float) -> ResultCount:
+        """The runs created since ``since`` that ended, and how many ended done (item 2139)."""
+        return await asyncio.to_thread(ended_since, self._database, since)
+
+    async def routines_since(self, since: float) -> dict[str, ResultCount]:
+        """The runs of each schedule created since ``since`` that ended, by schedule (item 2139)."""
+        return await asyncio.to_thread(routines_since, self._database, since)
+
     async def token_uses_of_runs(self, run_ids: Sequence[str], sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
         """The tokens by model of each of ``run_ids`` (item 1856), read on a read-only connection."""
         return await asyncio.to_thread(uses_of_runs, self._database, run_ids, sizes)
@@ -8009,8 +8036,8 @@ class Store:
         await self._db.execute(
             "INSERT INTO schedules(id, name, cron, run_at, goal, mode, enabled, created_at, last_run_at, next_run_at,"
             " thread_id, last_status, model, effort, approvals, goal_mode, timezone, history_runs, same_chat, speed,"
-            " stop_after_failures, notify, agent_id, skills, from_outside, precheck)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " stop_after_failures, notify, agent_id, skills, from_outside, precheck, watch)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 name,
@@ -8051,7 +8078,7 @@ class Store:
             "UPDATE schedules SET name = ?, cron = ?, run_at = ?, goal = ?, mode = ?, model = ?, effort = ?,"
             " approvals = ?, goal_mode = ?, timezone = ?, history_runs = ?, same_chat = ?, speed = ?,"
             " stop_after_failures = ?, notify = ?, agent_id = ?, skills = ?, from_outside = ?, precheck = ?,"
-            " enabled = ?,"
+            " watch = ?, enabled = ?,"
             " next_run_at = ?,"
             " runs_failed_in_row = 0, skipped_in_row = 0,"
             " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"
