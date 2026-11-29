@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2175](2175.md) | done | 2026-11-29 | Main's gate green again: the skill and small-window smoke tests count the batch's skill and card |
 | [2172](2172.md) | done | 2026-11-29 | The desktop shell no longer shows "Dot is not running" over a busy daemon |
 | [2171](2171.md) | built | 2026-11-29 | The batch of 2026-11-29 lands together: flight quotes in a group of their own, the tests that met |
 | [2170](2170.md) | done | 2026-11-29 | The chart cards' Turkish words load again on the iPhone |
