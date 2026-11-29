@@ -127,7 +127,8 @@ export function buildPresence({ day = true } = {}) {
   const live = liveFace("dot", overallState(getSnapshot()), null, 96);
   const face = live.element;
   const name = el("div", { class: "home-name" }, dotName());
-  const hello = el("p", { class: "home-greeting" });
+  let hello = el("p", { class: "home-greeting" });
+  let welcomed = false;
   const now = el("p", { class: "home-now", "aria-live": "polite" }, t("presence.lookingAround"));
   const element = el("div", { class: "home-who" }, face, name, hello, day ? now : null);
   const strip = el("section", { class: "home-today", "aria-label": t("presence.today"), hidden: true });
@@ -152,7 +153,9 @@ export function buildPresence({ day = true } = {}) {
   function paintGreeting(snapshot) {
     const state = overallState(snapshot);
     setActorState(face, state);
-    hello.textContent = greeting(new Date().getHours(), shownOwner(), state);
+    if (!welcomed) {
+      hello.textContent = greeting(new Date().getHours(), shownOwner(), state);
+    }
   }
 
   function toggleFold(key) {
@@ -254,6 +257,13 @@ export function buildPresence({ day = true } = {}) {
     element,
     strip,
     listen,
+    /** Put `node` in the place of the greeting by the hour (Dot's welcome on an empty home, item 2184): the face and
+     * the name stay, and the greeting is no longer painted. */
+    showGreeting: (node) => {
+      hello.replaceWith(node);
+      hello = node;
+      welcomed = true;
+    },
     /** Paint the names again: the owner changed what Dot is called or what it calls them (item 420), maybe on
      * another page a moment ago, whose save lands after this one was drawn. */
     renamed: () => {

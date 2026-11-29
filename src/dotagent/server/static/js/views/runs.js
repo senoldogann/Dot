@@ -23,7 +23,7 @@ import { splitQuote } from "../quotebutton.js";
 import { readPref, removePref, writePref } from "../prefs.js";
 import { HOME_DAY, settingValue } from "../appearance/settings.js";
 import { buildAway } from "../away.js";
-import { buildPresence } from "../presence.js";
+import { buildPresence, shownOwner } from "../presence.js";
 import { providerLabel, providerOf } from "../providers.js";
 import { KEPT_APPROVALS, KEPT_GOAL_MODE, standingPicker } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
@@ -35,6 +35,8 @@ import { WORKING_STATES } from "../runstates.js";
 import { attemptWithFallback } from "../modelrefused.js";
 import { sendToWork } from "../sendwork.js";
 import { emptyBoxWords } from "../composershape.js";
+import { buildWelcome } from "../welcome.js";
+import { homeIsEmpty, startersOf, WELCOME_KEY, welcomeText } from "../welcomewords.js";
 import { t } from "../i18n.js";
 
 const MAX_GOAL_PX = 320;
@@ -382,6 +384,13 @@ function buildComposer(ctx, listener) {
     // Keep going's line sits under the frame, not in it.
     element: el("div", { class: "composer-stack" }, frame.element, standing.note, conversationRow),
     focus: () => goal.focus(),
+    // Put `text` in the box as if typed (a starter of the welcome, item 2184): the draft keeps it and the box fits it.
+    fill: (text) => {
+      goal.value = text;
+      goal.dispatchEvent(new Event("input", { bubbles: true }));
+      goal.focus();
+      goal.setSelectionRange(text.length, text.length);
+    },
     // Send `text` as the owner would, with the choices of the box but the approval mode `approvals` (the first
     // conversation's look, item 420, which starts in the mode its promises were said in).
     send: async (text, approvals) => {
@@ -504,6 +513,37 @@ function keepComposerInSight(start, box) {
   return () => observer.disconnect();
 }
 
+/** Whether Google is ready for Dot (signed in in Dot's browser, or lent by the owner's Chrome), or null when the
+ * connections could not be read: the welcome's starters then offer neither Google's prompts nor its setup. */
+async function googleReady() {
+  try {
+    const connections = await api.get("/connections");
+    const google = connections.apps.find((app) => app.id === "google") ?? null;
+    return google !== null && (google.state === "signed_in" || google.state === "lent");
+  } catch (error) {
+    console.warn("the connections are unavailable for the welcome's starters", error);
+    return null;
+  }
+}
+
+/**
+ * What the home's greeting gives its place to: the first conversation when it is due (item 420), else Dot's welcome
+ * while there is no chat (item 2184, with the first steps' view its starters are drawn from), else nothing. A Dot with a
+ * chat forgets that it streamed the welcome, so that one emptied again streams it again.
+ * @returns {Promise<{ kind: "first" | "greeting" } | { kind: "welcome", view: { steps: { id: string, done: boolean }[] } }>}
+ */
+async function homeOpening() {
+  if (await firstChatDue()) {
+    return { kind: "first" };
+  }
+  const view = await sharedGet("/assistant/first-steps");
+  if (!homeIsEmpty(view)) {
+    removePref(WELCOME_KEY);
+    return { kind: "greeting" };
+  }
+  return { kind: "welcome", view };
+}
+
 /** Whether a first open is due its first conversation (item 420): Dot has not introduced itself, and there is no
  * chat yet. */
 async function firstChatDue() {
@@ -516,6 +556,8 @@ async function firstChatDue() {
 }
 
 export function mount(root, ctx) {
+  let disposed = false;
+  let welcome = null;
   // On a phone a new chat's bar is a chat's (item 1123): its way back a pane of glass, and no ground under it.
   setStageGlass();
   // A new chat is the greeting and the composer alone, until Settings › General asks for the day: the now line over the
@@ -547,9 +589,23 @@ export function mount(root, ctx) {
     day ? presence.strip : null,
   );
   root.append(home);
+  // What the greeting's place holds (`homeOpening`): the first conversation, Dot's welcome or the greeting itself.
+  const opening = homeOpening();
   // What a Dot that started afresh has to set up (item 811), under the block in the middle while a step is left, so that
-  // the greeting and the composer keep their place.
-  const steps = buildFirstSteps((card) => start.after(card));
+  // the greeting and the composer keep their place. While the welcome stands (item 2184) its starters lead to the setup,
+  // and the card is left out; a daemon that cannot say what the opening is gets the card.
+  const steps = buildFirstSteps((card) => {
+    const place = () => {
+      if (!disposed) {
+        start.after(card);
+      }
+    };
+    opening.then((found) => {
+      if (found.kind !== "welcome") {
+        place();
+      }
+    }, place);
+  });
   // The greeting and the composer stand in the middle of the space under the top bar (item 124): the row above them
   // takes half of what their height leaves of it (app.css), so the page keeps that height as it changes.
   const stopCentring = trackHeight(start, home, "--home-start-h");
@@ -567,12 +623,18 @@ export function mount(root, ctx) {
     composer.rename(names.name);
     presence.renamed();
   });
-  let disposed = false;
-  // The first conversation stands in the place of the greeting, over the composer, once it is known to be due; a
-  // daemon that cannot say whether it is is shown, and the home keeps its greeting.
+  // The first conversation stands in the place of the greeting, over the composer, once it is known to be due, and
+  // Dot's welcome while there is no chat; a daemon that cannot say which is shown, and the home keeps its greeting.
   void attempt(async () => {
-    const due = await firstChatDue();
-    if (!due || disposed) {
+    const found = await opening;
+    if (disposed) {
+      return;
+    }
+    if (found.kind === "welcome") {
+      showWelcome(found.view);
+      return;
+    }
+    if (found.kind !== "first") {
       return;
     }
     first = buildFirstChat({
@@ -585,8 +647,22 @@ export function mount(root, ctx) {
     });
     presence.element.replaceWith(first.element);
   });
+
+  /** Dot's welcome in the place of the greeting, with its starters under the composer once the connections are read. */
+  function showWelcome(view) {
+    const shown = buildWelcome(welcomeText(dotName(), shownOwner()), (prompt) => composer.fill(prompt));
+    welcome = shown;
+    presence.showGreeting(shown.greeting);
+    composer.element.after(shown.starters);
+    void googleReady().then((google) => {
+      if (!disposed) {
+        shown.offer(startersOf(view, google));
+      }
+    });
+  }
   return () => {
     disposed = true;
+    welcome?.dispose();
     first?.dispose();
     steps.dispose();
     stopNames();

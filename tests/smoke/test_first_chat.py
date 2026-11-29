@@ -407,6 +407,81 @@ async def test_a_fresh_home_lists_the_first_steps_on_a_mac_and_a_phone_and_hide_
 
 
 @pytest.mark.browser
+async def test_an_empty_home_has_dot_welcome_the_owner_once_with_starters_on_a_mac_and_a_phone(tmp_path: Path) -> None:
+    """Item 2184: with no chat, Dot's greeting streams in word by word once, stands at once on the next visit, and the
+    starters under the composer offer what is not set up and fill the composer; a home with a chat greets as before."""
+    async with (
+        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = true\n') as (_runtime, manager, _f, address),
+        async_playwright() as playwright,
+    ):
+        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        webkit: Browser = await playwright.webkit.launch(headless=True)
+        try:
+            context: BrowserContext = await chromium.new_context(viewport={"width": 1280, "height": 900})
+            page: Page = await context.new_page()
+            await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+            welcome = page.locator(".home-welcome")
+            # Streamed: the words come one by one, and the whole message stands at the end.
+            await expect(welcome.locator(".welcome-word").first).to_be_attached()
+            await expect(welcome).to_contain_text("I'm Dot.")
+            await expect(welcome).to_contain_text("Let's get started — what would you like me to do?")
+            await expect(page.get_by_role("textbox", name="Goal")).to_be_focused()
+            starters = page.get_by_role("group", name="Ways to start")
+            await expect(starters.locator(".home-starter")).to_have_count(4)
+            await expect(starters.get_by_role("link", name="Connect Google")).to_have_attribute(
+                "href", "#/settings/connectors"
+            )
+            await expect(starters.get_by_role("link", name="Copy your sign-ins from Chrome")).to_have_attribute(
+                "href", "#/settings/vault"
+            )
+            await expect(starters.get_by_role("link", name="Pair your phone")).to_have_attribute(
+                "href", "#/settings/phone"
+            )
+            # The welcome's starters lead to the setup: the first steps' card is left out while it stands.
+            await expect(page.locator("section.first-steps")).to_have_count(0)
+            await expect(page.locator(".side-note")).to_have_text(
+                "Nothing here yet. Your first chat with Dot will show up here."
+            )
+            await starters.get_by_role("button", name="Tidy my Downloads folder").click()
+            goal = page.get_by_role("textbox", name="Goal")
+            await expect(goal).to_have_value(
+                "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet."
+            )
+            await expect(goal).to_be_focused()
+            await goal.fill("")
+            # The next visit: the message stands at once, no word streams.
+            await page.reload()
+            await expect(welcome).to_contain_text("Let's get started")
+            await expect(welcome.locator(".welcome-word")).to_have_count(0)
+            # Turkish, on a phone with Reduce Motion: the message stands at once in Dot's Turkish, and the page fits.
+            phone: Page = await _home(webkit, address, True, playwright.devices)
+            await phone.evaluate("localStorage.setItem('dot.uiLanguage', 'tr')")
+            await phone.reload()
+            phone_welcome = phone.locator(".home-welcome")
+            await expect(phone_welcome).to_contain_text("Hadi başlayalım — ne yapmamı istersin?")
+            await expect(phone_welcome.locator(".welcome-word")).to_have_count(0)
+            await expect(phone.get_by_role("group", name="Başlamanın yolları").locator(".home-starter")).to_have_count(
+                4
+            )
+            assert await _fits(phone)
+            # A home with a chat greets by the hour, and forgets the welcome, so that an empty Dot streams it again.
+            run: RunRecord = await manager.start(
+                "Say hello.", "task", None, None, "ui", None, None, "standard", None, None, False, ()
+            )
+            await asyncio.wait_for(manager.wait(run.id), _RUN_TIMEOUT_S)
+            await page.reload()
+            await expect(page.locator(".home-greeting")).to_contain_text("What should I work on?")
+            await expect(welcome).to_have_count(0)
+            await expect(page.get_by_role("group", name="Ways to start")).to_have_count(0)
+            # The first steps' card comes back once the home has read that it has a chat, and forgotten the welcome.
+            await expect(page.locator("section.first-steps")).to_be_visible()
+            assert await page.evaluate("localStorage.getItem('dot.welcomed')") is None
+        finally:
+            await chromium.close()
+            await webkit.close()
+
+
+@pytest.mark.browser
 async def test_a_chat_dot_opens_at_that_is_gone_opens_new_chat_and_so_does_any_other_missing_chat(
     tmp_path: Path,
 ) -> None:

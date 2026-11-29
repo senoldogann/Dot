@@ -229,7 +229,8 @@ The home is Dot's presence and one composer, standing in the middle of the space
 however long the day under them is. The face is Dot's character, moving (idle with a wink now and then; a still frame
 with "Faces that move" off), and shows the state of the whole of Dot (waiting when something waits for you, working
 while a run is active, else idle) under the name you call Dot by, and a greeting by the hour says your name ("Good
-morning, Ada. What should I work on?"; "Something waits for you." when it does). Both names are yours to give in
+morning, Ada. What should I work on?"; "Something waits for you." when it does); on a home with no chat yet, Dot's
+welcome takes the greeting's place (item 2184, below). Both names are yours to give in
 Settings › General, and the daemon keeps them for every browser and phone (`[assistant] name` and `owner`, `GET` and
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
 model is told both. An open home takes a new name as soon as it is saved, also one saved on another page. One line says what is going on ("Working on 2 runs · 1 waits for
@@ -1174,8 +1175,19 @@ to take off your hands: that look is a run of its own whose goal tells it to onl
 (the goal asks it, as a goal does; the approval mode decides what is asked of you on the way). The look, Not now, Skip
 the introduction and the first message you send end it, and the daemon keeps that it was had.
 
+**Dot's welcome** (item 2184). While there is no chat (and Dot's first conversation is not due), the greeting under
+the face is a short message in Dot's voice in the interface's language ("Hi Ada! I'm Dot. I work for you on your Mac,
+even while you're away. Let's get started — what would you like me to do?"), written by the page with no model call. It
+streams in word by word once for an empty Dot and stands at once on every later visit and under Reduce Motion; the
+composer keeps the focus. Under the composer stand up to four starters from what is set up: today's email and today's
+calendar when Google is ready for Dot (`GET /api/connections`), otherwise Connect Google, copy your sign-ins from Chrome
+and pair your phone where they are not done, then a first task that needs nothing set up (tidy Downloads, what Dot can
+do). A task fills the composer, a setup opens its settings page. A home with a chat forgets the welcome, so a Dot
+emptied again streams it again. The sidebar's empty line says the first chat will show up there.
+
 **First steps** (item 811). While Dot is fresh (its first run is not 14 days old, or it has none) and a step is left,
-the home lists the first steps under the greeting and the composer, which keep their place in the middle: tell Dot
+the home lists the first steps under the greeting and the composer, which keep their place in the middle, once there
+is a chat or while Dot's first conversation shows (on an empty home the welcome's starters stand for them): tell Dot
 your name (Settings › General), bring your passwords (Settings › Vault, Import from CSV), reach Dot from iMessage
 (Settings › Channels), pair your phone (Settings › Phone), connect your apps (Settings › Connectors) and introduce
 yourself (a first chat), each a link to its page and a check once it is done, with how many are. **Hide** puts the

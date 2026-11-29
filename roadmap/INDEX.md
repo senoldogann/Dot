@@ -11,6 +11,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2190](2190.md) | done | 2026-11-29 | A streaming answer is read on from its last blocks, on the web and on the iPhone; a thought streams into one text node |
 | [2189](2189.md) | done | 2026-11-29 | The clients' load check: a throwaway daemon that streams a long answer, runs a 50,000-line command, starts six helpers or works in silence |
 | [2187](2187.md) | done | 2026-11-29 | Dot Next: Pair again and a pair link after a refused key open the pairing screen |
+| [2184](2184.md) | done | 2026-11-29 | An empty home: Dot welcomes the owner and offers real starters |
 | [2183](2183.md) | done | 2026-11-29 | A chat that is gone opens New chat, Dot.app's opening too |
 | [2182](2182.md) | built | 2026-11-29 | Your posts: the first look runs what you wrote after switching it on |
 | [2181](2181.md) | built | 2026-11-29 | Your posts: a profile page is read once its posts are drawn, and X's onboarding wall is told as signed out |
