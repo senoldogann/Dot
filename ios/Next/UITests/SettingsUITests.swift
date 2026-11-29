@@ -61,6 +61,23 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
     }
 
+    /// Item 2126: switching free mode on from the phone first says what it means; Cancel leaves it off and sends nothing.
+    func testFreeModeOnAsksFirstAndCancelLeavesItOff() {
+        let app: XCUIApplication = launch("settings-rules")
+        let free: XCUIElement = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Free mode")).firstMatch
+        XCTAssertTrue(free.waitForExistence(timeout: 10))
+        free.tap()
+        XCTAssertTrue(app.staticTexts["Dot pays without asking"].waitForExistence(timeout: 5), "the sheet says what free mode means")
+        XCTAssertTrue(app.buttons["freeMode.switchOn"].exists)
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "free-mode-sheet"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(free.waitForExistence(timeout: 5))
+        XCTAssertEqual(free.value as? String, "0", "Cancel leaves free mode off")
+    }
+
     func testARuleWithADifferentAnswerCannotBeAdded() {
         let app: XCUIApplication = launch("settings-rules")
         let add: XCUIElement = app.buttons["Add rule"].firstMatch
@@ -100,6 +117,21 @@ final class SettingsUITests: XCTestCase {
         let refusal: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Open on the Mac: Settings › Models › Caps")).firstMatch
         XCTAssertTrue(refusal.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Copy instructions"].exists)
+    }
+
+    /// Item 2113: GitHub's detail in Connect apps has its read-only switch, off, and the phone switches it on (the
+    /// fixture daemon takes the change; the daemon refuses a phone the way back, so the switch is then disabled).
+    func testGitHubsReadOnlySwitchIsSwitchedOnFromThePhone() {
+        let app: XCUIApplication = launch("settings-connect-apps-github")
+        let toggle: XCUIElement = app.switches["Read only"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.value as? String, "0", "switched off")
+        XCTAssertTrue(app.staticTexts["Access"].exists, "its section")
+        toggle.tap()
+        // The write went through: no failure stands over the detail, and the switch is usable again once it is done.
+        let done: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 5), .completed, "the switch is usable again")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "could not")).firstMatch.exists)
     }
 
     func testAScheduleIsPausedWithItsSwitch() {
@@ -184,5 +216,56 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(achieved.isHittable)
         XCTAssertGreaterThanOrEqual(achieved.frame.height, 44, "a tap target of 44 pt at least")
         XCTAssertLessThanOrEqual(achieved.frame.maxX, app.windows.firstMatch.frame.maxX, "nothing runs off the screen")
+    }
+
+    // MARK: AI services (item 2054)
+
+    func testAKeyIsReplacedNeverShownBackAndCheckedThenRemovedAfterItAsks() {
+        let app: XCUIApplication = launch("settings-keys")
+        let row: XCUIElement = app.buttons["keys.provider.openrouter"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.label.contains("Refused at the last check") && row.label.contains("7c38"), "a failing key in the list: \(row.label)")
+        XCTAssertTrue(app.buttons["keys.provider.openai"].label.contains("No key yet"))
+        row.tap()
+        let edit: XCUIElement = app.buttons["key.edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        XCTAssertTrue(edit.label.contains("Replace key"))
+        edit.tap()
+        let field: XCUIElement = app.secureTextFields["key.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the key goes in a secure field")
+        field.typeText("sk-or-ui-test-0123456789Zq7c")
+        app.buttons["key.save"].tap()
+        // The answer holds the last four characters only, and the provider is asked about the new key at once.
+        XCTAssertTrue(app.staticTexts["OpenRouter took the key"].waitForExistence(timeout: 10), "the check after a save")
+        // The combined row is a static text to XCUITest (its children are labels), so it is found by its identifier alone.
+        let keyState: XCUIElement = app.descendants(matching: .any)["key.state"].firstMatch
+        XCTAssertTrue(keyState.waitForExistence(timeout: 5), "the key's state row")
+        XCTAssertTrue(keyState.label.contains("Connected") && keyState.label.contains("Zq7c"), "the new key's last four: \(keyState.label)")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sk-or-ui-test")).firstMatch.exists, "the key is never shown")
+        let remove: XCUIElement = app.buttons["key.remove"]
+        for _ in 0..<6 where !remove.isHittable { app.swipeUp() }
+        remove.tap()
+        XCTAssertTrue(app.staticTexts["Remove the OpenRouter key?"].waitForExistence(timeout: 5), "Remove asks first")
+        let confirm: XCUIElement? = app.buttons.matching(identifier: "Remove").allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(confirm, "the dialog's Remove")
+        confirm?.tap()
+        XCTAssertTrue(app.buttons["key.edit"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["key.edit"].label.contains("Add key"), "removed: Add key is offered")
+        XCTAssertFalse(app.buttons["key.remove"].exists)
+    }
+
+    func testAKeysPageKeepsItsActionsReachableAtAX3() {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = [
+            "-DotNextScene", "settings-key", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge",
+        ]
+        app.launch()
+        let remove: XCUIElement = app.buttons["key.remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        for _ in 0..<20 where !remove.isHittable { app.swipeUp() }
+        XCTAssertTrue(remove.isHittable)
+        XCTAssertGreaterThanOrEqual(remove.frame.height, 44, "a tap target of 44 pt at least")
+        XCTAssertLessThanOrEqual(remove.frame.maxX, app.windows.firstMatch.frame.maxX, "nothing runs off the screen")
     }
 }

@@ -42,6 +42,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from mcp.types import CallToolResult, TextContent
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from pydantic import AnyUrl
 from starlette.types import ASGIApp
 
 from dotagent.agent.manager import RunManager
@@ -210,6 +211,36 @@ def _auth_server(name: str, provider: _YesSayer, base: str) -> MCPServer:
     )
 
 
+# The OAuth client the owner registered with the server that registers none (item 2111).
+OWNED_ID: str = "owner-registered-client"
+OWNED_SECRET: str = "owner-registered-secret"
+
+
+def _owned_server(provider: _YesSayer, base: str) -> MCPServer:
+    """An MCP server that is its own authorization server at ``base`` and registers no client, as Google's and
+    Slack's: only a client registered with it beforehand, the owner's, signs in. One tool."""
+    server: MCPServer = MCPServer(
+        "owned",
+        auth_server_provider=provider,
+        auth=AuthSettings(
+            issuer_url=base,
+            resource_server_url=f"{base}/mcp",
+            client_registration_options=ClientRegistrationOptions(
+                enabled=False, valid_scopes=[SCOPE], default_scopes=[SCOPE]
+            ),
+            required_scopes=[SCOPE],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def whoami() -> str:
+        """Who the caller is signed in as."""
+        return "the owner, through their own client"
+
+    return server
+
+
 def _signed_server(provider: _YesSayer, base: str) -> MCPServer:
     """An MCP server that is its own authorization server at ``base``, with one tool."""
     server: MCPServer = _auth_server("signed", provider, base)
@@ -257,6 +288,8 @@ class _World:
     provider: _YesSayer
     signed: str
     open: str
+    owned_provider: _YesSayer
+    owned: str
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -278,11 +311,25 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_Worl
     signed_base: str = f"http://127.0.0.1:{signed_listener.getsockname()[1]}"
     signed: _Served = await _serve(_signed_server(provider, signed_base).streamable_http_app(), signed_listener)
     opened: _Served = await _serve(_open_server().streamable_http_app(), bind_listener("127.0.0.1", 0))
+    owned_provider: _YesSayer = _YesSayer()
+    owned_listener: socket.socket = bind_listener("127.0.0.1", 0)
+    owned_base: str = f"http://127.0.0.1:{owned_listener.getsockname()[1]}"
+    owned: _Served = await _serve(_owned_server(owned_provider, owned_base).streamable_http_app(), owned_listener)
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
     manager: RunManager = RunManager(runtime)
     stopping: asyncio.Event = asyncio.Event()
     listener: socket.socket = bind_listener("127.0.0.1", 0)
     port: int = listener.getsockname()[1]
+    # Registered with the server by the owner, for the address Dot's page comes back to; its secret is sent the way
+    # every authorization server takes it (RFC 6749 2.3.1), which Dot uses when the server lists it.
+    owned_provider.clients[OWNED_ID] = OAuthClientInformationFull(
+        client_id=OWNED_ID,
+        client_secret=OWNED_SECRET,
+        token_endpoint_auth_method="client_secret_basic",
+        redirect_uris=[AnyUrl(f"http://127.0.0.1:{port}/oauth/callback")],
+        grant_types=["authorization_code", "refresh_token"],
+        scope=SCOPE,
+    )
     context: ServerContext = ServerContext(
         runtime=runtime,
         manager=manager,
@@ -300,7 +347,13 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_Worl
         await asyncio.sleep(0.05)
     try:
         yield _World(
-            runtime=runtime, dot=f"http://127.0.0.1:{port}", provider=provider, signed=signed.url, open=opened.url
+            runtime=runtime,
+            dot=f"http://127.0.0.1:{port}",
+            provider=provider,
+            signed=signed.url,
+            open=opened.url,
+            owned_provider=owned_provider,
+            owned=owned.url,
         )
     finally:
         dot.should_exit = True
@@ -310,6 +363,7 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_Worl
         await close_runtime(runtime)
         await _stop(opened)
         await _stop(signed)
+        await _stop(owned)
         patch.undo()
 
 
@@ -392,6 +446,81 @@ async def test_a_server_that_asks_signs_in_in_the_browser_and_stays_signed_in(wo
         await hub.close()
     assert world.provider.renewed > renewed_before
     assert world.provider.authorized == 1
+
+
+async def test_a_server_added_with_the_owners_client_signs_in_with_it_and_keeps_it_in_dot_s_env_file(
+    world: _World,
+) -> None:
+    """Item 2111: a server whose authorization server registers no client is added by its address with the OAuth
+    client the owner registered there; Dot signs in with it (PKCE, the scope, the resource, the secret), keeps its id
+    and secret in its .env and no record holds them, renews the token with it, and Remove takes them out."""
+    async with _client(world) as client:
+        added: httpx.Response = await client.post(
+            "/api/mcp/servers",
+            json={
+                "service": None,
+                "name": "owned",
+                "address": f"{world.owned}/mcp",
+                "origin": world.dot,
+                "client": {"client_id": OWNED_ID, "client_secret": OWNED_SECRET, "scopes": [SCOPE]},
+            },
+        )
+        assert added.status_code == 200, added.text
+        asking: dict[str, object] = added.json()
+        assert (asking["state"], asking["owner_client"]) == ("signing_in", True)
+        link: object = asking["link"]
+        assert isinstance(link, str) and link.startswith(f"{world.owned}/authorize?")
+        assert OWNED_SECRET not in link and parse_qs(urlsplit(link).query)["client_id"] == [OWNED_ID]
+        async with httpx.AsyncClient(follow_redirects=True, timeout=30.0) as browser:
+            back: httpx.Response = await browser.get(link)
+        assert back.status_code == 200 and str(back.url).startswith(f"{world.dot}/oauth/callback?"), back.text
+        ready: dict[str, object] = await _ready(client, "owned")
+        assert (ready["state"], ready["tools"], ready["signs_in"], ready["owner_client"], ready["error"]) == (
+            "ready",
+            ["whoami"],
+            True,
+            True,
+            None,
+        )
+        assert await _called(world.runtime.mcp, "owned", "whoami") == "the owner, through their own client"
+        assert world.owned_provider.authorized == 1 and world.owned_provider.clients.keys() == {OWNED_ID}
+    (kept,) = [server for server in read_connected(connected_servers_path()).servers if server.name == "owned"]
+    assert kept.oauth and kept.owner_client is not None
+    assert (kept.owner_client.client_id, kept.owner_client.client_secret, kept.owner_client.scopes) == (
+        "${MCP_OWNED_CLIENT_ID}",
+        "${MCP_OWNED_CLIENT_SECRET}",
+        [SCOPE],
+    )
+    env: dict[str, str] = parse_env_file(env_file_path().read_text(encoding="utf-8"))
+    assert (env["MCP_OWNED_CLIENT_ID"], env["MCP_OWNED_CLIENT_SECRET"]) == (OWNED_ID, OWNED_SECRET)
+    assert OWNED_SECRET not in connected_servers_path().read_text(encoding="utf-8")
+    assert OWNED_SECRET not in sign_in_path("owned").read_text(encoding="utf-8")
+    # The next start, once the token ran out: renewed with the owner's client, and no one is asked to sign in again.
+    await asyncio.sleep(LIFETIME_S + 1)
+    renewed_before: int = world.owned_provider.renewed
+    hub: McpHub = await open_hub([kept], {})
+    try:
+        assert hub.failures == ()
+        assert await _called(hub, "owned", "whoami") == "the owner, through their own client"
+    finally:
+        await hub.close()
+    assert world.owned_provider.renewed > renewed_before and world.owned_provider.authorized == 1
+    async with _client(world) as client:
+        removed: httpx.Response = await client.delete("/api/mcp/servers/owned")
+        assert removed.status_code == 200, removed.text
+    left: dict[str, str] = parse_env_file(env_file_path().read_text(encoding="utf-8"))
+    assert "MCP_OWNED_CLIENT_ID" not in left and "MCP_OWNED_CLIENT_SECRET" not in left
+    assert not sign_in_path("owned").exists()
+
+
+async def test_only_githubs_connected_app_has_a_read_only_switch(world: _World) -> None:
+    """Item 2113: the switch is GitHub's, added on the page; a server of the config is refused, one Dot has not, not
+    found."""
+    async with _client(world) as client:
+        other: httpx.Response = await client.put("/api/mcp/servers/fixture/read-only", json={"on": True})
+        assert other.status_code == 409, other.text
+        none: httpx.Response = await client.put("/api/mcp/servers/nowhere/read-only", json={"on": True})
+        assert none.status_code == 404, none.text
 
 
 async def test_a_server_whose_sign_in_is_gone_is_left_out_with_where_to_sign_in(world: _World) -> None:

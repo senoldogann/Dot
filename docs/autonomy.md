@@ -138,7 +138,20 @@ it added, and they make the goal reached only when they fit its words. The evide
 with the start of each result, and facts that Dot measured itself: the files its file tools wrote, its failed calls that
 no later success of the same call followed, the newest result of each command that tests, builds or lints, and the paths
 and addresses the answer names that the run never touched (paths that do not exist, addresses no call opened). Where the
-facts and the answer disagree, the checker goes by the facts. Its verdict is one of:
+facts and the answer disagree, the checker goes by the facts.
+
+**The check points to the record (item 2097).** The facts open with the record: each successful call of the run (not
+the plan's bookkeeping), newest last, at most 40, each with an id (`E1`, `E2`, ...), its tool, its target and the first
+and last line of its result, and then the acts no later call was seen to hold (item 2096). Dot builds it from the calls'
+outcomes, never from the model's summary or its answer. An `achieved` or `improve` names in `evidence` the ids it rests
+on; when the record lists no call at all, it is taken only with `answer_only` true (the goal asks for an answer alone,
+and a goal that asks for an act is never reached by words). A verdict that names no id, or an id the record does not
+list, is not taken: the check is asked again, and one that still does not point to the record cannot answer, so the run
+ends as one whose check could not run, "not verified", never done. An act the answer claims that no entry shows was
+not done, the instructions say, and the decision is `continue`; that reading is the checker's, as Dot cannot tell which
+sentence of an answer claims an act. The `goal_check` event keeps the ids. A campaign's check lists its session's
+record and may cite it, and need not; a helper's final check (below) has no record in its facts and judges from the
+digest as before. Its verdict is one of:
 
 - `achieved`: the run ends as done.
 - `improve` (item 1946): the goal is reached, and a clearly better result is in reach (a better price, a valuable
@@ -348,7 +361,10 @@ as it asks. One reminder is not enough to let an open plan through, including wh
 still fails after its retries and the wait for a model out of reach (see [Models and providers](models.md#models-and-providers));
 in goal mode by the goal check giving up; at a limit of minutes or tokens you set; or when you stop it. With
 `verify_answer_paths = true` in `[agent]`, a successful end whose answer names paths that do not exist is sent back once
-before it is accepted, and before goal mode checks it (see [How a run works](runs.md#how-a-run-works)). A goal that should go
+before it is accepted, and before goal mode checks it (see [How a run works](runs.md#how-a-run-works)). A successful
+`finish` that leaves an act no call of the run was seen to hold (a file written and never read back, a click whose page
+was never read) is sent back once, and then ends the run **not verified**, never done, before the goal check is asked
+(item 2096, [How a run works](runs.md#how-a-run-works)). A goal that should go
 on across runs and days until its outcome is verified is a campaign (see [Campaigns](agents-and-campaigns.md#campaigns)).
 
 **Limits of a run.** `run_max_minutes` and `run_max_tokens` in `[agent]` bound a task or research run; the defaults are

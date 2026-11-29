@@ -31,6 +31,17 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/smoke/test_phone_keys.py::test_changes_a_phone_sends_at_once_are_held_to_its_limit` — changes a phone sent at
+  once each passed the limit before any was counted (item 2054's review).
+- `tests/smoke/test_phone_keys.py::test_a_check_that_began_before_a_change_records_nothing` — a check of the old key that
+  ended after a new key was saved showed its verdict against the new one (item 2054's security review).
+- `tests/smoke/test_page_guards.py::test_settings_general_lets_go_of_its_listeners_when_it_is_left` — Settings › General's
+  notifications card kept its window and document listeners after the page was left (item 2094's review).
+- `tests/smoke/test_browser_tabs_tidy.py::test_the_end_of_a_run_leaves_the_tab_the_owner_is_showing_a_task_in` — a run's
+  end closed every tab of its chat, the one the owner was recording a task in too, and lost the steps shown (item 2152's
+  review).
+- `tests/unit/test_peers.py::test_the_tabs_of_a_chat_with_a_run_at_work_outlive_their_idle_time` — a tab a run kept for
+  the owner longer than `tab_idle_s` was closed at `tab_idle_s`: its own time now holds it (item 2152's review).
 - `tests/unit/test_goal_check_mark.py::test_the_web_and_the_phone_read_the_mark_the_daemon_writes` — the goal check's
   mark the web and the phone cut a run's answer at was a copy of the daemon's, which nothing kept equal (item 2130's
   review).

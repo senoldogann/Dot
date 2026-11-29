@@ -2210,6 +2210,92 @@ button.lineage-row:focus-visible {
   margin-top: var(--space-1);
 }
 
+/* The one helper row (owner 2026-11-28, helperrow.js; DotNext's HelperRowView): a dot in the colour of how the helper
+   stands, its title and "· Working" in that colour, its time and a chevron; under them its provider's mark and
+   "OpenCode Go · DeepSeek V4.1 Flash · High" in the quiet ink, and where the place shows it what it does now. */
+.lineage-row.helper-row {
+  align-items: flex-start;
+  padding-block: var(--space-2);
+}
+
+.helper-row > .lineage-dot {
+  margin-top: calc((1lh - 8px) / 2);
+}
+
+.helper-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.helper-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.helper-head .lineage-title {
+  flex: 0 1 auto;
+}
+
+.helper-word {
+  flex: none;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.helper-word::before {
+  content: "· ";
+}
+
+.helper-word.s-running,
+.helper-word.s-queued,
+.helper-word.s-ending {
+  color: var(--accent-strong);
+}
+
+.helper-word.s-blocked {
+  color: var(--warn);
+}
+
+.helper-word.s-failed {
+  color: var(--bad);
+}
+
+.helper-engine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.helper-engine .provider-mark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.helper-engine-words,
+.helper-doing {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.helper-doing {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.child-engine:empty {
+  display: none;
+}
+
 /* The Automations of a chat (item 1334), in the Task tab: the schedules and loops that belong to it. A row is a
    calendar-clock mark with a green dot while the schedule is on, its title over a quiet line, a pencil, a play and a
    switch; the title gives way with an ellipsis, so that the three controls keep their place. */
@@ -3113,9 +3199,25 @@ dialog.modal.file-dialog .file-picture img {
   overflow-wrap: anywhere;
 }
 
-/* Source files read by an agent (the file panel's editor view). */
-.file-view[data-kind="text"]:has(.file-code-editor) .file-body {
+/* A source file and a Markdown file's source in the file panel: the change view's code view (item 2017) fills the
+   panel and is what scrolls, so its rows are drawn as it scrolls to them; the file's language and path above it. */
+.file-body:has(> .code-view) {
+  display: flex;
+  flex-direction: column;
   padding: 0;
+}
+
+.file-body > .code-view {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.file-body > .code-view + .hint {
+  padding: var(--space-2) var(--space-3);
 }
 
 .file-code-path {
@@ -3142,64 +3244,6 @@ dialog.modal.file-dialog .file-picture img {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.file-code-editor {
-  width: max-content;
-  min-width: 100%;
-  margin: 0;
-  padding: var(--space-3) 0 var(--space-4);
-  overflow-wrap: normal;
-  white-space: normal;
-}
-
-.file-code-editor code {
-  display: block;
-}
-
-.file-code-row {
-  display: flex;
-  min-width: max-content;
-  min-height: 1em;
-}
-
-.file-code-gutter {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  flex: 0 0 48px;
-  padding: 0 12px 0 4px;
-  border-right: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--muted);
-  text-align: right;
-  user-select: none;
-}
-
-.file-code-content {
-  display: block;
-  min-width: max-content;
-  padding-inline: var(--space-4);
-  white-space: pre;
-}
-
-.file-code-keyword {
-  color: var(--bad);
-  font-weight: var(--weight-label);
-}
-
-.file-code-string {
-  color: var(--ok);
-}
-
-.file-code-comment {
-  color: var(--muted);
-  font-style: italic;
-}
-
-.file-code-number,
-.file-code-literal {
-  color: var(--accent-strong);
 }
 
 /* A document's headings, a Markdown file's (item 269) and a slide's title stand out from their text more than an
@@ -3437,7 +3481,7 @@ dialog.modal.file-dialog .file-picture img {
   left: var(--space-2);
 }
 
-.code-more {
+.lazy-more {
   height: 1px;
 }
 

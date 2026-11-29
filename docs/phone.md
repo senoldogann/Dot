@@ -67,7 +67,9 @@ the action and choose **Ask me first** or **Leave it to me**. Dot shows the draf
 you can save it. Add rules that let Dot proceed without asking and manage existing rules in the Mac's **Settings › Rules**.
 Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
-achieved, as the web's page does; deleting one is done on the Mac. Dot Next's composer records your voice (item 1802): the
+achieved, as the web's page does; deleting one is done on the Mac. Its **AI services** (item 2054, beside Models) lists each model provider with
+the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
+checks and removes a key, write-only: the key goes to the Mac and never comes back ([Models](models.md)). Dot Next's composer records your voice (item 1802): the
 microphone turns it into a recorder (✕, a live waveform, a clock, ✓) and ✓ puts the words in the box; they are written
 down on the iPhone (Apple's Speech, on the device: no audio leaves the phone) or, when you choose it in its Settings ›
 Voice, on your Mac (`/api/voice/streams`, as the web page does). A pause while you speak loses nothing: Apple's
@@ -139,11 +141,15 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    `helpers` and `background` and are read again when a chat's revision moves, item 1920; chats selected together are deleted
    in one request and leave every screen at once, coming back if the Mac refuses, and the list refills with older chats
    after a deletion, item 1964-1965; Settings › General › Language chooses English or Türkçe whatever the iPhone's,
-   item 1966) is a native SwiftUI app over the
+   item 1966; the owner card in Settings opens Profile, where you can edit your name and Dot’s name and see the paired Mac)
+   is a native SwiftUI app over the
    daemon's own API: the chat list with the agents strip, a chat that opens from what the phone holds and catches up by the events
    after the last one, answers that stream in (a file an answer's words name is its name after its kind's symbol, in
-   the words, and opens a preview sheet, an image zoomable, a PDF's pages, a text or code, or a file's facts, with Open
-   on Mac, Share and Save to Files; a link is its site's own icon before the words it was written with, a bare address
+   the words, and opens a preview sheet, an image zoomable, a PDF's pages, a text by its format (Markdown drawn as an
+   answer is, its tables as grids and its source a tap away; JSON laid out; code coloured, numbered and never wrapped;
+   plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts, each drawn as it
+   scrolls into sight so a file of 200 KB or 5,000 rows opens at once, its end scrolling clear of the floating Open on
+   Mac, Share and Save to Files, item 2098; a link is its site's own icon before the words it was written with, a bare address
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
    table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Deny, one capsule
@@ -194,7 +200,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    that was lost is the same message; a message that waited more than a day is left to the owner to send again, as
    Dot keeps a key for a day); an answer to an approval or a question goes when the link is back, and says so when the
    question had expired meanwhile or was answered on the Mac; a stop, a removal from the queue and a new order of it go
-   the same way. A photo of a message is kept beside it until it is sent. After the app leaves the screen it keeps its
+   the same way (a removal is sent as Remove is pressed, item 2134, and its message shows again if Dot refuses it).
+   In the queue's sheet **Run separately**, under a message Dot says may run on its own, starts it now as a task of
+   its own of the chat (item 2131). A photo of a message is kept beside it until it is sent. After the app leaves the screen it keeps its
    streams for 20 seconds (a call that ends, a quick look at another app) and then closes them, with no timer left
    running; back in front, they open at once from the last event they read, and the list is read again. The system may
    also give it a moment to refresh while it is out of sight (a background refresh, a push that says there is something
@@ -305,7 +313,8 @@ the bar, the sidebar, the composer and the side panel keep out of the rounded co
 indicator. The bar stays at the top of what is seen, also while the keyboard is up, and the composer, the drawers and
 the dialogs stand on what is seen too: iOS 26 can leave the page panned once the keyboard has gone, which left a band
 under the composer and the tops of the drawers under the status bar (item 293). On a touch screen a page leaves the
-caret for a tap as it opens, so the keyboard comes only when you ask for it.
+caret for a tap as it opens, so the keyboard comes only when you ask for it, and a message sent by touch puts it away
+again, so the answer has the screen; the iPhone app does the same (item 2133).
 
 A phone that comes back to Dot finds it as it left it (item 328). Back from the background, the page makes its
 connections again without a word for 8 seconds, as long as a phone's network (a VPN such as Tailscale) takes to wake,
@@ -480,13 +489,29 @@ sign-in code, nor see or remove the paired phones, nor switch the iMessage chann
 (403), so a phone that is taken cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
 command at each start of the daemon), or one another agent of the Mac set up, switch Dot's safe box for commands or its
-extra checker (the typed judge) off, switch free mode on (item 922), add or switch on a rule that lets steps through
+extra checker (the typed judge) off, add or switch on a rule that lets steps through
 (allow, pre-approved), delete or
 switch off a rule that asks, delete or switch off an allow rule that a pre-approved rule after it would stand in for
-(an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. What is
+(an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. Free mode (item 922) is yours to switch
+on from the phone, as you asked (item 2125): the daemon takes the switch from a phone's key only with `confirmed`
+(403 without it), which the phone's app sends once you said yes to what free mode means: Dot Next's Settings ›
+Permissions opens a sheet that says it (no task asks you anything, a payment, a mail or message sent for you, a post or
+a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
+2126), and the web UI on a phone shows the same words in a dialog. The Mac shows a notification
+naming the phone before free mode is on (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
+under a Focus or with notifications off, Dot cannot know of), and the daemon log keeps every switch with who made it
+(`free_mode_set`). Switches are taken one at a time, so the last one asked holds, and a phone removed meanwhile
+switches nothing. The daemon cannot check how the phone confirmed: a key taken from the phone can send the
+confirmation too, so the notification is what tells you; off is one tap from anywhere. What is
 shown or connected on the Mac alone (the eye of the vault, 1Password, a sign-in of Google or Microsoft, the microphone's
 pane of System Settings) answers the installation's token alone, never a phone's key, whatever address a phone's request
-names. `yolo`, which asks nothing but a payment, in a chat you opened or one Dot opened on its own initiative (item 2069), is
+names. A phone's key may save, replace, check and remove the API keys of the AI services (item 2054), never read one: a phone
+that is taken could put a key of someone else's account in place of yours, so every such change is told to you on the
+Mac and your other ways at once, naming the provider and the phone, and is limited to 5 in 10 minutes; remove the phone
+(the tell names it by its id, as Settings › Phone lists it) and put your own key back. The tell reaches the Mac as a
+desktop notification while Dot's window is open, your Messages channel if it is on, and the Mac's list of tells; the
+push goes to the phones too, the one that made the change among them. The keys of the web search services (Settings ›
+Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment, in a chat you opened or one Dot opened on its own initiative (item 2069), is
 yours to use from the phone as from the Mac: a phone's key can start a run, a chat
 or a campaign in `yolo`, make a schedule, a loop of a chat (`/loop`) or an agent kept in `yolo`, switch one on or let
 one go on, and what such a run does is not held by these limits (it may do whatever your account may). Removing a phone
@@ -878,9 +903,14 @@ while its `POST` was on its way. Removing a phone drops its record.
 A run reads the calendars of the owner's iPhone, adds an event or a reminder there, and asks where the phone is, with
 four tools in the group `phone_app`: `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add` and
 `phone_location`. Dot Next does them on the phone, through EventKit and Core Location (when in use). A run has these tools
-only while a phone is paired (`phones.json` lists one; a run does not start while that file cannot be read, as the
-daemon does not, and the error says to fix or delete it); the group is off at a run's first step, as every group but core,
-and is turned on with `use_tools`.
+only when Dot Next is open on a paired phone as it starts, its request waiting on the link below (item 2127): a run
+started while the phone is away is not offered tools that could only say it cannot be reached. The group is off at a
+run's first step, as every group but core, and is turned on with `use_tools`.
+
+For the owner's events a run reads one source, the first it has (item 2127, the run's instructions under Calendars):
+`phone_calendar_events`, which holds every calendar the iPhone syncs (iCloud, Google, Exchange and the rest), then
+`calendar_events` for the accounts signed in to Dot, then the Mac's Calendar through `apple_script`; a calendar's
+website in the browser comes last.
 
 The daemon cannot open a connection to the phone, so the phone holds one open to the daemon: while Dot Next is on the
 screen it calls `GET /api/phone/asks/next`, which answers the next ask meant for that phone (200) or nothing after 20

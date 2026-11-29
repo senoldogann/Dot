@@ -25,21 +25,11 @@ const OUTCOMES = {
   // A run that did what it could and stopped for what only the owner gives (item 1061): it is stored failed, and it
   // said what it needs.
   waiting: { label: "outcome.waiting", empty: "outcome.waitingEmpty" },
+  // A run stored failed because an act of it was never seen to hold (item 2096): its work may be there, unchecked.
+  unverified: { label: "outcome.unverified", empty: "outcome.unverifiedEmpty" },
 };
 
-/**
- * How a run ended as the conversation shows it (item 1061): a run stored failed that said what it needs from the owner
- * (`finish` with `success: false` and `needs_from_user`: an approval to send, a sign-in) waits on them, which is not a
- * failure of its work; on the owner's Dot five such answers of six "failed" ones in five days said "The task failed".
- * A run the daemon ended done as far as it can go, waiting on the owner (`waiting` of its `run_finished`, item 2070),
- * waits on them too.
- * @param {string} status the run's stored status
- * @param {string} needs what the run said it needs from the owner, "" for nothing
- * @param {boolean} waiting whether the daemon ended it waiting on the owner
- */
-export function outcomeOf(status, needs, waiting) {
-  return waiting || (status === "failed" && needs.trim() !== "") ? "waiting" : status;
-}
+export { outcomeOf } from "./runoutcome.js";
 
 /** What a run said, as it ended, it needs from the owner, under its answer. */
 export function needsAside(needs) {
@@ -54,6 +44,9 @@ function outcomeAlert(status) {
   }
   if (status === "waiting") {
     return el("div", { class: "answer-alert answer-waiting" }, icon("hand"), el("strong", null, t("outcome.waiting")));
+  }
+  if (status === "unverified") {
+    return el("div", { class: "answer-alert answer-waiting" }, icon("alert"), el("strong", null, t("outcome.unverifiedAlert")));
   }
   return null;
 }
@@ -326,7 +319,7 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
   return el(
     "article",
     { class: `answer answer-${status}`, "aria-label": t("outcome.answer") },
-    el("span", { class: "turn-face" }, actorFace(actorId, faceStateAtEnd(status === "waiting" ? "blocked" : status), null)),
+    el("span", { class: "turn-face" }, actorFace(actorId, faceStateAtEnd(status === "waiting" || status === "unverified" ? "blocked" : status), null)),
     ...(failure === null
       ? [
           outcomeAlert(status),

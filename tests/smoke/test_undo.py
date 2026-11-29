@@ -57,8 +57,16 @@ def _script(workspace: Path) -> list[ScriptedTurn]:
         _turn(ScriptedCall(tool="write_file", arguments={"path": str(workspace / "made/new.txt"), "content": "new\n"})),
         _turn(ScriptedCall(tool=DELEGATE_TOOL, arguments={"goal": f"Write {workspace}/child.txt."})),
         _turn(ScriptedCall(tool="write_file", arguments={"path": str(workspace / "child.txt"), "content": "child\n"})),
-        _finish("child.txt is written."),
-        _finish("All three changes are made."),
+        # Each run reads back what it wrote before it finishes, as a run must to end done (item 2096).
+        _turn(
+            ScriptedCall(tool="read_file", arguments={"path": str(workspace / "child.txt")}),
+            ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "child.txt is written.", "success": True}),
+        ),
+        _turn(
+            ScriptedCall(tool="read_file", arguments={"path": str(workspace / "notes.txt")}),
+            ScriptedCall(tool="read_file", arguments={"path": str(workspace / "made/new.txt")}),
+            ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "All three changes are made.", "success": True}),
+        ),
     ]
 
 

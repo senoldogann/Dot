@@ -142,6 +142,8 @@ def _claim(workspace: Path) -> str:
 
 
 WRITE: ScriptedCall = ScriptedCall(tool="write_file", arguments={"path": "report.md", "content": "# Report\n"})
+# The look at report.md after it is written, which a run makes before it ends done (item 2096).
+READ_BACK: ScriptedCall = ScriptedCall(tool="read_file", arguments={"path": "report.md"})
 
 
 async def test_an_answer_that_names_paths_that_do_not_exist_is_sent_back_once(login_env: dict[str, str]) -> None:
@@ -149,7 +151,7 @@ async def test_an_answer_that_names_paths_that_do_not_exist_is_sent_back_once(lo
         _config(True),
         login_env,
         False,
-        lambda workspace: [_finish(_claim(workspace), True), _turn(WRITE), _finish(_claim(workspace), True)],
+        lambda workspace: [_finish(_claim(workspace), True), _turn(WRITE, READ_BACK), _finish(_claim(workspace), True)],
     )
     missing: list[str] = [f"{played.workspace}/data.csv", f"{played.workspace}/report.md"]
     assert played.answer_paths == ({"missing": missing},)
@@ -173,12 +175,13 @@ async def test_the_paths_of_an_answer_are_not_checked_when_the_check_is_off_or_t
 async def test_the_goal_check_reads_the_facts_the_harness_measured(login_env: dict[str, str]) -> None:
     command: str = f"{sys.executable} -m unittest"
     verdict: ScriptedCall = ScriptedCall(
-        tool=GOAL_TOOL, arguments={"decision": "achieved", "reason": "It is there.", "unproven_steps": []}
+        tool=GOAL_TOOL,
+        arguments={"decision": "achieved", "reason": "It is there.", "unproven_steps": [], "evidence": ["E1", "E2"]},
     )
 
     def script(workspace: Path) -> list[ScriptedTurn]:
         return [
-            _turn(WRITE, ScriptedCall(tool="read_file", arguments={"path": "notes.txt"})),
+            _turn(WRITE, READ_BACK, ScriptedCall(tool="read_file", arguments={"path": "notes.txt"})),
             _turn(ScriptedCall(tool="shell", arguments={"command": command})),
             _finish(f"{_claim(workspace)} I checked https://example.org/data.", True),
             _turn(verdict),
@@ -195,6 +198,10 @@ async def test_the_goal_check_reads_the_facts_the_harness_measured(login_env: di
     facts: str = found.group(2)
     workspace: Path = played.workspace
     assert f"Files the file tools wrote or edited:\n- {workspace}/report.md\n\n" in facts
+    # The record the verdict cites (item 2097): the write and the read back, with their ids.
+    assert f"- E1: write_file {workspace}/report.md: " in facts
+    assert f"- E2: read_file {workspace}/report.md: " in facts
+    assert played.goal_checks[0]["evidence"] == ["E1", "E2"]
     assert f"- read_file {workspace}/notes.txt: " in facts
     # Python's unittest exits with 5 when it finds no test.
     assert f"- shell {command}: [exit 5 in " in facts

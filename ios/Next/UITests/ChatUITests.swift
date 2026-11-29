@@ -370,6 +370,17 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Working"), row.label)
         XCTAssertFalse(row.label.contains("browser_open"), "no raw tool name: \(row.label)")
+        // The one helper row (owner 2026-11-28): the same row as the stream's group, its Stop the row's glyph on a 44 pt
+        // target beside it, level with the row's first line.
+        XCTAssertEqual(row.identifier, "helper.row")
+        let stop: XCUIElement = app.buttons["helper.stop"].firstMatch
+        XCTAssertTrue(stop.exists, "a working helper can be stopped from the sheet")
+        XCTAssertEqual(stop.frame.height, 44, accuracy: 1, "\(stop.frame)")
+        XCTAssertLessThanOrEqual(stop.frame.minY, row.frame.midY, "the Stop stands by the row: \(stop.frame) \(row.frame)")
+        let agents: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        agents.name = "agents-sheet-rows"
+        agents.lifetime = .keepAlways
+        add(agents)
         // A tap opens the helper's own chat, which shows the helper's run (its parent run lives in another chat).
         row.tap()
         XCTAssertTrue(app.staticTexts["The booking page lists two free afternoons next week."].waitForExistence(timeout: 5), "the helper's chat shows its words")

@@ -117,7 +117,9 @@ is told so. A run that did what the policy would have asked about can always be 
 ## Who may change it
 
 - **The owner**, and only them: the approval mode in the chat's composer and `[policy] approvals`, free mode in Settings or
-  `[policy] free` in their own `config.toml` (never committed). A phone may switch free mode off and never on (item 678).
+  `[policy] free` in their own `config.toml` (never committed). A paired phone may switch free mode off, and on only with its
+  app's confirmation (a sheet and Face ID in Dot Next, a dialog in the web UI, item 2126), with the Mac told first (item
+  2125, [Phone](phone.md)).
 - The code that decides is under what the review guide says always needs a human: `src/dotagent/policy/`,
   `src/dotagent/agent/approvals.py` and `src/dotagent/agent/review.py` ([REVIEW.md](../REVIEW.md)). The gate that waives,
   `src/dotagent/agent/gate.py`, is not on that list: the test and the rule below are what guard it.
@@ -146,7 +148,10 @@ is told so. A run that did what the policy would have asked about can always be 
   it cannot tie to the broker is for the review to find.
 - **A scripted run through the real loop**, with a browser that presses nothing, ends done in free mode with no approval
   event and no `ask_user`, and records why it would have asked; the same run in yolo alone asks only about the payment,
-  and records the post as yolo's.
+  and records the post as yolo's. Its run reads back the file it wrote and its browser's presses say they were seen to
+  take, as a run must to end done (item 2096, [How a run works](runs.md#how-a-run-works)); a yolo or free run that
+  never looks at what it did is sent back once and ends not verified, and neither the reminder nor that end asks
+  anything. Item 2096 changes the end a run reaches, never what it may do.
 - **The gate adds no wait**: no approval and no sleep is awaited in a run that asks nothing, with no pace set for the site
   (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.

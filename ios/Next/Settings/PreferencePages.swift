@@ -2,36 +2,95 @@ import DotEngine
 import SwiftUI
 import UIKit
 
-// MARK: General
+// MARK: Profile
 
-/// Settings › General (the reference's General with Dot's parts): the names, the language, the clock, what a message
-/// written while Dot works does, the confirmations, and dictation.
-struct GeneralPage: View {
+/// Settings › Profile: the owner’s and Dot’s names and the paired Mac.
+struct ProfilePage: View {
     @Environment(AppModel.self) private var model: AppModel
-    @AppStorage(PrefKey.timestampFormat) private var timestampRaw: String = TimestampFormat.system.rawValue
-    @AppStorage(PrefKey.followUp) private var followUpRaw: String = FollowUp.queue.rawValue
-    @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
-    @AppStorage(PrefKey.dictationLanguage) private var dictationRaw: String = DictationLanguage.app.rawValue
     @State private var assistant: Loadable<AssistantView> = .loading
     @State private var dotName: String = ""
     @State private var ownerName: String = ""
     @State private var problem: SettingsFailure?
     @State private var saving: Bool = false
+
+    var body: some View {
+        SettingsScroll(title: String(localized: "Profile", comment: "Settings: the owner’s profile page")) {
+            if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › General", comment: "Where on the Mac: the General page"), retry: nil) }
+            LoadedPage(state: assistant, macPlace: String(localized: "Settings › General", comment: "Where on the Mac: the General page"), retry: { Task { await load() } }) { _ in
+                GroupedSection(
+                    header: String(localized: "Names", comment: "Profile section: Dot's and the owner's names"),
+                    footer: String(localized: "Dot uses these names in chats, on the Mac and in messages it sends for you.", comment: "Profile: footer under the names")
+                ) {
+                    nameField(String(localized: "Dot's name", comment: "Profile: the assistant's shown name"), text: $dotName)
+                    nameField(String(localized: "Your name", comment: "Profile: the owner's name"), text: $ownerName)
+                }
+            }
+            if let macName = model.macName {
+                GroupedSection(header: nil, footer: nil) {
+                    ListRow(
+                        systemImage: "desktopcomputer", title: String(localized: "Paired Mac", comment: "Profile: label of the read-only paired Mac name"),
+                        description: macName, accessory: .none)
+                }
+            }
+        }
+        .task { await load() }
+    }
+
+    private func nameField(_ title: String, text: Binding<String>) -> some View {
+        HStack(spacing: Space.s) {
+            Text(title).textRole(.body).foregroundStyle(Tone.text)
+            Spacer(minLength: Space.s)
+            TextField(title, text: text)
+                .multilineTextAlignment(.trailing)
+                .textRole(.body).foregroundStyle(Tone.secondary)
+                .submitLabel(.done)
+                .onSubmit { Task { await save() } }
+                .disabled(saving)
+        }
+        .padding(.horizontal, Space.groupedGutter)
+        .padding(.vertical, Space.s)
+        .frame(minHeight: Metric.row)
+    }
+
+    private func load() async {
+        assistant = await model.read { api throws(DaemonRequestError) in try await api.assistant() }
+        if let value = assistant.value {
+            dotName = value.name
+            ownerName = value.owner
+        }
+    }
+
+    private func save() async {
+        guard let before = assistant.value else { return }
+        let change: AssistantChange = AssistantChange(name: dotName.trimmingCharacters(in: .whitespaces), owner: ownerName.trimmingCharacters(in: .whitespaces))
+        guard change.name != before.name || change.owner != before.owner else { return }
+        saving = true
+        switch await model.write({ api throws(DaemonRequestError) in try await api.changeAssistant(change) }) {
+        case .success(let saved):
+            assistant = .loaded(saved)
+            problem = nil
+        case .failure(let box):
+            dotName = before.name
+            ownerName = before.owner
+            problem = box.failure
+        }
+        saving = false
+    }
+}
+
+// MARK: General
+
+/// Settings › General: the language, timestamps, follow-up, confirmations, and dictation.
+struct GeneralPage: View {
+    @AppStorage(PrefKey.timestampFormat) private var timestampRaw: String = TimestampFormat.system.rawValue
+    @AppStorage(PrefKey.followUp) private var followUpRaw: String = FollowUp.queue.rawValue
+    @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
+    @AppStorage(PrefKey.dictationLanguage) private var dictationRaw: String = DictationLanguage.app.rawValue
     @State private var appLanguage: AppLanguage = AppLanguage.chosen(.standard)
     @Environment(\.locale) private var locale: Locale
 
     var body: some View {
         SettingsScroll(title: String(localized: "General", comment: "Settings row")) {
-            if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › General", comment: "Where on the Mac: the General page"), retry: nil) }
-            LoadedPage(state: assistant, macPlace: String(localized: "Settings › General", comment: "Where on the Mac: the General page"), retry: { Task { await load() } }) { _ in
-                GroupedSection(
-                    header: String(localized: "Names", comment: "General section: Dot's and the owner's names"),
-                    footer: String(localized: "Dot uses these names in chats, on the Mac and in messages it sends for you.", comment: "General: footer under the names")
-                ) {
-                    nameField(String(localized: "Dot's name", comment: "General: the assistant's shown name"), text: $dotName)
-                    nameField(String(localized: "Your name", comment: "General: the owner's name"), text: $ownerName)
-                }
-            }
             GroupedSection(
                 header: String(localized: "Language", comment: "General section: the app's language"),
                 footer: appLanguage.isSpoken(running: Bundle.main.preferredLocalizations.first ?? "")
@@ -76,52 +135,9 @@ struct GeneralPage: View {
                 }
             }
         }
-        .task { await load() }
     }
 
     private var sampleTime: Date { Calendar.current.date(bySettingHour: 14, minute: 5, second: 0, of: .now) ?? .now }
-
-
-    private func nameField(_ title: String, text: Binding<String>) -> some View {
-        HStack(spacing: Space.s) {
-            Text(title).textRole(.body).foregroundStyle(Tone.text)
-            Spacer(minLength: Space.s)
-            TextField(title, text: text)
-                .multilineTextAlignment(.trailing)
-                .textRole(.body).foregroundStyle(Tone.secondary)
-                .submitLabel(.done)
-                .onSubmit { Task { await save() } }
-                .disabled(saving)
-        }
-        .padding(.horizontal, Space.groupedGutter)
-        .padding(.vertical, Space.s)
-        .frame(minHeight: Metric.row)
-    }
-
-    private func load() async {
-        assistant = await model.read { api throws(DaemonRequestError) in try await api.assistant() }
-        if let value = assistant.value {
-            dotName = value.name
-            ownerName = value.owner
-        }
-    }
-
-    private func save() async {
-        guard let before = assistant.value else { return }
-        let change: AssistantChange = AssistantChange(name: dotName.trimmingCharacters(in: .whitespaces), owner: ownerName.trimmingCharacters(in: .whitespaces))
-        guard change.name != before.name || change.owner != before.owner else { return }
-        saving = true
-        switch await model.write({ api throws(DaemonRequestError) in try await api.changeAssistant(change) }) {
-        case .success(let saved):
-            assistant = .loaded(saved)
-            problem = nil
-        case .failure(let box):
-            dotName = before.name
-            ownerName = before.owner
-            problem = box.failure
-        }
-        saving = false
-    }
 }
 
 // MARK: Appearance

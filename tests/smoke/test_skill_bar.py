@@ -401,7 +401,8 @@ async def test_a_run_whose_helper_changed_dots_own_files_gives_no_skill_and_one_
             _turn(_read()),
             _turn(_read()),
             _turn(helped),
-            _turn(helper()),
+            # The helper reads back what it wrote, as a run must before it ends done (item 2096).
+            _turn(helper(), ScriptedCall(tool="read_file", arguments={"path": str(helper().arguments["path"])})),
             FINISH,
             FINISH,
             _writer_says(recurs=True),

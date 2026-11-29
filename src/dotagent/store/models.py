@@ -196,6 +196,9 @@ class ThreadSummary(FrozenModel):
     loop_next_at: float | None
     team: ChatTeam | None
     campaign_id: str | None = None
+    # Why the newest run ended as the store keeps it (``end_reason``, item 2096: the pages say "Not verified" for
+    # ``unverified``, not "Failed"); ``None`` while it works or when no reason was kept.
+    latest_end_reason: str | None = None
 
 
 class ThreadRevision(FrozenModel):
@@ -1016,6 +1019,10 @@ class ScheduleOptions(FrozenModel):
     # run starts only when the check says to wake, with what it printed. None for every schedule before, and for one
     # without a check. Only the owner sets it (the web page, the API); the schedule tool does not.
     precheck: str | None = None
+    # The sources each firing looks at first, without a model (item 2138): a page's address, ``mail`` or ``github``.
+    # A firing whose sources all look as they did when its last run ended done starts no run. Empty for every schedule
+    # before. Only the owner sets it (the web page, the phone, the API); the schedule tool does not.
+    watch: tuple[str, ...] = ()
 
 
 class ScheduleRecord(FrozenModel):

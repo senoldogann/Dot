@@ -94,8 +94,14 @@ struct RunEndCard: View {
     }
 
     private var failed: Bool {
-        if case .ended(let status, _) = ending { return status == "failed" }
+        if case .ended(let status, _) = ending { return status == "failed" && !unverified }
         return false
+    }
+
+    /// The run ended not verified (item 2096): an act of it no call was seen to hold, not a failure of its work.
+    private var unverified: Bool {
+        guard case .ended(let status, _) = ending else { return false }
+        return endedUnverified(status: status, endReason: run?.endReason)
     }
 
     private var resumeTitle: String {
@@ -109,6 +115,7 @@ struct RunEndCard: View {
         case .limit: return "info.circle"
         case .ended(let status, _):
             if status == waitingEnd { return "hand.raised" }
+            if unverified { return "questionmark.circle" }
             return status == "failed" ? "exclamationmark.triangle" : "info.circle"
         }
     }
@@ -119,6 +126,11 @@ struct RunEndCard: View {
         case .limit:
             return String(localized: "The Claude plan's usage limit was reached", comment: "Usage limit card title")
         case .ended(let status, _):
+            if unverified {
+                return String(
+                    localized: "Not verified: Dot never checked part of what it did",
+                    comment: "Notice at the end of a run whose acts the record never showed to hold (item 2096)")
+            }
             switch status {
             case "failed": return String(localized: "The run failed", comment: "Notice at the end of a failed run")
             case waitingEnd: return String(localized: "Waiting for you", comment: "Notice at the end of a run that waits on the owner")

@@ -12,7 +12,8 @@ refuses a token asked for without it (read on 2026-10-29, item 816), which Dot s
 (:func:`dotagent.mcp.signin.usable_client`). The services item 413 added were checked on 2026-10-19 by Dot's own
 client: it registered with each and each opened its sign-in page to it. The addresses, the keys they take and the
 commands are as the services' own docs and package registries read on 2026-10-19. Left out, as Dot cannot connect to
-them: Asana, Slack, Google, Box, Render, HubSpot and Square (clients registered by hand), Vercel and Canva (approved
+them: Asana, Slack, Google, Box, Render, HubSpot and Square (clients registered by hand; since item 2111 one of the
+owner's can be given with the address, and Google's servers are listed below with one), Vercel and Canva (approved
 clients only: Canva refused Dot's), Figma's own server (it refused Dot's registration; Framelink's server reads Figma
 with your token instead) and Semgrep's (it refused the resource Dot asks for). Any of them can still be added by its
 address.
@@ -49,13 +50,26 @@ says whatever the server declares.
 
 Each package started on this Mac by ``npx`` or ``uvx`` is written with one exact version (item 695), the newest on its
 registry on 2026-10-26: ``npx`` and ``uvx`` otherwise run whatever is newest at each start, with the owner's rights.
-``scripts/catalogue_versions.py`` lists each pin beside the newest version, and a test keeps every package pinned."""
+``scripts/catalogue_versions.py`` lists each pin beside the newest version, and a test keeps every package pinned.
+
+Google's Workspace servers (Gmail, Drive, Calendar; item 2112) register no client: each signs in with an OAuth client
+the owner makes in their own Google Cloud project (``owner_client``), whose id and secret the page asks for as it asks
+for a key. Their addresses, scopes and console steps are as Google's guide reads on 2026-11-28
+(developers.google.com/workspace/guides/configure-mcp-servers); each server's protected resource metadata names
+``https://accounts.google.com/`` and the scopes each tool takes (read by GET on 2026-11-28), and the scopes below are
+the fewest that let every tool of the server work, but Gmail's filters (``gmail.settings.basic``): Gmail's
+``gmail.modify`` alone, which every other tool of it takes (it reads, writes drafts, sends, labels and trashes).
+
+GitHub's server is reached in lockdown (item 2113: ``X-MCP-Lockdown``, as github/github-mcp-server's
+docs/remote-server.md names it): on a public repository it hides what people without push access wrote, the issues and
+comments a stranger could plant words in. GitHub calls it a best-effort filter; Dot still fences what a tool returns."""
 
 import re
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from dotagent.config import McpOwnerClient
 from dotagent.core.types import FrozenModel
 
 type ServiceKind = Literal["remote", "local"]
@@ -74,7 +88,8 @@ class ServiceSecret(FrozenModel):
 class McpService(FrozenModel):
     """A service of the catalogue: its id is the name of its server in Dot. A remote service has a ``url`` (and
     ``headers``, which may refer to its ``secrets``); a local one a ``command`` with ``args`` and ``env`` that may
-    refer to them. ``signs_in``: Dot signs in to it in the owner's browser."""
+    refer to them. ``signs_in``: Dot signs in to it in the owner's browser; with ``owner_client``, with an OAuth client
+    the owner registers with the service (its id and secret are among ``secrets``), as ``setup`` says how."""
 
     id: str
     name: str
@@ -86,6 +101,8 @@ class McpService(FrozenModel):
     headers: dict[str, str] = Field(default_factory=dict)
     secrets: tuple[ServiceSecret, ...] = ()
     signs_in: bool = False
+    owner_client: McpOwnerClient | None = None
+    setup: str | None = None
 
     @property
     def kind(self) -> ServiceKind:
@@ -97,9 +114,16 @@ class McpService(FrozenModel):
             raise ValueError("a service is reached at a url or started by a command, one of the two")
         if self.signs_in and self.url is None:
             raise ValueError("only a service at a url signs in")
+        if self.owner_client is not None and not self.signs_in:
+            raise ValueError("a service with a client of the owner's signs in")
+        if (self.owner_client is None) != (self.setup is None):
+            raise ValueError("a service that takes a client of the owner's says how to make one (setup), and only it")
         names: set[str] = {secret.name for secret in self.secrets}
         used: set[str] = set()
-        for value in (*self.headers.values(), *self.env.values()):
+        client: tuple[str, ...] = ()
+        if self.owner_client is not None:
+            client = tuple(ref for ref in (self.owner_client.client_id, self.owner_client.client_secret) if ref)
+        for value in (*self.headers.values(), *self.env.values(), *client):
             used.update(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", value))
         if used != names:
             differ: str = ", ".join(sorted(names ^ used))
@@ -185,6 +209,37 @@ def unversioned(word: str) -> str:
     return matched.group(0) if _VERSION_OR_TAG.match(after) else word
 
 
+# Google's guide to its Workspace MCP servers, which says how to make the OAuth client and turn the servers on.
+GOOGLE_MCP_GUIDE: str = "https://developers.google.com/workspace/guides/configure-mcp-servers"
+_GOOGLE_CLIENT_SECRETS: tuple[ServiceSecret, ...] = (
+    ServiceSecret(name="CLIENT_ID", label="OAuth client ID", help=GOOGLE_MCP_GUIDE),
+    ServiceSecret(name="CLIENT_SECRET", label="OAuth client secret", help=GOOGLE_MCP_GUIDE),
+)
+
+
+def _google_client(scopes: tuple[str, ...]) -> McpOwnerClient:
+    """The owner's client for a Google Workspace server: ``scopes``, a refresh token at every yes (``access_type`` and
+    ``prompt``, as Google's guide asks of a web client), and Google's authorization server alone."""
+    return McpOwnerClient(
+        client_id="${CLIENT_ID}",
+        client_secret="${CLIENT_SECRET}",
+        scopes=list(scopes),
+        authorize_params={"access_type": "offline", "prompt": "consent"},
+        issuer="https://accounts.google.com",
+    )
+
+
+def _google_setup(apis: str) -> str:
+    """How to make the OAuth client a Google Workspace server signs in with, as Google's guide says (2026-11-28)."""
+    return (
+        f"In the Google Cloud console, in a project of yours, turn on the {apis}. Under Google Auth Platform, set up "
+        "the consent screen (as an External app in Testing, add your own address as a test user). Then under Clients, "
+        "create a client of type Web application, add the redirect address Dot shows as an authorized redirect URI, "
+        "tick Use this client for an AI-powered agent, and copy its client ID and secret here. In Testing, Google "
+        "ends a sign-in after 7 days, and Dot asks you to sign in again."
+    )
+
+
 MCP_SERVICES: tuple[McpService, ...] = (
     McpService(
         id="notion",
@@ -247,7 +302,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         name="GitHub",
         does="Read and work on your repositories, issues, pull requests and actions.",
         url="https://api.githubcopilot.com/mcp/",
-        headers={"Authorization": "Bearer ${GITHUB_PAT}"},
+        headers={"Authorization": "Bearer ${GITHUB_PAT}", "X-MCP-Lockdown": "true"},
         secrets=(
             ServiceSecret(
                 name="GITHUB_PAT",
@@ -255,6 +310,43 @@ MCP_SERVICES: tuple[McpService, ...] = (
                 help="https://github.com/settings/personal-access-tokens",
             ),
         ),
+    ),
+    McpService(
+        id="gmail",
+        name="Gmail",
+        does="Search and read your mail, write drafts, send, label and file messages in Gmail.",
+        url="https://gmailmcp.googleapis.com/mcp/v1",
+        signs_in=True,
+        secrets=_GOOGLE_CLIENT_SECRETS,
+        owner_client=_google_client(("https://www.googleapis.com/auth/gmail.modify",)),
+        setup=_google_setup("Gmail API and Gmail MCP API"),
+    ),
+    McpService(
+        id="google-drive",
+        name="Google Drive",
+        does="Search and read your Drive files, and create and change the files Dot made or you opened with it.",
+        url="https://drivemcp.googleapis.com/mcp/v1",
+        signs_in=True,
+        secrets=_GOOGLE_CLIENT_SECRETS,
+        owner_client=_google_client(
+            ("https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/drive.file")
+        ),
+        setup=_google_setup("Google Drive API and Drive MCP API"),
+    ),
+    McpService(
+        id="google-calendar",
+        name="Google Calendar",
+        does="Read your calendars and events, suggest times, and create, change and answer events.",
+        url="https://calendarmcp.googleapis.com/mcp/v1",
+        signs_in=True,
+        secrets=_GOOGLE_CLIENT_SECRETS,
+        owner_client=_google_client(
+            (
+                "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+                "https://www.googleapis.com/auth/calendar.events",
+            )
+        ),
+        setup=_google_setup("Google Calendar API and Calendar MCP API"),
     ),
     McpService(
         id="supabase",
