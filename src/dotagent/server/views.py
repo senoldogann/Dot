@@ -977,9 +977,9 @@ class KindModelRequest(FrozenModel):
 
 
 class AlternateCheckRequest(FrozenModel):
-    """The alternate check model, or an empty string to disable it."""
+    """The other-family check model: "" picks one per run (item 2114), "off" turns the check off."""
 
-    model: Literal[""] | ModelReference
+    model: Literal["", "off"] | ModelReference
 
 
 class RestartRequest(FrozenModel):

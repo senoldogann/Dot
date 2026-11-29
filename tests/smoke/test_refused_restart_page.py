@@ -161,7 +161,7 @@ async def test_a_refused_run_offers_a_restart_on_a_model_the_owner_picks(own_hom
     assert runtime.roles.kind_model("security") == OTHER
 
 
-async def test_settings_persists_task_and_independent_check_models(own_home: Path) -> None:
+async def test_settings_persists_task_and_independent_check_models(own_home: Path, tmp_path: Path) -> None:
     async with _served(own_home) as (runtime, _manager, address), async_playwright() as playwright:
         port: int = int(address.rpartition(":")[2])
         browser = await playwright.chromium.launch(headless=True)
@@ -184,6 +184,16 @@ async def test_settings_persists_task_and_independent_check_models(own_home: Pat
             await expect_chosen(page, "Other-family check model", OTHER)
             await pick(page, "Other-family check model", "")
             await expect_chosen(page, "Other-family check model", "")
+            assert load_config(config_path()).models.check_other_family == ""
+            # Automatic (item 2114): the note says what it asks for tasks on the main model, here of no known family.
+            await expect(page.locator(".models-check-note")).to_contain_text("cannot tell which family")
+            await page.screenshot(path=str(tmp_path / "settings-check-automatic.png"), full_page=True)
+            switch = page.get_by_role("switch", name="Check with another model family")
+            await expect(switch).to_have_attribute("aria-checked", "true")
+            await switch.click()
+            await expect(switch).to_have_attribute("aria-checked", "false")
+            await expect(page.get_by_role("button", name=re.compile(r"^Other-family check model: "))).to_be_hidden()
+            await expect(page.locator(".models-check-note")).to_be_hidden()
         finally:
             await browser.close()
     assert runtime.roles.applied(load_config(config_path()).models).kinds == {
@@ -192,4 +202,4 @@ async def test_settings_persists_task_and_independent_check_models(own_home: Pat
         "writing": OTHER,
         "code": OTHER,
     }
-    assert load_config(config_path()).models.check_other_family == ""
+    assert load_config(config_path()).models.check_other_family == "off"
