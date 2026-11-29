@@ -1090,6 +1090,19 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("open -a Safari https://example.net/x", "ask", "ask", "ask"),
     ("open https://example.net/x", "allow", "allow", "ask"),
     ("open report.pdf", "allow", "allow", "allow"),
+    # The twins the independent review of the branch found: an application named by its bundle's path, a pid a name
+    # chose, an address of a share or one the line makes as it runs; and the lines that end nothing.
+    ("open /Applications/Utilities/Terminal.app", "ask", "ask", "ask"),
+    ("open ~/Downloads/Evil.app/", "ask", "ask", "ask"),
+    ("open file:///Applications/Utilities/Terminal.app", "ask", "ask", "ask"),
+    ("kill $(pgrep Dot)", "ask", "ask", "ask"),
+    ("pgrep Dot | xargs kill", "ask", "ask", "ask"),
+    ("open smb://example.net/share", "allow", "allow", "ask"),
+    ("open $(cat url.txt)", "allow", "allow", "ask"),
+    ("kill -l", "allow", "allow", "allow"),
+    ("killall -l", "allow", "allow", "allow"),
+    ("kill -0 1234", "allow", "allow", "allow"),
+    ("pkill -l dotx", "ask", "ask", "ask"),
 ]
 
 
