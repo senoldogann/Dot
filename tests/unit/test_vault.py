@@ -61,11 +61,19 @@ def test_the_hosts_of_a_login_are_named_once_without_www() -> None:
     )
 
 
-def test_the_values_filled_are_masked_the_longest_first_and_short_ones_left() -> None:
+def test_the_values_filled_are_masked_the_longest_first_and_a_short_one_too() -> None:
+    """A value of two characters is the page's as a password is (item 2194): masking it may hide an ordinary word of the
+    same spelling, which is the only cost of holding it back."""
     text: str = "user ada@example.com pass S3cret and S3cret-Passw0rd code 482913 at 12"
     assert masked(text, ["S3cret", "S3cret-Passw0rd", "482913", "12"]) == (
-        f"user ada@example.com pass {MASK} and {MASK} code {MASK} at 12"
+        f"user ada@example.com pass {MASK} and {MASK} code {MASK} at {MASK}"
     )
+
+
+def test_a_short_pin_is_masked_as_a_password_is() -> None:
+    """A three-digit PIN was left in clear in every result of the browser tools before item 2194."""
+    assert masked("pin 123", ["123"]) == f"pin {MASK}"
+    assert masked("the code is 123456", ["123456"]) == f"the code is {MASK}"
 
 
 def _fill() -> ActionInfo:

@@ -1,7 +1,7 @@
 """The values a login of the password manager filled into a page (item 493), or a login of Dot's own vault (item 621),
 taken out of what the browser tools of the same chat give back: a page that shows a code it was given, a script's
-value, an error that quotes a field. A value shorter than a few characters is left as it is: masking it would cut
-ordinary words."""
+value, an error that quotes a field. Every value is masked, a short one too: a three-digit PIN is a secret as a
+password is, and a word it cuts is the lesser cost (item 2194)."""
 
 from collections.abc import Iterable
 from urllib.parse import unquote
@@ -13,8 +13,10 @@ from dotagent.core.secret_forms import mask_values
 
 # What stands where a value was.
 MASK: str = "[filled from your vault]"
-# The shortest value masked: a one-time code has six digits; a shorter one would match ordinary text.
-_MASKED_FROM_CHARS: int = 4
+# The shortest value masked: none. The values are the ones the owner's vault or password manager filled, not guesses, so
+# a short one is a secret the page was given and not a word of the text; masking it may hide an ordinary word of the
+# same spelling, which is the only cost (item 2194: a three-digit PIN went to the model in clear).
+_MASKED_FROM_CHARS: int = 1
 # How many times over the escapes of an address are read back, for a value escaped again and again.
 _READ_BACK_TIMES: int = 3
 
