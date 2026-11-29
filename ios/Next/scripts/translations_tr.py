@@ -1,6 +1,9 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
+# Item 2028: chart cards in the conversation (VoiceOver words of a chart).
+TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
+# PG1: pages shown in the conversation.
 # Item 2138/2139: watched sources and the cost of a verified result on the schedule edit and Usage pages.
 # File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
 # Item: one helper row everywhere, This chat's glyphs and its cost in dollars (owner 2026-11-28).
@@ -1269,6 +1272,9 @@ EN_PLURALS: dict[str, tuple[str, str]] = {
 # Helper S1 (items 1770-1774): Models' code review, Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
 TR.update(
     {
+        "Full screen": "Tam ekran",
+        "Show it again": "Tekrar göster",
+        "The page could not be shown.": "Sayfa gösterilemedi.",
         "Table": "Tablo",
         "Show all %lld rows": "%lld satırın tümünü göster",
         "The table stops at row %lld here; open it on the Mac for the rest.": "Tablo burada %lld. satırda bitiyor; geri kalanı için Mac'te açın.",
@@ -1903,7 +1909,6 @@ TR.update(
         "A key goes to your Mac and is never shown again, here or on the Mac: only its last four characters.": "Anahtar Mac'ine gider ve bir daha ne burada ne Mac'te gösterilir: yalnızca son dört karakteri.",
         "A key has no spaces or line breaks inside.": "Bir anahtarın içinde boşluk ya da satır sonu olmaz.",
         "A key you save or remove here is told on your Mac, so that a change you did not make is seen.": "Burada kaydettiğin ya da kaldırdığın anahtar Mac'inde bildirilir; böylece senin yapmadığın bir değişiklik görülür.",
-        "AI services": "Yapay zekâ hizmetleri",
         "API key": "API anahtarı",
         "Add key": "Anahtar ekle",
         "Add the %@ key": "%@ anahtarını ekle",

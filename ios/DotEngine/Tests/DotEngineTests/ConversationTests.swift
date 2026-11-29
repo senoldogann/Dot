@@ -9,16 +9,16 @@ final class ConversationTests: XCTestCase {
         EventRecord(id: id, runId: "run_a", ts: Double(id), kind: kind, data: data)
     }
 
-    private func chat(status: String, _ events: [EventRecord]) -> ChatProjection {
+    private func chat(status: String, _ events: [EventRecord], pageEvents: [EventRecord]?) -> ChatProjection {
         var chat: ChatProjection = ChatProjection(threadId: "thr_1")
         let run: RunRecord = RunRecord(
             id: "run_a", threadId: "thr_1", goal: "Fill the form", mode: "chat", model: "m", status: status, createdAt: 1, finishedAt: nil,
-            result: "", parentRunId: nil, source: "ui", effort: nil, inputTokens: nil, outputTokens: nil, approvals: nil, followsReaction: nil)
+            result: "Stored result.", parentRunId: nil, source: "ui", effort: nil, inputTokens: nil, outputTokens: nil, approvals: nil, followsReaction: nil)
         chat.view = ThreadView(
             revision: 1, thread: ThreadRecord(id: "thr_1", title: "Chat", source: "ui", createdAt: 1, updatedAt: 1, agentId: nil),
             summary: nil, runs: [run], older: false, newest: nil, newestEvents: [], newestEventsCut: false,
             queue: QueueView(held: false, messages: [], besideRunId: nil, besideThreadId: nil), asks: [], helpers: [], background: [],
-            reactions: [], drafts: [])
+            reactions: [], drafts: [], shownEvents: pageEvents)
         for event in events {
             chat.runs[event.runId] = (chat.runs[event.runId] ?? RunTimeline()).adding(event) ?? chat.runs[event.runId]
         }
@@ -50,13 +50,13 @@ final class ConversationTests: XCTestCase {
     /// Owner 2026-11-27: a call is never a line of the conversation ("Code run", "Running a command" stacked); the one
     /// live line says what the run does.
     func testAWorkingRunShowsItsWordsAndNoLineOfACallAndNoSteps() {
-        let items: [TranscriptItem] = conversation(of: chat(status: "running", events), pending: [], streaming: true, context: .none)
+        let items: [TranscriptItem] = conversation(of: chat(status: "running", events, pageEvents: nil), pending: [], streaming: true, context: .none)
         XCTAssertEqual(items.map(\.id), ["u:run_a", "a:10"])
     }
 
     func testAFinishedRunKeepsTheConversationAndFoldsItsStepsBeforeTheAnswer() {
         let finished: [EventRecord] = events + [step(30, "", ["finish"]), event(31, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
-        let items: [TranscriptItem] = conversation(of: chat(status: "done", finished), pending: [], streaming: true, context: .none)
+        let items: [TranscriptItem] = conversation(of: chat(status: "done", finished, pageEvents: nil), pending: [], streaming: true, context: .none)
         XCTAssertEqual(items.map(\.id), ["u:run_a", "a:10", "f:t:c11", "r:run_a"])
         guard case .work(let fold) = items[2] else { return XCTFail("the steps fold before the answer") }
         XCTAssertEqual(fold.items.map(\.id), ["t:c11", "t:c21"])
@@ -68,10 +68,10 @@ final class ConversationTests: XCTestCase {
         let failing: [EventRecord] =
             events + [event(30, "tool_call", ["call_id": .string("c30"), "tool": .string("shell"), "args": .object([:])]),
                 event(31, "tool_result", ["call_id": .string("c30"), "ok": .bool(false), "text": .string("no such command")])]
-        let working: [TranscriptItem] = conversation(of: chat(status: "running", failing), pending: [], streaming: true, context: .none)
+        let working: [TranscriptItem] = conversation(of: chat(status: "running", failing, pageEvents: nil), pending: [], streaming: true, context: .none)
         XCTAssertFalse(working.contains { if case .tool = $0 { true } else { false } }, "no step row, a failed one neither")
         let ended: [EventRecord] = failing + [event(40, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
-        let items: [TranscriptItem] = conversation(of: chat(status: "done", ended), pending: [], streaming: true, context: .none)
+        let items: [TranscriptItem] = conversation(of: chat(status: "done", ended, pageEvents: nil), pending: [], streaming: true, context: .none)
         guard let fold: WorkFold = items.compactMap({ if case .work(let fold) = $0 { fold } else { nil } }).first else { return XCTFail("one fold") }
         XCTAssertTrue(fold.hasFailure)
         XCTAssertFalse(fold.startsOpen, "folded with Show steps off, its failure inside")
@@ -90,17 +90,90 @@ final class ConversationTests: XCTestCase {
             event(7, "run_finished", ["status": .string("done"), "result": .string("Two parts:\n\n1) the park.\n2) the screen."), "restated": .array([.int(3)])]),
         ]
         for mode in ToolCallMode.allCases {
-            let items: [TranscriptItem] = transcript(of: chat(status: "done", said), pending: [], mode: mode, streaming: true, context: .none)
+            let items: [TranscriptItem] = transcript(of: chat(status: "done", said, pageEvents: nil), pending: [], mode: mode, streaming: true, context: .none)
             XCTAssertEqual(items.map(\.id), ["u:run_a", "r:run_a"], "\(mode): the answer once, no Finish row")
         }
-        XCTAssertEqual(conversation(of: chat(status: "done", said), pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "r:run_a"])
+        XCTAssertEqual(conversation(of: chat(status: "done", said, pageEvents: nil), pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "r:run_a"])
+    }
+
+    func testShownPageStaysBetweenItsMessagesInEveryMode() throws {
+        let id: String = "page_0123456789ABCDEFGHIJKLMN"
+        let shown: EventRecord = event(11, "page_shown", ["page_id": .string(id), "title": .string("Sales")])
+        let page: ShownPage = try XCTUnwrap(ShownPage(event: shown))
+        let host: DaemonHost = try parseDaemonHost("mac.tailnet.ts.net", buildHost: nil).get()
+        XCTAssertEqual(page.url(on: host).absoluteString, "https://mac.tailnet.ts.net/pages/\(id)")
+        let malformed: EventRecord = event(12, "page_shown", ["page_id": .string("../api/status"), "title": .string("Invalid")])
+        let missingTitle: EventRecord = event(13, "page_shown", ["page_id": .string(id)])
+        let projection: ChatProjection = chat(status: "done", [
+            step(10, "Here is the chart.", []), shown, malformed, missingTitle,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Sales are up.")]),
+        ], pageEvents: [shown])
+        let expected: TranscriptItem = .page(id: "page:11", page: page)
+        let words: [TranscriptItem] = conversation(of: projection, pending: [], streaming: true, context: .none)
+        XCTAssertEqual(words.map(\.id), ["u:run_a", "a:10", expected.id, "r:run_a"])
+        XCTAssertEqual(words[2], expected)
+        for mode in ToolCallMode.allCases {
+            let items: [TranscriptItem] = transcript(of: projection, pending: [], mode: mode, streaming: true, context: .none)
+            XCTAssertEqual(items.filter { if case .page = $0 { true } else { false } }, [expected], "\(mode)")
+        }
+    }
+
+    /// A `show_cards` chart stays where it was shown, in every mode and from the view's shown events after a cold open;
+    /// a table, a choice and a malformed chart are not drawn.
+    func testAChartCardStaysBetweenItsMessagesAndAMalformedOneIsLeftOut() throws {
+        let sales: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Sales"), "chart_type": .string("bar"),
+            "x": .array([.string("Jan"), .string("Feb")]),
+            "series": .array([.object(["name": .string("2026"), "values": .array([.int(3), .double(4.5)])])]),
+            "unit": .string("k€"),
+        ])
+        let uneven: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Uneven"), "chart_type": .string("line"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1), .int(2)])])]),
+        ])
+        let wordyScatter: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Scatter"), "chart_type": .string("scatter"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1)])])]),
+        ])
+        let table: JSONValue = .object(["kind": .string("table"), "title": .string("Rows")])
+        let shown: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array([table, uneven, sales, wordyScatter])])
+        let charts: [ShownChart] = ShownChart.charts(of: shown)
+        XCTAssertEqual(charts.map(\.title), ["Sales"])
+        let chart: ShownChart = try XCTUnwrap(charts.first)
+        XCTAssertEqual(chart.kind, .bar)
+        XCTAssertEqual(chart.x, [.label("Jan"), .label("Feb")])
+        XCTAssertEqual(chart.series, [ShownChart.Series(name: "2026", values: [3, 4.5])])
+        XCTAssertEqual(chart.unit, "k€")
+        let expected: TranscriptItem = .chart(id: "chart:11:0", chart: chart)
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Here is the chart.", []), shown,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Sales are up.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(conversation(of: live, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "a:10", expected.id, "r:run_a"])
+        for mode in ToolCallMode.allCases {
+            let items: [TranscriptItem] = transcript(of: live, pending: [], mode: mode, streaming: true, context: .none)
+            XCTAssertEqual(items.filter { if case .chart = $0 { true } else { false } }, [expected], "\(mode)")
+        }
+        let cold: ChatProjection = chat(status: "done", [], pageEvents: [shown])
+        XCTAssertEqual(conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", expected.id, "r:run_a"])
+    }
+
+    func testACachedViewWithSparsePagesKeepsTheAnswerWithoutMovingTheRunCursor() throws {
+        let shown: EventRecord = event(10, "page_shown", ["page_id": .string("page_0123456789ABCDEFGHIJKLMN"), "title": .string("Sales")])
+        let cold: ChatProjection = chat(status: "done", [], pageEvents: [shown])
+        let data: Data = try JSONEncoder().encode(cold)
+        let projection: ChatProjection = ChatReducer.restored(try JSONDecoder().decode(ChatProjection.self, from: data))
+        XCTAssertTrue(projection.cursors.isEmpty)
+        let items: [TranscriptItem] = conversation(of: projection, pending: [], streaming: true, context: .none)
+        XCTAssertEqual(items.map(\.id), ["u:run_a", "page:10", "r:run_a"])
+        XCTAssertEqual(items.last, .answer(id: "r:run_a", text: "Stored result.", writing: false, endedAt: 1))
     }
 
     /// Dot's first words (item 2018): the words said at once, then the fast model's line in their place, one row before
     /// the run's own words, in the conversation and in every tool mode, outside a finished run's fold.
     func testTheFirstWordsAreOneRowFirstInEveryModeAndTheLineTakesThePlaceOfTheWordsSaidAtOnce() {
         let said: [EventRecord] = [event(2, "first_words", ["text": .string(""), "model": .null])]
-        let atOnce: [TranscriptItem] = conversation(of: chat(status: "running", said + events), pending: [], streaming: true, context: .none)
+        let atOnce: [TranscriptItem] = conversation(of: chat(status: "running", said + events, pageEvents: nil), pending: [], streaming: true, context: .none)
         XCTAssertEqual(atOnce.map(\.id), ["u:run_a", "fw:run_a", "a:10"])
         guard case .firstWords(_, let empty) = atOnce[1] else { return XCTFail("the words said at once are a row") }
         XCTAssertEqual(empty, "", "the app says them in its language")
@@ -109,7 +182,7 @@ final class ConversationTests: XCTestCase {
             lined + [step(30, "", ["finish"]), event(31, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
         for mode in ToolCallMode.allCases {
             for (status, timeline) in [("running", lined), ("done", finished)] {
-                let items: [TranscriptItem] = transcript(of: chat(status: status, timeline), pending: [], mode: mode, streaming: true, context: .none)
+                let items: [TranscriptItem] = transcript(of: chat(status: status, timeline, pageEvents: nil), pending: [], mode: mode, streaming: true, context: .none)
                 let rows: [String] = items.compactMap { if case .firstWords(_, let text) = $0 { text } else { nil } }
                 XCTAssertEqual(rows, ["Looking at the site first."], "\(mode) \(status)")
                 XCTAssertEqual(items[1].id, "fw:run_a", "\(mode) \(status): right under the owner's words")

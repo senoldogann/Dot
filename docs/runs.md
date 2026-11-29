@@ -943,7 +943,9 @@ longer one scrolls inside it). Over its corner, seen on hover and always on a to
 viewer of pictures and pages (item 1056: the whole screen, zoomed with two fingers, −, + and Fit, the trackpad's pinch or
 Ctrl and the wheel; at its fitted size the page is its own, links, choices and scrolling, and passes a pinch to the
 viewer, `ui/notifications/zoom`; zoomed, a clear layer over it takes the gestures, two fingers and a drag; Close or
-Escape closes it) and Open in the browser in yours. A document is
+Escape closes it) and Open in the browser in yours. Dot Next shows the page where its event was recorded in the chat,
+also after a cold reopen, with a full-screen viewer (item 2028; the page loads from the paired Mac in a sandboxed
+web view with no key and no bridge). A document is
 shown as its text, not as a picture of it, so that it stays sharp zoomed (the tool says so to the run). The height a page took is kept in the browser by its width, for the
 last 100 pages shown, so a page shown again stands at its height at once and the conversation does not jump. It is drawn
 in the colours of the theme on screen, given to it as CSS variables (`--background`, `--foreground`, `--accent`,
@@ -1006,8 +1008,10 @@ markup and no approval, and nothing is sent or published by it. Images are works
 read through a held path under the rules of `show_page`'s files and stored with the other images. A choice, like a
 page's, writes its words into your message box and sends nothing: the words are the run's own, which a run that read
 untrusted pages can word, so only your send makes them your message; while the box holds a half-written message the tap
-is refused, so that draft is never lost. The phone's app and the channels do not draw cards
-yet (the system prompt does not ask for them until they do); the run's answer must not depend on one.
+is refused, so that draft is never lost. Dot Next draws the chart cards natively where they were shown, live and
+after a cold reopen (Swift Charts, in Dot's chart palette; a chart that breaks the daemon's bounds is left out); it
+does not draw the other cards (post drafts, tables, choices, image galleries), and the channels draw none. The system
+prompt does not ask for cards, and the run's answer must not depend on one.
 
 `web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the
