@@ -21184,6 +21184,17 @@
         }
       }
     },
+    "Waiting for you to step away from the Mac": {
+      "comment": "Work line: a step needs the Mac's own pointer or keyboard and waits until the owner leaves the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'ten uzaklaşmanı bekliyor"
+          }
+        }
+      }
+    },
     "Waiting for your answer": {
       "comment": "Transcript anchor: an ask the dock holds",
       "localizations": {

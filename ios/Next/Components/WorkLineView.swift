@@ -21,6 +21,7 @@ func workLineWords(_ now: WorkNow) -> String? {
     case .told(let words): middleCut(words, 90)
     case .writing: nil
     case .waitingForYou: String(localized: "Waiting for you", comment: "Work line: an approval or a question waits for the owner")
+    case .waitingAway: String(localized: "Waiting for you to step away from the Mac", comment: "Work line: a step needs the Mac's own pointer or keyboard and waits until the owner leaves the Mac")
     case .stopping: String(localized: "Stopping", comment: "Work line: Stop was pressed and the run has not ended")
     }
 }
@@ -106,7 +107,7 @@ func workLineSymbol(_ now: WorkNow) -> String? {
     case .queued: "clock"
     case .thinking, .told: "brain"
     case .handoff: "person.2"
-    case .waitingForYou: "hand.raised"
+    case .waitingForYou, .waitingAway: "hand.raised"
     case .stopping: "stop.circle"
     case .tool(let step):
         step.tool == "web_search" ? "magnifyingglass" : step.tool.hasPrefix("memory_") ? "note.text" : toolSymbol(ToolKind.of(step.tool))
@@ -117,7 +118,7 @@ func workLineSymbol(_ now: WorkNow) -> String? {
 /// which may last hours with the chat on screen (item 1932). Pure.
 func workLineMoves(_ now: WorkNow) -> Bool {
     switch now {
-    case .waitingForYou, .stopping: false
+    case .waitingForYou, .waitingAway, .stopping: false
     default: true
     }
 }

@@ -281,6 +281,40 @@ async def test_the_line_says_the_run_waits_for_you_only_until_the_step_is_answer
                 await browser.close()
 
 
+@pytest.mark.parametrize("width", [1280, 390])
+async def test_the_line_says_a_desktop_step_waits_for_you_to_step_away(own_home: Path, width: int) -> None:
+    """Item 2222: a desktop step that waits for the owner to step away from the Mac (item 1890) is said so, not "Working
+    on the Mac", which read as a step that hung; once the wait ends the line says the step's words again. The two
+    events of the wait are sent to the run's bus as ``desktop_act`` sends them, while its command runs (long enough
+    for both)."""
+    turns: tuple[ScriptedTurn, ...] = (
+        ScriptedTurn(text="Listing it now.", calls=(ScriptedCall(tool="shell", arguments={"command": "sleep 20"}),)),
+        _TURNS[1],
+    )
+    async with _served(own_home, turns) as (manager, address, port):
+        run: RunRecord = await _start(manager)
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, "status", width)
+                words: Locator = page.locator(".work-status .work-status-words")
+                await expect(words).to_have_text(re.compile(_TOLD_WORDS))
+                bus = manager._runtime.bus
+                waiting = {"step": 1, "came_back": False, "away_after_s": 600, "until": time.time() + 120}
+                await bus.emit(run.id, "desktop_waiting_away", waiting, True)
+                await expect(words).to_have_text("Waiting for you to step away from the Mac…")
+                # A state of its own, said once to a screen reader, as "Waiting for you" is.
+                await expect(
+                    page.locator(".run-thread [role='status']").filter(has_text="Waiting for you to step away")
+                ).to_have_count(1)
+                await bus.emit(run.id, "desktop_away", {"step": 1, "end": "away", "waited_s": 3.0}, True)
+                await expect(words).to_have_text(re.compile(_TOLD_WORDS))
+                async with asyncio.timeout(30):
+                    assert (await manager.wait(run.id)).status == "done"
+            finally:
+                await browser.close()
+
+
 async def test_an_update_streams_under_the_line_and_a_message_steps_it_aside(own_home: Path) -> None:
     """Items 1162 and 1166: words that are an update (their delta says ``says`` "update") stream folded with the
     steps, and the line keeps saying the work while they come; words that may be the answer ("either") and a chat's

@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2223](2223.md) | done | 2026-11-30 | The phone offers the questions a run left, not only the ones it waits for |
+| [2222](2222.md) | done | 2026-11-30 | A desktop step that waits for the owner to step away says so, and waits at most two minutes |
 | [2221](2221.md) | done | 2026-11-30 | An AppleScript's keys through System Events are Dot's own input, not the owner's return |
 | [2220](2220.md) | done | 2026-11-30 | The look after a batch of desktop_act has a deadline of its own |
 | [2218](2218.md) | done | 2026-11-29 | The small-window compaction fixture counts the post cards of `show_cards` |
