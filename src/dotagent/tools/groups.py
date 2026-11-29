@@ -102,6 +102,8 @@ _GROUP_OF_TOOL: dict[str, str] = {
     "watch_video": "video",
     # A check that must pass before the run counts as done (item 1853): asked for, so out of core.
     "add_proof": "proof",
+    # Flight quotes are looked up on demand (items 2145 and 2146), so the core group does not carry their schema.
+    "search_flights": "travel",
 }
 _PURPOSES: dict[str, str] = {
     "mcp_resources": "list and read resources from connected MCP servers",
@@ -133,6 +135,7 @@ _PURPOSES: dict[str, str] = {
     "waits": "waiting in code until a file is there, an address answers or a check passes",
     "skills": "saving how the owner tells you to do a kind of work as a skill, so later runs do it the same way",
     "video": "watching a video file or a video link: frames of what it shows and a transcript of what is said",
+    "travel": "flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin",
     "proof": "a check (a test run, a command) that must exit 0 before the run counts as done, when the owner names one",
     "recon": (
         "a site or host you own, or one a bug bounty scope lets you test (dotx scope): addresses, TLS, headers, "
