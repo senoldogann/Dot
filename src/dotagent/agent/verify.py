@@ -26,6 +26,12 @@ from dotagent.core.types import FrozenModel
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
+from dotagent.tools.pipeline import (
+    PIPELINE_BEGIN_TOOL,
+    PIPELINE_CLIENT_TOOL,
+    PIPELINE_END_TOOL,
+    PIPELINE_OUTCOME_TOOL,
+)
 
 _FAILURES_KEPT: int = 10
 # The entries of the record the goal check reads and cites (item 2097): the newest calls of the run.
@@ -104,6 +110,12 @@ _NOT_A_LOOK: frozenset[str] = frozenset(
 _WRAPPERS: frozenset[str] = frozenset({"sudo", "env", "time", "npx", "bunx"})
 _WRAPPER_PAIRS: frozenset[tuple[str, str]] = frozenset(
     {("uv", "run"), ("pnpm", "exec"), ("poetry", "run"), ("python", "-m"), ("python3", "-m")}
+)
+# Writes that are their tool's own record (item 2163): a continuing work's ledger changed by its tools, which parse it,
+# apply a change Dot's code makes of the call's fields under the record's lock and say what they kept, as a note or a
+# memory saved does. Only the file tools' free text needs a later look.
+_OWN_RECORD_WRITES: frozenset[str] = frozenset(
+    {PIPELINE_CLIENT_TOOL, PIPELINE_BEGIN_TOOL, PIPELINE_END_TOOL, PIPELINE_OUTCOME_TOOL}
 )
 _SPACED_WORD: re.Pattern[str] = re.compile(r" [\w.@+\-]+(?:/[\w.@+\-]+)*")
 
@@ -322,9 +334,9 @@ def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: 
 def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct | None:
     """The act a successful call classified as ``action`` leaves open, or ``None``: one its own record proves (a
     command, a message sent, a value fetched, an act whose tally says each step held) leaves none."""
-    if action.kind == "write" and "self_change" not in action.flags:
+    if action.kind == "write" and "self_change" not in action.flags and tool not in _OWN_RECORD_WRITES:
         # A change of Dot's own files (a theme, its settings) is its tool's own record: what holds them is sealed from
-        # the run's reads, and Dot applies it as it writes it.
+        # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``).
         return OpenAct(kind="file", tool=tool, target=action.target)
     if action.kind in ("browser_input", "browser_click") and not _act_held(tally):
         return OpenAct(kind="page", tool=tool, target=_whole(action.target))
