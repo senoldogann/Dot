@@ -17,6 +17,7 @@ enum SettingsPage: Hashable, Sendable {
     case rules
     case memory
     case memoryTrash
+    case vault
     case agents
     case system
     case usage

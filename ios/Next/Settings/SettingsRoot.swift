@@ -90,6 +90,7 @@ struct SettingsSheet: View {
                               description: nil, detail: nil) { LearnedSkillsPage() }
                 NavigationRow(systemImage: "puzzlepiece", title: String(localized: "Installed plugins", comment: "Settings: installed plugins and their versions"),
                               description: nil, detail: nil) { InstalledPluginsPage() }
+                PageRow(page: .vault, systemImage: "lock", title: String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .campaigns, systemImage: "target", title: String(localized: "Campaigns", comment: "Settings row: goals Dot keeps working on"), description: nil, detail: nil)
                 PageRow(page: .mentions, systemImage: "text.bubble", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
@@ -200,6 +201,7 @@ struct SettingsDestination: View {
         case .rules: RulesPage()
         case .memory: MemoryPage()
         case .memoryTrash: MemoryTrashPage()
+        case .vault: VaultPage()
         case .agents: AgentsHome()
         case .system: SystemPage()
         case .usage: UsagePage()
@@ -293,6 +295,10 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         entry(
             "memory", String(localized: "Memory", comment: "Settings row"), agents, "notes remember lessons search proposals pin trash restore forget",
             String(localized: "notes remember lessons proposals pin trash restore forget", comment: "Settings search synonyms of Memory (space separated)"), .memory),
+        entry(
+            "vault", String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), agents,
+            "vault passwords logins cards credit card contacts address keychain sign in",
+            String(localized: "passwords logins cards contacts address keychain", comment: "Settings search synonyms of Vault (space separated)"), .vault),
         entry(
             "agents", String(localized: "Agents", comment: "Title of the agents list"), agents, "agent agents helpers chat",
             String(localized: "agent agents helpers chat", comment: "Settings search synonyms of Agents (space separated)"), .agents),

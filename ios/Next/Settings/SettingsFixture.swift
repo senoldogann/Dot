@@ -24,6 +24,10 @@
         case rules = "settings-rules"
         case memory = "settings-memory"
         case memoryTrash = "settings-memory-trash"
+        case vault = "settings-vault"
+        case vaultEmpty = "settings-vault-empty"
+        /// Settings' root over a vault of 200 items: the UI test opens the page from its row and measures the open.
+        case vaultMany = "settings-vault-many"
         case agents = "settings-agents"
         case campaigns = "settings-campaigns"
         case campaign = "settings-campaign"
@@ -64,7 +68,7 @@
         /// The page the scene opens in Settings' stack.
         var page: SettingsPage? {
             switch self {
-            case .root, .search, .stopped: nil
+            case .root, .search, .stopped, .vaultMany: nil
             case .connection, .diagnosis, .offline, .keyRefused: .mac
             case .notifications: .notifications
             case .profile: .profile
@@ -78,6 +82,7 @@
             case .rules: .rules
             case .memory: .memory
             case .memoryTrash: .memoryTrash
+            case .vault, .vaultEmpty: .vault
             case .agents: .agents
             case .campaigns: .campaigns
             case .campaign: .campaign("cmp_fixture")
@@ -109,6 +114,7 @@
             let configuration: URLSessionConfiguration = URLSessionConfiguration.ephemeral
             configuration.protocolClasses = [FixtureDaemonProtocol.self]
             FixtureDaemonProtocol.behaviour = behaviour
+            VaultFixture.seed(count: self == .vaultMany ? 200 : self == .vaultEmpty ? 0 : 3)
             let session: URLSession = URLSession(configuration: configuration)
             return DaemonAPI(host: Self.host, key: "phone.0123456789ab." + String(repeating: "A", count: 43), session: session, streamSession: session)
         }
@@ -181,6 +187,21 @@
 
         private func repair(running: Bool) -> String {
             #"{"repo":"Dot","worker":{"model":"opus","effort":"high","fast":false},"worker_lost":false,"running":\#(running),"live":null,"problems":[{"id":"p1","title":"A browser stopped responding","evidence":["Browser did not answer."],"count":2,"note":"","status":"open","pr_url":""}]}"#
+        }
+        /// The body the request sent: a `URLProtocol` is handed it as a stream.
+        private func sentBody() -> Data? {
+            if let body: Data = request.httpBody { return body }
+            guard let stream: InputStream = request.httpBodyStream else { return nil }
+            stream.open()
+            defer { stream.close() }
+            var data: Data = Data()
+            var buffer: [UInt8] = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let count: Int = stream.read(&buffer, maxLength: buffer.count)
+                if count <= 0 { break }
+                data.append(buffer, count: count)
+            }
+            return data
         }
 
         private func answer(method: String, path: String, behaviour: FixtureBehaviour) -> (Int, String) {
@@ -309,7 +330,9 @@
             // What a chat's runs changed (item 2017): a new Python file, a file changed in two hunks, a new Markdown
             // file, a new JSON file on one line and a picture, which has no diff.
             case ("GET", let route) where route.hasPrefix("/api/runs/") && route.hasSuffix("/changes"): return (200, Self.runChanges)
-            default: return CampaignFixture.answer(method: method, path: path) ?? KeyFixture.answer(method: method, path: path) ?? (404, #"{"detail":"Not Found"}"#)
+            default:
+                return CampaignFixture.answer(method: method, path: path) ?? KeyFixture.answer(method: method, path: path)
+                    ?? VaultFixture.answer(method: method, path: path, body: sentBody()) ?? (404, #"{"detail":"Not Found"}"#)
             }
         }
 
