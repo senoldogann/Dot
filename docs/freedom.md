@@ -46,7 +46,8 @@ That is the one ask of yolo and of free mode. Yolo's is the owner's word of 2026
 their explicit yes, per transaction, in every mode, a run nobody watches included, before Dot books or buys anything
 that charges money. Before item 2140 a yolo run asked a payment only in a chat the owner opened or one of Dot's own
 initiative, so a schedule's or a watcher's yolo run paid unasked, and free mode asked nothing at all, a payment neither
-(item 922). **Free mode now asks a payment too**: the owner's word names every mode, and this line is theirs to confirm.
+(item 922). **Free mode now asks a payment too**: the owner's word names every mode, and they confirmed this line when
+they approved item 2140's pull request (#1355) on 2026-11-29.
 
 A run nobody watches asks a payment as any run does: the card goes on its chat, the owner's phone gets the push
 (`approval_requested`), and the run shows "Waiting for you" until `[policy] approval_timeout_s`. Unanswered, the
