@@ -795,30 +795,51 @@ a.stage-name-link {
   font-variant-numeric: tabular-nums;
 }
 
-/* What a row whose run works or waits says at its right, where its age sits at rest (items 122 and 836), as the reference app's
-   rows do: the mark of the state, the word and the time, in the muted ink; the dot of a run that waits is the warning's.
-   Only the figure changes, nothing shimmers. */
-.side-working,
-.side-waiting {
+/* What a row whose run works shows at its right, where its age sits at rest (item 122), as DotNext's rows do (item
+   1920, `LiveMark`): three 4 px dots 4 px apart in the muted ink that brighten in turn over --motion-dots, all at 60 % under reduced
+   motion. The row's last line says Working…; what waits for the owner keeps its age. */
+.side-live {
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-1);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-  font-weight: var(--weight-label);
-  font-variant-numeric: tabular-nums;
+  min-width: 20px;
+  height: var(--leading-xs);
 }
 
-.side-working .icon,
-.side-waiting .icon {
-  width: 12px;
-  height: 12px;
+.side-live > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.3;
+  animation: side-live-lit var(--motion-dots) steps(1, end) infinite;
+  animation-play-state: var(--endless);
 }
 
-.side-waiting {
-  color: var(--warn);
+.side-live > span:nth-child(2) {
+  animation-delay: calc(var(--motion-dots) / 3);
+}
+
+.side-live > span:nth-child(3) {
+  animation-delay: calc(var(--motion-dots) * 2 / 3);
+}
+
+@keyframes side-live-lit {
+  0% {
+    opacity: 1;
+  }
+  33.333% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-live > span {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 
 /* The button that starts choosing chats to delete, at the right of the list's first label (item 855): the chats have no
@@ -828,10 +849,15 @@ a.stage-name-link {
 }
 
 .side-list-head {
+  position: relative;
+  z-index: 1;
+  height: 0;
+}
+
+.side-list-head > button {
   position: absolute;
   top: var(--space-1);
   right: var(--space-2);
-  z-index: 1;
 }
 
 /* Select is a word of the label's line, not a button: small, muted, on no ground. */
@@ -1215,14 +1241,11 @@ a.stage-name-link {
   animation-play-state: var(--endless);
 }
 
-/* A row that waits for you (item 836) says so in its last line, in the warning's ink. */
+/* A row that waits for you (item 836) says "Needs you" in its last line, in the text's ink and the label's weight, as
+   DotNext's rows do (item 1920). */
 .side-chat-last.side-chat-waits {
-  color: var(--warn);
-}
-
-.side-waits-dot {
-  width: 8px;
-  height: 8px;
+  color: var(--text);
+  font-weight: var(--weight-label);
 }
 
 /* The team a chat is with (item 610), ahead of its last words: its name keeps a share of the line and gives way to the
@@ -1365,7 +1388,7 @@ a.stage-name-link {
   /* A phone reads at the reading size (item 329: nothing under 13 px, nine characters in ten at 15 or more): the lines
      of a row, the labels of the groups and the dock say what they say in the size of the title, and the badge's two
      letters, a mark, stay small. */
-  :is(.side-title, .side-run-goal, .side-chat-top, .side-chat-last, .side-age, .side-working, .side-waiting, .side-label, .side-note) {
+  :is(.side-title, .side-run-goal, .side-chat-top, .side-chat-last, .side-age, .side-label, .side-note) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }

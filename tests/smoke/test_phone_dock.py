@@ -471,7 +471,8 @@ async def test_a_chat_at_rest_has_no_capsule_and_a_daemon_outage_is_said_once(lo
                 re.compile(r"^Mac asleep or unreachable since \d{2}:\d{2}$"), timeout=30_000
             )
             await expect(_segment(page, "status")).not_to_contain_text("Chat updates interrupted")
-            await expect(page.locator(".connection-slot .note")).to_be_hidden()
+            # No note under the top bar on any width (item 2104).
+            await expect(page.locator(".connection-slot")).to_have_count(0)
             # The capsule has no Stop of its own (item 2105): through the outage the composer's send stays the Stop.
             await expect(_segment(page, "stop")).to_have_count(0)
             await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Stop")
