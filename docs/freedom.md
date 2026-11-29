@@ -23,9 +23,10 @@ runs unasked.**
   payment asks in free mode as everywhere (item 2140).
 
 **Freedom costs no speed.** The gate of such a run is one policy decision and one record; it awaits no answer and no kept
-step (the pace the owner set for a site, which spaces the public actions of the browser, is the one wait left, and is
+step but a payment's, which is the owner's in every run (item 2140) and waits for their yes or is kept as any mode keeps
+it (the pace the owner set for a site, which spaces the public actions of the browser, is the other wait left, and is
 theirs), and a call's `tool_result` event keeps `waited_s`, the time it spent at the gate. A change that puts a wait in
-that path breaks the contract as an ask does. Outside the gate, a desktop step that would take the Mac's own pointer or
+that path for any step but a payment breaks the contract as an ask does. Outside the gate, a desktop step that would take the Mac's own pointer or
 keyboard while the owner is at the Mac waits for them to step away (item 1890, the owner's own rule of 2026-11-25,
 `[desktop] input_only_when_away`): it asks nothing, in every mode, and is in
 [Browser and computer use](browser-and-computer-use.md). The background driver of `[desktop] background_driver` (item
@@ -162,8 +163,8 @@ is told so. A run that did what the policy would have asked about can always be 
 - **A scripted run through the real loop**, with a browser that presses nothing, ends done in free mode with no approval
   event and no `ask_user`, and records why it would have asked; the same run with a payment, in yolo and in free mode,
   asks only about the payment, and records the post as yolo's.
-- **The gate adds no wait**: no approval and no sleep is awaited in a run that asks nothing, with no pace set for the site
-  (a pace is the owner's own wait, above).
+- **The gate adds no wait**: no approval and no sleep is awaited in a yolo or free run for any step but a payment, with
+  no pace set for the site (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.
 
 [REVIEW.md](../REVIEW.md) makes the review of every push read for it.

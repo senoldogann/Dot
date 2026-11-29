@@ -256,7 +256,7 @@ refused at once until you write to it again (item 456, [Safety](safety.md#safety
 (items 2069 and 2140), and a no you gave one holds there the same way.
 
 **Questions nobody answers during the run.** In a `yolo`, scheduled or eval run, and in every run while free mode is on (item 1563: free mode asks no run's owner
-anything, whatever the run's own mode), nobody answers the agent's own questions
+anything but a payment, item 2140, whatever the run's own mode), nobody answers the agent's own questions
 (`ask_user`) while it works, and `[agent] questions` decides what they do. With `leave` (the default) the question is
 stored as `left`, the timeline shows it where it was asked, and the run goes on with what does not depend on the answer,
 or ends and says what it needs; its status never turns `blocked`. The run's page shows its open questions in the panel at the

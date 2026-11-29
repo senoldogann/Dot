@@ -1202,12 +1202,13 @@ def test_the_owner_is_asked_in_the_places_the_contract_names_and_no_others() -> 
 # ------------------------------------------------------------------------------------------------------ no wait
 
 
-@pytest.mark.parametrize("way", [way for way in WAYS if not way.asks], ids=lambda way: way.id)
+@pytest.mark.parametrize("way", [way for way in WAYS if way.asks <= EVERY_RUN_ASKS], ids=lambda way: way.id)
 async def test_the_gate_adds_no_wait_in_yolo_and_free_mode(
     room: Room, way: Way, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Freedom costs no speed: the gate of a run that asks nothing awaits no approval (a question, a kept step or a left
-    one) and sleeps for no pace, whatever the step. Read on the awaited path and not on a clock."""
+    """Freedom costs no speed: the gate of a run that asks nothing but a payment awaits no approval (a question, a kept
+    step or a left one) and sleeps for no pace, whatever the step but the payment, which is the owner's in every run
+    (item 2140) and is held by the rows' own test. Read on the awaited path and not on a clock."""
     slept: list[float] = []
     real_sleep: Callable[[float], Any] = asyncio.sleep
 
@@ -1221,6 +1222,8 @@ async def test_the_gate_adds_no_wait_in_yolo_and_free_mode(
     broker.switch_free(way.free)
     gate: RunGate = _gate(room, broker, way)
     for row in ROWS:
+        if row.asks & way.asks:
+            continue
         prepared: PreparedCall = await _prepared(room, row)
         if way.unattended and row.id in SEALED_ROWS:
             # The seal of a run nobody started refuses these at once (item 2026): no wait either.
@@ -1462,13 +1465,16 @@ async def _finished(loop: Loop, run: RunRecord) -> RunRecord:
         waiting.cancel()
 
 
+# The payment of the script below: the one step yolo and free mode ask (item 2140), left out by name where a run pays
+# nothing.
+PAY_NOW: ScriptedTurn = _turn("browser_act", label="Pay now")
 SHELL_FILES_BROWSER: tuple[ScriptedTurn, ...] = (
     _turn("shell", command="echo freedom-contract"),
     _turn("write_file", path="note.txt", content="hi"),
     _turn("browser_act", label="Save"),
     _turn("show_cards", cards=[{"kind": "post_draft", "platform": "X", "account": "@owner", "text": "Draft text."}]),
     _turn("browser_act", label="Post"),
-    _turn("browser_act", label="Pay now"),
+    PAY_NOW,
 )
 
 
@@ -1480,7 +1486,7 @@ async def test_a_free_run_of_shell_files_and_a_browser_ends_done_asking_nothing_
     nothing: a post goes through unasked in free mode, whatever the run's own mode, and is recorded with why it would
     have asked (item 922: "on, no run asks anything"); a payment is the one thing free mode asks (item 2140), the test
     below."""
-    loop: Loop = await loop_factory(_script(*SHELL_FILES_BROWSER[:-1]), True)
+    loop: Loop = await loop_factory(_script(*(turn for turn in SHELL_FILES_BROWSER if turn != PAY_NOW)), True)
     run: RunRecord = await _start(loop, approvals)
     ended: RunRecord = await _finished(loop, run)
     assert (ended.status, ended.result) == ("done", "Done.")
