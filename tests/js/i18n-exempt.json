@@ -43,6 +43,8 @@
   "Français": "a language's name in itself",
   "Geist Mono": "words for the program, not for the screen",
   "GitHub": "a product's or a person's name, written the same in every language",
+  "LinkedIn": "a product's or a person's name, written the same in every language",
+  "Instagram": "a product's or a person's name, written the same in every language",
   "Google": "a product's or a person's name, written the same in every language",
   "HMAC": "a product's or a person's name, written the same in every language",
   "HTTP ${status}": "an HTTP status line the program writes for a log, not a sentence",

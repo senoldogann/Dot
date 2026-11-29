@@ -66,6 +66,7 @@ EXTRA: dict[str, list[Shape]] = {
         ("path", {"d": "M9 13v2"}),
     ],
     "chevronDown": [("path", {"d": "m6 9 6 6 6-6"})],
+    "chevronUp": [("path", {"d": "m18 15-6-6-6 6"})],
     "chevronsUpDown": [("path", {"d": "m7 15 5 5 5-5"}), ("path", {"d": "m7 9 5-5 5 5"})],
     "circleAlert": [
         ("circle", {"cx": "12", "cy": "12", "r": "10"}),

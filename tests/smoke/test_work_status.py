@@ -273,7 +273,7 @@ async def test_the_line_says_the_run_waits_for_you_only_until_the_step_is_answer
                 await expect(
                     page.locator(".run-thread [role='status']").filter(has_text="Waiting for you")
                 ).to_have_count(1)
-                await page.get_by_label("Dot asked you").get_by_role("button", name="Approve").first.click()
+                await page.get_by_label("Dot asked you").get_by_role("button", name="Allow", exact=True).first.click()
                 await expect(words).to_have_text(re.compile(_TOLD_WORDS))
                 async with asyncio.timeout(30):
                     assert (await manager.wait(run.id)).status == "done"
