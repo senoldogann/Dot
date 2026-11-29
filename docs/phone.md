@@ -442,7 +442,7 @@ what else it says (chips, text, times) under them across the row's whole width; 
 name puts the line under the name (item 436). The conversation keeps a chat's rhythm (item 401):
 a turn after a turn keeps 8 px and the rows of what a run did 4, what you wrote sits in a box that holds its words in 8 px above and
 below and 12 at the sides and is rounded 10 px, one of a line and a longer one alike, as on a Mac (items 1101, 1205 and
-1324; what Dot says has no box, item 1335), a step's head is 32 px tall with a call's row 34 px from the next and no empty line under it (item 438), so a
+1324; what Dot says stands in a quiet bubble of its own, item 2122, which item 1335 had taken away), a step's head is 32 px tall with a call's row 34 px from the next and no empty line under it (item 438), so a
 phone shows more of what the run did without shrinking the prose. A chat is one screen (item 352): the bar
 and the composer stay where they are and only the conversation scrolls, so a scroll, its bounce at either end and the
 keyboard move nothing else. The conversation is that one scroller and it is as wide as the screen (item 1349): the page's
@@ -1292,7 +1292,7 @@ so a view kept by revision holds the account of its last move until the run ends
 with `before`) and
 `newest_events` (the tail of its
 events, 200 at most, `newest_events_cut` when older ones were left out), `shown_events` (the page references
-and the `cards_shown` events that hold a chart, of the returned runs, with their original event ids for placement in
+and the `cards_shown` events that hold a chart or products, of the returned runs, with their original event ids for placement in
 the transcript), `queue` (as `GET /api/threads/{id}/queue`),
 `asks` (the approvals and questions waiting, its helpers' among them), `helpers` (the runs its runs started in chats of
 their own, newest first, the newest 50 at most (`background` is drawn from them), each with `run_id`, `thread_id` (the helper's own chat, which a row opens), `title` (the first

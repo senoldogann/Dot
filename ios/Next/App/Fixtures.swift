@@ -50,6 +50,9 @@
         /// Three chart cards (line, bar, pie) and a page in one finished run: the chart check and the scroll-cost
         /// measure of charts and a 3D page on screen (`UITests/ChartScrollUITests.swift`, `scripts/chart_scroll.sh`).
         case charts = "n2-charts"
+        /// A products card of five products in one finished run (item 2123): the row, its sheet and the question asked
+        /// from it (`UITests/ChatUITests.swift`).
+        case products = "n2-products"
         /// The main run has stopped and only waits for a helper it delegated to (its newest step's one open call is a
         /// delegate): the capsule says "Waiting for 1 helper" (the owner's report of 2026-11-27). In `n2-chat` the run works
         /// beside its helper and says "Working".
@@ -179,7 +182,7 @@
         private var runB: String {
             switch self {
             case .failed: "failed"
-            case .deleted, .restated, .shownPage, .charts: "done"
+            case .deleted, .restated, .shownPage, .charts, .products: "done"
             default: "running"
             }
         }
@@ -267,6 +270,12 @@
                     #"{"id":32,"run_id":"run_b","ts":\#(b + 52),"kind":"assistant","data":{"text":"And the clinic's floor in 3D, with the two free chairs on Tuesday afternoon marked.","step":6,"tool_calls":["show_page"]}}"#,
                     #"{"id":33,"run_id":"run_b","ts":\#(b + 53),"kind":"page_shown","data":{"page_id":"page_0123456789ABCDEFGHIJKLMN","title":"Clinic floor"}}"#,
                     #"{"id":34,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"Bookings are up about 10 % on last year; Tuesday 14:00 is free."}}"#,
+                ])
+            case .products:
+                events.append(contentsOf: [
+                    #"{"id":30,"run_id":"run_b","ts":\#(b + 50),"kind":"assistant","data":{"text":"Options from Finland and the EU, best value first:","step":5,"tool_calls":["show_cards"]}}"#,
+                    #"{"id":31,"run_id":"run_b","ts":\#(b + 51),"kind":"cards_shown","data":{"version":1,"cards":[{"kind":"products","title":"Mini PCs","items":[{"title":"Apple Mac mini M5 Pro 48 GB / 1 TB","price":2709,"currency":"EUR","store":"Verkkokauppa.com","url":"https://www.verkkokauppa.com/fi/product/1","image":null,"store_icon":null,"note":"In stock"},{"title":"Apple Mac mini M5 Pro 64 GB / 2 TB","price":3479,"currency":"EUR","store":"Verkkokauppa.com","url":"https://www.verkkokauppa.com/fi/product/2","image":null,"store_icon":null,"note":null},{"title":"GMKtec EVO-X3 Ryzen AI Max+ 395 128 GB / 2 TB","price":3599.99,"currency":"EUR","store":"GMKtec EU","url":"https://de.gmktec.com/products/evo-x3","image":null,"store_icon":null,"note":"Fits much larger models; 31B dense ~10 tok/s."},{"title":"Bosgame M5 Ryzen AI Max+ 395","price":3099,"currency":"USD","store":"Bosgame","url":"https://www.bosgame.com/products/m5","image":null,"store_icon":null,"note":"-20%"},{"title":"A link that is not https","price":10,"currency":"EUR","store":"Nowhere","url":"http://example.com/x","image":null,"store_icon":null,"note":null}]}]}}"#,
+                    #"{"id":34,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"The 48 GB Mac mini is the best value; the Ryzen boxes fit larger models."}}"#,
                 ])
             case .helpersWait:
                 events.append(contentsOf: [

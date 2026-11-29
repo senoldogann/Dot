@@ -397,6 +397,23 @@
         }
       }
     },
+    "%@, %@, %@": {
+      "comment": "VoiceOver: a product card in the chat; the arguments are its title, price and store",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, %@"
+          }
+        }
+      }
+    },
     "%@, failed": {
       "comment": "VoiceOver: a tool call that failed; the argument is its line",
       "localizations": {
@@ -2815,6 +2832,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışmanın görmediği bir yan soru sor"
+          }
+        }
+      }
+    },
+    "Ask about this product": {
+      "comment": "Placeholder of the box at the foot of a product's sheet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ürün hakkında sor"
           }
         }
       }
@@ -12308,6 +12336,17 @@
         }
       }
     },
+    "Open in store": {
+      "comment": "Product sheet: opens the product's page in the browser; buys nothing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mağazada aç"
+          }
+        }
+      }
+    },
     "Open its chat": {
       "comment": "Draft: opens the chat of the run that wrote it",
       "localizations": {
@@ -12436,6 +12475,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yardımcının sohbetini açar"
+          }
+        }
+      }
+    },
+    "Opens the product": {
+      "comment": "VoiceOver hint of a product card in the chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürünü açar"
           }
         }
       }
@@ -13246,6 +13296,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "İşlemci"
+          }
+        }
+      }
+    },
+    "Product %lld of %lld": {
+      "comment": "VoiceOver: which product of a card's products is shown; the arguments are its place and the count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Product %1$lld of %2$lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürün %lld / %lld"
           }
         }
       }
@@ -18125,6 +18192,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Telefon bu tür dosyanın yalnızca bilgilerini gösterir; okumak için Mac'te aç."
+          }
+        }
+      }
+    },
+    "The question was not sent. Try again.": {
+      "comment": "Product sheet: the question about the product did not reach the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soru gönderilmedi. Tekrar deneyin."
           }
         }
       }

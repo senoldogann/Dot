@@ -470,12 +470,12 @@ def test_the_docs_name_the_easing_the_sheets_use_and_not_an_older_one() -> None:
         assert [found for found in re.findall(r"cubic-bezier\([^)]*\)", text) if found != ease.group(1)] == [], page
 
 
-def test_the_daemon_page_tells_the_conversation_once_and_with_no_bubble_on_a_phone() -> None:
+def test_the_daemon_page_tells_the_conversation_once_and_dots_one_bubble() -> None:
     """Item 1335's review: a rebase onto item 1324 left ``docs/daemon.md`` with two copies of the conversation
     paragraph, main's and a stale one from before the look (an 18 px corner, a quiet ring, 7 by 12 px of room), and
     main's still said Dot's words sit in "a soft bubble of its own" on a phone, which item 1335 took away. The page
-    says the conversation once, says no bubble round what Dot says, and tells none of the stale values; the sheet
-    agrees."""
+    says the conversation once, tells none of the stale values, and says the one bubble round what Dot says that item
+    2122 gave it on every width (the owner's ask of 2026-11-28); the sheet has no bubble of a phone's alone."""
     docs: Path = Path(__file__).resolve().parents[2] / "docs"
     text: str = (docs / "daemon.md").read_text(encoding="utf-8")
     flat: str = " ".join(text.split())
@@ -486,7 +486,10 @@ def test_the_daemon_page_tells_the_conversation_once_and_with_no_bubble_on_a_pho
     for stale in ("quiet ring", "7 by 12 px", "as iMessage draws them", "an ink bubble"):
         assert stale not in flat, stale
     assert flat.count("a chat is drawn as a messaging app draws one (item 832)") == 1
-    assert "item 1335 took it away again" in flat
+    assert flat.count("in a quiet bubble of their own beside the face") == 1
+    assert "on every width and in the iPhone app alike (item 2122" in flat
+    phone: str = " ".join((docs / "phone.md").read_text(encoding="utf-8").split())
+    assert "what Dot says has no box" not in phone
     run: str = (_CSS / "run.css").read_text(encoding="utf-8")
     bubble_on_phone: str = r"@media[^{]*max-width: 720px\)\s*\{\s*\.run-thread :is\(\.answer, \.bubble\.say\)"
     assert re.search(bubble_on_phone, run) is None
@@ -662,6 +665,18 @@ def test_the_colours_of_code_read_at_aa_on_every_surface_and_on_a_line_added_or_
         if contrast(marks[name][scheme], pairs[ground][scheme]) < 4.5
     ]
     assert short == [], short
+
+
+def test_the_product_sheets_round_buttons_are_44_px_on_a_touch_screen_after_their_own_base_rules() -> None:
+    """Item 2124: the sheet's step and send buttons are 32 px with a mouse and 44 px on a touch screen. The touch rule
+    stands after both base rules, or the later base rule (one class each, a media query adds no weight) keeps 32 px."""
+    app: str = (_CSS / "app.css").read_text(encoding="utf-8")
+    touch: int = app.index(
+        "@media (pointer: coarse) {\n  .product-sheet-steps > .product-round,\n  .product-ask-send {"
+    )
+    assert "width: 44px;\n    height: 44px;" in app[touch : touch + 200]
+    for base in (".product-sheet-steps > .product-round {", ".product-ask-send {"):
+        assert app.index(base) < touch, base
 
 
 def _themes_text() -> str:

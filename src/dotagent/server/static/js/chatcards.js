@@ -4,6 +4,7 @@ import { copyText, el } from "./dom.js";
 import { cardChart } from "./chatcardchart.js";
 import { t } from "./i18n.js";
 import { PAGE_ANSWER_EVENT } from "./pageframe.js";
+import { productsCard } from "./products.js";
 import { attempt, toast } from "./ui.js";
 
 export const POST_DRAFT_SETTLED = "post_draft_settled";
@@ -14,7 +15,8 @@ export const POST_DRAFT_SETTLED = "post_draft_settled";
 /** @typedef {{kind: "table", title: string, columns: string[], rows: string[][]}} Table */
 /** @typedef {{kind: "choice", prompt: string, options: string[]}} Choice */
 /** @typedef {import("./chatcardchart.js").Chart} Chart */
-/** @typedef {PostDraft | Gallery | Table | Choice | Chart} Card */
+/** @typedef {import("./products.js").Products} Products */
+/** @typedef {PostDraft | Gallery | Table | Choice | Chart | Products} Card */
 /** @typedef {{status: "cancelled"} | {status: "published", text: string, url: string}} DraftOutcome */
 /** @typedef {{id: number, run_id: string, data: {version: number, cards: Card[]}}} CardsEvent */
 /** @typedef {{run_id: string, data: {cards_event_id: number, card_index: number, status: string, text?: string, url?: string}}} DraftOutcomeEvent */
@@ -195,6 +197,8 @@ function block(card) {
       return choice(card);
     case "image_gallery":
       return el("section", { class: "chat-card" }, el("h3", null, card.title), mediaRow(card.images));
+    case "products":
+      return productsCard(card);
   }
 }
 
