@@ -21,6 +21,8 @@ enum PrefKey {
     static let codeWordBreak: String = "codeWordBreak"
     /// Whether a chat shows a run's steps (on, the default) or only the messages with one live line (item 1915).
     static let showSteps: String = "showSteps"
+    /// Whether the welcome of an empty Dot streamed already (item 2185): once, then at once, until a chat exists.
+    static let welcomeStreamed: String = "welcomeStreamed"
 }
 
 /// Light, dark, or as the iPhone is.

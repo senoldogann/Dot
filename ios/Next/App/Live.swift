@@ -315,8 +315,9 @@ struct ChatListView: View {
                 SearchEmptyState(query: query)
             } else if rows.isEmpty, model.list.freshness == .live {
                 EmptyState(
-                    title: String(localized: "No chats yet", comment: "Chat list empty state title"), systemImage: "bubble.left.and.bubble.right",
-                    detail: String(localized: "Start one with the pencil above.", comment: "Chat list empty state detail"), actionTitle: nil, action: {})
+                    title: String(localized: "Nothing here yet", comment: "Chat list empty state title"), systemImage: "bubble.left.and.bubble.right",
+                    detail: String(localized: "Your first chat with Dot will show up here. Start one with the pencil above.", comment: "Chat list empty state detail"), actionTitle: nil,
+                    action: {})
             } else if rows.isEmpty, model.list.freshness == .empty, model.transport == .connecting {
                 LoadingState(message: String(localized: "Reaching your Mac…", comment: "Chat list while the first list read is under way"))
             }
@@ -600,8 +601,17 @@ struct BotNewChat: View {
     @State private var choosing: Bool = false
     /// The words could not be kept in the outbox (the disk): said above the composer, the words stay.
     @State private var notKept: Bool = false
+    /// Whether Google is ready for Dot, for the welcome's starters (item 2185); nil until read, or when it cannot be.
+    @State private var google: Bool?
+    @State private var connectionsRead: Bool = false
+    @State private var showsApps: Bool = false
 
     private var bot: Bot? { model.bots.first { $0.id == botId } }
+
+    /// Dot's welcome stands while Dot has no chat at all (item 2185): the list is read and empty.
+    private var welcomes: Bool {
+        botId == dotAgentId && model.list.freshness == .live && model.list.ordered.isEmpty && model.pendingChats.isEmpty
+    }
 
     /// The agent the chat is with (`nil`: Dot), which also keys the draft.
     private var agent: String? { botId == dotAgentId ? nil : botId }
@@ -630,6 +640,9 @@ struct BotNewChat: View {
             Spacer(minLength: 0)
             if let bot { greeting(bot) }
             Spacer(minLength: 0)
+            if welcomes && connectionsRead && text.isEmpty && attachments.isEmpty {
+                starters
+            }
             if notKept {
                 Notice(
                     tone: .failure, message: messageStorageFailure(),
@@ -656,6 +669,12 @@ struct BotNewChat: View {
         .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil) } }
         .task { await model.loadModels() }
         .task { await model.loadPalette() }
+        .task(id: welcomes) {
+            guard welcomes else { return }
+            google = await model.googleReady()
+            connectionsRead = true
+        }
+        .sheet(isPresented: $showsApps, onDismiss: { Task { google = await model.googleReady() } }) { ConnectAppsSheet(opensDetail: nil) }
         // The new chat keeps its half-written words like a chat does (and holds those a reset left unsent).
         .onAppear { text = model.draft(of: AppModel.newChatDraft(agent: agent)) }
         .onChange(of: text) { _, words in model.keep(draft: words, of: AppModel.newChatDraft(agent: agent)) }
@@ -677,6 +696,8 @@ struct BotNewChat: View {
             Text(bot.record.name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
             if !bot.record.role.isEmpty {
                 Text(shownRole(bot.record)).textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
+            } else if bot.isDot && welcomes {
+                WelcomeMessage(text: welcomeWords(name: bot.record.name))
             } else if bot.isDot {
                 Text(String(localized: "Ask Dot for anything: a task, a lesson, an errand on the Mac.", comment: "Dot's empty chat (and the component gallery): what to ask Dot"))
                     .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
@@ -686,6 +707,26 @@ struct BotNewChat: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("newChat.greeting")
+    }
+
+    /// The welcome's starters over the composer, once the connections are read (none while they are on their way).
+    private var starters: some View {
+        VStack(spacing: Space.xs) {
+            ForEach(welcomeStarters(googleReady: google), id: \.self) { starter in
+                WelcomeStarterRow(starter: starter) {
+                    if let prompt = welcomePrompt(starter) {
+                        text = prompt
+                    } else {
+                        showsApps = true
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, Space.gutter)
+        .padding(.bottom, Space.s)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(String(localized: "Ways to start", comment: "Welcome of an empty Dot: the group of starters over the composer"))
+        .accessibilityIdentifier("welcome.starters")
     }
 
     private func send() {
