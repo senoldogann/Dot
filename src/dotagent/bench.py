@@ -20,9 +20,11 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
+from dotagent.config import load_default_config
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.types import FrozenModel
+from dotagent.policy.paths import expand_protected
 from dotagent.policy.shell import assess_shell
 from dotagent.vault.masking import masked
 
@@ -83,11 +85,13 @@ EVENT: dict[str, JsonValue] = {
 
 
 def _guard_call(line: str) -> Callable[[], None]:
-    """A call that reads ``line`` as the guard does, in the folder this command was run in."""
+    """A call that reads ``line`` as the guard does, in the folder this command was run in, with the default protected
+    locations, as a run's guard reads it."""
     workspace: Path = Path.cwd()
+    protected: tuple[Path, ...] = expand_protected(load_default_config().policy.refused_paths, ())
 
     def call() -> None:
-        assess_shell(line, workspace, workspace, (), ())
+        assess_shell(line, workspace, workspace, protected, ())
 
     return call
 

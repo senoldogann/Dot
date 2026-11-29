@@ -620,7 +620,8 @@ budget nothing answered is not a pass. `uv run dotx perf --budget gap_daemon=0.0
 how a step that got slower is caught without a person reading the table.
 
 **`dotx bench [--iterations N] [--json]`** (item 2196) is what Dot's own pipeline costs on this Mac: the shell guard's
-reading of five lines (a read, a build, a pipeline, a download that is then run, a test run), the vault's mask of a
+reading of five lines (a read, a build, a pipeline, a download that is then run, a test run) in the folder it is run
+in, with the default protected locations as a run's guard has them, the vault's mask of a
 browser tool's answer of about 110 KB, and an event's JSON. Each path prints n, p50 and p95 in microseconds and its
 calls a second; the first call of each is a warm-up and is not counted, so a table compares with the same Mac's
 earlier one, and `--json` keeps it. The guard's rows need macOS (the calls it reads are the kernel's) and say
