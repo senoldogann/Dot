@@ -30,7 +30,7 @@ test("a whole price has no cents, in the page's locale", () => {
 
 test("only a plain https address of a named host is a link", () => {
   assert.equal(productLink("https://shop.example/p/1"), "https://shop.example/p/1");
-  for (const bad of ["http://shop.example/p", "javascript:alert(1)", "https://me:pw@shop.example/p", "not a url"]) {
+  for (const bad of ["http://shop.example/p", "javascript:alert(1)", "https://me:pw@shop.example/p", "not a url", "https://shop.example/a b", "https://shop.example/a\u0001b"]) {
     assert.equal(productLink(bad), null, bad);
   }
 });

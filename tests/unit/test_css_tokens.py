@@ -664,5 +664,17 @@ def test_the_colours_of_code_read_at_aa_on_every_surface_and_on_a_line_added_or_
     assert short == [], short
 
 
+def test_the_product_sheets_round_buttons_are_44_px_on_a_touch_screen_after_their_own_base_rules() -> None:
+    """Item 2124: the sheet's step and send buttons are 32 px with a mouse and 44 px on a touch screen. The touch rule
+    stands after both base rules, or the later base rule (one class each, a media query adds no weight) keeps 32 px."""
+    app: str = (_CSS / "app.css").read_text(encoding="utf-8")
+    touch: int = app.index(
+        "@media (pointer: coarse) {\n  .product-sheet-steps > .product-round,\n  .product-ask-send {"
+    )
+    assert "width: 44px;\n    height: 44px;" in app[touch : touch + 200]
+    for base in (".product-sheet-steps > .product-round {", ".product-ask-send {"):
+        assert app.index(base) < touch, base
+
+
 def _themes_text() -> str:
     return (_CSS / "themes.css").read_text(encoding="utf-8")

@@ -5718,14 +5718,14 @@ dialog.modal.versions-dialog {
    The bubble is as wide as its words, up to the column; a blank one (a reply whose first words have not come) draws
    nothing. Items 854 and 1335 had these words on no fill; item 832 had them in a soft bubble before. */
 .answer > .prose,
-.bubble.say > .prose {
+:is(.bubble.say, .turn-say) > .prose {
   justify-self: start;
   max-width: 100%;
   padding: var(--space-1) 0;
 }
 
 .answer > .prose:not(:empty),
-.bubble.say > .prose:not(:empty) {
+:is(.bubble.say, .turn-say) > .prose:not(:empty) {
   width: fit-content;
   padding: var(--pad-bubble);
   border-radius: var(--radius-bubble);
@@ -5737,7 +5737,7 @@ dialog.modal.versions-dialog {
 /* In Dot's bubble its code and its tables' heads are a tint of the words' ink, so that they keep their box on its
    fill (the same as in yours). */
 .answer > .prose :is(code, .code-block, th),
-.bubble.say > .prose :is(code, .code-block, th) {
+:is(.bubble.say, .turn-say) > .prose :is(code, .code-block, th) {
   background: color-mix(in oklab, var(--text) 8%, transparent);
 }
 
@@ -13451,6 +13451,7 @@ dialog.product-sheet::backdrop {
   backdrop-filter: none;
 }
 
+
 .product-step-next > svg {
   rotate: 180deg;
 }
@@ -13528,6 +13529,14 @@ dialog.product-sheet::backdrop {
   background: var(--text);
   color: var(--surface);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .product-sheet-steps > .product-round,
+  .product-ask-send {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .product-ask-send:disabled {

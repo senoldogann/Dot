@@ -32,6 +32,9 @@ const STORED_IMAGE = /^[0-9a-f]{24}\.(png|jpg|webp|gif)$/;
  * @param {string} url
  */
 export function productLink(url) {
+  if (/[\s\p{Cc}]/u.test(url)) {
+    return null;
+  }
   let parsed;
   try {
     parsed = new URL(url);
