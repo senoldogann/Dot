@@ -195,7 +195,13 @@ async def test_a_routed_helper_and_a_goal_run_use_the_other_family_for_their_che
         calls=(
             ScriptedCall(
                 tool=GOAL_TOOL,
-                arguments={"decision": "achieved", "reason": "The answer has the detail.", "unproven_steps": []},
+                # The runs here make no call: their goals ask for an answer alone (item 2097).
+                arguments={
+                    "decision": "achieved",
+                    "reason": "The answer has the detail.",
+                    "unproven_steps": [],
+                    "answer_only": True,
+                },
             ),
         ),
     )

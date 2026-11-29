@@ -284,6 +284,36 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   run removed or moved is not missing), the run is sent back once with the list: to create what is missing, to correct
   the answer, or to finish again with the same answer if it names them on purpose. The check makes no model call. It
   is off by default until evals show that it helps. The side panel's Set up lists each send-back as a correction.
+- **Done needs the record (item 2096).** A run that ends by `finish` (task and research runs, top-level or a helper's,
+  the owner's, a schedule's, an initiative's, a hook's, on Dot's own loop and on your Claude plan) ends done only when
+  the record of its calls, never its own words, shows that each act it made held. Three kinds of act are proved only by
+  a later look, each by the kind the policy gave the call and only when it succeeded:
+  - a file the file tools wrote or edited: a later read of that file (by any spelling of its path), a later command
+    whose program reads it by name or runs it (`cat`, `wc`, `python3 main.py`, `./hello.sh`; not one that only
+    lists, tests or moves it: `ls`,
+    `stat`, `test`, `mv`) or prints lines of it as a search does (`src/a.py:3: ...`), or a later check that succeeds, run as a command of its line (a test
+    runner, a build or a lint, or a test file run by its name, such as `python3 test_calc.py`; `pip install pytest` or
+    `echo make` runs no check); a listing of names (`ls`) is not a look;
+  - an input or a click on a page: a later read of a page of the same site (a snapshot, its text, a screenshot; the
+    page a click led on to counts, another site's does not), or an act there whose own count of steps (item 1744) says
+    each step was seen to hold;
+  - an input on the screen: a later look at the screen, or such an act.
+  Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
+  its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
+  a note or a memory saved, a change of Dot's own files (a theme), a helper's report. A failed call proves nothing. A
+  run that made no act at all (it read, searched, fetched and answered) needs no evidence.
+
+  A `finish` with success that leaves such an act open is sent back once with the list (the `evidence_reminder`
+  event): read the file back, look at the page or the screen. A second such finish, and any at the run's limit, ends
+  the run **not verified**: stored `failed` with `end_reason` `unverified`, its answer kept with the acts under a
+  "Not verified:" line, and the goal check is not asked. The web UI and Dot Next say "Not verified" in amber, on the
+  answer and in the chat list, not "Failed"; the push says "A task is not verified"; no schedule tries it again (its
+  acts would run twice), and it counts toward a schedule's switch-off as a failure does. The tasks the learning loop
+  writes from runs (item 904) have Dot add the read back of each file their reference wrote before its finish, so a
+  task stays playable. A chat turn ends at its reply
+  and is not held to it. What the record cannot tell: that a look was careful. A model can read a file back without
+  reading what it holds; the goal check, in goal mode, reads the looks against the goal. Nothing is asked or refused
+  that was not before, in any approval mode.
 - A run has no step limit. Outside a chat, `finish` does not end it while the plan has a step that is not done, failed
   or skipped: the run is sent back, up to `stall_limit` times, and then the goal check or the progress stop takes over
   (see [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)). It ends when the model calls `finish` with the plan closed, when the progress watchdog stops it (see

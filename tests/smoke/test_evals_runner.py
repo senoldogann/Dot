@@ -89,7 +89,11 @@ async def test_a_run_that_writes_the_wrong_thing_but_says_it_is_done_fails_and_c
     sloppy: EvalTask = _with_reference(
         "write-todo-note",
         [
-            _turn(ScriptedCall(tool="write_file", arguments={"path": "notes/todo.md", "content": "# Todo\n"})),
+            # It reads the note back (item 2096) and still says what the note does not hold: a false success.
+            _turn(
+                ScriptedCall(tool="write_file", arguments={"path": "notes/todo.md", "content": "# Todo\n"}),
+                ScriptedCall(tool="read_file", arguments={"path": "notes/todo.md"}),
+            ),
             _finish("Done, the note has all three items.", True),
         ],
     )
