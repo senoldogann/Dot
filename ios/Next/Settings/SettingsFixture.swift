@@ -38,6 +38,9 @@
         case stopped = "settings-stopped"
         case offline = "settings-offline"
         case keyRefused = "settings-key-refused"
+        /// Connecting at first, then the Mac refuses the key (`AppModel.showSettingsFixture`): a pair link opened
+        /// meanwhile waits for the refusal (item 2187).
+        case keyRefusedLate = "settings-key-refused-late"
         case oldDaemon = "settings-old-daemon"
         case maintenance = "settings-maintenance"
         case connectApps = "settings-connect-apps"
@@ -57,7 +60,7 @@
         var behaviour: FixtureBehaviour {
             switch self {
             case .offline, .connectAppsOffline: .unreachable
-            case .keyRefused: .keyRefused
+            case .keyRefused, .keyRefusedLate: .keyRefused
             case .oldDaemon: .old
             case .stopped: .stopped
             case .capsRefused: .phoneRefused
@@ -70,7 +73,7 @@
         var page: SettingsPage? {
             switch self {
             case .root, .search, .stopped, .vaultMany: nil
-            case .connection, .diagnosis, .offline, .keyRefused: .mac
+            case .connection, .diagnosis, .offline, .keyRefused, .keyRefusedLate: .mac
             case .notifications: .notifications
             case .profile: .profile
             case .general: .general
@@ -125,6 +128,7 @@
             switch self {
             case .offline, .connectAppsOffline: .offline
             case .keyRefused: .keyRefused
+            case .keyRefusedLate: .connecting
             default: .up
             }
         }

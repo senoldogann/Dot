@@ -132,9 +132,14 @@ struct RootView: View {
         .appearancePreferences()
         .alert(
             String(localized: "Pair this phone with another Mac?", comment: "Alert: a pair link opened while the phone is paired"),
-            isPresented: Binding(get: { model.phase == .ready && model.pairingStartWaiting != nil }, set: { if !$0 { model.pairingStartWaiting = nil } })
+            // The buttons alone settle the link: Cancel drops it, Pair again keeps it for the pairing screen, which then shows
+            // the link's Mac and code for one tap (item 2187: a dismissal that cleared it left the screen without them). A
+            // refused key asks nothing: `AppModel.open(url:)` opens the pairing screen with the link at once.
+            isPresented: Binding(
+                get: { model.phase == .ready && !model.forgetting && model.transport != .keyRefused && model.pairingStartWaiting != nil },
+                set: { _ in })
         ) {
-            Button(String(localized: "Pair again", comment: "Settings: forgets the refused key and opens pairing")) { Task { await model.forget() } }
+            Button(String(localized: "Pair again", comment: "Settings: forgets the refused key and opens pairing")) { model.pairAgain() }
             Button(String(localized: "Cancel", comment: "Edit sheet toolbar: discards the edits"), role: .cancel) { model.pairingStartWaiting = nil }
         } message: {
             Text(String(localized: "This phone forgets its key for the Mac it is paired with; then one tap pairs it with the Mac of the link.", comment: "Alert: what pairing again does"))

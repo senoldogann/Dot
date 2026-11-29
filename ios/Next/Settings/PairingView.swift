@@ -56,15 +56,19 @@ struct PairingView: View {
                     }
                 }
             }
-            .onChange(of: model.pairingStartWaiting) { _, start in
-                if case .address(let host) = start {
-                    address = host.name
-                    typing = true
-                    model.pairingStartWaiting = nil
-                }
-            }
+            .onChange(of: model.pairingStartWaiting) { _, start in takeAddress(start) }
+            // A link opened before this screen came (a refused key forgotten for it, item 2187) is taken as it appears.
+            .onAppear { takeAddress(model.pairingStartWaiting) }
             .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    /// An address-only start fills the address and opens the fields; a link with a code stays for its card.
+    private func takeAddress(_ start: PairingStart?) {
+        guard case .address(let host) = start else { return }
+        address = host.name
+        typing = true
+        model.pairingStartWaiting = nil
     }
 
     /// The two ways: scan (primary) and type (secondary, which opens the fields).
