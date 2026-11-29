@@ -129,6 +129,9 @@ TR: dict[str, str] = {
     "Already removed": "Zaten kaldırılmış",
     "Takes these hosts out of the program's scope": "Bu alan adlarını programın kapsamından çıkarır",
     "Terminal: dotx scope list": "Terminal: dotx scope list",
+    # Item 2219: the switch that lets tasks register a bug bounty program's scope themselves.
+    "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine dotx scope add satırını verir.",
+    "Tasks register bug bounty scopes": "Görevler bug bounty kapsamlarını kaydetsin",
     # Item 2203: the Mac's Ollama in every model list, what it lacks, and its Pull.
     "No chat model on this Mac's Ollama — pull one.": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
     "Pull a model…": "Model indir…",

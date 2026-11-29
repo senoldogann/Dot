@@ -261,6 +261,7 @@ const CORE = {
   "readFailed.status": "Dot's status",
   "readFailed.freeMode": "Free mode",
   "readFailed.sandbox": "The sandbox",
+  "readFailed.runsAddScopes": "The scope switch",
   "readFailed.rules": "The rules",
   "readFailed.learning": "The learning",
   "readFailed.task": "The task",

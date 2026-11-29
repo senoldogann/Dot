@@ -255,6 +255,7 @@ const CORE = {
   "readFailed.status": "Dot'un durumu",
   "readFailed.freeMode": "Serbest mod",
   "readFailed.sandbox": "Güvenli kutu",
+  "readFailed.runsAddScopes": "Kapsam anahtarı",
   "readFailed.rules": "Kurallar",
   "readFailed.learning": "Öğrenme",
   "readFailed.task": "Görev",

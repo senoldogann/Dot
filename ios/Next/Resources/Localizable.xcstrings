@@ -12841,6 +12841,17 @@
         }
       }
     },
+    "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.": {
+      "comment": "Rules: what the scope switch does (item 2219)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine dotx scope add satırını verir."
+          }
+        }
+      }
+    },
     "On, a task you took over can be used from the screen that shows its page: your taps, scrolls and keys go to the page while the task waits. Nothing you type is kept.": {
       "comment": "Browser: explains input on a held page",
       "localizations": {
@@ -18599,6 +18610,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ üzerindeki görevleri %2$@ denetler."
+          }
+        }
+      }
+    },
+    "Tasks register bug bounty scopes": {
+      "comment": "Rules: the switch that lets tasks add a program's scope",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevler bug bounty kapsamlarını kaydetsin"
           }
         }
       }

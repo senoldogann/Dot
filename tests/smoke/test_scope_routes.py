@@ -1,6 +1,8 @@
-"""Remove on the chat's line of a run's ``scope_add`` (item 2215), through the API of a real in-process server over a
-runtime in a throw-away home:
+"""The owner's two controls of the scopes a run registers (items 2215 and 2219), through the API of a real in-process
+server over a runtime in a throw-away home:
 
+- ``PUT /api/recon/runs-add-scopes`` switches whether runs are offered ``scope_add``, from the next run on and without a
+  restart: off, a run's tools leave it out and the config file keeps ``[recon] runs_add_scopes = false``;
 - ``POST /api/recon/scopes/remove-hosts`` (Remove on the chat's line of a ``scope_add``) takes the hosts it added back
   out of the program's scope, keeps the owner's own hosts, and drops a scope left with no host; a second Remove names
   nothing removed.
@@ -13,17 +15,22 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import httpx
 import pytest
 import pytest_asyncio
 
 from dotagent import scopes
+from dotagent.agent.loop import withheld_tools
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
+from dotagent.store.models import RunRecord
+from dotagent.tools.scope import SCOPE_ADD_TOOL, SCOPE_LIST_TOOL
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -72,6 +79,24 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_Worl
             await close_runtime(runtime)
     finally:
         patch.undo()
+
+
+async def _withheld(runtime: Runtime) -> frozenset[str]:
+    run: RunRecord = cast(RunRecord, SimpleNamespace(agent_id=None))
+    offered: frozenset[str] = frozenset({SCOPE_ADD_TOOL, SCOPE_LIST_TOOL})
+    return await withheld_tools(runtime, run, (), offered, True, True, ("helper",))
+
+
+async def test_the_switch_takes_scope_add_from_the_next_run_and_the_config_keeps_it(world: _World) -> None:
+    assert (await world.client.get("/api/recon/runs-add-scopes")).json() == {"on": True}
+    assert SCOPE_ADD_TOOL not in await _withheld(world.runtime)
+    off: httpx.Response = await world.client.put("/api/recon/runs-add-scopes", json={"on": False})
+    assert off.status_code == 200 and off.json() == {"on": False}
+    assert await _withheld(world.runtime) == frozenset({SCOPE_ADD_TOOL})
+    assert load_config(world.home / "config.toml").recon.runs_add_scopes is False
+    on: httpx.Response = await world.client.put("/api/recon/runs-add-scopes", json={"on": True})
+    assert on.json() == {"on": True}
+    assert SCOPE_ADD_TOOL not in await _withheld(world.runtime)
 
 
 async def test_remove_takes_back_what_a_run_added_and_keeps_the_owners_hosts(world: _World) -> None:

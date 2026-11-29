@@ -90,6 +90,7 @@
   "Visa": "a product's or a person's name, written the same in every language",
   "[policy] free": "a name in the settings file",
   "[shell] sandbox": "a name in the settings file",
+  "[recon] runs_add_scopes": "a name in the settings file",
   "a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex=\"-1\"])": "a selector",
   "additions removals": "the value of an ARIA attribute",
   "address": "a field's name for the program",

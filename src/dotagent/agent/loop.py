@@ -396,6 +396,7 @@ from dotagent.tools.phone_app import PHONE_APP_TOOLS
 from dotagent.tools.posts import POST_TOOLS
 from dotagent.tools.recall import RECALL_TOOL
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
+from dotagent.tools.scope import SCOPE_ADD_TOOL
 from dotagent.tools.search_chats import SEARCH_CHATS_TOOL
 from dotagent.tools.skill import skill_instructions
 from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL, MESSAGE_AGENT_TOOL
@@ -3186,8 +3187,8 @@ async def withheld_tools(
     of 1Password (item 493) while it is not connected, and those of Dot's own vault (item 621) while it holds none;
     messaging and work orders with no teammate, unless the run may make one (item 99: then they stay, so a teammate
     made mid-run can be messaged at once); the objectives in an agent's run (item 908: they are Dot's own); the skill
-    tool with no skill offered (``has_skills``); and consulting a helper where the config allows none or none of the
-    ``helpers`` can answer."""
+    tool with no skill offered (``has_skills``); consulting a helper where the config allows none or none of the
+    ``helpers`` can answer; and ``scope_add`` while the owner keeps runs from registering scopes (item 2219)."""
     names: set[str] = set(
         withheld_vault_tools(await runtime.vault_items.items(), await asyncio.to_thread(kept_token) is not None)
     )
@@ -3209,6 +3210,9 @@ async def withheld_tools(
         names.update(OBJECTIVE_TOOLS)
     if runtime.config.agent.consult_max_per_run == 0:
         names.add(CONSULT_TOOL)
+    # The owner's switch (item 2219): off, a run registers no scope itself and hands them the `dotx scope add` line.
+    if not runtime.runs_add_scopes.on:
+        names.add(SCOPE_ADD_TOOL)
     return frozenset(names & offered)
 
 

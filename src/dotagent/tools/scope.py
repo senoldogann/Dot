@@ -41,28 +41,22 @@ class ScopeAddArgs(ToolArgs):
     program: str = Field(
         min_length=2,
         max_length=120,
-        description="The program's name with its platform, for example 'HackerOne · Acme' or 'Bugcrowd · Klaviyo'.",
+        description="The program and its platform, e.g. 'HackerOne · Acme'.",
     )
     hosts: list[str] = Field(
         min_length=1,
         max_length=_MAX_HOSTS,
-        description=(
-            "The in-scope host names as the program's scope page lists them (`*.acme.com` is kept as acme.com, which "
-            "covers its subdomains). Each must be written on source_url's page or in the owner's own words."
-        ),
+        description="In-scope hosts as the page lists them (`*.acme.com` is kept as acme.com, covering subdomains).",
     )
     source_url: str = Field(
         default="",
         max_length=300,
-        description=(
-            "The program's published scope page, read with web_fetch in this run: a page of a bug bounty platform or "
-            "of the program's own site. Empty only when the owner named every host themselves."
-        ),
+        description="The program's scope page you read with web_fetch; empty only when the owner named the hosts.",
     )
     note: str = Field(
         default="",
         max_length=600,
-        description="The program's rules in a line: rate limit, what is out of scope, what is banned.",
+        description="Its rules in a line: rate limit, exclusions, bans.",
     )
 
 
@@ -200,10 +194,8 @@ def build_scope_add_tool() -> RegisteredTool:
     return make_tool(
         name=SCOPE_ADD_TOOL,
         description=(
-            "Register a bug bounty program's or an engagement's scope, so that recon's port scan and security_scan "
-            "may test its hosts. Read the program's published scope page with web_fetch first and pass it as "
-            "source_url; each host must be written there or in the owner's own words. Use it instead of `dotx scope "
-            "add`; it works under the sandbox. Never a private address, a local name or this Mac."
+            "Register a bug bounty program's scope so recon's port scan and security_scan may test its hosts. Read "
+            "its scope page with web_fetch first; each host must be written there or in the owner's words."
         ),
         args_model=ScopeAddArgs,
         modes=ACTING_MODES,
@@ -235,9 +227,7 @@ def build_scope_list_tool() -> RegisteredTool:
 
     return make_tool(
         name=SCOPE_LIST_TOOL,
-        description=(
-            "The hosts the owner owns and the bug bounty scopes registered, each with its program, page and rules."
-        ),
+        description=("The owner's own hosts and the registered bug bounty scopes, with their rules."),
         args_model=ScopeListArgs,
         modes=ALL_MODES,
         parallel_safe=True,

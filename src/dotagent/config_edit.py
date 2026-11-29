@@ -57,6 +57,7 @@ type ConfigTable = Literal[
     "models",
     "policy",
     "reactions",
+    "recon",
     "server",
     "shell",
     "snapshots",
@@ -108,6 +109,7 @@ type JudgeSetting = Literal["provider"]
 type MemorySetting = Literal["embed_enabled"]
 type ModelsSetting = Literal["main", "fast", "review", "vision", "standby", "check_other_family", "instructions_writer"]
 type PolicySetting = Literal["free"]
+type ReconSetting = Literal["runs_add_scopes"]
 type ReactionsSetting = Literal["follow_ups", "good", "love", "wrong", "again", "explain", "hold"]
 type ServerSetting = Literal["reach", "keep_awake"]
 type ShellSetting = Literal["sandbox"]
@@ -129,6 +131,7 @@ type SettingKey = (
     | ModelsSetting
     | PolicySetting
     | ReactionsSetting
+    | ReconSetting
     | ServerSetting
     | ShellSetting
     | SnapshotsSetting
@@ -431,6 +434,12 @@ def set_shell_sandbox(path: Path, on: bool) -> None:
     """Write ``[shell] sandbox``, whether the processes of a run outside yolo start in the macOS sandbox, into the
     config file at ``path`` (see :func:`set_setting`)."""
     set_setting(path, "shell", "sandbox", on)
+
+
+def set_runs_add_scopes(path: Path, on: bool) -> None:
+    """Write ``[recon] runs_add_scopes``, whether runs are offered ``scope_add`` (item 2219), into the config file at
+    ``path`` (see :func:`set_setting`)."""
+    set_setting(path, "recon", "runs_add_scopes", on)
 
 
 def set_setting(path: Path, table: ConfigTable, key: SettingKey, value: SettingValue) -> None:

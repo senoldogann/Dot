@@ -272,6 +272,51 @@ function buildFreeMode(isDisposed) {
   return { element: setting.element, load };
 }
 
+/**
+ * Whether runs register a bug bounty program's scope themselves with `scope_add` (item 2219), switched here while the
+ * daemon runs, on the Mac or a paired phone (it is the owner's own switch); the config file keeps it. Off, a run hands
+ * the owner the `dotx scope add` line instead.
+ */
+function buildScopeAdding(isDisposed) {
+  let view = null;
+  const setting = switchRowSetting({
+    label: t("views.rules.runsRegisterScopes"),
+    hint: [
+      t("views.rules.runsRegisterScopesHint"),
+      el("span", { class: "rule-fine" }, t("views.rules.runsRegisterScopesFine"), el("code", { class: "mono" }, "[recon] runs_add_scopes"), "."),
+    ],
+    read: () => view?.on === true,
+    write: async (on) => {
+      view = await api.put("/recon/runs-add-scopes", { on });
+      toast("ok", on ? t("views.rules.runsRegisterScopesOn") : t("views.rules.runsRegisterScopesOff"));
+    },
+    onToggled: () => {
+      if (!isDisposed()) {
+        setting.paint();
+      }
+    },
+  });
+  setting.toggle.disabled = true;
+
+  async function load() {
+    try {
+      const found = await api.get("/recon/runs-add-scopes");
+      if (isDisposed()) {
+        return;
+      }
+      view = found;
+      setting.toggle.disabled = false;
+      setting.paint();
+    } catch (error) {
+      if (!isDisposed()) {
+        readFailed("readFailed.runsAddScopes", error);
+      }
+    }
+  }
+
+  return { element: setting.element, load };
+}
+
 /** The macOS sandbox of a run's commands (item 262), switched here while the daemon runs; the config file keeps it. */
 function buildSandbox(isDisposed) {
   let view = null;
@@ -452,6 +497,7 @@ export function mount(root, ctx) {
   const adder = buildAdder({ onAdded: reload, isDisposed: () => disposed });
   const sandbox = buildSandbox(() => disposed);
   const freeMode = buildFreeMode(() => disposed);
+  const scopeAdding = buildScopeAdding(() => disposed);
   const advanced = el(
     "details",
     { class: "set-card rule-advanced" },
@@ -480,7 +526,7 @@ export function mount(root, ctx) {
       setSection({
         title: t("views.rules.howDotAsks"),
         lead: t("views.rules.oneSwitchForEveryChat"),
-        body: el("section", { class: "set-card rule-free", "aria-label": t("views.rules.howDotAsks") }, freeMode.element),
+        body: el("section", { class: "set-card rule-free", "aria-label": t("views.rules.howDotAsks") }, freeMode.element, scopeAdding.element),
       }),
       setSection({
         title: t("views.rules.addARule"),
@@ -507,6 +553,7 @@ export function mount(root, ctx) {
   attempt(reload);
   attempt(sandbox.load);
   attempt(freeMode.load);
+  attempt(scopeAdding.load);
   return () => {
     disposed = true;
     stopLifecycle();

@@ -1077,6 +1077,12 @@ class FreeModeRequest(FrozenModel):
     confirmed: StrictBool = False
 
 
+class RunsAddScopesRequest(FrozenModel):
+    """Whether runs are offered ``scope_add`` (item 2219): ``[recon] runs_add_scopes``."""
+
+    on: bool
+
+
 class ScopeHostsRemoval(FrozenModel):
     """The hosts a run's ``scope_add`` added that the owner takes back (item 2215): Remove on the chat's line."""
 
@@ -1090,6 +1096,12 @@ class ScopeHostsRemoved(FrozenModel):
     program: str
     removed: tuple[str, ...]
     scope_left: bool
+
+
+class RunsAddScopesView(FrozenModel):
+    """Whether runs are offered ``scope_add`` now (item 2219)."""
+
+    on: bool
 
 
 class FreeModeView(FrozenModel):

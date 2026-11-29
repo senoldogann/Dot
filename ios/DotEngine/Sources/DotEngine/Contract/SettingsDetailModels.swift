@@ -25,6 +25,13 @@ public struct FreeModeSwitch: Codable, Sendable, Hashable {
     }
 }
 
+/// `GET/PUT /api/recon/runs-add-scopes` (item 2219): whether tasks register a bug bounty program's scope themselves.
+public struct RunsAddScopesView: Codable, Sendable, Hashable {
+    public let on: Bool
+
+    public init(on: Bool) { self.on = on }
+}
+
 /// `POST /api/recon/scopes/remove-hosts`'s body (item 2215): Remove on a `scope_add`'s line.
 public struct ScopeHostsRemoval: Codable, Sendable, Hashable {
     public let program: String
