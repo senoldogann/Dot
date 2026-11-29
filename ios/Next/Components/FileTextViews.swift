@@ -38,7 +38,7 @@ struct MarkdownDocument: View {
                     if case .table(let header, let rows) = block, rows.count > Self.inlineRows {
                         LongTable(header: header, rows: rows)
                     } else {
-                        MarkdownBlockView(block: block, fading: 0)
+                        MarkdownBlockView(block: drawnBlock(block), fading: 0)
                     }
                 }
             }
@@ -57,7 +57,7 @@ private struct LongTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            MarkdownBlockView(block: .table(header: header, rows: Array(rows.prefix(MarkdownDocument.inlineRows))), fading: 0)
+            MarkdownBlockView(block: drawnBlock(.table(header: header, rows: Array(rows.prefix(MarkdownDocument.inlineRows)))), fading: 0)
             NavigationLink {
                 FileTableView(table: FileTable(rows: [header] + rows, cutAtRow: nil))
                     .navigationTitle(String(localized: "Table", comment: "File preview: the title of a long table opened whole"))

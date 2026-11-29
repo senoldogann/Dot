@@ -187,6 +187,9 @@ struct ChatScreen: View {
             .modifier(RouteToastHost(thread: thread, routeToast: $routeToast, moving: $moving, open: { openTask($0) }, tell: { toast = $0 }))
             .onAppear {
                 PhaseMeter.enter("chat")
+                #if DEBUG
+                    AutoScroller.start()
+                #endif
                 // A chat the daemon has not named yet has no stream (item 2025): its outbox key is not opened, which the
                 // daemon would answer 404 and the chat would read as deleted; the named thread opens at the swap below.
                 if chatHasStream(thread, starting: model.startingChats) { model.open(thread) }
@@ -324,8 +327,9 @@ struct ChatScreen: View {
         // A row opened or closed by the owner stays where it is: the follow stops (see `disclosureToggled`).
         .environment(\.disclosureToggled, { pinned = false })
         .scrollDismissesKeyboard(.interactively)
-        .onScrollPhaseChange { _, now, context in
+        .onScrollPhaseChange { old, now, context in
             ownerScrolls = now == .interacting || now == .decelerating
+            ScrollMeter.phase(from: old, to: now, list: "chat")
             // Whether the end is away is read from the geometry as the scroll begins (item 1991): the value kept from the
             // last change may be older than the chat (one opened at a remembered place never changed it), and a stale "at the
             // end" would make the owner's first scroll start the follow.
