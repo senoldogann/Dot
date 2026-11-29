@@ -514,6 +514,7 @@ class McpConnection:
         """Every tool the server offers, following its pagination."""
         live: _Live = await self._ensure_live()
         if live.client.server_capabilities.tools is None:
+            log.warning("mcp_server_without_tools_capability", server=self._config.name)
             return ()
         tools: tuple[Tool, ...] = await self._list(live, "tools/list", live.client.list_tools, _page_tools)
         return tuple(_to_tool(self._config, tool) for tool in tools)
