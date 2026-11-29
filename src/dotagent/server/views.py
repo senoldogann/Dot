@@ -50,7 +50,7 @@ from dotagent.help.elsewhere import FoundElsewhere
 from dotagent.llm.roles import LearningRole, ModelRole
 from dotagent.llm.types import Effort, OneMessage, Speed, WindowSource
 from dotagent.mcp.catalogue import ServiceKind
-from dotagent.mcp.types import McpFailure
+from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
 from dotagent.notify.keys import keys_problem
 from dotagent.notify.leases import LeaseState
 from dotagent.policy.types import ApprovalMode
@@ -1936,6 +1936,21 @@ class PaletteAccount(FrozenModel):
     mark: ServiceMark
 
 
+class PalettePrompt(FrozenModel):
+    server: str
+    prompt: McpPrompt
+
+
+class McpPromptRequest(FrozenModel):
+    server: str
+    name: str
+    arguments: dict[str, str]
+
+
+class McpPromptDraft(FrozenModel):
+    text: str
+
+
 class PaletteView(FrozenModel):
     """What the composer's menus offer besides their own commands: the skills a run can use, the MCP servers with the
     tools the model calls, and the accounts signed in (item 496)."""
@@ -1943,6 +1958,7 @@ class PaletteView(FrozenModel):
     skills: tuple[PaletteSkill, ...]
     servers: tuple[PaletteServer, ...]
     accounts: tuple[PaletteAccount, ...]
+    prompts: tuple[PalettePrompt, ...] = ()
 
 
 class PermissionsView(FrozenModel):
@@ -2261,6 +2277,8 @@ class McpServerView(FrozenModel):
     # GitHub's server (item 2113): whether Dot asks it for its read tools alone; ``None`` for any other server, or one
     # not added on the Connectors page, whose switch is where it is set up.
     read_only: bool | None = None
+    resources: tuple[McpResource, ...] = ()
+    prompts: tuple[McpPrompt, ...] = ()
 
 
 class McpOfferedTool(FrozenModel):
