@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2218](2218.md) | done | 2026-11-29 | The small-window compaction fixture counts the post cards of `show_cards` |
 | [2217](2217.md) | done | 2026-11-29 | A phone's details drawer closes with a button the size of the bar's switches again |
+| [2210](2210.md) | built | 2026-11-29 | Web search on the phone: the engines' order, their keys and a try |
 | [2209](2209.md) | built | 2026-11-29 | Keeping the Mac awake, switched from the phone; what stays the Mac's said on This Mac |
 | [2208](2208.md) | built | 2026-11-29 | Channels on the phone: iMessage as it stands, Check now and progress messages |
 | [2207](2207.md) | built | 2026-11-29 | Dot.app's own settings on the phone: open at login and the language of its menus |
