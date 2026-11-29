@@ -18,8 +18,10 @@ final class RealDaemonWalkUITests: XCTestCase {
     }
 
     private func open(_ app: XCUIApplication, _ row: String) {
-        let button: XCUIElement = app.scrollViews.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", row, row + ",")).firstMatch
-        for _ in 0..<6 where !(button.exists && button.isHittable) { app.swipeUp() }
+        let button: XCUIElement = app.scrollViews.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@ OR label BEGINSWITH %@", row, row, row + ",")).firstMatch
+        let middle: CGFloat = app.windows.firstMatch.frame.midY
+        for _ in 0..<6 where button.exists && !button.isHittable && button.frame.midY < middle { app.swipeDown() }
+        for _ in 0..<6 where !button.isHittable { app.swipeUp() }
         XCTAssertTrue(button.waitForExistence(timeout: 10), "row \(row)")
         button.tap()
     }
@@ -32,7 +34,7 @@ final class RealDaemonWalkUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         // Each row of the settings sheet (PLAN §27) and the title of the page it opens.
         let pages: [(String, String)] = [
-            ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"), ("Models", "Models"),
+            ("settings.profile", "Profile"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"), ("Models", "Models"),
             ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Permissions", "Rules"), ("Memory", "Memory"),
             ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
@@ -45,6 +47,9 @@ final class RealDaemonWalkUITests: XCTestCase {
             XCTAssertFalse(loading.exists, "\(page) still reading")
             XCTAssertFalse(app.staticTexts["Your Mac could not be reached."].exists, "\(page) could not reach the Mac")
             XCTAssertFalse(app.staticTexts["Your Mac refused this phone's key. Pair again."].exists, "\(page): key refused")
+            if page == "Profile" {
+                XCTAssertTrue(app.textFields["Your name"].waitForExistence(timeout: 10))
+            }
             let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
             shot.name = "real-\(page)"
             shot.lifetime = .keepAlways

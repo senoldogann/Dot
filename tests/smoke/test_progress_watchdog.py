@@ -135,8 +135,10 @@ def _write(path: str, content: str) -> ScriptedCall:
 
 
 READ: ScriptedCall = ScriptedCall(tool="read_file", arguments={"path": NOTES.path})
+# The finish reads summary.md back in the same step, as a run must before it ends done (item 2096).
 DONE: ScriptedTurn = _turn(
-    ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "summary.md is written.", "success": True})
+    ScriptedCall(tool="read_file", arguments={"path": "summary.md"}),
+    ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "summary.md is written.", "success": True}),
 )
 
 

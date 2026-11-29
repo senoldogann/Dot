@@ -6,6 +6,9 @@ from a commit whose macOS runs passed, and a red one is seen:
 
 - ``check``: prints the verdict for main's newest commit (or ``--sha``) and exits 0 when it is green, 1 when a run of it
   failed and 2 while one is still to come. Run it before updating the owner's Dot (docs/development.md).
+- ``browser-red``: prints the commit of the browser suite's run that speaks for main when that run failed, and nothing
+  when it passed or there is none. gate.yml's run of a push to main starts the suite again when it prints a commit and
+  the files changed since can affect the browser tests, so a fix clears a red night without a run by hand.
 - ``report``: the last job of each macOS workflow on main runs it (``--this-run``: its own run, not finished while it
   runs, is read from its other jobs). A red verdict opens the issue "main is red on macOS", or adds a comment to the
   open one, with the runs and jobs that failed; a green one closes it; a pending one leaves it.
@@ -23,6 +26,7 @@ Stdlib only, as the job that runs it installs nothing; GitHub is asked through `
 """
 
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -36,6 +40,7 @@ WORKFLOWS: tuple[str, ...] = (GATE, IOS, BROWSER)
 GREEN: frozenset[str] = frozenset({"success", "skipped"})
 # The job of each macOS workflow that runs ``report`` (gate.yml, ios.yml): its own run is read from its other jobs.
 REPORT_JOB: str = "main-health"
+_RUN_LINK: re.Pattern[str] = re.compile(r"/actions/runs/(\d+)")
 
 Verdict = Literal["green", "red", "pending"]
 
@@ -69,6 +74,18 @@ def report_body(sha: str, runs: list[Run]) -> str:
             lines.append(f"- {run.workflow}: {run.conclusion} ({jobs}) {run.url}")
     lines += ["", "Fix main before anything else is merged; the owner's Dot is not updated until it is green."]
     return "\n".join(lines)
+
+
+def run_ids(text: str) -> frozenset[int]:
+    """The ids of the runs whose pages ``text`` links (``.../actions/runs/<id>``)."""
+    return frozenset(int(found) for found in _RUN_LINK.findall(text))
+
+
+def red_run_ids(runs: list[Run]) -> frozenset[int]:
+    """The ids of the finished runs of ``runs`` that did not pass."""
+    return frozenset(
+        found for run in runs if run.status == "completed" and run.conclusion not in GREEN for found in run_ids(run.url)
+    )
 
 
 def _gh(arguments: list[str]) -> str:
@@ -134,20 +151,28 @@ def newest(workflow: str, runs: list[dict[str, object]], current: str | None) ->
     return max(runs, key=lambda r: str(r.get("created_at", ""))) if runs else None
 
 
+def red_browser_sha(runs: list[dict[str, object]]) -> str:
+    """The commit of the browser suite's run that speaks for main (:func:`newest`) when it failed; "" when it passed or
+    none was listed."""
+    chosen: dict[str, object] | None = newest(BROWSER, runs, None)
+    if chosen is None or chosen.get("conclusion") in GREEN:
+        return ""
+    return str(chosen.get("head_sha", ""))
+
+
+def _listed_runs(workflow: str, sha: str) -> list[dict[str, object]]:
+    listed: object = json.loads(
+        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{query(workflow, sha)}"])
+    )
+    if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
+        raise RuntimeError(f"the runs of {workflow} for {sha} came back as {listed!r}")
+    return [r for r in listed["workflow_runs"] if isinstance(r, dict)]
+
+
 def _runs(sha: str, current: str | None) -> list[Run]:
     found: list[Run] = []
     for workflow in WORKFLOWS:
-        listed: object = json.loads(
-            _gh(
-                [
-                    "api",
-                    f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{query(workflow, sha)}",
-                ]
-            )
-        )
-        if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
-            raise RuntimeError(f"the runs of {workflow} for {sha} came back as {listed!r}")
-        runs: list[dict[str, object]] = [r for r in listed["workflow_runs"] if isinstance(r, dict)]
+        runs: list[dict[str, object]] = _listed_runs(workflow, sha)
         chosen: dict[str, object] | None = newest(workflow, runs, current)
         if chosen is None:
             continue
@@ -188,9 +213,57 @@ def _report(sha: str, said: Verdict, runs: list[Run]) -> None:
         _gh(["issue", "close", str(issue), "--comment", f"main's commit {sha} passed on macOS."])
 
 
+def _latest_report(number: int) -> str:
+    """The issue ``number``'s latest red report: its newest comment, or its body when it has none (each red verdict
+    after the first is a comment, :func:`_report`)."""
+    view: object = json.loads(_gh(["issue", "view", str(number), "--json", "body,comments"]))
+    if not isinstance(view, dict):
+        raise RuntimeError(f"the issue {number} came back as {view!r}")
+    comments: object = view.get("comments")
+    said: list[str] = (
+        [str(comment.get("body") or "") for comment in comments if isinstance(comment, dict)]
+        if isinstance(comments, list)
+        else []
+    )
+    return said[-1] if said else str(view.get("body") or "")
+
+
+def red_now() -> frozenset[int]:
+    """The runs that make main red on macOS now, empty while it is not (scripts/merge_pr.py, item 2100).
+
+    Main's newest commit decides when its runs are finished: red, its failed runs; green, none. While they are still to
+    come, the last verdict stands: the issue "main is red on macOS" open means the last one was red, and its runs are
+    those its latest report links (an earlier red's runs are not red now). An open issue whose latest report links no
+    run cannot be told, and raises."""
+    sha: str = _main_sha()
+    runs: list[Run] = _runs(sha, None)
+    said: Verdict = verdict(runs)
+    if said == "red":
+        return red_run_ids(runs)
+    if said == "green":
+        return frozenset()
+    issue: int | None = _open_issue()
+    if issue is None:
+        return frozenset()
+    linked: frozenset[int] = run_ids(_latest_report(issue))
+    if not linked:
+        raise RuntimeError(
+            f"the issue {issue} ({ISSUE_TITLE}) is open and its latest report links no run: read it, and close it or "
+            "fix main"
+        )
+    return linked
+
+
 def main(arguments: list[str]) -> int:
+    if arguments == ["browser-red"]:
+        red: str = red_browser_sha(_listed_runs(BROWSER, ""))
+        if red:
+            print(red)
+        return 0
     if not arguments or arguments[0] not in ("check", "report"):
-        raise SystemExit("usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID")
+        raise SystemExit(
+            "usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID | browser-red"
+        )
     sha: str = arguments[arguments.index("--sha") + 1] if "--sha" in arguments else _main_sha()
     current: str | None = arguments[arguments.index("--this-run") + 1] if "--this-run" in arguments else None
     runs: list[Run] = _runs(sha, current)

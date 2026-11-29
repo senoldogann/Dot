@@ -50,6 +50,29 @@ final class ChatUITests: XCTestCase {
         }
     }
 
+    /// The round "↓" beside the bottom capsule (item 1991): it is absent while the chat stands at its end, comes once the owner
+    /// scrolls up, and a tap on it scrolls to the end, follows again and hides it.
+    @MainActor
+    func testTheJumpButtonComesWhenTheOwnerScrollsUpAndLeavesWithATap() {
+        let app: XCUIApplication = launch("n2-failed", defaults: [])
+        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
+        let message: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 10))
+        XCTAssertFalse(jump.exists, "at the end there is no button")
+        let scroll: XCUIElement = app.scrollViews.firstMatch
+        for _ in 0..<3 { scroll.swipeDown(velocity: .fast) }
+        XCTAssertTrue(jump.waitForExistence(timeout: 5), "scrolled up, the button comes")
+        XCTAssertGreaterThanOrEqual(jump.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(jump.frame.height, 44)
+        let attachment: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "jump-button"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        jump.tap()
+        let gone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: jump)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "at the end again, the button leaves")
+    }
+
     /// The swipe to quote beats the navigation's pull-back (item 2030): iOS 26 pulls a pushed chat back from a swipe to the
     /// right anywhere in it, which a swipe on a message is. On a message of the owner's and of Dot's, from the middle of the
     /// screen, the message is quoted and the chat stays open; a swipe from the screen's edge still goes back.
@@ -75,7 +98,8 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
         drag(answer, by: 200)
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "a swipe on Dot's message quotes it")
-        XCTAssertTrue(chip.label.contains("merged"), chip.label)
+        // The whole message is quoted and the chip shows its first line, the answer's "## Fixed" heading.
+        XCTAssertTrue(chip.label.contains("Fixed"), chip.label)
         XCTAssertFalse(home.exists, "the chat is still open")
         app.buttons["composer.quote.remove"].tap()
 
@@ -129,12 +153,12 @@ final class ChatUITests: XCTestCase {
         XCTAssertNotEqual(third, second, "and again a second later: \(second) -> \(third)")
     }
 
-    /// The owner's report of 2026-11-27: the capsule says "Waiting on N helpers" only while the main run has stopped for
+    /// The owner's report of 2026-11-27: the capsule says "Waiting for N helpers" only while the main run has stopped for
     /// them (`n2-helpers`: its step's one open call is a delegate); while it works beside its helper (`n2-chat`) it says
     /// "Working". No spinner on either, and the status takes only its words' width, so that Stop, the plan and the helpers
     /// keep their room.
     func testTheCapsuleSaysWaitingOnlyWhileTheRunWaitsAndSpinsNothing() {
-        for (scene, words) in [("n2-helpers", "Waiting on 1 helper"), ("n2-chat", "Working, ")] {
+        for (scene, words) in [("n2-helpers", "Waiting for 1 helper"), ("n2-chat", "Working, ")] {
             let app: XCUIApplication = launch(scene)
             let status: XCUIElement = app.buttons["capsule.status"]
             XCTAssertTrue(status.waitForExistence(timeout: 10), scene)
@@ -208,7 +232,7 @@ final class ChatUITests: XCTestCase {
         let chip: XCUIElement = app.buttons["capsule.plan"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         XCTAssertEqual(chip.label, "Plan, 1 of 3 steps done")
-        XCTAssertFalse(app.staticTexts["Plan · 1 of 3 done"].exists, "no plan card in the stream")
+        XCTAssertFalse(app.staticTexts["1 of 3 done"].exists, "no plan card in the stream")
         let status: XCUIElement = app.descendants(matching: .any).matching(identifier: "capsule.status").firstMatch
         let stop: XCUIElement = app.buttons["capsule.stop"]
         let people: XCUIElement = app.buttons["capsule.helpers"]
@@ -229,12 +253,46 @@ final class ChatUITests: XCTestCase {
         bar.lifetime = .keepAlways
         add(bar)
         chip.tap()
-        XCTAssertTrue(app.staticTexts["Plan · 1 of 3 done"].waitForExistence(timeout: 5), "the checklist in a sheet")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Find free afternoon slots at the dentist")).firstMatch.exists)
+        // The owner's report of 2026-11-28: a head with the count, where the run stands and a bar; the steps on a line.
+        XCTAssertTrue(app.staticTexts["1 of 3 done"].waitForExistence(timeout: 5), "the plan in a sheet")
+        XCTAssertEqual(app.staticTexts["plan.state"].label, "Working on step 2")
+        let steps: XCUIElementQuery = app.descendants(matching: .any).matching(identifier: "plan.step")
+        XCTAssertEqual(steps.count, 3)
+        XCTAssertTrue(steps.element(boundBy: 1).label.hasPrefix("Find free afternoon slots at the dentist"))
+        XCTAssertTrue(steps.element(boundBy: 1).label.hasSuffix("in progress"), steps.element(boundBy: 1).label)
+        // Sized to its content: three steps are no tall empty sheet.
+        let window: CGRect = app.windows.firstMatch.frame
+        let planBar: XCUIElement = app.navigationBars["Plan"]
+        XCTAssertGreaterThan(planBar.frame.minY, window.height * 0.4, "the sheet takes the height its steps need: \(planBar.frame)")
         let sheet: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         sheet.name = "plan-sheet"
         sheet.lifetime = .keepAlways
         add(sheet)
+    }
+
+    /// The owner's report of 2026-11-28: once the run failed, its plan's step in progress shows failed and the head says
+    /// where it failed; no step stays in progress. Light, dark and the largest accessibility size, for the report.
+    func testAFailedRunsPlanSaysWhereItFailed() {
+        for (name, extra) in [
+            ("light", [String]()), ("dark", ["-colorScheme", "dark"]),
+            ("ax3", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ] {
+            let app: XCUIApplication = launch("n2-failed", defaults: extra)
+            let chip: XCUIElement = app.buttons["capsule.plan"]
+            XCTAssertTrue(chip.waitForExistence(timeout: 10), name)
+            chip.tap()
+            let state: XCUIElement = app.staticTexts["plan.state"]
+            XCTAssertTrue(state.waitForExistence(timeout: 5), name)
+            XCTAssertEqual(state.label, "Failed at step 2", name)
+            let steps: XCUIElementQuery = app.descendants(matching: .any).matching(identifier: "plan.step")
+            XCTAssertTrue(steps.element(boundBy: 1).label.hasSuffix("failed"), "\(name): \(steps.element(boundBy: 1).label)")
+            XCTAssertFalse(steps.allElementsBoundByIndex.contains { $0.label.hasSuffix("in progress") }, "\(name): no step stays in progress")
+            let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "plan-failed-\(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
     }
 
     /// The owner, 2026-11-26: an answer's links and files show in its words, not listed under it. A GitHub pull
@@ -312,6 +370,17 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Working"), row.label)
         XCTAssertFalse(row.label.contains("browser_open"), "no raw tool name: \(row.label)")
+        // The one helper row (owner 2026-11-28): the same row as the stream's group, its Stop the row's glyph on a 44 pt
+        // target beside it, level with the row's first line.
+        XCTAssertEqual(row.identifier, "helper.row")
+        let stop: XCUIElement = app.buttons["helper.stop"].firstMatch
+        XCTAssertTrue(stop.exists, "a working helper can be stopped from the sheet")
+        XCTAssertEqual(stop.frame.height, 44, accuracy: 1, "\(stop.frame)")
+        XCTAssertLessThanOrEqual(stop.frame.minY, row.frame.midY, "the Stop stands by the row: \(stop.frame) \(row.frame)")
+        let agents: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        agents.name = "agents-sheet-rows"
+        agents.lifetime = .keepAlways
+        add(agents)
         // A tap opens the helper's own chat, which shows the helper's run (its parent run lives in another chat).
         row.tap()
         XCTAssertTrue(app.staticTexts["The booking page lists two free afternoons next week."].waitForExistence(timeout: 5), "the helper's chat shows its words")

@@ -54,7 +54,8 @@ struct ConnectAppsSheet: View {
             ConnectAppDetail(
                 app: current(app), finishing: finishing.contains(app.id), problem: stepProblem,
                 connect: { await connect(current(app)) },
-                disconnect: { await disconnect(current(app)) })
+                disconnect: { await disconnect(current(app)) },
+                setReadOnly: { found, on in await setReadOnly(found, on) })
         }
     }
 
@@ -358,6 +359,18 @@ struct ConnectAppsSheet: View {
         return DisconnectOutcome(failure: nil, notices: notices)
     }
 
+    /// Switches GitHub's server to its read tools alone, or back (item 2113); the daemon refuses a phone the way back.
+    private func setReadOnly(_ found: ReadOnlySwitch, _ on: Bool) async -> SettingsFailure? {
+        let outcome: Result<McpServerView, SettingsFailureBox> = await model.write { api throws(DaemonRequestError) in
+            try await api.setMcpReadOnly(found.server, on: on)
+        }
+        await load()
+        switch outcome {
+        case .success: return nil
+        case .failure(let box): return box.failure
+        }
+    }
+
     /// Whether a service waits on the Mac, so the sheet reads again by itself: the daemon says it waits (macOS asks,
     /// Dot tries a server or waits for its sign-in), or the owner started its step here and it is not connected yet,
     /// so that "Finish on your Mac" turns into Connected without a pull to refresh. The web asks again then too.
@@ -563,11 +576,13 @@ private struct ConnectAppDetail: View {
     let problem: SettingsFailure?
     let connect: () async -> Void
     let disconnect: () async -> DisconnectOutcome
+    let setReadOnly: (ReadOnlySwitch, Bool) async -> SettingsFailure?
     @Environment(\.dismiss) private var dismiss: DismissAction
     @State private var asksDisconnect: Bool = false
     @State private var working: Bool = false
     @State private var disconnectProblem: SettingsFailure?
     @State private var disconnectNotices: [String] = []
+    @State private var readOnlyProblem: SettingsFailure?
 
     var body: some View {
         ScrollView {
@@ -585,6 +600,9 @@ private struct ConnectAppDetail: View {
                     GroupedSection(header: String(localized: "Connected as", comment: "Connect apps detail: the accounts and vaults of a connected service"), footer: nil) {
                         ForEach(app.accounts, id: \.self) { account in ListRow(systemImage: "person.crop.circle", title: account, description: nil, accessory: .none) }
                     }
+                }
+                if let readOnly = app.readOnly {
+                    readOnlySection(readOnly)
                 }
                 GroupedSection(header: String(localized: "What it can do", comment: "Connect apps detail: the ways Dot reaches the service"), footer: nil) {
                     ForEach(app.ways, id: \.self) { way in
@@ -615,12 +633,39 @@ private struct ConnectAppDetail: View {
         }
     }
 
+    /// GitHub's read-only switch (item 2113): switched on here, switched off on the Mac alone (item 678).
+    private func readOnlySection(_ readOnly: ReadOnlySwitch) -> some View {
+        GroupedSection(
+            header: String(localized: "Access", comment: "Connect apps detail: the section of GitHub's read-only switch"),
+            footer: readOnly.on
+                ? String(localized: "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.", comment: "Connect apps detail: GitHub's read-only switch is on")
+                : String(localized: "On, GitHub offers its read tools alone: Dot can look but not change anything there.", comment: "Connect apps detail: GitHub's read-only switch is off")
+        ) {
+            ToggleRow(
+                systemImage: "eye", title: String(localized: "Read only", comment: "Connect apps detail: GitHub's switch that leaves its read tools alone"), description: nil,
+                isOn: Binding(
+                    get: { readOnly.on },
+                    set: { on in
+                        Task {
+                            working = true
+                            readOnlyProblem = await setReadOnly(readOnly, on)
+                            working = false
+                        }
+                    })
+            )
+            .disabled(working || readOnly.on)
+        }
+    }
+
     @ViewBuilder private var stateBlock: some View {
         if let problem {
             FailureBanner(failure: problem, macPlace: String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page"), retry: nil)
         }
         if let disconnectProblem {
             FailureBanner(failure: disconnectProblem, macPlace: String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page"), retry: nil)
+        }
+        if let readOnlyProblem {
+            FailureBanner(failure: readOnlyProblem, macPlace: String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page"), retry: nil)
         }
         ForEach(disconnectNotices, id: \.self) { notice in Notice(tone: .warn, message: notice, dismiss: nil) }
         switch app.action {

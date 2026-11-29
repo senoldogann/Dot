@@ -9,15 +9,26 @@ from pydantic import JsonValue
 from dotagent.config import McpServerConfig
 from dotagent.core.errors import ConfigError
 from dotagent.core.paths import env_file_path
+from dotagent.mcp.github import with_lockdown
 from dotagent.secrets import resolve_secret
 
 # A secret written in a value of ``env`` or ``headers``; any other ``${...}`` is left as it is.
 SECRET_REFERENCE: re.Pattern[str] = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
+def owner_client_references(config: McpServerConfig) -> tuple[str, ...]:
+    """The references of the OAuth client the owner registered for ``config`` (its id, and its secret if it has one),
+    as written; none for a server without one."""
+    client = config.owner_client
+    if client is None:
+        return ()
+    return (client.client_id,) if client.client_secret is None else (client.client_id, client.client_secret)
+
+
 def referenced_secrets(config: McpServerConfig) -> list[str]:
-    """The names written as ``${NAME}`` in the values of ``env`` and ``headers``, each once."""
-    values: tuple[str, ...] = (*config.env.values(), *config.headers.values())
+    """The names written as ``${NAME}`` in the values of ``env`` and ``headers`` and in the owner's OAuth client, each
+    once: a server whose client is not set is left out with the name that is missing, as one whose key is not."""
+    values: tuple[str, ...] = (*config.env.values(), *config.headers.values(), *owner_client_references(config))
     return sorted({name for value in values for name in SECRET_REFERENCE.findall(value)})
 
 
@@ -56,5 +67,6 @@ def server_environment(
 
 
 def server_headers(config: McpServerConfig, secrets: Mapping[str, str]) -> dict[str, str]:
-    """``headers`` with its secrets filled in, sent with every request to a server reached at a URL."""
-    return {key: expand_references(value, secrets) for key, value in config.headers.items()}
+    """``headers`` with its secrets filled in, sent with every request to a server reached at a URL; GitHub's server
+    in lockdown unless they name it (item 2113, :func:`dotagent.mcp.github.with_lockdown`)."""
+    return with_lockdown(config, {key: expand_references(value, secrets) for key, value in config.headers.items()})

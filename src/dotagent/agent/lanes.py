@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from typing import Literal
 
 from dotagent.core.types import FrozenModel
+from dotagent.store.models import NO_PICKS, QueuedMessage, RunStatus, ThreadRecord
 
 # The words that are a stop and nothing else, folded (item 1982: "dur" and "stop", the owner's word of 2026-11-27).
 STOP_WORDS: frozenset[str] = frozenset({"dur", "durdur", "durun", "stop", "halt"})
@@ -93,6 +94,7 @@ class ChatTask(FrozenModel):
 
     thread_id: str
     newest_run_id: str
+    status: RunStatus
     goal: str
     at_work: bool
     asked: str | None
@@ -109,6 +111,28 @@ class RoutedMessage(FrozenModel):
     thread_id: str
     run_id: str | None
     message_id: str | None
+
+
+def moves_alone(message: QueuedMessage, chat_agent: str | None) -> bool:
+    """Whether a queued message is plain, so that it may move to another task of its chat or start as one of its own
+    (**Move**, item 2012; **Run separately**, item 2131): not an answer, a message for one level, for another agent than
+    the chat's own (``chat_agent``, whose every task is its), with picks or following a reaction, which stay where
+    they are."""
+    return (
+        message.answers is None
+        and message.picks == NO_PICKS
+        and message.once is None
+        and message.agent_id in (None, chat_agent)
+        and message.follow_up is None
+    )
+
+
+def starts_apart(message: QueuedMessage, chat_tasks: int, chat: ThreadRecord) -> bool:
+    """Whether a queued message may start now as a task of its own of its chat ``chat`` (item 2131, **Run
+    separately**): a plain message (:func:`moves_alone`) of a chat that may run several tasks (``[agent] chat_tasks``
+    above 1) and is not a team's, whose runs are the team's. An agent's chat may: its new task is the agent's too, as
+    its lane is."""
+    return chat_tasks > 1 and chat.team_id is None and moves_alone(message, chat.agent_id)
 
 
 def prose_question(result: str) -> str | None:
