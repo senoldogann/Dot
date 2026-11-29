@@ -44,9 +44,23 @@ function sync(group, items, keyOf, make, update) {
   for (const [key, node] of existing) if (!seen.has(key)) node.remove();
 }
 
-function setAttributes(node, attributes) {
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+// An attribute is written only when its value changed: a face that moves writes every part of its drawing each frame,
+// and about two in three of those values are the frame before's (a ring's opacity, a dot's radius). The browser lays
+// out and styles again for every write, the same value or not.
+function put(node, name, value) {
+  const text = String(value);
+  if (node.getAttribute(name) !== text) node.setAttribute(name, text);
 }
+
+function setAttributes(node, attributes) {
+  for (const [name, value] of Object.entries(attributes)) put(node, name, value);
+}
+
+// A face shown at this size or smaller (its drawn width, which the page's CSS may make smaller than `size`) moves at 30
+// frames a second rather than at the screen's rate: its motion reads the same at 20 px, and each frame lays out and
+// styles the page again (the 20 px face of a run at work was half the page's work while the run waited).
+const SMALL_FACE = 32;
+const SMALL_FACE_FRAME = 1 / 30 - 0.004;
 
 // A dot is a disc, except when the state gives it a shape (the teardrop of the leaning "!"): that path is in ball
 // radii about the origin, so it is placed with translate, rotate and scale. A particle's depth fades it into the
@@ -125,6 +139,17 @@ export function mountCharacter(parent, options) {
   let clock = options.phase ?? Math.random() * 7;
   let wanted = options.moving ?? true;
   let subscribed = false;
+  // The least time between two drawings, by the width the face is shown at, and the time since the last drawing.
+  let gap = size <= SMALL_FACE ? SMALL_FACE_FRAME : 0;
+  let owed = 0;
+  // Made when the face first moves: a still face in a row needs none.
+  let sized = null;
+  function watchSize() {
+    sized ??= new ResizeObserver(([entry]) => {
+      gap = entry.contentRect.width <= SMALL_FACE ? SMALL_FACE_FRAME : 0;
+    });
+    sized.observe(element);
+  }
 
   const paintArcs = (group, arcs, side) =>
     sync(group, arcs, (arc) => arc.id, arcPath, (node, arc) =>
@@ -132,9 +157,9 @@ export function mountCharacter(parent, options) {
     );
 
   function render(frame) {
-    maskBody.setAttribute("d", frame.bodyPath);
-    paper.setAttribute("d", frame.bodyPath);
-    body.setAttribute("opacity", String(frame.bodyAlpha));
+    put(maskBody, "d", frame.bodyPath);
+    put(paper, "d", frame.bodyPath);
+    put(body, "opacity", frame.bodyAlpha);
     sync(maskEyes, frame.eyes, (_, i) => String(i), () => svg("path", null), (node, eye) =>
       setAttributes(node, { d: eye.d, transform: eye.matrix, opacity: eye.alpha }),
     );
@@ -142,7 +167,7 @@ export function mountCharacter(parent, options) {
     setAttributes(notif, frame.notif ? { cx: frame.notif.x, cy: frame.notif.y, r: frame.notif.r } : { r: 0 });
     sync(gradients, frame.arcs, (arc) => arc.id, (arc) => gradientNode(uid, arc), (node, arc) => {
       setAttributes(node, { x1: arc.grad.x1, y1: arc.grad.y1, x2: arc.grad.x2, y2: arc.grad.y2 });
-      for (const [i, stop] of [...node.children].entries()) stop.setAttribute("stop-color", arc.grad.stops[i]);
+      for (const [i, stop] of [...node.children].entries()) put(stop, "stop-color", arc.grad.stops[i]);
     });
     paintArcs(back, frame.arcs, "back");
     paintArcs(front, frame.arcs, "front");
@@ -166,6 +191,9 @@ export function mountCharacter(parent, options) {
 
   function tick(dt) {
     clock += dt;
+    owed += dt;
+    if (owed < gap) return;
+    owed = 0;
     render(engine.sample(clock));
   }
 
@@ -178,10 +206,12 @@ export function mountCharacter(parent, options) {
     element.dataset.still = now ? "false" : "true";
     if (now && !subscribed) {
       ticker.add(tick);
+      watchSize();
       subscribed = true;
       render(engine.sample(clock));
     } else if (!now && subscribed) {
       ticker.remove(tick);
+      sized?.disconnect();
       subscribed = false;
       still();
     } else if (!now) {
@@ -252,6 +282,7 @@ export function mountCharacter(parent, options) {
       wanted = false;
       watch();
       if (subscribed) ticker.remove(tick);
+      sized?.disconnect();
       subscribed = false;
       element.remove();
     },
