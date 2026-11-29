@@ -17,6 +17,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import dot_home, log_dir, workspace_dir
 from dotagent.core.text import redact_known
 from dotagent.core.types import FrozenModel, JsonObject
+from dotagent.mcp.catalogue import on_this_install
 from dotagent.mcp.connection import McpConnection
 from dotagent.mcp.launch import resolve_server_secrets, server_environment, server_headers
 from dotagent.mcp.masking import masked_context
@@ -148,7 +149,8 @@ async def _connect_server(
     config: McpServerConfig, login_env: Mapping[str, str], auth: httpx2.Auth | None
 ) -> _Connected:
     """Connect to ``config``, signing in with ``auth``, and take its tools; the connection is closed again when they
-    cannot be used."""
+    cannot be used. The paths of Dot's own install it names are this install's (:func:`on_this_install`)."""
+    config = on_this_install(config)
     secrets: dict[str, str] = await resolve_server_secrets(config)
     env: dict[str, str] = server_environment(config, login_env, secrets)
     headers: dict[str, str] = server_headers(config, secrets)
@@ -187,6 +189,7 @@ async def _connect_kept(config: McpServerConfig, login_env: Mapping[str, str]) -
 
 async def _offered_tools(config: McpServerConfig, login_env: Mapping[str, str]) -> tuple[McpTool, ...]:
     """Every tool ``config`` lists, whatever its allow list, connecting as runs do and closing the connection again."""
+    config = on_this_install(config)
     auth: httpx2.Auth | None = await asyncio.to_thread(kept_sign_in, config) if config.oauth else None
     secrets: dict[str, str] = await resolve_server_secrets(config)
     env: dict[str, str] = server_environment(config, login_env, secrets)

@@ -13,6 +13,7 @@ else gilbarbara/logos, both CC0), which the page draws in one colour, the theme'
 is drawn with one of the interface's icons (``glyph``), else with the plug every connector without a mark of its own
 wears (item 542). A brand's mark identifies its service, nothing more."""
 
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -847,6 +848,24 @@ PLUGINS: tuple[PluginListing, ...] = (
         ways=(_mcp("wordpress-com"),),
     ),
     PluginListing(
+        id="google-analytics",
+        name="Google Analytics 4",
+        section="data",
+        does=None,
+        logo=None,
+        glyph=None,
+        ways=(_mcp("google-analytics"),),
+    ),
+    PluginListing(
+        id="google-search-console",
+        name="Google Search Console",
+        section="data",
+        does=None,
+        logo=None,
+        glyph=None,
+        ways=(_mcp("google-search-console"),),
+    ),
+    PluginListing(
         id="posthog",
         name="PostHog",
         section="data",
@@ -1310,6 +1329,15 @@ PLUGINS: tuple[PluginListing, ...] = (
         ways=(_mcp("time"),),
     ),
     PluginListing(
+        id="google-ads",
+        name="Google Ads",
+        section="business",
+        does=None,
+        logo=None,
+        glyph=None,
+        ways=(_mcp("google-ads"),),
+    ),
+    PluginListing(
         id="stripe",
         name="Stripe",
         section="business",
@@ -1601,16 +1629,20 @@ def _way_view(way: PluginWay) -> PluginWayView:
             data: str = f"Between Dot and {host}, the service's own computer; {_TO_MODEL}"
         else:
             # A local service (item 408): a server Dot starts on this Mac, which reaches what its own docs say.
-            data = f"On this Mac, a small program Dot starts with {service.command}; {_TO_MODEL}"
+            data = f"On this Mac, a small program Dot starts with {Path(service.command or '').name}; {_TO_MODEL}"
         if service.signs_in:
             data += " Dot keeps your sign-in in its own folder."
-        if service.setup is not None:
+        if service.signs_in and service.setup is not None:
             data += " Your client's ID and secret are kept on this Mac and go to the service's sign-in alone."
+        elif service.setup is not None and service.command is not None:
+            data += " Dot keeps the ADC file path on this Mac. The local connector uses it to sign in to Google."
         elif service.secrets:
             data += " Your key is kept on this Mac and goes to the service alone."
         how: str
         if service.command is not None:
             how = _MCP_LOCAL.format(command=service.command) + (_MCP_LOCAL_KEY if service.secrets else "")
+            if service.setup is not None:
+                how = f"{_MCP_LOCAL.format(command=Path(service.command).name)} {service.setup}"
         elif service.setup is not None:
             how = f"{_MCP_OWN_CLIENT} {service.setup}"
         elif service.signs_in:
