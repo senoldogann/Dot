@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2218](2218.md) | done | 2026-11-29 | The small-window compaction fixture counts the post cards of `show_cards` |
 | [2217](2217.md) | done | 2026-11-29 | A phone's details drawer closes with a button the size of the bar's switches again |
+| [2214](2214.md) | built | 2026-11-29 | Speed and the open source licences on the phone |
 | [2213](2213.md) | built | 2026-11-29 | The night's self-improvement time and Snapshots on the phone |
 | [2212](2212.md) | built | 2026-11-29 | Skills of the Mac's other agents, added from the phone |
 | [2211](2211.md) | built | 2026-11-29 | What Dot knows about you, on the phone's Memory page |
