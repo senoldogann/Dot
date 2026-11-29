@@ -166,22 +166,18 @@ function backLink() {
 }
 
 /**
- * Whether the task `runId`, which a read of its page did not find, is the chat the page opened at from `LAST_CHAT_KEY`
- * and no read found yet (`opening`, `openingOf`): one that is gone (Dot started with an empty store, the chat was
- * deleted) is forgotten there, and New chat opens in its place, saying so (item 810), where Dot opened at "Task not
- * found" every time. A missing task the owner went to says so, as before.
+ * Leave the page of the task `runId`, which a read of its page did not find: a chat that is gone (Dot started with an
+ * empty store, the chat was deleted here, on another page or on the phone) is forgotten as the chat to open at, and New
+ * chat opens in its place with a short toast (items 810 and 2183), where the page stood at "Task not found" with
+ * nothing to do but go back. The toast says which: the chat Dot opened at (`opening`, `openingOf`), or another.
  */
-function openedGone(runId, opening) {
-  if (!opening.gone()) {
-    return false;
-  }
+function leaveGone(runId, opening) {
   const path = `/runs/${runId}`;
   if (readPref(LAST_CHAT_KEY) === path) {
     removePref(LAST_CHAT_KEY);
   }
-  toast("info", t("run.lastGone"));
+  toast("info", opening.gone() ? t("run.lastGone") : t("run.gone"));
   location.replace(`${location.pathname}${location.search}#/runs`);
-  return true;
 }
 
 // What the Plan tab says of a run without a plan (item 203).
@@ -508,7 +504,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       work = await sharedGet(`/runs/${encodeURIComponent(runId)}/coding-work`, signal);
     } catch (error) {
       // A run deleted meanwhile (its chat deleted on another page or on the phone) says nothing here: the page's own
-      // read of the run says Task not found, and a toast of the 404 stood over the page the reader went to.
+      // read of the run opens New chat in its place (item 2183), and a toast of the 404 stood over the page the reader went to.
       if (error.status === 404) {
         return;
       }
@@ -1942,7 +1938,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         return;
       }
       // A run deleted since it was kept (its chat deleted on another page or on the phone) is not drawn as it stood:
-      // the page is opened again, and says Task not found.
+      // the page is opened again, and opens New chat in its place (item 2183).
       if (error.status === 404) {
         keptRuns.delete(runId);
         dropChat(runId);
@@ -2700,7 +2696,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
     console.error("the run stream ended", error);
     if (error.status === 404) {
-      root.replaceChildren(backLink(), emptyPanel("circleDashed", t("run.notFound"), t("run.noSuchTask", { id: runId })));
+      leaveGone(runId, { gone: () => false });
       return;
     }
     toast("error", t("run.liveStoppedReload"), null, error.message);
@@ -2843,7 +2839,7 @@ export function mount(root, ctx) {
     try {
       // Shared with the side menu, which looks up the run's chat as it opens (item 1169).
       detail = await sharedGet(`/runs/${runId}`, controller.signal);
-      // Found: a later read that finds nothing (a Reload after it was deleted) says Task not found (item 810).
+      // Found: a later read that finds nothing (a Reload after it was deleted) is no longer the opening's (item 810).
       opening.found();
       // A run is read whole before it is drawn (item 454), not filled in as its stream comes; one at work up to now
       // (item 734), so that its record, put over what was read, has the last word: a chat opened again while its
@@ -2857,15 +2853,13 @@ export function mount(root, ctx) {
         return;
       }
       if (error.status === 404) {
-        // Dot no longer has the run: nothing of it stays on the phone.
+        // Dot no longer has the run: nothing of it stays on the phone, and New chat opens in its place.
         dropChat(runId);
-      }
-      if (error.status === 404 && openedGone(runId, opening)) {
+        leaveGone(runId, opening);
         shown();
         return;
       }
-      const problem = error.status === 404 ? emptyPanel("circleDashed", t("run.notFound"), t("run.noSuchTask", { id: runId })) : errorPanel(error, () => attempt(open));
-      root.replaceChildren(backLink(), problem);
+      root.replaceChildren(backLink(), errorPanel(error, () => attempt(open)));
       shown();
       return;
     }

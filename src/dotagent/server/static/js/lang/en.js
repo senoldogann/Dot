@@ -208,6 +208,7 @@ const CORE = {
   "botWriter.someStepsLackACheck": "Some steps lack a check or the failures table is missing: edit them or write again.",
   "run.allChats": "All chats",
   "run.lastGone": "The chat that was open last is gone, so Dot opened a new one.",
+  "run.gone": "That chat is no longer here, so Dot opened a new one.",
   "run.noPlan": "This task has no plan: Dot writes one for work of several steps.",
   "run.mainTask": "Main task",
   "run.agentDetails": "{name}: role, routines and what it learned",
@@ -268,8 +269,6 @@ const CORE = {
   "run.showComputer": "Show Dot's computer",
   "run.helpers": "Helpers",
   "run.showHelpers": "Show the helpers",
-  "run.notFound": "Task not found",
-  "run.noSuchTask": "No task has the ID {id}.",
   "run.liveStoppedReload": "Live updates stopped. Reload the page to get them again.",
   // What the phone did with no link and keeps to send when it is back (outbox.js, item 1523).
   "outbox.label": "Waiting to send",

@@ -202,6 +202,7 @@ const CORE = {
   "botWriter.someStepsLackACheck": "Bazı adımlarda denetim yok ya da hata tablosu eksik: düzenleyin veya yeniden yazın.",
   "run.allChats": "Tüm sohbetler",
   "run.lastGone": "En son açık olan sohbet artık yok, Dot yeni bir sohbet açtı.",
+  "run.gone": "O sohbet artık yok, Dot yeni bir sohbet açtı.",
   "run.noPlan": "Bu görevin planı yok: Dot, birkaç adımlık işler için plan yazar.",
   "run.mainTask": "Ana görev",
   "run.agentDetails": "{name}: görevi, rutinleri ve öğrendikleri",
@@ -262,8 +263,6 @@ const CORE = {
   "run.showComputer": "Dot'un bilgisayarını göster",
   "run.helpers": "Yardımcılar",
   "run.showHelpers": "Yardımcıları göster",
-  "run.notFound": "Görev bulunamadı",
-  "run.noSuchTask": "{id} kimlikli bir görev yok.",
   "run.liveStoppedReload": "Canlı güncellemeler durdu. Yeniden almak için sayfayı yenileyin.",
   // Bağlantı yokken yapılanlar, bağlantı dönünce gönderilmek üzere telefonda tutulur (outbox.js, 1523).
   "outbox.label": "Gönderilmeyi bekliyor",

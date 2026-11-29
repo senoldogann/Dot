@@ -20,7 +20,7 @@ test("a read that finds nothing is the opening's until one has found the chat", 
   // A read that failed otherwise (no network) decides nothing: the next read is the opening's still.
   assert.equal(opening.gone(), true);
   opening.found();
-  // Deleted since and read again (a Reload): the owner sees Task not found.
+  // Deleted since and read again (a Reload): New chat opens, saying that chat is gone, not the one opened last.
   assert.equal(opening.gone(), false);
 });
 

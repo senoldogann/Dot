@@ -180,7 +180,14 @@ function takeFragmentToken() {
   if (value === null || value === "") {
     return null;
   }
-  history.replaceState(null, "", `${location.pathname}${location.search}#${startPath()}`);
+  // Dot.app and `dotx open` open at the token alone: Dot opens at the last chat screen, as at no page, and a chat that
+  // is gone by now opens New chat in its place (items 810 and 2183): Dot.app opened a store started afresh at "Task not
+  // found".
+  const start = startPath();
+  if (start !== DEFAULT_ROUTE) {
+    openedAtLastChat(start);
+  }
+  history.replaceState(null, "", `${location.pathname}${location.search}#${start}`);
   return value;
 }
 
