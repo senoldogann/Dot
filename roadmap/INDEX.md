@@ -6,11 +6,42 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2162](2162.md) | done | 2026-11-29 | The code-review settings test passes the phone-limits server its notifier |
+| [2161](2161.md) | done | 2026-11-29 | DotEngine declares CostEstimate once |
+| [2160](2160.md) | done | 2026-11-29 | Main's iPhone run is green again: the AI services test finds the key's state row by its identifier |
+| [2159](2159.md) | done | 2026-11-29 | Main's browser run is green again: the connected-app form in plain words, two tests wait for what they check |
+| [2158](2158.md) | done | 2026-11-28 | The providers test picks the Anthropic row by its name |
+| [2157](2157.md) | done | 2026-11-28 | The phone dialogs test picks the OpenAI row by its name |
+| [2156](2156.md) | done | 2026-11-28 | The whole browser suite in four parallel shards, and started again on main when a push can mend its red run |
+| [2155](2155.md) | done | 2026-11-28 | Main's browser tests follow the living face, the search's finds and yolo's one question |
+| [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
+| [2153](2153.md) | built | 2026-11-28 | One helper row everywhere, This chat's rows with their glyphs, and its Cost a cost |
+| [2152](2152.md) | built | 2026-11-28 | A run closes the browser tabs it used when it ends, and runs at work at once never touch each other's tabs |
+| [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
+| [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |
+| [2141](2141.md) | done | 2026-11-28 | The web composer's `/`, `@` and `#` work as the phone's: the same lists, sections, words, tokens and send |
 | [2140](2140.md) | built | 2026-11-28 | Every payment waits for the owner's yes, in every mode and every run |
+| [2139](2139.md) | built | 2026-11-28 | The cost of a verified result, per routine and for the week |
+| [2138](2138.md) | built | 2026-11-28 | A routine runs its model only when what it watches changed |
+| [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
+| [2134](2134.md) | built | 2026-11-28 | DotNext: Remove takes a queued message out at once |
+| [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
+| [2132](2132.md) | built | 2026-11-28 | DotNext: a chat opened again starts at its end |
+| [2131](2131.md) | built | 2026-11-28 | An agent's chat runs an unrelated request beside its work, and a queued message runs separately |
+| [2127](2127.md) | done | 2026-11-28 | A calendar question reads one source first: the open iPhone's calendars, then the accounts, then the Mac's Calendar |
+| [2126](2126.md) | built | 2026-11-28 | Free mode is switched on from the phone after a sheet that says what it means and Face ID |
+| [2125](2125.md) | built | 2026-11-28 | A paired phone may switch free mode on, after its confirmation, and the Mac is told |
 | [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
+| [2117](2117.md) | done | 2026-11-28 | The phone's string check names a catalog key missing from the Turkish table |
+| [2113](2113.md) | built | 2026-11-28 | GitHub's MCP server in lockdown, and read-only as the owner's switch |
+| [2112](2112.md) | built | 2026-11-28 | Google's Workspace MCP servers (Gmail, Drive, Calendar) in the catalogue, and how the REST tools move to them |
+| [2111](2111.md) | built | 2026-11-28 | Connect an MCP server with an OAuth client the owner registered |
 | [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
 | [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
+| [2099](2099.md) | done | 2026-11-28 | The web's file panel draws code, Markdown and grids a page at a time, through item 2017's code view |
+| [2098](2098.md) | done | 2026-11-28 | A file's preview on the iPhone reads by its format: Markdown formatted, tables as grids, the end clear of the controls |
 | [2095](2095.md) | done | 2026-11-28 | Desktop shell: opens at login, keeps its window's place, speaks the web UI's language, looks for updates daily |
+| [2094](2094.md) | done | 2026-11-28 | Dot.app's WebKit memory measured: no page is held by Dot; Settings › General lets go of its listeners |
 | [2091](2091.md) | done | 2026-11-28 | Evals from real runs graded on trajectory, skill ablation, cost per call |
 | [2090](2090.md) | done | 2026-11-28 | The lint of a skill Dot writes |
 | [2089](2089.md) | done | 2026-11-28 | Desktop shell check-over: the menu bar item is set only when what it shows changes |
@@ -34,6 +65,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2065](2065.md) | done | 2026-11-28 | A code review whose chat has a run under way starts in a new chat instead of failing |
 | [2062](2062.md) | done | 2026-11-28 | DotNext's Activity answers Dot's skill and plugin proposals |
 | [2055](2055.md) | done | 2026-11-28 | Read rules and add a rule that asks or hands a step back from Dot Next |
+| [2054](2054.md) | built | 2026-11-28 | DotNext: the AI services and their keys on the phone, write-only |
 | [2051](2051.md) | done | 2026-11-28 | The iPhone's calendars, reminders and location, from Dot Next |
 | [2050](2050.md) | done | 2026-11-28 | The old iPhone app's dictation loses no word on a pause either |
 | [2049](2049.md) | done | 2026-11-28 | The plan's sheet: a head with the count, where the run stands and a bar; the steps on a line; a failed run's step says so |
@@ -69,6 +101,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2011](2011.md) | done | 2026-11-27 | The web says "helper" ("yardımcı") where it said "subagent" ("alt ajan"), as the iPhone app does |
 | [2010](2010.md) | done | 2026-11-27 | A chat's row says when its run waits on its helpers, and what works for it while it rests, as DotNext's rows do |
 | [2009](2009.md) | in progress | 2026-11-27 | A bot's work lists the same on the phone and the web: handed-out time, judged by, finished objectives, hand-offs with their faces |
+| [2008](2008.md) | done | 2026-11-27 | The browser as the last resort: what a week of browser use was, and a run told to go straight to its page |
 | [2007](2007.md) | built | 2026-11-27 | A background driver for the desktop's steps, a trial: cua-driver sends them to the window, the Mac's pointer left alone |
 | [2005](2005.md) | done | 2026-11-27 | A step writes only the message it shortened, not the whole history |
 | [2004](2004.md) | done | 2026-11-27 | A run's start no longer reads every skill again, nor waits minutes for an embedding |

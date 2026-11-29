@@ -9,6 +9,7 @@ No network and no model service is used.
 """
 
 import asyncio
+import dataclasses
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -27,6 +28,7 @@ from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import ConfigError
+from dotagent.core.notify import Notifier
 from dotagent.core.paths import vapid_path, workspace_dir
 from dotagent.evals.runner import eval_config, eval_environment, scratch_home
 from dotagent.runtime import Runtime, close_runtime, open_runtime
@@ -67,14 +69,20 @@ def _config(sandbox: bool, unattended: bool) -> AppConfig:
     )
 
 
+async def _untold(title: str, message: str) -> None:
+    """The notifier of a daemon that must tell the Mac nothing."""
+    raise AssertionError(f"the Mac was told {title!r}: {message!r}")
+
+
 @asynccontextmanager
-async def _daemon(login_env: dict[str, str], sandbox: bool) -> AsyncIterator[tuple[Runtime, str]]:
-    """The daemon in the home of the environment, its sandbox on or off at start, served at the address it yields. The
+async def _daemon(login_env: dict[str, str], sandbox: bool, notify: Notifier) -> AsyncIterator[tuple[Runtime, str]]:
+    """The daemon in the home of the environment, its sandbox on or off at start, its notifications to the Mac going to
+    ``notify``, served at the address it yields. The
     runs nobody started (item 2016) keep it as the switch says, so that a start with it off checks no profile, as
     before; :func:`test_a_start_that_keeps_the_runs_nobody_started_in_a_sandbox_that_does_not_start_is_refused` holds
     the start with ``[shell] sandbox_unattended`` on."""
     config: AppConfig = _config(sandbox, sandbox)
-    runtime: Runtime = await open_runtime(config, login_env)
+    runtime: Runtime = dataclasses.replace(await open_runtime(config, login_env), notify=notify)
     try:
         manager: RunManager = RunManager(runtime)
         stopping: asyncio.Event = asyncio.Event()
@@ -172,7 +180,7 @@ async def test_the_sandbox_is_switched_off_and_on_through_the_api_and_the_next_c
     login_env: dict[str, str],
 ) -> None:
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, True) as (runtime, address):
+        async with _daemon(login_env, True, _untold) as (runtime, address):
             run: ToolContext = await _auto_run(runtime)
             async with httpx.AsyncClient(
                 base_url=f"{address}/api", headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30.0
@@ -196,7 +204,7 @@ async def test_a_sandbox_that_does_not_start_is_not_switched_on(
 ) -> None:
     with scratch_home() as home, eval_environment(home, {}):
         monkeypatch.setattr(dotagent.policy.sandbox, "SANDBOX_EXEC", str(home / "no-sandbox-exec"))
-        async with _daemon(login_env, False) as (runtime, address):
+        async with _daemon(login_env, False, _untold) as (runtime, address):
             run: ToolContext = await _auto_run(runtime)
             async with httpx.AsyncClient(
                 base_url=f"{address}/api", headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30.0
@@ -224,7 +232,7 @@ async def test_a_start_that_keeps_the_runs_nobody_started_in_a_sandbox_that_does
 @pytest.mark.browser
 async def test_the_rules_page_shows_the_switch_and_moves_it(login_env: dict[str, str], tmp_path: Path) -> None:
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, True) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, True, _untold) as (runtime, address), async_playwright() as playwright:
             host, port = "127.0.0.1", int(address.rpartition(":")[2])
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
@@ -271,7 +279,7 @@ async def test_the_rules_page_shows_the_switch_and_moves_it(login_env: dict[str,
                 await browser.close()
 
 
-FREE: str = "Free mode: Dot asks you nothing"
+FREE: str = "Free mode: Dot asks you only before a payment"
 # The sidebar is painted when the route is chosen. The Rules section is added only once the settings module has
 # loaded and mounted (views/rules.js, the title "How Dot asks"). Playwright's five-second expect ends while that
 # import is still running on a busy runner, with the sidebar up and the section not in the page yet.
@@ -288,7 +296,7 @@ async def test_free_mode_is_switched_on_the_rules_page_and_kept(login_env: dict[
     """Item 922: the owner's one switch for every chat. The API says it is off, the Rules page shows it first and moves
     it, wide and on a phone, the gates of the runs read it at once, and the config file keeps ``[policy] free``."""
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, True) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, True, _untold) as (runtime, address), async_playwright() as playwright:
             async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http:
                 assert (await http.get("/api/policy/free")).json() == {"free": False}
             host, port = "127.0.0.1", int(address.rpartition(":")[2])
@@ -313,6 +321,57 @@ async def test_free_mode_is_switched_on_the_rules_page_and_kept(login_env: dict[
                     await expect(switch).to_have_attribute("aria-checked", "false")
                     assert runtime.approvals.free is False
                     assert "free = false" in (home / "config.toml").read_text(encoding="utf-8")
+                    await page.close()
+            finally:
+                await browser.close()
+
+
+async def test_a_phone_switches_free_mode_on_after_the_dialog_and_off_with_one_tap(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2126: on a phone's key the Rules page says what free mode means before it switches it on, and sends the
+    confirmation only on a yes (the daemon refuses a phone's switch on without it, item 2125); Cancel leaves it off, and
+    off is one tap. The Mac is told once. Wide and phone-sized."""
+    told: list[str] = []
+
+    async def tell(title: str, message: str) -> None:
+        told.append(title)
+
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env, True, tell) as (runtime, address), async_playwright() as playwright:
+            async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http:
+                code: str = (await http.post("/api/phone/pairing")).json()["code"]
+            async with httpx.AsyncClient(base_url=address) as phone:
+                paired: httpx.Response = await phone.post("/api/phone/pair", json={"code": code})
+                assert paired.status_code == 200, paired.text
+                key: str = paired.json()["token"]
+            host, port = "127.0.0.1", int(address.rpartition(":")[2])
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                for width, height in ((1440, 900), (390, 844)):
+                    page: Page = await browser.new_page(
+                        viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce"
+                    )
+                    await page.goto(ui_url(host, port, key))
+                    await _open_rules(page, address)
+                    switch: Locator = page.get_by_role("switch", name=FREE)
+                    await expect(switch).to_be_enabled()
+                    await switch.click()
+                    dialog: Locator = page.locator("dialog[open]")
+                    await expect(dialog).to_contain_text("Switch on free mode?")
+                    await expect(dialog).to_contain_text("every payment still waits for your yes")
+                    await page.screenshot(path=tmp_path / f"free-mode-phone-{width}.png")
+                    await dialog.get_by_role("button", name="Cancel").click()
+                    await expect(switch).to_have_attribute("aria-checked", "false")
+                    assert runtime.approvals.free is False and told == []
+                    await switch.click()
+                    await page.locator("dialog[open]").get_by_role("button", name="Switch on").click()
+                    await expect(switch).to_have_attribute("aria-checked", "true")
+                    assert runtime.approvals.free is True and told == ["Free mode is being switched on"]
+                    await switch.click()
+                    await expect(switch).to_have_attribute("aria-checked", "false")
+                    assert runtime.approvals.free is False and told == ["Free mode is being switched on"]
+                    told.clear()
                     await page.close()
             finally:
                 await browser.close()

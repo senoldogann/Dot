@@ -300,6 +300,8 @@ async def test_while_a_run_works_the_word_goes_with_a_queued_message_and_not_wit
                 # button sends after the task instead, and the note goes.
                 await page.evaluate("() => localStorage.setItem('dot.busySend', 'steer')")
                 await page.reload()
+                # The curtain the page opens under holds a composer of its own (waiting.js) until the page is ready.
+                await expect(page.locator(".waiting")).to_have_count(0)
                 await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Stop")
                 await open_for(dock, page, "reasoning")
                 await menu(page, "Reasoning").locator(".pop-option", has_text="Ultrathink").first.click()

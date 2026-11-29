@@ -5,6 +5,12 @@
 Dot works in Chrome in one of two ways, set by `[browser] mode`: in a Chrome of its own (`own`, the default) or in new
 tabs of the Chrome you already have open (`attach`, see below).
 
+The browser is the channel after the shell, the APIs, the MCP tools and `web_fetch`: Dot's prompt names it for a page
+that needs JavaScript, a log-in or clicking. In it, a run starts on the page the work is on, by the direct address it
+was given or found (never a guessed one), works in one tab (a new tab only for a page kept beside another, a page
+already open not opened again), and takes a snapshot after `browser_act` only for what the act's result did not show. A
+helper given browser work is given the address to start on, when to stop and what to report (the `goal` of `delegate`).
+
 **`own`** starts a Chrome of Dot's own on the profile in use (Default, `<home>/browser-profile`, unless Settings ›
 Browser chose another; see Profiles below). It cannot drive your daily profile that way: since version 136 Chrome
 refuses remote debugging on its default data directory, and it locks a profile while it runs. There are two ways to open
@@ -120,7 +126,10 @@ instructions, so a script it writes can drive Chrome with the Chrome DevTools Pr
 the run's browser calls has started Chrome. The run is told to connect with Playwright's `connect_over_cdp` and
 `no_defaults=True` (`noDefaults` in Node), which leaves Dot's downloads as they are, or with Puppeteer's `connect` and
 `defaultViewport: null`. Dot's Chrome does not start while another program holds the port, with an error that names
-the port; a script reaches whatever listens on the port, which is Dot's Chrome while it runs. Settings › Browser sets it
+the port; a script reaches whatever listens on the port, which is Dot's Chrome while it runs. Such a script is not held to
+the run's tabs as the browser tools are: the instructions tell it to work in tabs it opens, leave the others alone and
+close its own before the run finishes, and nothing but that keeps it out of the tabs of another run at work, nor closes
+what it left open but Chrome's idle close. Settings › Browser sets the port
 (`POST /api/browser/debug-port`, refused while runs are active and when the port is taken): every browser session is
 checked before any changes, the value is written to `config.toml` first, then taken, and its keys are put back when it
 is not (item 942: a file that cannot take it changes nothing, and a port refused is not kept for the next start; so are
@@ -513,14 +522,18 @@ Both modes share what follows.
   is no error, and one that fails with the banner still there is logged as `consent_decline_failed` with the page's
   address, and why the banner could not be counted
   when it could not).
-- A conversation thread keeps at most `max_tabs` tabs open, and closes the tabs it is done with (item 696): a tab that
-  is not its current one once unused for `background_tab_idle_s` (300 s; 0 keeps it), while its run works as well; when
-  a run ends, the chat's background tabs, keeping the current one for a message that goes on from it until `tab_idle_s`;
-  and every tab of a chat that no message goes on from when its run ends: a helper's (a delegated run, an agent's), and
-  one a run nobody watches opened (a schedule's, a watcher's, Dot's own initiative, a reply) once such a run in it ends
-  needing nothing of you (item 1168). Your own chat keeps its current tab whoever ran in it last (a loop of the chat, a
-  reply in it), and so does a run that ends needing something of you. `tab_idle_s` is 600 s by default (item 1168). `browser_close_tab` without an index
-  closes every tab of the chat but the current one. Only the chat's own tabs are closed: those of a chat at work at the
+- A conversation thread keeps at most `max_tabs` tabs open, and closes the tabs it is done with (items 696 and 2152):
+  a tab that is not its current one once unused for `background_tab_idle_s` (300 s; 0 keeps it), while its run works
+  as well; and, when a run ends (done, failed, stopped or not verified), every tab of its chat: those it opened and
+  those a page opened from them, but a tab you are showing a task in (item 423). A run that ends needing something of you (a sign-in or a code to type in its page)
+  keeps its current tab for your answer, which goes on from it, until `tab_idle_s` (600 s); the next run of the chat
+  closes it as it ends. `keep_tabs_after_run_s` (0 by default) keeps the current tab of any other run's chat that many
+  seconds for you to look at it, a helper's chat aside; the web UI's context panel of the chat keeps the links of the
+  pages a run opened (`browser_open`, `browser_new_tab`). Each chat, and each task of a chat (`[agent] chat_tasks`, item 1984) and each helper, which work in
+  chats of their own, has tabs of its own: two runs at work on the same site work in two tabs, share the profile's
+  sign-ins, and never read, act in, switch to or close each other's tabs, since every browser call names its chat and
+  is held to that chat's tabs in the browser layer, whatever the model asks; a chat has one run at work at a time.
+  `browser_close_tab` without an index closes every tab of the chat but the current one. Only the chat's own tabs are closed: those of a chat at work at the
   same time, and a tab you opened yourself, are not. A tab opened from one of the chat's tabs (a link or a page that
   opens a new tab) is the chat's, also when you opened it that way (a middle click in a tab of Dot's in your Chrome).
   The current tab is told which closed. A tab number the chat no longer has (`browser_switch_tab`, `browser_close_tab`
