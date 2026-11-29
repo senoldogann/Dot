@@ -9,7 +9,7 @@
 
 import { api } from "./api.js";
 import { automationWords } from "./automationwords.js";
-import { clip, debounce, el, setText } from "./dom.js";
+import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { onLifecycle, onStreamBack } from "./state.js";
@@ -20,8 +20,8 @@ const RUN_MOMENTS = new Set(["run_queued", "run_finished"]);
 const READ_AGAIN_MS = 400;
 
 /**
- * The section of the chat `threadId`. Returns `{ element, refresh(), dispose() }`; `refresh()` reads the list again and
- * resolves to how many automations the chat has.
+ * The section of the chat `threadId`. Returns `{ element, refresh(), start(), stop(), dispose() }`; `refresh()` reads
+ * the list again and resolves to how many automations the chat has; it reads nothing until `start()`.
  */
 export function automationsPanel({ threadId }) {
   const list = el("ul", { class: "automation-list" });
@@ -151,21 +151,52 @@ export function automationsPanel({ threadId }) {
     }
   }
 
-  const readAgain = debounce(() => load(), READ_AGAIN_MS);
-  const stopLifecycle = onLifecycle((event) => {
-    if (RUN_MOMENTS.has(event.kind)) {
-      readAgain();
+  // The runs' moments of one burst are read as one; a stop drops a read still waiting.
+  let readTimer = null;
+  function readAgain() {
+    clearTimeout(readTimer);
+    readTimer = setTimeout(() => {
+      readTimer = null;
+      load();
+    }, READ_AGAIN_MS);
+  }
+  // While the section is in the panel (item 2173: one the viewer hid reads nothing): what it listens to, to stop it.
+  let stops = [];
+
+  /** Read the list now and again as the chat's runs come and go and as the page comes back. */
+  function start() {
+    if (stops.length > 0 || disposed) {
+      return;
     }
-  });
-  const stopBack = onStreamBack(load);
-  load();
+    stops = [
+      onLifecycle((event) => {
+        if (RUN_MOMENTS.has(event.kind)) {
+          readAgain();
+        }
+      }),
+      onStreamBack(load),
+    ];
+    load();
+  }
+
+  /** Read it no more until `start()`. */
+  function stop() {
+    clearTimeout(readTimer);
+    readTimer = null;
+    for (const stopOne of stops) {
+      stopOne();
+    }
+    stops = [];
+  }
+
   return {
     element,
     refresh: load,
+    start,
+    stop,
     dispose: () => {
       disposed = true;
-      stopLifecycle();
-      stopBack();
+      stop();
     },
   };
 }

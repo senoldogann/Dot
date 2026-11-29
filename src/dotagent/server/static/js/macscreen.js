@@ -1,5 +1,5 @@
-// The Mac's screen in the run panel's Screen tab (item 1322): live whenever the tab is on screen, whether a task works
-// or not, as the Watch page shows it. It starts when the section comes into sight (the tab chosen, the panel open) and
+// The Mac's screen, a section of the run's side panel (items 1322 and 2173): live whenever it is in sight, whether a task works
+// or not, as the Watch page shows it. It starts when the section comes into sight (shown, the panel open, scrolled to) and
 // stops when it leaves it or the page goes out of sight, so nothing is captured while nobody looks; Pause holds it until
 // Watch live is pressed. macOS shows its screen recording mark while it is on.
 
@@ -9,7 +9,7 @@ import { icon } from "./icons.js";
 import { panelSection } from "./panels.js";
 import { createScreenWatch } from "./screenwatch.js";
 
-/** The section for the Screen tab. Returns `element` and `dispose()`. */
+/** The Mac's screen's section of the side panel. Returns `element` and `dispose()`. */
 export function createMacScreen() {
   const canvas = el("canvas", { class: "watch-screen mac-screen-canvas", "aria-label": t("watch.screen") });
   const status = el("p", { class: "watch-status hint", role: "status" });

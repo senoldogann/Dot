@@ -276,12 +276,10 @@ async def _shoot(context: BrowserContext, base: str, pages: tuple[tuple[str, str
             await page.wait_for_timeout(_SETTLE_MS)
             await expect(page.get_by_role("button", name="Jump to the answer")).to_be_visible()
             await page.screenshot(path=str(out / f"{tag}-run-top.png"), full_page=False)
-            # The side panel on its Run tab, the details first (items 84, 203): on a wide window beside the chat, on a
-            # phone a drawer.
+            # The side panel, one card of sections (items 84 and 2173): on a wide window beside the chat, on a phone a
+            # drawer.
             await page.get_by_role("button", name="Task details").click()
-            await expect(page.locator(".inspector").get_by_role("tab", name="Task")).to_have_attribute(
-                "aria-selected", "true"
-            )
+            await expect(page.locator(".inspector .inspector-list")).to_be_visible()
             await page.wait_for_timeout(_SETTLE_MS)
             await page.screenshot(path=str(out / f"{tag}-run-panel.png"), full_page=False)
             # The line under a section's title is not cut at the panel's compact width (item 111).
@@ -291,10 +289,12 @@ async def _shoot(context: BrowserContext, base: str, pages: tuple[tuple[str, str
             )
             assert clipped == [], clipped
             if await page.locator(".inspector[data-mode='docked']").is_visible():
-                # A run that has had no page: its Screen tab says Dot's computer is quiet (item 401); the panel's sizes
-                # come with a page (test_takeover.py).
-                await page.locator(".inspector").get_by_role("tab", name="Screen").click()
-                await expect(page.locator(".inspector").get_by_text("Dot's computer is quiet")).to_be_visible()
+                # A run that has had no page has no Dot's computer in the panel (item 2173); the panel's sizes come
+                # with a page (test_takeover.py).
+                # The panel is open and its sections drawn (More stands), the computer's section among them, not drawn.
+                await expect(page.locator(".inspector [data-section='more']")).to_be_visible()
+                await expect(page.locator(".inspector [data-section='computer']")).to_have_count(1)
+                await expect(page.locator(".inspector [data-section='computer']")).to_be_hidden()
                 await expect(page.locator("section.computer")).to_be_hidden()
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(out / f"{tag}-run-screen.png"), full_page=False)

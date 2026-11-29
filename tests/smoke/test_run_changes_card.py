@@ -150,7 +150,6 @@ async def _open(browser: Browser, address: str, run_id: str, width: int, scheme:
 async def _line(page: Page) -> Locator:
     """The line of what the run changed, at the head of the side panel's Changes tab (item 841), the tab opened."""
     await page.get_by_role("button", name="Task details").first.click()
-    await page.get_by_role("tab", name="Changes").click()
     return page.locator("#panel-run-changes").get_by_role("region", name="What the task changed")
 
 

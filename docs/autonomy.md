@@ -10,7 +10,7 @@ other, so every mix works. Each has a default in the configuration, and a single
 | Proof checks | commands with a time limit       | none    | none                                 | `--proof`, `--proof-timeout`; `proof` of `POST /api/runs`; the run's own `add_proof` |
 
 `GET /api/status` reports the configured defaults. A run keeps the values it was started with; the run page and the
-facts under More on its side panel's Task tab show them. The composer of the web UI sends nothing for a picker you did
+facts under More on its side panel show them. The composer of the web UI sends nothing for a picker you did
 not touch, so the daemon applies its current default. A task or research run starts in goal mode unless you turn it
 off (`--no-goal-mode`, `goal_mode: false`, or the composer switch). A chat never has goal mode. Approvals stay `ask`
 unless you choose otherwise, and a run is sent back at most `goal_patience` times (4). The `yolo` choice (Ask only to pay) is remembered
@@ -427,7 +427,7 @@ as the judge read what the run read, even after your steer cleared the mark.
 This is the Watchdog of DeepSeek Harness's Super-agent design (2026-11-01), which judges whether each worker makes
 substantive progress or drifts from its goal: in the owner's Dot no progress alert had fired in four days, while runs
 of 130 to 230 tool calls ran on, one for an hour until it was stopped by hand. Give a run a goal that can be checked,
-and keep an eye on the token count of a long one (`--verbose`, or the facts under More on the side panel's Task tab).
+and keep an eye on the token count of a long one (`--verbose`, or the facts under More on the side panel).
 
 **Resuming a run that was cut off.** A run that a crash, a restart or a shutdown of the daemon cut off, or a run of
 `dotx run` in its own process (no daemon ran) whose terminal was closed (or that got SIGTERM) or whose command died, and a run that is blocked or that
@@ -500,7 +500,7 @@ lesson is left out with that reason, and its run's page still offers Save anyway
 day). A scheduled task's, a watcher's task's or a helper's lessons are never decided by `auto`: they wait under
 **Notes tasks proposed** on Settings › Memory, and count toward no cap (item 1865). The kept lessons are saved as notes
 tagged `lesson` whose source is the run, and
-"Lessons from this task", at the foot of the side panel's Task tab of the run's page (item 856), which counts them (item
+"Lessons from this task", at the foot of the side panel of the run's page (item 856), which counts them (item
 842: they stood in the conversation; there they stand now only while a lesson waits for your decision, notes wait for
 your look after a 👎 or they could not be drawn), says "Saved on its own" with Undo, which forgets the note (a note that
 was there before, or that was rewritten since, stays); a lesson left out says why, with Save anyway. With `propose` the
@@ -587,14 +587,14 @@ meaning (`[agent] skill_merge_similarity`, 0.75) are one procedure: each yes is 
 Settings › Skills, at most `skill_proposals_per_night` (3) a night, for your yes. No skill is written, rested or
 deleted by it: see Learned skills in [Extending Dot](extending.md).
 
-**Taking back the file changes of a run.** At the head of the side panel's Changes tab of a chat's run (item 841;
+**Taking back the file changes of a run.** At the head of the side panel's Changes section of a chat's run (item 841;
 under its answer until then), its line of what it changed has an **Undo**, which does what follows for the files it
 lists (item 597).
 Before `write_file` or `edit_file` changes a file, the run notes the change
 in its journal (`undo/` in the home directory), and its first change to a file keeps a copy of the file as it was. When
 the change cannot be noted (a full disk, say), the file is not changed and the model is told why; a note the disk cut
 short is left out of the journal, so the run's next change is noted after it and `dotx undo` still reads it. The side
-panel's **Changes** tab reads the same journals (item 368): each file a chat's runs changed with `write_file` and
+panel's **Changes** section reads the same journals (item 368): each file a chat's runs changed with `write_file` and
 `edit_file` (a run's own notes are left out), diffed from the copy the
 chat's first change to it kept to what is there now. A file where the panel beside a chat shows no file (a hidden
 folder, an application's files, outside the home folder), a binary file, one past 512 KB, one that is gone and one

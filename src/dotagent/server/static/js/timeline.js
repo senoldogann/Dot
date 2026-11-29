@@ -1410,7 +1410,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
           onCalls({ calls: totals.calls, failed: totals.failed });
         }
       }
-      // What the call read goes into the Run tab's context (item 539): a search's words, a page's address. Only a call
+      // What the call read goes into the side panel's context (item 539): a search's words, a page's address. Only a call
       // that succeeded, so a page the policy refused or the network could not reach is not a page the run read.
       if (data.ok && scope.runId === rootRunId) {
         onTool({ tool: data.tool, args });

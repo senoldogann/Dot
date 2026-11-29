@@ -1,4 +1,4 @@
-// The plan of a run as the page draws it (items 203 and 644): its targets and its steps, in the Plan tab of the side
+// The plan of a run as the page draws it (items 203 and 644): its targets and its steps, in the Plan section of the side
 // panel and in the bubble that the plan's part of the line over the composer opens.
 
 import { el } from "./dom.js";
@@ -74,7 +74,7 @@ export function planHeadView(steps, end) {
 /**
  * What the plan's bubble and a phone's sheet of it (item 1383) hold: the head (how far the plan came and where the run
  * stands), its targets, its steps on a line that joins their marks, as the run left them (a step in progress when the
- * run failed or was stopped says so), and the way to the Plan tab, a button that calls `openTab()`. `status` is the run's.
+ * run failed or was stopped says so), and the way to the Plan section, a button that calls `openTab()`. `status` is the run's.
  */
 export function planContent({ steps, targets, status, openTab }) {
   const end = planEnd(status);
@@ -89,7 +89,7 @@ export function planContent({ steps, targets, status, openTab }) {
 
 /**
  * The plan over the composer (item 644): a click on `anchor` (the capsule's plan part) opens it as a bubble in `frame`
- * (the dock), with how far the plan has come, its targets, its steps as the Plan tab draws them, and the way to that tab
+ * (the dock), with how far the plan has come, its targets, its steps as the Plan section draws them, and the way to that section
  * (`onOpenTab()`); a second click, Escape or a click outside closes it. It follows the plan and the run's status while it
  * is open. Returns `paint(steps, targets, status)`, `close()` and `dispose()`.
  */

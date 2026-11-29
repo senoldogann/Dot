@@ -1,4 +1,4 @@
-// The Mac's screen, live, drawn on a canvas (item 1264, shared by the Watch page and the run panel's Screen tab, item
+// The Mac's screen, live, drawn on a canvas (item 1264, shared by the Watch page and the side panel's Mac's screen, item
 // 1322): the daemon sends the main display as H.264 (`GET /api/screen/live`, dotagent/desktop/live.py) and the browser's
 // own decoder (WebCodecs) draws it. The stream is the reader's alone: nothing is captured while `stop()` was called or
 // the caller never started it, and the daemon stops its capture a second or two after the last reader goes.

@@ -28,7 +28,7 @@ the turn's run showed with `show_page` stands where it came, in its frame
 (item 426); the cards it showed with `show_cards` (item 1967) stand there too. That line opens and folds on a click while
 the run still works and after it ends, and the reader's choice stays; folded, it still says what call runs now, except on a phone, where it keeps only the count.
 Appearance › *Fold steps* says whether
-those lines start folded (Neutral and the palettes fold them, Paper does not). Settings › Appearance › *Work in a chat* (item 663; a chat's own **Show steps** switch, under Messages at the head of its Task tab, shows every step or the messages alone for that chat, over this choice, kept by that browser, as the iPhone app's This chat sheet does)
+those lines start folded (Neutral and the palettes fold them, Paper does not). Settings › Appearance › *Work in a chat* (item 663; a chat's own **Show steps** switch, under Messages at the head of its side panel, shows every step or the messages alone for that chat, over this choice, kept by that browser, as the iPhone app's This chat sheet does)
 chooses between **Every step** and **What it is doing**, the default since item 830 (a browser that had Dot open before
 item 1246 dropped its choice once, with *Fold steps*, the side panel's and the composer's line of choices, so that it
 shows these defaults; the conversation as people chat,
@@ -81,7 +81,7 @@ they were. Neither is a message the task's model reads; the line costs one short
 the task's steps. A schedule's, a helper's or a review's task has none.
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
 of the memory, no helper's row (one that asks you something stays, with its card), no *Show the steps* in an answer's
-foot, and the line under the conversation, pressed, opens the chat's panel on its Task tab instead of the steps; once
+foot, and the line under the conversation, pressed, opens the chat's panel at Messages instead of the steps; once
 the run is over the line goes. On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this
 choice: the line wears the bot's face and, pressed, opens This chat, whose switch shows the steps; no step shows while
 the run works or once it ended (a failed one neither, and no *Worked for* line), and no helpers' row (item 2128, the
@@ -90,9 +90,9 @@ shows its steps as the chat that started it does, unless its own This chat sheet
 from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
 with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
 iPhone the chat's helpers group, This chat › Helpers and the Agents sheet, on the web the conversation's helper rows and
-the Lineage of the Task and Agents tabs, draws one row: a dot in the colour of how the helper stands, its title and
+the Lineage of the side panel, draws one row: a dot in the colour of how the helper stands, its title and
 "· Working" in that colour, its time and a chevron, and under them its provider's mark and engine ("OpenCode Go ·
-DeepSeek V4.1 Flash · High"); the Agents sheet and the Agents tab add what it does now as a quiet third line, and the
+DeepSeek V4.1 Flash · High"); the Agents sheet and the Lineage add what it does now as a quiet third line, and the
 Agents sheet a Stop glyph of the row's size (the owner's look of 2026-11-28). The This chat sheet leads each row with
 its glyph, the model's with its provider's mark, and its Cost row says the run's estimated dollars as the web's Cost
 section does ("~$0.42", "On a plan", "Cost unknown"; the tokens from a Mac that gives no estimate). A run
@@ -239,7 +239,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   false` in `[agent]` turns it off. Every tool result records its channel (a command, an API, the web, the browser and
   the Safari tools, the desktop, or the run's own tools), and `dotx stats` shows the calls per channel and the share of the acting calls that
   went through a GUI: the prompt sends the agent to a command or an API first, the browser second, the desktop last.
-  The side panel's Task tab shows under Set up a budget cut to the window, why a model is weak, and each reminder
+  The side panel shows under Set up a budget cut to the window, why a model is weak, and each reminder
   (item 365).
 - `tool_surface` in `[agent]` decides which tools a run's model sees. `full` offers all of them at every step. `grouped`, the default
   since item 1280, starts with the core tools (files, the shell, the web, searching and saving notes, delegation, skills,
@@ -257,8 +257,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   of more than 128 tools starts `grouped` whatever the setting (item 524): some providers take no more in one request
   (Gemini documents 128 function declarations, and OpenAI's API has answered more with a 400), and an MCP server may
   offer any number of tools. The groups a grouped run has on (those its chat used, the servers picked for its message,
-  those it turns on) may still bring a request past that; it then fails with the provider's error. The side panel's Task
-  tab shows under Set up the groups a grouped run starts with, why it is grouped, and each group it turns on.
+  those it turns on) may still bring a request past that; it then fails with the provider's error. The side panel shows
+  under Set up the groups a grouped run starts with, why it is grouped, and each group it turns on.
 - Both prompts tell every run four rules of work in the user's projects (item 851):
   - in a project outside its workspace, work in a git worktree of its own, never in the main checkout;
   - put a site or an app live only through the project's own release (its CI), never by hand and never from a build
@@ -367,7 +367,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   left on the chat as `ask_user` leaves a question, on the one card of the chat's questions (one Submit answers them
   all), while the answer says in a line or two where the work stands. Your answers carry the work on in that chat. The
   run ends **Waiting for you** (`owner_wait`) with goal mode on or off, offers no Retry or Continue, and the goal
-  check's words, which the daemon keeps under the answer, are shown only in the run's panel (the web's Task tab, under
+  check's words, which the daemon keeps under the answer, are shown only in the run's panel (the web's side panel, under
   More; the phone's This chat), never as the answer's. A question that asks for a secret refuses the finish, as
   `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
   `ask_user` leaves there is.
@@ -614,8 +614,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   path, else the newest file in it whose path ends so, searched folder by folder from the top past hidden folders and
   the packages and builds of a project such as `node_modules`, item 1088; a full path in words may go through a folder
   of capitalised words such as `Application Support`), and the eye on a file's row in the
-  Changes tab, which shows the file as it is now without opening its diff. The Task tab's list of the conversation's files went
-  with item 544. A file's row in the Changes tab (and in the iPhone app's This chat sheet, whose
+  Changes section, which shows the file as it is now without opening its diff. The side panel's list of the conversation's files went
+  with item 544. A file's row in the Changes section (and in the iPhone app's This chat sheet, whose
   sections all start folded with their count) opens on its change read by its format (item 2017): a file changed
   as a diff in a monospaced view that never wraps (it scrolls sideways), with both line numbers, a + or − and a green or
   red tint for a line added or removed, a hunk's head as a quiet band and the code coloured by its language (Python,
@@ -1258,7 +1258,7 @@ Their tests run against a stand-in of both providers after a real sign-in into a
 Ask Dot to record a coding worktree or refresh its snapshot. The worktree group offers `track_coding_work`,
 which attaches an existing linked worktree to the run with its branch, current commit, committed change
 summary from the supplied base commit, and optional GitHub pull request. A PR with a different head is marked
-unverified. A failed GitHub lookup reports the error and stops the capture. The desktop and web Changes tab
+unverified. A failed GitHub lookup reports the error and stops the capture. The desktop and web Changes section
 shows the latest snapshot for the run. The iPhone Run inspector shows the latest capture in the conversation
 and updates when a new one arrives. Both show the capture time.
 

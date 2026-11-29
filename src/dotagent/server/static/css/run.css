@@ -530,7 +530,7 @@
 }
 
 /* While the task waits for its subagents (item 1331) one quiet line stands over the bar: what it waits on, what the
-   first of them does now, and Details (the Agents tab) and Stop at its end. It is a pane on the bar's own ground and
+   first of them does now, and Details (the Lineage) and Stop at its end. It is a pane on the bar's own ground and
    hairline, in the dock and never in the conversation: the messages go by under the dock, and on a ground that lets
    them through the line read as part of what scrolls (item 1347). */
 .wait-line {
@@ -1377,7 +1377,7 @@
   white-space: normal;
 }
 
-/* The helpers: that the task waits on them, what each does now, and the way to the Agents tab and the Stop. */
+/* The helpers: that the task waits on them, what each does now, and the way to the Lineage and the Stop. */
 .dock-helpers-lead {
   margin: 0 0 var(--space-2);
   color: var(--text-2);
@@ -1421,7 +1421,7 @@
   min-height: 44px;
 }
 
-/* The plan: its steps as the Plan tab draws them, and the way to that tab a finger's height. */
+/* The plan: its steps as the Plan section draws them, and the way to it a finger's height. */
 .dock-sheet-body .plan-popover-open {
   min-height: 44px;
   margin-left: auto;
@@ -1644,9 +1644,9 @@
   text-transform: uppercase;
 }
 
-/* At the foot of the side panel's Task tab (items 842 and 856), the lessons are a fold of the panel as its others are:
+/* At the foot of the side panel (items 842 and 856), the lessons are a fold of the panel as its others are:
    the chevron, a title in sentence case and their count, on the panel's hairline, with no mark and no box of their
-   own (item 856: they stood at the tab's head, a card of their own). */
+   own (item 856: they stood at the panel's head, a card of their own). */
 .lessons-slot > .lessons-card {
   margin: 0;
   border: 0;
@@ -1900,9 +1900,10 @@
 /* ---------- inspector ---------- */
 
 /* The panel stays beside the conversation under the stage bar, whose height layout.js measures into --stagebar-h (the
-   banner and the density change it), to its full height. It is one card on the composer's corner in two parts: the head
-   with the switch between the tabs, which stays, and the body, which scrolls and holds the sections of the tab chosen,
-   each with a small head that sticks to the top of it (items 121 and 1345); as a drawer it is the drawer itself. */
+   banner and the density change it), to its full height. It is one card on the composer's corner (item 2173, after a
+   developer tool's thread details): a quiet head that stays (the panel's name, the checklist of what it shows and, as a
+   drawer, Close) over the sections, which scroll, one under the other with a hairline between two; as a drawer it is
+   the drawer itself. */
 .inspector {
   container: inspector / inline-size;
   position: sticky;
@@ -1918,114 +1919,170 @@
 }
 
 .inspector-body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* The panel's tabs (item 203) are a segmented switch (item 1345): a track on the raised surface, the tab chosen lifted
-   out of it in ink, the others quiet, a short count beside a name (the plan's steps done, the screenshots). Beside the
-   conversation the header's button hides the panel, and the drawer keeps its own close button. */
 .inspector-head {
   position: relative;
   z-index: 1;
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-1);
+  min-height: var(--control-h);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   background: var(--surface);
 }
 
-.inspector-tabs {
-  display: flex;
-  flex: 1;
+.inspector-title {
+  flex: 1 1 auto;
   min-width: 0;
-  gap: var(--space-half);
-  padding: var(--space-half);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.inspector-tab {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-height: calc(var(--control-h) - var(--space-1));
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--muted);
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-label);
+  text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
 
-@media (hover: hover) {
-  .inspector-tab:hover {
-    color: var(--text-2);
-  }
-}
-
-.inspector-tab[aria-selected="true"] {
-  background: light-dark(var(--surface), var(--surface-3));
-  box-shadow: 0 0 0 1px var(--border);
-  color: var(--text);
-}
-
-.inspector-tab:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
-.inspector-count {
-  color: var(--muted);
-  font-weight: var(--weight-text);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Each tab wears its icon (item 227). Where the strip has no room for every name (the panel at its usual width, the
-   drawer of a phone), the tabs not chosen keep their icon and count alone; their name stays for a screen reader and in
-   their tooltip. */
-.inspector-tabs {
-  container: inspector-tabs / inline-size;
-}
-
-.inspector-tab {
-  position: relative;
-}
-
-.inspector-tab > .icon {
+.inspector-head > .icon-btn .icon {
   width: 15px;
   height: 15px;
 }
 
-@container inspector-tabs (max-width: 440px) {
-  .inspector-tab:not([aria-selected="true"]) .inspector-tab-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* The sections: each one shown has a hairline over it (the first one's parts it from the head), so a section hidden
+   (by the viewer, or with nothing to show) takes its line with it. */
+.inspector-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.inspector-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* A section with nothing in it is not drawn: every part of it hides itself while it has nothing (item 2173). */
+.inspector-group:not(:has(> :not([hidden], .inspector-grip))) {
+  display: none;
+}
+
+.inspector-group > .panel-section + .panel-section:not([hidden]) {
+  border-top: 1px solid var(--border);
+}
+
+/* A section being dragged follows the pointer raised over the others; the line says where it lands. */
+.inspector-group[data-dragging="true"] {
+  z-index: 2;
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    var(--shadow-float);
+  will-change: transform;
+}
+
+.inspector-drop {
+  position: absolute;
+  top: -1px;
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: 3;
+  height: 2px;
+  background: var(--accent-strong);
+  pointer-events: none;
+}
+
+/* The grip stands in the gutter at the left of the section's head: shown under the pointer and with the focus, and
+   faintly, always, on a touch screen, where no pointer rests. A finger drags it as a mouse does (inspector.js). */
+.inspector-grip {
+  position: absolute;
+  top: var(--space-2);
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--space-4);
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+}
+
+.inspector-grip .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* A finger's room round the small grip, reaching into the gutter above and below it. */
+.inspector-grip::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px -8px 0;
+}
+
+.inspector-group[data-dragging="true"] .inspector-grip {
+  cursor: grabbing;
+  opacity: 1;
+}
+
+.inspector-grip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .inspector-group:hover > .inspector-grip {
+    opacity: 1;
   }
 }
 
-/* A tab not chosen is its icon alone, a finger's width on a phone (item 606). */
-@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  .inspector-tab {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
+@media (hover: none) {
+  .inspector-grip {
+    opacity: 0.5;
   }
+}
+
+/* "Show in details": the panel's sections with a check by each one shown, Reset to default under a line. */
+.inspector-checklist {
+  min-width: 220px;
+}
+
+.inspector-checklist-title {
+  padding: var(--space-1) var(--space-2) var(--space-half);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.inspector-check-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--text);
+}
+
+.inspector-check[aria-checked="false"] .inspector-check-mark {
+  visibility: hidden;
+}
+
+.inspector-reset .menu-label {
+  color: var(--text-2);
 }
 
 /* The Lineage (item 1332): the task that leads and its subagents that work, a mark, a title, how long it has worked and
@@ -2249,7 +2306,7 @@ button.lineage-row:focus-visible {
   display: none;
 }
 
-/* The Automations of a chat (item 1334), in the Task tab: the schedules and loops that belong to it. A row is a
+/* The Automations of a chat (item 1334), a section of the side panel: the schedules and loops that belong to it. A row is a
    calendar-clock mark with a green dot while the schedule is on, its title over a quiet line, a pencil, a play and a
    switch; the title gives way with an ellipsis, so that the three controls keep their place. */
 .automation-count {
@@ -2377,7 +2434,7 @@ button.lineage-row:focus-visible {
   }
 }
 
-/* The agents of a chat (items 227 and 296), in the Agents tab: a row for
+/* The agents of a chat (items 227 and 296), in the Lineage: a row for
    each, the face with its state at the corner; the goal over the provider's mark, the model and the state in a word,
    and what it does or did last; how long it took and a chevron at the right; the whole row is the way to its page. */
 .agent-list {
@@ -2520,20 +2577,17 @@ button.lineage-row:focus-visible {
   font-weight: var(--weight-label);
 }
 
-.inspector-panel > .panel-section > .panel-section-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+/* In the panel a section's head is a quiet label on the card's ground, its title cut short with an ellipsis, what sums
+   it up at the right, then its buttons (item 2173). */
+.inspector-group > .panel-section > .panel-section-head {
   flex-wrap: nowrap;
   min-height: calc(var(--control-h) - var(--space-half));
-  padding: var(--space-1) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
+  padding: var(--space-2) var(--space-4) 0;
 }
 
-.inspector-panel > .panel-section > .panel-section-head > .panel-section-title {
+.inspector-group > .panel-section > .panel-section-head > .panel-section-title {
   overflow: hidden;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2551,7 +2605,7 @@ button.lineage-row:focus-visible {
 }
 
 /* In a section's head the sum stands on the title's line, at the right and quiet, and gives way before the title does. */
-.inspector-panel > .panel-section > .panel-section-head > .panel-summary {
+.inspector-group > .panel-section > .panel-section-head > .panel-summary {
   display: block;
   flex: 0 1 auto;
   order: 0;
@@ -2566,14 +2620,14 @@ button.lineage-row:focus-visible {
   display: none;
 }
 
-.inspector-panel > .panel-section > .panel-section-head .icon-btn {
+.inspector-group > .panel-section > .panel-section-head .icon-btn {
   width: var(--control-h-sm);
   height: var(--control-h-sm);
   margin-block: calc(var(--space-1) * -1);
   margin-right: calc(var(--space-2) * -1);
 }
 
-.inspector-panel > .panel-section > .panel-section-head .icon-btn .icon {
+.inspector-group > .panel-section > .panel-section-head .icon-btn .icon {
   width: 15px;
   height: 15px;
 }
@@ -2583,7 +2637,7 @@ button.lineage-row:focus-visible {
   padding: var(--space-1) var(--space-4) var(--space-4);
 }
 
-.inspector-panel > .panel-section > .panel-section-body {
+.inspector-group > .panel-section > .panel-section-body {
   padding: var(--space-2) var(--space-4) var(--space-3);
 }
 
@@ -2604,11 +2658,11 @@ button.lineage-row:focus-visible {
 
 /* On a phone a head is a finger tall, and its button is the row's, as the rows under it are. */
 @media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  .inspector-panel > .panel-section > .panel-section-head {
+  .inspector-group > .panel-section > .panel-section-head {
     min-height: var(--touch-target);
   }
 
-  .inspector-panel > .panel-section > .panel-section-head .icon-btn {
+  .inspector-group > .panel-section > .panel-section-head .icon-btn {
     width: var(--touch-target);
     height: var(--touch-target);
   }
@@ -3809,7 +3863,7 @@ dialog.modal.file-dialog .file-picture img {
 
 @media (max-width: 720px) {
   /* The panel rises from the foot of what is seen as a sheet (item 296): nine tenths of
-     the seen height, round at the top, a grabber over the tabs; dragging the head down closes it. */
+     the seen height, round at the top, a grabber over its head; dragging the head down closes it. */
   .inspector[data-mode="drawer"] {
     inset: auto 0 var(--seen-bottom);
     width: auto;
@@ -3826,9 +3880,9 @@ dialog.modal.file-dialog .file-picture img {
   }
 
   .inspector[data-mode="drawer"] .inspector-head {
-    padding: var(--space-5) var(--space-2) var(--space-2) var(--space-3);
+    padding: var(--space-5) var(--space-2) var(--space-2) var(--space-4);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    touch-action: pan-x;
+    touch-action: none;
   }
 
   .inspector[data-mode="drawer"] .inspector-grabber {
@@ -3974,7 +4028,7 @@ dialog.computer-full::backdrop {
   font-weight: var(--weight-label);
 }
 
-/* The Run tab's More (item 452): the run's other facts, then how it was set up and where its time went, each under a
+/* The side panel's More (item 452): the run's other facts, then how it was set up and where its time went, each under a
    head of its own on a hairline, inside the fold's padding. */
 .run-more > .panel-section:not([hidden]) {
   margin-top: 12px;
@@ -4001,7 +4055,7 @@ dialog.computer-full::backdrop {
   overscroll-behavior: contain;
 }
 
-/* Who the chat is with, at the head of the side panel's Agents tab (item 846): the face, the name and the role, the
+/* Who the chat is with, the Bot section of the side panel (item 846): the face, the name and the role, the
    facts of how it is set, its instructions and Edit, as a messaging app's panel shows the contact. */
 .agent-panel {
   display: flex;
@@ -4053,7 +4107,7 @@ dialog.computer-full::backdrop {
 }
 
 /* The agent's section keeps its whole height over the helpers: its editor is a form to fill, not a list to scroll. */
-.inspector-panel > .panel-section > #panel-run-agent {
+.inspector-group > .panel-section > #panel-run-agent {
   max-height: none;
   overflow: visible;
 }

@@ -36,7 +36,7 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
   // A group, not a live region: its time changes every second, which a screen reader would read out each time.
   const element = el("div", { class: "capsule", role: "group", "aria-label": t("capsule.label"), hidden: true }, work, plan, helpers, queued);
   // The line over the bar while the run waits for its helpers (item 1331): what the first of them does now, Details
-  // (the Agents tab) and Stop; the bar's own part says "Waiting for 2 helpers".
+  // (the Lineage in the side panel) and Stop; the bar's own part says "Waiting for 2 helpers".
   const waitText = el("span", { class: "wait-line-text" });
   const waitNow = el("span", { class: "wait-line-now" });
   const wait = el(

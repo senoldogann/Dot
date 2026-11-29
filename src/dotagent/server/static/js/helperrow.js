@@ -1,5 +1,5 @@
 // The one helper row (owner 2026-11-28, after the iPhone's group of helpers in a chat): the conversation's helper rows,
-// the Task tab's Lineage and the Agents tab say a helper the same way. A dot in the colour of how it stands, its title
+// the side panel's Lineage says a helper the same way. A dot in the colour of how it stands, its title
 // and "· Working" in that colour, its time and a chevron on the first line; its provider's mark and "OpenCode Go ·
 // DeepSeek V4.1 Flash · High" in the quiet ink under them; where the place shows it, what it does now as a quiet third
 // line. DotNext draws the same row (`HelperRowView`).

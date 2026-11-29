@@ -431,7 +431,7 @@ async def test_a_run_that_writes_a_plan_shows_it_over_its_composer_and_leads_to_
                 await page.screenshot(path=str(tmp_path / "plan-bubble-run.png"))
                 await bubble.get_by_role("button", name="Open in the side panel").click()
                 await expect(bubble).to_be_hidden()
-                await expect(page.locator("#inspector-panel-plan .plan-step")).to_have_count(2)
+                await expect(page.locator("[data-section='plan'] .plan-step")).to_have_count(2)
                 # Open again, then the run stops: the part goes, and the bubble with it.
                 await page.locator(".capsule-plan").click()
                 await expect(bubble).to_be_visible()

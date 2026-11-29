@@ -4910,7 +4910,7 @@ dialog.modal.versions-dialog {
 }
 
 /* The plan over the composer (item 644): the capsule's plan part opens it, a bubble a little wider than the composer's
-   menus, its head saying how far the plan has come, its steps as the Plan tab draws them, and the way to that tab. */
+   menus, its head saying how far the plan has come, its steps as the Plan section draws them, and the way to that section. */
 .composer-popover:has(.plan-head) {
   width: 380px;
   max-height: min(480px, var(--room, 480px));
@@ -6973,7 +6973,7 @@ html[data-chat-details="on"] .chat-internal {
   line-height: var(--leading-sm);
 }
 
-/* How a run was set up (item 365), in the side panel's Run tab: its lines one under another, quiet, a warning in
+/* How a run was set up (item 365), in the side panel's More: its lines one under another, quiet, a warning in
    its own tone. */
 .setup-lines {
   display: grid;
@@ -8034,7 +8034,7 @@ summary:has(> .chev)::-webkit-details-marker {
 }
 
 /* What the run changed on this Mac (item 597): a quiet line under the answer, the files by name, Review and Undo at its
-   end, as the actions under a message stand; not an editor's list, which the Changes tab is. */
+   end, as the actions under a message stand; not an editor's list, which the Changes section is. */
 .run-changes {
   display: flex;
   flex-wrap: wrap;
@@ -8051,7 +8051,7 @@ summary:has(> .chev)::-webkit-details-marker {
   font-size: var(--text-sm);
 }
 
-/* At the head of the side panel's Changes tab (item 841), over the files, not under the answer. */
+/* At the head of the side panel's Changes section (item 841), over the files, not under the answer. */
 .changes-holder > .run-changes {
   margin: 0 0 var(--space-3);
 }

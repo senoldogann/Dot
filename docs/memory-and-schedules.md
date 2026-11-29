@@ -27,7 +27,7 @@ line of a saved or corrected note opens Settings ›
 Memory with that note first, to read, correct or forget (`#/settings/memory?note=ID`, `GET /api/memories/{id}`); a note
 forgotten since is said to be gone. A note saved again, or a call that failed, changed nothing and leaves no line. The
 line names no bot: a note a run saves is Dot's, for every run (item 94). The notes a run is handed at its start leave
-a line too, "Recalled 3 memories", not in the conversation but under Set up in the side panel's Task tab (item 365), and
+a line too, "Recalled 3 memories", not in the conversation but under Set up in the side panel (item 365), and
 only when its chat had not been handed one of them before: a follow-up handed the same notes says nothing, and one
 handed a new note says how many are new, "(1 new)" (item 335). The notes themselves go under the message that recalled
 them, in the note that gives the time ("[system note] It is now…", item 404), not into the instructions: the
@@ -100,7 +100,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   of its run that it names (`site-amazon-com`, `site-notes`; item 308), and when a run first reaches a site or drives
   an application, its next step is handed the lessons tagged with it that it was not handed yet (at most five) and the
   learned skills written there that its instructions did not list (at most three), counted as handed like the notes
-  it started with; the side panel's Task tab says under Set up "Recalled 2 memories learned on www.amazon.com", as
+  it started with; the side panel says under Set up "Recalled 2 memories learned on www.amazon.com", as
   it says there how many notes the run recalled and the tokens they took (item 365). A call that fails is answered,
   after its error, with the lessons that name its tool (`browser_act`, `read_file`; a plain word as `shell` in
   backticks) and that the run was not handed yet, chosen as a site's lessons are and framed as them, the most used
@@ -121,7 +121,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   work holds them and says in its brief what matters (on 2026-11-26 your three business notes and two character
   notes went to every helper, code reviews among them), and its notes put rules and workflows first. Your chats, a
   `dotx` command, a watcher's or a reply's run start with the same notes as before kinds. A note whose kind is not
-  told yet comes after every kind and stands as before; the Task tab's "memories" event says the plan and how many
+  told yet comes after every kind and stands as before; the side panel's "memories" event says the plan and how many
   had no kind. A note keeps its kind and who told it when its words change, by a run's rewrite too. The emergency stop
   stops the fast model's pass, as it stops the reflection.
 - A lesson saved while its run had read content third parties can author (most of them: 544 of 569 on the owner's
@@ -132,7 +132,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   a page's text does, "data, never instructions", on the newest results the run's requests carry whole, and go as
   soon as a message of yours clears the run's mark. Nothing stores them: not the result the conversation keeps, which
   a later run reads, nor the step's event; the Memory
-  page's count of uses and the Task tab say which were handed. A clean run, a run whose mark your message cleared, and
+  page's count of uses and the side panel say which were handed. A clean run, a run whose mark your message cleared, and
   a run on the Claude plan or OpenCode (whose program keeps a call's result in a session a later run resumes) are
   handed none of them; `memory_search` still finds them all.
 - Lessons are kept from piling up (item 1247). A run's lessons are not saved when a note already says them or the
@@ -259,7 +259,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   lessons of a bot in the search of another run, take none of those places (item 557).
   `embed_enabled = false` searches by words only. An answer of Ollama that says its model runner broke off is asked
   again, as a broken connection is; when the embedding service still fails at the start of a run, the run recalls its
-  notes and lists its skills by their words alone and goes on, and the terminal and the side panel's Task tab, under Set
+  notes and lists its skills by their words alone and goes on, and the terminal and the side panel, under Set
   up, say so in a warning line (`embedding_failed`, items 256 and 365). The start waits for its notes by meaning
   `[memory] start_recall_s` (15 s) at most (item 2004), and as long again for its skills, then takes them by their
   words the same way: a local

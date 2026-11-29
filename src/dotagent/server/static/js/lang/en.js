@@ -224,7 +224,6 @@ const CORE = {
   "welcome.downloadsPrompt": "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.",
   "welcome.abilitiesTitle": "What can you do on my Mac?",
   "welcome.abilitiesPrompt": "What can you do for me on this Mac? Give me a few concrete examples I could try now.",
-  "run.noPlan": "This task has no plan: Dot writes one for work of several steps.",
   "run.mainTask": "Main task",
   "run.agentDetails": "{name}: role, routines and what it learned",
   "run.partOfAnother": "Part of another task",
@@ -276,8 +275,6 @@ const CORE = {
   "run.jumpLatest": "Jump to latest",
   "run.helper": "Helper",
   "run.agent": "Bot",
-  "run.computerQuiet": "Dot's computer is quiet",
-  "run.computerQuietHint": "The screenshots it takes while it works will appear here. Settings › Browser opens Dot's computer when a task starts its browser.",
   "run.agentsFailed": "The bots could not be loaded: {problem}",
   "run.historyFailed": "The earlier part of this conversation could not be loaded: {problem}",
   "run.computer": "Dot's computer",
@@ -976,7 +973,7 @@ const CORE = {
   "search.nothing": "Nothing found",
   "search.messagesFailed": "Messages could not be searched: {why}",
   "search.filesFailed": "Files could not be searched: {why}",
-  // The Task tab of the side panel (contextpanelview.js).
+  // The side panel's sections (contextpanelview.js).
   "panel.results": "Results",
   "panel.openFile": "Open {path}",
   "panel.fileOne": "{count} file",
@@ -1038,11 +1035,9 @@ const CORE = {
   "shell.waitingHint": "Approvals that wait for you",
   "shell.waiting": "waiting",
   // The side panel's tabs and sections (views/run.js, recap.js).
-  "tabs.task": "Task",
   "tabs.changes": "Changes",
-  "tabs.plan": "Plan",
-  "tabs.agents": "Bots",
-  "tabs.screen": "Screen",
+  "panelSections.outcome": "Outcome and results",
+  "panelSections.more": "Facts and cost",
   "screen.mac": "The Mac's screen",
   "screen.pause": "Pause",
   "screen.resume": "Watch live",
@@ -1086,7 +1081,7 @@ const CORE = {
   "speed.stageModel": "Model calls, by model and purpose",
   "speed.stageFirstToken": "First word of a step's reply",
   "speed.stageTool": "Tool calls, their running time",
-  // A change opened in the Changes tab (changes.js, item 2017).
+  // A change opened in the Changes section (changes.js, item 2017).
   "change.formatted": "Formatted",
   "change.formattedHint": "Show the Markdown formatted",
   "change.source": "Source",

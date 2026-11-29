@@ -213,15 +213,13 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                     assert str(pane["ground"]).startswith("rgb(") and not str(pane["ground"]).startswith("rgba("), pane
                     await page.screenshot(path=str(tmp_path / f"subagents-{index}.png"))
                     if index == 0:
-                        # Details opens the Agents tab.
+                        # Details opens the panel at the Lineage (item 2173).
                         await wait.get_by_role("button", name="Details").click()
                         await expect(page.locator(".inspector")).to_be_visible()
-                        await expect(page.get_by_role("tab", name=re.compile("^Bots"))).to_have_attribute(
-                            "aria-selected", "true"
-                        )
-                        # The Agents tab opens on the Lineage (item 1332): the task that leads, then its subagents
-                        # that work, each with its age and a dot; the Task tab has the same, compact.
-                        shown: Locator = page.locator(".inspector-panel:not([hidden])")
+                        await expect(page.locator(".inspector [data-section='lineage']")).to_be_in_viewport()
+                        # The Lineage (item 1332): the task that leads, then its subagents that work, each with its age
+                        # and a dot.
+                        shown: Locator = page.locator(".inspector-list")
                         await expect(shown.locator(".lineage .panel-section-title")).to_have_text("Lineage · 2 running")
                         await expect(shown.locator(".lineage-lead .lineage-title")).to_have_text(
                             "Ship the dictation work"
@@ -234,12 +232,6 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                         await expect(shown.locator("a.lineage-row .helper-word")).to_have_text(["Running"] * len(_JOBS))
                         await expect(shown.locator("a.lineage-row .helper-engine")).to_have_count(len(_JOBS))
                         await expect(shown.locator("a.lineage-row .helper-doing")).to_have_count(len(_JOBS))
-                        await page.get_by_role("tab", name="Task").click()
-                        compact: Locator = page.locator(".inspector-panel:not([hidden]) .lineage")
-                        await expect(compact.locator(".panel-section-title")).to_have_text("Lineage · 2 running")
-                        await expect(compact.locator("a.lineage-row")).to_have_count(len(_JOBS))
-                        await expect(compact.locator("a.lineage-row .helper-engine")).to_have_count(len(_JOBS))
-                        await expect(compact.locator("a.lineage-row .helper-doing")).to_have_count(0)
                 finally:
                     await browser.close()
             # Stop stops the task, and the subagents with it.

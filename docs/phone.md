@@ -383,7 +383,7 @@ switch, and a step's duration shows without a hover. An iPad and a Mac keep thei
 sizes. Where a page names a setting of the config file, it says what it is in words, the key after it in faint type.
 
 Every screen was looked at on a phone, shot a screen at a time at 390 by 844 (item 606): what is tapped without being a
-button is 32 px or more (the tabs of the details, the name of a file a run changed, the star of a model, a licence's
+button is 32 px or more (the buttons of the details' head, the name of a file a run changed, the star of a model, a licence's
 notice); a toast stands under the bar, across the page, and never over the composer, its send button or the stop button
 of a run at work; a sentence with a button beside it (the token this browser keeps, Appearance's two choices that follow
 the theme) gives the button a line of its own; a note the owner decides on (a forgotten one) has its buttons under its

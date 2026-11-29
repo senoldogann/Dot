@@ -719,9 +719,8 @@ async def _touch(cdp: CDPSession, kind: str, points: list[tuple[float, float]]) 
 
 
 async def _screen_of(page: Page) -> Locator:
-    """Dot's computer of the run page, through Task details and its Screen tab."""
+    """Dot's computer of the run page, through Task details (a section of the panel, item 2173)."""
     await page.get_by_role("button", name="Task details").click()
-    await page.get_by_role("tab", name="Screen").click()
     card: Locator = page.locator("section.computer")
     await expect(card).to_be_visible()
     return card
@@ -808,6 +807,9 @@ async def test_a_phone_uses_the_page_from_its_screen(
                 await full.get_by_role("button", name="Close Dot's computer").click()
                 await _touch(cdp, "touchEnd", [])
                 await _until(runtime, run.thread_id, "window.pressed", 0)
+                # The finger lifted with the view closed lands on the panel under it, where the screenshot stands since
+                # the panel is one card (item 2173), and may open it in the viewer: closed, as the owner would.
+                await page.evaluate("document.querySelectorAll('dialog.viewer[open]').forEach((d) => d.close())")
                 await card.get_by_role("button", name="Use it here").click()
                 await expect(full.locator(".computer-screen[data-controlling]")).to_be_visible()
                 box = await image.bounding_box()

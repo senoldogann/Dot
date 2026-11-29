@@ -766,7 +766,6 @@ export const TR_APP = {
   "initiativecard.dotNoLongerWorksOn": "Dot artık kendi başına çalışmıyor.",
   "initiativecard.onDotSList": "Dot'un listesinde.",
   // inspector.js
-  "inspector.screenshotsFromTheDesktopAnd": "Masaüstü ve tarayıcıdan alınan ekran görüntüleri alındıkça burada görünür.",
   "inspector.screenshots": "Ekran görüntüleri",
   "inspector.close": "Kapat",
   "inspector.closeTheDetails": "Ayrıntıları kapat",
@@ -777,6 +776,13 @@ export const TR_APP = {
   "inspector.imageUnavailableMessage": "Görsel kullanılamıyor: {message}",
   "inspector.screenshotValue": "Ekran görüntüsü {value}",
   "inspector.hideTheDetails": "Ayrıntıları gizle",
+  "inspector.details": "Ayrıntılar",
+  "inspector.showInDetails": "Ayrıntılarda göster",
+  "inspector.resetToDefault": "Varsayılana dön",
+  "inspector.dragToMove": "Taşımak için sürükleyin; ok tuşları da taşır",
+  "inspector.moveLabel": "{label} bölümünü taşı",
+  "inspector.handle": "tutamaç",
+  "inspector.movedTo": "{label}, {length} bölümün {value}. sırasında",
   // layout.js
   "layout.everyStep": "Her adım",
   "layout.itsThoughtsCommandsAndSteps": "Düşünceleri, komutları ve adımları, her biri kendi satırında.",

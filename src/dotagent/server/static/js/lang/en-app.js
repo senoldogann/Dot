@@ -765,7 +765,6 @@ export const EN_APP = {
   "initiativecard.dotNoLongerWorksOn": "Dot no longer works on its own.",
   "initiativecard.onDotSList": "On Dot's list.",
   // inspector.js
-  "inspector.screenshotsFromTheDesktopAnd": "Screenshots from the desktop and the browser show up here as they are taken.",
   "inspector.screenshots": "Screenshots",
   "inspector.close": "Close",
   "inspector.closeTheDetails": "Close the details",
@@ -776,6 +775,13 @@ export const EN_APP = {
   "inspector.imageUnavailableMessage": "Image unavailable: {message}",
   "inspector.screenshotValue": "Screenshot {value}",
   "inspector.hideTheDetails": "Hide the details",
+  "inspector.details": "Details",
+  "inspector.showInDetails": "Show in details",
+  "inspector.resetToDefault": "Reset to default",
+  "inspector.dragToMove": "Drag to move; the arrow keys move it too",
+  "inspector.moveLabel": "Move {label}",
+  "inspector.handle": "handle",
+  "inspector.movedTo": "{label}, {value} of {length}",
   // layout.js
   "layout.everyStep": "Every step",
   "layout.itsThoughtsCommandsAndSteps": "Its thoughts, commands and steps, each in its line.",

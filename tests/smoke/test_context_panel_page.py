@@ -209,7 +209,6 @@ async def _one_size(
         if width < 960 or await layout.get_attribute("data-inspector") != "on":
             await page.get_by_role("button", name="Task details", exact=True).click()
         details: Locator = page.locator(".inspector")
-        await details.get_by_role("tab", name="Task").click()
         # The recap still heads the tab, and says when it was written.
         recap: Locator = details.locator("#panel-run-recap")
         await expect(recap.locator(".recap-text p")).to_have_text(RECAP.split("\n"))
@@ -252,20 +251,19 @@ async def _one_size(
         await expect(
             details.locator(".panel-section", has=page.locator("#panel-run-memory")).locator(".panel-summary")
         ).to_have_text("1 note")
-        # What came of the task comes first (its answer's files, how it ended), then the recap and the sources; the
-        # technical sections (Changed files, Memory updated) after them.
+        # The chat's own Show steps leads the panel (item 2103); what came of the task comes next (its answer's files,
+        # how it ended), then the recap and the sources; the technical sections (Changed files, Memory updated) after.
         titles: list[str] = await details.locator(".panel-section-title").all_inner_texts()
-        assert titles[:3] == ["Results", "Outcome", "Recap"], titles
+        assert titles[:4] == ["Messages", "Results", "Outcome", "Recap"], titles
         assert titles.index("Sources") < titles.index("Changed files") < titles.index("Memory updated"), titles
         outcome: Locator = details.locator("#panel-run-outcome")
         await expect(outcome).to_be_visible()
         await expect(outcome.locator(".context-outcome-line")).to_have_attribute("data-outcome", "done")
         await page.screenshot(path=str(shots / f"context-{width}-{scheme}.png"))
-        # A row of Artifacts opens the Changes tab, where the diff is.
+        # A row of Artifacts scrolls the panel to the Changes section, where the diff is.
         await artifacts.locator(".context-row").first.click()
-        changes_tab = details.get_by_role("tab", name="Changes")
-        await expect(changes_tab).to_have_attribute("aria-selected", "true")
         await expect(details.locator("#panel-run-changes details.change")).to_have_count(4)
+        await expect(details.locator("#panel-run-changes")).to_be_in_viewport()
         assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     finally:
         await page.close()
@@ -318,7 +316,6 @@ async def _task_tab(page: Page) -> Locator:
     if await layout.get_attribute("data-inspector") != "on":
         await page.get_by_role("button", name="Task details", exact=True).click()
     details: Locator = page.locator(".inspector")
-    await details.get_by_role("tab", name="Task").click()
     return details
 
 

@@ -1,4 +1,4 @@
-// The sections of a run's Task tab (items 539 and 546), what came of the task first: the files its answer names, which
+// The sections of a run's side panel (items 539 and 546), what came of the task first: the files its answer names, which
 // are what it hands over, and how it ended with what it needs from the owner (both from the run's end, never from a
 // guess at what a file is), then, after the recap, the pages and searches it read; the technical last: the files its
 // chat changed with their lines, the skills and MCP servers it used and the notes it saved. The usage is gathered from the run's
@@ -176,7 +176,7 @@ function skillsSection() {
   };
 }
 
-/** The files the chat wrote, each with the lines it added and removed (for work on code), opening the Changes tab
+/** The files the chat wrote, each with the lines it added and removed (for work on code), opening the Changes section
  * where its diff is; `set(files)` takes the Changes section's reading. With the technical sections, after what came of
  * the task. */
 function artifactsSection(onOpen) {
@@ -304,9 +304,9 @@ function memorySection() {
 }
 
 /**
- * The sections of the Task tab (each hidden until it has something to say): `head`, what came of the task (Results,
+ * The sections of the side panel (each hidden until it has something to say): `head`, what came of the task (Results,
  * Outcome), which stands over the recap, and `rest`, under it: Sources, then the technical (Changed files, Skills &
- * connected apps, Memory updated). `onOpenChanges` shows the Changes tab. `onTool(call)` takes a tool call of the run
+ * connected apps, Memory updated). `onOpenChanges` shows the Changes section. `onTool(call)` takes a tool call of the run
  * (`{ tool, args }`), `onMemory(change)` a change of the memory, `onFiles(files)` the chat's changed files and
  * `onAnswer(answer, outcome)` the run's answer node with how it ended (`{ status, needs }`).
  */

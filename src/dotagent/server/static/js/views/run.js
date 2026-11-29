@@ -55,7 +55,7 @@ import { recapSection } from "../recap.js";
 import { ROUTINE_SOURCES } from "../routinewords.js";
 import { pendingMessage, routineMessage, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "../messages.js";
 import { messageOutline } from "../outline.js";
-import { chatLoading, emptyPanel, errorPanel, panelFold, panelSection, switchRowSetting } from "../panels.js";
+import { chatLoading, errorPanel, panelFold, panelSection, switchRowSetting } from "../panels.js";
 import { LAST_CHAT_KEY, openingOf, readPref, removePref } from "../prefs.js";
 import { PAGE_ANSWER_EVENT } from "../pageframe.js";
 import { PRODUCT_ASK_EVENT } from "../products.js";
@@ -131,7 +131,7 @@ const LESSON_KINDS = new Set(["lessons_proposed", "lesson_saved", "lesson_dismis
 const LESSON_DONE = { save: t("run.lessonSaved"), dismiss: t("run.lessonDismissed"), undo: t("run.lessonUndone") };
 // A replayed run brings its question events in a burst: one refresh after it is enough.
 const QUESTIONS_SETTLE_MS = 120;
-// The tools whose results change a file the Changes tab lists (item 368), and how long its read waits for more.
+// The tools whose results change a file the Changes section lists (item 368), and how long its read waits for more.
 const CHANGING_TOOLS = new Set(["write_file", "edit_file"]);
 const CHANGES_SETTLE_MS = 400;
 // A helper that starts or ends reads the chat's agents again (item 227), once a burst of its events has settled.
@@ -179,9 +179,6 @@ function leaveGone(runId, opening) {
   toast("info", opening.gone() ? t("run.lastGone") : t("run.gone"));
   location.replace(`${location.pathname}${location.search}#/runs`);
 }
-
-// What the Plan tab says of a run without a plan (item 203).
-const NO_PLAN = t("run.noPlan");
 
 /**
  * Build the page of a loaded run and start following it. `history` is `loadHistory`'s `{ earlier, read }`, the runs of
@@ -392,14 +389,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   signal.addEventListener("abort", stopRunConnection, { once: true });
 
   // ------------------------------------------------------------------------------------ details and plan
-  // The recap heads the Run tab (item 536): what the run did, does and waits for, in a few lines.
+  // The recap heads the side panel (item 536): what the run did, does and waits for, in a few lines.
   // A turn that has no recap of its own yet shows the one of the chat's turn before it (item 650), so a new message
   // does not leave the panel empty.
   const recap = recapSection({ runId, earlierRunId: run.parent_run_id === null ? (history.earlier.at(-1)?.id ?? null) : null, signal });
   // What the run is made of (item 539), under the recap: the skills and MCP servers it can use, the files its chat
-  // wrote, the pages and searches it read and the notes it saved. A row of Artifacts opens the Changes tab, which the
+  // wrote, the pages and searches it read and the notes it saved. A row of Artifacts opens the Changes section, which the
   // inspector holds after the panel.
   let showChanges = () => undefined;
+  // Whether the side panel is made (item 2173): the reads of a section of it ask it whether the section is shown.
+  let panelReady = false;
   const context = createContextPanel({ onOpenChanges: () => showChanges() });
   // What this chat shows of the work, the first section of its panel as of DotNext's This chat sheet (item 1915): its own
   // "Show steps" over the choice of Settings › Appearance, kept by the chat; the page shows it while the chat is open.
@@ -426,24 +425,27 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       .catch((error) => console.warn("the context of the chat's earlier turns could not be read", error));
   }
   const details = createDetails(run, parentId === null ? detail.title : null, agent, detail.campaign, detail.keep_going, team);
-  const planBody = el("div", { class: "plan-list" }, el("div", { class: "hint" }, NO_PLAN));
+  const planBody = el("div", { class: "plan-list" });
   const plan = panelSection({ id: "run-plan", title: t("run.plan"), actions: null, body: planBody });
+  plan.element.hidden = true;
 
-  // The plan as it stands, with how many of its steps are done: the Plan tab, the capsule's part over the composer and
+  // The plan as it stands, with how many of its steps are done: the Plan section, the capsule's part over the composer and
   // its popover (item 644) draw it.
   let planNow = { steps: [], targets: "", done: 0 };
   /** @type {ReturnType<typeof planBubble> | null} */
   let bubble = null;
 
-  // The Plan tab says how far the plan has come (item 203); a run without a plan says why there is none.
+  // The Plan section's head says how far the plan has come (item 203).
   function paintPlan(steps, targets) {
     const done = steps.filter((step) => step.status === "done").length;
     planNow = { steps, targets, done };
     paintCapsule();
     bubble?.paint(steps, targets, status);
-    inspector.setCount("plan", steps.length === 0 ? "" : `${done}/${steps.length}`);
+    plan.setSummary(steps.length === 0 ? null : `${done}/${steps.length}`);
+    // A run without a plan has no Plan section in the panel (item 2173).
+    plan.element.hidden = steps.length === 0;
     if (steps.length === 0) {
-      planBody.replaceChildren(el("div", { class: "hint" }, NO_PLAN));
+      planBody.replaceChildren();
       return;
     }
     // The steps as the run left them (a step in progress when it failed or was stopped says so, item 2049). The native
@@ -481,7 +483,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // ----------------------------------------------------------------------------------------------- set up
   // How the run was set up (item 365): its notes and skills, its context budget, its tool groups, the model a step
-  // went to. The conversation keeps none of these lines; the Run tab lists them.
+  // went to. The conversation keeps none of these lines; the side panel lists them.
   const setup = setupSection();
   // The files the chat's runs wrote or created (item 368), in a tab of their own that counts them; read on arrival,
   // after each write or edit a run reports, and once the run ends.
@@ -490,7 +492,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const undoLine = runChangesCard({ runId, onReview: null, onUndone: () => refreshChanges() });
   const changes = changesSection({
     runId,
-    onCount: (files) => inspector.setCount("changes", files === 0 ? "" : String(files)),
     onFiles: (files) => context.onFiles(files),
     head: undoLine.element,
   });
@@ -499,6 +500,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const codingWork = panelSection({ id: "coding-work", title: t("views.run.codingWorktree"), actions: null, body: codingWorkBody });
   codingWork.element.hidden = true;
   async function refreshCodingWork() {
+    // Read only while the Changes section is in the panel (item 2173); read again as it comes back.
+    if (!panelReady || !inspector.isShown("changes")) {
+      return;
+    }
     let work;
     try {
       work = await sharedGet(`/runs/${encodeURIComponent(runId)}/coding-work`, signal);
@@ -538,7 +543,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const cost = createCostCard();
 
   // ------------------------------------------------------------------------------------------------ more
-  // The Run tab holds what a glance needs: the recap and what the run used, wrote, read and remembered (items 536 and
+  // The side panel holds what a glance needs: the recap and what the run used, wrote, read and remembered (items 536 and
   // 539). The facts of the run (its model, its approvals, its work, its time, its mode and its id), how it was set up
   // and where its time went fold away under More, closed the first time (items 452 and 544); a line of the set-up that
   // warns is counted beside its title.
@@ -565,6 +570,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   }
 
   async function paintCost() {
+    // A panel whose More the viewer hid reads no cost (item 2173); it is read again as More comes back.
+    if (!panelReady || !inspector.isShown("more")) {
+      return;
+    }
     try {
       const costs = await api.get(`/runs/${runId}/stats`);
       if (!signal.aborted) {
@@ -605,13 +614,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     lessonsBody,
   );
   // Where the lessons stand (item 842): in the conversation while one waits for your decision, notes wait for your
-  // look or they could not be drawn, else at the foot of the side panel's Task tab (item 856), which counts them. A
-  // chat says only what needs you.
+  // look or they could not be drawn, else at the foot of the side panel (item 856), whose card counts them. A chat says
+  // only what needs you.
   const lessonsPlace = el("div", { class: "lessons-place" });
-  const lessonsSlot = el("div", { class: "lessons-slot" });
-  function placeLessons(needsYou, count) {
+  const lessonsSlot = el("div", { class: "lessons-slot", hidden: true });
+  function placeLessons(needsYou) {
     (needsYou ? lessonsPlace : lessonsSlot).append(lessonsCard);
-    inspector.setCount("run", needsYou || lessonsCard.hidden || count === 0 ? "" : String(count));
+    lessonsSlot.hidden = needsYou || lessonsCard.hidden;
   }
   // The lessons being saved or dismissed, by index, so that a second press does not send the same decision twice.
   const decidingLessons = new Set();
@@ -742,7 +751,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       lessonsCount.dataset.tone = "";
       lessonCuts.disconnect();
       lessonsBody.replaceChildren(...doubted);
-      placeLessons(doubted.length > 0, 0);
+      placeLessons(doubted.length > 0);
       return;
     }
     const proposed = lessons.lessons.filter((lesson) => lesson.state === "proposed").length;
@@ -768,7 +777,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       ...doubted,
     );
     // Lessons that could not be drawn say so where the owner reads, as before (the review: in the panel, missed).
-    placeLessons(proposed > 0 || doubted.length > 0 || lessons.error !== null, lessons.lessons.length);
+    placeLessons(proposed > 0 || doubted.length > 0 || lessons.error !== null);
   }
 
   // ------------------------------------------------------------------------------------------ questions
@@ -1094,8 +1103,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The bar over the composer (items 297, 352, 360 and 401): the run's time, its helpers and the messages queued at its
   // left, and the way down at its right end, all in one pane of glass.
   const capsule = createCapsule({
-    onWork: () => inspector.openTab("run"),
-    onHelpers: () => inspector.openTab("agents"),
+    onWork: () => inspector.openSection("outcome"),
+    onHelpers: () => inspector.openSection("lineage"),
     onQueued: () => {
       queue.expand();
       queue.element.scrollIntoView({ block: "nearest" });
@@ -1107,7 +1116,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // 1383): they are one capsule, `dockBar`, whose segments open the detail each pane showed in a sheet, one at a time. What
   // Dot asks stays its own card over the capsule. A computer's window keeps the panes.
   const sheets = createDockSheets();
-  const dockBar = createDockBar({ onWork: () => inspector.openTab("run"), onEnd: () => goDown(), sheets });
+  const dockBar = createDockBar({ onWork: () => inspector.openSection("outcome"), onEnd: () => goDown(), sheets });
   const dock = el("div", { class: "dock" }, laneLine, capsule.wait, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
   sheets.add("queue", { anchor: dockBar.segment("queue"), title: () => t("dock.queueTitle"), adopt: queue.element, onOpen: () => queue.expand() });
   sheets.add("tasks", {
@@ -1136,12 +1145,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         status,
         openTab: () => {
           sheets.close("plan");
-          inspector.openTab("plan");
+          inspector.openSection("plan");
         },
       }),
   });
   // The plan over the composer (item 644): its part in the capsule opens it as a bubble above the dock.
-  bubble = planBubble({ anchor: capsule.plan, frame: dock, onOpenTab: () => inspector.openTab("plan") });
+  bubble = planBubble({ anchor: capsule.plan, frame: dock, onOpenTab: () => inspector.openSection("plan") });
   bubble.paint(planNow.steps, planNow.targets, status);
 
   // Steer messages that are sent but not read yet; each one leaves when the run reports reading it, at once while its
@@ -1584,7 +1593,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     queue.setActive(active && !elsewhere);
     queue.setForeign(active && elsewhere);
     if (active && ticker === null) {
-      // The run's figures, and the time of every delegated run that works (in the conversation and in the Agents tab),
+      // The run's figures, and the time of every delegated run that works (in the conversation and in the Lineage),
       // count on every second.
       ticker = setInterval(() => {
         paintStats();
@@ -1649,7 +1658,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   }
 
   /** What the helpers' sheet holds: that the run waits on its subagents (or that they work on in the background), what
-   * each does now, and the way to the Agents tab and the Stop that the line over the composer had. */
+   * each does now, and the way to the Lineage and the Stop that the line over the composer had. */
   function helpersSheet() {
     const { waitedFor, letGo } = waitCounts(timeline.helperStatuses(), timeline.helperReleased());
     const lead = waitedFor > 0 ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany");
@@ -1667,7 +1676,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
             type: "button",
             onclick: () => {
               sheets.close("helpers");
-              inspector.openTab("agents");
+              inspector.openSection("lineage");
             },
           },
           t("capsule.details"),
@@ -1863,7 +1872,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     if (!openedFinished) {
       workStatus.announcer.textContent = t(ended.status === "done" ? "work.answered" : "work.ended");
     }
-    // What the run changed on this Mac, with the way back (item 597), read as the answer comes, in the Changes tab.
+    // What the run changed on this Mac, with the way back (item 597), read as the answer comes, in the Changes section.
     undoLine.load();
     // The way to the steps is in the answer's foot, where the pointer rests (item 842), not a line of its own under it.
     // It starts from whether the steps are shown: the line may have shown them while the run worked (the review).
@@ -2124,55 +2133,56 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
   // The agents of the chat: the runs its runs handed work to (item 227), under who the chat is with and how it is set
   // (item 846), Dot or one of your agents, as a messaging app's panel shows the contact.
-  // The Lineage (item 1332): the task that leads and its subagents that work, in the Task tab and, with the fold of the
-  // ones that ended, at the head of the Agents tab.
+  // The Lineage (item 1332): the task that leads and its subagents that work, with the fold of the ones that ended.
   const agents = agentList({
     threadId: run.thread_id,
     helper: (id) => timeline.helper(id),
     lead: { id: run.id, goal: run.goal, actor: agent !== null ? agent.id : run.parent_run_id === null ? "dot" : run.id, since: run.created_at, state: () => status },
-    onOpenAgents: () => inspector.openTab("agents"),
+    onOpenAgents: () => inspector.openSection("lineage"),
   });
-  // The schedules and loops of this chat (item 1334), in the Task tab under the Lineage.
+  // The schedules and loops of this chat (item 1334), read while their section is in the panel.
   const automations = automationsPanel({ threadId: run.thread_id });
-  const lineageCompact = agents.lineage({ compact: true });
-  const lineageFull = agents.lineage({ compact: false });
+  const lineage = agents.lineage({ compact: false });
   const withAgent = agentPanel({ agent });
   const withSection = panelSection({ id: "run-agent", title: t("run.agent"), actions: null, body: withAgent.element });
-  // The Screen tab with nothing yet (item 401): Dot's computer is quiet, and what it shows and the screenshots it takes
-  // stand there once it works. The empty panel is the page's own, in Dot's voice; the card of the page takes its place
-  // as soon as there is a page.
-  // The Mac's screen, live whenever the tab is on screen (item 1322), under what a task's browser shows.
+  // Dot's computer stands in the panel once it works (item 401); the Mac's screen, live whenever its section is in
+  // sight (item 1322), is a section the viewer turns on.
   const macScreen = createMacScreen();
-  const screenQuiet = emptyPanel(
-    "monitor",
-    t("run.computerQuiet"),
-    t("run.computerQuietHint"),
-  );
   let screenContent = detail.held;
   function paintScreen() {
-    screenQuiet.hidden = screenContent;
     computer.element.hidden = !screenContent;
   }
-  // The side panel (item 84), in tabs (item 203), each with its icon (item 227): the run (its recap, its context and,
-  // under More, its facts and its cost, item 544), the files it changed, the plan, the agents of the chat and the screen
-  // (Dot's computer and the screenshots). The run's state is the top bar's face; no card at the head of the
-  // conversation (item 113). The conversation's files open from their chips and paths in it.
+  // The side panel (item 84) as one card of sections (item 2173), each one the viewer may hide or move: what came of
+  // the task first (its answer's files, how it ended), then the recap, the plan, the Lineage and the Automations, the
+  // changes and what the run made, read and remembered, who the chat is with, Dot's computer and the Mac's screen, the
+  // facts and cost under More, the lessons at the foot (item 856). The run's state is the top bar's face; no card at the
+  // head of the conversation (item 113). The conversation's files open from their chips and paths in it.
   // The file beside the conversation stays as the chat goes on at its next run (a message sent, an answer that came;
   // item 406): the browser's tab keeps it by the thread, and the next run's page shows it again as it opens.
   const fileKey = `dot.panelFile.${run.thread_id}`;
+  const [results, outcome] = context.head;
+  const [reading, made, skills, memory] = context.rest;
   const inspector = createInspector({
     layout,
-    tabs: [
-      // The lessons at the tab's foot, after what the run did (item 856, the owner's ask: they stood at its head).
-      // What came of the task first (its answer's files, how it ended), then the recap and the sources, the technical
-      // last (the owner's ask of 2026-11-13: the files made stood under the recap and the skills, with their lines).
-      { id: "run", label: t("tabs.task"), icon: "info", sections: [messagesSection.element, ...context.head, recap.element, lineageCompact.element, automations.element, ...context.rest, more.element, lessonsSlot] },
-      { id: "changes", label: t("tabs.changes"), icon: "fileDiff", sections: [codingWork.element, changes.element] },
-      { id: "plan", label: t("tabs.plan"), icon: "squareCheck", sections: [plan.element] },
-      { id: "agents", label: t("tabs.agents"), icon: "users", sections: [lineageFull.element, withSection.element] },
-      { id: "screen", label: t("tabs.screen"), icon: "monitor", sections: [screenQuiet, computer.element, macScreen.element] },
+    sections: [
+      { id: "messages", label: t("run.messages"), shownAtFirst: true, nodes: [messagesSection.element] },
+      { id: "outcome", label: t("panelSections.outcome"), shownAtFirst: true, nodes: [results, outcome] },
+      { id: "recap", label: t("panel.recap"), shownAtFirst: true, nodes: [recap.element] },
+      { id: "plan", label: t("run.plan"), shownAtFirst: true, nodes: [plan.element] },
+      { id: "lineage", label: t("lineage.title"), shownAtFirst: true, nodes: [lineage.element] },
+      { id: "automations", label: t("automations.title"), shownAtFirst: true, nodes: [automations.element] },
+      { id: "changes", label: t("tabs.changes"), shownAtFirst: true, nodes: [codingWork.element, changes.element] },
+      { id: "sources", label: t("panel.sources"), shownAtFirst: true, nodes: [reading] },
+      { id: "made", label: t("panel.changed"), shownAtFirst: true, nodes: [made] },
+      { id: "skills", label: t("panel.skills"), shownAtFirst: true, nodes: [skills] },
+      { id: "memory", label: t("panel.memory"), shownAtFirst: true, nodes: [memory] },
+      { id: "agent", label: t("run.agent"), shownAtFirst: true, nodes: [withSection.element] },
+      { id: "computer", label: t("computer.dotSComputer"), shownAtFirst: true, nodes: [computer.element] },
+      { id: "macScreen", label: t("screen.mac"), shownAtFirst: false, nodes: [macScreen.element] },
+      { id: "more", label: t("panelSections.more"), shownAtFirst: true, nodes: [more.element] },
+      { id: "lessons", label: t("run.lessonsTitle"), shownAtFirst: true, nodes: [lessonsSlot] },
     ],
-    screensIn: "screen",
+    screensIn: "computer",
     onFile: (source) => {
       if (source === null) {
         sessionStorage.removeItem(fileKey);
@@ -2180,8 +2190,24 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         sessionStorage.setItem(fileKey, JSON.stringify(source));
       }
     },
+    // A section hidden from the panel reads nothing: the Automations stop their reads, the cost and the coding work
+    // are read again as they come back.
+    onShown: (id, shown) => {
+      if (id === "automations") {
+        if (shown) {
+          automations.start();
+        } else {
+          automations.stop();
+        }
+      } else if (shown && id === "more" && panelReady) {
+        paintCost();
+      } else if (shown && id === "changes" && panelReady) {
+        attempt(refreshCodingWork);
+      }
+    },
   });
-  showChanges = () => inspector.openTab("changes");
+  panelReady = true;
+  showChanges = () => inspector.openSection("changes");
   // The status of a phone's capsule opens the panel: it says whether it is open.
   const panelWatch = new MutationObserver(() => dockBar.setWorkOpen(inspector.element.dataset.open === "true"));
   panelWatch.observe(inspector.element, { attributes: true, attributeFilter: ["data-open"] });
@@ -2192,7 +2218,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       const count = await agents.refresh();
       if (!signal.aborted) {
-        inspector.setCount("agents", count === 0 ? "" : String(count));
         helpersButton.hidden = count === 0;
         setText(helpersCount, String(count));
       }
@@ -2277,7 +2302,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       // A run at work that opens its browser shows its page beside the chat (item 354) unless Settings › Browser turned
       // that off; a phone keeps the button, which opens it over the page.
       if (active && !elsewhere && settingValue(AUTO_COMPUTER) === "shown") {
-        inspector.peekTab("screen");
+        inspector.peekSection("computer");
       }
     },
     onGoalFiles: goalMessage === null ? null : (files) => showMessageFiles(goalMessage, files),
@@ -2306,7 +2331,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     face: actorFace(agent !== null ? agent.id : run.parent_run_id === null ? "dot" : run.id, "working", null),
     startedAt: run.created_at,
     // "Messages only" shows no step (item 2128): the line opens the chat's panel, whose Show steps shows them.
-    onOpen: () => inspector.openTab("run"),
+    onOpen: () => inspector.openSection("messages"),
     onToggle: (shown) => {
       // The steps open or fold above what was pressed: it stays where the reader's finger is, and the conversation
       // moves around it (the owner's word: Show the steps threw the chat up). The press is the line or an answer's
@@ -2338,7 +2363,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       : el("div", { class: "note warn" }, icon("alert"), el("span", null, t("run.historyFailed", { problem: historyProblem.message })));
   // Dot's face and name, or a delegated run's breadcrumb, name the page in the top bar (item 78), and the side panel's
   // switch is the bar's one tool (item 120): the run's state, start, agent, model, approvals and campaign are in the
-  // Details of the panel's Run tab. The goal, the first message, is the page's heading for a reader of the structure.
+  // Details of the panel. The goal, the first message, is the page's heading for a reader of the structure.
   // On a phone the bar names whom the chat is with in its middle, as a wider one does at its left (item 1101; from item
   // 295 to it, the chat's title over the agent and the model). The heading stays hidden on a chat's page, kept with the
   // loading curtain's look; the Details name the title. On a helper's page a phone's bar shows the heading: its goal,
@@ -2360,7 +2385,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const helpersCount = el("span", { class: "stage-quick-count" });
   const helpersButton = el(
     "button",
-    { class: "icon-btn stage-quick stage-helpers", type: "button", title: t("run.helpers"), "aria-label": t("run.showHelpers"), hidden: true, onclick: () => inspector.openTab("agents") },
+    { class: "icon-btn stage-quick stage-helpers", type: "button", title: t("run.helpers"), "aria-label": t("run.showHelpers"), hidden: true, onclick: () => inspector.openSection("lineage") },
     icon("users"),
     helpersCount,
   );
