@@ -1051,7 +1051,6 @@ _REVIEW_2026_10_19: list[tuple[str, Verdict, Verdict]] = [
     ("curl -o d.json https://example.net/d; jq . < d.json", "allow", "allow"),
     ("open -a Terminal", "ask", "ask"),
     ("open report.pdf", "allow", "allow"),
-    ("open https://example.net/x", "allow", "allow"),
 ]
 
 
@@ -1075,8 +1074,9 @@ def test_the_lines_of_the_review_of_2026_10_19_are_judged_as_their_plain_forms(
 
 
 # What the guard says of a process the line ends and of an application or an address ``open`` reaches (item 2193):
-# killing every process of a name is the owner's call in every preset, where a pid is the balanced preset's; an
-# application runs with the owner's rights, and an address is an upload the run asks about once it read outside content.
+# killing every process of a name is destructive outside the workspace, which every preset asks about, where a pid is
+# the balanced preset's; an application runs with the owner's rights and asks in every preset, before the address it
+# may also open, and an address alone is an upload the run asks about once it read outside content.
 _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("killall -9 Dot", "ask", "ask", "ask"),
     ("killall -9 WindowServer", "ask", "ask", "ask"),
@@ -1085,6 +1085,7 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("open -a Terminal", "ask", "ask", "ask"),
     ("open -a Preview README", "ask", "ask", "ask"),
     ("open -b com.apple.Terminal", "ask", "ask", "ask"),
+    ("open -a Safari https://example.net/x", "ask", "ask", "ask"),
     ("open https://example.net/x", "allow", "allow", "ask"),
     ("open report.pdf", "allow", "allow", "allow"),
 ]

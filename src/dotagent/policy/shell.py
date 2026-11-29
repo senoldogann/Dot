@@ -3879,8 +3879,8 @@ def _assess_sed(args: list[str], scope: ShellScope) -> list[Finding]:
 def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Finding] | None:
     """Commands that read and print, judged safe unless an option makes them write a file (``sort -o``, ``uniq in
     out``, ``xxd in out``, ``base64 -o``, ``tree -o``, ``yq -i``), run a program (``sort --compress-program``) or
-    change the system (``sysctl -w``), or unless what ``open`` opens runs or installs something. None for any other
-    command."""
+    change the system (``sysctl -w``), or unless what ``open`` opens runs, installs or starts an application, or
+    reaches an address. None for any other command."""
     if command == "sort":
         programs: list[str] = _option_values(args, "", "--compress-program")
         runs: list[Finding] = [found for program in programs for found in _assess_simple([program], scope, _NO_INPUT)]
@@ -3913,15 +3913,15 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
         if in_terminal or any(target.endswith(_OPEN_RUNS) for target in files):
             # The program that runs it is not the line's own process, so Dot's sandbox does not hold it (item 385).
             return [_finding("medium", ("privilege",), "opens a script that runs as it opens, outside Dot's sandbox")]
+        if apps:
+            # The application runs with the owner's rights, outside Dot's sandbox (item 385); the line names it and no
+            # bundle, so what it starts is the owner's to allow (item 2193). It is read before the address below, so
+            # that ``open -a Safari …`` asks of the application and not of the weaker upload alone.
+            return [_finding("medium", ("privilege",), "opens an application, which runs with your rights")]
         if any(target.startswith(("http://", "https://")) for target in files):
             # The address leaves the Mac as a request of the browser's, which the line's words do not show: a run that
             # read outside content may be made to open one (item 2193).
             return [_finding("medium", ("upload",), "opens an address, which reaches the network")]
-        if apps:
-            # The application runs with the owner's rights, outside Dot's sandbox, as one ``desktop_open_app`` opens
-            # does (item 385). What the line opens by name is the owner's to allow (item 2193), as a terminal app's
-            # script already was.
-            return [_finding("medium", ("privilege",), "opens an application, which runs with your rights")]
         return [_finding("safe", (), "open")]
     return None
 
@@ -4277,13 +4277,15 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
     if command == "tmutil":
         return [_assess_tmutil(args)]
     if command in _PROCESS_KILLERS:
-        # A process is the owner's work, and one killed is not brought back by the undo journal: it is destructive in
-        # every preset (item 2193). ``killall`` and ``pkill`` reach every process of a name, no work of the run's among
-        # them (Dot's daemon, the window server, a security agent), where a pid names one the run usually started; the
-        # first is the owner's call as an application started is (:func:`_assess_reader`), and the second is asked by
-        # the balanced preset as any destructive step is.
+        # A process is the owner's work, and one killed is not brought back by the undo journal: ending it is
+        # destructive (item 2193), which the balanced preset asks about. A pid names one process, usually one the run
+        # started, which the aggressive preset leaves to it; ``killall`` and ``pkill`` reach every process of a name,
+        # no work of the run's among them (Dot's daemon, the window server, a security agent), so they are destructive
+        # outside the workspace as a removal in the home folder is (``engine.preset_verdict``), and ask in every preset.
         if command in _PROCESS_KILL_NAMES:
-            return [_finding("high", ("destructive", "privilege"), f"{command} terminates every process of a name")]
+            return [
+                _finding("high", ("destructive", "outside_workspace"), f"{command} terminates every process of a name")
+            ]
         return [_finding("medium", ("destructive",), f"{command} terminates a process")]
     sender: Finding | None = _assess_sender(command, args)
     if sender is not None:
