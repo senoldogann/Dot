@@ -24,7 +24,7 @@ export function ownerLanguage() {
  * @param {WriterSource} source
  * @returns {Promise<WrittenInstructions>}
  */
-export function writeInstructions(source) {
+function writeInstructions(source) {
   return api.post("/agents/instructions", { ...source, language: ownerLanguage() });
 }
 
