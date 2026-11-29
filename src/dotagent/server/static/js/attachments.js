@@ -29,6 +29,8 @@ const MEDIA_SUFFIX = /\.(mov|mp4|m4v|3gp|webm|mkv|caf|m4a|mp3|aac|amr|wav)$/i;
 // one as base64 in JSON, which every daemon takes.
 const STREAM_FROM_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 10;
+// How long a sent message's pictures keep their addresses: the chat draws the message itself before then (item 2109).
+const RELEASE_MS = 30_000;
 const NAME_CHARS = 40;
 // A pasted text this long, in characters or in lines, goes as a file rather than into the box (item 269).
 const LONG_PASTE_CHARS = 2000;
@@ -340,6 +342,8 @@ export function sentPictures(files) {
  */
 export function createAttachments({ dropTarget, input, onChange }) {
   const entries = [];
+  // What waits for the files of a message on its way to land (`landed`, item 2109): told at every change of a file's state.
+  const waiters = new Set();
   const picker = el("input", { type: "file", multiple: true, hidden: true, "aria-hidden": "true", tabindex: "-1" });
   const list = el("div", { class: "attach-list", hidden: true });
 
@@ -364,7 +368,14 @@ export function createAttachments({ dropTarget, input, onChange }) {
     entry.state = state;
     mark(entry, state);
     entry.status.textContent = text;
+    // The tiles of the message the file went with stop turning once it is there (item 2109).
+    for (const mirror of entry.mirrors ?? []) {
+      mirror.hidden = state !== "uploading";
+    }
     onChange();
+    for (const waiter of [...waiters]) {
+      waiter();
+    }
   }
 
   /** The chip wears its state, and a picture's tile its shape. */
@@ -455,12 +466,14 @@ export function createAttachments({ dropTarget, input, onChange }) {
 
   // The ring of a video's tile fills with the share of the file sent, and goes when it is all there.
   function ring(entry, share) {
-    if (entry.overlay === null) {
-      return;
+    const rings = [...(entry.overlay === null ? [] : [entry.overlay.ring]), ...(entry.mirrors ?? [])];
+    for (const shown of rings) {
+      shown.hidden = share >= 1;
+      // A share is known: the ring fills with it rather than turning (item 2109).
+      shown.classList.remove("turning");
+      shown.style.setProperty("--progress", String(share));
+      shown.setAttribute("aria-valuenow", String(Math.round(share * 100)));
     }
-    entry.overlay.ring.hidden = share >= 1;
-    entry.overlay.ring.style.setProperty("--progress", String(share));
-    entry.overlay.ring.setAttribute("aria-valuenow", String(Math.round(share * 100)));
   }
 
   // `file` listed and uploaded; `pasted` is the text it was made of (item 269), else null.
@@ -468,7 +481,23 @@ export function createAttachments({ dropTarget, input, onChange }) {
     const kind = file.type.startsWith("image/") ? "image" : isVideo(file) ? "video" : "file";
     const preview = kind === "image" ? URL.createObjectURL(file) : null;
     const status = el("span", { class: "muted" }, t("attachments.uploading"));
-    const entry = { file, id: null, name: file.name, size: file.size, kind, state: "uploading", preview, pasted, status, open: null, node: null, picture: false, thumb: null };
+    const entry = {
+      file,
+      id: null,
+      name: file.name,
+      size: file.size,
+      kind,
+      state: "uploading",
+      preview,
+      pasted,
+      status,
+      open: null,
+      node: null,
+      picture: false,
+      thumb: null,
+      mirrors: [],
+      copies: [],
+    };
     entry.node = chip(file.name, preview, status, entry);
     entries.push(entry);
     list.append(entry.node);
@@ -478,6 +507,10 @@ export function createAttachments({ dropTarget, input, onChange }) {
       videoFrame(file).then(({ frame, length }) => {
         if (frame !== null) {
           entry.thumb.src = frame;
+          // A message sent before the frame was read shows it too (item 2109).
+          for (const copy of entry.copies) {
+            copy.src = frame;
+          }
         }
         showLength(entry.overlay, length);
       });
@@ -674,6 +707,47 @@ export function createAttachments({ dropTarget, input, onChange }) {
     },
     count: () => entries.length,
     busy: () => entries.some((entry) => entry.state === "uploading"),
+    /**
+     * The pictures of `kept` (files set aside for a message on its way, item 2109) as the message's tiles, at once: each
+     * with a ring while it still uploads, turning until a share of it is known, gone once it is there.
+     */
+    sentTiles: (kept) => {
+      const tiles = kept
+        .filter((entry) => entry.picture)
+        .map((entry) => {
+          const mirror = el("span", { class: "media-ring turning", hidden: entry.state !== "uploading", role: "progressbar", "aria-label": t("attachments.uploading") });
+          entry.mirrors = [...(entry.mirrors ?? []), mirror];
+          const source = entry.preview ?? (entry.thumb instanceof HTMLImageElement ? entry.thumb.src : "");
+          const picture = el("img", { class: "sent-picture-image", src: source, alt: entry.name });
+          // A video whose first frame is not read yet gets it when it comes.
+          entry.copies = [...(entry.copies ?? []), picture];
+          return el("span", { class: "sent-picture", title: entry.name }, picture, mirror);
+        });
+      return tiles.length === 0 ? null : el("div", { class: "attach-list sent pictures" }, tiles);
+    },
+    /** The ids of `kept` once none of them uploads any more; null when one of them failed (it says why on its chip). */
+    landed: (kept) =>
+      new Promise((resolve) => {
+        const look = () => {
+          if (kept.some((entry) => entry.state === "uploading")) {
+            return;
+          }
+          waiters.delete(look);
+          resolve(kept.some((entry) => entry.state === "failed") ? null : kept.map((entry) => entry.id));
+        };
+        waiters.add(look);
+        look();
+      }),
+    /** The files of a message that went: their pictures' addresses are let go once the chat drew the message itself. */
+    release: (kept) => {
+      setTimeout(() => {
+        for (const entry of kept) {
+          if (entry.preview !== null) {
+            URL.revokeObjectURL(entry.preview);
+          }
+        }
+      }, RELEASE_MS);
+    },
     failed: () => entries.some((entry) => entry.state === "failed"),
     clear: () => {
       for (const entry of [...entries]) {

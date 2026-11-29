@@ -28,6 +28,9 @@ final class AppModel {
     private(set) var chats: [String: ChatProjection] = [:]
     private(set) var outbox: [OutboxItem] = []
     private(set) var accepted: [String: AcceptedMessage] = [:]
+    /// The files of the messages this phone sent, by outbox key, drawn in the message's bubble at once while it goes (item
+    /// 2109); let go once the key is neither in the outbox nor waiting for the stream to show it.
+    private(set) var sentFiles: [String: SentFiles] = [:]
     private(set) var transport: Transport = .connecting
     private(set) var visibleLink: LinkLine?
     @ObservationIgnored private var linkDelay: Task<Void, Never>?
@@ -125,6 +128,7 @@ final class AppModel {
         if next.chats != chats { chats = next.chats }
         if next.outbox != outbox { outbox = next.outbox }
         if next.accepted != accepted { accepted = next.accepted }
+        forgetSentFiles(now: Date())
         if next.transport != transport { transport = next.transport }
         showLink(linkLine(transport: next.transport, lastContact: next.lastContact))
         if next.online != online { online = next.online }
@@ -521,6 +525,21 @@ final class AppModel {
                 logger.error("a doing could not be kept error=\(String(describing: error), privacy: .public)")
             }
         }
+    }
+
+    /// Keeps the previews of a message just sent under its outbox key, for its bubble (item 2109).
+    func keepSentFiles(_ key: String, _ attachments: [ComposerAttachment]) {
+        guard !attachments.isEmpty else { return }
+        sentFiles[key] = SentFiles(files: attachments.map(SentFile.init), at: Date())
+    }
+
+    /// Lets go of the previews whose message the stream shows now (it draws the Mac's own files). One just kept is left a
+    /// moment: the outbox's first snapshot of it may come after it.
+    private func forgetSentFiles(now: Date) {
+        guard !sentFiles.isEmpty else { return }
+        let live: Set<String> = Set(outbox.map(\.id)).union(accepted.keys)
+        let kept: [String: SentFiles] = sentFiles.filter { live.contains($0.key) || now.timeIntervalSince($0.value.at) < 10 }
+        if kept.count != sentFiles.count { sentFiles = kept }
     }
 
     func cancelUpload(_ key: String) {

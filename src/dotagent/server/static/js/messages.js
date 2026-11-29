@@ -125,17 +125,26 @@ export function userMessage({ text, sentAt, files, editFromHere }) {
  * A message just sent that Dot has not taken yet (item 1999, DotNext's items 1919 and 1927): the bubble at once, as it
  * will stand, a quiet "Pending" at its right edge, and under it the agent's typing dots and "Starting…", so the chat
  * moves the moment the send is pressed rather than when the run's first event comes. The page Dot's answer opens draws
- * the message itself; a send that fails takes this away and gives the words back to the box.
+ * the message itself; a send that fails takes this away and gives the words back to the box. `pictures` is the node of
+ * its pictures (`attachments.sentTiles`), or null; `cancel`, while they upload, what its Cancel upload does, or null.
  */
-export function pendingMessage(text) {
+export function pendingMessage(text, pictures, cancel) {
   return el(
     "div",
     { class: "pending-send", dataset: { pending: "" } },
     el(
       "div",
       { class: "user-message fresh" },
+      // Its pictures stand over it at once, as they will once Dot has them, a ring on each still going up (item 2109).
+      pictures,
       el("div", { class: "bubble user" }, prose(text)),
-      el("div", { class: "pending-note" }, t("messages.pending")),
+      el(
+        "div",
+        { class: "pending-note" },
+        t("messages.pending"),
+        // While its files go up, the owner can stop it: the words and the files go back to the box (item 2109).
+        cancel === null ? null : el("button", { class: "btn ghost sm pending-cancel", type: "button", onclick: cancel }, t("attachments.cancelUpload")),
+      ),
     ),
     el(
       "div",

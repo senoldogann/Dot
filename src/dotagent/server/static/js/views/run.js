@@ -80,6 +80,7 @@ import { t, tCount } from "../i18n.js";
 import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
+import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -88,6 +89,11 @@ const FOOT_WORDS = { done: t("run.footDone"), failed: t("run.footFailed"), cance
 // The approval modes a delegated run's pill names, but for the default's, which needs none.
 const NAMED_APPROVALS = new Set(["supervised", "auto", "yolo"]);
 const NEAR_BOTTOM_PX = 140;
+// What a pending message's files wait gives when the owner pressed its Cancel upload (item 2109).
+const CANCELLED = "cancelled";
+// What the reader does to move the conversation (item 2110), and the keys of it that are read.
+const READER_EVENTS = ["wheel", "touchstart", "touchmove", "keydown"];
+const READER_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 // How long a chat that opens finished keeps its foot in sight while what is above it settles (item 440).
 const SETTLE_OPEN_MS = 2500;
 // "/btw" or "/side" (the phone's same command) followed by the side question; the question may span lines.
@@ -1243,10 +1249,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       await startLoop(typed, other);
       return;
     }
-    if (!readyToSend(attachments)) {
+    // A message that starts the chat's next run goes while its files still upload (item 2109): they leave the box for its
+    // bubble at once, and it goes the moment they are there. A steer and a queued message wait for them, as before.
+    if (active && !readyToSend(attachments)) {
       return;
     }
-    const files = attachments.ids();
+    if (!active && attachments.failed()) {
+      toast("error", t("attachments.removeTheFilesThatFailed"));
+      return;
+    }
+    const kept = active ? null : attachments.setAside();
     sending = true;
     send.disabled = true;
     // A message sent by touch puts the keyboard away (item 2133), so the answer has the screen; a tap on the box brings
@@ -1256,7 +1268,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
     // A message that starts the chat's next run is in the chat at once (item 1999): its bubble, "Pending" and the
     // agent's "Starting…", its words out of the box; a steer and a queued message have notes of their own.
-    const pending = active ? null : { node: pendingMessage(text), words: frame.takeWords() };
+    // Cancel upload stops the wait for the files: the message does not go, and its words and files are the box's again.
+    let cancelUpload = () => {};
+    const cancelled = new Promise((resolve) => {
+      cancelUpload = () => resolve(CANCELLED);
+    });
+    const uploading = kept?.some((entry) => entry.state === "uploading") === true;
+    const pending =
+      kept === null
+        ? null
+        : { node: pendingMessage(text, attachments.sentTiles(kept), uploading ? () => cancelUpload() : null), words: frame.takeWords() };
     let went = false;
     if (pending !== null) {
       pendingPlace.append(pending.node);
@@ -1265,8 +1286,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       await attemptWithFallback(
         async () => {
+          const files = kept === null ? attachments.ids() : await Promise.race([attachments.landed(kept), cancelled]);
+          if (files === CANCELLED) {
+            return;
+          }
+          pending?.node.querySelector(".pending-cancel")?.remove();
+          if (files === null) {
+            // A file did not go up: its chip, back in the box, says why.
+            throw new Error(t("attachments.removeTheFilesThatFailed"));
+          }
           const next = await deliver(text, files, other);
           went = true;
+          if (kept !== null) {
+            attachments.release(kept);
+          }
           frame.clear();
           if (next !== null) {
             goOn(`/runs/${next}`);
@@ -1286,10 +1319,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     } finally {
       sending = false;
       send.disabled = false;
-      // A send that did not go: its bubble goes, and its words are the box's again.
+      // A send that did not go: its bubble goes, and its words and files are the box's again.
       if (pending !== null && !went) {
         pending.node.remove();
         frame.giveBack(pending.words);
+        if (kept !== null) {
+          attachments.putBack(kept);
+        }
       }
     }
   }
@@ -1735,14 +1771,59 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // The reader leaves the end by scrolling up, not because the end moved on while a scroll of the page's own was on its
   // way: a scroll event that comes after the conversation grew reads as far from the end without the reader having
-  // moved (item 274).
+  // moved (item 274). Their own move up stops the follow at once, even a wheel's step from the end, and only the end
+  // starts it again (item 2110, followrules.js): 140 px of "near the end" pulled a reader who scrolled up back down at
+  // the next word.
   let lastScrollY = scroller().scrollTop;
+  // When the reader's wheel, finger or key last moved the conversation, and where their finger last was.
+  let readerAt = Number.NEGATIVE_INFINITY;
+  let fingerY = 0;
+
+  function distanceToEnd() {
+    const box = scroller();
+    return box.scrollHeight - box.clientHeight - box.scrollTop;
+  }
 
   function onScroll() {
     const y = scroller().scrollTop;
-    following = y < lastScrollY ? nearBottom() : following || nearBottom();
+    following = followsAfterScroll({
+      following,
+      distance: distanceToEnd(),
+      movedUp: y < lastScrollY,
+      byReader: performance.now() - readerAt < READER_MS,
+    });
     lastScrollY = y;
     paintJump();
+  }
+
+  /** The reader's wheel, finger or key on the conversation: a move up stops the follow before the page has moved. */
+  function onReader(/** @type {Event} */ event) {
+    if (event.type === "touchstart" && event instanceof TouchEvent) {
+      fingerY = event.touches[0]?.clientY ?? fingerY;
+      return;
+    }
+    if (event.type === "keydown" && event instanceof KeyboardEvent && !READER_KEYS.has(event.key)) {
+      return;
+    }
+    if (event.type !== "keydown" && !(event.target instanceof Node && main.contains(event.target))) {
+      return;
+    }
+    readerAt = performance.now();
+    let up = false;
+    if (event instanceof WheelEvent) {
+      up = readerMovesUp({ type: "wheel", deltaY: event.deltaY });
+    } else if (event instanceof TouchEvent) {
+      const y = event.touches[0]?.clientY ?? fingerY;
+      up = readerMovesUp({ type: "touchmove", fingerDown: y - fingerY });
+      fingerY = y;
+    } else if (event instanceof KeyboardEvent) {
+      const field = event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]") !== null;
+      up = readerMovesUp({ type: "keydown", key: event.key, inField: field });
+    }
+    if (up && following) {
+      following = false;
+      paintJump();
+    }
   }
 
   function onGrow() {
@@ -1756,7 +1837,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     scrollQueued = true;
     requestAnimationFrame(() => {
       scrollQueued = false;
-      if (!signal.aborted) {
+      // The reader may have moved up since the frame was asked for (item 2110).
+      if (!signal.aborted && following) {
         toEnd("auto");
       }
     });
@@ -2359,6 +2441,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   paintQuestions(detail.questions);
   paintAgents();
   window.addEventListener("scroll", onScroll, { passive: true });
+  for (const type of READER_EVENTS) {
+    window.addEventListener(type, onReader, { capture: true, passive: true });
+  }
   // A choice tapped in a page or a card of the conversation (items 658 and 1967) is written into the box, for the user to
   // send: what a run wrote never goes out as the owner's word on a tap.
   // A delegated run has no box (syncControls): the page is told so rather than filling one nobody sees.
@@ -2599,6 +2684,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       sessionStorage.removeItem(shownKey);
     }
     window.removeEventListener("scroll", onScroll);
+    for (const type of READER_EVENTS) {
+      window.removeEventListener(type, onReader, { capture: true });
+    }
     window.removeEventListener(PAGE_ANSWER_EVENT, onPageAnswer);
     thread.removeEventListener("scroll", onScroll);
     lessonCuts.disconnect();

@@ -94,7 +94,6 @@ TR: dict[str, str] = {
     "Not sent: an attachment could not be read on this phone": "Gönderilmedi: eklerden biri bu telefonda okunamadı",
     "Upload cancelled": "Yükleme iptal edildi",
     "Cancel upload": "Yüklemeyi iptal et",
-    "Uploading attachment %lld of %lld": "Ek yükleniyor (%1$lld / %2$lld)",
     "See the attachments.": "Eklere bak.",
     "OK": "Tamam",
     "Photos and videos": "Fotoğraflar ve videolar",
@@ -2228,6 +2227,11 @@ TR.update(
         "This expiry is too far ahead for a card.": "Bu son kullanma tarihi bir karta göre çok ileri.",
     }
 )
+# Items 2108-2110: a message's failure said under it at once, its files shown in its bubble.
+TR.update({
+    "Not sent: your Mac's disk is nearly full. Free some space, then try again.": "Gönderilmedi: Mac'inizin diski neredeyse dolu. Biraz yer açın, sonra yeniden deneyin.",
+    "Not sent: your Mac did not answer": "Gönderilmedi: Mac'iniz yanıt vermedi",
+})
 
 # Custom providers on the phone's Models page (item 1949) and the inspector's model row.
 TR.update(

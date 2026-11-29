@@ -444,7 +444,10 @@ keyboard move nothing else. The conversation is that one scroller and it is as w
 12 px at its sides and its 16 px under the bar, which scroll nothing, are the conversation's own padding now, so the
 system's scroll bar stands at the screen's edge and a swipe that begins at the edge scrolls; the dock lets a touch through
 where nothing of it is drawn, so the gaps beside the capsule scroll the conversation too (item 1383), and the way down,
-a round button beside the capsule, covers nothing of the dock while it shows. The window never scrolls and does not stretch past its ends;
+a round button beside the capsule, covers nothing of the dock while it shows. While a run writes, the conversation
+follows its new words only while the reader is at its end (item 2110, `js/followrules.js`, DotNext's `followsAfterScroll`):
+their own move up (a wheel, a finger, a key) stops it at once, even a few pixels from the end (a scroll bar dragged stops it past 140 pixels), and the
+next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. The window never scrolls and does not stretch past its ends;
 on the pages that scroll (the chats, Settings, Models, Memory) the window alone scrolls, with no box of the page beside it
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
@@ -676,7 +679,10 @@ on the same Mac when the browser reports that the network is down.
   A message goes with the key Dot starts a message once by (`POST /api/threads/{id}/queue`, `POST /api/runs/{id}/steer`
   and `POST /api/runs`, item 189: the daemon keeps a key for a day, answers a repeat with what the first made, and refuses
   a second send with 409 while the first is under way, which is waited out), so an answer that was lost after Dot took the
-  message, a page killed while it sent and a link that came back twice send it once; the daemon is not changed. A message
+  message, a page killed while it sent and a link that came back twice send it once; the daemon is not changed. A failure
+  never waits unseen (item 2108): 507 (the Mac's disk below the floor Dot keeps free) and 413 make the message *Not sent*
+  with Dot's words at once, another 5xx, 408 or 429 does after three tries, and no answer while the browser is online after
+  five; each with **Send again**. A message
   that waited more than a day is *Not sent*: Dot has forgotten its key, so it is the owner's to **Send again** (under a
   new key), **Edit** or **Discard**; a message Dot refuses stays with Dot's words and does not hold the next (a 409 on a
   message is waited out only when it says that the message is being sent already, the first sending still under way,
@@ -718,7 +724,15 @@ web page shows the same tiles in its box and over a sent message ([Runs](runs.md
 composer wears the provider's mark; a model of OpenCode or OpenCode Go always wears OpenCode's mark, and a DeepSeek,
 Kimi, GLM, Qwen or MiniMax model that OpenRouter or Ollama hosts wears a neutral symbol instead of the gateway's.
 
-After Send, uploads show their progress and can be cancelled. If the link drops, the outbox resumes when it returns.
+After Send, the message's photos and videos stand in its bubble at once, from the phone's own previews, each with a quiet
+ring of its share sent while it uploads (item 2109); under the bubble *Pending* and **Cancel upload** (no line of its own
+says "uploading"), and the message goes the moment its last file is on the Mac. The web does the same for a message that
+starts the chat's next run: Send no longer waits for its files, they leave the box for the bubble, and the message goes when
+they are there; **Cancel upload** beside *Pending* stops it and puts the words and the files back in the box, as a file
+that failed does, its chip saying why. A message the Mac
+refuses or does not answer is never left *Pending* (item 2108): 507 (the Mac's disk is below the floor Dot keeps free,
+`[store] min_free_gb`) and 413 make it *Not sent* at once, with the reason and **Try again**; another 5xx, 408 or 429 after
+three tries, no answer while the link is up after five. If the link drops, the outbox resumes when it returns.
 The outbox keeps a video as a file of its own beside its record, so a message waiting for the link does not hold it in memory. After cancellation, tap **Try again** to retry the message; a transfer that was cut leaves no part of the file on the Mac. On the Mac, choose **+ › Add files** in the web composer
 or drop the video onto it. Dot keeps uploaded videos in the run's workspace, where `watch_video` can open them.
 

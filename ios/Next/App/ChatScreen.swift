@@ -22,6 +22,12 @@ final class RenderMeter {
     }
 }
 
+/// What the transcript's scroll says to the follow (item 2110): whether it is at its end, and where it stands, in whole points.
+struct ScrollFacts: Equatable {
+    let atEnd: Bool
+    let offset: Int
+}
+
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
 /// a change of it, never a change of its height (item 1932).
 struct ChatEnd: Equatable {
@@ -338,21 +344,26 @@ struct ChatScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, now, context in
             if FrameMeter.measuresScrolls { FrameMeter.scrolls.scrollPhase(now) }
-            ownerScrolls = now == .interacting || now == .decelerating
+            // A finger that touches the transcript is the owner's before it moves it (`tracking`, item 2110): a follow pass
+            // then would pull the page from under it.
+            ownerScrolls = now == .tracking || now == .interacting || now == .decelerating
             // Whether the end is away is read from the geometry as the scroll begins (item 1991): the value kept from the
             // last change may be older than the chat (one opened at a remembered place never changed it), and a stale "at the
             // end" would make the owner's first scroll start the follow.
             let geometry: ScrollGeometry = context.geometry
             atEnd = isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height))
-            pinned = followsAfterScroll(following: pinned, atEnd: atEnd, ownerScrolls: ownerScrolls)
+            pinned = followsAfterScroll(following: pinned, atEnd: atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: false)
         }
-        // Follow new words only while the owner is at the end (plan §13 S5, item 1848): their own scroll away stops it,
-        // their scroll back to the end starts it again; words that grow the transcript never stop it.
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height))
-        } action: { _, now in
-            atEnd = now
-            pinned = followsAfterScroll(following: pinned, atEnd: now, ownerScrolls: ownerScrolls)
+        // Follow new words only while the owner is at the end (plan §13 S5, item 1848): their own move up stops it at once,
+        // their scroll back to the end starts it again; words that grow the transcript never stop it (item 2110). The
+        // offset is read in whole points, so words that only grow the content call nothing here.
+        .onScrollGeometryChange(for: ScrollFacts.self) { geometry in
+            ScrollFacts(
+                atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)),
+                offset: Int(geometry.contentOffset.y.rounded()))
+        } action: { before, now in
+            atEnd = now.atEnd
+            pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
         }
         // New words are followed when the transcript's end changes, never when its height does (item 1932): a lazy
         // stack estimates the rows out of sight, so its height moves as rows come into sight, and following each move
@@ -437,7 +448,13 @@ struct ChatScreen: View {
         switch item {
         case .owner(let id, let text, let delivery, let files):
             VStack(alignment: .trailing, spacing: Space.xxs) {
-                if !files.isEmpty { OwnerFilesView(files: files) }
+                if !files.isEmpty {
+                    OwnerFilesView(files: files)
+                } else if id.hasPrefix("p:"), let sent = model.sentFiles[String(id.dropFirst(2))] {
+                    // This phone's own message, before the Mac has its files: their previews at once (item 2109).
+                    let key: String = String(id.dropFirst(2))
+                    SentFilesView(files: sent.files, shares: uploadShares(of: model.outbox.first { $0.id == key }, count: sent.files.count, online: model.online))
+                }
                 OwnerMessage(text: text).modifier(OwnerMessageActions(item: id, text: text, thread: thread, toComposer: toComposer, quote: quoteMessage, tell: { toast = $0 }))
                 // "Pending" (or why it was refused) until the Mac took the message; nothing once it did (item 1927).
                 if let delivery, delivery != .delivered { deliveryLine(id: id, delivery: delivery) }
@@ -501,8 +518,8 @@ struct ChatScreen: View {
 
     @ViewBuilder private func deliveryLine(id: String, delivery: Delivery) -> some View {
         let key: String = String(id.dropFirst(2))
-        if let progress = model.outbox.first(where: { $0.id == key })?.attachmentUpload {
-            AttachmentTransferLine(key: key, progress: progress)
+        if model.outbox.first(where: { $0.id == key })?.attachmentUpload != nil {
+            AttachmentTransferLine(key: key)
         } else {
             deliveryStatus(key: key, delivery: delivery)
         }
@@ -675,10 +692,11 @@ struct ChatScreen: View {
             Task {
                 defer { keepingMessage = false }
                 let text: String = quotedWords(words.isEmpty && !files.isEmpty ? attachmentMessage() : words, quote: quoted)
-                guard await model.send(text, thread: thread, steerInto: run, files: files, picks: picks) != nil else {
+                guard let key = await model.send(text, thread: thread, steerInto: run, files: files, picks: picks) else {
                     toast = ToastMessage(id: UUID(), text: messageStorageFailure(), systemImage: "exclamationmark.triangle", actionTitle: nil)
                     return
                 }
+                model.keepSentFiles(key, attachments)
                 // A steer carries no picks, so plan first waits for a subsequent message.
                 if run == nil { planFirst = false }
                 draft = ""

@@ -542,3 +542,60 @@ async def test_the_way_down_follows_the_reader_while_a_run_is_at_work(
                 await context.close()
         finally:
             await browser.close()
+
+
+_GROW_DOCK: str = """(height) => {
+  const block = document.querySelector('.dock .test-grow') ?? document.createElement('div');
+  block.className = 'test-grow';
+  block.style.height = `${height}px`;
+  document.querySelector('.dock').prepend(block);
+}"""
+
+
+async def test_a_wheel_step_up_stops_the_follow_and_only_the_end_starts_it_again(
+    runtime: Runtime, served: tuple[RunManager, str]
+) -> None:
+    """Item 2110: the reader's own move up stops the follow at once, even a wheel's step (60 px) from the end, where the
+    140 px of "near the end" kept it and the next growth pulled them back down; their scroll back to the end starts it
+    again. The dock growing (a block put in it, as an ask's card grows) stands for the next words: it moves the page
+    only while it follows. 1440 by 900 and 390 by 844."""
+    manager, address = served
+    first: RunRecord = await manager.start(
+        _GOAL, "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
+    )
+    async with asyncio.timeout(_RUN_WAIT_S):
+        assert (await manager.wait(first.id)).status == "done"
+    second: RunRecord = await manager.start(
+        _ASK_GOAL, "task", SCRIPTED_MODEL, first.thread_id, "test", None, None, "standard", None, "yolo", False, ()
+    )
+    async with asyncio.timeout(_RUN_WAIT_S):
+        while not await runtime.store.run_questions(second.id, ASK_USER_TOOL):  # noqa: ASYNC110 - polls the store
+            await asyncio.sleep(0.1)
+    host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch()
+        try:
+            for width, height in ((1440, 900), (390, 844)):
+                context: BrowserContext = await browser.new_context(
+                    viewport={"width": width, "height": height}, reduced_motion="reduce"
+                )
+                page: Page = await context.new_page()
+                await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                await page.goto(ui_url(host, port, TOKEN))
+                await page.goto(f"{address}/#/runs/{second.id}")
+                await page.wait_for_selector(".run-main", timeout=15000)
+                await page.wait_for_timeout(2800)
+                await page.wait_for_function(_AT_THE_FOOT_NOW, timeout=4000)
+                await page.mouse.move(width / 2, height / 3)
+                await page.mouse.wheel(0, -60)
+                await page.wait_for_timeout(400)
+                await page.evaluate(_GROW_DOCK, 120)
+                await page.wait_for_timeout(600)
+                assert not await page.evaluate(_AT_THE_FOOT_NOW), "the page went back down after the reader moved up"
+                await page.mouse.wheel(0, 4000)
+                await page.wait_for_function(_AT_THE_FOOT_NOW, timeout=4000)
+                await page.evaluate(_GROW_DOCK, 200)
+                await page.wait_for_function(_AT_THE_FOOT_NOW, timeout=4000)
+                await context.close()
+        finally:
+            await browser.close()

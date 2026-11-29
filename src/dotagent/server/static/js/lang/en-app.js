@@ -185,6 +185,7 @@ export const EN_APP = {
   "attachments.seeTheAttachedFiles": "See the attached files.",
   "attachments.waitUntilTheFilesAre": "Wait until the files are uploaded",
   "attachments.removeTheFilesThatFailed": "Remove the files that failed to upload, or attach them again",
+  "attachments.cancelUpload": "Cancel upload",
   // attention.js
   "attention.aTaskIsDone": "A task is done",
   "attention.aTaskIsBlocked": "A task is blocked",

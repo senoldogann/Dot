@@ -129,6 +129,18 @@ final class ChatRulesTests: XCTestCase {
         XCTAssertTrue(isAtEnd(distanceFromEnd: 0))
         XCTAssertTrue(isAtEnd(distanceFromEnd: -150))
         XCTAssertFalse(isAtEnd(distanceFromEnd: 120))
+        XCTAssertFalse(isAtEnd(distanceFromEnd: 20), "a short scroll up to read is no longer the end (item 2110)")
+    }
+
+    /// Item 2110: the owner's scroll up stops the follow at once, even within the end's slack; only the end starts it again.
+    func testTheFollowStopsOnTheOwnersMoveUpAndStartsOnlyAtTheEnd() {
+        XCTAssertTrue(followsAfterScroll(following: false, atEnd: true, ownerScrolls: false, ownerMovedUp: false), "back at the end it follows again")
+        XCTAssertTrue(followsAfterScroll(following: true, atEnd: false, ownerScrolls: false, ownerMovedUp: false), "a height that moved by itself stops nothing")
+        XCTAssertTrue(followsAfterScroll(following: true, atEnd: false, ownerScrolls: false, ownerMovedUp: true), "a move up that is not the owner's stops nothing")
+        XCTAssertFalse(followsAfterScroll(following: true, atEnd: false, ownerScrolls: true, ownerMovedUp: false), "the owner's scroll away stops it")
+        XCTAssertFalse(followsAfterScroll(following: true, atEnd: true, ownerScrolls: true, ownerMovedUp: true), "a drag up a few points from the end stops it")
+        XCTAssertTrue(followsAfterScroll(following: false, atEnd: true, ownerScrolls: true, ownerMovedUp: false), "the owner's drag down to the end starts it")
+        XCTAssertFalse(followsAfterScroll(following: false, atEnd: false, ownerScrolls: false, ownerMovedUp: false), "away from the end it stays stopped")
     }
 
     func testMarkdownBlocks() {

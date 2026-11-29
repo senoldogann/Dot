@@ -35,8 +35,9 @@ final class StreamingLiveUITests: XCTestCase {
         add(attachment)
     }
 
-    /// A video attached to a message stands in its bubble as a tile (its first frame, its length, a play glyph) once the
-    /// daemon has it, and a tap plays it full screen from the Mac's attachment route (item 1992).
+    /// A video attached to a message stands in its bubble as a tile at once (item 2109), then as the Mac's (its first frame,
+    /// its length, a play glyph) once the daemon has it, and a tap plays it full screen from the Mac's attachment route
+    /// (item 1992).
     func testAnAttachedVideoStandsAsATileInTheBubbleAndPlaysFullScreenOnATap() throws {
         let clip: URL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "attachment-sample", withExtension: "mp4"))
         let app: XCUIApplication = try launch(scene: "home", video: try Data(contentsOf: clip))
@@ -53,6 +54,10 @@ final class StreamingLiveUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["composer.videoTile"].waitForExistence(timeout: 30), "the video's tile in the composer")
         shot(app, "composer-tile")
         type(app, "What happens in this video")
+        // Item 2109: the video stands in the message at once, from the phone's own preview, before the Mac has it.
+        let atOnce: XCUIElement = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", ["owner.file.sent", "owner.file.video"])).firstMatch
+        XCTAssertTrue(atOnce.waitForExistence(timeout: 2), "the video's tile in the bubble at once")
         let tile: XCUIElement = app.buttons["owner.file.video"]
         XCTAssertTrue(tile.waitForExistence(timeout: 45), "the video's tile above the owner's words")
         let length: XCUIElement = tile.staticTexts["tile.duration"]
