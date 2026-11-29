@@ -418,7 +418,8 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Sales by month"].exists)
         let content: XCUIElement = app.webViews.staticTexts["Chart ready in the dark sandbox"]
         XCTAssertTrue(content.waitForExistence(timeout: 15), app.debugDescription)
-        app.webViews.links["Another page"].tap()
+        // The card's own web view stays under the full-screen viewer with the same link: the tap is the viewer's.
+        app.webViews["shownPage.viewer"].firstMatch.links["Another page"].tap()
         XCTAssertTrue(content.exists, "the selected page stays in the viewer")
         close.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 5))
