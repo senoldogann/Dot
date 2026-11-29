@@ -76,7 +76,15 @@ pauses and the last 300 lines of a selected log with secrets masked on the Mac. 
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
 Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
-achieved, as the web's page does; deleting one is done on the Mac. Its **AI services** (item 2054, beside Models) lists each model provider with
+achieved, as the web's page does; deleting one is done on the Mac. Its **Vault** (item 2118, under Bot) is the web's
+Settings › Vault on the phone: the logins, cards and contact details grouped by kind with their counts, a search that
+finds an item by any of its words, **New item** (a login, a card or a contact), and a row that opens its form to change
+it or to delete it, after a confirmation (`GET`, `POST`, `PUT` and `DELETE /api/vault/items`). A secret goes one way:
+a password, a login's notes, a card's number, expiry, security code and name typed on the phone go to the Mac's
+Keychain and are never read back (the eye of `POST /api/vault/items/<id>/reveal` answers the Mac's own page alone), so
+a saved one's box stands empty and keeps it unless something is written in it; a card's number is checked as it is
+typed, as the web's form checks it. Importing a CSV export stays on the Mac.
+Its **AI services** (item 2054, beside Models) lists each model provider with
 the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
 checks and removes a key, write-only: the key goes to the Mac and never comes back ([Models](models.md)). Dot Next's composer records your voice (item 1802): the
 microphone turns it into a recorder (✕, a live waveform, a clock, ✓) and ✓ puts the words in the box; they are written

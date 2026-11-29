@@ -166,6 +166,39 @@
         }
       }
     },
+    "%@ is removed from the vault and from the Keychain.": {
+      "comment": "Vault: what deleting a card does; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kasadan ve Anahtar Zinciri'nden kaldırılır."
+          }
+        }
+      }
+    },
+    "%@ is removed from the vault and from the Keychain. Dot can no longer sign in with it.": {
+      "comment": "Vault: what deleting a login does; the argument is its site",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kasadan ve Anahtar Zinciri'nden kaldırılır. Dot artık onunla oturum açamaz."
+          }
+        }
+      }
+    },
+    "%@ is removed from the vault.": {
+      "comment": "Vault: what deleting a contact does; the argument is its label",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kasadan kaldırılır."
+          }
+        }
+      }
+    },
     "%@ is too large for a card: a key file is a few KB at most.": {
       "comment": "Ask dock: a picked file larger than a card's field holds; the argument is its name",
       "localizations": {
@@ -1433,6 +1466,39 @@
         }
       }
     },
+    "A card kept in your Mac's Keychain. Dot never sees its number, expiry or code.": {
+      "comment": "Vault: what a card is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inizin Anahtar Zinciri'nde saklanan bir kart. Dot numarasını, son kullanma tarihini ya da kodunu asla görmez."
+          }
+        }
+      }
+    },
+    "A card number has 12 to 19 digits.": {
+      "comment": "Vault form: a card number of the wrong length",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kart numarası 12 ile 19 basamak arasındadır."
+          }
+        }
+      }
+    },
+    "A card number is made of digits.": {
+      "comment": "Vault form: a card number with letters",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart numarası rakamlardan oluşur."
+          }
+        }
+      }
+    },
     "A chat schedule is edited on your Mac.": {
       "comment": "Schedule edit: a chat-mode schedule cannot be edited here",
       "localizations": {
@@ -1642,6 +1708,17 @@
         }
       }
     },
+    "A security code has 3 or 4 digits.": {
+      "comment": "Vault form: a wrong security code",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güvenlik kodu 3 ya da 4 basamaklıdır."
+          }
+        }
+      }
+    },
     "A session is working": {
       "comment": "Campaign: a session runs now",
       "localizations": {
@@ -1660,6 +1737,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir kampanyanın oturumu"
+          }
+        }
+      }
+    },
+    "A site and the account you sign in with. Dot types it for you where you ask, only on that site.": {
+      "comment": "Vault: what a login is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir site ve oturum açtığınız hesap. Dot onu yalnızca o sitede, siz istediğinizde sizin için yazar."
           }
         }
       }
@@ -1921,6 +2009,17 @@
         }
       }
     },
+    "Add a login, a card or contact details with New item.": {
+      "comment": "Vault: how an item is added",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni öğe ile bir oturum bilgisi, kart ya da kişi bilgisi ekleyin."
+          }
+        }
+      }
+    },
     "Add a profile": {
       "comment": "Browser: create a profile",
       "localizations": {
@@ -2093,6 +2192,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adres"
+          }
+        }
+      }
+    },
+    "Address line 2": {
+      "comment": "Vault form: the second line of an address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adres satırı 2"
           }
         }
       }
@@ -2313,6 +2423,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amber"
+          }
+        }
+      }
+    },
+    "American Express": {
+      "comment": "Vault: a card brand",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "American Express"
           }
         }
       }
@@ -2962,6 +3083,17 @@
         }
       }
     },
+    "Billing address": {
+      "comment": "Vault form: whether a card has a billing address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fatura adresi"
+          }
+        }
+      }
+    },
     "Blue": {
       "comment": "Bot colour",
       "localizations": {
@@ -3303,6 +3435,61 @@
         }
       }
     },
+    "Card": {
+      "comment": "Vault: a card of no known brand\nVault: a new card",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart"
+          }
+        }
+      }
+    },
+    "Card changed.": {
+      "comment": "Vault: a card was changed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart değiştirildi."
+          }
+        }
+      }
+    },
+    "Card number": {
+      "comment": "Vault form: a card's number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart numarası"
+          }
+        }
+      }
+    },
+    "Card saved.": {
+      "comment": "Vault: a new card was kept",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart kaydedildi."
+          }
+        }
+      }
+    },
+    "Cards · %lld": {
+      "comment": "Vault: the header of the cards; the argument is how many",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartlar · %lld"
+          }
+        }
+      }
+    },
     "Category": {
       "comment": "VoiceOver: a chart's x axis when it has no name",
       "localizations": {
@@ -3629,6 +3816,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daire"
+          }
+        }
+      }
+    },
+    "City": {
+      "comment": "Vault form: an address's city",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şehir"
           }
         }
       }
@@ -4151,6 +4349,50 @@
         }
       }
     },
+    "Contact": {
+      "comment": "Vault: new contact details",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişi"
+          }
+        }
+      }
+    },
+    "Contact changed.": {
+      "comment": "Vault: a contact was changed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişi değiştirildi."
+          }
+        }
+      }
+    },
+    "Contact saved.": {
+      "comment": "Vault: a new contact was kept",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişi kaydedildi."
+          }
+        }
+      }
+    },
+    "Contacts · %lld": {
+      "comment": "Vault: the header of the contacts; the argument is how many",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişiler · %lld"
+          }
+        }
+      }
+    },
     "Context used": {
       "comment": "Inspector row: how full the model's context is",
       "localizations": {
@@ -4356,6 +4598,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu botun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar."
+          }
+        }
+      }
+    },
+    "Country": {
+      "comment": "Vault form: an address's country",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ülke"
           }
         }
       }
@@ -4664,6 +4917,17 @@
         }
       }
     },
+    "Delete card": {
+      "comment": "Vault form: removes the card",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartı sil"
+          }
+        }
+      }
+    },
     "Delete chat": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -4671,6 +4935,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbeti sil"
+          }
+        }
+      }
+    },
+    "Delete contact": {
+      "comment": "Vault form: removes the contact",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişiyi sil"
+          }
+        }
+      }
+    },
+    "Delete login": {
+      "comment": "Vault form: removes the login",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum bilgisini sil"
           }
         }
       }
@@ -4686,6 +4972,17 @@
         }
       }
     },
+    "Delete this card?": {
+      "comment": "Vault: confirm deleting a card",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kart silinsin mi?"
+          }
+        }
+      }
+    },
     "Delete this chat with everything it holds?": {
       "comment": "Confirmation of deleting a chat",
       "localizations": {
@@ -4693,6 +4990,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sohbet içindeki her şeyle birlikte silinsin mi?"
+          }
+        }
+      }
+    },
+    "Delete this contact?": {
+      "comment": "Vault: confirm deleting a contact",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kişi silinsin mi?"
+          }
+        }
+      }
+    },
+    "Delete this login?": {
+      "comment": "Vault: confirm deleting a login",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu oturum bilgisi silinsin mi?"
           }
         }
       }
@@ -4737,6 +5056,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Silindi · %@"
+          }
+        }
+      }
+    },
+    "Deleted.": {
+      "comment": "Vault: an item was removed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silindi."
           }
         }
       }
@@ -4825,6 +5155,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayrıntılar"
+          }
+        }
+      }
+    },
+    "Details Dot may type into forms for you: a name, an address, a phone number, an email.": {
+      "comment": "Vault: what a contact is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un formlara sizin için yazabileceği bilgiler: bir ad, bir adres, bir telefon numarası, bir e-posta."
           }
         }
       }
@@ -4946,6 +5287,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dikte sözlerini bu iPhone'da yazar; hiçbir ses dışarı çıkmaz."
+          }
+        }
+      }
+    },
+    "Diners Club": {
+      "comment": "Vault: a card brand",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diners Club"
           }
         }
       }
@@ -5604,6 +5956,17 @@
         }
       }
     },
+    "Dot never sees a password, a saved card's number, its expiry or its security code. What you type here is kept in your Mac's Keychain and is never shown on this phone; to read a saved one, or to import from a CSV file, open the Vault on your Mac.": {
+      "comment": "Vault: the footnote under the list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bir parolayı, kayıtlı bir kartın numarasını, son kullanma tarihini ya da güvenlik kodunu asla görmez. Burada yazdığınız Mac'inizin Anahtar Zinciri'nde tutulur ve bu telefonda asla gösterilmez; kayıtlı birini okumak ya da bir CSV dosyasından içe aktarmak için Mac'inizde Kasa'yı açın."
+          }
+        }
+      }
+    },
     "Dot no longer works on its own.": {
       "comment": "Own initiative: switched off",
       "localizations": {
@@ -6089,6 +6452,28 @@
         }
       }
     },
+    "Edit card": {
+      "comment": "Vault: the card form's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartı düzenle"
+          }
+        }
+      }
+    },
+    "Edit contact": {
+      "comment": "Vault: the contact form's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişiyi düzenle"
+          }
+        }
+      }
+    },
     "Edit draft": {
       "comment": "Title of the draft editor",
       "localizations": {
@@ -6129,6 +6514,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buradan düzenlensin mi?"
+          }
+        }
+      }
+    },
+    "Edit login": {
+      "comment": "Vault: the login form's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum bilgisini düzenle"
           }
         }
       }
@@ -6228,6 +6624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazma alanında düzenler"
+          }
+        }
+      }
+    },
+    "Email": {
+      "comment": "Vault form: an email address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta"
           }
         }
       }
@@ -6492,6 +6899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deneyim yazarı"
+          }
+        }
+      }
+    },
+    "Expiry (MM / YY)": {
+      "comment": "Vault form: a card's expiry",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kullanma (AA / YY)"
           }
         }
       }
@@ -7185,6 +7603,17 @@
         }
       }
     },
+    "Full name": {
+      "comment": "Vault form: a contact's name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad soyad"
+          }
+        }
+      }
+    },
     "Full screen": {
       "comment": "Opens a page shown in the chat full screen",
       "localizations": {
@@ -7797,6 +8226,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beklet: sen yazana kadar çalışma bekler"
+          }
+        }
+      }
+    },
+    "Home": {
+      "comment": "Vault form: a contact label's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ev"
           }
         }
       }
@@ -8450,6 +8890,17 @@
         }
       }
     },
+    "Label": {
+      "comment": "Vault form: a contact's label",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiket"
+          }
+        }
+      }
+    },
     "Language": {
       "comment": "General section: the app's language\nSettings › Voice section: the dictation language",
       "localizations": {
@@ -8626,6 +9077,17 @@
         }
       }
     },
+    "Like Travel or Work: how the card is named in lists.": {
+      "comment": "Vault form: what a card's nickname is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seyahat ya da İş gibi: kartın listelerde nasıl adlandırıldığı."
+          }
+        }
+      }
+    },
     "Line %lld: %@": {
       "comment": "VoiceOver: a line of code; first argument its number, second its text",
       "localizations": {
@@ -8754,6 +9216,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya yükleniyor"
+          }
+        }
+      }
+    },
+    "Login": {
+      "comment": "Vault: a new login",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum bilgisi"
+          }
+        }
+      }
+    },
+    "Login changed.": {
+      "comment": "Vault: a login was changed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum bilgisi değiştirildi."
+          }
+        }
+      }
+    },
+    "Login saved.": {
+      "comment": "Vault: a new login was kept",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum bilgisi kaydedildi."
+          }
+        }
+      }
+    },
+    "Logins · %lld": {
+      "comment": "Vault: the header of the logins; the argument is how many",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum bilgileri · %lld"
           }
         }
       }
@@ -8955,6 +9461,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "MCP sunucuları"
+          }
+        }
+      }
+    },
+    "MM/YY": {
+      "comment": "Vault form: the expiry's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AA/YY"
           }
         }
       }
@@ -9598,6 +10115,17 @@
         }
       }
     },
+    "Name on the card (optional)": {
+      "comment": "Vault form: the name printed on a card",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karttaki ad (isteğe bağlı)"
+          }
+        }
+      }
+    },
     "Names": {
       "comment": "Profile section: Dot's and the owner's names",
       "localizations": {
@@ -9686,6 +10214,17 @@
         }
       }
     },
+    "New card": {
+      "comment": "Vault: the new card form's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni kart"
+          }
+        }
+      }
+    },
     "New chat": {
       "comment": "Chat list toolbar: starts a new chat\nComponent gallery (debug builds): a heading or sample text\nGroup chat: the box that starts a new chat with the team",
       "localizations": {
@@ -9719,6 +10258,17 @@
         }
       }
     },
+    "New contact": {
+      "comment": "Vault: the new contact form's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni kişi"
+          }
+        }
+      }
+    },
     "New group chat": {
       "comment": "Home: makes a group chat with some bots",
       "localizations": {
@@ -9726,6 +10276,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni grup sohbeti"
+          }
+        }
+      }
+    },
+    "New item": {
+      "comment": "Vault: adds a login, a card or a contact",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni öğe"
+          }
+        }
+      }
+    },
+    "New login": {
+      "comment": "Vault: the new login form's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni oturum bilgisi"
           }
         }
       }
@@ -9909,6 +10481,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sıradaki: %@"
+          }
+        }
+      }
+    },
+    "Nickname (optional)": {
+      "comment": "Vault form: a card's nickname",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takma ad (isteğe bağlı)"
           }
         }
       }
@@ -10298,6 +10881,17 @@
         }
       }
     },
+    "No username": {
+      "comment": "Vault: a login saved without a username",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adı yok"
+          }
+        }
+      }
+    },
     "No watchers": {
       "comment": "Watchers: none",
       "localizations": {
@@ -10683,6 +11277,17 @@
         }
       }
     },
+    "Notes (optional)": {
+      "comment": "Vault form: a login's notes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notlar (isteğe bağlı)"
+          }
+        }
+      }
+    },
     "Nothing": {
       "comment": "Self-improvement: a text of a version that is empty",
       "localizations": {
@@ -10844,6 +11449,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz hatırlanan bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing saved yet": {
+      "comment": "Vault: no item",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kayıtlı bir şey yok"
           }
         }
       }
@@ -11878,6 +12494,17 @@
         }
       }
     },
+    "Password": {
+      "comment": "Vault form: a login's password",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola"
+          }
+        }
+      }
+    },
     "Password manager": {
       "comment": "Connect apps detail: a way Dot reaches a service, through 1Password's command line",
       "extractionState": "manual",
@@ -12029,6 +12656,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İzinler"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "comment": "Vault form: a phone number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon"
           }
         }
       }
@@ -12216,6 +12854,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut."
+          }
+        }
+      }
+    },
+    "Postal code": {
+      "comment": "Vault form: an address's postal code",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posta kodu"
           }
         }
       }
@@ -13920,6 +14569,17 @@
         }
       }
     },
+    "Saved notes stay as they are unless you write new ones.": {
+      "comment": "Vault form: a saved login's notes are kept",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı notlar, yenilerini yazmadıkça olduğu gibi kalır."
+          }
+        }
+      }
+    },
     "Saved securely": {
       "comment": "Transcript anchor: a secret given (§20: stays one line)",
       "localizations": {
@@ -13927,6 +14587,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güvenle kaydedildi"
+          }
+        }
+      }
+    },
+    "Saved: write to change it": {
+      "comment": "Vault form: a saved secret's empty box keeps it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedildi: değiştirmek için yazın"
+          }
+        }
+      }
+    },
+    "Saved: •••• %@": {
+      "comment": "Vault form: a saved card number's empty box; the argument is its last four digits",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedildi: •••• %@"
           }
         }
       }
@@ -14096,6 +14778,17 @@
         }
       }
     },
+    "Search the vault": {
+      "comment": "Vault: the search field's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasada ara"
+          }
+        }
+      }
+    },
     "Search what Dot remembers": {
       "comment": "Memory: the search field",
       "localizations": {
@@ -14158,6 +14851,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İkincil yazı"
+          }
+        }
+      }
+    },
+    "Security code (optional)": {
+      "comment": "Vault form: a card's security code",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güvenlik kodu (isteğe bağlı)"
           }
         }
       }
@@ -14921,6 +15625,17 @@
         }
       }
     },
+    "Settings › Vault": {
+      "comment": "Where on the Mac: the Vault page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Kasa"
+          }
+        }
+      }
+    },
     "Settled": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -15625,6 +16340,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum"
+          }
+        }
+      }
+    },
+    "State or region": {
+      "comment": "Vault form: an address's state or region",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İl ya da bölge"
           }
         }
       }
@@ -16741,6 +17467,17 @@
         }
       }
     },
+    "The email address does not look right.": {
+      "comment": "Vault form: a wrong email",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta adresi doğru görünmüyor."
+          }
+        }
+      }
+    },
     "The file cannot be shown": {
       "comment": "File preview: the Mac did not give the file",
       "localizations": {
@@ -17423,6 +18160,17 @@
         }
       }
     },
+    "This card has expired.": {
+      "comment": "Vault form: an expiry that has passed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kartın süresi dolmuş."
+          }
+        }
+      }
+    },
     "This chat": {
       "comment": "Title of the run inspector",
       "localizations": {
@@ -17467,6 +18215,17 @@
         }
       }
     },
+    "This expiry is too far ahead for a card.": {
+      "comment": "Vault form: an expiry too many years ahead",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu son kullanma tarihi bir karta göre çok ileri."
+          }
+        }
+      }
+    },
     "This iPhone could not keep the message. Free some space, then try again.": {
       "comment": "Share sheet: writing the message failed",
       "localizations": {
@@ -17496,6 +18255,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu iPhone'un ağı"
+          }
+        }
+      }
+    },
+    "This number does not look right: check its digits.": {
+      "comment": "Vault form: a card number whose check digit fails",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu numara doğru görünmüyor: rakamlarını kontrol edin."
           }
         }
       }
@@ -17826,6 +18596,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çöp kutusu"
+          }
+        }
+      }
+    },
+    "Travel": {
+      "comment": "Vault form: a card nickname's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seyahat"
           }
         }
       }
@@ -18369,6 +19150,17 @@
         }
       }
     },
+    "Username or email (optional)": {
+      "comment": "Vault form: a login's username",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adı ya da e-posta (isteğe bağlı)"
+          }
+        }
+      }
+    },
     "Using the page from the phone is off on your Mac: Settings › Browser › Use the page from the screen while I hold the task.": {
       "comment": "Takeover refused: [browser] remote_input is off on the Mac",
       "localizations": {
@@ -18409,6 +19201,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Değişken"
+          }
+        }
+      }
+    },
+    "Vault": {
+      "comment": "Settings row: Dot's logins, cards and contact details",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasa"
           }
         }
       }
@@ -18900,6 +19703,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Web"
+          }
+        }
+      }
+    },
+    "Website": {
+      "comment": "Vault form: a login's site",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web sitesi"
           }
         }
       }
@@ -19593,6 +20407,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şimdi bir tane yaz"
+          }
+        }
+      }
+    },
+    "Write the expiry as month and year, like 08/29.": {
+      "comment": "Vault form: an unreadable expiry",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kullanma tarihini ay ve yıl olarak yazın, örneğin 08/29."
           }
         }
       }
@@ -20642,6 +21467,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sayfa açtı"
+          }
+        }
+      }
+    },
+    "passwords logins cards contacts address keychain": {
+      "comment": "Settings search synonyms of Vault (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "parolalar oturum bilgileri kartlar kişiler adres anahtar zinciri"
           }
         }
       }
