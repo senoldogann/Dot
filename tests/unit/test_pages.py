@@ -1,6 +1,7 @@
 """Pages a run shows (item 193): the document the daemon serves for one, what its headers let it do and who may frame
 it, and how long the store keeps it: as long as the run's events."""
 
+import re
 import time
 from pathlib import Path
 
@@ -24,6 +25,22 @@ def test_a_page_is_served_after_the_bootstrap_as_the_run_wrote_it() -> None:
     assert all(f"{name}:{value};" in served for name, value in THEME_VARIABLES)
     assert "<title>Sales by month</title>" not in served
     assert framed_page("Sales <by> month", "<p>Sales</p>").endswith("<title>Sales &lt;by&gt; month</title><p>Sales</p>")
+
+
+def test_a_page_has_the_chart_palette_of_the_ui_and_the_frame_sends_all_of_it() -> None:
+    """Item 2116: one look for every chart in the chat. A page's ``--chart-*`` values until the theme comes are the
+    UI's own (themes.css), and the frame sends each from the UI's token of the same name."""
+    static: Path = Path(__file__).parents[2] / "src" / "dotagent" / "server" / "static"
+    declared: dict[str, str] = dict(
+        re.findall(
+            r"^  (--chart-[a-z0-9-]+): (light-dark\([^)]*\));", (static / "css" / "themes.css").read_text(), re.M
+        )
+    )
+    given: dict[str, str] = {name: value for name, value in THEME_VARIABLES if name.startswith("--chart-")}
+    assert given == declared
+    assert len([name for name in given if name[len("--chart-") :].isdigit()]) == 8
+    frame: str = (static / "js" / "pageframe.js").read_text()
+    assert all(f'["{name}", "{name}"]' in frame for name in given)
 
 
 def test_a_page_is_sandboxed_loads_nothing_of_the_daemon_and_only_the_ui_frames_it() -> None:

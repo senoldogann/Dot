@@ -95,6 +95,20 @@ public struct ChatProjection: Codable, Sendable, Equatable {
     public internal(set) var unreadable: Int
     /// The newest revision the stream told (`thread_changed`, `synchronized`).
     public internal(set) var toldRevision: Int?
+    /// The chat's runs before the view's window that "Load earlier activity" read, oldest first (helpers' runs among
+    /// them, as the view's are). Never cached: a chat opens again with its newest page.
+    public internal(set) var earlier: [RunRecord] = []
+    /// Whether runs are left before `earlier`; `nil` until a page was read, when the view's `older` says it.
+    public internal(set) var earlierLeft: Bool?
+
+    /// Whether the chat has runs before those held: the transcript offers "Load earlier activity".
+    public var hasEarlier: Bool { earlierLeft ?? view?.older ?? false }
+
+    /// When the oldest run held began: the page before it is read from then.
+    public var oldestHeld: Double? { (earlier.first ?? view?.runs.first)?.createdAt }
+
+    /// Every run held, oldest first: the pages read before the view's window, then the window.
+    public var heldRuns: [RunRecord] { earlier + (view?.runs ?? []) }
 
     enum CodingKeys: String, CodingKey {
         case threadId, view, runs, writing, freshness, marks, unreadable, toldRevision
@@ -224,6 +238,7 @@ public enum ChatReducer {
             return settle(next)
         }
         next.view = view
+        next.earlier = keptEarlier(state, view: view)
         next.marks.viewConnection = connection == state.marks.connection ? connection : nil
         if let newest: RunDetail = view.newest {
             var timeline: RunTimeline = next.runs[newest.run.id] ?? RunTimeline()
@@ -243,6 +258,30 @@ public enum ChatReducer {
         next.runs = pruned(next.runs, view: view)
         if next.freshness == .empty { next.freshness = next.marks.streamOpen ? .syncing : .cached }
         return settle(next)
+    }
+
+    /// A page of runs before those held came (`DaemonAPI.earlierRuns`, newest first): they go before the held ones, a run
+    /// held already once; `left` whether runs are left before them (the page was full).
+    public static func earlierLoaded(_ state: ChatProjection, runs: [RunRecord], left: Bool) -> ChatProjection {
+        var next: ChatProjection = state
+        let held: Set<String> = Set(state.heldRuns.map(\.id))
+        next.earlier = runs.filter { !held.contains($0.id) }.sorted { $0.createdAt < $1.createdAt } + state.earlier
+        next.earlierLeft = left
+        return next
+    }
+
+    /// The runs read before the window that a new `view` keeps: a run that went out of the window as newer ones came
+    /// (it is older than the new window) joins them, so no run falls between the pages and the window; a run the window
+    /// now holds again leaves them. Nothing was read before the window: nothing is kept.
+    static func keptEarlier(_ state: ChatProjection, view: ThreadView) -> [RunRecord] {
+        guard !state.earlier.isEmpty else { return [] }
+        let inWindow: Set<String> = Set(view.runs.map(\.id))
+        let start: Double = view.runs.first?.createdAt ?? .infinity
+        let slid: [RunRecord] = (state.view?.runs ?? []).filter { !inWindow.contains($0.id) && $0.createdAt < start }
+        let known: Set<String> = Set(state.earlier.map(\.id))
+        return (state.earlier + slid.filter { !known.contains($0.id) })
+            .filter { !inWindow.contains($0.id) }
+            .sorted { $0.createdAt < $1.createdAt }
     }
 
     /// The view read failed; `missing` when the daemon said the chat is not there (404).

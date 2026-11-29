@@ -97,9 +97,10 @@ now …"): those lines are its messages in the conversation, in either choice. T
 spoke (you, its helpers, its agents) wears its face at the left, as a chat shows who speaks, and the lines that follow
 line up with its words (item 859; the steps, thoughts and notes between them, and a card, a hand-off, a page it shows, are no one speaking). The short marks at the left of the
 conversation stand for its messages, and a click on one goes to it — the last of them to the newest question and the
-work under it. A very long conversation keeps its last forty turns on the page and says how many it leaves out; the page
-reads the latest 200 runs of a chat, the most the daemon lists at once, so a chat of more says that its earlier runs are
-not shown, with no count (item 559). A chat opened when its run is over reads its record, its bill and its Changes once,
+work under it. A long conversation opens with its newest page of thirty runs before the one open (`GET
+/runs?before=`), however old the run a link opened; a quiet *Load earlier activity* pill above its first turn reads the
+page before, on a click or once your own scroll reaches it, and puts it above with what you read staying where it was;
+the pill goes once no runs are left (item 2115; the iPhone app does the same above its newest twenty runs). A chat opened when its run is over reads its record, its bill and its Changes once,
 as it opens: the events it then puts in, its end among them, read none of them again (item 646; the Changes of a long
 chat take half a second to make). While a chat is read, its page shows three dots of Dot's yellow that rise in turn in
 the middle of the room (items 502 and 643), and only once the read has taken 300 ms, so a chat that opens at once
@@ -954,7 +955,13 @@ web view with no key and no bridge). A document is
 shown as its text, not as a picture of it, so that it stays sharp zoomed (the tool says so to the run). The height a page took is kept in the browser by its width, for the
 last 100 pages shown, so a page shown again stands at its height at once and the conversation does not jump. It is drawn
 in the colours of the theme on screen, given to it as CSS variables (`--background`, `--foreground`, `--accent`,
-`--chart-1` to `--chart-6` and others), and takes the new ones when the theme or the system's scheme changes. Its
+Dot's chart palette and others), and takes the new ones when the theme or the system's scheme changes. The chart palette (item 2116) is one look for every
+chart in the chat, a page's and a chat card's: eight series hues in a fixed order (`--chart-1` to `--chart-8`), each at
+3:1 or more on every surface of every look in both schemes and, in that order, told apart by colour-blind eyes (ΔE ≥ 9
+OKLab×100 between neighbours under protan, deutan and tritan simulation); a one-hue ramp for a magnitude
+(`--chart-seq-1` to `-5`); two poles and a grey middle around a midpoint (`--chart-div-neg`, `-mid`, `-pos`); a gain
+and a loss (`--chart-pos`, `--chart-neg`). The tool asks a run to use them, with quiet axes and gridlines and one face,
+unless you asked for a design of your own. Its
 scripts run sandboxed, framed or full size: its origin is opaque, so they read nothing of the web UI and reach neither
 the API nor the page around them. They fetch nothing but libraries from cdn.jsdelivr.net, unpkg.com,
 cdnjs.cloudflare.com and esm.sh, submit no form and ask for no camera, microphone or position. A link you click in the

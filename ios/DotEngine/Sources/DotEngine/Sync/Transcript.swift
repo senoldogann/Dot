@@ -300,7 +300,10 @@ struct BuiltRun {
 
 /// The chat's runs, oldest first, each as its rows (`runItems`). Pure.
 private func builtRuns(of chat: ChatProjection, streaming: Bool, context: TranscriptContext) -> [BuiltRun] {
-    let listed: [RunRecord] = chat.view.map(ownRuns(of:)) ?? []
+    // The pages read with "Load earlier activity" go before the view's window: the chat's own runs of them, as the web
+    // takes them; a helper's run there belongs to a run of the chat (its parent may sit on the page not read yet).
+    let listed: [RunRecord] =
+        chat.view.map { ownRuns(in: chat.earlier.filter { $0.parentRunId == nil } + $0.runs, helperRunIds: $0.helpers.map(\.runId)) } ?? []
     // A run the stream told of (its `run_queued`) before the view was read again shows at once (the send's first event).
     let known: Set<String> = Set(listed.map(\.id)).union((chat.view?.helpers ?? []).map(\.runId))
     let told: [RunRecord] = chat.runs.compactMap { id, timeline in
