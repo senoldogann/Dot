@@ -349,6 +349,49 @@ final class ChatUITests: XCTestCase {
         }
     }
 
+    /// Social post cards (item 2188): two rows, each after Dot's line; the cards of a row are as tall as each other and
+    /// the row scrolls sideways; a posted post opens on X, a reply draft shows the post it answers above it, and "Use
+    /// this draft" puts the draft's words in the composer and sends nothing; in the light and the dark look.
+    func testPostCardsShowTheirThreadAndUseADraft() {
+        for (name, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
+            let app: XCUIApplication = launch("n2-post-cards", defaults: extra)
+            let rows: XCUIElementQuery = app.otherElements.matching(identifier: "shownPosts")
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), name)
+            let cards: XCUIElementQuery = app.otherElements.matching(identifier: "postCard")
+            XCTAssertEqual(cards.count, 4, name)
+            let first: CGRect = cards.element(boundBy: 0).frame
+            let second: CGRect = cards.element(boundBy: 1).frame
+            XCTAssertEqual(first.size.height, second.size.height, accuracy: 1, "\(name): the cards of a row are as tall")
+            XCTAssertEqual(first.size.width, second.size.width, accuracy: 1, name)
+            XCTAssertGreaterThanOrEqual(first.size.width, 280, name)
+            XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "postOpen").count, 2, name)
+            XCTAssertGreaterThanOrEqual(app.buttons.matching(identifier: "postCopy").firstMatch.frame.height, 44, name)
+            rows.element(boundBy: 0).swipeLeft()
+            XCTAssertLessThan(cards.element(boundBy: 0).frame.minX, first.minX, "\(name): the row scrolls sideways")
+            rows.element(boundBy: 0).swipeRight()
+            let postedShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            postedShot.name = "post-cards-posted-\(name)"
+            postedShot.lifetime = .keepAlways
+            add(postedShot)
+
+            let use: XCUIElement = app.buttons.matching(identifier: "postUse").firstMatch
+            app.swipeUp()
+            XCTAssertTrue(use.waitForExistence(timeout: 5), name)
+            XCTAssertTrue(app.staticTexts["Diego Ramos"].exists, "\(name): the reply shows the post it answers")
+            XCTAssertTrue(app.staticTexts["Answers his point first"].exists, "\(name): the note is shown")
+            let replyShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            replyShot.name = "post-cards-replies-\(name)"
+            replyShot.lifetime = .keepAlways
+            add(replyShot)
+            use.tap()
+            let field: XCUIElement = app.descendants(matching: .any)["composer.field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5), name)
+            XCTAssertTrue(
+                (field.value as? String ?? "").hasPrefix("@diego Agreed"), "\(name): the draft is in the composer: \(String(describing: field.value))")
+            app.terminate()
+        }
+    }
+
     /// A stored page loads in place, fits its content and opens with the same sandbox full screen.
     @MainActor
     func testAShownPageFitsTheConversationAndOpensFullScreen() throws {

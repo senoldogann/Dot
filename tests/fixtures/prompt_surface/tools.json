@@ -3213,7 +3213,7 @@
     }
   },
   {
-    "description": "Draw a chart, table, choice or image gallery, or show post drafts in the conversation. Group draft alternatives in one call. Post drafts are previews only. Use draft_message for sendable email and iMessage drafts. Compare products to buy in one products card (https links, a downloaded photo each). Images must be raster files in the workspace. Titles and labels take up to 120 characters, a post 5,000, a table cell 240. The web UI draws every card, the phone's app charts and products, the channels none: say what matters in your answer.",
+    "description": "Draw a chart, table, choice or image gallery, or show social posts in the conversation. Show X and LinkedIn posts, drafts and replies as post cards, never a page: the owner's own post, posted (its url) or a draft, as the platform shows it; a reply carries the post it answers in in_reply_to. Post cards next to each other form one row to swipe: one call per row (the posts, then the replies), each after a short line that names what follows, accounts as links to their pages (https://x.com/handle). A card shows and posts nothing: posting goes through the posting tools; mark a post posted only when it is, with its url. Use draft_message for sendable email and iMessage drafts. Compare products to buy in one products card (https links, a downloaded photo each). Images and avatars must be raster files in the workspace. Titles and labels take up to 120 characters, a post 5,000, a note 80, a table cell 240. The web UI draws every card, the phone's app charts, posts and products, the channels none: say what matters in your answer.",
     "name": "show_cards",
     "parameters": {
       "additionalProperties": false,
@@ -3225,11 +3225,75 @@
               {
                 "additionalProperties": false,
                 "properties": {
-                  "account": {
-                    "type": "string"
+                  "author": {
+                    "additionalProperties": false,
+                    "description": "The owner's account; left out: their handle.",
+                    "properties": {
+                      "avatar": {
+                        "description": "Workspace raster.",
+                        "type": "string"
+                      },
+                      "handle": {
+                        "description": "Without @.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "Display name.",
+                        "type": "string"
+                      },
+                      "verified": {
+                        "default": false,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "handle"
+                    ],
+                    "type": "object"
+                  },
+                  "in_reply_to": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "author": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "avatar": {
+                            "description": "Workspace raster. Its parts nest deeper than shown here: give it as the service's docs say.",
+                            "type": "string"
+                          },
+                          "handle": {
+                            "description": "Without @.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "Display name. Its parts nest deeper than shown here: give it as the service's docs say.",
+                            "type": "string"
+                          },
+                          "verified": {
+                            "default": false,
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "handle"
+                        ],
+                        "type": "object"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "author",
+                      "text"
+                    ],
+                    "type": "object"
                   },
                   "kind": {
-                    "const": "post_draft",
+                    "const": "post",
                     "type": "string"
                   },
                   "media": {
@@ -3254,17 +3318,36 @@
                     "maxItems": 4,
                     "type": "array"
                   },
+                  "note": {
+                    "description": "A quiet aside.",
+                    "type": "string"
+                  },
                   "platform": {
+                    "enum": [
+                      "x",
+                      "linkedin"
+                    ],
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "draft",
+                      "posted"
+                    ],
                     "type": "string"
                   },
                   "text": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "description": "The post's address, once posted.",
                     "type": "string"
                   }
                 },
                 "required": [
                   "kind",
                   "platform",
-                  "account",
+                  "state",
                   "text"
                 ],
                 "type": "object"

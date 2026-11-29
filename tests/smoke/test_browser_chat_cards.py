@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import time
 from pathlib import Path
 
@@ -26,7 +27,8 @@ TITLE: str = "Visits by month"
 UNTRUSTED_TEXT: str = '<img src="/missing" onerror="window.cardCodeRan = true">\nLiteral post text'
 CHOICE: str = "Show the monthly totals"
 POST_URL: str = "https://x.com/example/status/123456"
-POSTED_TEXT: str = "A published post with enough text to show how the card collapses."
+POSTED_TEXT: str = "A published post, set as X sets it."
+REPLIED_TEXT: str = "A written decision beats raw notes."
 CARDS: JsonArray = [
     {
         "kind": "chart",
@@ -36,9 +38,21 @@ CARDS: JsonArray = [
         "series": [{"name": "Visits", "values": [4, 7, 9]}],
         "unit": "visits",
     },
-    {"kind": "post_draft", "platform": "X", "account": "@example", "text": UNTRUSTED_TEXT},
-    {"kind": "post_draft", "platform": "X", "account": "@example", "text": "Second draft"},
-    {"kind": "post_draft", "platform": "X", "account": "@other", "text": "Third draft"},
+    {"kind": "post", "platform": "x", "state": "draft", "text": UNTRUSTED_TEXT},
+    {"kind": "post", "platform": "x", "state": "draft", "text": "Second draft", "author": {"handle": "@example"}},
+    {
+        "kind": "post",
+        "platform": "x",
+        "state": "draft",
+        "text": "@diego Agreed.",
+        "author": {"handle": "example"},
+        "in_reply_to": {
+            "author": {"name": "Diego Ramos", "handle": "diego", "verified": True},
+            "text": REPLIED_TEXT,
+            "url": "https://x.com/diego/status/1",
+        },
+        "note": "Answers his point first",
+    },
     {"kind": "choice", "prompt": "Which report?", "options": [CHOICE, "Show the yearly total"]},
     {"kind": "image_gallery", "title": "Reference", "images": [{"path": "chart-preview.png", "alt": "Blue sample"}]},
 ]
@@ -66,42 +80,52 @@ async def _check_cards(page: Page, width: int, shots: Path) -> None:
     await expect(chart.locator("rect")).to_have_count(3)
     await page.get_by_text("Chart data", exact=True).click()
     await expect(page.get_by_role("cell", name="9", exact=True)).to_be_visible()
-    carousel: Locator = page.get_by_role("group", name="Post drafts")
+    carousel: Locator = page.get_by_role("group", name="Posts")
     await expect(carousel.locator("article")).to_have_count(3)
     assert await carousel.evaluate("(node) => node.scrollWidth > node.clientWidth")
     assert await page.evaluate("() => document.documentElement.scrollWidth === window.innerWidth")
     first: Locator = carousel.locator("article").first
-    assert await first.locator(".chat-draft-text").text_content() == UNTRUSTED_TEXT
+    assert await first.locator(".post-text").text_content() == UNTRUSTED_TEXT
     await expect(first.locator("img")).to_have_count(0)
     assert not await page.evaluate("() => window.cardCodeRan === true")
-    await expect(first.get_by_text("Post", exact=True)).to_be_visible()
+    # The owner's own draft: "Draft" for a name, no handle when Settings holds none, a copy button and one action.
+    await expect(first.locator(".post-name")).to_have_text("Draft")
+    await expect(first.locator(".post-handle")).to_have_text("")
+    await expect(first.get_by_role("button", name="Copy the post")).to_be_visible()
     await expect(first.get_by_role("link", name="Open on X")).to_have_count(0)
-    shared: Locator = carousel.get_by_role("article", name="Shared post for @example")
-    await expect(shared.locator("summary")).to_contain_text("Shared: A published post")
-    link: Locator = shared.get_by_role("link", name="Open on X", include_hidden=True)
-    await expect(link).not_to_be_visible()
-    await shared.locator("summary").click()
-    await expect(link).to_be_visible()
+    shared: Locator = carousel.get_by_role("article", name="Post on X by @example")
+    await expect(shared.locator(".post-name")).to_have_text("Posted")
+    await expect(shared.locator(".post-handle")).to_have_text("@example")
+    link: Locator = shared.get_by_role("link", name="Open on X")
     await expect(link).to_have_attribute("href", POST_URL)
-    await expect(shared.locator(".chat-draft-text")).to_have_text(POSTED_TEXT)
-    await expect(shared.get_by_role("button")).to_have_count(0)
-    await expect(carousel.locator(".chat-draft-cancelled").get_by_text("Cancelled", exact=True)).to_be_visible()
+    await expect(shared.locator(".post-text")).to_have_text(POSTED_TEXT)
+    await expect(shared.get_by_role("button", name="Use this draft")).to_have_count(0)
+    # A reply draws the post it answers above it, joined by the thread line, its author's verified mark beside the name.
+    reply: Locator = carousel.get_by_role("article", name="X reply draft to @diego")
+    await expect(reply.locator(".post-replied .post-name")).to_have_text("Diego Ramos")
+    await expect(reply.get_by_role("img", name="Verified")).to_be_visible()
+    await expect(reply.locator(".post-replied-text")).to_have_text(REPLIED_TEXT)
+    await expect(reply.locator(".post-line")).to_be_visible()
+    assert (await reply.locator(".post-line").bounding_box() or {"height": 0})["height"] > 8
+    await expect(reply.locator(".post-note")).to_have_text("Answers his point first")
+    # The reply was cancelled: its own name line says so, the answered author's name stays, and no button is left.
+    await expect(reply).to_have_class(re.compile(r"\bpost-cancelled\b"))
+    await expect(reply.locator(".post-answer .post-name")).to_have_text("Cancelled")
+    await expect(reply.get_by_role("button")).to_have_count(0)
+    # The cards of a row are as tall as each other, so their actions line up.
+    heights: list[float] = [
+        (await card.bounding_box() or {"height": 0})["height"] for card in await carousel.locator("article").all()
+    ]
+    assert max(heights) - min(heights) < 1, heights
     await carousel.scroll_into_view_if_needed()
-    await carousel.screenshot(path=shots / f"chat-draft-carousel-{width}.png")
+    await carousel.screenshot(path=shots / f"post-cards-{width}.png")
     await expect(page.get_by_role("img", name="Blue sample")).to_be_visible()
     await expect(page.get_by_role("img", name="Blue sample")).to_have_js_property("naturalWidth", 16)
 
-    await first.get_by_role("button", name="Edit", exact=True).click()
-    await first.get_by_role("textbox", name="Post text").fill("Edited\npost.")
-    await first.get_by_role("button", name="Save edit").click()
-    await first.get_by_role("button", name="Prepare to publish").click()
+    # "Use this draft" writes the draft's words into the message box and sends nothing.
+    await first.get_by_role("button", name="Use this draft").click()
     composer: Locator = page.locator('textarea[aria-label^="Message for"]').last
-    value: str = await composer.input_value()
-    assert json.loads(value.split("\n", 1)[1]) == {"platform": "X", "account": "@example", "text": "Edited\npost."}
-    await first.get_by_role("button", name="Cancel", exact=True).click()
-    await expect(first.get_by_text("Cancelled", exact=True)).to_be_visible()
-    await expect(first.locator(".chat-draft-text")).to_have_text("Edited post.")
-    await expect(first.get_by_role("button")).to_have_count(0)
+    await expect(composer).to_have_value(UNTRUSTED_TEXT)
     await composer.fill("")
 
 
@@ -188,10 +212,8 @@ async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_th
                 next_id: str = page.url.rpartition("/")[2]
                 assert (await _done(runtime, next_id)).goal == CHOICE
                 await expect(page.get_by_role("img", name=f"{TITLE}, bar chart")).to_be_visible()
-                await expect(page.get_by_role("group", name="Post drafts").locator("article")).to_have_count(3)
-                await expect(
-                    page.get_by_role("article", name="Shared post for @example").locator("summary")
-                ).to_be_visible()
+                await expect(page.get_by_role("group", name="Posts").locator("article")).to_have_count(3)
+                await expect(page.get_by_role("article", name="Post on X by @example")).to_be_visible()
                 assert not errors, errors
             finally:
                 await browser.close()

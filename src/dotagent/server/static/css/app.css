@@ -13210,30 +13210,193 @@ dialog.teach {
   grid-auto-columns: min(100%, 32rem);
 }
 
-.chat-draft {
-  grid-template-rows: auto 1fr auto;
+/* Social posts (item 2188): a card each, set as its platform sets a post. The account's round face, its name (bold)
+   and handle (quiet) on one line with a copy button at the end; the text as written below it, at the conversation's
+   own size; one action across the foot. A reply draws the post it answers above it, the two faces joined by a thread
+   line. The cards of a row are as tall as the tallest, so the action buttons line up. */
+.post-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-radius: var(--radius-lg);
   scroll-snap-align: start;
 }
 
-.chat-draft-head {
+.post-entry {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
   align-items: center;
-  gap: var(--space-3);
+  min-width: 0;
 }
 
-.chat-draft-avatar {
+.post-entry > .post-text {
+  grid-column: 1 / -1;
+}
+
+.post-replied,
+.post-answer {
+  align-items: start;
+  row-gap: var(--space-1);
+}
+
+.post-replied > .post-rail {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  /* The line runs on through the gap between the two posts to the face of the answer. */
+  margin-block-end: calc(-1 * var(--space-3));
+}
+
+.post-line {
+  width: 2px;
+  margin-block-start: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+
+.post-replied > .post-who,
+.post-answer > .post-who {
+  min-height: 40px;
+}
+
+.post-replied > .post-text,
+.post-answer > .post-text {
+  grid-column: 2 / -1;
+}
+
+.post-replied-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+}
+
+.post-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: var(--weight-label);
+}
+
+.post-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+  min-width: 0;
+}
+
+.post-replied > .post-who {
+  flex-wrap: nowrap;
+}
+
+.post-name {
+  overflow: hidden;
+  font-weight: var(--weight-title);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.post-verified {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-strong);
+}
+
+.post-handle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.post-entry:not(.post-replied) > .post-who {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.post-copy {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--text);
+  align-self: start;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  cursor: pointer;
 }
 
-.chat-draft-text {
+@media (hover: hover) {
+  .post-copy:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.post-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.post-text {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
   white-space: pre-wrap;
+}
+
+.post-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-2);
+}
+
+.post-media img {
+  width: 100%;
+  max-height: 280px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.post-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+/* The action sits at the foot of the card, however long the text above it. */
+.post-action {
+  width: 100%;
+  margin-block-start: auto;
+  min-height: 44px;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.post-cancelled {
+  background: var(--surface-2);
+  color: var(--muted);
 }
 
 /* Products a run compared (item 2123): a row of cards that scrolls sideways and stops on a card, the next one peeking
@@ -13851,40 +14014,6 @@ dialog.product-sheet::backdrop {
 
 .chat-card-media figcaption {
   color: var(--muted);
-}
-
-.chat-draft-cancelled {
-  color: var(--muted);
-  background: var(--surface-2);
-}
-
-.chat-draft:has(> .chat-draft-shared) {
-  align-self: start;
-  grid-template-rows: auto;
-}
-
-.chat-draft-shared summary {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  cursor: pointer;
-}
-
-.chat-draft-shared summary::after {
-  content: "";
-  width: 0.45em;
-  aspect-ratio: 1;
-  border-inline-end: 1px solid currentColor;
-  border-block-end: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.chat-draft-shared[open] summary::after {
-  transform: rotate(225deg);
-}
-
-.chat-draft-shared summary strong {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* An agent's work on its page (item 2035), as the phone's bot profile has it: a row each for its work orders, its

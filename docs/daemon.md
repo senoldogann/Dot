@@ -612,12 +612,17 @@ at most and counts the rest; a fetch that failed and a search read none.
 Dot can place cards in the conversation with `show_cards`. The web UI displays charts with a data table, ordinary
 tables, image galleries and choices, whose tap writes the chosen words into the message box for you to send, as a page's
 choice does; while a message is half-written the tap is refused ("Finish the message in the composer first"), so your
-draft is never lost. A channel's step line for the call says "showed cards in the web view": the channel draws none. Post drafts show the platform, account and text together, and related drafts scroll sideways. You can copy,
-edit or cancel a draft in the current view. Cancelled drafts stay visible in muted colours. **Prepare to publish** puts
-a text-only draft in the composer for you to review and send as a request. The resulting run goes through the existing
-post policy. The renderer can show a confirmed X result as a collapsed **Shared** row that opens to the post text and
-its **Open on X** link. Recording that result from a card's Share action requires the planned publisher. Mail and
-iMessage drafts are sent through their own cards.
+draft is never lost. A channel's step line for the call says "showed cards in the web view": the channel draws none.
+Social posts (item 2188) are post cards set as X or LinkedIn sets a post: the account's round face, its name (for your
+own post **Posted** or **Draft**) and handle, the text as written, a copy button and one action across the foot, **Open
+on X** (or LinkedIn) for a posted post and **Use this draft** for a draft, which writes its words into the message box
+and sends nothing, as a choice does. A reply draft shows the post it answers above it, the author's name, verified mark
+and handle, the two faces joined by a thread line; a short note of the run's stands quietly under the text. Your own
+handle, when the run leaves the author out, is the one of Settings › Mentions. Posts next to each other scroll sideways
+as one row, the cards as tall as each other. A daemon's word that a draft was cancelled dims it as **Cancelled**; one
+that it was posted, with the post's address on its platform's site, turns it into the posted card. Posting goes through
+the posting tools and their approval as before: a card posts nothing. Mail and iMessage drafts are sent through their
+own cards.
 
 A delegated run
 is a row, drawn as a developer tool draws its helpers (item 1331): a small face with its state at the corner (turning

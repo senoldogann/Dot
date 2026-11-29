@@ -185,7 +185,7 @@ class ThreadView(FrozenModel):
     ``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its
     cursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.
     ``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:
-    their page references and the card events that hold a chart or products."""
+    their page references and the card events that hold a chart, products or a social post."""
 
     revision: int
     thread: ThreadRecord
@@ -304,7 +304,7 @@ def shown_in_conversation(events: list[EventRecord]) -> list[EventRecord]:
     """The events a phone draws in the conversation of a run whose events it has not read, from
     :meth:`Store.shown_events_for_runs`: the page references whose id is shaped as a stored page's (a malformed one is
     dropped here, not sent to every client) and the card events, which that query already narrowed to those holding a
-    chart or products. Every other kind is left out."""
+    chart, products or a social post. Every other kind is left out."""
     return [
         event
         for event in events

@@ -1298,7 +1298,7 @@ so a view kept by revision holds the account of its last move until the run ends
 with `before`) and
 `newest_events` (the tail of its
 events, 200 at most, `newest_events_cut` when older ones were left out), `shown_events` (the page references
-and the `cards_shown` events that hold a chart or products, of the returned runs, with their original event ids for placement in
+and the `cards_shown` events that hold a chart, products or a social post (item 2188), of the returned runs, with their original event ids for placement in
 the transcript), `queue` (as `GET /api/threads/{id}/queue`),
 `asks` (the approvals and questions waiting, its helpers' among them), `helpers` (the runs its runs started in chats of
 their own, newest first, the newest 50 at most (`background` is drawn from them), each with `run_id`, `thread_id` (the helper's own chat, which a row opens), `title` (the first

@@ -157,7 +157,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 150 when the batch of 2026-11-29 put items 2040, 2123, 2130 and 2145-2146 together on main, with the
 # `travel` group's line in the prompt (35,966 measured here; system 9,355, tools 26,401), the rest room for the gate's
 # runner's longer paths.
-BUDGET_TOKENS: int = 36_100
+# Raised by 450 for the post card of item 2188 (a social post's author, state, link, the post it answers and a note in
+# place of the post draft's four fields, and the description's lines that keep posts off pages): 36,466 measured here.
+BUDGET_TOKENS: int = 36_550
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -215,7 +217,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_400
 # Raised by 300 for the products card of item 2123 above.
 # Raised by 250 for `finish`'s `questions` of item 2130 above.
 # Raised by 350 for the flight search schema above (1,059 serialized characters).
-TOOLS_BUDGET_TOKENS: int = 26_450
+# Raised by 500 for the post card of item 2188 above (26,901 measured here).
+TOOLS_BUDGET_TOKENS: int = 26_950
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

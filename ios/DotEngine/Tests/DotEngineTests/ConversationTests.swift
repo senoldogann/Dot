@@ -207,6 +207,68 @@ final class ConversationTests: XCTestCase {
             conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "chart:11:0", "products:11:0", "r:run_a"])
     }
 
+    /// Social posts (`show_cards`, kind `post`, item 2188) next to each other stand as one row where they were shown,
+    /// a chart between two posts splitting them in two rows; a malformed post is left out of its row without splitting
+    /// it, a link off the platform's own site or on a draft is dropped, and an earlier Dot's `post_draft` is the owner's
+    /// draft.
+    func testPostsNextToEachOtherAreOneRowAndABadPostIsLeftOut() throws {
+        let chart: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Sales"), "chart_type": .string("bar"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1)])])]),
+        ])
+        let posted: JSONValue = .object([
+            "kind": .string("post"), "platform": .string("x"), "state": .string("posted"), "text": .string("Shipped.\n\nTry it."),
+            "author": .object(["name": .null, "handle": .string("owner_x"), "verified": .bool(false), "avatar": .string("0123456789abcdef01234567.png")]),
+            "url": .string("https://x.com/owner_x/status/1"), "in_reply_to": .null, "note": .null, "media": .array([]),
+        ])
+        let reply: JSONValue = .object([
+            "kind": .string("post"), "platform": .string("x"), "state": .string("draft"), "text": .string("@diego agreed."),
+            "author": .null, "url": .string("https://x.com/owner_x/status/2"),
+            "in_reply_to": .object([
+                "author": .object(["name": .string("Diego"), "handle": .string("diego"), "verified": .bool(true), "avatar": .string("../a.png")]),
+                "text": .string("A written decision beats raw notes."), "url": .null,
+            ]),
+            "note": .string("Softer"), "media": .array([]),
+        ])
+        let offSite: JSONValue = .object([
+            "kind": .string("post"), "platform": .string("linkedin"), "state": .string("posted"), "text": .string("Hi"),
+            "url": .string("https://x.com/owner_x/status/3"),
+        ])
+        let unknown: JSONValue = .object(["kind": .string("post"), "platform": .string("mastodon"), "state": .string("draft"), "text": .string("Hi")])
+        let earlier: JSONValue = .object([
+            "kind": .string("post_draft"), "platform": .string("X"), "account": .string("@owner_x"), "text": .string("Old draft"), "media": .array([]),
+        ])
+        let shown: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array([posted, unknown, reply, chart, offSite, earlier])])
+        let rows: [ShownPosts] = ShownPosts.rows(of: shown)
+        XCTAssertEqual(rows.map { $0.posts.map(\.text) }, [["Shipped.\n\nTry it.", "@diego agreed."], ["Hi", "Old draft"]])
+        let first: ShownPosts.Post = rows[0].posts[0]
+        XCTAssertEqual(first.url?.absoluteString, "https://x.com/owner_x/status/1")
+        XCTAssertEqual(first.author.avatar, "0123456789abcdef01234567.png")
+        XCTAssertEqual(first.author.handleText, "@owner_x")
+        let answer: ShownPosts.Post = rows[0].posts[1]
+        XCTAssertEqual(answer.id, 1)
+        XCTAssertNil(answer.url)
+        XCTAssertEqual(answer.author.handleText, "")
+        XCTAssertEqual(answer.inReplyTo?.author.name, "Diego")
+        XCTAssertEqual(answer.inReplyTo?.author.verified, true)
+        XCTAssertNil(answer.inReplyTo?.author.avatar)
+        XCTAssertEqual(answer.note, "Softer")
+        XCTAssertNil(rows[1].posts[0].url)
+        XCTAssertEqual(rows[1].posts[1].platform, "x")
+        XCTAssertEqual(rows[1].posts[1].state, .draft)
+        XCTAssertEqual(rows[1].posts[1].author.handle, "owner_x")
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Two posts:", []), shown,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Pick one.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(
+            conversation(of: live, pending: [], streaming: true, context: .none).map(\.id),
+            ["u:run_a", "a:10", "posts:11:0", "chart:11:0", "posts:11:1", "r:run_a"])
+        XCTAssertNil(postLink("https://x.com.evil.example/a/status/1", platform: "x"))
+        XCTAssertNil(postLink("http://x.com/a/status/1", platform: "x"))
+        XCTAssertNotNil(postLink("https://www.linkedin.com/feed/update/1", platform: "linkedin"))
+    }
+
     /// The price and the quote a question about a product carries read as the web writes them (`products.js`): the
     /// link's host, never its whole address.
     func testAProductQuoteHasItsTitlePriceStoreNoteAndPage() throws {
