@@ -14,6 +14,7 @@ import { ROUTINE_SOURCES } from "./routinewords.js";
 import { pageCard } from "./pageframe.js";
 import { prose } from "./prose.js";
 import { sayFoot, stepMessage } from "./reactions.js";
+import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
 import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, narrates, pictureCard, toolRow } from "./tools.js";
 import { firstWordsPhrase } from "./workstatus.js";
@@ -472,7 +473,7 @@ function turn(past, editFromHereOf, known, signal, reactions) {
   const answerAs = (status) =>
     answerMessage({ actorId: past.agent_id ?? "dot", status, text: past.result, endedAt: past.finished_at, startedAt: past.created_at, href: null, reactions, runId: past.id });
   let answer = ended
-    ? answerAs(past.status)
+    ? answerAs(outcomeOf(past.status, "", false, past.end_reason))
     : el("div", { class: "note" }, icon("clock"), el("span", null, t("history.thisTaskIsStillGoing")), el("a", { class: "small", href }, t("history.openTask")));
   // Once the run's events are read: a run that stopped for what only the owner gives waits on them, and says what
   // (item 1061), where its stored status alone said it failed; the pages it read on the web go under its answer (item
@@ -483,16 +484,27 @@ function turn(past, editFromHereOf, known, signal, reactions) {
     }
     const finished = events.find((event) => event.kind === "run_finished");
     const needs = typeof finished?.data.needs === "string" ? finished.data.needs.trim() : "";
-    const waits = outcomeOf(past.status, needs) !== past.status;
+    const waiting = finished?.data.waiting === true;
+    const waits = outcomeOf(past.status, needs, waiting, past.end_reason) !== outcomeOf(past.status, "", false, past.end_reason);
+    // A run that ended not verified (item 2096) keeps what it needs from the owner under its answer, as the live page
+    // draws it: its outcome is not verified either way, so the needs are not told by the outcome.
+    const unverifiedNeeds = isUnverified(past.status, past.end_reason) && needs !== "";
     const sources = sourcesRow(events);
-    if (!waits && sources === null) {
+    if (!waits && !unverifiedNeeds && sources === null) {
       return;
     }
     keepPlace(answer, () => {
+      if (unverifiedNeeds) {
+        answer.after(needsAside(needs));
+      }
       if (waits) {
-        const waiting = answerAs(outcomeOf(past.status, needs));
-        answer.replaceWith(waiting, needsAside(needs));
-        answer = waiting;
+        const waitingAnswer = answerAs(outcomeOf(past.status, needs, waiting, past.end_reason));
+        if (needs === "") {
+          answer.replaceWith(waitingAnswer);
+        } else {
+          answer.replaceWith(waitingAnswer, needsAside(needs));
+        }
+        answer = waitingAnswer;
       }
       if (sources !== null) {
         answer.querySelector(":scope > .answer-foot")?.before(sources);

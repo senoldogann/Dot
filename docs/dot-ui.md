@@ -23,7 +23,19 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button: each its badge, name and how many chats it has, to its conversation else its page,
   then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). The badge's letters
-  (`badge.js`) are drawn from `data-code`, a mark of the row and no text.
+  (`badge.js`) are drawn from `data-code`, a mark of the row and no text. While a row's run works, the badge gives its
+  place to the agent's face, living (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
+  each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it
+  stands still off screen and while the page is away, glows instead under `prefers-reduced-motion`, and the row goes
+  back to its badge once the run rests, waits on the owner or fails. A chat's own face in its page lives the same way
+  while its run works. While the search has words, chips stand under it (`searchfinds.js`, `searchscope.js`): **All**,
+  **Messages**, **Bots**, **Files**. The chats whose titles hold the words stay the list's rows;
+  above them, each kind under its heading, what the chats say (`GET /api/threads/search`, the words found in bold), the
+  bots whose name or role holds every word, and the files attached to the chats or written by their runs
+  (`GET /api/threads/search/files`);
+  All shows three of each with **See all**, a chip every find of its kind, and Bots and Files hide the list. A message
+  opens its chat on the run it is of, scrolled to it, with a ring that fades (`chatfind.js`), and one of a chat with no
+  run (nothing to open) is left out; a file opens its chat, a bot its conversation.
 - **The stage bar** (`shell.js`, `stage.js`, `shell.css`): 52 px, sticky, a hairline under it only once the page has scrolled
   under it (`layout.js`, `data-scrolled`). At the left the sidebar's button (a phone's Back or menu: the edge swipe and the
   rules of Back are those of items 338, 1079 and 1321), then the breadcrumb: the bot's badge, its name, a slash and the
@@ -62,6 +74,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
 | Self-repair | `repair.js` | The problems Dot found in its own record and the Claude Code sessions that fixed them. |
 | Providers | `keys.js` | The model providers and the judge's service. |
+| Providers | `customProvider.js` | The form that adds or changes a custom provider (item 1949). |
 | Channels | `channels.js` | The owner's messaging apps as ways to reach Dot. |
 | Hooks | `hooks.js` | Addresses a service calls, signed, to start a scheduled task or a bot ([Hooks](hooks.md)). |
 | Phone | `phone.js` | Dot on a phone through Tailscale, a step at a time. |
@@ -149,7 +162,7 @@ quiet line each. The modules of the conversation and the panel, and what each ho
 | Module | What it draws |
 |---|---|
 | `timeline.js` | The turn by turn flow; a group of helpers is one card (`buildFlock`): faces, "2 helpers", "2 working" in blue, the time, and a row each (`childScope`): the job, what it does now (`callPhrase` of `workstatus.js`), its state in a word beside the time. |
-| `capsule.js` | The bar over the composer, whose status says "Waiting on 2 helpers" only while the run has stopped for them (`waitsOnHelpers` in `waitcounts.js`) and no spinner, and above it the line of what the first helper does now with Details and Stop; once the run was released from its wait (a message of yours, item 1351) the line says "2 helpers keep working in the background" (`waitcounts.js` counts which). A pane in the dock on the bar's own ground (item 1347). A window wider than a phone's (721 px up) draws it; a phone's chat draws `dockbar.js` instead. |
+| `capsule.js` | The bar over the composer, whose status says "Waiting for 2 helpers" only while the run has stopped for them (`waitsOnHelpers` in `waitcounts.js`) and no spinner, and above it the line of what the first helper does now with Details and Stop; once the run was released from its wait (a message of yours, item 1351) the line says "2 helpers keep working in the background" (`waitcounts.js` counts which). A pane in the dock on the bar's own ground (item 1347). A window wider than a phone's (721 px up) draws it; a phone's chat draws `dockbar.js` instead. |
 | `dockbar.js`, `dockwords.js` | A phone's one row over the composer (item 1383): a capsule of glass whose segments are the run's status with its Stop, the plan, helpers, loops, the queue and the commands at work, each there only while it has something to say, with the round way down beside it. `dockwords.js` says which segments there are and their words from what the page knows (pure, `tests/js/dockwords.test.js`); `dockbar.js` draws them and says fewer words, step by step, until the row fits (never a scroll). |
 | `docksheet.js` | The one sheet of a phone's chat: a segment of the capsule opens its detail from the foot of the screen, one at a time, closed by a tap outside, Escape, its handle or a swipe down. The queue, the loops and the commands at work stand in it as the very panes (`queue.js`, `loops.js`, `background.js`) that stay over the composer on a computer; the helpers and the plan are drawn from their words. |
 | `inspector.js` | The side panel, closed by default: one rounded card in two parts, a head that stays (the tabs as a segmented switch, and on a phone the grabber and Close) and a body that scrolls (`.inspector-body`), whose sections each have a small sticky head (`.panel-section-head`: title, count, buttons on one line) over tight rows on the 8 px scale. A sheet from the foot on a phone. |

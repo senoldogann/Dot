@@ -74,6 +74,7 @@ from dotagent.browser.driver import (
     run_step,
     screenshot_jpeg,
     scroll_page,
+    tab_answers,
     text_in_frames,
     text_shown,
     upload_files,
@@ -362,6 +363,11 @@ _FRESH_FOR_LOGIN_NOTE: str = (
     "a script of this run ran in this chat's tabs and could copy what is typed there: before the login, Dot closed "
     "them and opened this page again in a new tab"
 )
+# What a page opened from a tab a login was filled into says (item 2076).
+_REPLACED_HELD_NOTE: str = (
+    "a login was filled into this tab: Dot closed it and opened this page in a new tab in its place, where the filled "
+    "page cannot come back; the sign-in holds"
+)
 # The title a tab list gives a tab on a URL the rules forbid, which is not read (item 554).
 _UNREAD_TITLE: str = "(not read: a URL that may not be opened; switching to the tab resets it)"
 # The longest address a note on a tab carries whole.
@@ -559,13 +565,17 @@ def threads_in_use(threads: Mapping[str, ThreadTabs], kept: frozenset[str]) -> l
     return [thread_id for thread_id, thread in threads.items() if thread.lock.locked() or thread_id in kept]
 
 
-def threads_to_release(threads: Mapping[str, ThreadTabs], cutoff: float, kept: frozenset[str]) -> list[str]:
-    """The chats whose tabs the idle reaper releases: unused since ``cutoff`` and not in use now, unless a run of the
-    chat is at work (``kept``): a run that waits for an answer or for a long command finds its pages as it left them."""
+def threads_to_release(threads: Mapping[str, ThreadTabs], cutoff: float, now: float, kept: frozenset[str]) -> list[str]:
+    """The chats whose tabs the idle reaper releases: unused since ``cutoff``, or, for a chat whose ended run kept its
+    tab for the owner, once that time (:attr:`ThreadTabs.release_at`) is past at ``now``, however long ago it was
+    used; and not in use now, unless a run of the chat is at work (``kept``): a run that waits for an answer or for a
+    long command finds its pages as it left them."""
     return [
         thread_id
         for thread_id, thread in threads.items()
-        if thread.last_used < cutoff and not thread.lock.locked() and thread_id not in kept
+        if (0 < thread.release_at <= now if thread.release_at else thread.last_used < cutoff)
+        and not thread.lock.locked()
+        and thread_id not in kept
     ]
 
 
@@ -1780,8 +1790,8 @@ class BrowserSession:
         released."""
         while True:
             await asyncio.sleep(_REAP_INTERVAL_S)
-            cutoff: float = time.monotonic() - self._config.tab_idle_s
-            for thread_id in threads_to_release(self._threads, cutoff, self._kept()):
+            now: float = time.monotonic()
+            for thread_id in threads_to_release(self._threads, now - self._config.tab_idle_s, now, self._kept()):
                 _log.info("browser_idle_thread_released", thread_id=thread_id)
                 try:
                     await self.release_thread(thread_id)
@@ -1925,30 +1935,44 @@ class BrowserSession:
             if closed:
                 _log.info("browser_idle_background_tabs_closed", thread_id=thread_id, tabs=len(closed))
 
-    async def end_of_run(self, thread_id: str, *, keep_current: bool) -> None:
-        """Tidy the tabs of a chat whose run has ended (item 696): every one when ``keep_current`` is false (a chat no
-        message continues: a helper's, one an unwatched run opened, item 1168), else every one but the current tab,
-        which stays for a message that goes on from it until ``tab_idle_s``. Nothing is closed while another run works
-        in the chat. Only the chat's own tabs are closed: those of other chats, at work or not, and the owner's tabs
-        are not touched."""
+    async def end_of_run(self, thread_id: str, keep_s: float) -> None:
+        """Close the tabs of a chat whose run has ended (items 696 and 2152), but a tab the owner is showing a task in
+        (item 423): every one of them when ``keep_s`` is 0, else every one but the current tab, which stays ``keep_s``
+        seconds more (a page the owner is to sign in or type a code in, or one they keep to look at) and then closes,
+        unless a call of the chat used it meanwhile. Nothing is closed while a run works in the chat. Only the chat's
+        own tabs are closed: those of other chats and tasks, at work or not, and the owner's tabs are not touched."""
         thread: ThreadTabs | None = self._threads.get(thread_id)
         if thread is None or thread_id in self._kept():
             return
-        if not keep_current:
+        if keep_s == 0:
             async with thread.lock:
-                if self._threads.get(thread_id) is thread and thread_id not in self._kept():
+                if self._threads.get(thread_id) is not thread or thread_id in self._kept():
+                    return
+                teaching: object = None if self._teaching is None else self._teaching.page
+                if all(tab.page is not teaching for tab in thread.tabs):
                     await self.release_thread(thread_id)
-            _log.info("browser_run_tabs_released", thread_id=thread_id)
+                    _log.info("browser_run_tabs_released", thread_id=thread_id)
+                    return
+                # The owner is showing a task in one of the chat's tabs: that tab, and the recording with it, stays for
+                # the owner to finish; the run's others close.
+                others: list[Tab] = [tab for tab in thread.tabs if tab.page is not teaching]
+                for tab in others:
+                    url: str = tab.page.url
+                    await self._close_tab_object(thread, tab)
+                    note_closed(thread, url, "Dot closed it when the run that used it ended")
+            _log.info("browser_run_tabs_closed_but_the_taught_one", thread_id=thread_id, tabs=len(others))
             return
         async with thread.lock:
-            if self._threads.get(thread_id) is not thread or thread_id in self._kept():
+            if self._threads.get(thread_id) is not thread or thread_id in self._kept() or not thread.tabs:
                 return
             background: list[Tab] = [tab for index, tab in enumerate(thread.tabs) if index != thread.active]
             closed: list[Tab] = await self._close_background(
                 thread, background, "Dot closed it when the run that left it in the background ended"
             )
+            thread.release_at = time.monotonic() + keep_s
         if closed:
             _log.info("browser_run_background_tabs_closed", thread_id=thread_id, tabs=len(closed))
+        _log.info("browser_run_current_tab_kept", thread_id=thread_id, keep_s=keep_s)
 
     async def _close_background(self, thread: ThreadTabs, tabs: Sequence[Tab], why: str) -> list[Tab]:
         """Close ``tabs`` of ``thread``, but not its current one nor the tab a task is being shown in, note on the
@@ -2222,6 +2246,9 @@ class BrowserSession:
             await self._note_front()
             playwright: Playwright | None = self._playwright
             thread.last_used = time.monotonic()
+            # A tab a run kept for the owner is the chat's again once a call of it works there (item 2152): the end of
+            # that call's run decides when it closes.
+            thread.release_at = 0.0
             browser: Browser | None = self._browser
             try:
                 yield thread
@@ -2254,10 +2281,15 @@ class BrowserSession:
             add_note(tab, _STILL_LOADING)
 
     async def _settle(self, tab: Tab) -> None:
-        """Let a navigation that is under way commit, then wait for a quiet DOM."""
+        """Let a navigation that is under way commit, then wait for a quiet DOM. While one is under way the page is
+        asked first whether it answers at all (item 2079): the wait for the commit and the one for the page to answer
+        took a bound each, so a stuck tab was said only after twice ``navigation_timeout_s``, past the limit of the
+        tool that waited (``browser_snapshot``'s 45 s), which then cut it with no word of what was wrong."""
         if tab.page.is_closed():
             return
         config: BrowserConfig = self._config
+        if not tab.nav_idle.is_set():
+            await tab_answers(tab.page, _ms(config.navigation_timeout_s))
         await self._let_commit(tab)
         await wait_dom_quiet(tab.page, config.settle_quiet_ms, config.settle_max_ms, _ms(config.navigation_timeout_s))
 
@@ -2890,8 +2922,12 @@ class BrowserSession:
         :func:`dotagent.tools.web._renderer_for`) every request the tab sends meanwhile, redirect hops and the page's
         own resources included, is refused before it is sent when its address is not a public one or cannot be read
         (item 1319); in Dot's own Chrome only, where the requests are Dot's to answer. The browser tools never ask."""
+        # The rules on the address first: a refused one leaves the chat's tabs as they were, the filled one too.
+        self._require_allowed(url)
         async with self._locked(thread_id, opens=True) as thread:
             tab: Tab = await self._current_tab(thread)
+            if tab.vault_held:
+                tab = await self._replace_held(thread, tab)
             held: bool = public_only and self._config.mode == "own"
             if held:
                 self._public_only_pages.add(tab.page)
@@ -2900,6 +2936,21 @@ class BrowserSession:
             finally:
                 if held:
                     self._public_only_pages.discard(tab.page)
+
+    async def _replace_held(self, thread: ThreadTabs, held: Tab) -> Tab:
+        """A new tab in the place of ``held``, a tab a login was filled into, which closes (item 2076): a page opened
+        there leaves the filled one, which only the tab's history could bring back, and with the tab closed no script
+        is kept off the chat's tabs for it (another tab a login was filled into still keeps them off). The sign-in
+        holds in the new tab, as it does in any tab of the browser; the values filled stay the chat's to mask. It is
+        what a run did itself, one call later, once a script was refused while the tab was open."""
+        position: int = thread.tabs.index(held)
+        await self._close_tab_object(thread, held)
+        fresh: Tab = await self._create_tab(thread)
+        thread.tabs.remove(fresh)
+        thread.tabs.insert(position, fresh)
+        thread.active = position
+        add_note(fresh, _REPLACED_HELD_NOTE)
+        return fresh
 
     async def new_tab(self, thread_id: str, url: str, hide_secrets: bool) -> PageView:
         """Open ``url`` in a new tab that becomes the current one."""

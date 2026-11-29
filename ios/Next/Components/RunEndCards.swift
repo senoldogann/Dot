@@ -6,6 +6,7 @@ import SwiftUI
 /// - failed: the cause, Continue where the daemon says it can go on, and Retry (rewind to before the message and send
 ///   it again, item 1185), which asks first whether the files the run changed go back too;
 /// - stopped by the Claude plan's usage limit: when the plan resets, and Resume now (the same `/resume`);
+/// - waiting on the owner (item 2070): "Waiting for you" and what it needs, no red; its card above stays answerable;
 /// - stopped by the owner: the line alone.
 /// Nothing is offered while a run of the chat works, and a card of an older run offers no Continue.
 struct RunEndCard: View {
@@ -90,8 +91,14 @@ struct RunEndCard: View {
     }
 
     private var failed: Bool {
-        if case .ended(let status, _) = ending { return status == "failed" }
+        if case .ended(let status, _) = ending { return status == "failed" && !unverified }
         return false
+    }
+
+    /// The run ended not verified (item 2096): an act of it no call was seen to hold, not a failure of its work.
+    private var unverified: Bool {
+        guard case .ended(let status, _) = ending else { return false }
+        return endedUnverified(status: status, endReason: run?.endReason)
     }
 
     private var resumeTitle: String {
@@ -103,7 +110,10 @@ struct RunEndCard: View {
         if offer.cutOff != nil { return "arrow.uturn.backward" }
         switch ending {
         case .limit: return "info.circle"
-        case .ended(let status, _): return status == "failed" ? "exclamationmark.triangle" : "info.circle"
+        case .ended(let status, _):
+            if status == waitingEnd { return "hand.raised" }
+            if unverified { return "questionmark.circle" }
+            return status == "failed" ? "exclamationmark.triangle" : "info.circle"
         }
     }
 
@@ -113,8 +123,14 @@ struct RunEndCard: View {
         case .limit:
             return String(localized: "The Claude plan's usage limit was reached", comment: "Usage limit card title")
         case .ended(let status, _):
+            if unverified {
+                return String(
+                    localized: "Not verified: Dot never checked part of what it did",
+                    comment: "Notice at the end of a run whose acts the record never showed to hold (item 2096)")
+            }
             switch status {
             case "failed": return String(localized: "The run failed", comment: "Notice at the end of a failed run")
+            case waitingEnd: return String(localized: "Waiting for you", comment: "Notice at the end of a run that waits on the owner")
             case "cancelled": return String(localized: "The run was stopped", comment: "Notice at the end of a stopped run")
             default: return String(localized: "The run ended", comment: "Notice at the end of a run that ended another way")
             }

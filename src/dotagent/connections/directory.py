@@ -4,7 +4,9 @@ service of ``mcp/catalogue.py``, or an application of the Mac, a synced folder o
 ``connections/catalogue.py``; the page reads where it stands from ``GET /connections`` and ``GET /mcp/servers`` and
 takes its step there (items 278 and 279). A service Dot has no way to reach is not listed: Canva, Asana and Box, whose
 servers let in only the clients registered with them, left the page with item 542, and so did the note on the servers
-of Google and Slack, which turn Dot's client away too.
+of Google and Slack, which turn Dot's client away too. Google's Workspace servers came back with item 2112, each signed
+in to with an OAuth client the owner registers with Google (item 2111); Slack's and the others can be added by their
+address with such a client.
 
 A service's mark is its own logo, a file of ``static/icons/plugins`` (Simple Icons' symbol where it draws the brand,
 else gilbarbara/logos, both CC0), which the page draws in one colour, the theme's ink (item 946). A service with no logo
@@ -112,6 +114,15 @@ PLUGINS: tuple[PluginListing, ...] = (
         logo="google-icon.svg",
         glyph=None,
         ways=(_web("google"),),
+    ),
+    PluginListing(
+        id="gmail",
+        name="Gmail",
+        section="popular",
+        does=None,
+        logo="gmail.svg",
+        glyph=None,
+        ways=(_mcp("gmail"),),
     ),
     PluginListing(
         id="notion",
@@ -1136,6 +1147,24 @@ PLUGINS: tuple[PluginListing, ...] = (
         ways=(_mcp("dingtalk"),),
     ),
     PluginListing(
+        id="google-calendar",
+        name="Google Calendar",
+        section="productivity",
+        does=None,
+        logo="googlecalendar.svg",
+        glyph=None,
+        ways=(_mcp("google-calendar"),),
+    ),
+    PluginListing(
+        id="google-drive",
+        name="Google Drive",
+        section="productivity",
+        does=None,
+        logo="googledrive.svg",
+        glyph=None,
+        ways=(_mcp("google-drive"),),
+    ),
+    PluginListing(
         id="atlassian",
         name="Atlassian",
         section="productivity",
@@ -1521,6 +1550,11 @@ PLUGINS: tuple[PluginListing, ...] = (
 _MCP_SIGNS_IN: str = (
     "A connected app of its own: you sign in on the service's page with your account, and Dot keeps the sign-in."
 )
+_MCP_OWN_CLIENT: str = (
+    "A connected app of its own that registers no client itself: you make an OAuth client of yours with the service, "
+    "Dot asks for its ID and secret once on your Mac, keeps them in a file only you can read, and you sign in on the "
+    "service's page."
+)
 _MCP_OPEN: str = "A connected app of its own, open to all: there is nothing to sign in to."
 _MCP_KEY: str = (
     "A connected app of its own, with a key of yours: Dot asks for it once, keeps it on this Mac in a file only you can"
@@ -1570,11 +1604,15 @@ def _way_view(way: PluginWay) -> PluginWayView:
             data = f"On this Mac, a small program Dot starts with {service.command}; {_TO_MODEL}"
         if service.signs_in:
             data += " Dot keeps your sign-in in its own folder."
-        if service.secrets:
+        if service.setup is not None:
+            data += " Your client's ID and secret are kept on this Mac and go to the service's sign-in alone."
+        elif service.secrets:
             data += " Your key is kept on this Mac and goes to the service alone."
         how: str
         if service.command is not None:
             how = _MCP_LOCAL.format(command=service.command) + (_MCP_LOCAL_KEY if service.secrets else "")
+        elif service.setup is not None:
+            how = f"{_MCP_OWN_CLIENT} {service.setup}"
         elif service.signs_in:
             how = _MCP_SIGNS_IN
         elif service.secrets:
