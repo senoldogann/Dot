@@ -158,7 +158,7 @@ struct ChatSettingsSheet: View {
 
     private var approvalsPage: some View {
         SettingsScroll(title: String(localized: "Approvals", comment: "Chat settings row: the approval mode the run works under")) {
-            GroupedSection(header: nil, footer: String(localized: "Free mode, which asks nothing, is switched for all of Dot on the Mac.", comment: "Chat settings: free mode is not a chat's choice")) {
+            GroupedSection(header: nil, footer: String(localized: "Free mode, which asks nothing, is switched for all of Dot in Settings › Permissions.", comment: "Chat settings: free mode is not a chat's choice")) {
                 RadioRow(title: approvalWords(nil), description: macApprovalWords, isSelected: draft.choices.approvals == nil) {
                     draft.choices = draft.choices.with(approvals: nil)
                 }

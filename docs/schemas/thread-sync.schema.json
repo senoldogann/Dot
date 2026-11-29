@@ -1170,7 +1170,7 @@
     },
     "QueuedMessageView": {
       "additionalProperties": false,
-      "description": "A queued message with the files it carries named, so editing it puts them back in the box (item 376).",
+      "description": "A queued message with the files it carries named, so editing it puts them back in the box (item 376), and\nwhether it may start now as a task of its own of its chat (``separate``, item 2131: **Run separately**, which moves\nit to a new task, ``POST /api/queue/{id}/move`` with no thread).",
       "properties": {
         "agent_id": {
           "anyOf": [
@@ -1331,6 +1331,10 @@
           "title": "Position",
           "type": "integer"
         },
+        "separate": {
+          "title": "Separate",
+          "type": "boolean"
+        },
         "source": {
           "title": "Source",
           "type": "string"
@@ -1369,7 +1373,8 @@
         "agent_id",
         "source",
         "created_at",
-        "files"
+        "files",
+        "separate"
       ],
       "title": "QueuedMessageView",
       "type": "object"
@@ -2283,6 +2288,14 @@
             }
           ],
           "title": "Timezone"
+        },
+        "watch": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Watch",
+          "type": "array"
         }
       },
       "required": [

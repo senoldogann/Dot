@@ -80,6 +80,44 @@ export function costWords(cost) {
   return `~${dollars(cost.usd)}${plan ? " + plan" : ""}`;
 }
 
+/**
+ * What a verified result cost (item 2139): the tokens and the estimate of `cost` (every run's, failed ones too) over the
+ * `verified` runs that ended done, "1.2M tokens, ~$0.12 a verified result"; null with none verified.
+ */
+export function perResult(cost, tokens, verified) {
+  if (verified === 0) {
+    return null;
+  }
+  let money = costWords(cost);
+  if (cost !== null && cost !== undefined && cost.usd !== null && !(cost.plan_models.length > 0 && cost.usd === 0)) {
+    money = `~${dollars(cost.usd / verified)}${cost.plan_models.length > 0 ? " + plan" : ""}`;
+  }
+  return t("usagewords.perResult", { tokens: compact(Math.round(tokens / verified)), cost: money ?? t("usagewords.costUnknown") });
+}
+
+/**
+ * What a period's runs came to (item 2139, `results` of `GET /api/usage`, or a routine's of `GET
+ * /api/schedules/results`): "3 of 4 tasks done · 1.2M tokens, ~$0.12 a verified result · 2 quiet runs, ~2M tokens
+ * saved"; a part with nothing to tell is left out, and "No task ended" with nothing at all.
+ */
+export function resultsLine(results) {
+  if (results.runs === 0 && results.quiet === 0) {
+    return t("usagewords.noTaskEnded");
+  }
+  const parts = [];
+  if (results.runs > 0) {
+    parts.push(t("usagewords.verifiedOfRuns", { verified: results.verified, tasks: tCount(results.runs, "usagewords.countTask", "usagewords.countTasks") }));
+  }
+  const per = perResult(results.cost, results.tokens, results.verified);
+  if (per !== null) {
+    parts.push(per);
+  }
+  if (results.quiet > 0) {
+    parts.push(t("usagewords.quietSaved", { quiet: tCount(results.quiet, "usagewords.countQuietRun", "usagewords.countQuietRuns"), saved: compact(results.saved_tokens) }));
+  }
+  return parts.join(" · ");
+}
+
 /** The estimates `costs` summed as one (`usd` null when any is), or null when none is there. */
 export function sumCosts(costs) {
   const present = costs.filter((cost) => cost !== null && cost !== undefined);

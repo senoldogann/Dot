@@ -9,6 +9,7 @@ the address the page links to is answered by the browser itself.
 """
 
 import asyncio
+import operator
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -341,7 +342,11 @@ async def _one_size(
     await expect(dialog).to_have_count(0)
 
     # A page that loads another in its frame is closed, and the run's page can be shown again.
-    await inside.locator("#away").click()
+    # The frame is waited for until it has left the page (the UI's frame-src keeps the other address out, so what it
+    # loads is the browser's page of a refused load) before the card is looked at: on a slow runner that load alone
+    # can take the whole of an expectation's wait.
+    async with page.expect_event("framenavigated", partial(operator.is_, frame)):
+        await inside.locator("#away").click()
     left: Locator = card.locator(".shown-page-left")
     await expect(left).to_contain_text("loaded another page in its place")
     await expect(card.locator("iframe")).to_have_count(0)
