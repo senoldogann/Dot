@@ -226,6 +226,8 @@ run needs, sent where the configuration points:
   only to the authorization server its client was registered with. GitHub's server is reached in lockdown (item 2113),
   which hides on public repositories what people without push access wrote; GitHub calls it best-effort, and what its
   tools return is fenced as outside content all the same.
+- **To Kiwi.com: the flight search criteria.** `search_flights` sends the trip details to `mcp.kiwi.com` on demand.
+  The same `[browser] allowed_hosts` and `blocked_hosts` check as `web_fetch` applies to that endpoint.
 - **To your Google and Microsoft accounts, once you sign one in: what the mail and calendar tools ask.** `mail_search`,
   `mail_read` and `calendar_events` ask Gmail and Google Calendar (`googleapis.com`) or Microsoft Graph
   (`graph.microsoft.com`) for your messages and events, with the words of a search (see
