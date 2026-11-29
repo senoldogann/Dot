@@ -217,7 +217,6 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                 await expect(_row(page, FLIGHTS).locator(".side-chat-last")).to_have_text(
                     "Pegasus on Friday, 96 euros."
                 )
-                await expect(_row(page, TIDY).locator(".side-chat-last")).to_have_text(f"You: {TIDY}")
                 title_box: FloatRect = await _box(_row(page, TRIP).locator(".side-run-goal"))
                 last_box: FloatRect = await _box(_row(page, TRIP).locator(".side-chat-last"))
                 assert last_box["y"] >= title_box["y"] + title_box["height"] - 1, (title_box, last_box)

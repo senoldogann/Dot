@@ -15,7 +15,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
 _STATIC: Path = Path(__file__).resolve().parents[2] / "src" / "dotagent" / "server" / "static"
 _ORIGIN: str = "http://icons.test"
 # The marks of a fold, which keep their own small size.
-_OWN_SIZE: frozenset[str] = frozenset({"chevron", "chevronLeft"})
+_OWN_SIZE: frozenset[str] = frozenset({"chevron", "chevronLeft", "chevronUp", "chevronDown"})
 # What every icon draws, in the 24 units of a box: the area of an 18.5 by 18.5 square within a tenth (a line of three
 # dots draws no area, so its width is read), its longer side at most 22 and a half, its middle within one of the box's.
 _AREA: float = 18.5 * 18.5
