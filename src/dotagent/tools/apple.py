@@ -5,7 +5,7 @@ import asyncio
 import functools
 import re
 import secrets
-from collections.abc import Mapping
+from collections.abc import Awaitable, Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -48,6 +48,11 @@ _NAMED_APP: re.Pattern[str] = re.compile(
 )
 # The application scripts reach the others through; it is no application a run works in.
 _SYSTEM_EVENTS: str = "system events"
+# What System Events posts to the Mac's own input: keys and clicks, in AppleScript (`keystroke "v"`, `key code 36`,
+# `key down command`, `click at {10, 20}`, `click button 1`) and in JavaScript (`.keystroke(`, `.keyCode(`, `.click(`).
+_POSTED_INPUT: re.Pattern[str] = re.compile(
+    r"\b(?:keystroke|key\s+code|keycode|key\s+(?:down|up)|keydown|keyup|click)\b", re.IGNORECASE
+)
 
 
 class AppleScriptArgs(ToolArgs):
@@ -116,6 +121,15 @@ def script_apps(script: str) -> tuple[str, ...]:
     return tuple(kept.values())
 
 
+def posts_input(script: str) -> bool:
+    """Whether ``script`` may post keys or clicks to the Mac: it speaks to System Events and asks it for a
+    ``keystroke``, a ``key code``, a ``key down`` or ``key up``, or a ``click``, which go through the same clock of the
+    last input as the owner's own (item 2221). A script that only reads through System Events posts nothing: its span,
+    taken as Dot's own, would hide the owner's touch meanwhile. The words inside a string (`display dialog "click OK"`)
+    are no command."""
+    return _SYSTEM_EVENTS in script.casefold() and _POSTED_INPUT.search(_STRING.sub('""', script)) is not None
+
+
 def script_timeout_s(asked: int | None, configured: float) -> float:
     """The seconds a script runs before it is killed: those the run ``asked`` for, or the ``configured`` ones, never
     past :data:`MAX_SCRIPT_TIMEOUT_S` (item 1180: Word, started, opening a document and updating its table of
@@ -158,7 +172,7 @@ def build_apple_tool() -> RegisteredTool:
         timeout_s: float = script_timeout_s(args.timeout_s, ctx.runtime.config.desktop.osascript_timeout_s)
         # The environment a run's commands have, without the variables that look like secrets: what the script starts
         # (`do shell script`) would otherwise print the owner's exported keys (items 555 and 1293).
-        result: str = await run_osascript(
+        running: Awaitable[str] = run_osascript(
             language,
             args.script,
             (),
@@ -167,6 +181,9 @@ def build_apple_tool() -> RegisteredTool:
             ctx.runtime.shell_env,
             script_apps(args.script),
         )
+        # Keys or clicks the script sends are Dot's, not the owner's return to the Mac (item 2221): a desktop step
+        # after it would otherwise wait for the owner to step away from input that was Dot's own.
+        result: str = await (ctx.runtime.desktop.own_input(running) if posts_input(args.script) else running)
         header: str = f"Script result · {len(result)} characters"
         body: str = result if result else "(the script returned nothing)"
         return mark_untrusted(

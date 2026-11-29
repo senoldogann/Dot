@@ -949,7 +949,9 @@ every mode but `yolo` (item 433).
   back; your input while Dot is posting a step is hidden by Dot's own, and the next one after it is seen. A wait is
   not a question: a `yolo` or free run waits as any other. `desktop.input_only_when_away = false` lets the steps go
   at once, as before. `desktop_open_app`, which brings an application to the front, does not wait, nor do keys an
-  `apple_script` or an `osascript` sends through System Events. The wait counts toward the run's own wall-clock cap
+  `apple_script` or an `osascript` sends through System Events. The span of an `apple_script` that speaks to System
+  Events is taken as Dot's own input, as a step's is (item 2221), so its keys never read as your return and hold the
+  next step back; an `osascript` run from `shell` is not. The wait counts toward the run's own wall-clock cap
   (`run_max_minutes`): a run whose wait goes past it is told to finish, and its reply after that ends it, so a task run
   (120 minutes by default) never waits the full 4 hours. A Mac whose idle time cannot be read counts as one the owner
   is at.

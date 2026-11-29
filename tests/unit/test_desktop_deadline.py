@@ -1,6 +1,7 @@
-"""A desktop step never holds a run for minutes unseen (item 2220): the look after a batch has a deadline of
-its own. Fakes stand in for accessibility and the events, so nothing
-reaches the screen."""
+"""A desktop step never holds a run for minutes unseen (items 2220 and 2221): the look after a batch has a
+deadline of its own, and an AppleScript's keys through System Events are Dot's own input rather than the owner's
+return. Fakes stand in for accessibility, the events and macOS's
+clock of the last input, so nothing reaches the screen."""
 
 import time
 from pathlib import Path
@@ -11,16 +12,39 @@ from dotagent.config import DesktopConfig, load_default_config
 from dotagent.core.outcomes import StepReport
 from dotagent.desktop import actions, ax, session
 from dotagent.desktop.actions import Effect, Inspection, StepEnv
+from dotagent.desktop.presence import OwnerPresence
 from dotagent.desktop.safety import StepContext
 from dotagent.desktop.session import DesktopSession, StepReview, closing_timeout_note, no_browser_chrome
 from dotagent.desktop.types import ActOutcome, AppInfo, DisplayInfo, Rect, Step
+from dotagent.tools.apple import posts_input
 
 _CHROME: AppInfo = AppInfo(
     pid=900, name="Google Chrome", bundle_id="com.google.Chrome", bundle_path="", kind="regular", frontmost=True
 )
+_AWAY_S: float = 600.0
 # The deadline the tests give the look after a batch, and how long a fake that hangs holds the worker thread.
 _DEADLINE_S: float = 0.3
 _HANG_S: float = 2.0
+
+
+class _Mac:
+    """macOS's clock of the last input, and the time."""
+
+    def __init__(self) -> None:
+        self.now: float = 10_000.0
+        self.last_input: float = 0.0
+
+    def idle(self) -> float:
+        return self.now - self.last_input
+
+    def clock(self) -> float:
+        return self.now
+
+    def touch(self) -> None:
+        self.last_input = self.now
+
+    def presence(self) -> OwnerPresence:
+        return OwnerPresence(self.idle, self.clock, _AWAY_S)
 
 
 def _env(tmp_path: Path) -> StepEnv:
@@ -118,3 +142,43 @@ async def test_a_read_of_the_window_that_blocks_does_not_hold_the_batch(
         _assert_sent_and_unread(outcome, took)
     finally:
         await held.close()
+
+
+async def test_an_applescripts_keys_are_dots_own_and_not_the_owners_return(tmp_path: Path) -> None:
+    """The run of 2026-11-30: ⌘V sent through System Events reset macOS's clock, and the next desktop_act waited two
+    minutes for the owner to step away from input that was Dot's."""
+    mac: _Mac = _Mac()
+    config: DesktopConfig = load_default_config().desktop
+    held: DesktopSession = DesktopSession(config, tmp_path / "STOP", no_browser_chrome, None, mac.presence())
+    presence_read: OwnerPresence = mac.presence()
+
+    async def script_presses_keys() -> str:
+        mac.now += 0.4
+        mac.touch()  # what System Events' keystroke does to macOS's clock
+        mac.now += 0.2
+        return "pasted"
+
+    try:
+        mac.now += _AWAY_S
+        assert held._presence is not None and held._presence.away()
+        assert await held.own_input(script_presses_keys()) == "pasted"
+        mac.now += 5
+        assert held._presence.away(), "Dot's own keys read as the owner's return"
+        # The same keys, not noted, read as the owner at the Mac: what the step after the script used to wait on.
+        assert not presence_read.away()
+        # The owner's own touch after the script is still seen.
+        mac.touch()
+        assert not held._presence.away()
+    finally:
+        await held.close()
+
+
+def test_which_scripts_post_input() -> None:
+    assert posts_input('tell application "System Events" to keystroke "v" using command down')
+    assert posts_input('Application("System Events").keystroke("v")')
+    assert posts_input('tell application "System Events" to key code 36')
+    assert posts_input('tell application "System Events" to click button "OK" of window 1 of process "Dot"')
+    assert not posts_input('tell application "Google Chrome" to get URL of active tab of window 1')
+    # A script that only reads through System Events posts nothing: its span must not hide the owner's touch.
+    assert not posts_input('tell application "System Events" to get name of every process whose frontmost is true')
+    assert not posts_input('tell application "Notes" to make new note with properties {body:"click here"}')
