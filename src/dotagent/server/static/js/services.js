@@ -41,7 +41,7 @@ const RESERVED = {
  * @param {string} host
  * @returns {ServiceKey | null}
  */
-export function serviceOfHost(host) {
+function serviceOfHost(host) {
   const bare = host.toLowerCase().replace(/\.$/, "");
   return KEYS.find((key) => SERVICES[key].domains.some((domain) => bare === domain || bare.endsWith(`.${domain}`))) ?? null;
 }
