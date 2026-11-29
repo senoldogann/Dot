@@ -11,7 +11,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, BrowserContext, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -407,7 +407,7 @@ async def test_a_fresh_home_lists_the_first_steps_on_a_mac_and_a_phone_and_hide_
 
 
 @pytest.mark.browser
-async def test_a_chat_dot_opens_at_that_is_gone_opens_new_chat_and_another_missing_task_says_not_found(
+async def test_a_chat_dot_opens_at_that_is_gone_opens_new_chat_and_so_does_any_other_missing_chat(
     tmp_path: Path,
 ) -> None:
     async with (
@@ -420,24 +420,34 @@ async def test_a_chat_dot_opens_at_that_is_gone_opens_new_chat_and_another_missi
             await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
             # The chat that was open last, which Dot opens at, is gone (a store started afresh).
             await page.evaluate("localStorage.setItem('dot.lastChat', '/runs/run_mvgone00_000000')")
-            # Opened at no page, as Dot.app and a bookmark open it: a load of its own, with the token kept before.
+            # Opened at no page, as a bookmark opens it: a load of its own, with the token kept before.
             await page.goto(f"{address}/")
             await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
             await expect(page.locator(".toast")).to_contain_text("The chat that was open last is gone")
             assert page.url.endswith("#/runs"), page.url
             assert await page.evaluate("localStorage.getItem('dot.lastChat')") in (None, "/runs")
-            # A task that is not the one Dot opens at still says so.
+            # Opened at the token alone, as Dot.app and `dotx open` open it (item 2183: Dot.app stood at "not found").
+            await page.evaluate("localStorage.setItem('dot.lastChat', '/runs/run_mvgone22_222222')")
+            # A load of its own: from the same page an address that differs in the fragment alone only moves the hash.
+            await page.goto("about:blank")
+            await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
+            await expect(page.locator(".toast").last).to_contain_text("The chat that was open last is gone")
+            await page.wait_for_url("**/#/runs")
+            # Any other chat that is not here opens New chat too, and says so.
             await page.goto(f"{address}/#/runs/run_mvgone11_111111")
-            await expect(page.get_by_text("Task not found")).to_be_visible()
-            await expect(page.get_by_text("No task has the ID run_mvgone11_111111.")).to_be_visible()
+            await page.wait_for_url("**/#/runs")
+            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
+            await expect(page.locator(".toast").last).to_contain_text("That chat is no longer here")
+            await expect(page.get_by_text("Task not found")).to_have_count(0)
         finally:
             await chromium.close()
 
 
 @pytest.mark.browser
-async def test_a_chat_dot_opened_at_and_deleted_since_says_not_found(tmp_path: Path) -> None:
-    """The review: the mark of the chat a page opened at stayed once that chat loaded, and a later "not found" of it
-    opened New chat as if it had been gone at the opening."""
+async def test_a_chat_dot_opened_at_and_deleted_since_opens_new_chat_saying_that_chat_is_gone(tmp_path: Path) -> None:
+    """The review of item 810: the mark of the chat a page opened at stayed once that chat loaded, and a later "not
+    found" of it said the chat open last was gone, as if it had been gone at the opening."""
     async with (
         _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = true\n') as (runtime, manager, _f, address),
         async_playwright() as playwright,
@@ -458,13 +468,9 @@ async def test_a_chat_dot_opened_at_and_deleted_since_says_not_found(tmp_path: P
             await page.goto(f"{address}/#/runs")
             await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
             await page.goto(f"{address}/#/runs/{run.id}")
-            await expect(page.get_by_text(f"No task has the ID {run.id}.")).to_be_visible()
-            # The words of a toast that stands are said, so that a failure names what showed it (the nightly run of
-            # 2026-11-07 failed here twice with a toast whose words it did not keep).
-            toasts: Locator = page.locator(".toast")
-            try:
-                await expect(toasts).to_have_count(0)
-            except AssertionError as error:
-                raise AssertionError(f"a toast stands: {await toasts.all_inner_texts()}") from error
+            await page.wait_for_url("**/#/runs")
+            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
+            await expect(page.locator(".toast").last).to_contain_text("That chat is no longer here")
+            await expect(page.locator(".toast")).not_to_contain_text("The chat that was open last is gone")
         finally:
             await chromium.close()

@@ -1183,9 +1183,11 @@ card away for good in that browser, and it goes by itself once every step is don
 (`GET /api/assistant/first-steps`: `fresh` and each step's `done`, read from the store, the channels, the paired phones
 and the Connectors page's servers).
 
-**A chat that is gone** (item 810). Dot opens at the chat screen you were on last; when that chat is gone by then (Dot
-started with an empty store, the chat was deleted), the home opens in its place, saying so, and the next open starts
-there too. A task you go to that is not found still says *Task not found*.
+**A chat that is gone** (items 810 and 2183). Dot opens at the chat screen you were on last, Dot.app (which opens at
+its token) too; when that chat is gone by then (Dot started with an empty store, the chat was deleted), the home opens
+in its place, saying so in a short toast, and the next open starts there too. Any other chat that is not there (an old
+link, a chat deleted on another page or on the phone, even while it is open) opens New chat the same way, with *That
+chat is no longer here*: no page stands at "not found".
 
 **Diagnostics** (`#/diagnostics`, item 370) reads this Mac as it is: the daemon's process and the ones it started (MCP
 servers, Dot's Chrome and its helpers, commands), each under the one that started it, with its share of the CPU, its
