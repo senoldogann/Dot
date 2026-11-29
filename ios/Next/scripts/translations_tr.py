@@ -1,8 +1,6 @@
 # ruff: noqa: E501  -- the keys are the English source strings, which cannot be wrapped.
 """Turkish translations of DotNext's String Catalog, merged by `apply_translations.py`.
 
-# Item 2028: chart cards in the conversation (VoiceOver words of a chart).
-TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
 # PG1: pages shown in the conversation.
 # Item 2138/2139: watched sources and the cost of a verified result on the schedule edit and Usage pages.
 # File preview by format (the owner's shot of 2026-11-28): Markdown formatted, tables as grids.
@@ -2103,3 +2101,5 @@ EN_PLURALS.update(
         "%lld pictures": ("%lld picture", "%lld pictures"),
     }
 )
+# Item 2028: chart cards in the conversation (VoiceOver words of a chart).
+TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
