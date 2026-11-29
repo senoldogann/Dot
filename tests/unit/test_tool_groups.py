@@ -93,6 +93,8 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
     assert groups_of(TASK_TOOLS) == (
         "waits",
         "browser",
+        # Flight quotes, looked up on demand (items 2145 and 2146).
+        "travel",
         "memory_admin",
         "todos",
         "pipeline",
@@ -121,6 +123,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
     # mail and calendars (item 424).
     assert groups_of([spec.name for spec in specs_for_mode(REGISTRY, "research")]) == (
         "browser",
+        "travel",
         "todos",
         # A research run reads a pipeline's ledger; it keeps none (item 1227).
         "pipeline",
@@ -210,6 +213,7 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "team",
         "terminal",
         "todos",
+        "travel",
         "vault",
         "video",
         "waits",
@@ -269,6 +273,7 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "browser_snapshot, browser_find, browser_links, browser_act, browser_captcha, browser_eval, browser_scroll, "
         "browser_read_text, browser_requests, browser_extract, browser_console, browser_viewport, "
         "browser_screenshot, browser_wait_text and 7 more)",
+        "- travel: flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin (search_flights)",
         "- memory_admin: correcting or forgetting saved notes (memory_update, memory_forget)",
         "- todos: your own list of work to do for the owner later, on your own while the Mac is idle, and their "
         "objectives (todo_add, todo_drop, objective_add, objective_update, objectives)",

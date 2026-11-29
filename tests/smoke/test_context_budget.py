@@ -154,7 +154,10 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # branch).
 # Raised by 350 for the on-demand Kiwi.com flight search: one tool containing the exact dates, airports, adult
 # party size, bags, cabin and currency. The offers are bounded tool results and add nothing to the system prompt.
-BUDGET_TOKENS: int = 35_950
+# Raised by 150 when the batch of 2026-11-29 put items 2040, 2123, 2130 and 2145-2146 together on main, with the
+# `travel` group's line in the prompt (35,966 measured here; system 9,355, tools 26,401), the rest room for the gate's
+# runner's longer paths.
+BUDGET_TOKENS: int = 36_100
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -172,7 +175,8 @@ BUDGET_TOKENS: int = 35_950
 # run's look, which took the tool eval's "no look after a change the result shows" from 3/10 to 13/20 on the owner's
 # model, each look saved being a model turn of thousands of tokens (system 9,234 measured here, on main of item 1931).
 # Raised by 100 for the Browser section's line of item 2008 above (system 9,313 measured here).
-SYSTEM_BUDGET_TOKENS: int = 9_350
+# Raised by 50 for the batch of 2026-11-29 above (system 9,355 measured here).
+SYSTEM_BUDGET_TOKENS: int = 9_400
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).
