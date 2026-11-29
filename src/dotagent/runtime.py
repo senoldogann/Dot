@@ -91,13 +91,14 @@ from dotagent.notify.money import MoneyTeller
 from dotagent.notify.push import PushKeys, read_or_create_keys
 from dotagent.oauth.accounts import Accounts
 from dotagent.oauth.keychain import Keychain, keychain_file
+from dotagent.phone.asks import PhoneLink
 from dotagent.phone.desk import PhoneDesk
 from dotagent.phone.devicectl import XcrunDevicectl, run_command
 from dotagent.phone.wda import WdaClient
 from dotagent.plugins.catalog import PluginShelf, load_plugins, plugin_roots
 from dotagent.plugins.types import PluginCatalog
 from dotagent.policy.paths import expand_protected
-from dotagent.policy.sandbox import Sandbox, SwitchedSandbox, build_sandbox, check_sandbox, hard_linked
+from dotagent.policy.sandbox import Sandbox, Seal, SwitchedSandbox, build_sandbox, check_sandbox, hard_linked
 from dotagent.safari.desk import SafariDesk
 from dotagent.scheduler.timing import resolve_zone
 from dotagent.secrets import env_lock_path, optional_secret
@@ -130,6 +131,7 @@ from dotagent.tools.objectives import build_objective_tools
 from dotagent.tools.office import build_office_tools
 from dotagent.tools.pages import build_page_tools
 from dotagent.tools.phone import build_phone_tools
+from dotagent.tools.phone_app import build_phone_app_tools
 from dotagent.tools.pipeline import build_pipeline_tools
 from dotagent.tools.posts import build_post_tools
 from dotagent.tools.proof import build_proof_tool
@@ -259,8 +261,9 @@ class Runtime:
     protected: tuple[Path, ...]
     # What the agent may read but never change (:func:`_dot_paths`).
     dot_paths: tuple[Path, ...]
-    # Where the processes of a run start outside yolo (:mod:`dotagent.policy.sandbox`), as [shell] sandbox said at start
-    # or as the owner switched it since (item 262).
+    # Where the processes of a run start (:mod:`dotagent.policy.sandbox`): an owner's run's outside yolo, as [shell]
+    # sandbox said at start or as the owner switched it since (item 262); a run's nobody started in every mode while
+    # [shell] sandbox_unattended holds (item 2016).
     sandbox: SwitchedSandbox
     shell_env: dict[str, str]
     # The web push key pair the daemon signs with (item 52).
@@ -275,6 +278,8 @@ class Runtime:
     meetings: MeetingDesk
     # The owner's iPhone over WebDriverAgent (docs/phone-control.md); ``None`` while [phone] is off.
     phone: PhoneDesk | None
+    # The asks of the runs to the Dot Next app on the owner's iPhone, while it is open (item 2051, docs/phone.md).
+    phone_link: PhoneLink
     # The Mac's dictation model (item 626): what the owner says into a page, and what is said in a video (item 1212).
     transcriber: Transcriber
     # The models' prices from the public price list (item 1856), which the estimates in dollars read.
@@ -337,6 +342,9 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         *(((build_judge_items_tool(),), build_post_tools()) if judge_items else ()),
         # The phone tool exists only while the owner has [phone] on (docs/phone-control.md).
         *((build_phone_tools(),) if config.phone.enabled else ()),
+        # The Dot Next app's calendars, reminders and location (item 2051): a run has them while Dot Next is
+        # open (item 2127).
+        build_phone_app_tools(),
     )
     if not config.desktop.enabled:
         return core
@@ -478,7 +486,7 @@ async def _run_sandbox(config: AppConfig, protected: tuple[Path, ...], dot_paths
     ``[policy] sealed_paths`` (the data of the browsers, Mail and Messages: item 531) and from changing ``dot_paths``, a
     search out of every ``protected`` location too, and both from changing anything in Dot's home or its logs but the
     workspace (item 676). It is built whatever [shell] sandbox says, so that Settings can switch it on later, and
-    checked to start when it is on."""
+    checked to start when it or [shell] sandbox_unattended (item 2016) is on."""
     sealed: tuple[Path, ...] = await asyncio.to_thread(
         expand_protected, config.policy.sealed_paths, _guarded_files(config)
     )
@@ -489,9 +497,10 @@ async def _run_sandbox(config: AppConfig, protected: tuple[Path, ...], dot_paths
     # The profile matches paths: a hard link to a sealed file made outside the sandbox is a path it does not name.
     for linked, names in (await asyncio.to_thread(hard_linked, sealed)).items():
         log.warning("sealed_file_has_other_names", path=str(linked), names=names)
-    if config.shell.sandbox:
+    if config.shell.sandbox or config.shell.sandbox_unattended:
         await check_sandbox(built)
-    return SwitchedSandbox(built, config.shell.sandbox)
+    seal: Seal = Seal(sealed=sealed, unwritable=dot_paths, closed=closed, open_folders=workspace)
+    return SwitchedSandbox(built, seal, config.shell.sandbox, config.shell.sandbox_unattended)
 
 
 @dataclass(frozen=True)
@@ -705,6 +714,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             notify=show_notification,
             peers=peers,
             phone=_phone(config),
+            phone_link=PhoneLink(time.monotonic),
             transcriber=Transcriber(voice_dir()),
             prices=prices,
             meetings=MeetingDesk(

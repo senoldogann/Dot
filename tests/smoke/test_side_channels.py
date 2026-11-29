@@ -328,8 +328,11 @@ async def test_a_search_finds_the_chats_of_a_channel_folded_or_not(
         await search.fill("garden")
         await expect(_section(page)).to_have_count(0)
         await expect(page.locator("#sidebar .side-runs .side-chat")).to_have_count(1)
-        await search.fill("nothing like it")
-        await expect(page.locator("#sidebar .side-note")).to_have_text("No chat matches “nothing like it”.")
+        # A word no chat says: since item 2032 the search finds a message holding any of its words too ("like" or
+        # "it" of an answer), and the list says nothing while it shows finds. The finds say "Searching…" while the
+        # Mac looks, and go once it found nothing: in the end the one note left is the list's.
+        await search.fill("xyzzy")
+        await expect(page.locator("#sidebar .side-note")).to_have_text(["No chat matches “xyzzy”."])
         await expect(_section(page)).to_have_count(0)
         # Enter opens the first chat the search found, in a section as among the days.
         await search.fill("imess")
@@ -445,7 +448,7 @@ async def test_dots_own_chats_stand_folded_at_the_foot_and_open_as_the_owner_lea
 
 
 @pytest.mark.parametrize(
-    ("source", "channel", "label"), [("team", "agents", "Agents' work 1"), ("review", "reviews", "Code reviews 1")]
+    ("source", "channel", "label"), [("team", "agents", "Bots' work 1"), ("review", "reviews", "Code reviews 1")]
 )
 async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_section_of_their_own(
     runtime: Runtime,

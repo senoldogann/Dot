@@ -11,6 +11,7 @@
         case connection = "settings-mac"
         case diagnosis = "settings-diagnosis"
         case notifications = "settings-notifications"
+        case profile = "settings-profile"
         case general = "settings-general"
         case appearance = "settings-appearance"
         case chat = "settings-chat"
@@ -26,6 +27,8 @@
         case agents = "settings-agents"
         case campaigns = "settings-campaigns"
         case campaign = "settings-campaign"
+        case keys = "settings-keys"
+        case key = "settings-key"
         case system = "settings-system"
         case stopped = "settings-stopped"
         case offline = "settings-offline"
@@ -34,6 +37,8 @@
         case maintenance = "settings-maintenance"
         case connectApps = "settings-connect-apps"
         case connectAppsDetail = "settings-connect-apps-detail"
+        /// GitHub's detail in Connect apps, with its read-only switch (item 2113).
+        case connectAppsGitHub = "settings-connect-apps-github"
         case connectAppsOffline = "settings-connect-apps-offline"
         /// Usage on a Mac that never answers: the page's loading state, measured to stand centred (item 1904).
         case loading = "settings-loading"
@@ -61,6 +66,7 @@
             case .root, .search, .stopped: nil
             case .connection, .diagnosis, .offline, .keyRefused: .mac
             case .notifications: .notifications
+            case .profile: .profile
             case .general: .general
             case .appearance: .appearance
             case .chat: .chat
@@ -74,10 +80,12 @@
             case .agents: .agents
             case .campaigns: .campaigns
             case .campaign: .campaign("cmp_fixture")
+            case .keys: .keys
+            case .key: .key("OPENROUTER_API_KEY")
             case .system: .system
             case .maintenance: .maintenance
             case .loading: .usage
-            case .pairing, .pairingLink, .connectApps, .connectAppsDetail, .connectAppsOffline: nil
+            case .pairing, .pairingLink, .connectApps, .connectAppsDetail, .connectAppsGitHub, .connectAppsOffline: nil
             }
         }
 
@@ -86,6 +94,7 @@
             switch self {
             case .connectApps, .connectAppsOffline: .list
             case .connectAppsDetail: .detail("notion")
+            case .connectAppsGitHub: .detail("github")
             default: .closed
             }
         }
@@ -166,6 +175,8 @@
             client?.urlProtocolDidFinishLoading(self)
         }
 
+        private let storedRule: String = #"{"id":"rule_example","enabled":true,"behavior":"ask","tool_glob":"shell","match_regex":"rm","description":"Ask before deleting a file.","never_decided_by":null}"#
+
         private func answer(method: String, path: String, behaviour: FixtureBehaviour) -> (Int, String) {
             if path == "/api/health" { return (200, #"{"ok":true,"version":"0.2.0","notifications":"ok","awake":"holding"}"#) }
             if path == "/api/proof" {
@@ -189,7 +200,8 @@
             case ("GET", "/api/phone/push-settings"), ("PUT", "/api/phone/push-settings"):
                 return (200, #"{"needs_you":true,"ready":true,"done":false}"#)
             case ("GET", "/api/models"): return (200, models)
-            case ("POST", "/api/models/main"), ("POST", "/api/models/roles"), ("PUT", "/api/models/kinds"), ("PUT", "/api/models/standby"):
+            case ("POST", "/api/models/main"), ("POST", "/api/models/roles"), ("PUT", "/api/models/kinds"), ("PUT", "/api/models/check-other-family"),
+                ("PUT", "/api/models/standby"):
                 return (200, modelsConfig)
             case ("GET", "/api/models/learning"), ("PUT", "/api/models/learning"):
                 return (200, #"{"proposer":"","composer":"claude_code:opus","selector":"","experience":"","review":"claude_code:opus"}"#)
@@ -208,6 +220,14 @@
                     #"{"model":"claude_code:opus","effort":"high","fallback":["opencode_go:deepseek-v4.1-flash"],"fallback_effort":"high","small_model":"","small_max_lines":150,"max_minutes":15}"#
                 )
             case ("GET", "/api/policy/free"): return (200, #"{"free":false}"#)
+            case ("GET", "/api/rules"): return (200, "[\(storedRule)]")
+            case ("GET", "/api/rules/usage"):
+                return (200, #"{"rules":[{"rule_id":"rule_example","decides":2}],"partial":false,"problem":null}"#)
+            case ("POST", "/api/rules/draft"):
+                return (200, #"{"behavior":"ask","tool_glob":"shell","match_regex":"rm","description":"Ask before deleting a file."}"#)
+            case ("POST", "/api/rules/preview"):
+                return (200, #"{"scanned":10,"fits":3,"would_decide":2,"partial":false,"problem":null}"#)
+            case ("POST", "/api/rules"): return (201, storedRule)
             case ("GET", "/api/memories"): return (200, memories(now: now))
             case ("GET", "/api/memories/trash"): return (200, trash(now: now))
             case ("GET", "/api/agents"): return (200, agents(now: now))
@@ -239,6 +259,8 @@
             case ("POST", let route) where route.hasPrefix("/api/connections/"):
                 return (200, #"{"id":"\#(route.split(separator: "/").last ?? "")","kind":"mac","name":"Mail","does":"x","state":"not_asked","step":"ask","waiting":true}"#)
             case ("DELETE", let route) where route.hasPrefix("/api/mcp/servers/"): return (200, connectServers)
+            case ("PUT", "/api/mcp/servers/github/read-only"):
+                return (200, #"{"name":"github","origin":"connected","address":"https://api.githubcopilot.com/mcp/","service":"github","state":"ready","tools":["get_me"],"error":null,"link":null,"signs_in":false,"mark":null,"picks_tools":true,"plugin":null,"owner_client":false,"read_only":true}"#)
             case ("GET", "/api/reactions/settings"):
                 return (200, #"{"follow_ups":true,"follow_ups_per_hour":20,"hold_minutes":30,"good":"feedback","love":"feedback","wrong":"follow_up","again":"follow_up","explain":"follow_up","hold":"follow_up"}"#)
             case ("GET", "/api/diagnostics/programs"):
@@ -255,14 +277,18 @@
             case ("POST", "/api/phone/metrics"): return (204, "")
             // A file an answer names (backlog LF1): its facts and text, and its open on the Mac.
             case ("GET", "/api/files/preview"):
-                return (
-                    200,
-                    #"{"path":"/Users/owner/Desktop/ci-notes.md","name":"ci-notes.md","size":2150,"modified":\#(now - 600),"opens":true,"preview":{"kind":"text","text":"CI notes\n\nNode 22 is pinned on CI.\n","cut":false}}"#
-                )
+                let named: String = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "path" }?.value ?? ""
+                return (200, FileFixture.preview(path: named.isEmpty ? "/Users/owner/Desktop/ci-notes.md" : named, now: now))
             case ("POST", "/api/files/open"): return (204, "")
-            default: return CampaignFixture.answer(method: method, path: path) ?? (404, #"{"detail":"Not Found"}"#)
+            // What a chat's runs changed (item 2017): a new Python file, a file changed in two hunks, a new Markdown
+            // file, a new JSON file on one line and a picture, which has no diff.
+            case ("GET", let route) where route.hasPrefix("/api/runs/") && route.hasSuffix("/changes"): return (200, Self.runChanges)
+            default: return CampaignFixture.answer(method: method, path: path) ?? KeyFixture.answer(method: method, path: path) ?? (404, #"{"detail":"Not Found"}"#)
             }
         }
+
+        /// The changes the "This chat" sheet shows in its fixture (`GET /api/runs/{id}/changes`).
+        static let runChanges: String = #"{"files": [{"path": "/Users/owner/Library/Application Support/Dot/workspace/mem_prune_lib.py", "created": true, "gone": false, "added": 24, "removed": 0, "diff": "@@ -0,0 +1,24 @@\n+import json, os, re\n+\n+WS = os.path.expanduser(\"~/Library/Application Support/Dot/workspace\")\n+NOTES = json.load(open(os.path.join(WS, \"memory-dump-2026-11-27.json\")))\n+\n+\n+def parse_plan(path):\n+    \"\"\"The ids each part of the plan names.\"\"\"\n+    plan = {}\n+    current = None\n+    ids = re.compile(r\"\\b[0-9a-f]{6}\\b\")\n+    for line in open(os.path.join(WS, path)).read().splitlines():\n+        match = re.match(r\"^## ([A-D])\\.\", line)\n+        if match:\n+            current = match.group(1)\n+            plan.setdefault(current, [])\n+            continue\n+        if current is not None:\n+            plan[current].extend(ids.findall(line))  # every id on the line\n+    return plan\n+\n+\n+if __name__ == \"__main__\":\n+    print(len(parse_plan(\"memory-prune-2026-11-27-v2.md\")), 42)\n", "note": null, "changes": 1, "changed_at": 1}, {"path": "/Users/owner/Projects/site/app.py", "created": false, "gone": false, "added": 3, "removed": 2, "diff": "@@ -3,7 +3,8 @@ import sys\n \n \n def main() -> int:\n-    count = 1\n+    count = 2\n+    print(\"pruned\", count)\n     return count\n \n \n@@ -40,4 +41,4 @@ def report(notes):\n     for note in notes:\n-        print(note)\n+        print(note[\"id\"], note[\"title\"])\n     return len(notes)\n", "note": null, "changes": 2, "changed_at": 2}, {"path": "/Users/owner/Library/Application Support/Dot/workspace/memory-prune-2026-11-27.md", "created": true, "gone": false, "added": 12, "removed": 0, "diff": "@@ -0,0 +1,12 @@\n+# Memory prune\n+\n+Keep **12** notes, merge 4, delete the rest.\n+\n+## Delete\n+\n+- `a1b2c3` old CI note\n+- `d4e5f6` a duplicate of the deploy note\n+\n+```sh\n+dotx memory trash a1b2c3\n+```\n", "note": null, "changes": 1, "changed_at": 3}, {"path": "/Users/owner/Library/Application Support/Dot/workspace/memprune/doneq.json", "created": true, "gone": false, "added": 1, "removed": 0, "diff": "@@ -0,0 +1 @@\n+{\"done\":[\"a1b2c3\",\"d4e5f6\"],\"left\":12,\"merged\":{\"ci\":[\"0f1e2d\",\"3c4b5a\"]}}\n", "note": null, "changes": 1, "changed_at": 4}, {"path": "/Users/owner/Desktop/prune-chart.png", "created": true, "gone": false, "added": 0, "removed": 0, "diff": "", "note": "a binary file", "changes": 1, "changed_at": 5}], "added": 40, "removed": 2}"#
 
         /// A part of the daemon's real catalogue (`connections/directory.py`): its sections in its order, Featured full.
         private var connectPlugins: String {
@@ -320,12 +346,13 @@
 
         private var connectServers: String {
             #"{"servers":[{"name":"notion","origin":"connected","address":"https://mcp.notion.com/mcp","service":"notion","state":"ready","tools":["search","fetch"],"error":null,"link":null,"signs_in":true,"mark":null,"picks_tools":true,"plugin":null},"#
+                + #"{"name":"github","origin":"connected","address":"https://api.githubcopilot.com/mcp/","service":"github","state":"ready","tools":["get_me"],"error":null,"link":null,"signs_in":false,"mark":null,"picks_tools":true,"plugin":null,"owner_client":false,"read_only":false},"#
                 + #"{"name":"sentry","origin":"connected","address":"https://mcp.sentry.dev/mcp","service":"sentry","state":"signing_in","tools":[],"error":null,"link":null,"signs_in":true,"mark":null,"picks_tools":false,"plugin":null}],"#
                 + #""services":[{"id":"notion","added":false},{"id":"linear","added":false},{"id":"sentry","added":false}]}"#
         }
 
         private var modelsConfig: String {
-            #"{"main":"claude_code:sonnet","vision":"claude_code:sonnet","fast":"opencode_go:deepseek-v4.1-flash","review":"claude_code:opus","search":"","effort":"medium","helpers":[],"standby":["ollama:gemma4:cloud"],"helper_cooldown_s":60,"context":{},"kinds":{"security":"claude_code:opus"}}"#
+            #"{"main":"claude_code:sonnet","vision":"claude_code:sonnet","fast":"opencode_go:deepseek-v4.1-flash","review":"claude_code:opus","search":"","effort":"medium","helpers":[],"standby":["ollama:gemma4:cloud"],"helper_cooldown_s":60,"context":{},"kinds":{"security":"claude_code:opus","code":"claude_code:opus"},"check_other_family":"opencode_go:kimi-k3"}"#
         }
 
         private func status(engaged: Bool) -> String {
@@ -333,8 +360,11 @@
         }
 
         private var models: String {
+            let family: (String) -> String = { ref in
+                ["claude", "deepseek", "kimi", "gemma", "qwen"].first { ref.contains($0) } ?? ""
+            }
             let option: (String, String) -> String = { ref, label in
-                #"{"ref":"\#(ref)","label":"\#(label)","vision":true,"tools":true,"thinking":true,"context_length":200000,"efforts":\#(ref == "claude_code:opus" ? #"["low","medium","high","xhigh","max"]"# : #"["low","medium","high"]"#),"default_effort":"medium","fast_mode":\#(ref == "claude_code:opus"),"free":\#(ref.hasPrefix("ollama"))}"#
+                #"{"ref":"\#(ref)","label":"\#(label)","family":"\#(family(ref))","vision":true,"tools":true,"thinking":true,"context_length":200000,"efforts":\#(ref == "claude_code:opus" ? #"["low","medium","high","xhigh","max"]"# : #"["low","medium","high"]"#),"default_effort":"medium","fast_mode":\#(ref == "claude_code:opus"),"free":\#(ref.hasPrefix("ollama"))}"#
             }
             return "["
                 + #"{"provider":"claude_code","models":[\#(option("claude_code:sonnet", "Sonnet 5.5")),\#(option("claude_code:opus", "Opus 5.5"))],"error":null},"#

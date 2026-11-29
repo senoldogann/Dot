@@ -191,7 +191,10 @@ def test_a_service_s_secrets_are_asked_for_by_name_and_kept_under_dot_s_own_name
     github: McpService = next(service for service in MCP_SERVICES if service.id == "github")
     assert kept_secret_names(github) == {"GITHUB_PAT": "MCP_GITHUB_GITHUB_PAT"}
     assert secret_entries(github, {"GITHUB_PAT": " ghp_x "}) == {"MCP_GITHUB_GITHUB_PAT": "ghp_x"}
-    assert service_config(github).headers == {"Authorization": "Bearer ${MCP_GITHUB_GITHUB_PAT}"}
+    assert service_config(github).headers == {
+        "Authorization": "Bearer ${MCP_GITHUB_GITHUB_PAT}",
+        "X-MCP-Lockdown": "true",
+    }
     assert requested_server(_asked("github", None, None, GITHUB_PAT="ghp_x")).name == "github"
     with pytest.raises(ConfigError) as refused:
         requested_server(_asked("github", None, None))

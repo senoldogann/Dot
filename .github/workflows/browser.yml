@@ -3,7 +3,8 @@
 # (`gh workflow run browser.yml --ref <branch>` runs them on a branch); the core of them runs on every change and before
 # a release, beside the gate (gate.yml). A run on main counts for main's health (item 1936): `main-health` opens or
 # comments on the issue "main is red on macOS" when it failed, and scripts/main_macos_green.py reads its verdict until a
-# later run of the whole suite on main passes.
+# later run of the whole suite on main passes. When that verdict is red, the gate's run of a push to main whose files
+# can affect these tests starts this workflow on main (gate.yml's `browser-suite`), so a fix clears it without a hand.
 name: browser
 
 on:
@@ -11,53 +12,121 @@ on:
     - cron: "43 1 * * *"
   workflow_dispatch:
 
-# The job only reads the code: the token GitHub hands it can do nothing more.
+# The jobs only read the code: the token GitHub hands them can do nothing more.
 permissions:
   contents: read
 
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml).
 
+# A new run of a branch stops the one still going there. A run of main is never stopped halfway, as gate.yml says of
+# its own: gate.yml's `browser-suite` starts one for each push that can mend a red run, and the night's comes too, so a
+# run under way finishes and the newest that waits replaces the older waiting one.
 concurrency:
   group: browser-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  browser:
+  # The suite in four shards, each on a macOS runner of its own and one worker (gate.yml says why one), at once. The
+  # account's five macOS runners are shared with gate.yml and ios.yml: run 46158360944, the suite on one runner, took
+  # 2h03m of tests; run 46178389546's shards recorded 101 minutes in all, so four shards hold about 25 minutes each,
+  # three would hold 34, and four leave one runner to the gate at night. A file is the unit (its module's daemon and
+  # Chrome start once), dealt by the seconds .github/browser_times.json records for it (scripts/browser_shards.py): a
+  # file keeps its shard until the times are recorded again, and a new file goes to the shard its path names.
+  shard:
+    name: browser (shard ${{ matrix.shard }} of 4)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: macos-latest
-    # Every browser test on one worker, as each part of the gate's core runs (gate.yml says why): hours, at night.
-    timeout-minutes: 330
+    # About 25 minutes of tests in a shard; the bound leaves a slow runner room twice over and more.
+    timeout-minutes: 120
     env:
       DOT_HOME: ${{ github.workspace }}/.ci/home
       DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
       DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
       # The runner's /etc/localtime is not a link into the zone database, so the zone is named here.
       TZ: UTC
+      # Where Playwright keeps the browsers the prepare step cached, so the tests find the same ones.
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ci/playwright
+      SHARD: ${{ matrix.shard }}
+      SHARDS: 4
+      MARKS: browser and not live and not internet and not hosted and not desktop
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/prepare
         with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          enable-cache: true
-      - name: Install
-        run: uv sync --frozen
-      - name: Browsers
-        run: uv run playwright install chromium-headless-shell webkit
-      - name: Ripgrep
-        run: brew install ripgrep
+          ripgrep: true
+          browsers: true
       - name: The runner
         run: sysctl -n hw.ncpu hw.memsize
       - name: Throw-away home
         run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+      - name: The shard's files
+        run: |
+          uv run pytest tests/smoke --collect-only -q -p no:cacheprovider -m "$MARKS" > "$RUNNER_TEMP/collected.txt"
+          python3 scripts/browser_shards.py files "$SHARD" "$SHARDS" .github/browser_times.json \
+            < "$RUNNER_TEMP/collected.txt" > "$RUNNER_TEMP/files.txt"
+          echo "shard $SHARD of $SHARDS: $(wc -l < "$RUNNER_TEMP/files.txt") files"
+      # One run of each test, as the suite ran on one runner: a failure fails the shard and the run. Each test's time
+      # and result go to a JUnit file, which the summary job names the failures from and the times are recorded from.
       - name: Browser tests
-        run: >
-          uv run pytest tests/smoke -q -p no:cacheprovider --durations=20
-          -m "browser and not live and not internet and not hosted and not desktop"
+        run: |
+          files=()
+          while IFS= read -r file; do files+=("$file"); done < "$RUNNER_TEMP/files.txt"
+          uv run pytest -q -p no:cacheprovider --durations=20 -m "$MARKS" -o junit_family=xunit1 \
+            --junitxml="$RUNNER_TEMP/junit/shard-$SHARD.xml" "${files[@]}"
+      - name: The tests' times and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-junit-${{ matrix.shard }}
+          path: ${{ runner.temp }}/junit
+          retention-days: 14
+          if-no-files-found: ignore
 
-  # A run on main (the night's, or one by hand on main): the issue "main is red on macOS" is opened, or told again, when
-  # it failed, and closed when it and main's other macOS runs passed (scripts/main_macos_green.py, item 1936).
+  # The run's one verdict, under the name the suite's single job had (`browser`): it names each failed test of every
+  # shard and fails when a shard did not pass. Not when the run was cancelled, which says nothing.
+  browser:
+    needs: [shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: browser-junit-*
+          path: ${{ runner.temp }}/junit
+          merge-multiple: true
+      - name: Every shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.shard.result }}
+        run: |
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/junit/*.xml)
+          echo "shards: $SHARDS_RESULT; JUnit files: ${#files[@]} of 4"
+          if ((${#files[@]})); then
+            failed="$(python3 scripts/browser_shards.py failures "${files[@]}")"
+            if [[ -n "$failed" ]]; then
+              echo "failed tests:"
+              echo "$failed"
+              {
+                echo "### Failed browser tests"
+                echo
+                while IFS= read -r name; do echo "- $name"; done <<< "$failed"
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          [[ "$SHARDS_RESULT" == "success" ]]
+
+  # A run on main (the night's, or one started by hand or by gate.yml on main): the issue "main is red on macOS" is
+  # opened, or told again, when it failed, and closed when it and main's other macOS runs passed
+  # (scripts/main_macos_green.py, item 1936).
   main-health:
-    needs: [browser]
+    needs: [shard, browser]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

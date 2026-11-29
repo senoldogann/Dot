@@ -143,7 +143,7 @@ async def _gather(runtime: Runtime, watcher: WatcherRecord, now: float) -> Gathe
         case "github":
             return await look_github(runtime.accounts, watcher, now)
         case "check":
-            return await look_check(runtime.sandbox.current().commands, runtime.shell_env, watcher, now)
+            return await look_check(runtime.sandbox.unattended().commands, runtime.shell_env, watcher, now)
 
 
 async def _verdict(runtime: Runtime, watcher: WatcherRecord, item: Item) -> Chosen | None:
@@ -466,6 +466,17 @@ async def look_at(runtime: Runtime, manager: RunManager, watcher_id: str, now: f
 async def emergency_stop_engaged() -> bool:
     """Whether the owner's emergency stop is engaged: its STOP file exists."""
     return await asyncio.to_thread(failsafe_path().exists)
+
+
+async def watcher_due_by(runtime: Runtime, until: float) -> bool:
+    """Whether a watcher is looking now or is switched on and due to look by ``until``."""
+    if not runtime.config.watchers.enabled:
+        return False
+    if any(lock.locked() for lock in _LOCKS.values()):
+        return True
+    return any(
+        watcher.enabled and watcher.state.next_look_at <= until for watcher in await list_watchers(runtime.store)
+    )
 
 
 async def look_due(runtime: Runtime, manager: RunManager, now: float) -> int:

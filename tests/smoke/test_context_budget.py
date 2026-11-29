@@ -141,9 +141,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 50 for the Browser section's line and `delegate`'s goal words of item 2008 (the owner's ask of 2026-11-27:
 # the browser as the last resort): start on the page's direct address, one tab, no snapshot after an act for what its
 # result showed, and a helper's browser brief names where to start, when to stop and what to report. A week of the
-# owner's runs held 52 new tabs, 56 tab switches, 33 pages opened again and 16 snapshots right after an act, each a model
-# turn of thousands of tokens. On main of 2026-11-27 13:00: 34,844 measured here (system 9,313, tools 25,361), the rest
-# room for the gate's runner's longer paths.
+# owner's runs held 52 new tabs, 56 tab switches, 33 pages opened again and 16 snapshots right after an act, each a
+# model turn of thousands of tokens. On main of 2026-11-27 13:00: 34,844 measured here (system 9,313, tools 25,361),
+# the rest room for the gate's runner's longer paths.
 BUDGET_TOKENS: int = 34_900
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).

@@ -129,7 +129,12 @@ final class ChatActionsLiveUITests: XCTestCase {
         openChat(app, "write: e2e")
         app.buttons["Changes and files"].tap()
         XCTAssertTrue(app.navigationBars["This chat"].waitForExistence(timeout: 10))
+        // The sections start folded (item 2017): the cost, the changes and the recap are opened.
+        for name in ["Cost", "Changes", "Recap"] { openSection(app, name) }
         XCTAssertTrue(app.staticTexts["Tokens in"].waitForExistence(timeout: 15), "the cost section")
+        // The Cost row says a cost as the web's Cost section does (owner 2026-11-28: it showed "5m 1s").
+        let costHeader: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.section' AND label BEGINSWITH %@", "Cost,")).firstMatch
+        XCTAssertNil(costHeader.label.range(of: #"\d+(m|s)$"#, options: .regularExpression), "a cost, not a duration: \(costHeader.label)")
         XCTAssertTrue(app.staticTexts["dotnext-e2e-note.txt"].exists, "the changed file")
         shot(app, "inspector-top")
         app.swipeUp()
@@ -155,6 +160,7 @@ final class ChatActionsLiveUITests: XCTestCase {
         // A command in the background: Stop in the inspector.
         openChat(app, "bg: e2e")
         app.buttons["Changes and files"].tap()
+        openSection(app, "Working in the background")
         let stop: XCUIElement = app.buttons["inspector.stopCommand"]
         for _ in 0..<3 where !(stop.exists && stop.isHittable) { app.swipeUp() }
         XCTAssertTrue(stop.waitForExistence(timeout: 15), "the background command with Stop")
@@ -171,9 +177,23 @@ final class ChatActionsLiveUITests: XCTestCase {
         app.buttons["Agents"].tap()
         let helper: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "wait for the test")).firstMatch
         XCTAssertTrue(helper.waitForExistence(timeout: 15))
+        // The one helper row (owner 2026-11-28): its engine, and a Stop of the row's size, not a filled square.
+        XCTAssertTrue(helper.label.contains(" · "), "the row names its engine: \(helper.label)")
+        let helperStop: XCUIElement = app.buttons["helper.stop"].firstMatch
+        if helperStop.exists {
+            XCTAssertGreaterThanOrEqual(helperStop.frame.height, 44 - 0.01, "the Stop is a 44 pt target")
+        }
         helper.tap()
         // The helper's own chat, pushed in the sheet (item 1880): its title is the helper's goal.
         XCTAssertTrue(app.navigationBars.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "wait for the test")).firstMatch.waitForExistence(timeout: 15))
         shot(app, "helper-chat")
+    }
+
+    /// Opens a folded section of This chat by its header ("Changes, 1"), scrolling to it when it is below.
+    private func openSection(_ app: XCUIApplication, _ name: String) {
+        let header: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.section' AND (label == %@ OR label BEGINSWITH %@)", name, name + ",")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 15), "the \(name) section")
+        for _ in 0..<3 where !header.isHittable { app.swipeUp() }
+        header.tap()
     }
 }

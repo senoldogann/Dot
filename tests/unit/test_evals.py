@@ -739,8 +739,8 @@ def test_a_failure_is_explained_by_the_cut_the_first_failed_check_or_the_ending(
 def test_a_report_is_saved_under_a_name_that_tells_the_time_and_the_model_and_loads_back(tmp_path: Path) -> None:
     report: EvalReport = _report((_outcome("a", 1, True, "done", _metrics(2, 2000, 2, 0)),))
     assert (
-        report_file_name("ollama:minimax-m2.7:cloud", 1_700_000_000.0)
-        == "20231114-221320-ollama-minimax-m2-7-cloud.json"
+        report_file_name("ollama:glm-5.3-flash:cloud", 1_700_000_000.0)
+        == "20231114-221320-ollama-glm-5-3-flash-cloud.json"
     )
     path: Path = save_report(tmp_path / "evals", report)
     assert path.parent == tmp_path / "evals"

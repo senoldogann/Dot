@@ -3,15 +3,56 @@
 // unified diff; a file without a diff says why. The side panel's Changes tab holds them and counts the files.
 
 import { api } from "./api.js";
+import { codeView, fileLines } from "./codeview.js";
+import { changeFormat, changeLayout, prettyJSON } from "./diffview.js";
 import { el, requestFile } from "./dom.js";
-import { icon } from "./icons.js";
-import { panelSection } from "./panels.js";
 import { t, tCount } from "./i18n.js";
+import { icon } from "./icons.js";
+import { panelSection, segmented } from "./panels.js";
+import { prose } from "./prose.js";
 
-/** One line of a diff's hunks, in the tone of what it does: a hunk's head, a line added, removed or kept. */
-function diffLine(text) {
-  const kind = text.startsWith("@@") ? "hunk" : text.startsWith("+") ? "add" : text.startsWith("-") ? "del" : "same";
-  return el("span", { class: `diff-line diff-${kind}` }, text);
+/** A new Markdown file: formatted as an answer is, its source a press away. */
+function markdownView(text) {
+  const holder = el("div", { class: "change-markdown" });
+  const show = (id) => holder.replaceChildren(id === "formatted" ? el("div", { class: "file-markdown" }, prose(text)) : codeView(fileLines(text), "markdown", false));
+  const tabs = segmented(
+    [
+      { id: "formatted", label: t("change.formatted"), hint: t("change.formattedHint") },
+      { id: "source", label: t("change.source"), hint: t("change.sourceHint") },
+    ],
+    "formatted",
+    show,
+  ).element;
+  tabs.classList.add("change-tabs");
+  tabs.setAttribute("aria-label", t("change.view"));
+  show("formatted");
+  return el("div", { class: "change-new" }, tabs, holder);
+}
+
+/** What an opened change shows, by its file's format: a diff with both numbers, a new file read as the file (Markdown
+ * formatted, JSON laid out), or why there is no diff. An image or a PDF opens in the file panel instead. */
+function changeView(file, layout) {
+  switch (layout.kind) {
+    case "diff": {
+      const lines = layout.rows.map((row) => ({ kind: row.kind, numbers: [row.old, row.new], text: row.text }));
+      const format = changeFormat(file.path);
+      const language = format.kind === "code" ? format.language : format.kind;
+      return codeView(lines, language, true);
+    }
+    case "newFile": {
+      if (layout.format.kind === "markdown") {
+        return markdownView(layout.text);
+      }
+      if (layout.format.kind === "json") {
+        return codeView(fileLines(prettyJSON(layout.text) ?? layout.text), "json", false);
+      }
+      return codeView(fileLines(layout.text), layout.format.kind === "code" ? layout.format.language : null, false);
+    }
+    case "note":
+      return el("div", { class: "note" }, icon("info"), el("span", null, layout.note === "" ? t("change.noDiff") : layout.note));
+    default:
+      return null;
+  }
 }
 
 /** The lines added and removed, each in its own tone; nothing for none. */
@@ -46,7 +87,7 @@ function previewButton(path, name) {
 }
 
 /** A file the chat's runs changed: its name over its folder, as the Files card has them, whether they created it or
- * it is gone, its counts, a button that shows it as it is now unless it is gone; opened, its diff. */
+ * it is gone, its counts, a button that shows it as it is now unless it is gone; opened, its change as its format reads. */
 function fileRow(file, open) {
   const state = file.created ? "created" : file.gone ? "gone" : null;
   const cut = file.path.lastIndexOf("/");
@@ -66,15 +107,25 @@ function fileRow(file, open) {
     file.gone ? null : previewButton(file.path, name),
     el("span", { class: "chev" }, icon("chevron")),
   );
-  // The lines of a diff are drawn when the file is first opened (item 674): a chat's diffs run to thousands of lines,
-  // and the section is drawn again after each file a run writes.
-  const diff = el("pre", { class: "diff" });
-  const body = file.note === null ? diff : el("div", { class: "note" }, icon("info"), el("span", null, file.note));
-  const node = el("details", { class: "change", open }, head, body);
+  // What a change shows is drawn when the file is first opened (item 674): a chat's diffs run to thousands of lines,
+  // and the section is drawn again after each file a run writes. An image or a PDF opens in the file panel, as it is now.
+  const layout = changeLayout(file);
+  const body = el("div", { class: "change-body" });
+  const node = el("details", { class: "change", open: open && layout.kind !== "media" }, head, body);
   node.dataset.path = file.path;
+  node.dataset.layout = layout.kind;
+  if (layout.kind === "media") {
+    head.addEventListener("click", (event) => {
+      event.preventDefault();
+      requestFile(head.querySelector(".change-preview") ?? head);
+    });
+  }
   const draw = () => {
-    if (node.open && file.note === null && diff.childElementCount === 0 && file.diff !== "") {
-      diff.replaceChildren(...file.diff.replace(/\n$/, "").split("\n").map(diffLine));
+    if (node.open && body.childElementCount === 0) {
+      const view = changeView(file, layout);
+      if (view !== null) {
+        body.replaceChildren(view);
+      }
     }
   };
   node.addEventListener("toggle", draw);

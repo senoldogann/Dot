@@ -3,7 +3,7 @@
 import ipaddress
 import re
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from importlib import resources
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -17,7 +17,8 @@ from dotagent.core.learned_text import LINE_BREAKS, hidden_character
 from dotagent.core.paths import config_path
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.families import model_family
-from dotagent.llm.types import KNOWN_PROVIDERS, Effort, answers_role, split_model_ref
+from dotagent.llm.traits import is_known_label
+from dotagent.llm.types import KNOWN_PROVIDERS, Effort, answers_role, custom_provider_name, split_model_ref
 from dotagent.policy.types import ApprovalMode, Preset, QuestionMode
 from dotagent.store.models import BrowserMode, NotifyLevel
 from dotagent.web.ladder import SearchEngine
@@ -35,10 +36,12 @@ def _service_address(value: str) -> str:
 
 
 def _model_reference(value: str) -> str:
-    """A model as ``<provider>:<model>``, the provider one Dot knows (:func:`dotagent.llm.types.split_model_ref`)."""
+    """A model as ``<provider>:<model>``, the provider a built-in one or a name a custom provider can take
+    (:func:`dotagent.llm.types.split_model_ref`); that the custom one is configured is checked by ``AppConfig``."""
     if split_model_ref(value) is None:
         raise ValueError(
-            f"a model must look like '<provider>:<model>', the provider one of {', '.join(KNOWN_PROVIDERS)}"
+            f"a model must look like '<provider>:<model>', the provider one of {', '.join(KNOWN_PROVIDERS)} or a "
+            "custom provider of [providers.custom]"
         )
     return value
 
@@ -136,7 +139,7 @@ class ServerConfig(FrozenModel):
 
 class DaemonConfig(FrozenModel):
     """What the daemon does for Dot's work (``[daemon]``, item 1671): ``keep_awake`` keeps the Mac from idle sleep while
-    a run, a schedule's run or a meeting works, and ``keep_awake_after_s`` seconds after the last one ended."""
+    work is active or a routine or watcher is due soon, with ``keep_awake_after_s`` seconds of grace."""
 
     keep_awake: bool
     keep_awake_after_s: float = Field(ge=0)
@@ -315,6 +318,130 @@ class OpenRouterConfig(FrozenModel):
     max_concurrent: int = Field(ge=1)
 
 
+# The wire a custom provider speaks (docs/models.md): OpenAI's Chat Completions, OpenAI's Responses, or Anthropic's
+# Messages, each with the codec Dot's own connectors use.
+type CustomProtocol = Literal["chat", "responses", "messages"]
+# The hosts a custom provider may be reached at over plain http: this Mac's own.
+_LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
+# The name of a variable a key is kept under, as a shell names one (``dotagent.secrets``).
+_KEY_VARIABLE: re.Pattern[str] = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
+# A header name as HTTP takes one (a token); a header whose name speaks of a secret is refused, so that no key goes in
+# the config file in plain text, where the web UI and the logs would show it.
+_HEADER_NAME: re.Pattern[str] = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}")
+_SECRET_HEADER: re.Pattern[str] = re.compile(
+    r"auth|key|token|secret|cookie|password|passwd|passphrase|signature|session|bearer|credential", re.IGNORECASE
+)
+_HEADER_VALUE: re.Pattern[str] = re.compile(r"[ -~]{0,512}")
+# The headers Dot sets itself on every call of a custom provider.
+_OWN_HEADERS: frozenset[str] = frozenset(
+    {"content-type", "content-length", "host", "user-agent", "anthropic-version", "accept", "accept-encoding"}
+)
+# The most models a custom provider may list in the config file.
+CUSTOM_MODELS_MAX: int = 200
+
+
+def _custom_base_url(value: str) -> str:
+    """The address of a custom provider: https, or http to this Mac's own server (a local Ollama, LM Studio or vLLM),
+    so that its key and the conversations never cross a network in plain text."""
+    url: httpx.URL = httpx.URL(value)
+    if url.scheme == "https" or (url.scheme == "http" and url.host in _LOOPBACK_HOSTS):
+        if url.query or url.fragment:
+            raise ValueError("a custom provider's base_url has no query and no fragment")
+        if url.userinfo:
+            raise ValueError("a custom provider's base_url carries no user name or password; its key is api_key_env")
+        return value
+    raise ValueError("a custom provider's base_url must start with https://, or http:// for localhost alone")
+
+
+class CustomModel(FrozenModel):
+    """One model of a custom provider: its id as the provider names it, and what it can do, which the provider's own
+    API does not say: whether it calls tools, reads images and thinks, its window (``context``, tokens) and its output
+    limit (``max_output``). ``efforts`` are the reasoning labels it takes (``low``, ``medium``, ``high``, ...); none
+    with ``thinking`` on a Messages provider sends the plain thinking switch."""
+
+    id: str = Field(min_length=1, max_length=200, pattern=r"^[^\s]+$")
+    tools: bool = True
+    vision: bool = False
+    thinking: bool = False
+    efforts: tuple[str, ...] = ()
+    context: int = Field(default=128_000, ge=1_000, le=100_000_000)
+    max_output: int = Field(default=8_192, ge=16, le=10_000_000)
+
+    @field_validator("efforts")
+    @classmethod
+    def _known_labels(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        unknown: list[str] = [label for label in value if not is_known_label(label)]
+        if unknown:
+            raise ValueError(f"unknown reasoning labels: {', '.join(unknown)}")
+        return value
+
+
+class CustomProviderConfig(FrozenModel):
+    """A provider the owner added (``[providers.custom.<name>]``, docs/models.md): a server that speaks one of the
+    protocols Dot already speaks, at ``base_url`` (the part before ``/chat/completions``, ``/responses`` or
+    ``/messages``, usually ending in ``/v1``). ``api_key_env`` names its key in Dot's key store, the environment or the
+    Keychain (``""``: none, for a local server); the key goes to ``base_url`` alone. ``headers`` are extra headers that
+    hold no secret. ``models`` are its models with what each can do, and ``list_models`` reads the rest from its ``GET
+    /models`` (each then assumed to call tools, read no images and hold 128,000 tokens). The defaults are the
+    configuration's own: a table that leaves a field out takes them."""
+
+    base_url: Annotated[str, AfterValidator(_service_address), AfterValidator(_custom_base_url)]
+    protocol: CustomProtocol
+    api_key_env: str = ""
+    headers: dict[str, str] = Field(default_factory=dict)
+    models: list[CustomModel] = Field(default_factory=list, max_length=CUSTOM_MODELS_MAX)
+    list_models: bool = False
+    connect_timeout_s: float = Field(default=10.0, gt=0, le=120, allow_inf_nan=False)
+    read_timeout_s: float = Field(default=600.0, gt=0, le=3_600, allow_inf_nan=False)
+    attempts: int = Field(default=4, ge=1, le=10)
+    max_concurrent: int = Field(default=4, ge=1, le=64)
+
+    @field_validator("api_key_env")
+    @classmethod
+    def _variable_name(cls, value: str) -> str:
+        if value != "" and _KEY_VARIABLE.fullmatch(value) is None:
+            raise ValueError("api_key_env is the name of a variable (letters, digits and _), or empty for no key")
+        return value
+
+    @field_validator("headers")
+    @classmethod
+    def _plain_headers(cls, value: dict[str, str]) -> dict[str, str]:
+        for name, text in value.items():
+            if _HEADER_NAME.fullmatch(name) is None:
+                raise ValueError(f"{name!r} is not a header name")
+            if name.lower() in _OWN_HEADERS:
+                raise ValueError(f"Dot sets the {name} header itself")
+            if _SECRET_HEADER.search(name) is not None:
+                raise ValueError(f"the {name} header looks like it carries a secret: put the key in api_key_env")
+            if _HEADER_VALUE.fullmatch(text) is None:
+                raise ValueError(f"the value of the {name} header must be up to 512 printable characters")
+        return value
+
+    @model_validator(mode="after")
+    def _some_model(self) -> Self:
+        ids: list[str] = [model.id for model in self.models]
+        if len(set(ids)) != len(ids):
+            raise ValueError("a model is listed twice")
+        if not self.models and not self.list_models:
+            raise ValueError("list at least one model, or set list_models = true")
+        return self
+
+
+def _custom_names(value: dict[str, CustomProviderConfig]) -> dict[str, CustomProviderConfig]:
+    """The custom providers by name: each name one :func:`custom_provider_name` takes, and no key shared by two."""
+    for name in value:
+        if not custom_provider_name(name):
+            raise ValueError(
+                f"{name!r} cannot name a custom provider: lower case letters, digits, _ and - from a letter, up to "
+                "32, and not the name of a built-in provider"
+            )
+    keys: list[str] = [provider.api_key_env for provider in value.values() if provider.api_key_env != ""]
+    shared: list[str] = sorted({key for key in keys if keys.count(key) > 1})
+    if shared:
+        raise ValueError(f"two custom providers name the same key: {', '.join(shared)}")
+    return value
+
+
 class ProvidersConfig(FrozenModel):
     ollama: OllamaConfig
     openai: OpenAIConfig
@@ -325,6 +452,29 @@ class ProvidersConfig(FrozenModel):
     google: GoogleConfig
     opencode: OpenCodeConfig
     claude_code: ClaudeCodeConfig
+    # The providers the owner added (docs/models.md), by the name their model references start with.
+    custom: Annotated[dict[str, CustomProviderConfig], AfterValidator(_custom_names)]
+
+    @model_validator(mode="after")
+    def _own_keys(self) -> Self:
+        """A custom provider's key is its own: one a built-in provider uses would be sent to another server."""
+        builtin: set[str] = {
+            self.ollama.api_key_env,
+            self.openai.api_key_env,
+            self.openai.organization_env,
+            self.openai.project_env,
+            self.opencode_go.api_key_env,
+            self.anthropic.api_key_env,
+            self.openrouter.api_key_env,
+            self.google.api_key_env,
+        }
+        for name, provider in self.custom.items():
+            if provider.api_key_env in builtin:
+                raise ValueError(
+                    f"the custom provider {name} names {provider.api_key_env}, the key of a built-in provider: give "
+                    "it a key of its own"
+                )
+        return self
 
 
 # The kinds of task a model can be named for up front (item 1889, `[models] kinds`): ``security`` is security research
@@ -429,6 +579,9 @@ class AgentConfig(FrozenModel):
     checkpoint_steps: int = Field(ge=0)
     # A message the owner sends a chat at work, a request of its own, starts at once in a chat of its own (item 915).
     busy_parallel: bool
+    # A run the owner starts in a chat says its first words at once, then the fast model's line of what it looks at
+    # first while its own first step has said nothing yet (item 2018, ``agent/first_words.py``).
+    first_words: bool
     # How many tasks work at once in one chat, the chat itself included (item 1984): above 1, a request of its own sent
     # while the chat works starts in a lane of the chat (a thread the sidebar does not list) instead of a chat of its
     # own; 1 is one run at a time, and a request of its own goes to a chat of its own (item 915).
@@ -581,6 +734,9 @@ class BrowserConfig(FrozenModel):
     navigation_backoff_ms: int = Field(ge=0)
     max_tabs: int = Field(ge=1)
     tab_idle_s: float = Field(gt=0, allow_inf_nan=False)
+    # How long the current tab of a chat stays open once its run has ended needing nothing of the owner, for the owner
+    # to look at it; 0, the default, closes every tab of the chat as the run ends.
+    keep_tabs_after_run_s: float = Field(ge=0, allow_inf_nan=False)
     # A tab of a chat that is not its current one closes once unused this long (item 696); 0 keeps it.
     background_tab_idle_s: float = Field(ge=0, allow_inf_nan=False)
     # Dot's own Chrome closes once unused this long (item 454); 0 keeps it open until the daemon stops.
@@ -635,6 +791,15 @@ class DesktopConfig(FrozenModel):
     launch_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     activate_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     osascript_timeout_s: float = Field(gt=0, allow_inf_nan=False)
+
+
+class DesktopAppConfig(FrozenModel):
+    """What the desktop shell (Dot.app, ``desktop/src-tauri``) reads of this file each second: whether it opens at
+    login, in the menu bar with its window hidden, and the language its own words (menu, tip, the page shown while the
+    daemon is down, update dialogs) are in, which the web UI in its window writes when its own language differs."""
+
+    start_at_login: bool
+    language: Literal["en", "tr"]
 
 
 type SnapshotSound = Literal["click", "pop", "glass", "off"]
@@ -843,6 +1008,8 @@ class ShellConfig(FrozenModel):
     # At least the longest wait of a terminal read, so that no session is closed while it is read.
     terminal_idle_s: float = Field(ge=60)
     sandbox: bool
+    # The runs nobody started keep the sandbox in every mode, whatever ``sandbox`` says (item 2016).
+    sandbox_unattended: bool
 
     @model_validator(mode="after")
     def _default_within_max(self) -> Self:
@@ -922,6 +1089,8 @@ class SchedulerConfig(FrozenModel):
     stop_after_failures: int = Field(ge=0, le=50)
     # Item 461: how the end of a schedule's run is told; a schedule may choose its own.
     notify: NotifyLevel
+    # Item 2138: a schedule watching sources runs its model at least once in this many firings, however quiet they look.
+    watch_look_every: int = Field(ge=1, le=100)
 
 
 class WatchersConfig(FrozenModel):
@@ -1012,6 +1181,50 @@ def _a_line_of_words(value: str) -> str:
     return words
 
 
+# A secret written whole as ``${NAME}``: what an owner's OAuth client is written as, never its values.
+MCP_SECRET_REFERENCE: str = r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$"
+# The parameters of an authorization request that Dot sets itself, which ``authorize_params`` may not name.
+MCP_AUTHORIZE_OWN_PARAMS: frozenset[str] = frozenset(
+    {
+        "client_id",
+        "client_secret",
+        "redirect_uri",
+        "response_type",
+        "state",
+        "scope",
+        "code_challenge",
+        "code_challenge_method",
+        "resource",
+    }
+)
+
+
+class McpOwnerClient(FrozenModel):
+    """An OAuth client the owner registered with the authorization server of an MCP server at a URL, for a server whose
+    authorization server registers no client itself (Google's, Slack's, Zoom's): Dot signs in with it, with PKCE and
+    its secret, and renews the access token with it. ``client_id`` and ``client_secret`` are references to secrets
+    (``${NAME}``), looked up like API keys (environment, ``.env``, Keychain), never the values; ``client_secret`` is
+    ``None`` for a public client. ``scopes`` are what Dot asks for (empty: what the server's metadata lists), and
+    ``authorize_params`` further parameters of the authorization request (Google's ``access_type = "offline"``), none of
+    those Dot sets itself. ``issuer`` is the authorization server the client was registered with: Dot signs in, and
+    sends the secret, to no other, whatever the MCP server's metadata names (``None``: the one it names)."""
+
+    client_id: str = Field(pattern=MCP_SECRET_REFERENCE)
+    client_secret: str | None = Field(default=None, pattern=MCP_SECRET_REFERENCE)
+    scopes: list[str] = Field(default_factory=list)
+    authorize_params: dict[str, str] = Field(default_factory=dict)
+    issuer: str | None = Field(default=None, pattern=r"^https://\S+$")
+
+    @model_validator(mode="after")
+    def _its_own_parameters_only(self) -> Self:
+        taken: list[str] = sorted(set(self.authorize_params) & MCP_AUTHORIZE_OWN_PARAMS)
+        if taken:
+            raise ValueError(f"authorize_params may not name what Dot sets itself: {', '.join(taken)}")
+        if any(scope.strip() == "" or any(char.isspace() for char in scope) for scope in self.scopes):
+            raise ValueError("a scope is one word, with no space in it")
+        return self
+
+
 class McpServerConfig(FrozenModel):
     """One MCP server Dot talks to (a ``[[mcp]]`` table): a ``command`` it starts and talks to over standard input and
     output, or a ``url`` it connects to over streamable HTTP (``transport = "http"``, the default for a URL) or the
@@ -1025,7 +1238,9 @@ class McpServerConfig(FrozenModel):
     web-research server that comes with Dot starts in its own data folder, where a run cannot write, so that no file
     a run leaves in the workspace runs in it or in a program it starts. ``description`` is what
     the server is for, in the owner's own words (item 659): the line of its tool group in a run's instructions says it,
-    and nothing the server says of itself, which stands there only for a server with no description.
+    and nothing the server says of itself, which stands there only for a server with no description. ``owner_client``
+    is an OAuth client the owner registered for a server that signs in (``oauth = true``) but registers no client
+    itself (:class:`McpOwnerClient`).
     """
 
     name: str = Field(pattern=MCP_NAME_PATTERN)
@@ -1042,6 +1257,7 @@ class McpServerConfig(FrozenModel):
     call_timeout_s: float = Field(default=120.0, gt=0)
     cwd: str | None = Field(default=None, min_length=1)
     description: Annotated[str, AfterValidator(_a_line_of_words)] = ""
+    owner_client: McpOwnerClient | None = None
 
     def transport_kind(self) -> McpTransport:
         """The transport in use: the one written down, else stdio for a command and streamable HTTP for a URL."""
@@ -1064,6 +1280,8 @@ class McpServerConfig(FrozenModel):
             raise ValueError("headers belong to a url; a command takes args and env")
         if self.url is None and self.oauth:
             raise ValueError("oauth belongs to a url; a command signs in by its own environment")
+        if self.owner_client is not None and not self.oauth:
+            raise ValueError("owner_client is the client a server that signs in takes: set oauth = true with it")
         if self.cwd is not None and self.command is None:
             raise ValueError("cwd belongs to a command; a server at a url has no folder of Dot's")
         if self.cwd is not None and not Path(self.cwd).is_absolute():
@@ -1380,6 +1598,7 @@ class AppConfig(FrozenModel):
     web: WebConfig
     browser: BrowserConfig
     desktop: DesktopConfig
+    desktop_app: DesktopAppConfig
     snapshots: SnapshotsConfig
     channels: ChannelsConfig
     reactions: ReactionsConfig
@@ -1411,6 +1630,55 @@ class AppConfig(FrozenModel):
         if repeated:
             raise ValueError(f"MCP server names must be unique; repeated: {', '.join(repeated)}")
         return servers
+
+    @model_validator(mode="after")
+    def _models_of_known_providers(self) -> Self:
+        """Every model the configuration names is of a built-in provider or of a custom one it configures, and no
+        custom provider takes the typed judge's key."""
+        unknown: list[str] = [
+            f"{setting} names {reference}"
+            for setting, reference in model_references(self)
+            if (split := split_model_ref(reference)) is not None
+            and split[0] not in KNOWN_PROVIDERS
+            and split[0] not in self.providers.custom
+        ]
+        if unknown:
+            raise ValueError(
+                f"{'; '.join(unknown)}: no built-in provider and no [providers.custom] table has that name"
+            )
+        for name, provider in self.providers.custom.items():
+            if provider.api_key_env != "" and provider.api_key_env == self.judge.api_key_env:
+                raise ValueError(f"the custom provider {name} names the typed judge's key {provider.api_key_env}")
+        return self
+
+
+def model_references(config: AppConfig) -> list[tuple[str, str]]:
+    """Every model reference the configuration names, with the setting that names it (one left empty is left out):
+    the roles of ``[models]``, its helpers, standby models, context sizes and kinds, the pre-push review's models, the
+    improvement loop's roles and the model that looks for work."""
+    models: ModelsConfig = config.models
+    harness: HarnessConfig = config.harness
+    review: CodeReviewConfig = config.code_review
+    named: list[tuple[str, str]] = [
+        ("models.main", models.main),
+        ("models.vision", models.vision),
+        ("models.fast", models.fast),
+        ("models.review", models.review),
+        ("models.search", models.search),
+        *(("models.helpers", model) for model in models.helpers),
+        *(("models.standby", model) for model in models.standby),
+        *(("models.context", model) for model in models.context),
+        *((f"models.kinds.{kind}", model) for kind, model in models.kinds.items()),
+        ("code_review.model", review.model),
+        *(("code_review.fallback", model) for model in review.fallback),
+        ("code_review.small_model", review.small_model),
+        ("harness.proposer", harness.proposer),
+        ("harness.composer", harness.composer),
+        ("harness.selector", harness.selector),
+        ("harness.experience", harness.experience),
+        ("initiative.look_model", config.initiative.look_model),
+    ]
+    return [(setting, reference) for setting, reference in named if reference != ""]
 
 
 def deep_merge(base: JsonObject, overlay: JsonObject) -> JsonObject:
@@ -1547,10 +1815,11 @@ def load_user_config() -> AppConfig:
 JUDGE_SERVICE: str = "typesafe"
 
 
-def providers_by_key(config: AppConfig) -> dict[str, str]:
+def providers_by_key(config: AppConfig, custom: Mapping[str, CustomProviderConfig]) -> dict[str, str]:
     """The provider of each key Dot manages (Settings › Providers, ``dotx auth``), by the name of its variable, in the
     order they are listed: the providers whose models need a key first, Ollama (whose models the local server runs
-    without one) next, and the typed judge's service last."""
+    without one) next, the typed judge's service, and the ``custom`` providers that take a key last (the ones in use:
+    the daemon's, which Settings changes while it runs, or the configuration's)."""
     providers: ProvidersConfig = config.providers
     return {
         providers.openai.api_key_env: "openai",
@@ -1560,4 +1829,5 @@ def providers_by_key(config: AppConfig) -> dict[str, str]:
         providers.google.api_key_env: "google",
         providers.ollama.api_key_env: "ollama",
         config.judge.api_key_env: JUDGE_SERVICE,
+        **{provider.api_key_env: name for name, provider in custom.items() if provider.api_key_env != ""},
     }

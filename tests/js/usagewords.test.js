@@ -14,6 +14,8 @@ import {
   dayLine,
   isWorking,
   localDay,
+  perResult,
+  resultsLine,
   sinceWords,
   sourceName,
   sumCosts,
@@ -191,4 +193,17 @@ test("an estimate in dollars is said with what ran on a plan, and a model with n
   assert.match(totalLine([day, day]), / · ~\$0\.84 · /);
   const budget = { cap: 0, spent: 2_000_000, spent_cost: cost(1.5, [], []), estimate: null };
   assert.match(budgetLine(budget), /^With helpers 2\.0M \(~\$1\.50\), no cap/);
+});
+
+test("a period's results say what ended done, what a verified result cost and what quiet runs saved (item 2139)", () => {
+  const cost = { usd: 0.3, priced_usd: 0.3, unknown_models: [], plan_models: [], prices_at: NOW };
+  assert.equal(
+    resultsLine({ runs: 4, verified: 3, tokens: 3_000_000, quiet: 2, saved_tokens: 1_500_000, cost }),
+    "3 of 4 tasks done · a verified result: 1.0M tokens, ~$0.10 · 2 quiet runs, ~1.5M tokens saved",
+  );
+  assert.equal(resultsLine({ runs: 2, verified: 0, tokens: 10, quiet: 0, saved_tokens: 0, cost }), "0 of 2 tasks done");
+  assert.equal(resultsLine({ runs: 0, verified: 0, tokens: 0, quiet: 0, saved_tokens: 0, cost: null }), "No task ended");
+  const plan = { ...cost, usd: 0, plan_models: ["claude_code:opus"] };
+  assert.equal(perResult(plan, 2_000, 2), "a verified result: 1.0k tokens, on a plan");
+  assert.equal(perResult({ ...cost, usd: null }, 2_000, 1), "a verified result: 2.0k tokens, cost unknown");
 });

@@ -28,14 +28,14 @@ from dotagent.agent.plan import PlanPayload, plan_lines
 from dotagent.agent.progress import can_ask_user, question_mode
 from dotagent.agent.verify import new_facts
 from dotagent.config import ResumeMode
-from dotagent.core.errors import DotError, PolicyDenied, StoreError
+from dotagent.core.errors import DotError, NotFoundError, PolicyDenied, StoreError
 from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_tail
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.desktop.types import DESKTOP_ACT_TOOL
 from dotagent.llm.types import ToolCall
-from dotagent.policy.types import READ_ONLY_KINDS, ActionInfo, ActionKind, Flag
+from dotagent.policy.types import OUTWARD_FLAGS, READ_ONLY_KINDS, ActionInfo, ActionKind, Flag
 from dotagent.process_groups import GroupKind, GroupRecord
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
@@ -54,6 +54,53 @@ log = get_logger(__name__)
 # The ``source`` of the runs that resume another run.
 RESUME_SOURCE: str = "resume"
 RESUMED_EVENT: str = "resumed"
+
+# How many resumes back :func:`origin_source` follows a run to the one it goes on from.
+RESUMES_FOLLOWED: int = 20
+
+
+async def origin_source(runtime: Runtime, run: RunRecord) -> str | None:
+    """The source of the run ``run`` goes on from: its own, or, for a run that resumes another (:data:`RESUME_SOURCE`),
+    the source of the first run of the chain that is no resume, followed back through each one's ``resumed`` event,
+    however many times it was resumed. ``None`` when the chain cannot be read (an event or a run gone, or more than
+    :data:`RESUMES_FOLLOWED` resumes): the caller decides what an unknown origin means. Reads the store."""
+    for _ in range(RESUMES_FOLLOWED):
+        if run.source != RESUME_SOURCE:
+            return run.source
+        resumed: EventRecord | None = await runtime.store.last_event(run.id, RESUMED_EVENT)
+        origin: JsonValue = None if resumed is None else resumed.data.get("from_run_id")
+        if not isinstance(origin, str):
+            return None
+        try:
+            run = await runtime.store.get_run(origin)
+        except NotFoundError:
+            return None
+    return None
+
+
+async def origin_short_of_the_owner(runtime: Runtime, run: RunRecord) -> str | None:
+    """The source :func:`origin_source` finds for ``run``, but stopping at a resume the owner made by hand (item 2027,
+    the security review): that resume is their word, and :data:`RESUME_SOURCE` is returned for it, as the source a run
+    they resumed is marked by. Followed back only through the resumes the daemon made on its own (the ``resumed``
+    event's ``automatic``). ``None`` when the chain cannot be read. Reads the store."""
+    for _ in range(RESUMES_FOLLOWED):
+        if run.source != RESUME_SOURCE:
+            return run.source
+        resumed: EventRecord | None = await runtime.store.last_event(run.id, RESUMED_EVENT)
+        if resumed is None:
+            return None
+        automatic: JsonValue = resumed.data.get("automatic")
+        if automatic is False:
+            return RESUME_SOURCE
+        origin: JsonValue = resumed.data.get("from_run_id")
+        if automatic is not True or not isinstance(origin, str):
+            return None
+        try:
+            run = await runtime.store.get_run(origin)
+        except NotFoundError:
+            return None
+    return None
+
 
 # The policy kinds of calls that change nothing when they run again. A delegated run may have done anything its mode
 # allows, so a delegation is not one of them, and neither is a ``meta`` call: that kind holds the tools that make an
@@ -189,10 +236,6 @@ def handoff_of(run: RunRecord) -> HandOff | None:
 # The cuts of a run that the daemon's own end made: a crash, or a stop or restart of the daemon. A helper cut so is
 # resumed when the daemon starts again (:func:`helper_not_resumed`).
 RESTART_CUTS: frozenset[CutOff] = frozenset({"daemon_restarted", "daemon_shutdown"})
-# The flags of an action that pays, sends a message or mail for the owner or posts in their name: the policy's class of
-# what even yolo keeps for the owner (``dotagent.policy.engine.owners_guard``; a test holds the two equal). A call of
-# one that was cut while it ran may have been done, and a resumed run could do it a second time.
-OUTWARD_FLAGS: frozenset[Flag] = frozenset({"financial", "message_send", "public_post"})
 # What an action that reaches beyond the Mac raises: a message or mail, a post, an upload or data sent out, a payment, a
 # project's change put live. A call of one that was cut while it ran keeps its run from going on by itself after a
 # restart (item 1854), as a schedule's task with such a step is never tried again (``scheduler.recovery``).
