@@ -535,7 +535,8 @@ class McpConnection:
         """Snapshot the listings of the resource and prompt capabilities the server advertised. It runs right after
         :meth:`list_tools` at connect, on the session that just answered, so it does not ping that session again (the
         quiet check of item 513 is for a session that went quiet, and a second ping here spent it before the first
-        call); a session that broke since fails the listing, which the hub logs, and the next call connects again."""
+        call). A session known broken is replaced first; one that breaks during the listing fails it, which the hub
+        logs while keeping the tools, and the next call connects again."""
         live: _Live = await self._usable_live()
         resources: tuple[Resource, ...] = ()
         prompts: tuple[Prompt, ...] = ()
