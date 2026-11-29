@@ -1932,6 +1932,17 @@
         }
       }
     },
+    "Advanced": {
+      "comment": "Settings: advanced controls",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelişmiş"
+          }
+        }
+      }
+    },
     "Again": {
       "comment": "Own initiative: puts a thing that was let go back on the list",
       "localizations": {
@@ -3409,6 +3420,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code'un kendi seçimi"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "comment": "Browser: clear a profile's sign-ins and site data",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temizle"
           }
         }
       }

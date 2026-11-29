@@ -1887,6 +1887,7 @@ TR.update({"Starting the chat…": "Sohbet başlatılıyor…"})
 TR.update(
     {
         "Diagnostics": "Tanılama",
+        "Advanced": "Gelişmiş",
         "Settings › Diagnostics": "Ayarlar › Tanılama",
         "Processes": "İşlemler",
         "Disk": "Disk",
