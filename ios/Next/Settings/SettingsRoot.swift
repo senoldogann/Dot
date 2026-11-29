@@ -88,6 +88,7 @@ struct SettingsSheet: View {
                 PageRow(page: .memory, systemImage: "brain", title: String(localized: "Memory", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .campaigns, systemImage: "target", title: String(localized: "Campaigns", comment: "Settings row: goals Dot keeps working on"), description: nil, detail: nil)
+                PageRow(page: .mentions, systemImage: "text.bubble", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
             }
             GroupedSection(header: nil, footer: nil) {
                 PageRow(page: .models, systemImage: "cpu", title: String(localized: "Models", comment: "Settings row"), description: nil, detail: nil)
@@ -203,6 +204,7 @@ struct SettingsDestination: View {
         case .campaign(let id): CampaignPage(id: id)
         case .keys: KeysPage()
         case .key(let name): KeyPage(name: name)
+        case .mentions: MentionsPage()
         case .connectApps: EmptyView()
         }
     }
@@ -300,6 +302,10 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "maintenance", String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), system,
             "updates versions resume restart continue claude opencode cli performance battery hangs crashes data",
             String(localized: "updates versions resume restart continue performance battery hangs crashes", comment: "Settings search synonyms of Maintenance (space separated)"), .maintenance),
+        entry(
+            "mentions", String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), agents,
+            "x twitter linkedin posts mentions trigger social tasks",
+            String(localized: "x twitter linkedin posts mentions trigger", comment: "Settings search synonyms of Your posts (space separated)"), .mentions),
         entry(
             "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
