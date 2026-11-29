@@ -3943,6 +3943,26 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
     return None
 
 
+def _kill_operands(args: list[str]) -> tuple[str, list[str]]:
+    """The signal a ``kill`` line sends, as written after its dash (``-9``, ``-s 9``, ``-n 0``, ``-TERM``; ``""`` when
+    none is named), and the pids after it, a ``--`` that ends the options left out."""
+    signal: str = ""
+    rest: list[str] = args
+    if rest[:1] in (["-s"], ["-n"]) and len(rest) > 1:
+        signal, rest = rest[1], rest[2:]
+    elif rest[:1] and rest[0].startswith("-") and rest[0] != "--":
+        signal, rest = rest[0][1:], rest[1:]
+    if rest[:1] == ["--"]:
+        rest = rest[1:]
+    return signal, rest
+
+
+def _kills_a_group(pids: list[str]) -> bool:
+    """Whether a pid of a ``kill`` line names a process group or every process the owner may signal: 0, or a number
+    below it (``-0``, ``-1``, ``-4321``)."""
+    return any(pid == "0" or (pid.startswith("-") and pid[1:].isdigit()) for pid in pids)
+
+
 def _open_operands(args: list[str]) -> tuple[list[str], list[str]]:
     """The apps ``open`` is told to use (``-a`` and ``-b``, apart or glued, as many as given) and the files it opens,
     each told apart by where it stands (item 385: a file named as an app is still a file), all without letter case."""
@@ -4299,13 +4319,19 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
         # started, which the aggressive preset leaves to it; ``killall`` and ``pkill`` reach every process of a name,
         # no work of the run's among them (Dot's daemon, the window server, a security agent), so they are destructive
         # outside the workspace as a removal in the home folder is (``engine.preset_verdict``), and ask in every preset.
-        # ``-l`` of ``kill`` and ``killall`` lists the signals and ``kill -0`` only checks that a process is there:
+        # ``-l`` of ``kill`` and ``killall`` lists the signals and a signal 0 only checks that a process is there:
         # neither ends one (``pkill -l`` ends them and prints their names).
-        if (command != "pkill" and "-l" in args) or (command == "kill" and "-0" in args):
+        signal, pids = _kill_operands(args) if command == "kill" else ("", args)
+        if (command != "pkill" and "-l" in args) or (signal == "0" and pids and not _kills_a_group(pids)):
             return [_finding("safe", (), f"{command} lists signals or checks a process")]
         # A pid the line takes from a command's output (``kill $(pgrep Dot)``, ``pgrep Dot | xargs kill``) is chosen by
-        # a name, as ``pkill`` chooses it.
-        if command in _PROCESS_KILL_NAMES or any(_SUBSTITUTED in arg for arg in args):
+        # a name, as ``pkill`` chooses it; a pid of 0 or below one names a process group, or every process the owner
+        # may signal (``kill -9 -0``, ``kill -- -1``), which no pid of the run's own is.
+        if (
+            command in _PROCESS_KILL_NAMES
+            or any(_SUBSTITUTED in arg for arg in args)
+            or (command == "kill" and _kills_a_group(pids))
+        ):
             return [
                 _finding("high", ("destructive", "outside_workspace"), f"{command} terminates every process of a name")
             ]
