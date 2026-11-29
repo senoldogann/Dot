@@ -243,8 +243,7 @@ function rowTop(agent, right, liveKey) {
  * at the right; the chat's title, in the heavier weight, one line; and its last line, which holds the marks of its loop
  * and its campaign, the team it is with, what it delegated (item 507) or its last words — "You:" before the owner's own
  * (item 277) — and the dot of an unread chat. While something of it waits for the owner (`waits`, its rows of `GET
- * /activity`, oldest first) the last line says "Waiting for you:", what has waited longest and how many more wait, in the
- * warning's ink (item 836). */
+ * /activity`, oldest first) the last line says "Needs you", in the text's ink (items 836 and 2102). */
 function chatText(chat, agent, children, waits = null, right = null, unread = false) {
   const title = el("span", { class: "side-run-goal" }, clip(chat.title, 120));
   const top = rowTop(agent, right, WORKING.has(chat.latest_status) && waits === null ? chat.id : null);

@@ -98,7 +98,7 @@ sidebar's head, its opener and the settings' Hide sidebar are 32 px, so that the
 the traffic lights: item 1273). The top bar
 shows only what needs you: the bell of the approvals waiting — a click opens the chat of the one that has waited
 longest, its card and its buttons there, and the home when nothing waits (item 444) — and the connection to the daemon
-while it is being made or lost; what waits and what works stand in the dock under the list. A page's name in the top bar has an (i) beside it
+while it is being made or lost; what waits and what works stand at the top of the list, under Pinned. A page's name in the top bar has an (i) beside it
 that shows, under the bar, the line that says what the page is for (item 848: Handoffs and the pages of the
 settings open on what they hold, the line under their breadcrumb since item 1336), and so do the parts of the Agents page
 and the plugins' proposals; a row of the Memory and Vault pages shows one action and keeps the rest in its **…**; a
@@ -160,10 +160,9 @@ A run started with **Run now** is one of them.
 Above the chats stand, while they have rows, what waits for you (the approvals and questions runs wait for, those
 left or kept for you, and a run whose browser you took over) and what works (the runs going on, a session of a
 campaign, and a run delegated by another; a schedule about to fire is no work yet, and stands under the home's **Due
-today**, item 608), each a chat's row with no heading over it (item 836), its group named for a screen reader
-(**Waiting for you**, **Working**); a row opens the run. A run at work that is no chat's latest run, a later session
-of a campaign among them, is drawn as a chat is (item 705): its agent's badge and name over what it is, and **Working**
-with how long at the right; a session wears the campaign's target in its last line. They are `GET
+today**, item 608), each a chat's row under a label, **Needs you** and **Working N** (items 836 and 2102); a row opens the run. A run at work that is no chat's latest run, a later session
+of a campaign among them, is drawn as a chat is (item 705): its agent's badge and name over what it is, and the live mark
+where its age would stand and **Working…** in its last line; a session wears the campaign's target in its last line. They are `GET
 /api/activity`, which carries the runs that ended today too, for the home's **Today** strip; the Activity page that
 showed it all is gone (item 364), and its address leads to the home. A run that ended shows how long
 it took and what it cost in tokens. The rows of what waits and what works, and the strip, follow the lifecycle
