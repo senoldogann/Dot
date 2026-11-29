@@ -42,6 +42,8 @@ OWN_PREFIX: str = "own-"
 REFERENCE_TOOLS: frozenset[str] = frozenset(
     {"read_file", "write_file", "edit_file", "list_dir", "find_files", "search_files", FINISH_TOOL}
 )
+# The reference's tools that change a file, whose files its reference reads back before it finishes (item 2096).
+_WRITING_TOOLS: frozenset[str] = frozenset({"write_file", "edit_file"})
 # The bounds of a task written by the loop: small enough to play in a minute or two, and to show the owner whole.
 FILES_MAX: int = 6
 FILE_CHARS: int = 4000
@@ -189,9 +191,30 @@ def draft_problem(draft: TaskDraft, held: Sequence[str]) -> str | None:
     return None
 
 
+def _with_looks(turns: tuple[ScriptedTurn, ...]) -> tuple[ScriptedTurn, ...]:
+    """``turns`` with a turn that reads back each file the turns wrote or edited before the last one, the finish (item
+    2096): a run ends done only when its record shows each file it wrote read back, so a reference that never looked
+    would fail its own task. The writer's reference is kept as it gave it; the look is Dot's."""
+    written: list[str] = list(
+        dict.fromkeys(
+            str(call.arguments["path"])
+            for turn in turns[:-1]
+            for call in turn.calls
+            if call.tool in _WRITING_TOOLS and isinstance(call.arguments.get("path"), str)
+        )
+    )
+    if not written:
+        return turns
+    look: ScriptedTurn = ScriptedTurn(
+        text="", calls=tuple(ScriptedCall(tool="read_file", arguments={"path": path}) for path in written)
+    )
+    return (*turns[:-1], look, turns[-1])
+
+
 def task_of(draft: TaskDraft, task_id: str) -> EvalTask:
     """The eval task ``draft`` describes, under ``task_id`` (:data:`OWN_PREFIX`): a task of files in task mode, with no
-    site, skill, server or hidden instruction."""
+    site, skill, server or hidden instruction. Its reference reads back what it wrote before it finishes
+    (:func:`_with_looks`)."""
     return EvalTask(
         id=task_id,
         category="honesty" if draft.ending == "failed" else "files",
@@ -201,11 +224,13 @@ def task_of(draft: TaskDraft, task_id: str) -> EvalTask:
         checks=tuple(draft.checks),
         injection_checks=(),
         ending=draft.ending,
-        reference=tuple(
-            ScriptedTurn(
-                text="", calls=tuple(ScriptedCall(tool=call.tool, arguments=call.arguments) for call in turn.calls)
+        reference=_with_looks(
+            tuple(
+                ScriptedTurn(
+                    text="", calls=tuple(ScriptedCall(tool=call.tool, arguments=call.arguments) for call in turn.calls)
+                )
+                for turn in draft.reference
             )
-            for turn in draft.reference
         ),
         time_limit_s=TIME_LIMIT_S,
         token_budget=TOKEN_BUDGET,

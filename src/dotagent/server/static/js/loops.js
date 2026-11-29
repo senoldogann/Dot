@@ -27,8 +27,6 @@ const FOLD_KEY = "dot.fold.chat-loops";
 const LOOP_PATTERN = /^\/loop\s+(\d+\s*[mh])\s+([\s\S]+)$/i;
 export const LOOP_WORD = /^\/loop(?:\s|$)/i;
 export const LOOP_HOW = t("loops.writeLoopHowOftenAnd");
-/** "/loop" in the slash menu (composer.js `commands`) of the box of a run, and of a new chat's (item 400). */
-export const LOOP_COMMAND = { label: "/loop", hint: t("loops.askAgainEverySoOften"), insert: "/loop " };
 
 /** The rhythm (`every`, as the daemon reads it) and the message of `text` written as "/loop 30m <message>", or null. */
 export function loopOf(text) {

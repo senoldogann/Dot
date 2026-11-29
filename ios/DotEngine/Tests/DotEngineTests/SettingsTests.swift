@@ -86,10 +86,29 @@ final class SettingsTests: XCTestCase {
     }
 
     func testAScheduleEditWritesEveryKeyNullsIncluded() throws {
-        let edit: ScheduleEdit = ScheduleEdit(name: "n", goal: "g", cron: "0 9 * * *", at: nil, mode: "task", model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil)
+        let edit: ScheduleEdit = ScheduleEdit(name: "n", goal: "g", cron: "0 9 * * *", at: nil, mode: "task", model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil, watch: nil)
         let object: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(edit)) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["name", "goal", "cron", "at", "mode", "model", "effort", "approvals", "goal_mode", "timezone"])
         XCTAssertTrue(object["at"] is NSNull)
+    }
+
+    func testAScheduleEditSendsItsWatchedSourcesOnlyWhenGiven() throws {
+        let edit: ScheduleEdit = ScheduleEdit(
+            name: "n", goal: "g", cron: "0 9 * * *", at: nil, mode: "task", model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil,
+            watch: ["https://example.com/jobs", "mail"])
+        let object: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(edit)) as? [String: Any])
+        XCTAssertEqual(object["watch"] as? [String], ["https://example.com/jobs", "mail"])
+    }
+
+    func testTheResultsOfARoutineAndOfTheWeekAreRead() throws {
+        let routine: Data = Data(
+            #"[{"schedule_id":"sch_1","runs":2,"verified":1,"tokens":4000,"quiet":3,"saved_tokens":6000,"cost":{"usd":0.5,"priced_usd":0.5,"unknown_models":[],"plan_models":[],"prices_at":1.0}}]"#.utf8)
+        let read: [RunResults] = try JSONDecoder().decode([RunResults].self, from: routine)
+        XCTAssertEqual(read.first?.scheduleId, "sch_1")
+        XCTAssertEqual(read.first?.savedTokens, 6000)
+        XCTAssertEqual(read.first?.cost?.usd, 0.5)
+        let old: Data = Data(#"{"days":[],"windows":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(UsageView.self, from: old).results)
     }
 }
 

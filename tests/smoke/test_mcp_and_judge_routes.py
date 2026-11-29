@@ -162,7 +162,7 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_Worl
 async def _signed_in(name: str, address: str) -> None:
     """A server added on the Connectors page and signed in to: its record, and the token its sign-in gave."""
     keep_connected(connected_servers_path(), McpServerConfig(name=name, url=address, transport="http", oauth=True))
-    storage: FileTokenStorage = FileTokenStorage(sign_in_path(name), f"{ORIGIN}{CALLBACK_PATH}")
+    storage: FileTokenStorage = FileTokenStorage(sign_in_path(name), f"{ORIGIN}{CALLBACK_PATH}", None)
     await storage.set_tokens(OAuthToken(access_token=OLD_TOKEN, token_type="Bearer"))
 
 
@@ -198,7 +198,7 @@ async def test_a_sign_in_left_behind_by_a_name_nobody_has_any_more_is_not_used_b
     world: _World,
 ) -> None:
     with _stand_in(hold=False) as new:
-        await FileTokenStorage(sign_in_path("gone"), f"{ORIGIN}{CALLBACK_PATH}").set_tokens(
+        await FileTokenStorage(sign_in_path("gone"), f"{ORIGIN}{CALLBACK_PATH}", None).set_tokens(
             OAuthToken(access_token=OLD_TOKEN, token_type="Bearer")
         )
         added: httpx.Response = await world.client.post(
