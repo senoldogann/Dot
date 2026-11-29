@@ -27,7 +27,10 @@ including the Browser one) runs in a headless Chromium against the daemon's own 
 tests, started in the test's process with a throwaway home, not against the daemon you run. No model worked from a real
 skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran on real folders).
 - The shell guardrail is best-effort, and the sandbox of a run's processes keeps them out of Dot's own files only (see
-  [Safety](safety.md#safety)).
+  [Safety](safety.md#safety)). Among what it does not tell apart: `kill -1` and `kill 0` signal every process you may
+  signal or the line's group and are read as one pid is; a program that calls `kill(2)` itself is not seen; and `open`
+  of an address in an application's own scheme (`slack://`, `zoommtg://`) starts that application as a file opened in
+  it does, without the question `open -a` asks.
 - The token goes only to a server that proves it holds it, but a page that another program served at the daemon's
   address reads what the browser keeps for that address, the token among it (see
   [The daemon, the web UI and the service](daemon.md#the-daemon-the-web-ui-and-the-service)).

@@ -793,6 +793,21 @@ _OPEN_RUNS: tuple[str, ...] = (
     ".jar",
 )
 _OPEN_INSTALLS: tuple[str, ...] = (".pkg", ".mpkg")
+# The addresses ``open`` hands to what reaches the network (item 2193): the browser, the Finder's mount of a share,
+# Screen Sharing, the terminal's ssh.
+_OPEN_NETWORK: tuple[str, ...] = (
+    "http://",
+    "https://",
+    "ftp://",
+    "ftps://",
+    "sftp://",
+    "smb://",
+    "afp://",
+    "nfs://",
+    "vnc://",
+    "ssh://",
+    "telnet://",
+)
 # The terminal apps ``open -a`` or ``open -b`` can hand a file to, which run it as a script (item 385); a name is
 # matched inside the app's name or bundle id (``com.apple.Terminal``).
 _TERMINAL_APPS: tuple[str, ...] = (
@@ -3913,14 +3928,16 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
         if in_terminal or any(target.endswith(_OPEN_RUNS) for target in files):
             # The program that runs it is not the line's own process, so Dot's sandbox does not hold it (item 385).
             return [_finding("medium", ("privilege",), "opens a script that runs as it opens, outside Dot's sandbox")]
-        if apps:
-            # The application runs with the owner's rights, outside Dot's sandbox (item 385); the line names it and no
-            # bundle, so what it starts is the owner's to allow (item 2193). It is read before the address below, so
-            # that ``open -a Safari …`` asks of the application and not of the weaker upload alone.
+        if apps or any(target.rstrip("/").endswith(".app") for target in files):
+            # The application runs with the owner's rights, outside Dot's sandbox (item 385); the line names it, by
+            # ``-a``/``-b`` or by its bundle's path, so what it starts is the owner's to allow (item 2193). It is read
+            # before the address below, so that ``open -a Safari …`` asks of the application and not of the weaker
+            # upload alone.
             return [_finding("medium", ("privilege",), "opens an application, which runs with your rights")]
-        if any(target.startswith(("http://", "https://")) for target in files):
-            # The address leaves the Mac as a request of the browser's, which the line's words do not show: a run that
-            # read outside content may be made to open one (item 2193).
+        if any(target.startswith(_OPEN_NETWORK) or "$" in target or "`" in target for target in files):
+            # The address leaves the Mac as a request of the browser's or the share's, which the line's words do not
+            # show: a run that read outside content may be made to open one (item 2193). One the line makes only as it
+            # runs (a variable, a command's output) may be any address.
             return [_finding("medium", ("upload",), "opens an address, which reaches the network")]
         return [_finding("safe", (), "open")]
     return None
@@ -4282,7 +4299,13 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
         # started, which the aggressive preset leaves to it; ``killall`` and ``pkill`` reach every process of a name,
         # no work of the run's among them (Dot's daemon, the window server, a security agent), so they are destructive
         # outside the workspace as a removal in the home folder is (``engine.preset_verdict``), and ask in every preset.
-        if command in _PROCESS_KILL_NAMES:
+        # ``-l`` of ``kill`` and ``killall`` lists the signals and ``kill -0`` only checks that a process is there:
+        # neither ends one (``pkill -l`` ends them and prints their names).
+        if (command != "pkill" and "-l" in args) or (command == "kill" and "-0" in args):
+            return [_finding("safe", (), f"{command} lists signals or checks a process")]
+        # A pid the line takes from a command's output (``kill $(pgrep Dot)``, ``pgrep Dot | xargs kill``) is chosen by
+        # a name, as ``pkill`` chooses it.
+        if command in _PROCESS_KILL_NAMES or any(_SUBSTITUTED in arg for arg in args):
             return [
                 _finding("high", ("destructive", "outside_workspace"), f"{command} terminates every process of a name")
             ]

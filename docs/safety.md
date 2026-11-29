@@ -546,11 +546,14 @@ carries none.
 A process ended is destructive (item 2193), so no preset but the aggressive one lets a `kill` of one pid go unasked;
 `killall` and `pkill` name their targets and reach every process of that name, no work of the run's among them (Dot's
 daemon, the window server, an agent watching the Mac), which is destructive outside the workspace as a removal in your
-home folder is, and those ask in every preset. `open` names what it reaches (item 2193): an application (`open -a
-Terminal`, `open -b com.apple.Preview`) runs with your rights, outside Dot's sandbox, and carries `privilege`; an
-address (`open https://…`) reaches the network as an upload does, so it asks in the cautious preset and, in the others,
-once the run has read untrusted content, while an application the line names comes first (`open -a Safari https://…`
-carries `privilege`); a file opened in its application (`open report.pdf`) stays a read-only line.
+home folder is, and those ask in every preset, as a `kill` of a pid a command's output chose does (`kill $(pgrep
+Dot)`, `pgrep Dot | xargs kill`); `kill -l`, `killall -l` and `kill -0` end nothing and are read-only. `open` names
+what it reaches (item 2193): an application (`open -a Terminal`, `open -b com.apple.Preview`, `open
+/Applications/Utilities/Terminal.app`) runs with your rights, outside Dot's sandbox, and carries `privilege`; an
+address (`open https://…`, a share's `smb://` or `afp://`, a remote login's `ssh://` or `vnc://`, or one the line makes
+only as it runs, `open "$URL"`) reaches the network as an upload does, so it asks in the cautious preset and, in the
+others, once the run has read untrusted content, while an application the line names comes first (`open -a Safari
+https://…` carries `privilege`); a file opened in its application (`open report.pdf`) stays a read-only line.
 
 An upload (the flag `upload`: a file chosen in a page's upload control with `browser_upload`, which many pages send as
 soon as it is chosen; a `curl -T` or a form sent with a file; a push; a copy to another machine) is in no preset's
