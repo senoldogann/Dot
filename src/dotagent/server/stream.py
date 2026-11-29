@@ -25,7 +25,7 @@ from dotagent.agent.reaction_words import REACTION_ADDED_EVENT, REACTION_REMOVED
 from dotagent.agent.rewind import CHAT_REWOUND_EVENT
 from dotagent.browser.types import Frame
 from dotagent.drafts.service import DRAFT_CREATED_EVENT, DRAFT_DECIDED_EVENT
-from dotagent.events import SNAPSHOT_EVENT, SNAPSHOT_FAILED_EVENT, EventBus
+from dotagent.events import SNAPSHOT_EVENT, SNAPSHOT_FAILED_EVENT, EventBus, joins_family
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.scheduler import SCHEDULE_MISSED_EVENT, SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_STOPPED_EVENT
 from dotagent.server.context import ServerContext
@@ -97,8 +97,6 @@ _KEEPALIVE_S: float = 15.0
 FLUSH_S: float = 0.25
 _FINISHED: str = "run_finished"
 _POST_DRAFT_SETTLED: str = "post_draft_settled"
-_QUEUED: str = "run_queued"
-_PARENT_KEY: str = "parent_run_id"
 
 
 def resume_after(after: int, last_event_id: str | None) -> int:
@@ -131,12 +129,6 @@ async def follow_screencast(ctx: ServerContext, run_id: str) -> AsyncIterator[by
         if ctx.stopping.is_set() or run_id not in ctx.manager.active_run_ids():
             return
         yield KEEPALIVE if frame is None else encode_frame(frame)
-
-
-def joins_family(family: set[str], event: EventRecord) -> bool:
-    """Whether ``event`` announces a run that was queued on behalf of a run of ``family``."""
-    parent: object = event.data.get(_PARENT_KEY)
-    return event.kind == _QUEUED and isinstance(parent, str) and parent in family
 
 
 # The events no page draws, kept out of what a page reads of a run (item 1170): the loop's snapshot, the whole context
@@ -239,7 +231,7 @@ async def follow_run(ctx: ServerContext, run_id: str, after: int, stored_only: b
     store: Store = ctx.runtime.store
     family: set[str] = {run_id}
     sent: SentEvents = SentEvents()
-    async with ctx.runtime.bus.subscribe(None) as feed:
+    async with ctx.runtime.bus.subscribe_family(family) as feed:
 
         async def stored(upto_end: bool) -> tuple[bytes, bool]:
             """The frames of the stored events that have not gone out yet (with ``upto_end``, those up to the run's
@@ -304,17 +296,26 @@ async def follow_run(ctx: ServerContext, run_id: str, after: int, stored_only: b
                 written = time.monotonic()
                 yield KEEPALIVE
                 continue
+            # What came with it is written with it, in one piece and in the order heard (item 2197).
+            batch: list[EventRecord] = [incoming, *feed.waiting()]
+            pieces: list[bytes] = []
             if feed.dropped != dropped:
                 dropped = feed.dropped
                 frames, _ = await stored(False)
                 if frames:
-                    owed, written = True, time.monotonic()
-                    yield frames
-            pending: bytes | None = live(incoming)
-            if pending is not None:
+                    pieces.append(frames)
+            finished: bool = False
+            for event in batch:
+                pending: bytes | None = live(event)
+                if pending is not None:
+                    pieces.append(pending)
+                if event.kind == _FINISHED and event.run_id == run_id:
+                    finished = True
+                    break
+            if pieces:
                 owed, written = True, time.monotonic()
-                yield pending
-            if incoming.kind == _FINISHED and incoming.run_id == run_id:
+                yield b"".join(pieces)
+            if finished:
                 return
 
 
