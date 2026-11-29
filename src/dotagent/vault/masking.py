@@ -62,7 +62,8 @@ def in_address(address: str, values: Iterable[str]) -> bool:
     left as it was, a byte of a Western European charset, or escapes of escapes, a few times over; a value a script
     changed otherwise is not found. A value of :data:`_CARRIED_INSIDE_FROM_CHARS` characters or more is found anywhere
     in the address; a shorter one, or a form of it, only as a whole part of it (:data:`_ADDRESS_MARKS`), unless it holds
-    one of those marks itself, when it is found anywhere as well."""
+    one of those marks itself, when it is found anywhere as well. A value of one character is not looked for, as
+    :func:`masked` leaves it."""
     kept: tuple[str, ...] = tuple(values)
     anywhere: tuple[str, ...] = tuple(
         value for value in kept if len(value) >= _CARRIED_INSIDE_FROM_CHARS or _ADDRESS_MARKS.search(value)
