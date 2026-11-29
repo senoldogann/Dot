@@ -1,7 +1,7 @@
 // How the pages are laid out. Folding the tool steps and showing the inspector follow the theme until the user decides
 // otherwise; the sidebar remembers whether it was open. Everything is kept per browser (see prefs.js).
 
-import { readPref, writePref } from "./prefs.js";
+import { readFolds, readPref, writePref } from "./prefs.js";
 import { themeInUse } from "./theme.js";
 import { t } from "./i18n.js";
 
@@ -10,6 +10,8 @@ const INSPECTOR_KEY = "dot.inspector";
 const SIDEBAR_KEY = "dot.sidebar";
 const DENSITY_KEY = "dot.density";
 const WORK_KEY = "dot.work";
+// The chats whose This chat panel chose to show their steps or not, by their thread ids (`setChatSteps`).
+const CHAT_STEPS_KEY = "dot.chatSteps";
 // What a chat shows of a run's work (item 663): every step, one line of what the run does now (workstatus.js), or the
 // run told as a conversation (item 1976): Dot's short messages of what it turns to, and that line under them; the choice
 // is `data-work` on the page, which run.css reads.
@@ -103,10 +105,41 @@ export function currentWork() {
   return isWork(id) ? id : DEFAULT_WORK;
 }
 
-/** Put the saved choice of what a chat shows of the work on the page; call it before anything is drawn. */
-export function applyStoredWork() {
+/** What Settings chose for every chat to show of the work. */
+function storedWork() {
   const stored = readPref(WORK_KEY);
-  document.documentElement.dataset.work = isWork(stored) ? stored : DEFAULT_WORK;
+  return isWork(stored) ? stored : DEFAULT_WORK;
+}
+
+/** Put the saved choice of what a chat shows of the work on the page; call it before anything is drawn, and as a chat's
+ * page goes, which may have shown its own (`applyChatWork`). */
+export function applyStoredWork() {
+  document.documentElement.dataset.work = storedWork();
+}
+
+/** Whether the chat `threadId` shows its steps, where its This chat panel set it (DotNext's item 1915: a chat's own
+ * "Show steps" over the one of Settings), else null. Kept per browser, by the chat. */
+function chatSteps(threadId) {
+  const kept = readFolds(CHAT_STEPS_KEY)[threadId];
+  return typeof kept === "boolean" ? kept : null;
+}
+
+/** Whether the chat `threadId` shows its steps now: its own choice, else whether Settings shows every step. */
+export function stepsShown(threadId) {
+  return chatSteps(threadId) ?? storedWork() === "steps";
+}
+
+/** Put on the page what the chat `threadId` shows of the work: every step or the messages alone when its panel chose,
+ * else what Settings chose. */
+export function applyChatWork(threadId) {
+  const own = chatSteps(threadId);
+  document.documentElement.dataset.work = own === null ? storedWork() : own ? "steps" : "messages";
+}
+
+/** Show or hide the steps of the chat `threadId` alone (its This chat panel's switch), and put it on the page. */
+export function setChatSteps(threadId, shown) {
+  writePref(CHAT_STEPS_KEY, JSON.stringify({ ...readFolds(CHAT_STEPS_KEY), [threadId]: shown }));
+  applyChatWork(threadId);
 }
 
 /** Switch what a chat shows of the work and remember the choice. */

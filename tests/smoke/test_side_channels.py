@@ -35,7 +35,6 @@ _RUN_WAIT_S: float = 30.0
 _WIDTHS: tuple[int, ...] = (1280, 390)
 _FOLDS: str = "dot.sideFolds"
 _OVERFLOW: str = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth"
-_WORKING: re.Pattern[str] = re.compile(r"^Working\s*(\d+s|\d+m|\d+h \d+m)$")
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -291,7 +290,8 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
                 has=page.locator(f"a.side-run[href='#/runs/{run.id}']")
             )
             await expect(chat).to_have_count(1)
-            await expect(chat.locator(".side-working")).to_have_text(_WORKING)
+            await expect(chat.locator(".side-live")).to_have_count(1)
+            await expect(chat.locator(".side-chat-working")).to_have_text("Working…")
             await expect(chat.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
             # It stands once: its section holds no chat while its run works, and so is not there.
             await expect(_section(page)).to_have_count(0)
@@ -304,7 +304,7 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
             await expect(working).to_have_count(0)
             await expect(_section(page).locator("> .side-label")).to_have_text("iMessage 1")
             await expect(_section(page).locator(".side-age")).to_have_count(1)
-            await expect(_section(page).locator(".side-working")).to_have_count(0)
+            await expect(_section(page).locator(".side-live")).to_have_count(0)
             await page.context.close()
         finally:
             if replies.gate is not None:

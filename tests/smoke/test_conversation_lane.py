@@ -76,9 +76,9 @@ _LANE: str = """() => {
     home.appendChild(probe);
   }
   const seen = (n) => n.getBoundingClientRect().width > 0;
-  const lines = [...thread.querySelectorAll('.note:not(.card .note, .connection-slot .note)')].filter(seen);
+  const lines = [...thread.querySelectorAll('.note:not(.card .note)')].filter(seen);
   words.push(...lines.map((n) => ['quiet ' + n.className, box([...n.children].find((c) => !c.matches('.icon'))).left]));
-  const quiet = '.run-thread .note:not(.card .note, .connection-slot .note) > .icon:first-child';
+  const quiet = '.run-thread .note:not(.card .note) > .icon:first-child';
   const marks = [...document.querySelectorAll(`.steps-state, .tool-state, ${quiet}`)]
     .filter((n) => n.getBoundingClientRect().width > 0)
     .map((n) => [n.className.baseVal ?? n.className, box(n).left + box(n).width / 2]);
