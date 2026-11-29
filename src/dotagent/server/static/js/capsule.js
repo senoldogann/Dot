@@ -19,7 +19,8 @@ import { waitCounts } from "./waitcounts.js";
  * says the run stops until it no longer works) and `paint({ status, plan, helpers, queued })`:
  * the run's status, how many of its plan's steps are done of how many
  * (`{ done, total }`, or null), the statuses of its helpers, the statuses of those it stopped waiting for (`released`),
- * whether it has stopped and only waits for its helpers (`waits`) and the messages queued.
+ * whether it has stopped and only waits for its helpers (`waits`), the messages queued and whether the page has lost
+ * the run's stream for long enough to say so (`reconnecting`).
  * `status` is null for a run that no longer works.
  */
 export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
@@ -49,7 +50,7 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
   // Stop was pressed and the run has not ended yet.
   let halting = false;
 
-  function paint({ status, plan: steps = null, helpers: statuses, helpersNow = [], released = [], waits, queued: waiting }) {
+  function paint({ status, plan: steps = null, helpers: statuses, helpersNow = [], released = [], waits, queued: waiting, reconnecting }) {
     const working = status !== null;
     if (!working) {
       halting = false;
@@ -63,11 +64,12 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
     // "Waiting for N helpers" only while the run has stopped for them (`waits`, waitsOnHelpers in waitcounts.js); while it
     // works beside them it says Working, and its helpers keep their own part (the owner's report of 2026-11-27).
     const waitsNow = waits && waitedFor > 0 && status === "running";
-    // A run that simply works has no part here (item 2105).
-    work.hidden = !working || !(halting || blocked || status === "queued" || waitsNow);
-    work.dataset.state = blocked ? "waiting" : "working";
+    // A run that simply works has no part here (item 2105). A lasting loss of the run's stream is said here, on every
+    // width, as DotNext's capsule says it (item 2024): no note over the conversation.
+    work.hidden = !reconnecting && (!working || !(halting || blocked || status === "queued" || waitsNow));
+    work.dataset.state = reconnecting ? "unreached" : blocked ? "waiting" : "working";
     // No spinner: the words and the ticking time say the run works; only a wait for the owner wears a mark (a bell).
-    if (working && markFor !== work.dataset.state) {
+    if (!work.hidden && markFor !== work.dataset.state) {
       markFor = work.dataset.state;
       workMark.replaceChildren(...(blocked ? [icon("bell")] : []));
     }
@@ -75,7 +77,9 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
       workText,
       halting
         ? t("capsule.stopping")
-        : blocked
+        : reconnecting
+          ? t("dock.reconnecting")
+          : blocked
           ? t("work.waitingForYou")
           : status === "queued"
             ? t("work.queued")

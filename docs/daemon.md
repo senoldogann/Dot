@@ -25,7 +25,7 @@ face or creature stands in a row): the **badge** of its agent (a 20 px square on
 Reviewer" is CR and "Dot" is DO) and its name, with the run's age at the right; the chat's title under them, in the heavier
 weight, on one line cut by an ellipsis; and a last line that holds the marks of its loop and its campaign, the team it is
 with, what it delegated and its last words (the answer of its latest run in plain words, or your message after "You:" while
-the run works; for a run its model's service stopped or that ended for a fault of Dot's, a few words of what stopped it (item 1981: "Stopped: Dot ran into a problem"); "Stopped" for a run you stopped, item 1980; and, for a chat that waits for you, the step that waits without the policy's reason for asking, item 1979) and the dot of an unread chat. A chat is
+the run works; for a run its model's service stopped or that ended for a fault of Dot's, a few words of what stopped it (item 1981: "Stopped: Dot ran into a problem"); "Stopped" for a run you stopped, item 1980) and the dot of an unread chat; a chat at work or one that waits for you says so there instead (below). A chat is
 the team's when it leads it, else the agent's of its latest run, else Dot's. The mark of a chat's loop (item 580) is a small
 line icon of two arrows: a chat that asks again by itself, with a loop of `/loop` or a schedule a run of it made that goes
 on in it, wears it, and its tooltip and the row's name for a screen reader say how often and when next ("Loops every 30
@@ -33,29 +33,33 @@ minutes, next 15:30", "Loops on Mon, Wed and Fri at 18:30, next Fri 18:30": a rh
 590, days together by their short names, item 592); stopped, the loop takes its mark with it. A campaign's conversation wears
 another mark (item 705), a small target, so that a chat a schedule asks again and one a campaign drives are told apart;
 deleted, the campaign takes its mark with it. Neither mark glows or moves.
-Each chat stands once (item 202): while its latest run works or waits for you, a chat leaves its day for **Working**, a dock
-under the list that keeps its place while the list scrolls (item 1327), and goes back once the run ends; a pinned chat stays
-under Pinned. Working's label counts what waits for you and what works together and folds what works, never what waits: a
-step that needs your answer is not folded out of sight. Its fold is kept in that browser under a key of its own, so that one
-kept from before item 836 is not read as it. At the right of a chat at work the age gives way to **Working** and how long
-since the run was asked for ("12s", "4m", "1h 5m", read again every second). What a chat delegated (item 507), the runs at
-work and those that ended, is one quiet count in its last line (the users mark and how many), and its name for a screen reader
-says how many there are. A chat whose run waits on its helpers says **Waiting for 2 helpers…** in its last line, in place of its last words, shimmering as the work line does, and a chat at rest with something still working for it (a helper let go, a command in the background, its loop) says **Waiting · ** and the first of them, quiet (item 2010, as the iPhone app's rows do; read from `GET /api/threads/view` beside the list, so a phone with no link shows what the list alone tells). Nothing hangs under the row: a click on it opens the chat,
-whose conversation and Agents tab hold those runs. What works lists too what is no chat's: the session of a campaign
-(which works in a thread of its own). A run another run delegated stands under the chat its work came from, never as a
-row of its own, also once the run that delegated it has ended (item 1074: a work order's try outlives the lead's turn
-that gave it): that chat stands at work while it works, and the home's Today strip lists no such run either. A chat that
-waits for you (item 836) leaves its day too and stands first, above what works, as its own row with its menu: its last line
-says **Waiting for you:** and what has waited longest, with how many more wait ("(+1)"), in the warning's ink; **Waiting** and
-how long stand at the right in place of the age, a pill with the warning's dot; and its name for a screen reader names each
-thing and how it waits. A pinned chat stays under Pinned, saying it there. A chat that waits while its run goes on (a step
-kept for you, item 482) stands once, with what waits. What waits that is no listed chat's (a run whose chat is not listed, a
-session of a campaign) is a row of the same shape: its agent's badge and name, what waits, and **Waiting for you** with how it
-waits. The rows in the dock have no heading of their own but Working's label (until item 1327, **Waiting for you** and
-**Working** were rows with no label at all, and until item 836 sections with a label, a count and a fold, item 513); a search
-keeps what waits in sight, and its Enter and the arrows reach what waits first, then what works and the list, as the search
-finds them. **Settled** stands under Working in the dock (item 1327): the chats that rest past a week, which stood in the
-days' Older, folded with their count, the fold kept under a key of its own.
+Each chat stands once (item 202), in the iPhone app's sections (item 1920): **Pinned** first, then **Needs you** (what
+waits for you), **Working** (what works), then the days, all in the list that scrolls. While its latest run works or waits
+for you, a chat leaves its day for Needs you or Working, and goes back once the run ends; a pinned chat stays under Pinned,
+saying there what it does. Working's label counts what works and folds it; Needs you has no fold and no count: a step that
+needs your answer is not folded out of sight. Working's fold is kept in that browser under a key of its own, so that one
+kept from before item 836 is not read as it. A chat at work says **Working…** in its last line, in place of its last words,
+still in the muted ink (a shimmer on every row at work redrew the list each frame), and wears at its right, in place of its age, the live mark: three 4 px dots that brighten
+in turn (still under reduced motion), as the iPhone app's rows do; when it was asked for is the mark's tooltip, and nothing
+in the row counts the seconds. What a chat delegated (item 507), the runs at work and those that ended, is one quiet count
+in its last line while it rests (the users mark and how many), and its name for a screen reader says how many there are.
+A chat whose run waits on its helpers says **Waiting for 2 helpers…** in its last line, in place of Working…, shimmering as
+the work line does, and a chat at rest with something still working for it (a helper let go, a command in the background,
+its loop) says **Waiting · ** and the first of them, quiet (item 2010, as the iPhone app's rows do; read from `GET
+/api/threads/view` beside the list, so a phone with no link shows what the list alone tells). Nothing hangs under the
+row: a click on it opens the chat, whose conversation and Agents tab hold those runs. What works lists too what is no
+chat's: the session of a campaign (which works in a thread of its own). A run another run delegated stands under the
+chat its work came from, never as a row of its own, also once the run that delegated it has ended (item 1074: a work
+order's try outlives the lead's turn that gave it): that chat stands at work while it works, and the home's Today strip
+lists no such run either. A chat that waits for you (item 836) stands under Needs you as its own row with its menu: its
+last line says **Needs you** in the text's ink and the label's weight, its age stands at its right, and its name for a
+screen reader names each thing that waits (without the policy's reason for asking, item 1979) and how it waits. A chat
+that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
+listed chat's (a run whose chat is not listed, a session of a campaign) is a row of the same shape: its agent's badge and
+name, what waits and **Needs you**. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
+list's order as the search finds them. **Select** stands on the line of the days' first label. **Settled** stands in the
+dock under the list that keeps its place while the list scrolls (item 1327): the chats that rest past a week, which stood
+in the days' Older, folded with their count, the fold kept under a key of its own.
 **The chats a channel's messages made** (item 619, [Channels](channels.md): today the **iMessage** chat, a thread whose
 `source` is the channel's id) leave the days for a section of their own at the foot of the list, under the days, with
 its name and how many chats it holds: **iMessage 1**, with no mark, its label where the days' labels stand (items 828
@@ -94,7 +98,7 @@ sidebar's head, its opener and the settings' Hide sidebar are 32 px, so that the
 the traffic lights: item 1273). The top bar
 shows only what needs you: the bell of the approvals waiting — a click opens the chat of the one that has waited
 longest, its card and its buttons there, and the home when nothing waits (item 444) — and the connection to the daemon
-while it is being made or lost; what waits and what works stand in the dock under the list. A page's name in the top bar has an (i) beside it
+while it is being made or lost; what waits and what works stand at the top of the list, under Pinned. A page's name in the top bar has an (i) beside it
 that shows, under the bar, the line that says what the page is for (item 848: Handoffs and the pages of the
 settings open on what they hold, the line under their breadcrumb since item 1336), and so do the parts of the Agents page
 and the plugins' proposals; a row of the Memory and Vault pages shows one action and keeps the rest in its **…**; a
@@ -156,10 +160,9 @@ A run started with **Run now** is one of them.
 Above the chats stand, while they have rows, what waits for you (the approvals and questions runs wait for, those
 left or kept for you, and a run whose browser you took over) and what works (the runs going on, a session of a
 campaign, and a run delegated by another; a schedule about to fire is no work yet, and stands under the home's **Due
-today**, item 608), each a chat's row with no heading over it (item 836), its group named for a screen reader
-(**Waiting for you**, **Working**); a row opens the run. A run at work that is no chat's latest run, a later session
-of a campaign among them, is drawn as a chat is (item 705): its agent's badge and name over what it is, and **Working**
-with how long at the right; a session wears the campaign's target in its last line. They are `GET
+today**, item 608), each a chat's row under a label, **Needs you** and **Working N** (items 836 and 2102); a row opens the run. A run at work that is no chat's latest run, a later session
+of a campaign among them, is drawn as a chat is (item 705): its agent's badge and name over what it is, and the live mark
+where its age would stand and **Working…** in its last line; a session wears the campaign's target in its last line. They are `GET
 /api/activity`, which carries the runs that ended today too, for the home's **Today** strip; the Activity page that
 showed it all is gone (item 364), and its address leads to the home. A run that ended shows how long
 it took and what it cost in tokens. The rows of what waits and what works, and the strip, follow the lifecycle
@@ -824,7 +827,8 @@ and a thin bar, its targets, its steps on a line that joins their marks (done st
 no pulse, later ones dimmed) as the Plan tab draws them, and **Open in the side panel**; it follows the plan while it is open, and Escape, a click outside it or a second click on the
 part closes it. It does not say what the run does now, which the conversation shows, nor count
 the commands at work in the chat, which stand right under it. An interrupted chat stream is reported in the capsule
-while Dot is reachable. During a daemon outage the shared line under the bar shows *Mac asleep or unreachable
+while Dot is reachable, **Chat updates interrupted**, on every width (item 2104, as the iPhone app's capsule says a
+link's state): no note floats over the conversation. During a daemon outage the shared line under the bar shows *Mac asleep or unreachable
 since HH:MM*. **On a phone** (a window up to 720 px wide) nothing is
 stacked over the box (item 1383): the line that waits for helpers, the bar, the queue, the loops and the commands at
 work are one capsule of glass, a single row just above the box with a round way down beside it (item 1991: it comes whenever the end of the conversation is away from the window, as on the iPhone, also in a chat that is over and past the start of its long answer; it leads to the answer while a finished chat's answer start is below the window, else to the end, and follows again), whose segments are

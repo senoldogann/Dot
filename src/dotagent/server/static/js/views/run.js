@@ -54,7 +54,7 @@ import { recapSection } from "../recap.js";
 import { ROUTINE_SOURCES } from "../routinewords.js";
 import { pendingMessage, routineMessage, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "../messages.js";
 import { messageOutline } from "../outline.js";
-import { chatLoading, emptyPanel, errorPanel, panelFold, panelSection } from "../panels.js";
+import { chatLoading, emptyPanel, errorPanel, panelFold, panelSection, switchRowSetting } from "../panels.js";
 import { LAST_CHAT_KEY, openingOf, readPref, removePref } from "../prefs.js";
 import { PAGE_ANSWER_EVENT } from "../pageframe.js";
 import { planBubble, planContent, planHeadView, planStep, planTargets } from "../planbubble.js";
@@ -79,7 +79,7 @@ import { MODEL_REFUSED, restartLine } from "../restartline.js";
 import { t, tCount } from "../i18n.js";
 import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
-import { narrowOr, PHONE, touchFirst } from "../layout.js";
+import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -363,12 +363,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       })
       .catch((error) => console.warn("the parent run could not be loaded", error));
   }
-  const connectionNote = el("div", { class: "note warn", hidden: true }, icon("alert"), el("span", null, t("run.connectionLost")));
   // A break that mends at once, as when the page comes back into view, says nothing (items 286 and 328); one that lasts
-  // is told over the conversation, never in its way: what is read does not move (item 328).
-  const showConnectionNote = showFrom(connectionNote, breakToldAt);
-  // A phone's capsule says it too, at the same moment, and the note under the top bar is not drawn there (item 1383):
-  // `showFrom` only sets and reads `hidden`, which here is whether the stream is told to be lost.
+  // is told in the capsule over the composer, on every width, as DotNext's capsule tells it (items 1383 and 2024): no
+  // note over the conversation. `showFrom` only sets and reads `hidden`, which here is whether the stream is told lost.
   let reconnecting = false;
   const showReconnecting = showFrom(
     {
@@ -382,12 +379,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     },
     breakToldAt,
   );
-  const connectionSlot = el("div", { class: "connection-slot" }, connectionNote);
+  // The stream of this run lost while Dot itself answers: the daemon's own outage is the line under the bar's (item 2043).
   let runStreamLost = false;
   function paintRunConnection(snapshot) {
-    const lost = runStreamLost && snapshot.stream === "live";
-    showConnectionNote(lost);
-    showReconnecting(lost);
+    showReconnecting(runStreamLost && snapshot.stream === "live");
   }
   const stopRunConnection = onChange(paintRunConnection);
   signal.addEventListener("abort", stopRunConnection, { once: true });
@@ -402,6 +397,18 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // inspector holds after the panel.
   let showChanges = () => undefined;
   const context = createContextPanel({ onOpenChanges: () => showChanges() });
+  // What this chat shows of the work, the first section of its panel as of DotNext's This chat sheet (item 1915): its own
+  // "Show steps" over the choice of Settings › Appearance, kept by the chat; the page shows it while the chat is open.
+  applyChatWork(run.thread_id);
+  const showSteps = switchRowSetting({
+    label: t("run.showSteps"),
+    hint: t("run.showStepsHint"),
+    read: () => stepsShown(run.thread_id),
+    write: (shown) => setChatSteps(run.thread_id, shown),
+    onToggled: () => showSteps.paint(),
+  });
+  showSteps.paint();
+  const messagesSection = panelSection({ id: "run-messages", title: t("run.messages"), actions: null, body: showSteps.element });
   // What the chat's turns before this one used, read and remembered (item 650): the panel holds the whole chat's
   // context, from its start, under this run's own.
   if (run.parent_run_id === null && history.earlier.length > 0) {
@@ -1561,6 +1568,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       released: timeline.helperReleased(),
       waits: waitsOnHelpers(timeline.rootOpenCalls()),
       queued: queue.count(),
+      reconnecting,
     });
     // The plan's bubble goes with its part: once the run no longer works, it is not left open over nothing (item 644).
     if (capsule.plan.hidden) {
@@ -2063,7 +2071,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       // The lessons at the tab's foot, after what the run did (item 856, the owner's ask: they stood at its head).
       // What came of the task first (its answer's files, how it ended), then the recap and the sources, the technical
       // last (the owner's ask of 2026-11-13: the files made stood under the recap and the skills, with their lines).
-      { id: "run", label: t("tabs.task"), icon: "info", sections: [...context.head, recap.element, lineageCompact.element, automations.element, ...context.rest, more.element, lessonsSlot] },
+      { id: "run", label: t("tabs.task"), icon: "info", sections: [messagesSection.element, ...context.head, recap.element, lineageCompact.element, automations.element, ...context.rest, more.element, lessonsSlot] },
       { id: "changes", label: t("tabs.changes"), icon: "fileDiff", sections: [codingWork.element, changes.element] },
       { id: "plan", label: t("tabs.plan"), icon: "squareCheck", sections: [plan.element] },
       { id: "agents", label: t("tabs.agents"), icon: "users", sections: [lineageFull.element, withSection.element] },
@@ -2281,7 +2289,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     "div",
     { class: "run-thread" },
     el("h1", { class: "visually-hidden" }, run.goal),
-    connectionSlot,
     problem,
     earlier,
     goalMessage,
@@ -2583,6 +2590,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   return () => {
     keepChatNow();
+    // The chat's own choice of what it shows of the work goes with its page.
+    applyStoredWork();
     outboxRows.dispose();
     document.removeEventListener("visibilitychange", keepWhenAway);
     window.removeEventListener("pagehide", keepChatNow);
