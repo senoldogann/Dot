@@ -861,8 +861,15 @@ final class ChatUITests: XCTestCase {
         let app: XCUIApplication = launch("n2-asks")
         XCTAssertTrue(app.staticTexts["User input needed"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["1 / 2"].exists, "a count for several asks")
-        XCTAssertTrue(app.buttons["Allow once"].exists)
+        XCTAssertTrue(app.buttons["Allow"].exists)
+        XCTAssertTrue(app.buttons["Not now"].exists)
+        // The arrow beside Allow holds its other ways (the owner's look of 2026-11-28); a lone step has no Allow all.
+        app.buttons["More ways to allow"].tap()
+        XCTAssertTrue(app.buttons["Allow once"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Always allow in this chat"].exists)
+        XCTAssertFalse(app.buttons["Allow all"].exists, "one step of the run that may hold is no group")
+        // A tap beside the menu closes it, choosing nothing.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertFalse(app.textFields["composer.field"].exists, "the dock stands in the composer's place")
         app.buttons["Next ask"].tap()
         XCTAssertTrue(app.staticTexts["2 / 2"].waitForExistence(timeout: 3))
@@ -870,6 +877,45 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop"].exists, "Stop stays reachable")
         app.buttons["Fold what Dot asked"].tap()
         XCTAssertTrue(app.textFields["composer.field"].waitForExistence(timeout: 3), "folded, the composer is back")
+    }
+
+    /// The owner's look of 2026-11-28: seven posts on X of one run and a payment of it wait in one card that pages; the
+    /// card names X and asks "Allow Dot to post on X?", and the arrow beside Allow offers Allow all for the seven posts,
+    /// never for the payment, which has no arrow. Paging through all eight is measured (the render cost of the card).
+    func testSevenPostsOnXPageInOneCardAndAllowAllCountsThePostsAlone() {
+        let app: XCUIApplication = launch("n2-posts")
+        XCTAssertTrue(app.staticTexts["1 / 8"].waitForExistence(timeout: 10))
+        let hidePicture: XCUIElement = app.buttons["Hide the live picture"]
+        if hidePicture.waitForExistence(timeout: 3) { hidePicture.tap() }
+        XCTAssertTrue(app.staticTexts["Allow Dot to post on X?"].exists)
+        XCTAssertTrue(app.buttons["Not now"].exists)
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "posts-card"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["More ways to allow"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Allow all"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Approve 7 actions"].exists || app.buttons["Allow all"].label.contains("Approve 7 actions"))
+        let menu: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        menu.name = "posts-menu"
+        menu.lifetime = .keepAlways
+        add(menu)
+        // A tap beside the menu closes it, choosing nothing.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        // Each step is read before any is allowed: Next walks all eight; the payment, last, has no arrow.
+        let next: XCUIElement = app.buttons["Next ask"]
+        measure(metrics: [XCTClockMetric()]) {
+            for number in 2...8 {
+                next.tap()
+                XCTAssertTrue(app.staticTexts["\(number) / 8"].waitForExistence(timeout: 3))
+            }
+            let previous: XCUIElement = app.buttons["Previous ask"]
+            for _ in 2...8 { previous.tap() }
+            XCTAssertTrue(app.staticTexts["1 / 8"].waitForExistence(timeout: 3))
+        }
+        for _ in 2...8 { next.tap() }
+        XCTAssertTrue(app.staticTexts["8 / 8"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["More ways to allow"].exists, "a payment is allowed once, alone")
     }
 
     /// Item 2001, after another coding agent's question card: three questions page in one card ("1 / 3", never wrapped);

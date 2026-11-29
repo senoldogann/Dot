@@ -98,6 +98,11 @@ public struct Ask: Sendable, Equatable, Identifiable {
     /// A helper's ask (its run is not one of the chat's own).
     public let fromHelper: Bool
     public let createdAt: Double
+    /// The policy's flags of the step (`public_post`, `message_send`, …), empty for a question, a hand-off or a secret.
+    public let flags: [String]
+    /// The service whose page an approval's step is on (the owner's look of 2026-11-28), read from what it acts on;
+    /// nil for a page of no known service, a kept step and any other ask.
+    public let service: KnownService?
     /// The fields of a card of several secrets (item 2040); empty for a card of one value, as cards were before.
     public var secretFields: [SecretField] = []
 }
@@ -170,7 +175,8 @@ public func ask(of record: ApprovalRecord, chatRuns: Set<String>) -> Ask {
         why: kind == .secret ? (args["why"]?.string ?? "") : "",
         target: [args["target"]?.string, args["body"]?.string].compactMap { $0 }.filter { !$0.isEmpty && !text.contains($0) }.joined(separator: "\n\n"),
         options: options, topic: args["header"]?.string ?? "", multiple: args["multiple"]?.bool == true, rememberable: rememberable, kept: kept,
-        fromHelper: !chatRuns.contains(record.runId), createdAt: record.createdAt)
+        fromHelper: !chatRuns.contains(record.runId), createdAt: record.createdAt, flags: kind == .approval ? flags : [],
+        service: kind == .approval && !kept ? args["target"]?.string.flatMap { knownService(address: $0) } : nil)
     if kind == .secret { made.secretFields = secretFields(of: args) }
     return made
 }

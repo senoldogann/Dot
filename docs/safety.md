@@ -498,8 +498,8 @@ currency, so list sites that bill in one currency. Empty by default.
    credentials, a message or a post in your name, a login from your password manager, a change of Dot's own files, and
    a message, a post or a release in a chat Dot opened on its own initiative) offers none and says so (items 429, 559
    and 850).
-   A card of a question open now also offers **Don't ask again in this chat** beside Deny and Approve (item 866): with
-   it ticked, your yes holds for the step's kind in that chat, its later runs and their delegated runs, and the steps
+   A card of a question open now also offers **Always allow in this chat** under the arrow beside Allow (item 866):
+   with it, your yes holds for the step's kind in that chat, its later runs and their delegated runs, and the steps
    of the kind go without asking, each recorded as answered from that yes (`chat-permit`). The kind is the tool, its
    flags and where it reaches: a page's site (its host, ASCII only; another address holds for itself), an MCP tool's
    server, a desktop step's application, any other step's target. A command of the shell tool holds only for its exact

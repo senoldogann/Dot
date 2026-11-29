@@ -9,6 +9,8 @@ import { el, requestFile } from "./dom.js";
 import { t } from "./i18n.js";
 import { pillFromPart } from "./linkpill.js";
 import { parseBlocks } from "./markdown.js";
+import { markContent } from "./marks.js";
+import { SERVICES } from "./services.js";
 
 // A file in the home folder as an agent names one it made or read: under ~ or /Users/<name>, to a name with a suffix,
 // and no pattern for many files.
@@ -92,6 +94,17 @@ function linkNode(part) {
   const dataset = { host: pill.host };
   if (pill.label !== part.value) {
     dataset.words = part.value;
+  }
+  if (pill.service !== null) {
+    // An account's page on a service Dot knows (the owner's look of 2026-11-28): the service's mark before the handle
+    // or the words, inline; only the address the agent wrote says so, never a name in the words.
+    dataset.service = pill.service;
+    const mark = el("span", { class: "service-link-mark", "aria-hidden": "true" }, markContent({ logo: SERVICES[pill.service].logo, glyph: null }));
+    // The mark is glued to the first word, which a line never breaks from; the words after it wrap as any link's do.
+    const space = pill.label.search(/\s/);
+    const first = space === -1 ? pill.label : pill.label.slice(0, space);
+    const rest = space === -1 ? "" : pill.label.slice(space);
+    return el("a", { class: "msg-link service-link", href: pill.href, target: pill.target, rel: pill.rel, title: pill.href, dataset }, el("span", { class: "service-link-lead" }, mark, first), rest);
   }
   return el("a", { class: "msg-link", href: pill.href, target: pill.target, rel: pill.rel, title: pill.href, dataset }, pill.label);
 }

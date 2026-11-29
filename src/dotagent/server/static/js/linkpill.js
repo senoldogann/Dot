@@ -3,6 +3,7 @@
 // web view.
 
 import { parseBlocks } from "./markdown.js";
+import { profileOf } from "./services.js";
 
 // github.com/<owner>/<repo>/pull/<n> or /issues/<n>, whatever follows the number.
 const GITHUB_NUMBER = /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/(?:pull|issues)\/(\d+)(?=[/?#]|$)/i;
@@ -33,11 +34,16 @@ function bare(words, href) {
   }
 }
 
-/** The words of the link: the link's own words, or `#1001` for a GitHub pull request or issue, or the site. */
+/** The words of the link: the link's own words, or `#1001` for a GitHub pull request or issue, or the handle of an
+ * account's page on a service Dot knows (services.js), or the site. */
 function linkLabel(words, href) {
   const github = GITHUB_NUMBER.exec(href);
   if (github !== null && bare(words, href)) {
     return `#${github[1]}`;
+  }
+  const profile = profileOf(href);
+  if (profile !== null && bare(words, href)) {
+    return profile.handle;
   }
   if (!bare(words, href)) {
     const label = words.replace(/\s+/g, " ").trim();
@@ -57,6 +63,8 @@ export function pillFromPart(part) {
     label: linkLabel(part.value, part.href),
     href: part.href,
     host: linkHost(part.href),
+    // The service whose account the link is the page of (the owner's look of 2026-11-28), drawn with its mark.
+    service: profileOf(part.href)?.service ?? null,
     target: "_blank",
     rel: "noopener noreferrer nofollow",
     external: true,

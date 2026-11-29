@@ -21,6 +21,8 @@ struct AskDockActions {
 /// while the run can be stopped. The composer's draft lives on beneath it, untouched.
 struct AskDock: View {
     let entries: [DockEntry]
+    /// Who the chat is with (Dot, an agent): a step on a known service is asked for by name.
+    let actor: String
     let actions: AskDockActions
     @Binding var folded: Bool
     @State private var current: String?
@@ -54,7 +56,7 @@ struct AskDock: View {
                         ForEach(entries) { entry in
                             let shown: Bool = entry.id == entries[index].id
                             AskCard(
-                                entry: entry, actions: actions,
+                                entry: entry, actor: actor, allowAll: allowAllGroup(shown: entry, entries: entries), actions: actions,
                                 draft: Binding(get: { drafts[entry.id] ?? .empty }, set: { drafts[entry.id] = $0 })
                             )
                             .opacity(shown ? 1 : 0)
@@ -173,6 +175,9 @@ struct AskDock: View {
 /// controls of its kind; its phase under them.
 struct AskCard: View {
     let entry: DockEntry
+    let actor: String
+    /// The steps "Allow all" answers with this one, each by its own decision (`allowAllGroup`); empty when it is alone.
+    let allowAll: [Ask]
     let actions: AskDockActions
     @Binding var draft: QuestionDraft
     @State private var secret: String = ""
@@ -190,19 +195,14 @@ struct AskCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack(spacing: Space.xs) {
-                // A question's topic label (§21), else what kind of ask it is.
-                Text(ask.kind == .question ? ask.topic : askTitle(ask)).textRole(.label).fontWeight(.semibold)
-                    .textCase(ask.kind == .question ? .uppercase : nil).tracking(ask.kind == .question ? 1.2 : 0)
-                    .foregroundStyle(ask.kind == .question ? Tone.tertiary : Tone.warn)
-                if ask.fromHelper {
-                    Text(String(localized: "· a helper asks", comment: "Ask dock: the ask is a helper's")).textRole(.label).foregroundStyle(Tone.secondary)
-                }
+            if let service = ask.service {
+                serviceHead(service)
+            } else {
+                kindHead
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
             if !ask.text.isEmpty {
-                Text(ask.text).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(ask.text).textRole(.body).foregroundStyle(ask.service == nil ? Tone.text : Tone.secondary).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if !ask.why.isEmpty {
                 Text(ask.why).textRole(.footnote).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
@@ -215,16 +215,59 @@ struct AskCard: View {
         }
     }
 
+    /// A step on a known service's page (the owner's look of 2026-11-28): the service's mark and name, then whom it
+    /// allows to do what there, in the title's weight; the step's own words follow in the quiet ink.
+    private func serviceHead(_ service: KnownService) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.xs) {
+                ServiceMark(service: service)
+                Text(verbatim: service.name).textRole(.body).fontWeight(.semibold).foregroundStyle(Tone.text)
+                if ask.fromHelper {
+                    Text(String(localized: "· a helper asks", comment: "Ask dock: the ask is a helper's")).textRole(.label).foregroundStyle(Tone.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Text(serviceQuestion(actor: actor, service: service, action: serviceAction(ask.flags)))
+                .textRole(.headline).foregroundStyle(Tone.text).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var kindHead: some View {
+        HStack(spacing: Space.xs) {
+            // A question's topic label (§21), else what kind of ask it is.
+            Text(ask.kind == .question ? ask.topic : askTitle(ask)).textRole(.label).fontWeight(.semibold)
+                .textCase(ask.kind == .question ? .uppercase : nil).tracking(ask.kind == .question ? 1.2 : 0)
+                .foregroundStyle(ask.kind == .question ? Tone.tertiary : Tone.warn)
+            if ask.fromHelper {
+                Text(String(localized: "· a helper asks", comment: "Ask dock: the ask is a helper's")).textRole(.label).foregroundStyle(Tone.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder private var controls: some View {
         switch ask.kind {
-        case .approval:
+        case .approval where ask.kept:
             stacked(
                 primary: String(localized: "Allow once", comment: "Ask dock: allows this step once"),
-                approve: { actions.decide(ask, true, "", false) },
-                extra: ask.rememberable
-                    ? (String(localized: "Always allow in this chat", comment: "Ask dock: allows steps of this kind in this chat without asking"), { actions.decide(ask, true, "", true) })
-                    : nil,
-                deny: (ask.kept ? String(localized: "Skip", comment: "Ask dock: skips a question or a kept step") : String(localized: "Deny", comment: "Ask dock: refuses the step"), { actions.decide(ask, false, "", false) }), primaryEnabled: true)
+                approve: { actions.decide(ask, true, "", false) }, extra: nil,
+                deny: (String(localized: "Skip", comment: "Ask dock: skips a question or a kept step"), { actions.decide(ask, false, "", false) }), primaryEnabled: true)
+        case .approval:
+            // The owner's look of 2026-11-28: Not now beside Allow, whose arrow holds its other ways; stacked full width
+            // where one line does not fit (a small phone, the accessibility sizes).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.xs) {
+                    Spacer(minLength: 0)
+                    notNow.fixedSize()
+                    allowButton.fixedSize()
+                }
+                VStack(spacing: Space.xs) {
+                    allowButton
+                    notNow
+                }
+            }
         case .handoff:
             Text(String(localized: "Do this step yourself on your Mac (Dot's window comes to the front and Dot waits), then tap I did it. Taking the browser over from the phone comes in a later version.", comment: "Ask dock: what a hand-off asks of the owner"))
                 .textRole(.footnote).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
@@ -438,6 +481,60 @@ struct AskCard: View {
         fileWords[field.name] = String(localized: "\(url.lastPathComponent) · \(data.count) bytes", comment: "Ask dock: the key file picked; the arguments are its name and size")
     }
 
+    /// Not now: refuses the step, as Deny did.
+    private var notNow: some View {
+        Button { actions.decide(ask, false, "", false) } label: {
+            Text(String(localized: "Not now", comment: "Ask dock: refuses the step for now")).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .accessibilityIdentifier("ask.deny")
+    }
+
+    /// Allow (once), in ink, and on a step that may hold the arrow beside it, a menu of Allow once, Always allow in this
+    /// chat (item 866) and, with other steps of the run waiting that may hold, Allow all, which sends each one's own
+    /// decision. Each of those steps is in the dock to page through before.
+    private var allowButton: some View {
+        HStack(spacing: 0) {
+            Button { actions.decide(ask, true, "", false) } label: {
+                Text(String(localized: "Allow", comment: "Ask dock: allows this step once"))
+                    .padding(.leading, Space.xl).padding(.trailing, ask.rememberable ? Space.m : Space.xl)
+                    .frame(maxWidth: .infinity, minHeight: Metric.hit)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("ask.primary")
+            if ask.rememberable {
+                Rectangle().fill(Tone.onAction.opacity(0.3)).frame(width: 1, height: 20).accessibilityHidden(true)
+                Menu {
+                    Button { actions.decide(ask, true, "", false) } label: {
+                        Label(String(localized: "Allow once", comment: "Ask dock: allows this step once"), systemImage: "checkmark")
+                        Text(String(localized: "Asks again next time", comment: "Ask dock menu: what Allow once does"))
+                    }
+                    Button { actions.decide(ask, true, "", true) } label: {
+                        Label(String(localized: "Always allow in this chat", comment: "Ask dock: allows steps of this kind in this chat without asking"), systemImage: "shield")
+                        Text(String(localized: "Steps of this kind go without asking in this chat", comment: "Ask dock menu: what Always allow in this chat does"))
+                    }
+                    if !allowAll.isEmpty {
+                        Button {
+                            for each in allowAll { actions.decide(each, true, "", false) }
+                        } label: {
+                            Label(String(localized: "Allow all", comment: "Ask dock menu: allows every waiting step of the run that may hold"), systemImage: "checkmark.circle")
+                            Text(String(localized: "Approve \(allowAll.count) actions", comment: "Ask dock menu: how many steps Allow all approves; the argument is the count"))
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.down").font(.system(.body, weight: .semibold))
+                        .frame(width: Metric.hit, height: Metric.hit).contentShape(Rectangle())
+                }
+                .accessibilityLabel(String(localized: "More ways to allow", comment: "Ask dock: opens Allow once, Always allow and Allow all"))
+                .accessibilityIdentifier("ask.allowMore")
+            }
+        }
+        .textRole(.body).fontWeight(.medium)
+        .foregroundStyle(Tone.onAction)
+        .background(Tone.action, in: Capsule())
+    }
+
     /// The buttons stacked full width (thumb reach, R-c #7): the yes in ink, then the others.
     private func stacked(primary: String, approve: @escaping () -> Void, extra: (String, () -> Void)?, deny: (String, () -> Void), primaryEnabled: Bool) -> some View {
         VStack(spacing: Space.xs) {
@@ -468,5 +565,28 @@ struct AskCard: View {
         case .refused, .retry: true
         default: false
         }
+    }
+}
+
+/// A known service's logo at the words' size, in the ink (the PluginLogos of `ConnectAppsSheet`).
+struct ServiceMark: View {
+    let service: KnownService
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 20
+
+    var body: some View {
+        Image(service.logoAsset).renderingMode(.template).resizable().scaledToFit()
+            .frame(width: side, height: side).foregroundStyle(Tone.text).accessibilityHidden(true)
+    }
+}
+
+/// The question a step on a known service asks: whom it allows to do what there.
+func serviceQuestion(actor: String, service: KnownService, action: ServiceAction) -> String {
+    switch action {
+    case .post:
+        String(localized: "Allow \(actor) to post on \(service.name)?", comment: "Ask dock: a post on a service; the arguments are the bot's name and the service's")
+    case .message:
+        String(localized: "Allow \(actor) to send a message on \(service.name)?", comment: "Ask dock: a message on a service; the arguments are the bot's name and the service's")
+    case .act:
+        String(localized: "Allow \(actor) to act on \(service.name)?", comment: "Ask dock: another step on a service; the arguments are the bot's name and the service's")
     }
 }

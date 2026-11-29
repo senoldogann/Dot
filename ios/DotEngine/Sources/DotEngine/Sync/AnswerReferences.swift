@@ -14,11 +14,14 @@ public func bareSite(_ url: URL) -> String? {
 }
 
 /// How a link shows inline in an answer's words: a GitHub pull request or issue as its number (`#1012`) with the
-/// GitHub mark, a GitHub repository as `owner/repo`, any other page as its bare site with the site's own icon.
+/// GitHub mark, a GitHub repository as `owner/repo`, an account's page on a known service as its handle with the
+/// service's mark (`ServiceRules.swift`), any other page as its bare site with the site's own icon.
 public struct InlineLinkLabel: Sendable, Equatable {
     public enum Mark: Sendable, Equatable {
         case github
         case site(String)
+        /// An account's page on a service Dot knows (the owner's look of 2026-11-28): the service's own mark.
+        case service(KnownService)
     }
 
     public let text: String
@@ -33,6 +36,7 @@ public struct InlineLinkLabel: Sendable, Equatable {
 /// The short form of `url` for an inline link, nil for an address with no host (pure).
 public func inlineLinkLabel(_ url: URL) -> InlineLinkLabel? {
     guard let site: String = bareSite(url) else { return nil }
+    if let profile: ServiceProfile = serviceProfile(url) { return InlineLinkLabel(text: profile.handle, mark: .service(profile.service)) }
     let parts: [String] = url.pathComponents.filter { $0 != "/" }
     if site == "github.com" {
         if parts.count >= 4, ["pull", "issues"].contains(parts[2]), Int(parts[3]) != nil { return InlineLinkLabel(text: "#" + parts[3], mark: .github) }

@@ -335,7 +335,7 @@ now refuses or hands it to you, or the run's untrusted reading, still stops it. 
 (a `dotx` run works there) is taken back and the card stays. Rewinding the chat to before the run that kept it takes an
 unused yes back too. Skip on a kept step, either kind, holds in that conversation: the same step is refused at once,
 with no card, until you write there again (a message of yours, or a run you start). Allow once is for one step; a
-question open now has **Don't ask again in this chat** too, whose yes holds for the step's kind for the rest of the
+question open now has **Always allow in this chat** too (under the arrow beside Allow), whose yes holds for the step's kind for the rest of the
 chat (item 866, [Safety](safety.md#safety) says which kinds and what never). Any other question still counts as a
 refusal when nobody answers, and nothing of the kind is kept in `yolo` or in an eval: the payment a `yolo` run of your
 chat asks (item 2069) is refused when nobody answers. A message, a post or a release nobody answered is kept as a card
