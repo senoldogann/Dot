@@ -55,7 +55,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 
 | Page | View file | What it is for |
 |---|---|---|
-| Home | `runs.js` | Dot's presence and the composer; one conversation at a time. |
+| Home | `runs.js` | Dot's presence and the composer; one conversation at a time. A part that arrives over the composer while you write in it (the setup card, the first conversation) scrolls the page so that the composer and its open panel stay in sight. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model. |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |

@@ -491,6 +491,19 @@ function buildSetup() {
   return { element, sync };
 }
 
+/** Keep the composer in sight while the owner writes in it and the block over it grows: the setup card and the first
+ * conversation arrive after the page, and the block stands in the middle, so what lands over the box pushes it down, off
+ * a short window, with the panel the owner has open over it. Returns the function that stops it. */
+function keepComposerInSight(start, box) {
+  const observer = new ResizeObserver(() => {
+    if (box.contains(document.activeElement)) {
+      box.scrollIntoView({ block: "nearest" });
+    }
+  });
+  observer.observe(start);
+  return () => observer.disconnect();
+}
+
 /** Whether a first open is due its first conversation (item 420): Dot has not introduced itself, and there is no
  * chat yet. */
 async function firstChatDue() {
@@ -540,6 +553,7 @@ export function mount(root, ctx) {
   // The greeting and the composer stand in the middle of the space under the top bar (item 124): the row above them
   // takes half of what their height leaves of it (app.css), so the page keeps that height as it changes.
   const stopCentring = trackHeight(start, home, "--home-start-h");
+  const stopKeeping = keepComposerInSight(start, composer.element);
   const stopSetup = onChange(setup.sync);
   // On a touch screen the caret waits for a tap: a box that takes the focus opens the keyboard over the page (item 293).
   function offerCaret() {
@@ -577,6 +591,7 @@ export function mount(root, ctx) {
     steps.dispose();
     stopNames();
     stopCentring();
+    stopKeeping();
     stopSetup();
     stopCompose();
     composer.dispose();
