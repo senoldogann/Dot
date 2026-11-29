@@ -2342,6 +2342,7 @@ TR.update(
         'Steps of this kind go without asking in this chat': 'Bu türden adımlar bu sohbette sormadan yapılır',
         'Allow all': 'Tümüne izin ver',
         'Approve %lld actions': '%lld eylemi onayla',
+        'Allow all, approve %lld actions': 'Tümüne izin ver, %lld eylemi onayla',
         'Allow %@ to post on %@?': '%1$@ adlı botun %2$@ üzerinden gönderi paylaşmasına izin verilsin mi?',
         'Allow %@ to send a message on %@?': '%1$@ adlı botun %2$@ üzerinden mesaj göndermesine izin verilsin mi?',
         'Allow %@ to act on %@?': '%1$@ adlı botun %2$@ üzerinde işlem yapmasına izin verilsin mi?',

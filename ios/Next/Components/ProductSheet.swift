@@ -41,6 +41,9 @@ struct ProductSheet: View {
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+        // The pager's own name: given to the whole sheet (after its head and foot), it overrode theirs on iOS 26, and the
+        // ask box, the quote and Close were all "productSheet" in the accessibility tree.
+        .accessibilityIdentifier("productSheet")
         .ignoresSafeArea(edges: .top)
         .overlay(alignment: .top) { head }
         .safeAreaInset(edge: .bottom, spacing: 0) { foot }
@@ -48,7 +51,6 @@ struct ProductSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Tone.sheet)
         .sheet(item: $store) { link in SafariSheet(url: link.url).ignoresSafeArea() }
-        .accessibilityIdentifier("productSheet")
         .onAppear {
             let shown: Int = Int(Date.now.timeIntervalSince(opening.at) * 1000)
             productsLogger.info("product sheet shown milliseconds=\(shown, privacy: .public) products=\(products.items.count, privacy: .public)")

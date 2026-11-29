@@ -147,7 +147,7 @@
                     + (1...7).map { number in
                         #"{"id":"apr_x\#(number)","run_id":"run_b","created_at":\#(number),"status":"pending","tool":"browser_act","severity":"high","summary":"click 'Post' (\#(number) of 7)","args":{"kind":"browser_click","target":"https://x.com/compose/post","flags":["public_post"]}}"#
                     }.joined(separator: ",")
-                    + #","{"id":"apr_x8","run_id":"run_b","created_at":8,"status":"pending","tool":"browser_act","severity":"high","summary":"click 'Subscribe to Premium'","args":{"kind":"browser_click","target":"https://x.com/i/premium","flags":["financial"]}}]"#
+                    + #",{"id":"apr_x8","run_id":"run_b","created_at":8,"status":"pending","tool":"browser_act","severity":"high","summary":"click 'Subscribe to Premium'","args":{"kind":"browser_click","target":"https://x.com/i/premium","flags":["financial"]}}]"#
             case .question:
                 #"""
                 [{"id":"apr_q1","run_id":"run_b","created_at":1,"status":"pending","tool":"ask_user","severity":"question","summary":"q",

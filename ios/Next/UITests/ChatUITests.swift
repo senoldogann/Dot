@@ -10,9 +10,17 @@ final class ChatUITests: XCTestCase {
     /// `defaults` are `UserDefaults` given as arguments (`-key value`), over what an earlier test left on the simulator.
     private func launch(_ scene: String, defaults: [String]) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults
+        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults + stepsAsShipped(defaults)
         app.launch()
         return app
+    }
+
+    /// Show steps as the app ships it (on, no chat of its own), for each of its keys `defaults` does not set. A test that
+    /// turns a chat's Show steps off in This chat writes `stepsOverrides` into the simulator's defaults, and every later
+    /// test read that chat with no step (item 2128 hides the helpers' row too).
+    private func stepsAsShipped(_ defaults: [String]) -> [String] {
+        let shipped: [(String, String)] = [("-showSteps", "YES"), ("-stepsOverrides", "{}")]
+        return shipped.filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
     }
 
     /// Swipe to quote (item 1972), on the fixtures: the owner's message pulled to the right puts its first line in the
@@ -97,7 +105,18 @@ final class ChatUITests: XCTestCase {
 
         let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "merged, see")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
-        drag(answer, by: 200)
+        // With the keyboard up the answer's first lines sit under the navigation bar, where a drag is the bar's: the chat
+        // is moved down until the answer is clear of it, by a vertical drag, which quotes nothing.
+        let bar: XCUIElement = app.navigationBars.firstMatch
+        for _ in 0..<3 where answer.frame.minY < bar.frame.maxY + 20 {
+            origin.withOffset(CGVector(dx: 200, dy: 300)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 420)))
+        }
+        // From the words "merged, see", just past the #1012 link, rather than the middle of a bubble of links.
+        let pullRequest: XCUIElement = app.links["#1012"]
+        XCTAssertTrue(pullRequest.exists)
+        XCTAssertGreaterThan(pullRequest.frame.minY, bar.frame.maxY, "the answer is clear of the navigation bar")
+        let start: CGVector = CGVector(dx: pullRequest.frame.maxX + 30, dy: pullRequest.frame.midY)
+        origin.withOffset(start).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: start.dx + 200, dy: start.dy)))
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "a swipe on Dot's message quotes it")
         // The whole message is quoted and the chip shows its first line, the answer's "## Fixed" heading.
         XCTAssertTrue(chip.label.contains("Fixed"), chip.label)
@@ -118,6 +137,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-failed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge",
         ]
+        app.launchArguments += stepsAsShipped(app.launchArguments)
         app.launchEnvironment["DotNextTestVideo"] = try Data(contentsOf: clip).base64EncodedString()
         app.launch()
 
@@ -316,7 +336,7 @@ final class ChatUITests: XCTestCase {
             let second: CGRect = tiles.element(boundBy: 1).frame
             XCTAssertEqual(first.size.width, second.size.width, accuracy: 1, name)
             XCTAssertEqual(first.size.height, second.size.height, accuracy: 1, name)
-            let row: XCUIElement = app.otherElements["shownProducts"]
+            let row: XCUIElement = app.scrollViews["shownProducts"]
             row.swipeLeft()
             XCTAssertLessThan(tiles.element(boundBy: 0).frame.minX, first.minX, "\(name): the row scrolls sideways")
             row.swipeRight()
@@ -339,7 +359,7 @@ final class ChatUITests: XCTestCase {
             sheetShot.name = "products-sheet-\(name)"
             sheetShot.lifetime = .keepAlways
             add(sheetShot)
-            app.otherElements["productSheet"].swipeLeft()
+            app.descendants(matching: .any)["productSheet"].firstMatch.swipeLeft()
             XCTAssertTrue(app.staticTexts["Apple Mac mini M5 Pro 64 GB / 2 TB"].waitForExistence(timeout: 5), "\(name): a swipe shows the next product")
             ask.tap()
             ask.typeText("Is it quiet under load?")
@@ -403,6 +423,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-shown-page", "-DotNextPageFixtureHost", "http://127.0.0.1:\(port.rawValue)",
             "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
         ]
+        app.launchArguments += stepsAsShipped(app.launchArguments)
         app.launch()
         let card: XCUIElement = app.buttons["shownPage.open"]
         XCTAssertTrue(card.waitForExistence(timeout: 15), app.debugDescription)
@@ -516,7 +537,9 @@ final class ChatUITests: XCTestCase {
         words.name = "answer-inline-references"
         words.lifetime = .keepAlways
         add(words)
-        file.tap()
+        // In Dot's bubble (item 2122) the file's symbol ends one line and its name starts the next: the link's frame
+        // spans both lines, and its middle is the words between them. The tap goes to the start of its last line.
+        file.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 20, dy: -10)).tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Node 22 is pinned on CI.")).firstMatch.waitForExistence(timeout: 5))
         let sheet: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         sheet.name = "answer-file-sheet"
@@ -635,19 +658,33 @@ final class ChatUITests: XCTestCase {
         }
     }
 
-    /// sheet), with ✕; the helper's chat shows its steps as the chat that started it does unless it chose itself.
-    func testAHelperOfTheStreamOpensAsASheetAndShowsItsStepsAsItsParent() {
+    /// Item 2019: a helper opened from the stream's helpers row is the bottom sheet (not a pushed chat), with ✕; the
+    /// helper's chat shows its steps as the chat that started it does unless it chose itself. With the parent's Show
+    /// steps off the stream has no helpers row (item 2128), so the capsule's Agents sheet opens it.
+    func testAHelperShowsItsStepsAsItsParentAndOpensFromTheStreamAsASheet() {
         for parentShows in [false, true] {
             let overrides: String = "<dict><key>thr_fixture</key><\(parentShows)/></dict>"
             let app: XCUIApplication = launch("n2-chat", defaults: ["-toolCallMode", "showAll", "-showSteps", "YES", "-stepsOverrides", overrides])
             let group: XCUIElement = app.buttons["helpers.group"]
-            XCTAssertTrue(group.waitForExistence(timeout: 10))
-            group.tap()
-            let row: XCUIElement = app.buttons.matching(identifier: "helper.row").matching(NSPredicate(format: "label BEGINSWITH %@", "Check the dentist")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5))
-            row.tap()
             let close: XCUIElement = app.buttons["helperChat.close"]
-            XCTAssertTrue(close.waitForExistence(timeout: 5), "the helper's chat is a sheet with ✕, not a pushed chat")
+            if parentShows {
+                XCTAssertTrue(group.waitForExistence(timeout: 10))
+                group.tap()
+                let row: XCUIElement = app.buttons.matching(identifier: "helper.row").matching(NSPredicate(format: "label BEGINSWITH %@", "Check the dentist")).firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 5))
+                row.tap()
+                XCTAssertTrue(close.waitForExistence(timeout: 5), "the helper's chat is a sheet with ✕, not a pushed chat")
+            } else {
+                // With the parent's Show steps off the stream has no helpers' row (item 2128): the capsule's Agents sheet
+                // opens the helper.
+                let people: XCUIElement = app.buttons["capsule.helpers"]
+                XCTAssertTrue(people.waitForExistence(timeout: 10))
+                XCTAssertFalse(group.exists, "no helpers' row with the parent's steps off")
+                people.tap()
+                let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS[c] %@", "Check the dentist", "Opus")).firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 5))
+                row.tap()
+            }
             XCTAssertTrue(app.staticTexts["The booking page lists two free afternoons next week."].waitForExistence(timeout: 5))
             let step: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "dentist.example")).firstMatch
             XCTAssertEqual(step.waitForExistence(timeout: 2), parentShows, "the helper's steps follow its parent's Show steps (\(parentShows))")
@@ -655,15 +692,15 @@ final class ChatUITests: XCTestCase {
             shot.name = "helper-sheet-steps-\(parentShows)"
             shot.lifetime = .keepAlways
             add(shot)
-            close.tap()
-            let gone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)
-            XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 3), .completed, "✕ closes the sheet")
+            if parentShows {
+                close.tap()
+                let gone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)
+                XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 3), .completed, "✕ closes the sheet")
+            }
             app.terminate()
         }
     }
 
-    /// Item 1769: with the steps hidden (Hide all, the default), one live line under the last message says what the run
-    /// Item 1769: with the steps hidden (Hide all, the default), one live line under the last message says what the run
     /// Item 1769: with the steps hidden (Hide all, the default), one live line under the last message says what the run
     /// does; a tap shows the steps and a second folds them back.
     func testTheLiveLineSaysTheWorkAndATapShowsTheSteps() {
@@ -791,6 +828,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-chat", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ]
+        app.launchArguments += stepsAsShipped(app.launchArguments)
         app.launch()
         let group: XCUIElement = app.buttons["helpers.group"]
         // Brought to the middle of the screen by its frame, in short drags: `isHittable` of a row out of sight fails the
@@ -917,6 +955,7 @@ final class ChatUITests: XCTestCase {
     func testTheAsksSceneSettles() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "n2-asks", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DotNextRenderMeter", "1"]
+        app.launchArguments += stepsAsShipped(app.launchArguments)
         app.launch()
         let meter: XCUIElement = app.staticTexts["debug.renders"]
         XCTAssertTrue(meter.waitForExistence(timeout: 15))
@@ -959,7 +998,7 @@ final class ChatUITests: XCTestCase {
         app.buttons["More ways to allow"].tap()
         XCTAssertTrue(app.buttons["Allow once"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Always allow in this chat"].exists)
-        XCTAssertFalse(app.buttons["Allow all"].exists, "one step of the run that may hold is no group")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow all")).firstMatch.exists, "one step of the run that may hold is no group")
         // A tap beside the menu closes it, choosing nothing.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertFalse(app.textFields["composer.field"].exists, "the dock stands in the composer's place")
@@ -986,8 +1025,10 @@ final class ChatUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         app.buttons["More ways to allow"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Allow all"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Approve 7 actions"].exists || app.buttons["Allow all"].label.contains("Approve 7 actions"))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow all")).firstMatch.waitForExistence(timeout: 3))
+        // The count is the item's subtitle and, since iOS 26 keeps a menu item's subtitle out of the tree, its label too.
+        let allowAll: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow all")).firstMatch
+        XCTAssertEqual(allowAll.label, "Allow all, approve 7 actions")
         let menu: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         menu.name = "posts-menu"
         menu.lifetime = .keepAlways
@@ -996,6 +1037,7 @@ final class ChatUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         // Each step is read before any is allowed: Next walks all eight; the payment, last, has no arrow.
         let next: XCUIElement = app.buttons["Next ask"]
+        XCTAssertGreaterThanOrEqual(next.frame.height, 44 - 0.01, "Next is a 44 pt target")
         measure(metrics: [XCTClockMetric()]) {
             for number in 2...8 {
                 next.tap()
@@ -1074,6 +1116,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-question", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ]
+        app.launchArguments += stepsAsShipped(app.launchArguments)
         app.launch()
         let counter: XCUIElement = app.staticTexts["1 / 3"]
         XCTAssertTrue(counter.waitForExistence(timeout: 10))

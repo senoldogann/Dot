@@ -2451,6 +2451,17 @@
         }
       }
     },
+    "Allow all, approve %lld actions": {
+      "comment": "VoiceOver: the ask dock menu's Allow all with how many steps it approves; the argument is the count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümüne izin ver, %lld eylemi onayla"
+          }
+        }
+      }
+    },
     "Allow it in iOS Settings, or type the Mac's address instead.": {
       "comment": "QR scan: what to do when denied",
       "localizations": {

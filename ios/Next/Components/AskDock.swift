@@ -141,6 +141,8 @@ struct AskDock: View {
         }
     }
 
+    // Each control takes the touch on its whole 44 pt frame: a plain button is hit only where its glyph draws, so Next
+    // and Previous were an 8.7 × 15 pt chevron whose middle (where a tap at its centre lands) draws nothing.
     private var controlsRow: some View {
         HStack(spacing: Space.xs) {
             if entries.count > 1 {
@@ -149,15 +151,15 @@ struct AskDock: View {
             }
             if dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
             if entries.count > 1, !folded {
-                Button { move(-1) } label: { Symbol(name: "chevron.left", context: .toolbar).frame(width: Metric.hit, height: Metric.hit) }
+                Button { move(-1) } label: { Symbol(name: "chevron.left", context: .toolbar).frame(width: Metric.hit, height: Metric.hit).contentShape(Rectangle()) }
                     .buttonStyle(.plain).disabled(index == 0)
                     .accessibilityLabel(String(localized: "Previous ask", comment: "Ask dock: shows the ask before"))
-                Button { move(1) } label: { Symbol(name: "chevron.right", context: .toolbar).frame(width: Metric.hit, height: Metric.hit) }
+                Button { move(1) } label: { Symbol(name: "chevron.right", context: .toolbar).frame(width: Metric.hit, height: Metric.hit).contentShape(Rectangle()) }
                     .buttonStyle(.plain).disabled(index >= entries.count - 1)
                     .accessibilityLabel(String(localized: "Next ask", comment: "Ask dock: shows the ask after"))
             }
             Button { folded.toggle() } label: {
-                Symbol(name: "chevron.down", context: .toolbar).rotationEffect(.degrees(folded ? 180 : 0)).frame(width: Metric.hit, height: Metric.hit)
+                Symbol(name: "chevron.down", context: .toolbar).rotationEffect(.degrees(folded ? 180 : 0)).frame(width: Metric.hit, height: Metric.hit).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(folded ? String(localized: "Show what Dot asked", comment: "Ask dock: unfolds it") : String(localized: "Fold what Dot asked", comment: "Ask dock: folds it to its header"))
@@ -521,6 +523,12 @@ struct AskCard: View {
                             Label(String(localized: "Allow all", comment: "Ask dock menu: allows every waiting step of the run that may hold"), systemImage: "checkmark.circle")
                             Text(String(localized: "Approve \(allowAll.count) actions", comment: "Ask dock menu: how many steps Allow all approves; the argument is the count"))
                         }
+                        // The subtitle is drawn but iOS 26 leaves a menu item's subtitle out of the accessibility tree:
+                        // VoiceOver hears the count in the label before it allows them all.
+                        .accessibilityLabel(
+                            String(
+                                localized: "Allow all, approve \(allowAll.count) actions",
+                                comment: "VoiceOver: the ask dock menu's Allow all with how many steps it approves; the argument is the count"))
                     }
                 } label: {
                     Image(systemName: "chevron.down").font(.system(.body, weight: .semibold))
