@@ -22,7 +22,7 @@ While a run works, its step's thinking and words stream as the model writes them
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
 in Hide all (the default) and Zen one live line under the last message says what the run does now (`WorkLineView`,
 `workNow`: typing, thinking, the command it runs, the file it reads, waiting for you), and a tap on it shows the steps.
-The floating capsule says Working with a clock that ticks every second whether events come or not, and no spinner;
+The floating capsule says nothing while the run simply works (item 2105: the live line says it, the composer's button stops it) and, while the run waits on the owner, "Waiting on you" with a clock that ticks every second whether events come or not, and no spinner;
 "Waiting for N helpers" stands in its place only while the main run has stopped for them, every open call of its step a
 wait on a helper (`waitsOnHelpers`, DotEngine), never while it works beside them. The link to the Mac is told only when
 it is a lasting problem, and only there: Offline, or Can't reach <the Mac> once it lasted five seconds (`linkLine`,
