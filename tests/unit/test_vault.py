@@ -244,6 +244,11 @@ def test_an_address_carries_a_value_however_its_escapes_write_it(address: str, c
     assert in_address(address, ["Pässwort1", "pa%s word", "482913", "abcd"]) == carries
 
 
+def test_a_value_of_one_character_is_left_in_the_text_and_in_the_masks() -> None:
+    """Masking one character would rewrite that letter wherever it stands, the masks' own words too (item 2194)."""
+    assert masked("a pin of 12 and a", ["a", "12"]) == f"a pin of {MASK} and a"
+
+
 @pytest.mark.parametrize(
     ("address", "carries"),
     [
