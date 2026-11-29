@@ -121,8 +121,35 @@ public struct RunBudget: Codable, Sendable, Hashable {
     }
 }
 
-/// `GET /api/runs/{id}/stats` (`store.stats.RunCosts`, item 53): what the run cost in time and tokens. Dot holds no
-/// price per model (the usage route says so), so there is no money in it: the phone shows what the web's Cost card shows.
+/// What tokens cost in dollars (`llm.pricing.CostEstimate`, item 1856): `usd` is `nil` when part of them is of a model
+/// with no known price; `planModels` ran on a subscription and add no dollars; `pricesAt` is `nil` before Dot fetched
+/// any prices.
+public struct CostEstimate: Codable, Sendable, Hashable {
+    public let usd: Double?
+    public let pricedUsd: Double
+    public let unknownModels: [String]
+    public let planModels: [String]
+    public let pricesAt: Double?
+
+    public init(usd: Double?, pricedUsd: Double, unknownModels: [String], planModels: [String], pricesAt: Double?) {
+        self.usd = usd
+        self.pricedUsd = pricedUsd
+        self.unknownModels = unknownModels
+        self.planModels = planModels
+        self.pricesAt = pricesAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case usd
+        case pricedUsd = "priced_usd"
+        case unknownModels = "unknown_models"
+        case planModels = "plan_models"
+        case pricesAt = "prices_at"
+    }
+}
+
+/// `GET /api/runs/{id}/stats` (`store.stats.RunCosts`, item 53): what the run cost in time, tokens and, since item 1856,
+/// dollars estimated from the models' prices (`cost`), as the web's Cost card shows them.
 public struct RunCosts: Codable, Sendable, Hashable {
     public let runId: String
     public let status: String
@@ -131,9 +158,10 @@ public struct RunCosts: Codable, Sendable, Hashable {
     public let toolSeconds: Double
     public let waitedS: Double
     public let budget: RunBudget?
+    public let cost: CostEstimate?
 
     enum CodingKeys: String, CodingKey {
-        case status, minutes, stats, budget
+        case status, minutes, stats, budget, cost
         case runId = "run_id"
         case toolSeconds = "tool_seconds"
         case waitedS = "waited_s"

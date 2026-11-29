@@ -264,6 +264,17 @@ public func composerButtons(hasContent: Bool, runActive: Bool, followUp: FollowU
     return ComposerButtons(primary: .send, alternate: nil, enabled: hasContent)
 }
 
+/// Whether the composer's doing puts the keyboard away (item 2133, the owner's word of 2026-11-28): a message that goes
+/// (sent, queued, steered or an edit kept), so the answer has the screen; a tap on the field brings the keyboard back.
+/// Not a Stop, which sends nothing, and not while the recorder is up, whose words are not in the field yet. Pure.
+public func putsKeyboardAway(_ action: ComposerAction, recording: Bool) -> Bool {
+    guard !recording else { return false }
+    switch action {
+    case .send, .queue, .steer, .confirmEdit: return true
+    case .stop: return false
+    }
+}
+
 /// The text with the word being typed after its mark replaced by `chosen` and a space.
 public func completing(_ text: String, with chosen: String) -> String {
     var words: [Substring] = text.split(separator: " ", omittingEmptySubsequences: false)

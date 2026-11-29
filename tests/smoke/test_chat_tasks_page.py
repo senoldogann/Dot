@@ -16,6 +16,7 @@ import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, BrowserContext, Page, async_playwright, expect
 
+from dotagent.agent.busy import ROUTE_TOOL
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
@@ -44,13 +45,17 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 
 class _Model(ScriptedProvider):
-    """Runs held at their first step until the pages stop them: every task's words name a gate that stays shut."""
+    """Runs held at their first step until the pages stop them: every task's words name a gate that stays shut. The
+    router's question is answered at once: the message belongs to the first open task."""
 
     def __init__(self) -> None:
         super().__init__(_PROVIDER, [_FINISH] * 16)
         self.gate: asyncio.Event = asyncio.Event()
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        if any(spec.name == ROUTE_TOOL for spec in request.tools):
+            verdict: ScriptedTurn = ScriptedTurn(text="", calls=(ScriptedCall(tool=ROUTE_TOOL, arguments={"task": 1}),))
+            return await ScriptedProvider(_PROVIDER, [verdict]).complete(request, sink)
         await self.gate.wait()
         return await super().complete(request, sink)
 
@@ -210,5 +215,75 @@ async def test_a_chats_tasks_show_on_a_computer_and_a_phone_and_stop_one_or_all(
             await send.click()
             await _ended(runtime, chat.id)
             await _ended(runtime, x_run.id)
+        finally:
+            await browser.close()
+
+
+async def test_a_queued_message_runs_separately_from_a_computer_and_a_phone(login_env: dict[str, str]) -> None:
+    """Item 2131: a message the router kept in the chat's queue offers **Run separately**, in the queue over the
+    composer on a computer and in the queue's sheet on a phone, with no row past the phone's width; a click starts it
+    as a task of its own of the chat, beside the one at work, and it leaves the queue."""
+    model: _Model = _Model()
+    async with _served(login_env, model) as (runtime, manager, port), async_playwright() as playwright:
+        chat: RunRecord = await manager.start(
+            "Write the quarterly report.",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            UI_SOURCE,
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        async with httpx.AsyncClient(
+            base_url=f"http://127.0.0.1:{port}/api", headers={"Authorization": f"Bearer {TOKEN}"}
+        ) as http:
+            answer: httpx.Response = await http.post(
+                f"/threads/{chat.thread_id}/queue",
+                json={"text": "Plan the trip to Oulu.", "mode": "task", "model": SCRIPTED_MODEL},
+            )
+        assert answer.status_code == 201, answer.text
+        (queued,) = answer.json()["messages"]
+        assert queued["separate"] is True, answer.text
+        browser: Browser = await playwright.webkit.launch(headless=True)
+        try:
+            for scheme in ("light", "dark"):
+                phone: Page = await _page(browser, port, chat.id, 390, scheme)
+                await phone.locator('[data-segment="queue"]').click()
+                sheet = phone.locator(".dock-sheet:not([hidden])")
+                apart = sheet.locator(".queue-apart")
+                await expect(apart).to_be_visible()
+                await expect(apart).to_have_attribute("title", "Run now as a separate task, beside the one at work")
+                box = await apart.bounding_box()
+                assert box is not None and box["height"] >= 43.99, box
+                wide: bool = await phone.evaluate(
+                    "() => document.documentElement.scrollWidth > document.documentElement.clientWidth"
+                )
+                assert not wide
+                await phone.context.close()
+            desk: Page = await _page(browser, port, chat.id, 1440, "light")
+            apart = desk.locator(".dock .queue .queue-apart")
+            await expect(apart).to_contain_text("Run separately")
+            await apart.click()
+
+            async def started() -> bool:
+                lanes: list[str] = await runtime.store.lanes_of(chat.thread_id)
+                return (
+                    await runtime.store.list_queued(chat.thread_id) == []
+                    and len(lanes) == 1
+                    and len(await runtime.store.list_runs(1, lanes[0])) == 1
+                )
+
+            # The lane is made before its run starts: what is read below is waited for.
+            await _until(started, "the queued message started as a task of its own")
+            (lane,) = await runtime.store.lanes_of(chat.thread_id)
+            (trip,) = await runtime.store.list_runs(1, lane)
+            assert trip.goal == "Plan the trip to Oulu." and trip.status == "running"
+            assert (await runtime.store.get_run(chat.id)).status == "running"
+            await expect(desk.locator(".dock .queue .queue-apart")).to_have_count(0)
         finally:
             await browser.close()

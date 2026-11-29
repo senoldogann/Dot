@@ -654,7 +654,7 @@ async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_s
                     page, card.get_by_role("button", name="Add connected app"), "Add your own connected app"
                 )
                 await expect(own.get_by_label("Client ID")).to_be_hidden()
-                await own.get_by_label("Sign in with an OAuth client of yours").check()
+                await own.get_by_label("Sign in with an app you registered with the service").check()
                 await own.get_by_label("Name of the connected app").fill("slack")
                 await own.get_by_label("Address or command").fill("https://mcp.slack.com/mcp")
                 await own.get_by_label("Client ID").fill("slack-id")

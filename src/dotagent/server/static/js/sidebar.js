@@ -35,6 +35,7 @@ import { loopRhythm, nextFiring } from "./rhythm.js";
 import { closeMenu, closeMenuFrom, menuOpenedBy, openMenu, openOnHold } from "./menu.js";
 import { placeWork } from "./nesting.js";
 import { readFolds, writePref } from "./prefs.js";
+import { isUnverified } from "./runoutcome.js";
 import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { tabAt } from "./settingstabs.js";
@@ -266,10 +267,18 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   }
   // A chat its model service stopped says so in a few words of what stopped it (the service's sentence, a billing link
   // and all, stood here after item 1136); its own line stands in the chat. Any other chat ends on its last words.
-  const stopped = chat.latest_status === "failed" ? runFailure(chat.last_message ?? "", null) : null;
+  // A chat whose latest run ended not verified (item 2096) says so, not that it failed.
+  const unverified = isUnverified(chat.latest_status, chat.latest_end_reason);
+  const stopped = chat.latest_status === "failed" && !unverified ? runFailure(chat.last_message ?? "", null) : null;
   // A chat the owner stopped says so in the owner's language, not in the daemon's sentence for it.
   const stoppedByYou = chat.latest_status === "cancelled" && isStoppedResult(chat.last_message ?? "");
-  const words = stoppedByYou ? t("outcome.stoppedNote") : stopped === null ? serviceWords(chat.last_message ?? "").text : stopped.short;
+  const words = unverified
+    ? t("outcome.unverified")
+    : stoppedByYou
+      ? t("outcome.stoppedNote")
+      : stopped === null
+        ? serviceWords(chat.last_message ?? "").text
+        : stopped.short;
   const state = waitsOn(chat);
   const said = words === "" || chat.last_role !== "user" || stopped !== null ? words : t("side.you", { words });
   const last = state === null ? said : state.words;
@@ -335,7 +344,11 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
   const loop = loopWords(chat);
   const word = [
     chat.team === null || chat.team === undefined ? undefined : t("side.withTeam", { name: chat.team.name }),
-    waits === null ? STATUS_WORD[chat.latest_status] : `${WAITS_WORDS.toLowerCase()}: ${waits.map((row) => `${row.title}, ${row.detail}`).join("; ")}`,
+    waits === null
+      ? isUnverified(chat.latest_status, chat.latest_end_reason)
+        ? t("side.statusUnverified")
+        : STATUS_WORD[chat.latest_status]
+      : `${WAITS_WORDS.toLowerCase()}: ${waits.map((row) => `${row.title}, ${row.detail}`).join("; ")}`,
     // A row that says it waits on its helpers says how many once.
     waits === null && waitsOn(chat)?.live === true ? undefined : helperWords(children),
     waits === null ? waitsOn(chat)?.words : undefined,

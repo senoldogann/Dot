@@ -11,6 +11,7 @@
         case connection = "settings-mac"
         case diagnosis = "settings-diagnosis"
         case notifications = "settings-notifications"
+        case profile = "settings-profile"
         case general = "settings-general"
         case appearance = "settings-appearance"
         case chat = "settings-chat"
@@ -26,6 +27,8 @@
         case agents = "settings-agents"
         case campaigns = "settings-campaigns"
         case campaign = "settings-campaign"
+        case keys = "settings-keys"
+        case key = "settings-key"
         case system = "settings-system"
         case stopped = "settings-stopped"
         case offline = "settings-offline"
@@ -64,6 +67,7 @@
             case .root, .search, .stopped: nil
             case .connection, .diagnosis, .offline, .keyRefused: .mac
             case .notifications: .notifications
+            case .profile: .profile
             case .general: .general
             case .appearance: .appearance
             case .chat: .chat
@@ -77,6 +81,8 @@
             case .agents: .agents
             case .campaigns: .campaigns
             case .campaign: .campaign("cmp_fixture")
+            case .keys: .keys
+            case .key: .key("OPENROUTER_API_KEY")
             case .system: .system
             case .maintenance: .maintenance
             case .loading: .usage
@@ -273,15 +279,13 @@
             case ("POST", "/api/phone/metrics"): return (204, "")
             // A file an answer names (backlog LF1): its facts and text, and its open on the Mac.
             case ("GET", "/api/files/preview"):
-                return (
-                    200,
-                    #"{"path":"/Users/owner/Desktop/ci-notes.md","name":"ci-notes.md","size":2150,"modified":\#(now - 600),"opens":true,"preview":{"kind":"text","text":"CI notes\n\nNode 22 is pinned on CI.\n","cut":false}}"#
-                )
+                let named: String = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "path" }?.value ?? ""
+                return (200, FileFixture.preview(path: named.isEmpty ? "/Users/owner/Desktop/ci-notes.md" : named, now: now))
             case ("POST", "/api/files/open"): return (204, "")
             // What a chat's runs changed (item 2017): a new Python file, a file changed in two hunks, a new Markdown
             // file, a new JSON file on one line and a picture, which has no diff.
             case ("GET", let route) where route.hasPrefix("/api/runs/") && route.hasSuffix("/changes"): return (200, Self.runChanges)
-            default: return CampaignFixture.answer(method: method, path: path) ?? (404, #"{"detail":"Not Found"}"#)
+            default: return CampaignFixture.answer(method: method, path: path) ?? KeyFixture.answer(method: method, path: path) ?? (404, #"{"detail":"Not Found"}"#)
             }
         }
 

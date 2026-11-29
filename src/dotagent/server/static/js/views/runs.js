@@ -8,7 +8,7 @@ import { AGENTS_CHANGED_EVENT, api, sharedGet } from "../api.js";
 import { assistant, loadAssistant, onAssistant } from "../assistant.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { AUTO_MODE, MESSAGE_MODES, optionRow, runChoices } from "../choices.js";
-import { composerFrame, composerPill, NEW_CHAT_DRAFT } from "../composer.js";
+import { composerFrame, composerPill, modeCommands, NEW_CHAT_DRAFT } from "../composer.js";
 import { el, modelName } from "../dom.js";
 import { serviceWords } from "../errors.js";
 import { dotName } from "../face.js";
@@ -17,7 +17,7 @@ import { buildFirstSteps } from "../firststeps.js";
 import { forgetLevel, KEPT_SPEED, ONE_MESSAGE, savedLevel, saveLevel } from "../efforts.js";
 import { icon } from "../icons.js";
 import { PHONE, touchFirst, trackHeight } from "../layout.js";
-import { LOOP_COMMAND, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
+import { LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
 import { anchoredPopover } from "../popover.js";
 import { splitQuote } from "../quotebutton.js";
 import { readPref, removePref, writePref } from "../prefs.js";
@@ -136,15 +136,7 @@ function buildComposer(ctx, listener) {
     boxLabel: t("views.runs.goal"),
     placeholder: placeholderFor(dotName()),
     maxPx: MAX_GOAL_PX,
-    commands: [
-      ...MESSAGE_MODES.map((option) => ({
-        label: `/${option.id}`,
-        hint: `${option.label}: ${option.hint}`,
-        insert: "",
-        run: () => choices.setMode(option.id),
-      })),
-      LOOP_COMMAND,
-    ],
+    commands: modeCommands(MESSAGE_MODES, (id) => choices.setMode(id)),
     send: submit,
     sendLabel: t("views.runs.start"),
     draftKey: NEW_CHAT_DRAFT,

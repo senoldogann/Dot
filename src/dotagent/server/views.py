@@ -650,9 +650,12 @@ class QueuedFile(FrozenModel):
 
 
 class QueuedMessageView(QueuedMessage):
-    """A queued message with the files it carries named, so editing it puts them back in the box (item 376)."""
+    """A queued message with the files it carries named, so editing it puts them back in the box (item 376), and
+    whether it may start now as a task of its own of its chat (``separate``, item 2131: **Run separately**, which moves
+    it to a new task, ``POST /api/queue/{id}/move`` with no thread)."""
 
     files: list[QueuedFile]
+    separate: bool
 
 
 class QueueView(FrozenModel):
@@ -889,6 +892,8 @@ class ScheduleCreateRequest(FrozenModel):
     # Item 1855: the file name of a check in Dot's checks folder that each firing runs first; only a repeating
     # schedule takes one.
     precheck: str | None = Field(default=None, max_length=80)
+    # Item 2138: the sources each firing reads first, without a model (a page's address, "mail", "github").
+    watch: tuple[str, ...] = Field(default=(), max_length=5)
     # Item 464: false saves it switched off, as a template's schedule is until the owner has read its goal; the room for
     # one more switched on is checked when it is switched on.
     enabled: bool = True
@@ -919,6 +924,8 @@ class ScheduleUpdateRequest(FrozenModel):
     agent_id: str | None = None
     # Left out, the schedule keeps its check (item 1855), as a client from before it sends none; null removes it.
     precheck: str | None = Field(default=None, max_length=80)
+    # Left out, the schedule keeps its watched sources (item 2138), as a client from before it sends none.
+    watch: tuple[str, ...] = Field(default=(), max_length=5)
     # Left out (item 723), the schedule stays switched on or off as it is now: a form opened before the owner switched
     # it in the list put its old state back when it was saved.
     enabled: bool | None = None
@@ -1025,9 +1032,12 @@ class SandboxRequest(FrozenModel):
 
 
 class FreeModeRequest(FrozenModel):
-    """Whether the owner's free mode is on (item 922): ``[policy] free``."""
+    """Whether the owner's free mode is on (item 922): ``[policy] free``. ``confirmed`` says that a phone's app showed
+    what free mode means and the owner said yes to it (item 2125): a phone's key switches it on only with it; the
+    installation's token needs none."""
 
     free: bool
+    confirmed: StrictBool = False
 
 
 class FreeModeView(FrozenModel):
@@ -2353,16 +2363,27 @@ class McpSwitch(FrozenModel):
     on: bool
 
 
+class KeyCheck(FrozenModel):
+    """The last check of a provider's key since the daemon started (item 2054): whether the provider took it, its words
+    (the provider's own, as the check's result carries them) and when, in seconds since the epoch."""
+
+    ok: bool
+    detail: str
+    at: float
+
+
 class KeyView(FrozenModel):
     """The API key of one provider as the Settings page shows it; the value never leaves the daemon. ``source`` is where
     the key in use comes from (``None``: it is not set), ``saved`` whether Dot's ``.env`` file holds one (the page saves
-    and removes only that one), ``tail`` the last characters of the key in use ("" when unset or too short)."""
+    and removes only that one), ``tail`` the last characters of the key in use ("" when unset or too short), ``check``
+    the last check of that key (``None``: none since the key changed or the daemon started)."""
 
     provider: str
     name: str
     source: SecretSource | None
     saved: bool
     tail: str
+    check: KeyCheck | None
 
 
 class KeysView(FrozenModel):
