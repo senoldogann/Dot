@@ -566,6 +566,8 @@ _GIT_CLONE_VALUES: frozenset[str] = frozenset(
 _GIT_REMOTE_READS: frozenset[str] = frozenset({"clone", "fetch", "pull", "ls-remote", "submodule"})
 _POWER: frozenset[str] = frozenset({"shutdown", "reboot", "halt", "poweroff", "logout"})
 _PROCESS_KILLERS: frozenset[str] = frozenset({"kill", "killall", "pkill"})
+# The killers that name their targets: what they end is every process of that name, not one the line chose.
+_PROCESS_KILL_NAMES: frozenset[str] = frozenset({"killall", "pkill"})
 _SYSTEM_TOOLS: frozenset[str] = frozenset(
     {
         "scutil",
@@ -3911,6 +3913,15 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
         if in_terminal or any(target.endswith(_OPEN_RUNS) for target in files):
             # The program that runs it is not the line's own process, so Dot's sandbox does not hold it (item 385).
             return [_finding("medium", ("privilege",), "opens a script that runs as it opens, outside Dot's sandbox")]
+        if any(target.startswith(("http://", "https://")) for target in files):
+            # The address leaves the Mac as a request of the browser's, which the line's words do not show: a run that
+            # read outside content may be made to open one (item 2193).
+            return [_finding("medium", ("upload",), "opens an address, which reaches the network")]
+        if apps:
+            # The application runs with the owner's rights, outside Dot's sandbox, as one ``desktop_open_app`` opens
+            # does (item 385). What the line opens by name is the owner's to allow (item 2193), as a terminal app's
+            # script already was.
+            return [_finding("medium", ("privilege",), "opens an application, which runs with your rights")]
         return [_finding("safe", (), "open")]
     return None
 
@@ -4266,7 +4277,14 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
     if command == "tmutil":
         return [_assess_tmutil(args)]
     if command in _PROCESS_KILLERS:
-        return [_finding("medium", (), f"{command} terminates processes")]
+        # A process is the owner's work, and one killed is not brought back by the undo journal: it is destructive in
+        # every preset (item 2193). ``killall`` and ``pkill`` reach every process of a name, no work of the run's among
+        # them (Dot's daemon, the window server, a security agent), where a pid names one the run usually started; the
+        # first is the owner's call as an application started is (:func:`_assess_reader`), and the second is asked by
+        # the balanced preset as any destructive step is.
+        if command in _PROCESS_KILL_NAMES:
+            return [_finding("high", ("destructive", "privilege"), f"{command} terminates every process of a name")]
+        return [_finding("medium", ("destructive",), f"{command} terminates a process")]
     sender: Finding | None = _assess_sender(command, args)
     if sender is not None:
         return [sender]

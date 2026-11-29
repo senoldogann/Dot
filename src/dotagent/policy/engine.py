@@ -46,8 +46,12 @@ _VAULT_REASON: str = (
 # The sources of a question that only the owner answers, whatever the approval mode: a payment within the caps they
 # pre-approved (``spend``) among them, which the review model of ``auto`` answered before item 2140.
 _OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative", "owner_asks", "spend"})
+# What the aggressive preset still asks about, though it acts without asking otherwise: the flags of what the owner is
+# to decide, an install among them. Software an install puts on the Mac stays there and runs with the owner's rights
+# after the run ended, and a download the line pipes into a shell or runs (item 523) carries the same flag: no preset
+# lets one go unasked, as ``balanced`` and ``cautious`` already did not (item 2193).
 _AGGRESSIVE_ASK_FLAGS: frozenset[Flag] = frozenset(
-    {"privilege", "system_settings", "public_post", "external_send", "protected_read"}
+    {"install", "privilege", "system_settings", "public_post", "external_send", "protected_read"}
 )
 _BALANCED_ASK_FLAGS: frozenset[Flag] = frozenset(
     {"destructive", "external_send", "public_post", "privilege", "system_settings", "install", "protected_read"}
