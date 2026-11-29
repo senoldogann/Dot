@@ -51,9 +51,8 @@ _DESCRIPTION: str = (
     "Give charts and 3D views a height in pixels: a height in vh follows the frame, which grows with the page, so "
     "the page grows again (clamp one between pixels if you must). Take the look of the user's theme, light or dark, "
     f"from the CSS variables {', '.join(name for name, _ in THEME_VARIABLES if not name.startswith('--chart-'))}. "
-    "Unless the user asked for a design, draw charts in Dot's look: series --chart-1 to -8 in order, a magnitude "
-    "--chart-seq-1 to -5, around a midpoint --chart-div-neg/-mid/-pos, gains and losses --chart-pos/-neg; quiet axes "
-    "and gridlines (--border, --muted-foreground), --font-sans. "
+    "Charts, unless the user asked for a design: series --chart-1 to -8 in order, a magnitude --chart-seq-1 to -5, "
+    "around a midpoint --chart-div-neg/-mid/-pos, gains and losses --chart-pos/-neg. "
     'To let the user choose, give each option an element with data-answer="Option B": a tap writes those words '
     "into their message box, for them to send. "
     "Make it live: animate its entrance, show values on hover, let a table sort and a chart toggle its "
