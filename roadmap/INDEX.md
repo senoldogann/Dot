@@ -6,16 +6,84 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2160](2160.md) | done | 2026-11-29 | Main's iPhone run is green again: the AI services test finds the key's state row by its identifier |
+| [2159](2159.md) | done | 2026-11-29 | Main's browser run is green again: the connected-app form in plain words, two tests wait for what they check |
+| [2158](2158.md) | done | 2026-11-28 | The providers test picks the Anthropic row by its name |
+| [2157](2157.md) | done | 2026-11-28 | The phone dialogs test picks the OpenAI row by its name |
+| [2156](2156.md) | done | 2026-11-28 | The whole browser suite in four parallel shards, and started again on main when a push can mend its red run |
+| [2155](2155.md) | done | 2026-11-28 | Main's browser tests follow the living face, the search's finds and yolo's one question |
+| [2154](2154.md) | done | 2026-11-28 | Settings › AI services says "Add a service", in plain words |
+| [2153](2153.md) | built | 2026-11-28 | One helper row everywhere, This chat's rows with their glyphs, and its Cost a cost |
+| [2152](2152.md) | built | 2026-11-28 | A run closes the browser tabs it used when it ends, and runs at work at once never touch each other's tabs |
+| [2148](2148.md) | built | 2026-11-28 | Replace the retired default model |
+| [2142](2142.md) | done | 2026-11-28 | Phone and desktop side by side: the composer is the phone's pill with its ink send, and every other difference listed with its owner |
+| [2141](2141.md) | done | 2026-11-28 | The web composer's `/`, `@` and `#` work as the phone's: the same lists, sections, words, tokens and send |
+| [2139](2139.md) | built | 2026-11-28 | The cost of a verified result, per routine and for the week |
+| [2138](2138.md) | built | 2026-11-28 | A routine runs its model only when what it watches changed |
+| [2137](2137.md) | done | 2026-11-28 | Open Profile from the owner card in DotNext |
+| [2134](2134.md) | built | 2026-11-28 | DotNext: Remove takes a queued message out at once |
+| [2133](2133.md) | built | 2026-11-28 | A message sent puts the keyboard away |
+| [2132](2132.md) | built | 2026-11-28 | DotNext: a chat opened again starts at its end |
+| [2131](2131.md) | built | 2026-11-28 | An agent's chat runs an unrelated request beside its work, and a queued message runs separately |
+| [2127](2127.md) | done | 2026-11-28 | A calendar question reads one source first: the open iPhone's calendars, then the accounts, then the Mac's Calendar |
+| [2126](2126.md) | built | 2026-11-28 | Free mode is switched on from the phone after a sheet that says what it means and Face ID |
+| [2125](2125.md) | built | 2026-11-28 | A paired phone may switch free mode on, after its confirmation, and the Mac is told |
+| [2119](2119.md) | done | 2026-11-28 | Main's iPhone tests: the rules tests tap the add sheet's own Add rule button |
+| [2117](2117.md) | done | 2026-11-28 | The phone's string check names a catalog key missing from the Turkish table |
+| [2113](2113.md) | built | 2026-11-28 | GitHub's MCP server in lockdown, and read-only as the owner's switch |
+| [2112](2112.md) | built | 2026-11-28 | Google's Workspace MCP servers (Gmail, Drive, Calendar) in the catalogue, and how the REST tools move to them |
+| [2111](2111.md) | built | 2026-11-28 | Connect an MCP server with an OAuth client the owner registered |
+| [2101](2101.md) | done | 2026-11-28 | Main's macOS gate: the phone tests count the WebDriverAgent tool alone, the full surface leaves out the Dot Next tools |
+| [2100](2100.md) | built | 2026-11-28 | Verification guards: a red main blocks merges, a weakened test says why, a commit without the hooks is seen |
+| [2099](2099.md) | done | 2026-11-28 | The web's file panel draws code, Markdown and grids a page at a time, through item 2017's code view |
+| [2098](2098.md) | done | 2026-11-28 | A file's preview on the iPhone reads by its format: Markdown formatted, tables as grids, the end clear of the controls |
+| [2095](2095.md) | done | 2026-11-28 | Desktop shell: opens at login, keeps its window's place, speaks the web UI's language, looks for updates daily |
+| [2094](2094.md) | done | 2026-11-28 | Dot.app's WebKit memory measured: no page is held by Dot; Settings › General lets go of its listeners |
+| [2091](2091.md) | done | 2026-11-28 | Evals from real runs graded on trajectory, skill ablation, cost per call |
+| [2090](2090.md) | done | 2026-11-28 | The lint of a skill Dot writes |
+| [2089](2089.md) | done | 2026-11-28 | Desktop shell check-over: the menu bar item is set only when what it shows changes |
+| [2088](2088.md) | built | 2026-11-28 | Route by job and a check from another family, on the phone too |
+| [2087](2087.md) | done | 2026-11-28 | main's smoke gate: the iMessage progress test no longer races the runner's speed, and a failed test leaves no run behind |
+| [2086](2086.md) | done | 2026-11-28 | main's iPhone tests green again: the English of a key that is not its English, and the keyboard's first-use tip |
+| [2085](2085.md) | done | 2026-11-28 | main's smoke gate: a bot file naming unknown actions says "bot", and the capsule test knows the chat's tasks |
+| [2084](2084.md) | done | 2026-11-28 | An agent file the web cannot read is called a bot file, as the test and the page say |
 | [2081](2081.md) | done | 2026-11-28 | Edit and remove a group chat's team from Dot Next |
+| [2080](2080.md) | done | 2026-11-28 | The iPhone's question card keeps its arrows in place while paging; main's chat UI tests green again |
+| [2079](2079.md) | done | 2026-11-28 | A stuck tab with a navigation under way is said after one timeout, within browser_snapshot's limit |
+| [2077](2077.md) | done | 2026-11-28 | Recall reads back a run whose chat was deleted, and says a record it cannot find may be deleted |
+| [2076](2076.md) | done | 2026-11-28 | A page opened from the tab a login was filled into opens in a new tab in its place |
+| [2074](2074.md) | done | 2026-11-28 | A bot's Model page is the model picker: Main model on top, the providers as groups that fold, a search |
+| [2073](2073.md) | done | 2026-11-28 | A run is told that the mail and calendar tools take no address but the accounts signed in |
+| [2071](2071.md) | built | 2026-11-28 | A message that leaves its choices out starts on the chat's: the chosen model is the one that runs |
+| [2070](2070.md) | built | 2026-11-28 | A run that ends waiting on the owner says "Waiting for you", not "The run failed" |
+| [2069](2069.md) | built | 2026-11-28 | In yolo, Dot asks only before a payment |
+| [2068](2068.md) | done | 2026-11-28 | A manager reviews the team: stuck orders, idle, overloaded and failing bots, objectives behind, and a card per change it proposes |
+| [2067](2067.md) | done | 2026-11-28 | A bot that carries too much says so: the team's load measured, a quiet "Overloaded" mark on its row and profile |
+| [2066](2066.md) | done | 2026-11-28 | A code_run that cannot open a file is told that its code opens only its scratch folder |
+| [2065](2065.md) | done | 2026-11-28 | A code review whose chat has a run under way starts in a new chat instead of failing |
+| [2062](2062.md) | done | 2026-11-28 | DotNext's Activity answers Dot's skill and plugin proposals |
 | [2061](2061.md) | done | 2026-11-28 | DotNext's "+" makes a bot from a template and a group chat with the owner's bots |
+| [2055](2055.md) | done | 2026-11-28 | Read rules and add a rule that asks or hands a step back from Dot Next |
+| [2054](2054.md) | built | 2026-11-28 | DotNext: the AI services and their keys on the phone, write-only |
+| [2051](2051.md) | done | 2026-11-28 | The iPhone's calendars, reminders and location, from Dot Next |
+| [2050](2050.md) | done | 2026-11-28 | The old iPhone app's dictation loses no word on a pause either |
+| [2049](2049.md) | done | 2026-11-28 | The plan's sheet: a head with the count, where the run stands and a bar; the steps on a line; a failed run's step says so |
+| [2048](2048.md) | done | 2026-11-28 | A pause in a dictation loses no word, on the phone and the web |
 | [2046](2046.md) | done | 2026-11-27 | A coding helper hands its pull request checks to the chat's background watcher |
 | [2045](2045.md) | done | 2026-11-27 | Measure the character line against the injection evals |
 | [2044](2044.md) | done | 2026-11-27 | Keep the Mac awake for an upcoming routine or watcher |
 | [2043](2043.md) | done | 2026-11-27 | Show when the Mac was last reachable |
+| [2042](2042.md) | implemented | 2026-11-27 | Show task notifications and Live Activities in DotNext |
+| [2041](2041.md) | implemented | 2026-11-27 | Task notifications use the goal check's outcome and the same words across surfaces |
+| [2039](2039.md) | done | 2026-11-27 | The files search reads only the newest calls and attachments: 24 s to 0.1 s on a big store |
 | [2035](2035.md) | done | 2026-11-27 | An agent's work lists as the phone's bot profile lists it: a Work section, pages of its own, hand-offs newest first |
 | [2034](2034.md) | done | 2026-11-27 | The web says "routine", as the phone does |
 | [2033](2033.md) | done | 2026-11-27 | The web says "bot", as the phone does |
+| [2032](2032.md) | done | 2026-11-27 | The search's chips: All, Messages, Bots, Files, on the phone and the web |
+| [2031](2031.md) | done | 2026-11-27 | A living face while a chat works, on the phone and the web |
 | [2030](2030.md) | done | 2026-11-27 | A swipe on a message quotes it and does not pull the chat back |
+| [2027](2027.md) | built | 2026-11-27 | What Dot resumes on its own is marked by the run its chain began with: the asks of items 850 and 860 hold |
+| [2026](2026.md) | built | 2026-11-27 | Dot's own tools keep the seal of a run nobody started: no daemon-side read or write of what its sandbox seals |
 | [2025](2025.md) | done | 2026-11-27 | A new chat's first message opens the one chat screen, on the phone and on the web |
 | [2024](2024.md) | done | 2026-11-27 | The chat header keeps the bot's face and name; only a lasting link problem shows, in the capsule |
 | [2023](2023.md) | done | 2026-11-27 | Chat settings as native inset groups, and a capsule that says "Waiting on N helpers" only while the run waits, with no spinner |
@@ -27,6 +95,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2016](2016.md) | built | 2026-11-27 | Unattended runs keep the sandbox: a run nobody started seals Dot's own files in yolo and free mode too |
 | [2015](2015.md) | done | 2026-11-27 | The web composer works as DotNext's on every width: one capsule, the model as its mark, its settings in one sheet |
 | [2014](2014.md) | done | 2026-11-27 | The small window's compaction fixture takes the cards tool, and the tool's schema is shorter |
+| [2013](2013.md) | built | 2026-11-27 | Several tasks in one chat, slice 3: the tasks on the pages and the phone |
 | [2012](2012.md) | built | 2026-11-27 | Several tasks in one chat, slice 2: where a message goes |
 | [2011](2011.md) | done | 2026-11-27 | The web says "helper" ("yardımcı") where it said "subagent" ("alt ajan"), as the iPhone app does |
 | [2010](2010.md) | done | 2026-11-27 | A chat's row says when its run waits on its helpers, and what works for it while it rests, as DotNext's rows do |
@@ -35,6 +104,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2005](2005.md) | done | 2026-11-27 | A step writes only the message it shortened, not the whole history |
 | [2004](2004.md) | done | 2026-11-27 | A run's start no longer reads every skill again, nor waits minutes for an embedding |
 | [2003](2003.md) | done | 2026-11-27 | Where the seconds go: `dotx perf` and Settings › Maintenance › Speed |
+| [2002](2002.md) | done | 2026-11-27 | Work handed to a helper is said in plain words, on the phone and on the web |
 | [2001](2001.md) | done | 2026-11-27 | The question card is one panel on the phone and on the web: "User input needed", a pick per card, one Submit |
 | [2000](2000.md) | done | 2026-11-27 | The capsule's clock says whole seconds, as DotNext's pill does |
 | [1999](1999.md) | done | 2026-11-27 | A message sent in a chat is in it at once, with a quiet "Pending" and "Starting…", as DotNext does it |
@@ -43,6 +113,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [1996](1996.md) | done | 2026-11-27 | DotNext: Show steps off hides every step, an answer the finish says again stands once, the live caption speaks as the work log, no Plan in This chat |
 | [1995](1995.md) | in progress | 2026-11-27 | A bot's work on the phone: its work orders, objectives and hand-offs to read, and Pause and Resume in its profile's menu |
 | [1992](1992.md) | done | 2026-11-27 | DotNext shows the photos, videos and files of a message: tiles in the composer and in the chat, a player on a tap |
+| [1991](1991.md) | done | 2026-11-27 | DotNext: the jump-to-end button comes whenever the owner has scrolled up, and the expanded composer names the model |
 | [1990](1990.md) | done | 2026-11-27 | A terminal session whose program ended leaves room for another |
 | [1988](1988.md) | done | 2026-11-27 | A search pattern ripgrep cannot read is told as the call's own error, with the syntax it reads |
 | [1986](1986.md) | done | 2026-11-27 | A code review whose chat was deleted starts in a new chat instead of failing |
@@ -81,6 +152,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [1952](1952.md) | done | 2026-11-26 | A schedule's run that only the owner can unblock ends done and waiting, and its next firings skip that part |
 | [1951](1951.md) | done | 2026-11-26 | A schedule whose chat is busy waits for it, due, instead of skipping the firing |
 | [1950](1950.md) | done | 2026-11-26 | A schedule that goes on in its chat reads what was said there, not every step of its earlier runs |
+| [1949](1949.md) | built | 2026-11-26 | Custom providers: any OpenAI- or Anthropic-compatible API as a provider of its own |
 | [1947](1947.md) | done | 2026-11-26 | The review model reads the owner's instructions whole |
 | [1946](1946.md) | done | 2026-11-26 | A goal that is reached is never ended failed for a better result in reach |
 | [1945](1945.md) | done | 2026-11-26 | The shell guard reads a long line in time that grows with its length |

@@ -7,6 +7,7 @@ campaign kept in yolo. The Mac's token does it all. No network and no model serv
 
 import asyncio
 import base64
+import dataclasses
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -16,9 +17,12 @@ import httpx
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from structlog.testing import capture_logs
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
+from dotagent.core.errors import DesktopError
+from dotagent.core.notify import Notifier
 from dotagent.core.paths import ensure_layout
 from dotagent.notify.apns import FLEET_ID
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -42,16 +46,21 @@ def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return home
 
 
+async def _untold(title: str, message: str) -> None:
+    """The notifier of a daemon that must tell the Mac nothing."""
+    raise AssertionError(f"the Mac was told {title!r}: {message!r}")
+
+
 @asynccontextmanager
-async def _served(home: Path) -> AsyncIterator[tuple[httpx.AsyncClient, int, Runtime]]:
-    """A daemon on ``home`` that a reverse proxy presents as ``TAILNET_NAME``: a client of its API, its port and its
-    runtime."""
+async def _served(home: Path, notify: Notifier) -> AsyncIterator[tuple[httpx.AsyncClient, int, Runtime]]:
+    """A daemon on ``home`` that a reverse proxy presents as ``TAILNET_NAME``, whose notifications to the Mac go to
+    ``notify``: a client of its API, its port and its runtime."""
     await asyncio.to_thread(
         (home / "config.toml").write_text,
         f'[browser]\nheadless = true\n\n[server]\nreach = ["{TAILNET_NAME}"]\n',
         encoding="utf-8",
     )
-    runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
+    runtime: Runtime = dataclasses.replace(await build_runtime(load_config(home / "config.toml")), notify=notify)
     manager: RunManager = RunManager(runtime)
     try:
         stopping: asyncio.Event = asyncio.Event()
@@ -93,7 +102,7 @@ async def _phone_key(client: httpx.AsyncClient) -> str:
 
 
 async def test_a_phone_key_is_not_this_mac_whatever_host_it_writes(own_home: Path) -> None:
-    async with _served(own_home) as (client, port, _):
+    async with _served(own_home, _untold) as (client, port, _):
         key: str = await _phone_key(client)
         # The Host of this Mac's own address, as a client can write it through the tailnet's proxy.
         phone: dict[str, str] = {"Authorization": f"Bearer {key}", "Host": f"127.0.0.1:{port}"}
@@ -117,15 +126,13 @@ async def test_a_phone_key_is_not_this_mac_whatever_host_it_writes(own_home: Pat
 
 
 async def test_a_phone_key_cannot_widen_for_good_what_runs_do_unasked(own_home: Path) -> None:
-    async with _served(own_home) as (client, _, _):
+    async with _served(own_home, _untold) as (client, _, _):
         key: str = await _phone_key(client)
         phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
         mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
         widening: list[tuple[str, str, dict[str, object]]] = [
             ("POST", "/mcp/servers", {"service": None, "name": "x", "address": "npx x", "origin": "http://a"}),
             ("PUT", "/shell/sandbox", {"sandbox": False}),
-            # Free mode asks nothing anywhere, for good (item 922): switched on from the Mac alone.
-            ("PUT", "/policy/free", {"free": True}),
             ("POST", "/rules", {"behavior": "allow", "tool_glob": "shell", "match_regex": "", "description": ""}),
         ]
         for method, path, body in widening:
@@ -166,7 +173,7 @@ async def test_a_phone_key_cannot_loosen_the_rules_but_keeps_yolo_in_reach(own_h
     """The security review of item 678: a rule that asks deleted, switched off or passed by a move widens what runs do
     as an allow rule does, and a server another agent set up is started by Dot as one added on Connectors is. yolo is
     not held from a phone: its schedules, agents and campaigns are the owner's to keep from wherever they are."""
-    async with _served(own_home) as (client, _, runtime):
+    async with _served(own_home, _untold) as (client, _, runtime):
         key: str = await _phone_key(client)
         phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
         mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
@@ -251,7 +258,7 @@ async def test_a_phone_key_cannot_loosen_the_rules_but_keeps_yolo_in_reach(own_h
 async def test_a_phone_key_makes_the_loop_of_a_chat_in_yolo(own_home: Path) -> None:
     """``/loop`` from the phone makes the loop of a chat that runs in yolo, as on the Mac (the owner's word on item 678:
     they run their Dot from the phone when away from the Mac)."""
-    async with _served(own_home) as (client, _, runtime):
+    async with _served(own_home, _untold) as (client, _, runtime):
         key: str = await _phone_key(client)
         phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
         thread = await runtime.store.create_thread("Watch", "test")
@@ -281,7 +288,7 @@ async def test_a_phone_key_makes_the_loop_of_a_chat_in_yolo(own_home: Path) -> N
 async def test_only_a_phones_own_key_registers_its_app_for_apns_and_its_removal_forgets_it(own_home: Path) -> None:
     """Item 997: the iPhone app registers its APNs tokens with its phone's key, never the Mac's token; a Live Activity's
     token is taken for a run that has one; removing the phone forgets them."""
-    async with _served(own_home) as (client, _, runtime):
+    async with _served(own_home, _untold) as (client, _, runtime):
         key: str = await _phone_key(client)
         phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
         mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
@@ -326,7 +333,7 @@ async def test_a_foreign_push_host_is_refused_and_a_removed_phone_takes_its_subs
 ) -> None:
     """Item 1311: Dot posts a signed push to a subscription's address, so a foreign host is refused with why, for a
     phone's key as for the Mac's token; a phone's own subscriptions go when it is removed, and the others stay."""
-    async with _served(own_home) as (client, _, runtime):
+    async with _served(own_home, _untold) as (client, _, runtime):
         first: str = await _phone_key(client)
         second: str = await _phone_key(client)
         mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
@@ -370,3 +377,99 @@ async def test_a_foreign_push_host_is_refused_and_a_removed_phone_takes_its_subs
             "https://updates.push.services.mozilla.com/wpush/v2/second",
             apple + "mac",
         ]
+
+
+async def test_a_phone_switches_free_mode_on_only_confirmed_and_the_mac_is_told(own_home: Path) -> None:
+    """Item 2125, the owner's word: a paired phone switches free mode on, but only with ``confirmed`` (its app showed
+    what free mode means and asked Face ID); the Mac is told first and the switch is logged with the phone. Off stays
+    one request. A removed phone's key and a made-up one switch nothing, and nothing is told."""
+    told: list[tuple[str, str]] = []
+
+    async def tell(title: str, message: str) -> None:
+        told.append((title, message))
+
+    async with _served(own_home, tell) as (client, _, runtime):
+        key: str = await _phone_key(client)
+        phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
+        mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
+        unconfirmed: httpx.Response = await client.put("/policy/free", json={"free": True}, headers=phone)
+        assert unconfirmed.status_code == 403 and "a phone switches free mode on only" in unconfirmed.json()["message"]
+        assert not runtime.approvals.free and told == []
+        with capture_logs() as logs:
+            on: httpx.Response = await client.put("/policy/free", json={"free": True, "confirmed": True}, headers=phone)
+        assert on.status_code == 200 and on.json() == {"free": True}, on.text
+        assert runtime.approvals.free
+        assert "free = true" in (own_home / "config.toml").read_text(encoding="utf-8")
+        assert len(told) == 1 and told[0][0] == "Free mode is being switched on"
+        # The pairing's User-Agent is no phone's, so the daemon calls it "Phone".
+        assert "Your Phone asked" in told[0][1] and "Settings › Rules" in told[0][1]
+        phone_id: str = key.split(".")[1]
+        assert [(entry["on"], entry["by"], entry["phone"]) for entry in logs if entry["event"] == "free_mode_set"] == [
+            (True, "phone", phone_id)
+        ]
+        off: httpx.Response = await client.put("/policy/free", json={"free": False}, headers=phone)
+        assert off.status_code == 200 and off.json() == {"free": False} and len(told) == 1
+        # The Mac's token needs no confirmation and tells nobody: the owner is at the Mac.
+        assert (await client.put("/policy/free", json={"free": True}, headers=mac)).json() == {"free": True}
+        assert (await client.put("/policy/free", json={"free": False}, headers=mac)).json() == {"free": False}
+        assert len(told) == 1
+        made_up: httpx.Response = await client.put(
+            "/policy/free", json={"free": True, "confirmed": True}, headers={"Authorization": "Bearer phone.x.y"}
+        )
+        assert made_up.status_code == 401
+        removed: httpx.Response = await client.delete(f"/phone/phones/{phone_id}", headers=mac)
+        assert removed.status_code in (200, 204), removed.text
+        gone: httpx.Response = await client.put("/policy/free", json={"free": True, "confirmed": True}, headers=phone)
+        assert gone.status_code == 401, gone.text
+        assert not runtime.approvals.free and len(told) == 1
+
+
+async def test_a_phone_removed_while_the_mac_is_told_switches_nothing_and_the_last_switch_holds(own_home: Path) -> None:
+    """Item 2125's security review: a phone removed while its switch waited on the Mac's notification left free mode
+    on, over the Mac's later off. Switches are taken one at a time, and the phone is looked up again after the
+    notification."""
+    showing: asyncio.Event = asyncio.Event()
+    shown: asyncio.Event = asyncio.Event()
+
+    async def tell(title: str, message: str) -> None:
+        showing.set()
+        await shown.wait()
+
+    async with _served(own_home, tell) as (client, _, runtime):
+        key: str = await _phone_key(client)
+        mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
+        switching: asyncio.Task[httpx.Response] = asyncio.create_task(
+            client.put(
+                "/policy/free", json={"free": True, "confirmed": True}, headers={"Authorization": f"Bearer {key}"}
+            )
+        )
+        await asyncio.wait_for(showing.wait(), 10)
+        removed: httpx.Response = await client.delete(f"/phone/phones/{key.split('.')[1]}", headers=mac)
+        assert removed.status_code in (200, 204), removed.text
+        off: asyncio.Task[httpx.Response] = asyncio.create_task(
+            client.put("/policy/free", json={"free": False}, headers=mac)
+        )
+        await asyncio.sleep(0.2)
+        assert not off.done(), "the Mac's switch waits for the one under way"
+        shown.set()
+        assert (await switching).status_code in (401, 404)
+        assert (await off).json() == {"free": False}
+        assert not runtime.approvals.free
+        assert "free = true" not in (own_home / "config.toml").read_text(encoding="utf-8")
+
+
+async def test_a_notification_that_cannot_be_shown_leaves_free_mode_off(own_home: Path) -> None:
+    """Item 2125's pre-push review: the Mac hears of a phone's switch before it is written, so a notification that
+    cannot be shown refuses the switch and writes nothing."""
+
+    async def fail(title: str, message: str) -> None:
+        raise DesktopError("the notification could not be shown", {"reason": "test"})
+
+    async with _served(own_home, fail) as (client, _, runtime):
+        key: str = await _phone_key(client)
+        refused: httpx.Response = await client.put(
+            "/policy/free", json={"free": True, "confirmed": True}, headers={"Authorization": f"Bearer {key}"}
+        )
+        assert refused.status_code == 500, refused.text
+        assert not runtime.approvals.free
+        assert "free = true" not in (own_home / "config.toml").read_text(encoding="utf-8")

@@ -4,7 +4,8 @@ import UIKit
 
 @main
 struct DotNextApp: App {
-    @State private var model: AppModel = AppModel()
+    @UIApplicationDelegateAdaptor(PhonePushDelegate.self) private var delegate: PhonePushDelegate
+    private var model: AppModel { delegate.model }
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
 
     var body: some Scene {
@@ -12,10 +13,6 @@ struct DotNextApp: App {
             RootView(launch: LaunchOptions.read(UserDefaults.standard))
                 .environment(model)
                 .onOpenURL { url in model.open(url: url) }
-                .onAppear {
-                    // A fixture scene draws its own snapshot: no engine starts beneath it to replace it (debug only).
-                    if !LaunchOptions.read(UserDefaults.standard).drawsFixture { model.load() }
-                }
         }
         .onChange(of: scenePhase) { _, phase in model.scene(phase) }
     }
@@ -27,6 +24,8 @@ enum HomeScene: String, CaseIterable, Hashable, Sendable {
     case home
     case chats
     case settings
+    /// Activity standing alone, as Dot's profile opens it (`scripts/e2e_activity.sh`).
+    case activity
 }
 
 /// A scene the screenshot harness can open at launch with `-DotNextScene <name>` (debug builds only; see
@@ -113,10 +112,11 @@ struct RootView: View {
                         if fixture == .offlineList {
                             ChatListView(scope: .all, selection: .constant(nil))
                         } else {
-                            ChatScreen(thread: ChatFixture.thread, initialPanel: fixture.panel, editsFirstQueued: fixture == .editing)
+                            ChatScreen(thread: ChatFixture.thread, initialPanel: fixture.panel, editsFirstQueued: fixture == .editing, find: nil)
                         }
                     }
                     .onAppear { model.showFixture(fixture.snapshot(now: Date().timeIntervalSince1970), mac: "MacBook Air") }
+                    .modifier(FixtureFileSheet(shows: fixture == .file))
                 case .settingsFixture(let fixture):
                     Group {
                         if fixture == .teamEditing {
@@ -132,6 +132,7 @@ struct RootView: View {
                     }
                     .onAppear { model.showSettingsFixture(fixture) }
             #endif
+            case .home(.activity): paired(ActivityTab())
             case .home(let scene):
                 paired(HomeShell(opensFirstChat: false, settings: scene == .settings ? SettingsStart(path: [], query: "", editsFirstSchedule: false, triesRaise: false, connectApps: .closed) : nil))
             case .liveChat: paired(HomeShell(opensFirstChat: true, settings: nil))
@@ -158,6 +159,21 @@ struct RootView: View {
 }
 
 #if DEBUG
+    /// The `n2-file` scene's file preview, open at launch on the file `-DotNextFile` names.
+    struct FixtureFileSheet: ViewModifier {
+        let shows: Bool
+        @State private var file: OpenedFile?
+
+        func body(content: Content) -> some View {
+            content
+                .sheet(item: $file) { opened in FilePreviewSheet(path: opened.path, close: { file = nil }) }
+                .task {
+                    guard shows else { return }
+                    file = OpenedFile(path: "/Users/owner/Desktop/" + (UserDefaults.standard.string(forKey: "DotNextFile") ?? "C8.out.md"))
+                }
+        }
+    }
+
     /// Tells the screenshot harness the scene is drawn: after the first frame and a settle for glass and fonts, the
     /// scene's name is written to `Library/Caches/dotnext-ready.txt` in the app's container, which the script polls.
     enum SceneReady {
@@ -183,7 +199,7 @@ struct RootView: View {
 
 extension RootView {
     /// The shell once a key is held; pairing before; a plain word while the key is read.
-    @ViewBuilder func paired(_ shell: HomeShell) -> some View {
+    @ViewBuilder func paired<Shell: View>(_ shell: Shell) -> some View {
         switch model.phase {
         case .loading: LoadingState(message: String(localized: "Reaching your Mac…", comment: "Chat list while the first list read is under way")).background(Tone.ground)
         case .unpaired: PairingView()

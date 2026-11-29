@@ -164,6 +164,38 @@ final class InspectorSheetUITests: XCTestCase {
         }
     }
 
+    /// Owner 2026-11-28: This chat › Helpers draws the app's one helper row, as the chat's helpers group does: the dot,
+    /// the title with "· Working", the time and the chevron, the provider's mark and the engine under them. In light,
+    /// dark, Turkish and at AX3, nothing past the sheet's edge.
+    func testTheHelpersAreTheOneHelperRow() {
+        let looks: [(dark: Bool, language: String, locale: String, extra: [String], name: String)] = [
+            (false, "en", "en_US", [], "inspector-helpers-light"),
+            (true, "en", "en_US", [], "inspector-helpers-dark"),
+            (true, "tr", "tr_TR", [], "inspector-helpers-tr-dark"),
+            (false, "en", "en_US", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge"], "inspector-helpers-ax3"),
+        ]
+        for look in looks {
+            let app: XCUIApplication = XCUIApplication()
+            app.launchArguments =
+                ["-DotNextScene", "n2-inspector", "-AppleLanguages", "(\(look.language))", "-AppleLocale", look.locale, "-colorScheme", look.dark ? "dark" : "light"]
+                + look.extra
+            app.launch()
+            let helpers: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.section' AND label BEGINSWITH %@", look.language == "tr" ? "Yardımcılar," : "Helpers,")).firstMatch
+            XCTAssertTrue(helpers.waitForExistence(timeout: 20), "\(look.name): the Helpers section")
+            for _ in 0..<4 where !helpers.isHittable { app.swipeUp() }
+            helpers.tap()
+            let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "\(look.name): the helpers' rows")
+            let first: XCUIElement = rows.firstMatch
+            XCTAssertTrue(first.label.contains("Claude Code · "), "\(look.name): the row names its engine: \(first.label)")
+            XCTAssertGreaterThanOrEqual(first.frame.height, 44 - 0.01, "\(look.name): the 44 pt floor")
+            XCTAssertLessThanOrEqual(first.frame.maxX, app.windows.firstMatch.frame.maxX + 0.5, "\(look.name): \(first.frame)")
+            usleep(1_000_000)
+            shot(app, look.name)
+            app.terminate()
+        }
+    }
+
     func testTheSheetIsPlainAndCompactInLight() { check(dark: false) }
 
     func testTheSheetIsPlainAndCompactInDark() { check(dark: true) }
