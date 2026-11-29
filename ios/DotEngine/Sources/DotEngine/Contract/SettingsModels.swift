@@ -277,26 +277,6 @@ public struct UsageView: Codable, Sendable, Hashable {
     }
 }
 
-/// An estimate in dollars (`llm.pricing.CostEstimate`, item 1856): `usd` is `nil` when part of it is of a model with no
-/// known price; `planModels` ran on a subscription and add no dollars.
-public struct CostEstimate: Codable, Sendable, Hashable {
-    public let usd: Double?
-    public let planModels: [String]
-    public let pricesAt: Double?
-
-    public init(usd: Double?, planModels: [String], pricesAt: Double?) {
-        self.usd = usd
-        self.planModels = planModels
-        self.pricesAt = pricesAt
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case usd
-        case planModels = "plan_models"
-        case pricesAt = "prices_at"
-    }
-}
-
 /// What runs came to beside what they cost (item 2139): `results` of `GET /api/usage` (no `scheduleId`) or a schedule's
 /// of `GET /api/schedules/results`. `verified` ended done; `quiet` firings started no run, their watched sources
 /// unchanged (item 2138), and `savedTokens` is what those would have spent at the runs' mean.
