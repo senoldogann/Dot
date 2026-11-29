@@ -1822,7 +1822,9 @@ the agent itself. On a Mac that has no Dot, the shell installs one first (**Inst
   once the daemon is back.
 - **The menu bar item** is Dot's mark in the state of the whole of Dot (looking at you at rest, glancing up while a
 run works, a blue pastille while something waits for you) with the count of what waits for you beside it, read from
-`GET /api/activity/count` every second, and set again only when what it shows changes. A click opens the window;
+`GET /api/activity/count` every second, and set again only when what it shows changes. That answer counts the live
+runs and the open asks alone, never the rest of the Activity view (item 2172), so a busy daemon answers it in
+milliseconds and the window does not leave the UI over a daemon that runs. A click opens the window;
 the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the window keeps the shell in the menu bar.
 - **At login.** Settings › General › Desktop app › Open Dot.app at login (`[desktop_app] start_at_login`, on by
   default) gives the shell a login item: `~/Library/LaunchAgents/dev.dot.desktop.plist`, which opens the app at each

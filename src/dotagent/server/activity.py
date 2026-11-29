@@ -12,7 +12,7 @@ from dotagent.agent.reflection import last_reflection, reflection_failure
 from dotagent.agent.reflection_record import Reflection, ReflectionFailure, summary_line
 from dotagent.memory.service import JOURNAL_TAG
 from dotagent.notify.needs_you import open_asks
-from dotagent.server.views import ActivityRow, ActivityView
+from dotagent.server.views import ActivityCount, ActivityRow, ActivityView
 from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
@@ -348,3 +348,20 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
 
 async def current_activity(store: Store, manager: RunManager) -> ActivityView:
     return await activity_view(store, manager, time.time())
+
+
+async def activity_count(store: Store, manager: RunManager) -> ActivityCount:
+    """How many rows the waiting and the working sections of :func:`activity_view` hold, and the state they add up to,
+    read from the live runs and the open asks alone (item 2172). The desktop shell asks it every second with an 800 ms
+    limit; built from the whole view it read the latest tool result of each of the 60 newest runs too, 160 to 490 ms of
+    the one connection on the owner's database and seconds while other work held it, and ten slow answers in a row
+    showed the "Dot is not running" page over a daemon that was running."""
+    live: dict[str, RunRecord] = await live_runs(store, manager)
+    asks: list[tuple[ApprovalRecord, RunRecord]] = await open_asks(store, live)
+    held: set[str] = {run_id for run_id in live if manager.held(run_id)}
+    covered: set[str] = held | {asking.id for ask, asking in asks if ask.status == "pending"}
+    waiting: int = len(asks) + len(held)
+    working: int = sum(1 for run_id in live if run_id not in covered)
+    return ActivityCount(
+        waiting=waiting, working=working, state="waiting" if waiting else "working" if working else "idle"
+    )

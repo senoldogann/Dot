@@ -61,7 +61,7 @@ from dotagent.scheduler.plans import ScheduleRequest, create_schedule, plan_sche
 from dotagent.secrets import known_secrets
 from dotagent.server import UI_SOURCE
 from dotagent.server.actions import action_steps, file_edits, outside_steps
-from dotagent.server.activity import current_activity, live_runs
+from dotagent.server.activity import activity_count, current_activity, live_runs
 from dotagent.server.away import mark_read, read_away, read_mark
 from dotagent.server.changes import ChangesView, chat_changes, chat_runs
 from dotagent.server.chatcontext import ChatContext, chat_context
@@ -788,15 +788,10 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         return AwayRead(read_at=await mark_read(store, body.until, time.time()))
 
     @router.get("/activity/count")
-    async def activity_count() -> ActivityCount:
+    async def activity_numbers() -> ActivityCount:
         """The two numbers of the sidebar's sections and the state they add up to, for the menu bar item of the desktop
         shell, which asks every second."""
-        view: ActivityView = await current_activity(store, ctx.manager)
-        waiting: int = len(view.waiting)
-        working: int = len(view.working)
-        return ActivityCount(
-            waiting=waiting, working=working, state="waiting" if waiting else "working" if working else "idle"
-        )
+        return await activity_count(store, ctx.manager)
 
     @router.get("/needs-you", response_model_exclude_none=True)
     async def needs_you() -> NeedsYou:
