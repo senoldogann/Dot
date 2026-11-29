@@ -35,6 +35,8 @@ here points at a test that no longer exists.
   once each passed the limit before any was counted (item 2054's review).
 - `tests/smoke/test_phone_keys.py::test_a_check_that_began_before_a_change_records_nothing` — a check of the old key that
   ended after a new key was saved showed its verdict against the new one (item 2054's security review).
+- `tests/smoke/test_page_guards.py::test_settings_general_lets_go_of_its_listeners_when_it_is_left` — Settings › General's
+  notifications card kept its window and document listeners after the page was left (item 2094's review).
 - `tests/unit/test_skill_lint.py::test_a_skill_that_comes_with_dot_is_found_as_a_run_finds_it_and_a_gone_one_is_named` — `dotx
   eval real` looked for a skill a case read in the home and playbook folders alone, and stopped mid-suite on one that
   came with Dot, a plugin or `[skills] dirs` (item 2091's review).
