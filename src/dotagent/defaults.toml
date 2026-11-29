@@ -563,8 +563,9 @@ step_router = false
 step_router_threshold = 0.6
 
 [policy]
-# aggressive: act without asking except for the hard stops; balanced: ask for external side effects;
-# cautious: ask for everything that is not read-only.
+# aggressive: act without asking except for what is the owner's to decide and the hard stops (privilege, system
+# settings, installing software, a message or a post in their name); balanced: ask for external side effects, a
+# destructive step and an install too; cautious: ask for everything that is not read-only.
 preset = "aggressive"
 # Who answers a question the policy raises (item 398): "supervised" = you, and you are also asked before every change
 # the preset lets through (a file, a command that does more than read, an entry or a click in a page or an app); "ask"
