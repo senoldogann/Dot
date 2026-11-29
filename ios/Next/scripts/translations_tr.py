@@ -2394,3 +2394,11 @@ TR.update(
         'Verified': 'Onaylı',
     }
 )
+# Item 2174: This chat's sections, shown, hidden and moved by the viewer.
+TR.update(
+    {
+        "Show in This chat": "Bu sohbette göster",
+        "Drag a row by its handle to change the order.": "Sırayı değiştirmek için bir satırı tutamacından sürükleyin.",
+        "Reset to default": "Varsayılana dön",
+    }
+)

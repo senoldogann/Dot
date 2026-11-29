@@ -484,11 +484,11 @@ tool name stays on its row's one line, cut by an ellipsis (items 512 and 513). A
 title, then what it does now, each cut by an ellipsis rather than wrapped, with the word of its state over its time at the
 right and the chevron; the way to its own page shows on the row once it is open, not as a second icon on every closed one. The
 group's own head is one line. The details rise from the foot
-as a sheet with a grabber, and a drag of its head down closes it; its Agents tab opens on the Lineage (item 1332: the
+as a sheet with a grabber, and a drag of its head down closes it, one card of sections as on a wide window (item 2173); its Lineage (item 1332: the
 task and its helpers, each with how long it has worked and a dot for how it stands) and says of each agent its state,
-its model and what it does now, or did last for one that ended (on a wide window too). The Screen tab with nothing yet says in the same empty panel as the
-other tabs that Dot's computer is quiet and that the screenshots it takes while it works will appear there, with the
-setting that turns it on. Dot's computer opens over the whole screen, with the page's address and who has control (Take
+its model and what it does now, or did last for one that ended (on a wide window too). Dot's computer stands in it
+once a run opened a page or took a screenshot. In DotNext, This chat's **Show in This chat** lists its sections: a tap
+shows or hides one, a row's handle moves it, Reset to default brings them all back (item 2174). Dot's computer opens over the whole screen, with the page's address and who has control (Take
 over), and goes back to the side panel when it closes. **Zoom** beside the address, or a tap on the page while it is
 only watched (in a Mac's window too), opens the view in the full-screen viewer, live (item 1071): two fingers, a double tap or − and + zoom it,
 to read a page's small print; the frames come at JPEG quality 80 (50 before), so the print holds when zoomed.

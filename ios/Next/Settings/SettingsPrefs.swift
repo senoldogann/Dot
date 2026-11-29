@@ -15,6 +15,8 @@ enum PrefKey {
     static let dictationLanguage: String = "dictationLanguage"
     /// The monospaced size of what a command or a tool said, in points; 0 follows the text size (item 1769).
     static let terminalFontSize: String = "terminalFontSize"
+    /// This chat's sections: their order and which show, as JSON (`SectionChoice`, item 2174).
+    static let chatSections: String = "chatSections"
     /// The monospaced size of code blocks and diffs, in points; 0 follows the text size (item 1769).
     static let codeFontSize: String = "codeFontSize"
     /// Whether a long line of code wraps instead of scrolling sideways (item 1769).

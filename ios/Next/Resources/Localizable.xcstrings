@@ -3515,7 +3515,7 @@
       }
     },
     "Cancel": {
-      "comment": "Edit sheet toolbar: discards the edits\nShare sheet: closes it without sending",
+      "comment": "Cancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nShare sheet: closes it without sending",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5657,7 +5657,7 @@
       }
     },
     "Done": {
-      "comment": "Campaign session: ended done\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nStatus word: the run finished\nShare sheet: closes it once the message is kept",
+      "comment": "Campaign session: ended done\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6527,6 +6527,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesaj taslağı"
+          }
+        }
+      }
+    },
+    "Drag a row by its handle to change the order.": {
+      "comment": "This chat's section list: how to reorder (item 2174)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırayı değiştirmek için bir satırı tutamacından sürükleyin."
           }
         }
       }
@@ -11929,7 +11940,7 @@
       }
     },
     "OK": {
-      "comment": "Button that dismisses an alert",
+      "comment": "Button that dismisses an alert\nStatus: all is well",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12612,7 +12623,7 @@
       }
     },
     "Optional": {
-      "comment": "AI services: an optional service without a key",
+      "comment": "AI services: an optional service without a key\nHealth checks: an optional check failed",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14160,7 +14171,7 @@
       }
     },
     "Reconnecting…": {
-      "comment": "Chat subtitle: the link to the Mac broke and is being opened again\nLive picture status: the stream broke and is tried again",
+      "comment": "Chat subtitle: the link to the Mac broke and is being opened again\nLive picture status: the stream broke and is tried again\nSystem: waiting for Dot to start again",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14496,6 +14507,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Araştırmacı, Editör, Yatırımcı…"
+          }
+        }
+      }
+    },
+    "Reset to default": {
+      "comment": "This chat's section list: back to the app's order with every section shown (item 2174)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılana dön"
           }
         }
       }
@@ -15436,7 +15458,7 @@
       }
     },
     "Send": {
-      "comment": "Draft: sends it\nVoiceOver: the composer's send button\nShare sheet: sends the message",
+      "comment": "Draft: sends it\nGroup chat: starts the new chat\nShare sheet: sends the message\nVoiceOver: the composer's send button",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16314,6 +16336,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm mesajı göster"
+          }
+        }
+      }
+    },
+    "Show in This chat": {
+      "comment": "This chat sheet: the button and list that choose its sections and their order (item 2174)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbette göster"
           }
         }
       }
@@ -19297,7 +19330,7 @@
       }
     },
     "Undo": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nInspector: takes a file's change back\nToast action: takes the last change back",
+      "comment": "Component gallery (debug builds): a heading or sample text\nInspector: takes a file's change back",
       "localizations": {
         "tr": {
           "stringUnit": {

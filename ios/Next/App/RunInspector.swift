@@ -43,6 +43,9 @@ struct RunInspector: View {
     @State private var failure: String?
     /// The helper whose chat the sheet shows, from This chat › Helpers.
     @State private var openedHelper: String?
+    /// The viewer's order of the sections and which of them show (item 2174), as JSON (`SectionChoice`); "" for none.
+    @AppStorage(PrefKey.chatSections) private var keptSections: String = ""
+    @State private var customizing: Bool = false
 
     private var view: ThreadView? { model.chats[thread]?.view }
     private var run: RunRecord? { view.flatMap { DotEngine.ownRuns(of: $0).last } }
@@ -52,37 +55,21 @@ struct RunInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let failure { Notice(tone: .failure, message: failure, dismiss: { self.failure = nil }).padding(.vertical, Space.xs) }
-                FoldSection(
-                    icon: .symbol("bubble.left.and.bubble.right"),
-                    header: String(localized: "Messages", comment: "Chat settings section: what a chat shows"), badge: showsSteps ? onWord : offWord, footer: nil,
-                    open: isOpen(.messages)
-                ) {
-                    ToggleRow(
-                        systemImage: "list.bullet.indent", title: String(localized: "Show steps", comment: "Settings switch: a chat shows its runs' tool calls and thoughts (item 1915)"),
-                        description: String(localized: "For this chat; Settings › Chat sets it for every chat.", comment: "This chat sheet: the Show steps switch is this chat's own (item 1915)"),
-                        isOn: Binding(get: { showsSteps }, set: { model.stepsOverrides[thread] = $0 }))
-                    .accessibilityIdentifier("inspector.showSteps")
-                }
-                if let run {
-                    runSection(run)
-                    modelSection(run)
-                    recapSection(run)
-                    costSection
-                } else {
+                if run == nil {
                     EmptyState(
                         title: String(localized: "Nothing ran yet", comment: "Inspector: the chat has no run"), systemImage: "list.bullet.rectangle",
                         detail: String(localized: "What a run did and cost shows here once one started.", comment: "Inspector empty state detail"), actionTitle: nil, action: {})
                 }
-                helpersSection
-                changesSection
-                backgroundSection
+                // The sections in the viewer's order, those it hid left out (item 2174).
+                ForEach(shownParts, id: \.self) { part in section(part) }
             }
             .padding(.horizontal, Space.gutter)
             .padding(.bottom, Space.m)
             .readableColumn()
         }
         .refreshable { await load() }
-        .task(id: run?.id) { await load() }
+        // A section brought back is read as it comes; one hidden reads nothing.
+        .task(id: loadKey) { await load() }
         .navigationDestination(item: $openedHelper) { helperThread in
             ChatScreen(thread: helperThread, initialPanel: nil, editsFirstQueued: false, find: nil)
         }
@@ -99,13 +86,55 @@ struct RunInspector: View {
                     ? String(localized: "The task made this file; undo deletes it.", comment: "Inspector: what the undo of a created file does")
                     : String(localized: "The file goes back to how it was before the task changed it.", comment: "Inspector: what the undo of a changed file does"))
         }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(InspectorPart.listTitle, systemImage: "slider.horizontal.3") { customizing = true }
+                    .accessibilityIdentifier("inspector.customize")
+            }
+        }
+        .sheet(isPresented: $customizing) {
+            InspectorSectionsSheet(choices: choices, change: { keptSections = encodeChoices($0) }, close: { customizing = false })
+        }
         .inspectorSheet(title: String(localized: "This chat", comment: "Title of the run inspector"), close: close)
     }
 
     // MARK: Sections
 
+    private var choices: [SectionChoice] { arrangeSections(InspectorPart.defaults, saved: parseChoices(keptSections)) }
+    private var shownParts: [InspectorPart] { choices.filter(\.shown).compactMap { InspectorPart(rawValue: $0.id) } }
+    private func shows(_ part: InspectorPart) -> Bool { shownParts.contains(part) }
+    /// What decides the reads: the run and the SET of shown sections, so a reorder alone reads nothing again.
+    private var loadKey: String { "\(run?.id ?? "")|\(shownParts.map(\.rawValue).sorted().joined(separator: ","))" }
+
+    @ViewBuilder private func section(_ part: InspectorPart) -> some View {
+        switch part {
+        case .messages: messagesSection
+        case .run: if let run { runSection(run) }
+        case .model: if let run { modelSection(run) }
+        case .recap: if let run { recapSection(run) }
+        case .cost: if run != nil { costSection }
+        case .helpers: helpersSection
+        case .changes: changesSection
+        case .background: backgroundSection
+        }
+    }
+
+    private var messagesSection: some View {
+        FoldSection(
+            icon: .symbol("bubble.left.and.bubble.right"),
+            header: InspectorPart.messages.title, badge: showsSteps ? onWord : offWord, footer: nil,
+            open: isOpen(.messages)
+        ) {
+            ToggleRow(
+                systemImage: "list.bullet.indent", title: String(localized: "Show steps", comment: "Settings switch: a chat shows its runs' tool calls and thoughts (item 1915)"),
+                description: String(localized: "For this chat; Settings › Chat sets it for every chat.", comment: "This chat sheet: the Show steps switch is this chat's own (item 1915)"),
+                isOn: Binding(get: { showsSteps }, set: { model.stepsOverrides[thread] = $0 }))
+            .accessibilityIdentifier("inspector.showSteps")
+        }
+    }
+
     private func runSection(_ run: RunRecord) -> some View {
-        FoldSection(icon: .symbol("play.circle"), header: String(localized: "Run", comment: "Inspector section: the newest run"), badge: statusWords(run.status), footer: nil, open: isOpen(.run)) {
+        FoldSection(icon: .symbol("play.circle"), header: InspectorPart.run.title, badge: statusWords(run.status), footer: nil, open: isOpen(.run)) {
             FactRow(title: String(localized: "State", comment: "Inspector row: the run's status"), value: statusWords(run.status))
             FactRow(
                 title: String(localized: "Started", comment: "Inspector row: when the run started"),
@@ -132,7 +161,7 @@ struct RunInspector: View {
         let parts: ModelParts = modelParts(ref)
         let label: String = model.models.flatMap(\.models).first { $0.ref == ref }?.label ?? parts.model
         let effort: String? = choices.map(\.effort) ?? run.effort
-        return FoldSection(icon: .provider(parts.provider ?? ""), header: String(localized: "Model for this chat", comment: "Inspector section: the chat's model"), badge: label, footer: nil, open: isOpen(.model)) {
+        return FoldSection(icon: .provider(parts.provider ?? ""), header: InspectorPart.model.title, badge: label, footer: nil, open: isOpen(.model)) {
             // "DeepSeek V4.1 Flash · Max", and who serves it on a row of its own.
             FactRow(
                 title: String(localized: "Model", comment: "Inspector row: the model and reasoning level of this chat"),
@@ -148,7 +177,7 @@ struct RunInspector: View {
 
     @ViewBuilder private func recapSection(_ run: RunRecord) -> some View {
         if case .loaded(let read) = recap, read.enabled {
-            FoldSection(icon: .symbol("text.alignleft"), header: String(localized: "Recap", comment: "Inspector section: the run's recap"), badge: nil, footer: recapFooter(read), open: isOpen(.recap)) {
+            FoldSection(icon: .symbol("text.alignleft"), header: InspectorPart.recap.title, badge: nil, footer: recapFooter(read), open: isOpen(.recap)) {
                 if let written = read.recap {
                     Text(written.text).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,7 +213,7 @@ struct RunInspector: View {
         case .loaded(let cost):
             FoldSection(
                 icon: .symbol("chart.bar"),
-                header: String(localized: "Cost", comment: "Inspector section: what the run cost"), badge: costWords(runCostLine(cost)),
+                header: InspectorPart.cost.title, badge: costWords(runCostLine(cost)),
                 footer: cost.cost == nil
                     ? nil
                     : String(localized: "An estimate from the models' public prices.", comment: "Inspector: the dollars of a run are an estimate (item 1856)"),
@@ -215,7 +244,7 @@ struct RunInspector: View {
         if !helpers.isEmpty {
             FoldSection(
                 icon: .symbol("person.2"),
-                header: String(localized: "Helpers", comment: "Inspector section: the chat's helpers"), badge: helpers.count.formatted(.number.locale(locale)), footer: nil,
+                header: InspectorPart.helpers.title, badge: helpers.count.formatted(.number.locale(locale)), footer: nil,
                 open: isOpen(.helpers)
             ) {
                 // The one helper row of the app (owner 2026-11-28): as the stream's group draws it.
@@ -232,7 +261,7 @@ struct RunInspector: View {
         let files: [FileChange] = changes?.files ?? []
         FoldSection(
             icon: .symbol("doc.text"),
-            header: String(localized: "Changes", comment: "Inspector section: what the runs changed"), badge: files.count.formatted(.number.locale(locale)),
+            header: InspectorPart.changes.title, badge: files.count.formatted(.number.locale(locale)),
             footer: unrecoverableWords, open: isOpen(.changes)
         ) {
             if files.isEmpty {
@@ -274,7 +303,7 @@ struct RunInspector: View {
         if !commands.isEmpty || !others.isEmpty {
             FoldSection(
                 icon: .symbol("terminal"),
-                header: String(localized: "Working in the background", comment: "Inspector section: the chat's background commands, helpers and loops"),
+                header: InspectorPart.background.title,
                 badge: (commands.count + others.count).formatted(.number.locale(locale)), footer: nil, open: isOpen(.background)
             ) {
                 ForEach(commands) { command in
@@ -310,18 +339,25 @@ struct RunInspector: View {
 
     // MARK: Reads and doings
 
+    /// Read what the shown sections need; a section the viewer hid reads nothing (item 2174).
     private func load() async {
         guard let id = run?.id else { return }
-        async let acted: RunActions? = model.actions(of: id)
-        async let changed: RunChanges? = model.changes(of: id)
-        async let recapped: Loadable<RecapView> = model.recap(of: id)
-        async let costed: Loadable<RunCosts> = model.costs(of: id)
-        async let sessions: Loadable<[TerminalView]> = model.terminals(of: thread)
-        actions = await acted
-        changes = await changed
-        recap = await recapped
-        costs = await costed
-        terminals = (await sessions).value ?? []
+        let readsChanges: Bool = shows(.changes)
+        let readsRecap: Bool = shows(.recap)
+        let readsCost: Bool = shows(.cost)
+        let readsBackground: Bool = shows(.background)
+        async let acted: RunActions? = readsChanges ? model.actions(of: id) : nil
+        async let changed: RunChanges? = readsChanges ? model.changes(of: id) : nil
+        async let recapped: Loadable<RecapView>? = readsRecap ? model.recap(of: id) : nil
+        async let costed: Loadable<RunCosts>? = readsCost ? model.costs(of: id) : nil
+        async let sessions: Loadable<[TerminalView]>? = readsBackground ? model.terminals(of: thread) : nil
+        if readsChanges {
+            actions = await acted
+            changes = await changed
+        }
+        if let read = await recapped { recap = read }
+        if let read = await costed { costs = read }
+        if let read = await sessions { terminals = read.value ?? [] }
     }
 
     private func writeRecap(_ run: RunRecord) {
@@ -560,7 +596,9 @@ struct InspectorSection<Content: View>: View {
 }
 
 /// A section of "This chat", for which of them are open.
-enum InspectorPart: Hashable {
+/// The sections of This chat, in the order a viewer who chose nothing sees them; each viewer may hide or move them
+/// (item 2174, the phone's side of the web panel's item 2173).
+enum InspectorPart: String, CaseIterable, Hashable {
     case messages
     case run
     case model
@@ -569,6 +607,69 @@ enum InspectorPart: Hashable {
     case helpers
     case changes
     case background
+
+    static let defaults: [SectionDefault] = allCases.map { SectionDefault(id: $0.rawValue, shownAtFirst: true) }
+
+    /// The name of the list of what This chat shows, and of its button.
+    static var listTitle: String { String(localized: "Show in This chat", comment: "This chat sheet: the button and list that choose its sections and their order (item 2174)") }
+
+    var title: String {
+        switch self {
+        case .messages: String(localized: "Messages", comment: "Chat settings section: what a chat shows")
+        case .run: String(localized: "Run", comment: "Inspector section: the newest run")
+        case .model: String(localized: "Model for this chat", comment: "Inspector section: the chat's model")
+        case .recap: String(localized: "Recap", comment: "Inspector section: the run's recap")
+        case .cost: String(localized: "Cost", comment: "Inspector section: what the run cost")
+        case .helpers: String(localized: "Helpers", comment: "Inspector section: the chat's helpers")
+        case .changes: String(localized: "Changes", comment: "Inspector section: what the runs changed")
+        case .background: String(localized: "Working in the background", comment: "Inspector section: the chat's background commands, helpers and loops")
+        }
+    }
+}
+
+/// The list of This chat's sections (item 2174): a check by each one shown, a tap to show or hide it, the rows dragged
+/// by their handles to change the order, and Reset to default; each change is kept at once.
+struct InspectorSectionsSheet: View {
+    let choices: [SectionChoice]
+    let change: ([SectionChoice]) -> Void
+    let close: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(choices, id: \.id) { choice in
+                    let part: InspectorPart? = InspectorPart(rawValue: choice.id)
+                    Button {
+                        change(withShown(choices, id: choice.id, shown: !choice.shown))
+                    } label: {
+                        HStack(spacing: Space.s) {
+                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Tone.text).opacity(choice.shown ? 1 : 0)
+                                .accessibilityHidden(true)
+                            Text(part?.title ?? choice.id).textRole(.body).foregroundStyle(Tone.text)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: Metric.hit)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(choice.shown ? .isSelected : [])
+                    .accessibilityIdentifier("inspector.sectionChoice")
+                }
+                .onMove { from, to in change(withMoved(choices, from: from, to: to)) }
+            } footer: {
+                Text(String(localized: "Drag a row by its handle to change the order.", comment: "This chat's section list: how to reorder (item 2174)"))
+            }
+            Section {
+                Button(String(localized: "Reset to default", comment: "This chat's section list: back to the app's order with every section shown (item 2174)")) {
+                    change(defaultChoices(InspectorPart.defaults))
+                }
+                .foregroundStyle(Tone.text)
+                .accessibilityIdentifier("inspector.resetSections")
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .inspectorSheet(title: InspectorPart.listTitle, close: close)
+    }
 }
 
 /// A change opened in its sheet.

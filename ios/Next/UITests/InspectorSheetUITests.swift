@@ -108,6 +108,32 @@ final class InspectorSheetUITests: XCTestCase {
         print("MEASURES \(name)\n" + report.joined(separator: "\n"))
     }
 
+    /// Item 2174: the list of what This chat shows: a section unchecked leaves the sheet, the others stay, and Reset to
+    /// default brings it back. (The order's moves are DotEngine's `SectionOrderTests`.)
+    func testTheViewerHidesASectionAndResetToDefaultBringsItBack() {
+        let app: XCUIApplication = launch(dark: false, language: "en", locale: "en_US")
+        XCTAssertTrue(app.navigationBars["This chat"].waitForExistence(timeout: 20))
+        let customize: XCUIElement = app.buttons["inspector.customize"]
+        XCTAssertTrue(customize.waitForExistence(timeout: 10), "the button of the list")
+        customize.tap()
+        let list: XCUIElement = app.navigationBars["Show in This chat"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "the list of sections")
+        app.buttons["inspector.resetSections"].tap()
+        let changes: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.sectionChoice' AND label == 'Changes'")).firstMatch
+        XCTAssertTrue(changes.waitForExistence(timeout: 5) && changes.isSelected, "Changes is shown at first")
+        changes.tap()
+        XCTAssertFalse(changes.isSelected, "Changes unchecked")
+        shot(app, "inspector-sections")
+        list.buttons["Close"].tap()
+        XCTAssertTrue(header(app, "Run").waitForExistence(timeout: 10), "the other sections stay")
+        XCTAssertFalse(header(app, "Changes").exists, "Changes left the sheet")
+        customize.tap()
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        app.buttons["inspector.resetSections"].tap()
+        list.buttons["Close"].tap()
+        XCTAssertTrue(header(app, "Changes").waitForExistence(timeout: 10), "Reset to default brought Changes back")
+    }
+
     /// Item 2017: every section starts folded, its count or its one fact in its header; a tap opens it.
     func testEverySectionStartsFoldedWithItsCount() {
         let app: XCUIApplication = launch(dark: false, language: "en", locale: "en_US")
