@@ -702,7 +702,7 @@ export function mount(root, ctx) {
     await reload(null);
   }
 
-  // Add provider (item 1949): a service that speaks the OpenAI or Anthropic API, at the foot of the list.
+  // Add a service (item 1949): one that speaks the OpenAI or Anthropic API, at the foot of the list, said in plain words.
   const addProvider = el("button", { class: "provider-item provider-add", type: "button", "aria-haspopup": "dialog" }, el("span", { class: "provider-tile", "aria-hidden": "true" }, icon("plus")), el("span", { class: "provider-text" }, el("span", { class: "provider-name" }, t("views.keys.addProvider")), el("span", { class: "provider-line" }, t("views.keys.addProviderLine"))));
   addProvider.addEventListener("click", () => openProviderForm({ existing: null, returnFocus: addProvider, done: (saved) => reload(saved.name) }));
 

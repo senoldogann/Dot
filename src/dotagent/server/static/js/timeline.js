@@ -16,6 +16,7 @@ import { draftCard, draftsBar } from "./drafts.js";
 import { actorFace } from "./actors.js";
 import { faceState } from "./face.js";
 import { helperCard } from "./helpercard.js";
+import { engineLine } from "./helperrow.js";
 import { icon } from "./icons.js";
 import { foldSteps } from "./layout.js";
 import { parseSourcedBlocks } from "./markdown.js";
@@ -390,6 +391,12 @@ function paintGroup(group) {
   }
 }
 
+/** The engine line of a delegated run's row as its model now stands (helperrow.js); none before the run says it. */
+function paintEngine(panel) {
+  const line = engineLine(panel.helper.model, panel.helper.effort);
+  panel.engine.replaceChildren(...(line === null ? [] : [line]));
+}
+
 /**
  * The group of helpers that follow one another (item 245): a head with their faces,
  * how many they are and how they stand, the time from the first one's start to the last one's end and a chevron that
@@ -760,6 +767,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     const meta = el("span", { class: "visually-hidden" }, data.mode ?? "task");
     // The last line of the delegated run: its step and tool, then how it ended and how many steps it took.
     const progress = el("span", { class: "child-last small muted meta-facts child-progress" }, el("span", null, STARTING));
+    // Its provider's mark, model and level (helperrow.js), as every helper row says them (owner 2026-11-28); empty
+    // until the run says its model.
+    const engine = el("span", { class: "child-engine" });
     const time = el("span", { class: "child-time" });
     const word = el("span", { class: "child-word" });
     paintWord(word, "running");
@@ -788,6 +798,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
           " ",
           el("span", { class: "child-goal" }, clip(shortPaths(data.goal ?? ""), GOAL_CHARS)),
         ),
+        engine,
         progress,
       ),
       meta,
@@ -830,7 +841,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     };
     card.attach(summary, helper, () => actorFace(data.agent_id ?? runId, faceState(helper.status), null));
     // `line`: the facts its last line shows (see paintChild); `showSteps()` puts the run's steps in the row.
-    const panel = { node, face, status, word, meta, progress, line: STARTING, time, steps: 0, helper, flock: null, showSteps };
+    const panel = { node, face, status, word, meta, engine, progress, line: STARTING, time, steps: 0, helper, flock: null, showSteps };
+    paintEngine(panel);
     const scope = makeScope({ runId, actorId: data.agent_id ?? runId, container: inner, panel, parent, began: ts });
     // The agent the run is of, by its name (item 668): its answer stands in the parent's conversation as its message.
     scope.agentName = agentName;
@@ -1124,6 +1136,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       scope.panel.meta.textContent = `${scope.panel.meta.textContent} · ${record.data.model}`;
       scope.panel.helper.model = record.data.model;
+      paintEngine(scope.panel);
     },
 
     run_finished(scope, record) {
@@ -1865,6 +1878,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       scope.panel.meta.textContent = scope.panel.meta.textContent.replace(` · ${data.from}`, ` · ${data.to}`);
       scope.panel.helper.model = data.to;
+      paintEngine(scope.panel);
     },
 
     // The run's model declined its task and was given the task's grounds once, openly (item 1889): the program's scope,

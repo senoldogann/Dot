@@ -258,13 +258,15 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
                     await expect(waiting_rows.locator(".side-chat-waits")).to_contain_text("Waiting for you: ")
                     # Working holds the chat at work (item 202), and the campaign's session, which works in a thread
                     # of its own that is not among the chats: drawn as a chat's row is, with the mark of its campaign
-                    # in its first line (item 705).
+                    # in its first line (item 705). At work, it wears its agent's living face in its badge's place
+                    # (item 2031).
                     await expect(sidebar.locator("[data-section=working] .side-chat")).to_have_count(2)
                     session_row = sidebar.locator("[data-section=working] .side-chat > a.side-run").filter(
                         has_text="Find leads"
                     )
                     await expect(session_row).to_have_count(1)
-                    await expect(session_row.locator(".side-badge")).to_have_count(1)
+                    await expect(session_row.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
+                    await expect(session_row.locator(".side-badge")).to_have_count(0)
                     await expect(session_row.locator(".side-campaign")).to_have_count(1)
                     await expect(session_row.locator(".side-chat-meta .side-working")).to_have_count(1)
                     # A screen reader hears what it is once; with no menu, the row keeps its clock under the pointer.

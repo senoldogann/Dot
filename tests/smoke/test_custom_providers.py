@@ -1,4 +1,4 @@
-"""Custom providers in Settings › AI services (item 1949): Add provider opens a form in a dialog that saves the
+"""Custom providers in Settings › AI services (item 1949): Add a service opens a form in a dialog that saves the
 provider in the config file and in the running daemon, its model then listed beside the built-in providers'; Test makes
 one call only when pressed and says how it failed; Change opens the form filled; Remove takes the provider out. The API
 refuses a provider whose header carries a key and one a phone adds. A real server, wide and on a phone; the provider's
@@ -123,7 +123,7 @@ async def test_a_provider_is_added_tested_changed_and_removed_from_the_form(
             for width, scheme, name in ((1280, "dark", "local-one"), (390, "light", "local-two")):
                 page, errors = await _page(browser, served, width, scheme)
                 opener: Locator = page.locator(".provider-add")
-                dialog: Locator = await open_form(page, opener, "Add a provider")
+                dialog: Locator = await open_form(page, opener, "Add a service")
                 await keeps_inside_the_window(page)
                 await foot_is_in_view(page, dialog)
                 await dialog.get_by_label("Name", exact=True).fill(name)

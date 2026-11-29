@@ -1,7 +1,8 @@
 """The Dot Next app's calendars, reminders and location (item 2051), on a served daemon with a fake phone: the phone
 holds ``GET /api/phone/asks/next`` open and answers at ``POST /api/phone/asks/{id}``, and the tools read what it
-answered. Only a paired phone's own key takes asks; with no phone open the tool says so at once; a run has the tools
-only while a phone is paired. No network and no model service is used."""
+answered. Only a paired phone's own key takes asks; with no phone open the tool says so at once (a run is offered
+the tools only while one is open, item 2127, tests/smoke/test_withheld_tools.py). No network and no model service is
+used."""
 
 import asyncio
 import time
@@ -88,7 +89,7 @@ async def _open(runtime: Runtime, phone: asyncio.Future[JsonObject]) -> None:
 
 async def test_the_phone_answers_the_tools_while_dot_next_is_open(own_home: Path) -> None:
     async with served(own_home) as (client, _, runtime):
-        assert not await asyncio.to_thread(any_paired, phones_path()), "a run has no phone tools before a pairing"
+        assert not await asyncio.to_thread(any_paired, phones_path()), "no phone is paired yet"
         _, phone = await pair_phone(client)
         assert await asyncio.to_thread(any_paired, phones_path())
         gate = _Gate()

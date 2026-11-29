@@ -45,7 +45,7 @@ final class SettingsWordsTests: XCTestCase {
             ScheduleView(
                 record: ScheduleRecord(
                     id: "s", name: "Brief", cron: "0 8 * * *", runAt: nil, goal: "g", mode: "task", enabled: enabled, lastRunAt: now.timeIntervalSince1970 - 3600,
-                    nextRunAt: now.timeIntervalSince1970 + 3600, lastStatus: status, options: ScheduleOptions(model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil),
+                    nextRunAt: now.timeIntervalSince1970 + 3600, lastStatus: status, options: ScheduleOptions(model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil, watch: nil),
                     runsFailedInRow: failed),
                 when: "Every day at 08:00", nextLocal: nil, lastLocal: nil, runAtInput: nil, zone: "Europe/Helsinki", agent: nil)
         }
@@ -104,6 +104,8 @@ final class SettingsWordsTests: XCTestCase {
         let ids: (String) -> [String] = { query in searchSettings(query, in: index.map(\.0)).map(\.id) }
         XCTAssertEqual(ids("approvals").first, "rules")
         XCTAssertEqual(ids("resume"), ["maintenance"])
+        XCTAssertEqual(ids("name"), ["profile"])
+        XCTAssertEqual(ids("timestamps"), ["general"])
         XCTAssertEqual(ids("imessage"), [], "the Mac's pages have no row on the phone (PLAN §26)")
         XCTAssertTrue(ids("budget").contains("caps"))
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")
@@ -145,5 +147,17 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(otherFamilyPick(try config("claude_code:opus", "claude_code:opus", ["opencode:kimi", "google:gemini"]), in: options).pick, "google:gemini")
         XCTAssertEqual(otherFamilyPick(try config("claude_code:opus", "claude_code:opus", ["opencode:kimi"]), in: options), OtherFamilyPick(family: "claude", pick: ""))
         XCTAssertEqual(otherFamilyPick(try config("ollama:local", "claude_code:opus", []), in: options), OtherFamilyPick(family: nil, pick: ""))
+    }
+
+    func testTheResultsOfTasksSayWhatEndedDoneWhatAVerifiedResultCostAndWhatQuietRunsSaved() {
+        let locale: Locale = Locale(identifier: "en_US")
+        let cost: CostEstimate = CostEstimate(usd: 0.3, planModels: [], pricesAt: 1)
+        let week: RunResults = RunResults(scheduleId: nil, runs: 4, verified: 3, tokens: 3_000_000, quiet: 2, savedTokens: 1_500_000, cost: cost)
+        XCTAssertEqual(resultsWords(week, locale: locale), "3 of 4 tasks done · A verified result: 1M tokens, ~$0.10 · 2 quiet runs, ~1.5M tokens saved")
+        let none: RunResults = RunResults(scheduleId: nil, runs: 0, verified: 0, tokens: 0, quiet: 0, savedTokens: 0, cost: nil)
+        XCTAssertEqual(resultsWords(none, locale: locale), "No task ended")
+        XCTAssertEqual(perResultCost(CostEstimate(usd: 0, planModels: ["claude_code:opus"], pricesAt: 1), verified: 2), "on a plan")
+        XCTAssertEqual(perResultCost(CostEstimate(usd: nil, planModels: [], pricesAt: 1), verified: 2), "cost unknown")
+        XCTAssertEqual(watchedSources(" https://a.example/x \n\nmail\n"), ["https://a.example/x", "mail"])
     }
 }

@@ -219,7 +219,8 @@ async def test_a_run_asks_the_phone_status_through_the_real_registry_and_sends_o
     with _home(_config(load_default_config(), standin)) as (_, config):
         runtime: Runtime = await open_runtime(config, login_env)
         try:
-            # The Dot Next app's tools (item 2051) are always registered and withheld from a run with no phone paired.
+            # The Dot Next app's tools (item 2051) are always registered and withheld from a run while
+            # Dot Next is not open.
             assert [name for name in runtime.registry.tools if _wda_tool(name)] == ["phone_status"]
             await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
             manager: RunManager = RunManager(runtime)
