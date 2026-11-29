@@ -34,6 +34,12 @@
         case keys = "settings-keys"
         case key = "settings-key"
         case mentions = "settings-mentions"
+        case channels = "settings-channels"
+        case webSearch = "settings-web-search"
+        case skillsElsewhere = "settings-skills-elsewhere"
+        case snapshots = "settings-snapshots"
+        case speed = "settings-speed"
+        case licences = "settings-licences"
         case system = "settings-system"
         case stopped = "settings-stopped"
         case offline = "settings-offline"
@@ -93,6 +99,12 @@
             case .keys: .keys
             case .key: .key("OPENROUTER_API_KEY")
             case .mentions: .mentions
+            case .channels: .channels
+            case .webSearch: .webSearch
+            case .skillsElsewhere: .skillsElsewhere
+            case .snapshots: .snapshots
+            case .speed: .speed
+            case .licences: .licences
             case .system: .system
             case .maintenance: .maintenance
             case .loading: .usage
@@ -263,6 +275,43 @@
                     200,
                     #"{"ref":"opencode_go:deepseek-v4.1-flash","label":"DeepSeek V4.1 Flash","family":"deepseek","vision":true,"tools":true,"thinking":true,"context_length":200000,"own_context_length":null,"context":{"tokens":128000,"chosen":128000,"default":96000,"configured":96000,"most":null,"floor":32000,"ceiling":150000,"sizes":[64000,128000],"summarise_at":102400},"efforts":["low","medium","high"],"default_effort":"medium","fast_mode":false,"free":false}"#
                 )
+            case ("GET", "/api/channels"), ("POST", "/api/channels/imessage/poll"):
+                return (200, #"{"imessage":{"on":true,"handles":["+358401234567"],"problem":null,"chat_run_id":null},"progress":true}"#)
+            case ("POST", "/api/channels/progress"):
+                return (200, #"{"imessage":{"on":true,"handles":["+358401234567"],"problem":null,"chat_run_id":null},"progress":false}"#)
+            case ("POST", "/api/phone/awake"):
+                return (
+                    200,
+                    #"{"addresses":["https://macbook-air.tail0a1b2.ts.net/"],"tailnet":{"installed":true,"running":true,"name":"macbook-air.tail0a1b2.ts.net","served":true,"reached":true,"written":true,"problem":null},"keep_awake":false}"#
+                )
+            case ("GET", "/api/web/search"): return (200, webSearch(["web_research", "brave_api"]))
+            case ("PUT", "/api/web/search/order"): return (200, webSearch(["brave_api", "web_research"]))
+            case ("POST", "/api/web/search/keys/brave_api"), ("DELETE", "/api/web/search/keys/brave_api"): return (200, webSearch(["web_research", "brave_api"]))
+            case ("POST", let route) where route.hasPrefix("/api/web/search/try/"):
+                return (200, #"{"engine":"web_research","ok":true,"seconds":1.4,"titles":["Dot — an agent for your Mac","Dot on GitHub"],"error":null}"#)
+            case ("GET", "/api/memories/owner"):
+                return (200, #"{"dot_lines":["Şenol runs a one-person firm in Oulu."],"owner_lines":["I answer mail in the morning."],"updated_at":\#(now - 3600)}"#)
+            case ("PUT", "/api/memories/owner"):
+                return (200, #"{"dot_lines":["Şenol runs a one-person firm in Oulu."],"owner_lines":["I answer mail in the morning.","I work from Oulu."],"updated_at":\#(now)}"#)
+            case ("GET", "/api/harness"): return (200, #"{"step_time":"04:10","step_time_set_on":"settings","adopted":null,"versions":[],"from_outside":{},"refused":{}}"#)
+            case ("PUT", "/api/harness/schedule"): return (200, #"{"step_time":"03:00","step_time_set_on":"page","adopted":null,"versions":[],"from_outside":{},"refused":{}}"#)
+            case ("GET", "/api/skills/elsewhere"): return (200, elsewhere(added: false))
+            case ("PUT", "/api/skills/elsewhere"): return (200, elsewhere(added: true))
+            case ("GET", "/api/snapshots"), ("POST", "/api/snapshots/settings"):
+                return (
+                    200,
+                    #"{"enabled":true,"app_text":true,"sound":"click","animations":true,"flash":false,"open_dot":true,"double_tap":true,"shortcut":"⌃⌥⌘S","listening":true,"problem":null,"pending":[]}"#
+                )
+            case ("GET", "/api/diagnostics/speed"):
+                return (
+                    200,
+                    #"{"window":"24h","since":\#(now - 86400),"until":\#(now),"runs":14,"rows":[{"stage":"model","name":"claude_code:sonnet · step","n":212,"p50":4.2,"p95":11.8,"p99":19.0,"max":31.5,"over_3s":140},{"stage":"tool","name":"shell","n":88,"p50":0.4,"p95":2.1,"p99":6.0,"max":9.8,"over_3s":3}]}"#
+                )
+            case ("GET", "/api/licences"):
+                return (
+                    200,
+                    #"{"packages":[{"name":"fastapi","version":"0.121.0","licence":"MIT","url":"https://fastapi.tiangolo.com"}],"bundled":[],"tools":[{"name":"Google Chrome","does":"Dot's browser","where":"/Applications/Google Chrome.app","licence":"Proprietary","url":"https://www.google.com/chrome/"}]}"#
+                )
             case ("GET", "/api/desktop-app"): return (200, #"{"start_at_login":true,"language":"en"}"#)
             case ("PUT", "/api/desktop-app"): return (200, #"{"start_at_login":false,"language":"en"}"#)
             case ("GET", "/api/skills/learned"):
@@ -427,6 +476,30 @@
 
         private func status(engaged: Bool) -> String {
             #"{"version":"0.2.0","uptime_s":93600,"active_runs":["run_a","run_b"],"pending_approvals":1,"scheduler_running":\#(!engaged),"failsafe_engaged":\#(engaged),"approvals":"yolo","models":\#(modelsConfig),"resume":{"resume":"safe","resume_within_s":3600}}"#
+        }
+
+        /// The skills and connected apps of other agents (item 2212): one skill to add, one Dot reads already, a server
+        /// the Mac alone adds.
+        private func elsewhere(added: Bool) -> String {
+            #"{"skills":[{"agent":"Claude Code","name":"pdf-forms","description":"Fills PDF forms","folder":"/Users/x/.claude/skills/pdf-forms","used":false,"added":\#(added),"refusal":null},{"agent":"Codex","name":"review","description":"Reviews a diff","folder":"/Users/x/.codex/skills/review","used":true,"added":false,"refusal":null}],"servers":[{"agent":"Claude Code","name":"linear","transport":"http","reaches":"mcp.linear.app","used":false,"added":false,"refusal":null}],"problems":[],"gone":[]}"#
+        }
+
+        /// Web search with `order` on (item 2210): web-research and Brave's API, Tavily off and waiting for its key.
+        private func webSearch(_ order: [String]) -> String {
+            let about: [String: (String, String, String?)] = [
+                "web_research": ("web-research", "The server that comes with Dot. No key.", nil),
+                "brave_api": ("Brave Search API", "Brave's own index; the free plan has a monthly allowance.", "BRAVE_API_KEY"),
+                "tavily": ("Tavily", "A search made for agents; a monthly allowance.", "TAVILY_API_KEY"),
+            ]
+            let engine: (String, Bool) -> String = { name, on in
+                let (label, words, key) = about[name] ?? (name, "", nil)
+                let set: Bool = name == "brave_api"
+                let keyName: String = key.map { "\"\($0)\"" } ?? "null"
+                let needs: String = name == "tavily" ? "\"a key\"" : "null"
+                return #"{"engine":"\#(name)","label":"\#(label)","about":"\#(words)","on":\#(on),"ready":\#(name != "tavily"),"needs":\#(needs),"key_name":\#(keyName),"key_source":\#(set ? "\"env_file\"" : "null"),"key_saved":\#(set),"key_tail":"\#(set ? "8f2a" : "")"}"#
+            }
+            let rows: [String] = order.map { engine($0, true) } + ["web_research", "brave_api", "tavily"].filter { !order.contains($0) }.map { engine($0, false) }
+            return #"{"saved":true,"engines":[\#(rows.joined(separator: ","))]}"#
         }
 
         private var models: String {

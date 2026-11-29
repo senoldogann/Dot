@@ -1,0 +1,54 @@
+import XCTest
+
+/// Channels, keeping the Mac awake and Web search on the phone (items 2208-2210), on the debug build's Settings fixture.
+final class ReachSettingsUITests: XCTestCase {
+    private func launch(_ scene: String) -> XCUIApplication {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        return app
+    }
+
+    func testChannelsShowIMessageReadOnlyAndSwitchTheProgress() {
+        let app: XCUIApplication = launch("settings-channels")
+        let channel: XCUIElement = app.descendants(matching: .any)["channels.imessage"]
+        XCTAssertTrue(channel.waitForExistence(timeout: 15))
+        XCTAssertTrue(channel.label.contains("On"), channel.label)
+        XCTAssertTrue(app.staticTexts["+358401234567"].exists, "the paired number, read only")
+        XCTAssertFalse(app.switches.matching(identifier: "channels.imessage").firstMatch.exists, "no switch for a way into Dot")
+        let progress: XCUIElement = app.switches["channels.progress"]
+        XCTAssertEqual(progress.value as? String, "1")
+        progress.switches.firstMatch.tap()
+        expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: progress)
+        waitForExpectations(timeout: 5)
+    }
+
+    func testWebSearchMovesAnEngineAndTriesOne() {
+        let app: XCUIApplication = launch("settings-web-search")
+        let brave: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'webSearch.engine' AND label BEGINSWITH %@", "Brave Search API")).firstMatch
+        XCTAssertTrue(brave.waitForExistence(timeout: 15))
+        brave.tap()
+        let up: XCUIElement = app.buttons["Move up"]
+        XCTAssertTrue(up.waitForExistence(timeout: 5))
+        up.tap()
+        let first: XCUIElement = app.buttons.matching(identifier: "webSearch.engine").element(boundBy: 0)
+        expectation(for: NSPredicate(format: "label BEGINSWITH 'Brave Search API'"), evaluatedWith: first)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'webSearch.key' AND label CONTAINS %@", "8f2a")).firstMatch.exists, "a key shows its last characters only")
+        let research: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'webSearch.engine' AND label BEGINSWITH %@", "web-research")).firstMatch
+        research.tap()
+        app.buttons["Try a search"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "web-research answered")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testTheMacIsKeptAwakeFromThePhone() {
+        let app: XCUIApplication = launch("settings-mac")
+        let awake: XCUIElement = app.switches["mac.keepAwake"]
+        for _ in 0..<8 where !awake.exists || !awake.isHittable { app.swipeUp() }
+        XCTAssertTrue(awake.waitForExistence(timeout: 15))
+        XCTAssertEqual(awake.value as? String, "1")
+        awake.switches.firstMatch.tap()
+        expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: awake)
+        waitForExpectations(timeout: 5)
+    }
+}

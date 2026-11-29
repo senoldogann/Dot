@@ -596,6 +596,41 @@ final class FakeDaemon: @unchecked Sendable {
         case ("PUT", ["api", "desktop-app"]):
             let start: Bool = fields["start_at_login"]?.bool ?? true
             return ok(#"{"start_at_login":\#(start),"language":"\#(fields["language"]?.string ?? "en")"}"#)
+        case ("GET", ["api", "channels"]), ("POST", ["api", "channels", "imessage", "poll"]):
+            return ok(#"{"imessage":{"on":true,"handles":["+358401234567"],"problem":null,"chat_run_id":"run_im"},"progress":true}"#)
+        case ("POST", ["api", "channels", "progress"]):
+            return ok(#"{"imessage":{"on":true,"handles":["+358401234567"],"problem":null,"chat_run_id":null},"progress":\#(fields["on"]?.bool ?? true)}"#)
+        case ("POST", ["api", "phone", "awake"]):
+            return ok(
+                #"{"addresses":[],"tailnet":{"installed":true,"running":true,"name":"mac.ts.net","served":true,"reached":true,"written":true,"problem":null},"keep_awake":\#(fields["on"]?.bool ?? false)}"#)
+        case ("GET", ["api", "web", "search"]):
+            return ok(Self.searchJSON(["web_research", "brave_api"]))
+        case ("PUT", ["api", "web", "search", "order"]):
+            return ok(Self.searchJSON((fields["order"]?.array ?? []).compactMap(\.string)))
+        case ("POST", ["api", "web", "search", "keys", "brave_api"]), ("DELETE", ["api", "web", "search", "keys", "brave_api"]):
+            return ok(Self.searchJSON(["web_research", "brave_api"]))
+        case ("POST", ["api", "web", "search", "try", "web_research"]):
+            return ok(#"{"engine":"web_research","ok":true,"seconds":1.2,"titles":["Dot"],"error":null}"#)
+        case ("PUT", ["api", "memories", "owner"]):
+            let lines: String = (fields["lines"]?.array ?? []).compactMap(\.string).map { "\"\($0)\"" }.joined(separator: ",")
+            return ok(#"{"dot_lines":["Runs a firm."],"owner_lines":[\#(lines)],"updated_at":1}"#)
+        case ("PUT", ["api", "skills", "elsewhere"]):
+            let added: Bool = fields["added"]?.bool ?? false
+            let kind: String = fields["kind"]?.string ?? ""
+            return ok(
+                #"{"skills":[{"agent":"Codex","name":"pdf","description":"","folder":"/x","used":false,"added":\#(kind == "skill" && added),"refusal":null}],"servers":[{"agent":"Codex","name":"linear","transport":"http","reaches":"mcp.linear.app","used":false,"added":\#(kind == "server" && added),"refusal":null}],"problems":[],"gone":[]}"#)
+        case ("PUT", ["api", "harness", "schedule"]):
+            return ok(#"{"step_time":"\#(fields["step_time"]?.string ?? "")","step_time_set_on":"page"}"#)
+        case ("POST", ["api", "snapshots", "settings"]):
+            let key: String = fields["key"]?.string ?? ""
+            let sound: String = key == "sound" ? (fields["value"]?.string ?? "") : "click"
+            let flash: Bool = key == "flash" ? (fields["value"]?.bool ?? false) : false
+            return ok(
+                #"{"enabled":true,"app_text":true,"sound":"\#(sound)","animations":true,"flash":\#(flash),"open_dot":true,"double_tap":true,"shortcut":"⌘S","listening":true,"problem":null,"pending":[]}"#)
+        case ("GET", ["api", "diagnostics", "speed"]):
+            return ok(#"{"window":"7d","since":0,"until":1,"runs":3,"rows":[{"stage":"tool","name":"shell","n":5,"p50":0.5,"p95":1.5,"p99":2,"max":3,"over_3s":0}]}"#)
+        case ("GET", ["api", "licences"]):
+            return ok(#"{"packages":[{"name":"fastapi","version":"1","licence":"MIT","url":"https://x"}],"bundled":[],"tools":[]}"#)
         case ("GET", ["api", "work-orders"]):
             return ok("[]")
         case ("GET", ["api", "objectives"]):
@@ -605,6 +640,17 @@ final class FakeDaemon: @unchecked Sendable {
         default:
             return nil
         }
+    }
+
+    /// Web search's engines with `order` on, in that order, and the others of the two off (item 2210).
+    private static func searchJSON(_ order: [String]) -> String {
+        let all: [String] = ["web_research", "brave_api"]
+        let engine: (String, Bool) -> String = { name, on in
+            let keyed: Bool = name == "brave_api"
+            return #"{"engine":"\#(name)","label":"\#(name)","about":"x","on":\#(on),"ready":true,"needs":null,"key_name":\#(keyed ? "\"BRAVE_API_KEY\"" : "null"),"key_source":\#(keyed ? "\"env_file\"" : "null"),"key_saved":\#(keyed),"key_tail":"\#(keyed ? "1234" : "")"}"#
+        }
+        let rows: [String] = order.map { engine($0, true) } + all.filter { !order.contains($0) }.map { engine($0, false) }
+        return #"{"saved":true,"engines":[\#(rows.joined(separator: ","))]}"#
     }
 
     /// An agent's record as the daemon answers a pause or a resume.
