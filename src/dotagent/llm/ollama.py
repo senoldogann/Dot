@@ -437,6 +437,13 @@ def _on_this_mac(base_url: str) -> bool:
         return False
 
 
+class OllamaChatModels(FrozenModel):
+    """The ``models`` of a server that can chat, and the names of all it has (``installed``), embedding models too."""
+
+    models: tuple[ModelInfo, ...]
+    installed: tuple[str, ...]
+
+
 class DescribedModels(FrozenModel):
     """What the server said of each model it lists: the ``models`` it described, and the ``retired`` ones its cloud
     service no longer serves, each with the server's words."""
@@ -533,8 +540,11 @@ class OllamaProvider:
         (:func:`described_models`, item 1195), so that it does not take the rest of the list with it; it is
         remembered for :data:`RETIRED_TTL_S`, not asked about at every refresh of the list, and :meth:`retired` says
         which (item 1309). Any other failure fails the list as before."""
+        return await self._described(await self.installed_names())
+
+    async def _described(self, names: tuple[str, ...]) -> tuple[ModelInfo, ...]:
+        """The models of ``names``, the server's list, that it can describe (:meth:`list_models`)."""
         server: str = self._config.base_url
-        names: tuple[str, ...] = await self.installed_names()
         self._retired.forget_unlisted(server, names)
         asked: tuple[str, ...] = tuple(name for name in names if self._retired.active(server, name) is None)
         outcomes: list[ModelInfo | BaseException] = await asyncio.gather(
@@ -548,12 +558,17 @@ class OllamaProvider:
             )
         return described.models
 
-    async def chat_models(self) -> tuple[ModelInfo, ...]:
+    async def chat_models(self) -> OllamaChatModels:
         """The models of :meth:`list_models` that can chat: an embedding model (Dot's notes use one) is left out, as
-        no conversation can run on it (item 2203)."""
-        listed: tuple[ModelInfo, ...] = await self.list_models()
+        no conversation can run on it (item 2203); with every name the server listed, read once, so that what it
+        lacks is told from the same answer."""
+        names: tuple[str, ...] = await self.installed_names()
+        listed: tuple[ModelInfo, ...] = await self._described(names)
         details: list[OllamaModelDetails] = [await self._details(info.id) for info in listed]
-        return tuple(info for info, described in zip(listed, details, strict=True) if described.chat)
+        chat: tuple[ModelInfo, ...] = tuple(
+            info for info, described in zip(listed, details, strict=True) if described.chat
+        )
+        return OllamaChatModels(models=chat, installed=names)
 
     def on_this_mac(self) -> bool:
         """Whether the server is the Ollama on this Mac, the one the owner may pull models into from Dot's pages."""

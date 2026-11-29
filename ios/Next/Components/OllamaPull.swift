@@ -183,6 +183,8 @@ struct OllamaPullSheet: View {
             }
         }
         if let error = pull?.error {
+            // The bar of a pull that broke would read as one still going: the failure is said alone.
+            pull = nil
             problem = String(localized: "\(asked) could not be pulled: \(error)", comment: "Pull sheet: the pull failed; the first argument is the model, the second Ollama's words")
             return
         }

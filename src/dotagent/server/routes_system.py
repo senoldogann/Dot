@@ -122,7 +122,7 @@ from dotagent.help.elsewhere import (
 from dotagent.launchd import JobState, inspect_job, service_runs
 from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
 from dotagent.llm.families import model_family
-from dotagent.llm.ollama import OllamaProvider
+from dotagent.llm.ollama import OllamaChatModels, OllamaProvider
 from dotagent.llm.ollama_local import PullState, is_pull_name, missing_models, named_ollama_models
 from dotagent.llm.opencode import OPENCODE_PROVIDER
 from dotagent.llm.roles import ModelRoles
@@ -283,14 +283,14 @@ async def _provider_models(
     Ollama on this Mac lists the models that can chat, may be pulled into from the pages, and says which models the
     configuration (``models_config``, ``review_config``) names that it no longer has (item 2203)."""
     named_ollama: tuple[str, ...] = named_ollama_models(models_config, review_config)
-    # A server that stops answering between its two reads fails this provider alone, as any other failure here does.
     missing: tuple[str, ...] = ()
     try:
         connector: ChatProvider = await router.provider(provider)
         if isinstance(connector, OllamaProvider):
-            infos: tuple[ModelInfo, ...] = await connector.chat_models()
+            chat: OllamaChatModels = await connector.chat_models()
+            infos: tuple[ModelInfo, ...] = chat.models
             if connector.on_this_mac():
-                missing = missing_models(named_ollama, await connector.installed_names())
+                missing = missing_models(named_ollama, chat.installed)
         else:
             infos = await connector.list_models()
     except DotError as exc:

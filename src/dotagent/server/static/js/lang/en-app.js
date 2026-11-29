@@ -920,6 +920,7 @@ export const EN_APP = {
   "modelpicker.noFavouritesYetStarA": "No favourites yet: star a model to keep it here.",
   // ollamapull.js, ollamarules.js
   "ollamapull.noChatModel": "No chat model on this Mac's Ollama — pull one.",
+  "ollamapull.noModelForThis": "None of the models on this Mac's Ollama can do this — pull one that can.",
   "ollamapull.notOnThisMac": "Not on this Mac",
   "ollamapull.pull": "Pull",
   "ollamapull.pullModel": "Pull {model}",

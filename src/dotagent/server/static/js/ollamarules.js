@@ -29,11 +29,13 @@ export function withOllama(groups, providers) {
     return groups;
   }
   const pull = { missing: listed.missing ?? [] };
+  // With chat models of its own, none of which the list can take, the list says that and not that it has none.
+  const empty = listed.models.length === 0 ? t("ollamapull.noChatModel") : t("ollamapull.noModelForThis");
   const found = groups.find((group) => group.provider === OLLAMA);
   if (found !== undefined) {
-    return groups.map((group) => (group === found ? { ...group, why: group.models.length === 0 ? (group.why ?? t("ollamapull.noChatModel")) : group.why, pull } : group));
+    return groups.map((group) => (group === found ? { ...group, why: group.models.length === 0 ? (group.why ?? empty) : group.why, pull } : group));
   }
-  const kept = { provider: OLLAMA, models: [], why: t("ollamapull.noChatModel"), pull };
+  const kept = { provider: OLLAMA, models: [], why: empty, pull };
   const order = providers.map((one) => one.provider);
   const at = groups.findIndex((group) => order.indexOf(group.provider) > order.indexOf(OLLAMA));
   return at === -1 ? [...groups, kept] : [...groups.slice(0, at), kept, ...groups.slice(at)];

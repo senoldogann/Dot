@@ -36,6 +36,10 @@ test("an Ollama that has models keeps them, without the words of none, and its P
   // A chat takes a model without tools too.
   const [chat] = pickGroups([ollama], () => true);
   assert.equal(chat.models.length, 2);
+  // A list none of whose roles its models can take says so, not that it has no chat model.
+  const [vision] = pickGroups([ollama], () => false);
+  assert.deepEqual(vision.models, []);
+  assert.equal(vision.why, "None of the models on this Mac's Ollama can do this — pull one that can.");
 });
 
 test("an Ollama that did not answer, or one off this Mac, is left out as any provider without models", () => {

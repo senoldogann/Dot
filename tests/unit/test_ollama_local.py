@@ -217,16 +217,14 @@ async def test_a_server_that_does_not_answer_fails_the_pull_with_why() -> None:
     assert failed.error is not None and "500" in failed.error and "boom" in failed.error
 
 
-async def test_a_server_that_stops_answering_between_its_reads_fails_ollama_alone_not_the_list() -> None:
+async def test_the_server_is_asked_its_list_once_and_a_failure_fails_ollama_alone_not_the_list() -> None:
     tags: list[int] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/tags":
             tags.append(1)
-            if len(tags) > 1:
-                return httpx.Response(500, text="restarting")
             return httpx.Response(200, json={"models": [{"name": _CHAT}]})
-        return httpx.Response(200, json={"capabilities": ["completion", "tools"]})
+        return httpx.Response(500, text="restarting")
 
     provider: OllamaProvider = _provider("http://127.0.0.1:11434")
     provider._client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
@@ -234,5 +232,5 @@ async def test_a_server_that_stops_answering_between_its_reads_fails_ollama_alon
         view: ProviderModels = await _listed(provider, f"ollama:{_CHAT}")
     finally:
         await provider.aclose()
-    assert len(tags) == 2
+    assert len(tags) == 1, "what the server lacks is told from the list it gave for its models"
     assert view.error is not None and "500" in view.error and view.models == [] and not view.pull

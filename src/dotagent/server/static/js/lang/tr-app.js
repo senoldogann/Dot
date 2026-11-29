@@ -921,6 +921,7 @@ export const TR_APP = {
   "modelpicker.noFavouritesYetStarA": "Henüz favori yok: burada tutmak için bir modele yıldız verin.",
   // ollamapull.js, ollamarules.js
   "ollamapull.noChatModel": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
+  "ollamapull.noModelForThis": "Bu Mac'teki Ollama modellerinden hiçbiri bunu yapamaz — yapabilen birini indirin.",
   "ollamapull.notOnThisMac": "Bu Mac'te yok",
   "ollamapull.pull": "İndir",
   "ollamapull.pullModel": "{model} modelini indir",

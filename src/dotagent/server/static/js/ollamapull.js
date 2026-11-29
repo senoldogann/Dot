@@ -108,12 +108,15 @@ export function openPullDialog({ name, missing }) {
         const found = pulls.find((one) => one.model === pull.model);
         // The daemon restarted since: the pull is no longer its own to tell.
         if (found === undefined) {
+          progress.hidden = true;
           throw new Error(t("ollamapull.lost", { model: pull.model }));
         }
         pull = found;
         paint(pull);
       }
       if (pull.error !== null) {
+        // The bar of a pull that broke would read as one still going: the failure is said alone.
+        progress.hidden = true;
         throw new Error(t("ollamapull.failed", { model: pull.model, error: pull.error }));
       }
       toast("ok", t("ollamapull.pulled", { model: pull.model }));
