@@ -405,10 +405,13 @@ def test_a_call_in_the_chat_wears_no_low_medium_high_badge() -> None:
 
 def test_what_keeps_clear_of_a_block_above_it_names_the_boxes_code_and_tables_are_drawn_in() -> None:
     """A block of code and a table are drawn in a box of their own with a copy bar (items 403 and 439), so a rule that
-    names what ends an answer must name the box and not only the ``pre`` and the ``table`` in it."""
+    names what ends an answer must name the box and not only the ``pre`` and the ``table`` in it. messages.js names them
+    when it marks the foot under such a block (``after-block``, item 2202), which app.css keeps clear."""
     css: str = (_CSS / "app.css").read_text(encoding="utf-8")
-    rule: str = css[css.index(".answer > .prose:has(> :is(") :]
-    rule = rule[: rule.index("{")]
+    assert ".answer > .prose + .answer-foot.after-block" in css
+    script: str = (_CSS.parent / "js" / "messages.js").read_text(encoding="utf-8")
+    rule: str = script[script.index("const afterBlock = ") :]
+    rule = rule[: rule.index("\n")]
     assert ".prose-code" in rule and ".prose-table" in rule, rule
 
 

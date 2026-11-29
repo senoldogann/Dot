@@ -561,8 +561,24 @@ export function earlierTurns({ earlier, read, cut, from, threadId }, editFromHer
     // Also above a page of helpers' runs alone, which draws no turn: the runs before it are still read.
     history.prepend(earlierPill({ history, threadId, from, editFromHereOf, signal, reactions }));
   }
+  markInternal(history);
   skipWhenSized(history, signal);
   return history;
+}
+
+/**
+ * Says on the earlier turns `history` what they hold that the style sheets show the conversation by, without a `:has()`
+ * over the page (item 2202): an internal record (`data-internal`, the toggle of the conversation's details in app.css)
+ * and a group of steps or a thought (`data-steps`, the way to the steps in run.css).
+ * @param {HTMLElement} history
+ */
+function markInternal(history) {
+  if (history.querySelector(".chat-internal") !== null) {
+    history.dataset.internal = "";
+  }
+  if (history.querySelector("details.steps, details.thought") !== null) {
+    history.dataset.steps = "";
+  }
 }
 
 /**
@@ -592,6 +608,7 @@ function earlierPill({ history, threadId, from, editFromHereOf, signal, reaction
       oldest = page.from;
       const turns = page.earlier.map((past) => turn(past, editFromHereOf, undefined, signal, reactions));
       prependKeepingPlace(history, pill, turns, signal);
+      markInternal(history);
       if (!page.cut) {
         watch.disconnect();
         pill.remove();

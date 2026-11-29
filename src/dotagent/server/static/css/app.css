@@ -1744,15 +1744,19 @@ input[type="radio"] {
     row-gap: var(--space-1);
   }
 
-  .card-head:has(> .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)) > .grow {
+  /* The head's parts are told by their siblings, not by a `:has()` on the head over them: a `:has()` outside the subject
+     of its selector costs every page a style pass of what follows it on each change of the page (item 2202). */
+  .card-head > .grow:has(~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)) {
     flex: 1 1 100%;
   }
 
-  .card-head:has(> .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)) > .spacer {
+  .card-head > .spacer:has(~ .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)),
+  .card-head > .grow ~ .spacer:has(~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)),
+  .card-head > .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono) ~ .spacer {
     display: none;
   }
 
-  .card-head:has(> .grow ~ :is(.hint, .input, .count, .badge, .small, .muted, .mono)) > .input[type="search"] {
+  .card-head > .grow ~ .input[type="search"] {
     flex: 1 1 100%;
     width: auto;
   }
@@ -1764,7 +1768,7 @@ input[type="radio"] {
     row-gap: var(--space-1);
   }
 
-  .card-head:has(> .grow ~ .btn > .label) > .grow {
+  .card-head > .grow:has(~ .btn > .label) {
     flex: 1 1 100%;
   }
 }
@@ -5842,6 +5846,9 @@ dialog.modal.versions-dialog {
   margin-left: auto;
   padding: var(--pad-bubble);
   border-radius: var(--radius-bubble);
+  /* Joined to the message under it (below): the message sets the corner, as a `:has()` over the bubble costs every
+     change of the page a style pass (item 2202). */
+  border-bottom-right-radius: var(--joined-below, var(--radius-bubble));
   background: var(--msg-me);
   color: var(--on-msg-me);
   text-wrap: pretty;
@@ -5868,23 +5875,19 @@ dialog.modal.versions-dialog {
 
 /* Two of your messages in a row, with nothing under the first but its foot, which a touch screen does not show (item
    1064) while no reaction, yours or Dot's, stands on it, are one run as iMessage draws it (item 1205): the corners where they meet
-   are joined. A pointer that can rest shows each message's time and buttons under it, which part them. */
+   are joined. A pointer that can rest shows each message's time and buttons under it, which part them. A message that
+   can join the one under it says so (`data-joins`, messages.js `markJoins`); the first one's corner is set through
+   `--joined-below`, which its bubble reads (item 2202: no `:has()` outside its selector's subject). */
 @media (hover: none) {
-  .user-message:not(:has(.reaction-chip, .dot-reaction)):has(> .bubble.user + .message-foot):has(
-      + .user-message > .bubble.user:first-child
-    )
-    > .bubble.user {
-    border-bottom-right-radius: var(--radius-joined);
+  .user-message[data-joins]:has(+ .user-message > .bubble.user:first-child) {
+    --joined-below: var(--radius-joined);
   }
 
-  .user-message:not(:has(.reaction-chip, .dot-reaction)):has(> .bubble.user + .message-foot)
-    + .user-message
-    > .bubble.user:first-child {
+  .user-message[data-joins] + .user-message > .bubble.user:first-child {
     border-top-right-radius: var(--radius-joined);
   }
 
-  .user-message:not(:has(.reaction-chip, .dot-reaction)):has(> .bubble.user + .message-foot)
-    + .user-message:has(> .bubble.user:first-child) {
+  .user-message[data-joins] + .user-message:has(> .bubble.user:first-child) {
     margin-top: var(--space-half);
   }
 }
@@ -6739,7 +6742,10 @@ details:not([open]) > :not(summary) {
   font-size: var(--text-xs);
 }
 
-html:has(.chat-internal) .chat-details-toggle {
+/* The earlier turns and the timeline say they hold such a record (`data-internal`, history.js and timeline.js): a
+   `:has()` over the whole page here cost every change of the page a style pass of it (item 2202). */
+.history[data-internal] ~ .timeline > .chat-details-toggle,
+.timeline[data-internal] > .chat-details-toggle {
   display: block;
 }
 
@@ -7593,12 +7599,15 @@ html[data-chat-details="on"] .chat-internal {
 }
 
 /* A fold that draws its own chevron shows no native triangle beside it (item 782), in Chrome and in WebKit alike. */
+/* An older WebKit draws the triangle as `::-webkit-details-marker` whatever the list style: the fold says it draws its
+   own through `--details-marker`, which the marker reads (item 2202: no `:has()` before a pseudo-element). */
 summary:has(> .chev) {
   list-style: none;
+  --details-marker: none;
 }
 
-summary:has(> .chev)::-webkit-details-marker {
-  display: none;
+summary::-webkit-details-marker {
+  display: var(--details-marker, revert);
 }
 
 .child-face {
@@ -8392,7 +8401,7 @@ summary:has(> .chev)::-webkit-details-marker {
 /* Under a block (code, a table, a picture) or with no copy button to stand for the space under the line, the foot
    keeps clear of what is above it: after the breath, and as strong, so that it is not lost under it (the nightly
    browser tests of 2026-11-01 found a foot with no button 4 px under the line). */
-.answer > .prose:has(> :is(pre, table, .table-scroll, .prose-code, .prose-table, figure, img, hr):last-child) + .answer-foot,
+.answer > .prose + .answer-foot.after-block,
 .answer > .prose + .answer-foot:not(:has(.btn)),
 .answer-foot:not(:has(.btn)) {
   margin-top: var(--space-2);
@@ -8666,12 +8675,15 @@ dialog.message-sheet::backdrop {
     margin: 0;
   }
 
-  .bubble.say[role="article"] > .say-foot:not(:has(.reaction-chip)) .btn {
+  /* The foot's button (reactions.js `controls`: the button, then the chips) is told by the chips after it, not by a
+     `:has()` on the foot over it (item 2202). */
+  .bubble.say[role="article"] > .say-foot > .btn:not(:has(~ .reaction-chips .reaction-chip)) {
     margin-left: 0;
   }
 
-  /* A line that wears the face (item 859) has no empty place for it: its button stands under its words. */
-  .bubble.say[role="article"]:has(> .turn-face) > .say-foot:not(:has(.reaction-chip)) {
+  /* A line that wears the face (item 859) has no empty place for it: its button stands under its words. The face is
+     the line's first child (timeline.js `newBubble`). */
+  .bubble.say[role="article"] > .turn-face ~ .say-foot:not(:has(.reaction-chip)) {
     grid-column: 2;
     position: static;
     width: auto;
@@ -8681,7 +8693,7 @@ dialog.message-sheet::backdrop {
 /* The button stands on the last of Dot's lines alone, where a hold (✋) or a "not right" (👎) reaches the step at work,
    not on every line of the conversation, nor on a line of an earlier turn (item 863, the owner's word: "her textinde
    ajanın emoji ikonu çıkmasın"); the reactions that stand show on every line. */
-.bubble.say:has(~ .bubble.say) .react-button,
+.bubble.say:not(:nth-last-child(1 of .bubble.say)) .react-button,
 .turn-say .react-button {
   display: none;
 }
@@ -8891,7 +8903,9 @@ dialog.message-sheet::backdrop {
   padding-left: calc(28px + var(--space-2));
 }
 
-.bubble.say[role="article"]:not(:has(> .turn-face)) > * {
+/* The children of a line with no face: the face is a line's first child (timeline.js `newBubble`), so they are those
+   with no face before them (item 2202: no `:has()` outside its selector's subject). */
+.bubble.say[role="article"] > :not(.turn-face, .turn-face ~ *) {
   grid-column: 1;
 }
 
@@ -9040,14 +9054,17 @@ dialog.message-sheet::backdrop {
   text-transform: uppercase;
 }
 
-.dock:not(.at-work):has(> .asks:not([hidden], [data-folded])) > .composer {
+/* The dock's parts are told by their siblings, not by a `:has()` on the dock over them (item 2202). */
+.dock:not(.at-work) > .composer:has(~ .asks:not([hidden], [data-folded])),
+.dock:not(.at-work) > .asks:not([hidden], [data-folded]) ~ .composer {
   display: none;
 }
 
 /* While Dot asks, the sheets of the chat's loops and of its commands at work give way (the owner's word of
    2026-11-05): drawn to tuck under the composer's top edge, they lay over the panel's head instead. They come back
    once nothing is asked. */
-.dock:has(> .asks:not([hidden])) > :is(.chat-tasks, .chat-loops, .background-work) {
+.dock > :is(.chat-tasks, .chat-loops, .background-work):has(~ .asks:not([hidden])),
+.dock > .asks:not([hidden]) ~ :is(.chat-tasks, .chat-loops, .background-work) {
   display: none;
 }
 
@@ -9661,7 +9678,7 @@ dialog.message-sheet::backdrop {
 }
 
 /* The slash menu opens over the place of the arrow; the arrow steps aside while it is open (item 116). */
-.dock:has(.slash-menu:not([hidden])) .jump {
+.dock[data-slash] .jump {
   visibility: hidden;
 }
 
@@ -10769,7 +10786,7 @@ dialog.modal.file-dialog[open] {
 }
 
 /* A page closed for loading another has no frame to open: its Show it again stands alone. */
-.shown-page:has(.shown-page-left) .shown-page-tools {
+.shown-page > .shown-page-left ~ .shown-page-tools {
   display: none;
 }
 
@@ -12986,20 +13003,20 @@ span.sent-picture {
 /* The list of Python packages (item 606): a version breaks after a dot (licences.js leaves a place there), never inside a
    number ("0.143." over "1"), and on a phone the cells between the columns keep 8 px at each side, not 16, so that a name
    has the room for its letters; the first and the last keep the 16 of the card. */
-.table:has(tr[data-package]) td:nth-child(2) {
+.table.package-table td:nth-child(2) {
   overflow-wrap: normal;
 }
 
 @media (max-width: 720px) {
-  .table:has(tr[data-package]) :is(th, td) {
+  .table.package-table :is(th, td) {
     padding-inline: 8px;
   }
 
-  .table:has(tr[data-package]) :is(th, td):first-child {
+  .table.package-table :is(th, td):first-child {
     padding-left: 16px;
   }
 
-  .table:has(tr[data-package]) :is(th, td):last-child {
+  .table.package-table :is(th, td):last-child {
     padding-right: 16px;
   }
 }
@@ -13255,7 +13272,7 @@ dialog.teach {
     min-height: 44px;
   }
 
-  .first-step:has(a.first-step-title) .first-step-mark {
+  .first-step > .first-step-mark:has(~ .first-step-words > a.first-step-title) {
     align-items: center;
     height: 44px;
   }

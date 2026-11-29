@@ -48,7 +48,7 @@
 /* Beside the conversation the panel stands at the window's right edge (item 238): the frame lets go
    of its reading width, the conversation keeps its own in the room the panel leaves it, and the panel stands as far from
    the edge as from the top bar. */
-.page[data-layout="run"]:has(.run-layout[data-inspector="on"]) {
+.page[data-layout="run"]:has(> .run-layout[data-inspector="on"]) {
   max-width: none;
   padding-right: 12px;
 }
@@ -227,10 +227,12 @@
 
 /* A run that is over and took no step has nothing to show; one that has an answer offers its steps in the answer's
    foot, where the pointer rests (item 842), and the line goes. With "Messages only" the line goes once the run is over:
-   it would only offer the steps (item 2128). */
+   it would only offer the steps (item 2128). The earlier turns and the timeline say they hold steps or a thought
+   (`data-steps`, history.js and timeline.js) and the timeline that its answer offers them (`data-answer-steps`,
+   views/run.js): a `:has()` over the conversation here cost every change of the page a style pass of it (item 2202). */
 :root[data-work="messages"] .work-status[data-state="over"],
-:root:is([data-work="status"], [data-work="messages"]) .run-thread:not(:has(details.steps, details.thought)) .work-status[data-state="over"],
-:root:is([data-work="status"], [data-work="messages"]) .run-thread:has(.answer-steps) .work-status[data-state="over"] {
+:root:is([data-work="status"], [data-work="messages"]) .run-thread > .work-status[data-state="over"]:not(:is(.history, .timeline)[data-steps] ~ *),
+:root:is([data-work="status"], [data-work="messages"]) .timeline[data-answer-steps] ~ .work-status[data-state="over"] {
   display: none;
 }
 
@@ -238,7 +240,8 @@
   display: none;
 }
 
-:root[data-work="status"] .run-thread:has(details.steps, details.thought) .answer-steps {
+:root[data-work="status"] .timeline[data-steps] .answer-steps,
+:root[data-work="status"] .history[data-steps] ~ .timeline .answer-steps {
   display: inline-flex;
 }
 
@@ -4639,7 +4642,9 @@ dialog.computer-full::backdrop {
     grid-template-areas: "plus field options meter mic send";
   }
 
-  .composer[data-shape="compact"] .composer-pill[data-pill="model"]:has(> .composer-pill-icon:not(:empty)) > :is(.composer-pill-value, .composer-pill-extra) {
+  /* The pill's icon comes before its words (composer.js `composerPill`), so a sibling selector tells them, not a
+     `:has()` on the pill over them (item 2202). */
+  .composer[data-shape="compact"] .composer-pill[data-pill="model"] > .composer-pill-icon:not(:empty) ~ :is(.composer-pill-value, .composer-pill-extra) {
     position: absolute;
     padding: 0;
     width: 1px;

@@ -1888,13 +1888,19 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         ),
       );
     }
-    node.querySelector(".answer-foot .answer-facts")?.before(
-      el(
-        "button",
-        { class: "btn ghost sm answer-steps", type: "button", "aria-pressed": String(stepsShown), onclick: () => workStatus.toggle() },
-        stepsShown ? t("work.hideSteps") : t("work.showSteps"),
-      ),
-    );
+    const facts = node.querySelector(".answer-foot .answer-facts");
+    if (facts !== null) {
+      facts.before(
+        el(
+          "button",
+          { class: "btn ghost sm answer-steps", type: "button", "aria-pressed": String(stepsShown), onclick: () => workStatus.toggle() },
+          stepsShown ? t("work.hideSteps") : t("work.showSteps"),
+        ),
+      );
+      // The timeline the answer stands in says it offers its steps (run.css `data-answer-steps`), rather than run.css
+      // asking with a `:has()` over the conversation, which cost every change of the page a style pass (item 2202).
+      node.closest(".timeline")?.setAttribute("data-answer-steps", "");
+    }
     if (openedFinished) {
       // A chat that is over when it opens starts at its foot, on the newest message (item 440), and keeps there while
       // what is above it settles (pictures, a table's width) until the reader scrolls up.
