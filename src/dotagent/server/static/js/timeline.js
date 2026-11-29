@@ -19,7 +19,7 @@ import { helperCard } from "./helpercard.js";
 import { engineLine } from "./helperrow.js";
 import { icon } from "./icons.js";
 import { foldSteps } from "./layout.js";
-import { parseSourcedBlocks } from "./markdown.js";
+import { readGrowing } from "./markdown.js";
 import { answerMessage, besideLine, chatNoteLine, needsAside, outcomeOf, scheduleLine, userMessage } from "./messages.js";
 import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { pageCard } from "./pageframe.js";
@@ -154,8 +154,9 @@ export function flockState(statuses) {
 }
 
 // A turn of the agent opens with its still face (item 103). A live one is drawn as the message it becomes (item 274):
-// `drawn` holds the lines each of its blocks was drawn from, `queued` is set while a draw waits for the next frame and
-// `ended` once the message is in or the step is asked again.
+// `drawn` holds the lines each of its blocks was drawn from, `read` the blocks its words were last read as (read on from
+// there as words come, `readGrowing`), `queued` is set while a draw waits for the next frame and `ended` once the
+// message is in or the step is asked again.
 function newBubble(scope, step, live) {
   // The first of the agent's lines after someone else spoke (you, its helpers, its agents) wears its face, as a chat
   // shows who speaks (item 859, the owner's ask; item 374 kept the face for the answer alone); the lines that follow it
@@ -165,7 +166,7 @@ function newBubble(scope, step, live) {
   const node = el("div", { class: live ? "bubble live say" : "bubble say", role: "article", "aria-label": "Dot" }, face, body);
   scope.container.append(node);
   const caret = el("span", { class: "stream-caret", "aria-hidden": "true" });
-  return { node, body, step, text: "", drawn: [], caret, queued: false, ended: false };
+  return { node, body, step, text: "", drawn: [], read: null, caret, queued: false, ended: false };
 }
 
 /**
@@ -242,7 +243,8 @@ function drawLive(live) {
   if (live.ended) {
     return;
   }
-  const blocks = parseSourcedBlocks(live.text);
+  live.read = readGrowing(live.read, live.text);
+  const blocks = live.read.blocks;
   let kept = 0;
   while (kept < live.drawn.length && kept < blocks.length && live.drawn[kept] === blocks[kept].source) {
     kept += 1;
@@ -1054,7 +1056,13 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       thought.node.dataset.live = "true";
       thought.label.textContent = THINKING;
     }
-    thought.text.append(piece);
+    // One text node takes every piece (a node a piece left thousands in a long thought).
+    const words = thought.text.lastChild;
+    if (words instanceof Text) {
+      words.appendData(piece);
+    } else {
+      thought.text.append(piece);
+    }
     if (thought.start.length < PREVIEW_CHARS) {
       thought.start += piece;
       thought.preview.textContent = clip(plainLine(thought.start), PREVIEW_CHARS);

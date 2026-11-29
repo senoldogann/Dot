@@ -16,6 +16,9 @@ struct AnswerView: View {
     @State private var shown: Int
     /// How many of the newest shown characters are still fading in.
     @State private var tail: Int = 0
+    /// What the shown words were last read as, read on from there each frame (`readGrowing`); a reference the view
+    /// does not observe, so reading never draws again.
+    @State private var reader: MarkdownReader = MarkdownReader()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     init(markdown: String, writing: Bool) {
@@ -25,8 +28,10 @@ struct AnswerView: View {
     }
 
     var body: some View {
-        // A whole answer's blocks are parsed once and kept (`DrawnAnswers`); words still being revealed as they show.
-        let blocks: [DrawnBlock] = shown >= markdown.count ? DrawnAnswers.blocks(of: markdown) : drawnBlocks(String(markdown.prefix(shown)))
+        // A whole answer's blocks are parsed once and kept (`DrawnAnswers`); words still being revealed are read on from
+        // the last frame's (`MarkdownReader`).
+        let total: Int = reader.count(of: markdown)
+        let blocks: [DrawnBlock] = shown >= total ? DrawnAnswers.blocks(of: markdown) : reader.blocks(of: String(markdown.prefix(shown)))
         // As wide as its words (item 2122: Dot's bubble hugs a short answer); each caller sets the width it fills.
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
@@ -36,23 +41,25 @@ struct AnswerView: View {
         .accessibilityElement(children: .contain)
         // A site's icon is asked for only once the answer is whole: never for the half-written address of
         // words still coming (`https://gi…` would name another site).
-        .environment(\.fetchesSiteIcons, !writing && shown >= markdown.count)
+        .environment(\.fetchesSiteIcons, !writing && shown >= total)
         .task(id: markdown) { await reveal() }
     }
 
     /// Shows the words up to the text's end at a steady pace, then lets the newest settle.
     private func reveal() async {
+        // The text stays the same for the task's life (`task(id: markdown)`): its length is counted once, not a frame.
+        let total: Int = reader.count(of: markdown)
         if reduceMotion {
-            shown = markdown.count
+            shown = total
             tail = 0
             return
         }
         let frame: Double = 1.0 / 60
-        while shown < markdown.count || tail > 0 {
+        while shown < total || tail > 0 {
             do { try await Task.sleep(for: .seconds(frame)) } catch { return }
             PerfCounters.shared.revealed()
-            if shown < markdown.count {
-                shown = revealStep(shown: shown, target: markdown.count, seconds: frame)
+            if shown < total {
+                shown = revealStep(shown: shown, target: total, seconds: frame)
                 tail = fadeCharacters
             } else {
                 tail = max(0, tail - 2)
@@ -440,5 +447,34 @@ struct OwnerMessage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
+/// The blocks an answer's words being revealed read as, read on from the last frame's (`readGrowing`): a frame reads
+/// the words since the last two blocks began, not the whole answer (a 3,000-word answer was read whole 60 times a
+/// second while its words were revealed), and parses the words (`drawnBlock`) of the blocks that changed alone. Also the
+/// answer's length in characters, counted once a text. A reference the view does not observe.
+final class MarkdownReader {
+    private var read: GrowingMarkdown?
+    private var drawn: [DrawnBlock] = []
+    private var counted: String = ""
+    private var characters: Int = 0
+
+    @MainActor func blocks(of text: String) -> [DrawnBlock] {
+        let before: [MarkdownBlock] = read?.blocks ?? []
+        let next: GrowingMarkdown = readGrowing(read, text)
+        drawn = next.blocks.enumerated().map { index, block in
+            index < before.count && index < drawn.count && before[index] == block ? drawn[index] : drawnBlock(block)
+        }
+        read = next
+        return drawn
+    }
+
+    func count(of text: String) -> Int {
+        if text != counted {
+            counted = text
+            characters = text.count
+        }
+        return characters
     }
 }
