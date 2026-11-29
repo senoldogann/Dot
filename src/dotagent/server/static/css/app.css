@@ -6864,6 +6864,27 @@ html[data-chat-details="on"] .chat-internal {
   }
 }
 
+/* Hosts a run added to a program's scope (item 2215): the hosts wrap under the program on a narrow line, and Remove
+   keeps to the end. */
+.scope-line {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.scope-line-words {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scope-line-state {
+  color: var(--muted);
+}
+
+.scope-line-state:empty {
+  display: none;
+}
+
 /* A schedule a run made (items 1178 and 1179): one line, its name cut with an ellipsis before its time is. */
 .schedule-made-words {
   display: flex;

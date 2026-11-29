@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse
 
-from dotagent import __version__
+from dotagent import __version__, scopes
 from dotagent.agent.playbooks import (
     PlaybookEntry,
     PlaybookMeta,
@@ -188,6 +188,8 @@ from dotagent.server.views import (
     RoleModelRequest,
     SandboxRequest,
     SandboxView,
+    ScopeHostsRemoval,
+    ScopeHostsRemoved,
     SkillProposalsView,
     SkillRestoreRequest,
     SkillShareRequest,
@@ -614,6 +616,16 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             phone_name=phone.name if phone is not None else None,
         )
         return FreeModeView(free=ctx.runtime.approvals.free)
+
+    @router.post("/recon/scopes/remove-hosts")
+    async def remove_scope_hosts(request: ScopeHostsRemoval) -> ScopeHostsRemoved:
+        """Take the hosts a run's ``scope_add`` added out of the program's scope (item 2215: Remove on the chat's line):
+        from the next call on the port scan and ``security_scan`` leave them alone. A scope left with no host goes with
+        them. It narrows, so a paired phone does it too; a host the scope no longer holds is not named as removed."""
+        # A scopes.toml that cannot be read is a ConfigError (ScopesFileError) the app answers with its message.
+        change: scopes.Removed = await asyncio.to_thread(scopes.remove_hosts, request.program, request.hosts, None)
+        log.info("scope_hosts_removed", program=request.program, removed=list(change.removed))
+        return ScopeHostsRemoved(program=request.program, removed=change.removed, scope_left=change.scope_left)
 
     @router.get("/shell/sandbox")
     async def sandbox() -> SandboxView:

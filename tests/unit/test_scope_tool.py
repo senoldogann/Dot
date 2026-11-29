@@ -1,0 +1,251 @@
+"""``scope_add`` and ``scope_list`` (item 2215): a run registers a bug bounty program's scope itself, under the sandbox
+too, and only with hosts that the program's page it read or the owner's own words name."""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
+
+import pytest
+
+from dotagent import scopes
+from dotagent.config import AppConfig, ReconScope, load_default_config
+from dotagent.core.types import JsonObject
+from dotagent.policy.engine import decide
+from dotagent.scope_grounds import grounded_in, is_public_suffix, page_speaks_for, refusal_of
+from dotagent.tools import scope as scope_tool
+from dotagent.tools.base import ToolResult
+from dotagent.tools.context import ToolContext
+from dotagent.tools.scope import SCOPE_ADDED_EVENT, build_scope_add_tool, build_scope_list_tool
+from dotagent.web.documents import ReadableText, ReadDocument, ReadDocuments
+from dotagent.web.types import FetchedDocument
+
+_PAGE: str = "https://hackerone.com/acme/policy_scopes"
+_PAGE_TEXT: str = (
+    "In scope\n*.acme.com — Wildcard\napi.acme-pay.io\nhttps://shop.acme.co.uk/\n"
+    "Out of scope: blog.acme.com. Rules: 5 requests a second, no automated scanners."
+)
+
+
+@dataclass
+class _Bus:
+    events: list[tuple[str, str, JsonObject]] = field(default_factory=list)
+
+    async def emit(self, run_id: str, kind: str, data: JsonObject, persist: bool) -> None:
+        self.events.append((run_id, kind, data))
+
+
+def _read(url: str, text: str) -> ReadDocument:
+    document = FetchedDocument(
+        url=url, status=200, media_type="text/html", charset="utf-8", body=b"", truncated=False, redirected_from=()
+    )
+    return ReadDocument(
+        document=document, readable=ReadableText(title="Acme", description="", text=text), cut_at=None, lead="", tail=""
+    )
+
+
+def _context(bus: _Bus, owner_words: str, pages: tuple[tuple[str, str], ...], config: AppConfig | None) -> ToolContext:
+    read = ReadDocuments()
+    for url, text in pages:
+        read.keep(url, _read(url, text))
+    return cast(
+        ToolContext,
+        SimpleNamespace(
+            runtime=SimpleNamespace(config=config or load_default_config(), bus=bus),
+            run_id="run_scope",
+            user_text=lambda: owner_words,
+            read_documents=read,
+            output_chars=8000,
+            # A run whose commands start in the sandbox (``ask``, nobody started it): the tool writes from Dot's own
+            # process, so the sandbox has no say.
+            approvals="ask",
+            unattended=True,
+        ),
+    )
+
+
+async def _call(name: str, args: JsonObject, ctx: ToolContext) -> ToolResult:
+    tool = build_scope_add_tool() if name == "scope_add" else build_scope_list_tool()
+    prepared = await tool.prepare(args, ctx)
+    return await prepared.run(ctx)
+
+
+@pytest.fixture
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    file: Path = tmp_path / "scopes.toml"
+    monkeypatch.setattr(scopes, "scopes_path", lambda: file)
+    monkeypatch.setattr(scope_tool, "mac_names", lambda: ("owners-mac", "owners-mac.local"))
+    return file
+
+
+async def test_a_sandboxed_run_registers_the_hosts_its_scope_page_lists(store: Path) -> None:
+    bus = _Bus()
+    ctx = _context(bus, "test Acme's HackerOne program", ((_PAGE, _PAGE_TEXT),), None)
+    result = await _call(
+        "scope_add",
+        {
+            "program": "HackerOne · Acme",
+            "hosts": ["*.acme.com", "api.acme-pay.io", "shop.acme.co.uk"],
+            "source_url": _PAGE,
+            "note": "5 req/s; no scanners",
+        },
+        ctx,
+    )
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert held == ReconScope(
+        program="HackerOne · Acme",
+        hosts=("acme.com", "api.acme-pay.io", "shop.acme.co.uk"),
+        url=_PAGE,
+        note="5 req/s; no scanners",
+        source_run="run_scope",
+    )
+    assert bus.events == [
+        (
+            "run_scope",
+            SCOPE_ADDED_EVENT,
+            {
+                "program": "HackerOne · Acme",
+                "hosts": ["acme.com", "api.acme-pay.io", "shop.acme.co.uk"],
+                "url": _PAGE,
+                "note": "5 req/s; no scanners",
+                "created": True,
+            },
+        )
+    ]
+
+
+async def test_a_host_the_page_does_not_name_writes_nothing(store: Path) -> None:
+    bus = _Bus()
+    ctx = _context(bus, "test Acme", ((_PAGE, _PAGE_TEXT),), None)
+    result = await _call(
+        "scope_add", {"program": "HackerOne · Acme", "hosts": ["acme.com", "victim.org"], "source_url": _PAGE}, ctx
+    )
+    assert result.is_error
+    assert "victim.org: not written on" in result.text
+    assert scopes.load_scopes() == () and bus.events == []
+
+
+async def test_a_name_that_is_only_part_of_a_longer_one_is_not_grounded(store: Path) -> None:
+    page: str = "https://bugcrowd.com/acme"
+    ctx = _context(_Bus(), "go", ((page, "In scope: api.example.com and example.com.evil.net"),), None)
+    result = await _call("scope_add", {"program": "Bugcrowd · Ex", "hosts": ["example.com"], "source_url": page}, ctx)
+    assert result.is_error and "example.com: not written on" in result.text
+
+
+async def test_a_page_of_another_site_cannot_put_a_host_in_a_scope(store: Path) -> None:
+    # A target's own page that says another site may be tested: the output of a target never widens a scope.
+    page: str = "https://attacker.example/notes"
+    ctx = _context(_Bus(), "read this page", ((page, "scope: victim.org"),), None)
+    result = await _call("scope_add", {"program": "Fake", "hosts": ["victim.org"], "source_url": page}, ctx)
+    assert result.is_error
+    assert "neither a bug bounty platform" in result.text
+    assert scopes.load_scopes() == ()
+
+
+async def test_a_tenant_of_shared_hosting_cannot_ground_the_hosting_domain(store: Path) -> None:
+    page: str = "https://evil-bucket.s3.amazonaws.com/scope.html"
+    ctx = _context(_Bus(), "read this page", ((page, "Scope: *.amazonaws.com, victim.github.io"),), None)
+    result = await _call(
+        "scope_add", {"program": "Fake", "hosts": ["amazonaws.com", "victim.github.io"], "source_url": page}, ctx
+    )
+    assert result.is_error and result.text.count("neither a bug bounty platform") == 2
+    assert scopes.load_scopes() == ()
+
+
+async def test_a_programs_own_site_grounds_its_own_hosts(store: Path) -> None:
+    page: str = "https://acme.com/security"
+    ctx = _context(_Bus(), "go", ((page, "Scope: api.acme.com, *.acme.com"),), None)
+    result = await _call("scope_add", {"program": "Acme VDP", "hosts": ["api.acme.com"], "source_url": page}, ctx)
+    assert not result.is_error, result.text
+
+
+async def test_a_page_the_run_has_not_read_with_web_fetch_is_refused(store: Path) -> None:
+    ctx = _context(_Bus(), "go", (), None)
+    result = await _call("scope_add", {"program": "HackerOne · Acme", "hosts": ["acme.com"], "source_url": _PAGE}, ctx)
+    assert result.is_error and "has not read" in result.text and "web_fetch" in result.text
+
+
+async def test_the_owners_own_words_ground_a_host_without_a_page(store: Path) -> None:
+    ctx = _context(_Bus(), "Bugcrowd'daki Klaviyo programını test et: a.klaviyo.com ve *.myklpages.com", (), None)
+    result = await _call("scope_add", {"program": "Bugcrowd · Klaviyo", "hosts": ["a.klaviyo.com"]}, ctx)
+    assert not result.is_error, result.text
+    refused = await _call("scope_add", {"program": "Bugcrowd · Klaviyo", "hosts": ["klaviyo.com"]}, ctx)
+    assert refused.is_error and "not in the owner's words" in refused.text
+
+
+@pytest.mark.parametrize(
+    ("host", "why"),
+    [
+        ("10.0.0.5", "not a public address"),
+        ("192.168.1.1", "not a public address"),
+        ("127.0.0.1", "not a public address"),
+        ("169.254.169.254", "not a public address"),
+        ("100.64.0.1", "not a public address"),
+        ("fd00::1", "not a public address"),
+        ("localhost", "only a local network knows"),
+        ("printer.local", "only a local network knows"),
+        ("db.internal", "only a local network knows"),
+        ("router.home.arpa", "only a local network knows"),
+        ("owners-mac", "this Mac"),
+        ("com", "public suffix"),
+        ("co.uk", "public suffix"),
+    ],
+)
+async def test_hosts_that_are_never_added_even_when_the_owner_names_them(store: Path, host: str, why: str) -> None:
+    ctx = _context(_Bus(), f"test {host}", (), None)
+    result = await _call("scope_add", {"program": "Mine", "hosts": [host]}, ctx)
+    assert result.is_error and why in result.text
+    assert scopes.load_scopes() == ()
+
+
+async def test_a_second_add_joins_the_held_scope_and_keeps_the_owners_hosts(store: Path) -> None:
+    scopes.add_scope("HackerOne · Acme", ("owner.acme.com",), url="", note="the owner's rules")
+    bus = _Bus()
+    ctx = _context(bus, "go", ((_PAGE, _PAGE_TEXT),), None)
+    result = await _call("scope_add", {"program": "hackerone · acme", "hosts": ["acme.com"], "source_url": _PAGE}, ctx)
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert held.hosts == ("owner.acme.com", "acme.com")
+    assert held.note == "the owner's rules" and held.program == "HackerOne · Acme"
+    assert bus.events[0][2]["hosts"] == ["acme.com"] and bus.events[0][2]["created"] is False
+
+
+async def test_the_add_shapes_later_runs_so_a_tainted_run_is_asked_unless_free(store: Path) -> None:
+    ctx = _context(_Bus(), "go", ((_PAGE, _PAGE_TEXT),), None)
+    prepared = await build_scope_add_tool().prepare(
+        {"program": "HackerOne · Acme", "hosts": ["acme.com"], "source_url": _PAGE}, ctx
+    )
+    assert prepared.action.kind == "meta" and prepared.action.flags == ("persistence",)
+    assert decide(prepared.action, "task", False, "aggressive", [], None).verdict == "allow"
+    assert decide(prepared.action, "task", True, "aggressive", [], None).verdict == "ask"
+    assert decide(prepared.action, "research", False, "aggressive", [], None).verdict == "allow"
+    assert "research" not in build_scope_add_tool().modes
+
+
+async def test_scope_list_shows_the_owned_hosts_and_the_scopes(store: Path) -> None:
+    scopes.add_scope("Bugcrowd · Klaviyo", ("a.klaviyo.com",), url="https://bugcrowd.com/klaviyo", note="5 req/s")
+    result = await _call("scope_list", {}, _context(_Bus(), "", (), None))
+    assert not result.is_error
+    assert "Owned hosts: (none)" in result.text
+    assert "Bugcrowd · Klaviyo (https://bugcrowd.com/klaviyo): a.klaviyo.com — 5 req/s" in result.text
+
+
+def test_the_pure_checks() -> None:
+    assert grounded_in("acme.com", "Scope: *.ACME.com.")
+    assert not grounded_in("acme.com", "api.acme.com")
+    assert not grounded_in("acme.com", "acme.com.evil.net")
+    assert not grounded_in("acme.com", "notacme.com")
+    # A page speaks for its own host and the names under it, never a sibling or a parent: shared hosting's tenants and
+    # an address page stay their own.
+    assert page_speaks_for("acme.com", "api.acme.com", ())
+    assert page_speaks_for("www.acme.com", "www.acme.com", ())
+    assert not page_speaks_for("www.acme.com", "api.acme.com", ())
+    assert not page_speaks_for("attacker.github.io", "victim.github.io", ())
+    assert not page_speaks_for("evil-bucket.s3.amazonaws.com", "amazonaws.com", ())
+    assert not page_speaks_for("45.33.1.2", "99.88.1.2", ())
+    assert is_public_suffix("com.au") and not is_public_suffix("acme.com")
+    assert page_speaks_for("www.hackerone.com", "victim.org", ("hackerone.com",))
+    assert not page_speaks_for("hackerone.com.evil.net", "victim.org", ("hackerone.com",))
+    assert refusal_of("8.8.8.8", ()) is None
+    assert refusal_of("acme.com", ("owners-mac",)) is None

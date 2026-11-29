@@ -19,7 +19,7 @@ _SAID: tuple[str, ...] = (
     "Never put a safety deliberation",
     "remote access and reverse shells",
     "Security testing is work, not a refusal",
-    "dotx scope add",
+    "`scope_add` with that page as `source_url`",
 )
 _STYLES: tuple[PromptStyle, ...] = ("full", "lean")
 

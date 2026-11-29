@@ -105,7 +105,7 @@ class SecurityArgs(ToolArgs):
         min_length=3,
         max_length=300,
         description=(
-            "The page with the forms, on a host you own or a registered scope allows (`dotx scope check`): a URL "
+            "The page with the forms, on a host you own or a registered scope allows (scope_list): a URL "
             "(`https://example.com/login`) or a bare domain."
         ),
     )
@@ -501,9 +501,9 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
         listed: str = ", ".join(ctx.runtime.config.recon.owned_hosts)
         return fail(
             f"{target.host} is in neither [recon] owned_hosts nor a scope of any bug bounty program, so its forms are "
-            "not tested. If a program you are in lists it, register the program in one command — dotx scope add "
-            '--program "Bugcrowd · Acme" --url <its page> --hosts ' + f"{target.host} — and run it again; "
-            f"`dotx scope check {target.host}` says who covers it."
+            "not tested. If a program you are in lists it, read its scope page with web_fetch and register the "
+            f"program with scope_add (source_url = that page, hosts = {target.host}), then run it again; scope_list "
+            "says what is registered; without scope_add, give the owner the one `dotx scope add` line instead."
             + (f" The owner listed {listed} instead." if listed else "")
         )
     limit: int = min(ctx.runtime.config.web.fetch_max_bytes, _MAX_BODY_BYTES)
@@ -549,8 +549,8 @@ def build_security_tool() -> RegisteredTool:
         name=SECURITY_TOOL,
         description=(
             "Test the forms of a page you may test for SQL injection, reflected XSS, a login bypass and default "
-            "credentials. Only a host you own or that a registered bug bounty scope allows is touched — `dotx scope "
-            "add` writes a program's scope in one command — the payloads are read-only, and every form action must "
+            "credentials. Only a host you own or that a registered bug bounty scope allows is touched — scope_add "
+            "registers a program's scope from its page — the payloads are read-only, and every form action must "
             'stay on that host. `depth = "forms"` lists the forms without sending anything.'
         ),
         args_model=SecurityArgs,

@@ -1441,6 +1441,8 @@ class ReconScope(FrozenModel):
     hosts: tuple[str, ...] = ()
     url: str = Field(default="", max_length=300)
     note: str = Field(default="", max_length=600)
+    # The run that last added hosts to the scope (``scope_add``, item 2215); empty for one the owner wrote.
+    source_run: str = Field(default="", max_length=80)
 
     @field_validator("hosts")
     @classmethod
@@ -1465,11 +1467,28 @@ class ReconConfig(FrozenModel):
 
     owned_hosts: tuple[str, ...] = ()
     scopes: tuple[ReconScope, ...] = ()
+    # The bug bounty platforms whose pages may name a program's hosts for ``scope_add`` (item 2215): a page of one, or
+    # of the host's own site, grounds a host a run adds; any other page does not.
+    scope_platforms: tuple[str, ...] = (
+        "hackerone.com",
+        "bugcrowd.com",
+        "intigriti.com",
+        "yeswehack.com",
+        "immunefi.com",
+        "hackenproof.com",
+        "huntr.com",
+        "federacy.com",
+    )
 
     @field_validator("owned_hosts")
     @classmethod
     def _host_names(cls, hosts: tuple[str, ...]) -> tuple[str, ...]:
         return _bare_hosts(hosts, "[recon] owned_hosts")
+
+    @field_validator("scope_platforms")
+    @classmethod
+    def _platform_names(cls, hosts: tuple[str, ...]) -> tuple[str, ...]:
+        return _bare_hosts(hosts, "[recon] scope_platforms")
 
     def authorising(self, host: str) -> ReconAuthority | None:
         """Who allows a test of ``host``: the owner (``program`` ``None``) for a host of the owner's list, the program

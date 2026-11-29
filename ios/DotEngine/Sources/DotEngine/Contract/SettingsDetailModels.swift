@@ -25,6 +25,28 @@ public struct FreeModeSwitch: Codable, Sendable, Hashable {
     }
 }
 
+/// `POST /api/recon/scopes/remove-hosts`'s body (item 2215): Remove on a `scope_add`'s line.
+public struct ScopeHostsRemoval: Codable, Sendable, Hashable {
+    public let program: String
+    public let hosts: [String]
+
+    public init(program: String, hosts: [String]) {
+        self.program = program
+        self.hosts = hosts
+    }
+}
+
+/// What Remove took out of the program's scope (item 2215).
+public struct ScopeHostsRemoved: Codable, Sendable, Hashable {
+    public let program: String
+    public let removed: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case program
+        case removed
+    }
+}
+
 // MARK: Memory (item 1773)
 
 /// The order `GET /api/memories` lists the notes in.

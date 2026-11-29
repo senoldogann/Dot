@@ -54,5 +54,12 @@ class ReadDocuments:
     def held(self, url: str) -> ReadDocument | None:
         return self._documents.get(url)
 
+    def read_at(self, url: str) -> ReadDocument | None:
+        """The document the run read at ``url``: asked for by it, or ended at it after a redirect (item 2215)."""
+        held: ReadDocument | None = self._documents.get(url)
+        if held is not None:
+            return held
+        return next((read for read in self._documents.values() if read.document.url == url), None)
+
     def __len__(self) -> int:
         return len(self._documents)

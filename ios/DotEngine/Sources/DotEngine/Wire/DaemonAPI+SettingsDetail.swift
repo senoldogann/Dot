@@ -42,6 +42,11 @@ extension DaemonAPI {
         try await send("PUT", "/api/policy/free", body: Self.json(FreeModeSwitch(free: true, confirmed: true)))
     }
 
+    /// `POST /api/recon/scopes/remove-hosts` (item 2215): takes the hosts a run added back out of the program's scope.
+    public func removeScopeHosts(program: String, hosts: [String]) async throws(DaemonRequestError) -> ScopeHostsRemoved {
+        try await send("POST", "/api/recon/scopes/remove-hosts", body: Self.json(ScopeHostsRemoval(program: program, hosts: hosts)))
+    }
+
     // MARK: Memory (item 1773)
 
     public func memories(limit: Int, offset: Int, order: MemoryOrder) async throws(DaemonRequestError) -> MemoryList {

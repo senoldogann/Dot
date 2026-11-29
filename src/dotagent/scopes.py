@@ -25,6 +25,7 @@ from dotagent.core.errors import ConfigError
 from dotagent.core.files import write_whole
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import dot_home
+from dotagent.core.types import FrozenModel
 
 log = get_logger(__name__)
 
@@ -78,6 +79,7 @@ def _parsed(text: str, file: Path) -> tuple[ReconScope, ...]:
                     hosts=tuple(str(host) for host in hosts),
                     url=item.get("url", ""),
                     note=item.get("note", ""),
+                    source_run=item.get("source_run", ""),
                 )
             )
         except ValidationError as exc:
@@ -138,6 +140,8 @@ def save_scopes(scopes: tuple[ReconScope, ...], path: Path | None = None) -> Pat
             lines.append(f"url = {_quoted(scope.url)}\n")
         if scope.note:
             lines.append(f"note = {_quoted(scope.note)}\n")
+        if scope.source_run:
+            lines.append(f"source_run = {_quoted(scope.source_run)}\n")
         lines.append("\n")
     text: str = "".join(lines)
     # The text is read back before it replaces the file, so that a scope reported added is one the gate can read and a
@@ -173,6 +177,86 @@ def add_scope(
     held.append(entry)
     save_scopes(tuple(held), path)
     return entry, False
+
+
+class Merged(FrozenModel):
+    """What :func:`merge_scope` did: the scope as it now stands, the hosts it did not hold before, and whether the
+    program was new."""
+
+    scope: ReconScope
+    added: tuple[str, ...]
+    created: bool
+
+
+def merged(held: tuple[ReconScope, ...], entry: ReconScope) -> tuple[tuple[ReconScope, ...], Merged]:
+    """``held`` with ``entry``'s hosts joined to the scope of its program (made when there is none), and what changed.
+    A scope already held keeps its hosts, its page and its rules (the owner's, or the first run's): ``entry``'s fill
+    them only where they are empty, so a later run cannot quietly loosen the rules every report quotes; ``source_run``
+    becomes ``entry``'s when it added a host."""
+    wanted: str = entry.program.strip().casefold()
+    for index, scope in enumerate(held):
+        if scope.program.strip().casefold() != wanted:
+            continue
+        added: tuple[str, ...] = tuple(host for host in entry.hosts if host not in scope.hosts)
+        joined: ReconScope = ReconScope(
+            program=scope.program,
+            hosts=(*scope.hosts, *added),
+            url=scope.url or entry.url,
+            note=scope.note or entry.note,
+            source_run=(entry.source_run or scope.source_run) if added else scope.source_run,
+        )
+        kept: tuple[ReconScope, ...] = (*held[:index], joined, *held[index + 1 :])
+        return kept, Merged(scope=joined, added=added, created=False)
+    return (*held, entry), Merged(scope=entry, added=entry.hosts, created=True)
+
+
+def merge_scope(entry: ReconScope, path: Path | None = None) -> Merged:
+    """Join ``entry`` to the scopes of the file at ``path`` (or at :func:`scopes_path`), as :func:`merged` does, and
+    write the file when something changed (item 2215: ``scope_add``)."""
+    held: tuple[ReconScope, ...] = load_scopes(path)
+    kept, change = merged(held, entry)
+    if kept != held:
+        save_scopes(kept, path)
+    return change
+
+
+class Removed(FrozenModel):
+    """What :func:`remove_hosts` took out of a program's scope, and whether the scope is still held."""
+
+    removed: tuple[str, ...]
+    scope_left: bool
+
+
+def without_hosts(
+    held: tuple[ReconScope, ...], program: str, hosts: tuple[str, ...]
+) -> tuple[tuple[ReconScope, ...], Removed]:
+    """``held`` with ``hosts`` taken out of the scope of ``program`` (item 2215: Remove on the chat's line of a
+    ``scope_add``); a scope left with no host goes with them, as one that covers nothing. The hosts the scope did not
+    hold are not named as removed."""
+    wanted: str = program.strip().casefold()
+    kept: list[ReconScope] = []
+    removed: tuple[str, ...] = ()
+    left: bool = False
+    for scope in held:
+        if scope.program.strip().casefold() != wanted:
+            kept.append(scope)
+            continue
+        removed = tuple(host for host in scope.hosts if host in hosts)
+        remaining: tuple[str, ...] = tuple(host for host in scope.hosts if host not in hosts)
+        if remaining:
+            kept.append(scope.model_copy(update={"hosts": remaining}))
+            left = True
+    return tuple(kept), Removed(removed=removed, scope_left=left)
+
+
+def remove_hosts(program: str, hosts: tuple[str, ...], path: Path | None = None) -> Removed:
+    """Take ``hosts`` out of the scope of ``program`` in the file at ``path`` (or at :func:`scopes_path`), as
+    :func:`without_hosts` does, and write the file when something changed."""
+    held: tuple[ReconScope, ...] = load_scopes(path)
+    kept, change = without_hosts(held, program, hosts)
+    if kept != held:
+        save_scopes(kept, path)
+    return change
 
 
 def remove_scope(program: str, path: Path | None = None) -> bool:

@@ -141,8 +141,8 @@ class ReconArgs(ToolArgs):
         description=(
             "`passive` reads the addresses, the TLS certificate, the HTTP answer and its headers, as a browser's visit "
             "does. `ports` also asks which common ports answer, and reads their banners: only on a host you own or "
-            "that a registered scope allows — `dotx scope add` writes a program's scope in one command, and "
-            "`dotx scope check <host>` says who covers a host."
+            "that a registered scope allows — scope_add registers a program's scope from its page, and "
+            "scope_list says what is registered."
         ),
     )
 
@@ -227,14 +227,14 @@ def owned(host: str, owned_hosts: Sequence[str]) -> bool:
 
 
 def _refusal(host: str) -> str:
-    """What a call to a host no scope allows is answered with (item 1888): the one command that writes the scope, so a
-    run registers the program itself instead of handing the owner a toml block."""
+    """What a call to a host no scope allows is answered with (items 1888 and 2215): the tool that registers the scope,
+    so a run registers the program itself instead of handing the owner a line or a toml block."""
     return (
         f"{host} is in neither [recon] owned_hosts nor a scope of any bug bounty program, and the active audit runs "
-        "only on a host you own or one a scope allows. If a program you are in lists it, register the program in one "
-        'command — dotx scope add --program "Bugcrowd · Acme" --url <its page> --hosts '
-        f'{host} --note "<its rules>" — and run it again; `dotx scope check {host}` says who covers it. The '
-        "passive audit reads any public site."
+        "only on a host you own or one a scope allows. If a program you are in lists it, read its scope page with "
+        f"web_fetch and register the program with scope_add (source_url = that page, hosts = {host}, note = its "
+        "rules), then run it again; scope_list says what is registered. Without scope_add, give the owner the one "
+        "`dotx scope add` line instead. The passive audit reads any public site."
     )
 
 
@@ -692,7 +692,7 @@ def build_recon_tool() -> RegisteredTool:
         description=(
             "Look at a site or a host the way a security engineer starts: its addresses, its TLS certificate, its HTTP "
             "answer and headers, and the technology it names, with what its owner should fix. With depth `ports` on a "
-            "host you own or a registered scope allows (see `dotx scope check`), which ports answer and what their "
+            "host you own or a registered scope allows (see scope_list), which ports answer and what their "
             "services say. It only reads: it sends no payload and tries no exploit."
         ),
         args_model=ReconArgs,

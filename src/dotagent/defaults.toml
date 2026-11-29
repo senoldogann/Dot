@@ -1429,6 +1429,19 @@ owned_hosts = []
 #   url = "https://hackerone.com/acme"
 #   note = "no automated scanning; 5 req/s"
 scopes = []
+# The bug bounty platforms whose pages may name a program's hosts when a run registers its scope with scope_add (item
+# 2215, docs/recon.md): a host a run adds must be written on the program's page it read, on one of these sites or on the
+# host's own site, or in your own words in the run. Add a platform you work on; a page of any other site grounds nothing.
+scope_platforms = [
+  "hackerone.com",
+  "bugcrowd.com",
+  "intigriti.com",
+  "yeswehack.com",
+  "immunefi.com",
+  "hackenproof.com",
+  "huntr.com",
+  "federacy.com",
+]
 
 
 [meetings]

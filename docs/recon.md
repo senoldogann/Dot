@@ -54,19 +54,58 @@ dotx scope remove "Bugcrowd · Klaviyo"
 The scopes live in `scopes.toml` in Dot's home, which `dotx scope` writes and every call reads by its stamp: a scope
 added in one run holds for the next one without a restart. A file that cannot be read (not TOML, a host with a
 wildcard) is named with what is wrong: the port scan and `security_scan` wait for it, the passive audit goes on and its
-report says the scope is unknown. A run whose commands run outside the sandbox (a yolo run you started; a run nobody
-started keeps the sandbox in yolo too, item 2016) registers the program
-itself — it reads the program's published scope in the browser, then one `dotx scope add` — and goes on. Under the
-sandbox Dot's home is closed to a run's commands ([Safety](safety.md)), so there the run hands you that one
-`dotx scope add` line to run, never a toml block.
+report says the scope is unknown.
+
+A run registers the program itself with the `scope_add` tool (item 2215), in every mode and under the sandbox too:
+the tool writes the store from Dot's own process, not through a shell line, so the sandbox closing Dot's home to a
+run's commands does not matter. The run reads the program's published scope page with `web_fetch`, then calls
+
+```
+scope_add(program="Bugcrowd · Klaviyo", source_url="https://bugcrowd.com/engagements/klaviyo-og",
+          hosts=["a.klaviyo.com", "*.myklpages.com"], note="no scanners; 5 req/s; other subdomains out of scope")
+scope_list()                                                            # what is registered
+```
+
+and goes on. The chat shows a line where it was added, "Scope added: <program> — <hosts>", with **Remove**, which takes
+those hosts back out of the program's scope (a scope left with no host goes with them), on the Mac and on the phone.
+
+What the tool holds to, in every mode:
+
+- **Each host is written where it may come from.** A host is added only when it is written, as a whole name or as
+  `*.name`, in your own words in the run (its goal and your messages since) or on the page `source_url` names, as the
+  run's `web_fetch` read it in this run (a page read only with `browser_open` does not count: the tool says to read it
+  with `web_fetch`). `example.com` is not written in `api.example.com`, nor in `example.com.evil.net`.
+- **Only a page that may speak for the host.** That page must be on a bug bounty platform, `[recon] scope_platforms`
+  (by default HackerOne, Bugcrowd, Intigriti, YesWeHack, Immunefi, HackenProof, Huntr and Federacy; add the one you
+  work on), or served from the host itself or a name above it (`company.com/security` for `api.company.com`; never a
+  sibling or a parent, so a tenant of shared hosting such as `x.github.io` speaks for itself alone). Any other page —
+  the output of a target — puts nothing in a scope.
+- **No wildcard broader than the page.** `*.example.com` is kept as `example.com`, which covers its subdomains (and
+  the name itself: the store has no way to write subdomains alone); `example.com` is grounded only by `example.com` or
+  `*.example.com` on the page, never by `*.com`.
+- **Never:** an address that is not public (private, loopback, link-local, shared, reserved), a name only a local
+  network knows (`localhost`, `.local`, `.internal`, `.lan`, `.home.arpa`, `.test` and the like), a bare top-level
+  name or a country's registry suffix (`com`, `co.uk`; no Public Suffix List is read, so a hosting domain such as
+  `github.io` is refused only by the page rule above), and this Mac's own names. A name is not resolved when it is added; where it points is checked when
+  the scan runs, and a private address is refused there unless `[web] allow_private_hosts` is on.
+- **Nothing half written.** One host that fails any of these and nothing is written; the result says which and why.
+
+A program already held keeps its hosts, its page and its rules (yours, or the first run's): the new hosts join it, and
+a later run's page and rules fill only what is empty, so no run quietly loosens the rules every report quotes;
+`source_run` in the store names the run that last added a host. The call shapes later runs,
+as a schedule or a memory note does (`persistence`), so a run that has read outside content asks you once before it
+adds, in every mode but yolo and free mode, which ask nothing ([Freedom](freedom.md)). A page that a platform shows but
+a researcher wrote (a disclosed report) is still that platform's page, and a host the page lists as out of scope is
+still written on it: the tool cannot tell either, which is why `dotx scope
+list` and the chat's line show what was added, and Remove takes it back.
 
 A host in a scope is treated as an owned host: the port scan and `security_scan` run on it, and every report ends with
 `Scope: <program> — <rules>`. A scope stands for your word that you are in the program and that its rules allow the
-test: you write it, or a run you asked to test that program writes it from the program's own scope page, and `dotx
-scope list` shows what each holds, so remove one you did not mean. The `note` is where its rate limit, its exclusions
-and what it bans belong. When a model declines the work, those rules are quoted to it as recorded, never as Dot's own
-words ([Models](models.md), item 1889). A scope may also be written in the config file
-as `[[recon.scopes]]`; the store is the place `dotx scope` keeps, and both are read.
+test: you write it, or a run you asked to test that program writes it from the program's own scope page (`scope_add`),
+and `dotx scope list` shows what each holds, so remove one you did not mean. The `note` is where its rate limit, its
+exclusions and what it bans belong. When a model declines the work, those rules are quoted to it as recorded, never as
+Dot's own words ([Models](models.md), item 1889). A scope may also be written in the config file as `[[recon.scopes]]`;
+the store is the place `dotx scope` keeps, and both are read.
 
 A port whose service should stay behind the firewall (a database, SMB, RDP, VNC, Redis, memcached, Elasticsearch) is a
 finding of its own; so is a banner that names a version. An entry is a bare host name: a wildcard, a port or a scheme

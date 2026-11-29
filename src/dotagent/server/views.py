@@ -1077,6 +1077,21 @@ class FreeModeRequest(FrozenModel):
     confirmed: StrictBool = False
 
 
+class ScopeHostsRemoval(FrozenModel):
+    """The hosts a run's ``scope_add`` added that the owner takes back (item 2215): Remove on the chat's line."""
+
+    program: str = Field(min_length=1, max_length=120)
+    hosts: tuple[str, ...] = Field(min_length=1, max_length=100)
+
+
+class ScopeHostsRemoved(FrozenModel):
+    """What Remove took out of the program's scope (item 2215), and whether the scope is still held."""
+
+    program: str
+    removed: tuple[str, ...]
+    scope_left: bool
+
+
 class FreeModeView(FrozenModel):
     """Whether the owner's free mode is on now (item 922): no run asks anything."""
 

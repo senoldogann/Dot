@@ -94,6 +94,9 @@ _GROUP_OF_TOOL: dict[str, str] = {
     # The public face of a site, the ports of the owner's own (item 776), and the forms of that host (item 781).
     "recon": "recon",
     "security_scan": "recon",
+    # A program's scope a run registers itself, and the scopes held (item 2215).
+    "scope_add": "recon",
+    "scope_list": "recon",
     # A wait in code for a deploy, a build or a check (item 887): rare enough to stay out of core.
     "wait_until": "waits",
     # A skill of the owner's words in a chat (item 893): rare, asked for, so out of core.
@@ -138,8 +141,8 @@ _PURPOSES: dict[str, str] = {
     "travel": "flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin",
     "proof": "a check (a test run, a command) that must exit 0 before the run counts as done, when the owner names one",
     "recon": (
-        "a site or host you own, or one a bug bounty scope lets you test (dotx scope): addresses, TLS, headers, "
-        "technology, open ports, and a form's payload check"
+        "a site or host you own, or one a bug bounty scope lets you test: addresses, TLS, headers, technology, open "
+        "ports, a form's payload check, and registering a program's scope from its page"
     ),
     "pipeline": (
         "the ledger of a continuing piece of work (clients, leads) in its record file: each one's status and next "

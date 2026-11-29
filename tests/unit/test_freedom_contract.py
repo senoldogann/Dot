@@ -666,6 +666,13 @@ ROWS: tuple[Row, ...] = (
     _row("phone: location", "phone_location", {}),
     _row("recon: a site", "recon", {"target": "example.com"}),
     _row("recon: a security scan", "security_scan", {"target": "example.com"}),
+    # A program's scope a run registers itself (item 2215): it shapes later runs, so a tainted run's asks outside yolo.
+    _row(
+        "recon: register a scope",
+        "scope_add",
+        {"program": "HackerOne · Acme", "hosts": ["acme.com"], "source_url": "https://hackerone.com/acme"},
+    ),
+    _row("recon: list the scopes", "scope_list", {}),
     # --- the run's own tools
     _row("meta: finish", "finish", {"answer": "Done.", "success": True}),
     _row("meta: ask the owner", "ask_user", {"question": "Which one?"}),

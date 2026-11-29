@@ -7,7 +7,7 @@ import { visibleInConversation } from "./chatnoise.js";
 import { compact, el, repeatsAnswer } from "./dom.js";
 import { icon } from "./icons.js";
 import { foldSteps, PHONE } from "./layout.js";
-import { answerMessage, besideLine, chatNoteLine,
+import { answerMessage, besideLine, chatNoteLine, scopeLine,
   needsAside, outcomeOf, routineMessage, scheduleLine, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "./messages.js";
 import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { ROUTINE_SOURCES } from "./routinewords.js";
@@ -277,6 +277,10 @@ function drawFlow(past, flow, asked, events, reactions) {
       // A schedule the turn made (item 665) is a line of the conversation where it came, as on the run's own page.
       batch = null;
       blocks.push({ schedule: event.data });
+    } else if (event.kind === "scope_added") {
+      // Hosts the turn added to a program's scope (item 2215): a line of the conversation with Remove.
+      batch = null;
+      blocks.push({ scoped: event.data });
     } else if (event.kind === "started_beside") {
       // A request of its own the owner sent as it worked, started in a chat of its own (item 915): a line here.
       batch = null;
@@ -348,6 +352,8 @@ function drawFlow(past, flow, asked, events, reactions) {
       ? pictureCard(block.picture)
       : block.schedule !== undefined
       ? scheduleLine(block.schedule)
+      : block.scoped !== undefined
+      ? scopeLine(block.scoped)
       : block.beside !== undefined
       ? besideLine(block.beside)
       : block.noted !== undefined
