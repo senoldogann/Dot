@@ -94,10 +94,12 @@ struct SettingsSheet: View {
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .campaigns, systemImage: "target", title: String(localized: "Campaigns", comment: "Settings row: goals Dot keeps working on"), description: nil, detail: nil)
                 PageRow(page: .mentions, systemImage: "text.bubble", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
+                PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
             }
             GroupedSection(header: nil, footer: nil) {
                 PageRow(page: .models, systemImage: "cpu", title: String(localized: "Models", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .keys, systemImage: "key", title: String(localized: "AI services", comment: "Settings row: the model providers and their API keys"), description: nil, detail: nil)
+                PageRow(page: .webSearch, systemImage: "magnifyingglass", title: String(localized: "Web search", comment: "Settings row: the engines Dot searches the web with"), description: nil, detail: nil)
                 PageRow(page: .notifications, systemImage: "bell", title: String(localized: "Notifications", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .appearance, systemImage: "paintbrush", title: String(localized: "Appearance", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .chat, systemImage: "bubble.left.and.bubble.right", title: String(localized: "Chat", comment: "Settings row: chat preferences"), description: nil, detail: nil)
@@ -211,6 +213,12 @@ struct SettingsDestination: View {
         case .keys: KeysPage()
         case .key(let name): KeyPage(name: name)
         case .mentions: MentionsPage()
+        case .channels: ChannelsPage()
+        case .webSearch: WebSearchPage()
+        case .skillsElsewhere: SkillsElsewherePage()
+        case .snapshots: SnapshotsPage()
+        case .speed: SpeedPage()
+        case .licences: LicencesPage()
         case .connectApps: EmptyView()
         }
     }
@@ -281,8 +289,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "voice", String(localized: "Voice", comment: "Settings row: voice typing"), "", "voice dictation microphone transcribe speech bluetooth airpods carplay",
             String(localized: "voice dictation microphone transcribe speech", comment: "Settings search synonyms of Voice (space separated)"), .voice),
         entry(
-            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens",
-            String(localized: "model main review vision code review chat size context window", comment: "Settings search synonyms of Models (space separated)"), .models),
+            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens night learning self-improvement harness",
+            String(localized: "model main review vision code review chat size context window night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
             "caps", String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), "",
             "budget cost spend tokens limit cap plan window", String(localized: "budget cost spend tokens limit", comment: "Settings search synonyms of the caps (space separated)"), .caps),
@@ -293,8 +301,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), agents, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
             String(localized: "permissions approvals policy ask safety sandbox checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
         entry(
-            "memory", String(localized: "Memory", comment: "Settings row"), agents, "notes remember lessons search proposals pin trash restore forget",
-            String(localized: "notes remember lessons proposals pin trash restore forget", comment: "Settings search synonyms of Memory (space separated)"), .memory),
+            "memory", String(localized: "Memory", comment: "Settings row"), agents, "notes remember lessons search proposals pin trash restore forget about me owner facts",
+            String(localized: "notes remember lessons proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
         entry(
             "vault", String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), agents,
             "vault passwords logins cards credit card contacts address keychain sign in",
@@ -316,6 +324,28 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "mentions", String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), agents,
             "x twitter linkedin posts mentions trigger social tasks",
             String(localized: "x twitter linkedin posts mentions trigger", comment: "Settings search synonyms of Your posts (space separated)"), .mentions),
+        entry(
+            "channels", String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), agents,
+            "channels imessage messages sms progress check now paired number",
+            String(localized: "channels imessage messages progress", comment: "Settings search synonyms of Channels (space separated)"), .channels),
+        entry(
+            "web-search", String(localized: "Web search", comment: "Settings row: the engines Dot searches the web with"), "",
+            "web search engine google duckduckgo brave tavily exa serper searxng order key",
+            String(localized: "web search engine order key", comment: "Settings search synonyms of Web search (space separated)"), .webSearch),
+        entry(
+            "skills-elsewhere", String(localized: "From other agents", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,
+            "skills other agents claude code codex import found elsewhere",
+            String(localized: "skills other agents import", comment: "Settings search synonyms of From other agents (space separated)"), .skillsElsewhere),
+        entry(
+            "snapshots", String(localized: "Snapshots", comment: "Settings: capturing a Mac window for a message (item 2213)"), system,
+            "snapshots capture screenshot window command double tap shortcut",
+            String(localized: "snapshots capture screenshot window shortcut", comment: "Settings search synonyms of Snapshots (space separated)"), .snapshots),
+        entry(
+            "speed", String(localized: "Speed", comment: "Settings: how long Dot's work takes (item 2214)"), system, "speed slow latency seconds performance stages",
+            String(localized: "speed slow seconds", comment: "Settings search synonyms of Speed (space separated)"), .speed),
+        entry(
+            "licences", String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)"), system,
+            "licences licenses open source packages about", String(localized: "licences open source packages", comment: "Settings search synonyms of Open source licences (space separated)"), .licences),
         entry(
             "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),

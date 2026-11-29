@@ -28,6 +28,18 @@ enum SettingsPage: Hashable, Sendable {
     case key(String)
     /// Your posts on X and LinkedIn as tasks (item 2144).
     case mentions
+    /// iMessage and progress messages (item 2208).
+    case channels
+    /// The engines web_search asks and their keys (item 2210).
+    case webSearch
+    /// The skills and connected apps of the Mac's other agents (item 2212).
+    case skillsElsewhere
+    /// Snapshots of a Mac window (item 2213).
+    case snapshots
+    /// How long Dot's work takes (item 2214).
+    case speed
+    /// The licences of what Dot uses (item 2214).
+    case licences
     /// The Connect apps sheet (item 1862): a search result that opens it, never pushed.
     case connectApps
 }

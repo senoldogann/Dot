@@ -67,6 +67,17 @@
         }
       }
     },
+    "%@ answered in %@ s: %@": {
+      "comment": "Web search: a try that worked; the arguments are the engine, the seconds and the first titles",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ sn'de yanıt verdi: %3$@"
+          }
+        }
+      }
+    },
     "%@ at %@": {
       "comment": "Schedule rhythm; short weekday names, then clock times",
       "localizations": {
@@ -96,6 +107,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ okunamadı"
+          }
+        }
+      }
+    },
+    "%@ failed: %@": {
+      "comment": "Web search: a try that failed; the arguments are the engine and the daemon's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ başarısız oldu: %2$@"
           }
         }
       }
@@ -393,6 +415,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %lld görev"
+          }
+        }
+      }
+    },
+    "%@ · Dot reads it already": {
+      "comment": "Skills elsewhere: a skill whose folder Dot reads; the argument is the agent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Dot bunu zaten okuyor"
           }
         }
       }
@@ -1245,6 +1278,17 @@
         }
       }
     },
+    "%lld times · nearly all within %@ · %lld over 3 s": {
+      "comment": "Speed: a row's figures; the arguments are the count, the 95th percentile and how many took over 3 seconds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kez · neredeyse tümü %2$@ içinde · %3$lld tanesi 3 sn üstü"
+          }
+        }
+      }
+    },
     "%lld today": {
       "comment": "Bot profile: how many messages between bots there were today",
       "localizations": {
@@ -1538,6 +1582,17 @@
         }
       }
     },
+    "A connected app is added on your Mac, as Dot runs its command outside the sandbox. One you added can be taken back here.": {
+      "comment": "Skills elsewhere: why a server is added on the Mac alone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı uygulama Mac'inde eklenir, çünkü Dot onun komutunu korumalı alanın dışında çalıştırır. Eklediğin birini buradan geri alabilirsin."
+          }
+        }
+      }
+    },
     "A forgotten note waits %lld days here, then it is deleted for good.": {
       "comment": "Memory: how long the trash keeps a note",
       "localizations": {
@@ -1604,6 +1659,17 @@
         }
       }
     },
+    "A key goes to your Mac and is never shown again.": {
+      "comment": "Web search: keys are write only",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar Mac'ine gider ve bir daha gösterilmez."
+          }
+        }
+      }
+    },
     "A key has no spaces or line breaks inside.": {
       "comment": "AI services: the pasted key holds a space or a character a key never has",
       "localizations": {
@@ -1644,6 +1710,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopyalarken, kaydırırken ya da gönderirken ve bir yanıt geldiğinde hafif bir dokunuş"
+          }
+        }
+      }
+    },
+    "A line about you": {
+      "comment": "Memory: the title of the owner's line form",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakkında bir satır"
           }
         }
       }
@@ -1872,6 +1949,17 @@
         }
       }
     },
+    "A task you start from a message tells what it does in a few messages while it works.": {
+      "comment": "Channels: what the progress switch does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir mesajla başlattığın görev, çalışırken ne yaptığını birkaç mesajla anlatır."
+          }
+        }
+      }
+    },
     "A task you started ended": {
       "comment": "Push kind description",
       "localizations": {
@@ -2033,6 +2121,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yedek model ekle"
+          }
+        }
+      }
+    },
+    "Add a line about you": {
+      "comment": "Memory: adds one of the owner's own lines",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakkında bir satır ekle"
           }
         }
       }
@@ -2550,6 +2649,17 @@
         }
       }
     },
+    "An added skill is copied into Dot's skills and offered to its tasks from their next look.": {
+      "comment": "Skills elsewhere: what adding a skill does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklenen beceri Dot'un becerilerine kopyalanır ve görevlerine bir sonraki bakışlarından itibaren sunulur."
+          }
+        }
+      }
+    },
     "An approval or a question waits.": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -2579,6 +2689,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Araba servisini de ayarla"
+          }
+        }
+      }
+    },
+    "Animations": {
+      "comment": "Snapshots: the capture's animations",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animasyonlar"
           }
         }
       }
@@ -2946,6 +3067,17 @@
         }
       }
     },
+    "Asked in this order": {
+      "comment": "Web search section: the engines that are on, in turn",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sırayla sorulur"
+          }
+        }
+      }
+    },
     "Asking %@…": {
       "comment": "AI services: a check is under way; the argument is the provider",
       "localizations": {
@@ -3246,6 +3378,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir görev tamamlandı diye bitmeden ya da bir yardımcı sonucunu bildirmeden önce, işi yapandan başka bir aileden bir model onu denetler."
+          }
+        }
+      }
+    },
+    "Between steps": {
+      "comment": "Speed: the time between two steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adımlar arası"
           }
         }
       }
@@ -3613,6 +3756,28 @@
         }
       }
     },
+    "Capture": {
+      "comment": "Snapshots section: how a capture is taken",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakalama"
+          }
+        }
+      }
+    },
+    "Captures the window in front on your Mac with %@ and attaches it to your next message.": {
+      "comment": "Snapshots: what it does; the argument is the shortcut",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde öndeki pencereyi %@ ile yakalar ve bir sonraki mesajına ekler."
+          }
+        }
+      }
+    },
     "CarPlay": {
       "comment": "Settings › Voice: the car's microphone through CarPlay",
       "localizations": {
@@ -3796,6 +3961,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Değişiklikler ve dosyalar"
+          }
+        }
+      }
+    },
+    "Channels": {
+      "comment": "Settings row: the owner's messaging apps as ways to reach Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanallar"
           }
         }
       }
@@ -4093,6 +4269,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aramayı temizle"
+          }
+        }
+      }
+    },
+    "Click": {
+      "comment": "Snapshots: a sound",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tık"
           }
         }
       }
@@ -4512,6 +4699,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlı uygulama"
+          }
+        }
+      }
+    },
+    "Connected apps": {
+      "comment": "Skills elsewhere: the MCP servers of other agents",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı uygulamalar"
           }
         }
       }
@@ -5965,6 +6163,17 @@
         }
       }
     },
+    "Dot asks the next engine when one fails or finds nothing.": {
+      "comment": "Web search: how the order is used",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biri başarısız olursa ya da bir şey bulamazsa Dot sıradaki motora sorar."
+          }
+        }
+      }
+    },
     "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
       "comment": "Connect apps detail: GitHub's read-only switch is on",
       "localizations": {
@@ -6310,6 +6519,17 @@
         }
       }
     },
+    "Dot rewrites its lines each night from your notes and its work. Your lines are kept as you write them and win over Dot's.": {
+      "comment": "Memory: how Dot's and the owner's lines differ",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot kendi satırlarını her gece notlarından ve işinden yeniden yazar. Senin satırların yazdığın gibi kalır ve Dot'unkilerden önce gelir."
+          }
+        }
+      }
+    },
     "Dot tells you on your phone and in the chat Watchers. Their choices are changed on your Mac.": {
       "comment": "Watchers: how Dot tells, and where they are changed",
       "localizations": {
@@ -6431,6 +6651,17 @@
         }
       }
     },
+    "Dot's automatic order. Moving or turning an engine on or off keeps your own.": {
+      "comment": "Web search: the order is Dot's automatic one",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un otomatik sırası. Bir motoru taşımak ya da açıp kapatmak senin sıranı kaydeder."
+          }
+        }
+      }
+    },
     "Dot's browser": {
       "comment": "Connect apps detail: a way Dot reaches a service, in its own browser",
       "extractionState": "manual",
@@ -6520,6 +6751,17 @@
         }
       }
     },
+    "Dot's own work between steps": {
+      "comment": "Speed: the daemon's share of the time between steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adımlar arasında Dot'un kendi işi"
+          }
+        }
+      }
+    },
     "Dot's proposal": {
       "comment": "Self-improvement: the sheet of one proposal",
       "localizations": {
@@ -6549,6 +6791,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un ayarı"
+          }
+        }
+      }
+    },
+    "Double tap of ⌘ too": {
+      "comment": "Snapshots: a double tap of Command also captures",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ tuşuna çift dokunuş da"
           }
         }
       }
@@ -7378,6 +7631,17 @@
         }
       }
     },
+    "Feedback": {
+      "comment": "Snapshots section: what a capture shows and plays",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri bildirim"
+          }
+        }
+      }
+    },
     "Feel": {
       "comment": "Chat settings section: haptics",
       "localizations": {
@@ -7587,6 +7851,17 @@
         }
       }
     },
+    "First word of an answer": {
+      "comment": "Speed: the time to a model's first token",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıtın ilk kelimesi"
+          }
+        }
+      }
+    },
     "First, a few answers": {
       "comment": "Template: its questions to answer before the bot is made",
       "localizations": {
@@ -7638,6 +7913,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düzeltildi"
+          }
+        }
+      }
+    },
+    "Flash the screen": {
+      "comment": "Snapshots: the screen flashes on a capture",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekranı parlat"
           }
         }
       }
@@ -7891,6 +8177,28 @@
         }
       }
     },
+    "From %lld tasks. The figure on the right is the median.": {
+      "comment": "Speed: footnote; the argument is how many tasks were read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld görevden. Sağdaki değer ortancadır."
+          }
+        }
+      }
+    },
+    "From other agents": {
+      "comment": "Skills: the skills and connected apps of the Mac's other agents (item 2212)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer ajanlardan"
+          }
+        }
+      }
+    },
     "From outside content": {
       "comment": "Memory proposal: the run had read outside content\nSelf-improvement: a line may come from content others can write",
       "localizations": {
@@ -7975,6 +8283,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verilen bot"
+          }
+        }
+      }
+    },
+    "Glass": {
+      "comment": "Snapshots: a sound",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cam"
           }
         }
       }
@@ -8628,6 +8947,17 @@
         }
       }
     },
+    "In Dot": {
+      "comment": "Skills elsewhere: Dot has it already",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'ta var"
+          }
+        }
+      }
+    },
     "In millions of tokens, as the Usage page counts them.": {
       "comment": "Cap edit: the unit",
       "localizations": {
@@ -8668,6 +8998,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullanımda: bundan sonra başlayan işler bunu izler."
+          }
+        }
+      }
+    },
+    "Include the app's text": {
+      "comment": "Snapshots: the window's text and buttons go with the picture",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamanın metnini ekle"
           }
         }
       }
@@ -9167,6 +9508,17 @@
         }
       }
     },
+    "Keep the Mac awake while it charges": {
+      "comment": "This Mac: the switch that keeps the Mac awake while it charges (item 2209)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şarj olurken Mac'i uyanık tut"
+          }
+        }
+      }
+    },
     "Keep the file changes": {
       "comment": "Edit from here: rewinds the chat and leaves the files as they are",
       "localizations": {
@@ -9185,17 +9537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'i uyanık tutma"
-          }
-        }
-      }
-    },
-    "Keeps the Mac awake": {
-      "comment": "This Mac: keep-awake while Dot works",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'i uyanık tutar"
           }
         }
       }
@@ -9233,6 +9574,28 @@
         }
       }
     },
+    "Key": {
+      "comment": "Web search: the key field",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar"
+          }
+        }
+      }
+    },
+    "Key for %@": {
+      "comment": "Web search: the title of the key form; the argument is the engine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarı"
+          }
+        }
+      }
+    },
     "Key refused": {
       "comment": "Settings: the Mac no longer takes this phone's key",
       "localizations": {
@@ -9240,6 +9603,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtar reddedildi"
+          }
+        }
+      }
+    },
+    "Keys": {
+      "comment": "Web search section: the search APIs' keys",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarlar"
           }
         }
       }
@@ -9288,6 +9662,17 @@
         }
       }
     },
+    "Last day": {
+      "comment": "Speed: the last 24 hours",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son gün"
+          }
+        }
+      }
+    },
     "Last note": {
       "comment": "Work order: the last thing said of it",
       "localizations": {
@@ -9317,6 +9702,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son çalışma başarısız oldu"
+          }
+        }
+      }
+    },
+    "Last week": {
+      "comment": "Speed: the last 7 days",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son hafta"
           }
         }
       }
@@ -10238,6 +10634,17 @@
         }
       }
     },
+    "Messages checked.": {
+      "comment": "Channels: Check now looked at Messages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajlar denetlendi."
+          }
+        }
+      }
+    },
     "Messages could not be searched: %@": {
       "comment": "Home search: the Mac's search of messages failed; the argument is why",
       "localizations": {
@@ -10245,6 +10652,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajlarda aranamadı: %@"
+          }
+        }
+      }
+    },
+    "Messages to Dot": {
+      "comment": "Channels: the iMessage channel's state",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a mesajlar"
           }
         }
       }
@@ -10289,6 +10707,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Model"
+          }
+        }
+      }
+    },
+    "Model answers": {
+      "comment": "Speed: the model's answer to a step",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model yanıtları"
           }
         }
       }
@@ -10575,6 +11004,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dar"
+          }
+        }
+      }
+    },
+    "Needs %@": {
+      "comment": "Web search: what an engine lacks; the argument is the daemon's words",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gereken: %@"
           }
         }
       }
@@ -11213,6 +11653,17 @@
         }
       }
     },
+    "No other agent on your Mac has a skill Dot does not.": {
+      "comment": "Skills elsewhere: none found",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki başka hiçbir ajanın Dot'ta olmayan bir becerisi yok."
+          }
+        }
+      }
+    },
     "No progress recorded yet": {
       "comment": "Campaign: no progress note",
       "localizations": {
@@ -11330,6 +11781,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Biten görev yok"
+          }
+        }
+      }
+    },
+    "No task ran in this window.": {
+      "comment": "Speed: why the table is empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu aralıkta hiçbir görev çalışmadı."
           }
         }
       }
@@ -11895,6 +12357,17 @@
         }
       }
     },
+    "Nothing measured": {
+      "comment": "Speed: no runs in the window",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçülen bir şey yok"
+          }
+        }
+      }
+    },
     "Nothing measured yet. iOS hands its measures about once a day; they go to your Mac only.": {
       "comment": "Maintenance › Performance: before the first report",
       "localizations": {
@@ -12302,6 +12775,17 @@
         }
       }
     },
+    "On your Mac": {
+      "comment": "Skills elsewhere: added on the Mac alone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde"
+          }
+        }
+      }
+    },
     "On your Mac, Settings › Scheduled tasks › Watchers makes one: Dot then tells you when a mail, an event or a GitHub notification you care about comes.": {
       "comment": "Watchers: where one is made",
       "localizations": {
@@ -12423,6 +12907,17 @@
         }
       }
     },
+    "One fact, like: I work from Oulu": {
+      "comment": "Memory: the owner's line field",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek bir bilgi, örneğin: Oulu'dan çalışıyorum"
+          }
+        }
+      }
+    },
     "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.": {
       "comment": "Schedule edit: what the watched sources do",
       "localizations": {
@@ -12507,6 +13002,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önce Dot Next'i aç ve Mac'inle eşleştir."
+          }
+        }
+      }
+    },
+    "Open Dot after a capture": {
+      "comment": "Snapshots: Dot comes forward after a capture",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakalamadan sonra Dot'u aç"
           }
         }
       }
@@ -12640,6 +13146,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "X'te aç"
+          }
+        }
+      }
+    },
+    "Open source licences": {
+      "comment": "Settings: the licences of what Dot uses (item 2214)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık kaynak lisansları"
           }
         }
       }
@@ -13465,6 +13982,17 @@
         }
       }
     },
+    "Pop": {
+      "comment": "Snapshots: a sound",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop"
+          }
+        }
+      }
+    },
     "Postal code": {
       "comment": "Vault form: an address's postal code",
       "localizations": {
@@ -13686,6 +14214,17 @@
         }
       }
     },
+    "Progress messages": {
+      "comment": "Channels: the switch of a run's progress messages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlerleme mesajları"
+          }
+        }
+      }
+    },
     "Progress notes": {
       "comment": "Campaign section: what the sessions wrote",
       "localizations": {
@@ -13891,6 +14430,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dinlendir"
+          }
+        }
+      }
+    },
+    "Python packages": {
+      "comment": "Licences section: the daemon's packages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Python paketleri"
           }
         }
       }
@@ -14280,6 +14830,17 @@
         }
       }
     },
+    "Reads at the start": {
+      "comment": "Speed: what a task reads before its first step",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıçtaki okumalar"
+          }
+        }
+      }
+    },
     "Ready": {
       "comment": "Activity: the drafts that wait for the owner",
       "localizations": {
@@ -14599,6 +15160,17 @@
         }
       }
     },
+    "Remove the key of %@": {
+      "comment": "Web search: a row that removes a saved key; the argument is the engine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ anahtarını kaldır"
+          }
+        }
+      }
+    },
     "Remove the quote": {
       "comment": "VoiceOver: the cross on the composer's quote chip",
       "localizations": {
@@ -14606,6 +15178,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alıntıyı kaldır"
+          }
+        }
+      }
+    },
+    "Remove this key?": {
+      "comment": "Web search: confirmation of removing a key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu anahtar kaldırılsın mı?"
           }
         }
       }
@@ -15200,6 +15783,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kim olarak çalışır"
+          }
+        }
+      }
+    },
+    "Runs at night": {
+      "comment": "Models: when the night's self-improvement runs (item 2213)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece çalışır"
           }
         }
       }
@@ -16271,6 +16865,28 @@
         }
       }
     },
+    "Settings › Open source licences": {
+      "comment": "Where on the Mac: the licences page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Açık kaynak lisansları"
+          }
+        }
+      }
+    },
+    "Settings › Phone": {
+      "comment": "Where on the Mac: the Phone page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Telefon"
+          }
+        }
+      }
+    },
     "Settings › Phone on the Mac shows it; it ends in .ts.net.": {
       "comment": "Pairing screen: where the address is",
       "localizations": {
@@ -16315,6 +16931,17 @@
         }
       }
     },
+    "Settings › Self-improvement": {
+      "comment": "Where on the Mac: the Self-improvement page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Öz-gelişim"
+          }
+        }
+      }
+    },
     "Settings › Self-repair": {
       "comment": "Where on the Mac: the Self-repair page",
       "localizations": {
@@ -16348,6 +16975,28 @@
         }
       }
     },
+    "Settings › Snapshots": {
+      "comment": "Where on the Mac: the Snapshots page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Ekran görüntüleri"
+          }
+        }
+      }
+    },
+    "Settings › Speed": {
+      "comment": "Where on the Mac: the Speed page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Hız"
+          }
+        }
+      }
+    },
     "Settings › System": {
       "comment": "Where on the Mac: the System page",
       "localizations": {
@@ -16366,6 +17015,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Kasa"
+          }
+        }
+      }
+    },
+    "Settings › Web search": {
+      "comment": "Where on the Mac: the Web search page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Web araması"
           }
         }
       }
@@ -16835,6 +17495,17 @@
         }
       }
     },
+    "Skills of Claude Code, Codex and others on your Mac": {
+      "comment": "Skills: the line under From other agents",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki Claude Code, Codex ve diğerlerinin becerileri"
+          }
+        }
+      }
+    },
     "Skip": {
       "comment": "Ask dock: skips a question or a kept step\nManager review: leave things as they are\nPlugin proposal: skips it",
       "localizations": {
@@ -16890,6 +17561,17 @@
         }
       }
     },
+    "Snapshots": {
+      "comment": "Settings: capturing a Mac window for a message (item 2213)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran görüntüleri"
+          }
+        }
+      }
+    },
     "Some steps lack a check or the failures table is missing: edit them or write again.": {
       "comment": "New bot: the check of the written instructions found a part missing",
       "localizations": {
@@ -16912,6 +17594,17 @@
         }
       }
     },
+    "Sound": {
+      "comment": "Snapshots: the sound of a capture",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses"
+          }
+        }
+      }
+    },
     "Source": {
       "comment": "Change sheet: a Markdown file shown as it is written",
       "localizations": {
@@ -16930,6 +17623,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot için konuşma tanıma kapalı. Ayarlar › Dot Next › Konuşma Tanıma'dan aç."
+          }
+        }
+      }
+    },
+    "Speed": {
+      "comment": "Settings: how long Dot's work takes (item 2214)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hız"
           }
         }
       }
@@ -16985,6 +17689,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şablondan başla"
+          }
+        }
+      }
+    },
+    "Start of a task": {
+      "comment": "Speed: the stage from a message to the first step",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevin başlangıcı"
           }
         }
       }
@@ -17536,6 +18251,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez."
+          }
+        }
+      }
+    },
+    "Switching iMessage on or off and pairing a number are done on your Mac: a paired number's messages run as your own words.": {
+      "comment": "Channels: why the iMessage switch and numbers are read only on the phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iMessage'ı açıp kapatmak ve numara eşlemek Mac'inde yapılır: eşlenmiş bir numaranın mesajları senin sözlerin olarak çalışır."
           }
         }
       }
@@ -19274,13 +20000,13 @@
         }
       }
     },
-    "To make a new code or remove a phone: open on the Mac Settings › Phone. A phone's key cannot do either.": {
-      "comment": "This Mac: footer under the key: the Mac's continuation",
+    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": {
+      "comment": "This Mac: footer under the key: what only the Mac does (pairing codes, phones, hooks; item 2209)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni kod oluşturmak ya da bir telefonu kaldırmak için Mac'te Ayarlar › Telefon'u aç. Bir telefonun anahtarı ikisini de yapamaz."
+            "value": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Telefon'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz."
           }
         }
       }
@@ -19406,6 +20132,17 @@
         }
       }
     },
+    "Tools": {
+      "comment": "Licences section: the programs Dot uses",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araçlar"
+          }
+        }
+      }
+    },
     "Transcribe on": {
       "comment": "Settings › Voice section: where a recording is written down",
       "localizations": {
@@ -19494,6 +20231,17 @@
         }
       }
     },
+    "Try a search": {
+      "comment": "Web search: one search with this engine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir arama dene"
+          }
+        }
+      }
+    },
     "Try again": {
       "comment": "Live picture: reads the stream again (web watch.retry)\nSettings: repeats a read or write that failed\nUnder a refused message: sends it again",
       "localizations": {
@@ -19523,6 +20271,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Türkçe"
+          }
+        }
+      }
+    },
+    "Turn off": {
+      "comment": "Web search: stops asking this engine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "comment": "Web search: asks this engine, last",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aç"
           }
         }
       }
@@ -19710,6 +20480,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başlıksız sohbet"
+          }
+        }
+      }
+    },
+    "Up to 300 characters.": {
+      "comment": "Memory: the length limit of an owner's line",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En fazla 300 karakter."
           }
         }
       }
@@ -20579,6 +21360,17 @@
         }
       }
     },
+    "Web search": {
+      "comment": "Settings row: the engines Dot searches the web with",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web araması"
+          }
+        }
+      }
+    },
     "Website": {
       "comment": "Vault form: a login's site",
       "localizations": {
@@ -20718,6 +21510,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un bu sırada bir e-postada ya da sayfada bulduğu şey güvenilmez sayılır: başkalarına ulaşacak olan önce sana sorulur."
+          }
+        }
+      }
+    },
+    "What Dot knows about you": {
+      "comment": "Memory section: the owner section (item 2211)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un senin hakkında bildikleri"
           }
         }
       }
@@ -21070,6 +21873,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Genişlik"
+          }
+        }
+      }
+    },
+    "Window": {
+      "comment": "Speed: the time window",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaman aralığı"
           }
         }
       }
@@ -21701,6 +22515,17 @@
         }
       }
     },
+    "Your Mac is starting to watch the ⌘ key.": {
+      "comment": "Snapshots: on but not listening yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in ⌘ tuşunu izlemeye başlıyor."
+          }
+        }
+      }
+    },
     "Your Mac no longer knows of the pull of %@. Pull it again.": {
       "comment": "Pull sheet: the Mac's Dot restarted and lost the pull; the argument is the model",
       "localizations": {
@@ -22097,6 +22922,17 @@
         }
       }
     },
+    "channels imessage messages progress": {
+      "comment": "Settings search synonyms of Channels (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kanallar imessage mesajlar ilerleme"
+          }
+        }
+      }
+    },
     "connection tailscale address key pair diagnose network": {
       "comment": "Settings search synonyms of This Mac (space separated)",
       "localizations": {
@@ -22269,6 +23105,17 @@
         }
       }
     },
+    "iMessage and progress messages": {
+      "comment": "Settings: the line under Channels",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iMessage ve ilerleme mesajları"
+          }
+        }
+      }
+    },
     "iPhone calendar": {
       "comment": "Tool row: the iPhone's calendars read through Dot Next",
       "localizations": {
@@ -22330,6 +23177,17 @@
         }
       }
     },
+    "licences open source packages": {
+      "comment": "Settings search synonyms of Open source licences (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lisanslar açık kaynak paketler"
+          }
+        }
+      }
+    },
     "mac.your-tailnet.ts.net": {
       "comment": "Pairing screen: placeholder of the Mac's address field",
       "localizations": {
@@ -22352,13 +23210,13 @@
         }
       }
     },
-    "model main review vision code review chat size context window": {
+    "model main review vision code review chat size context window night learning": {
       "comment": "Settings search synonyms of Models (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "model ana inceleme görme kod incelemesi sohbet boyutu bağlam pencere"
+            "value": "model ana inceleme görme kod incelemesi sohbet boyutu bağlam pencere gece öğrenme"
           }
         }
       }
@@ -22402,13 +23260,13 @@
         }
       }
     },
-    "notes remember lessons proposals pin trash restore forget": {
+    "notes remember lessons proposals pin trash restore forget about me": {
       "comment": "Settings search synonyms of Memory (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "notlar hatırla dersler öneriler sabitle çöp geri getir unut"
+            "value": "notlar hatırla dersler öneriler sabitle çöp geri yükle unut hakkımda"
           }
         }
       }
@@ -22624,6 +23482,17 @@
         }
       }
     },
+    "skills other agents import": {
+      "comment": "Settings search synonyms of From other agents (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beceriler diğer ajanlar içe aktar"
+          }
+        }
+      }
+    },
     "skipped": {
       "comment": "VoiceOver: a plan step's state",
       "localizations": {
@@ -22631,6 +23500,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "atlandı"
+          }
+        }
+      }
+    },
+    "snapshots capture screenshot window shortcut": {
+      "comment": "Settings search synonyms of Snapshots (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "anlık görüntü yakala ekran görüntüsü pencere kısayol"
+          }
+        }
+      }
+    },
+    "speed slow seconds": {
+      "comment": "Settings search synonyms of Speed (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hız yavaş saniye"
           }
         }
       }
@@ -22924,6 +23815,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld kez bekledi"
+          }
+        }
+      }
+    },
+    "web search engine order key": {
+      "comment": "Settings search synonyms of Web search (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "web arama motor sıra anahtar"
           }
         }
       }

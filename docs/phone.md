@@ -72,6 +72,23 @@ the Mac (the daemon refuses a phone's off, item 678). **Models** chooses the cha
 `PUT /api/models/context`): a menu of the default and the sizes the Mac allows, or the size alone for a model whose own
 program keeps its window. **Maintenance › Dot app on your Mac** (item 2207, `PUT /api/desktop-app`) switches whether
 Dot.app opens at login and chooses the language of its menus.
+**Channels** (item 2208, under Bot) shows the iMessage channel as it stands (on or off, the numbers and addresses
+paired, what keeps it from working) with **Check now** (`POST /api/channels/imessage/poll`), switches **Progress
+messages** (`POST /api/channels/progress`) and leads to Your posts; switching iMessage and pairing a number are ways into
+Dot, which the Mac's own token alone opens (item 670), so the phone shows them read only. **This Mac** switches **Keep
+the Mac awake while it charges** (item 2209, `POST /api/phone/awake`); making a pairing code, removing a phone and the
+hooks stay on the Mac. **Web search** (item 2210) lists the engines web_search asks in their order and the ones that
+are off; an engine's menu moves it, turns it on or off and tries one search, and a search API's key is saved or
+removed, write-only as AI services' keys are.
+**Memory** starts with **What Dot knows about you** (item 2211, `GET` and `PUT /api/memories/owner`): Dot's lines, which
+the night rewrites, read only, and your own lines, added, changed or deleted here and kept as you write them.
+**Skills › From other agents** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
+agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
+item 678), though one added can be taken back here. **Models › The night's learning** chooses when the night's
+self-improvement runs or turns it off (item 2213, `PUT /api/harness/schedule`), and **Maintenance › Snapshots** switches
+the Mac's window captures and their capture and feedback settings (`POST /api/snapshots/settings`). **Maintenance ›
+Speed** and **Open source licences** (item 2214) show the Mac's Speed table for the last day or week and the licences of
+what Dot uses, read only.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
 **Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed.
 In Settings, **Skills** lists learned skills and their
