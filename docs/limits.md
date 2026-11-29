@@ -53,7 +53,7 @@ skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran o
   and adds a group when a run turns it on ([Runs](runs.md)). A model with a small context window or a metered key feels
   it; `allow` lists keep the MCP part short.
 - A run costs what its model costs: the loop makes many calls, and screenshots are expensive. A run has no step limit,
-  so what bounds the cost is the stop button, the progress watchdog, `goal_patience` for the send-backs of goal mode,
+  so what bounds the cost is the stop button, the progress watchdog, `goal_patience` for the send-backs of goal mode (a run held to a goal's words until its limit has its limit instead, item 2200),
   the concurrency limits (`max_concurrent_runs`; 0, the default, sets no limit) and the default ceilings of 120 minutes
   and 10,000,000 tokens (set `run_max_minutes` or `run_max_tokens` to 0 for no bound; a lower limit to spend less). A
   run that varies its steps without getting anywhere still ends at a ceiling unless you turn both off. With no bound

@@ -13,7 +13,7 @@ import pytest_asyncio
 from test_run_limits import Played, RecordingProvider, _call, _config, _finish, _played, _session, _turn
 
 from dotagent.agent.review import GOAL_TOOL
-from dotagent.config import load_default_config
+from dotagent.config import AppConfig, load_default_config
 from dotagent.core.types import JsonObject
 from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL
@@ -164,3 +164,30 @@ async def test_a_rest_that_waits_on_a_run_scheduled_in_the_chat_ends_the_run_as_
     assert _asked_with(played, FOLLOW_UPS_PART) == [True]
     assert _asked_with(played, "- Read the replies: next run ") == [True]
     assert _asked_with(played, "its goal: Read the replies to the posts and answer each one.") == [True]
+
+
+HELD: str = "Gather ten facts about the moon; don't come back without all ten."
+
+
+async def test_a_condition_holds_the_run_past_its_patience_until_the_goal_is_met(login_env: dict[str, str]) -> None:
+    """Item 2200: a goal the run is not to come back without, in a run with a limit, is sent back to work past
+    ``[agent] goal_patience`` rounds; the finish that meets it ends the run done."""
+    config: AppConfig = _config(120.0, 0, False)
+    rounds: int = config.agent.goal_patience + 2
+    turns: list[ScriptedTurn] = []
+    for _ in range(rounds):
+        turns += [_finish(SHORT, True), _verdict("continue", MISSING)]
+    turns += [_finish(WHOLE, True), _verdict("achieved", "All ten facts are in the answer.")]
+    model: RecordingProvider = RecordingProvider(ScriptedProvider(_PROVIDER, turns))
+    async with _session(config, login_env, model) as (runtime, manager):
+        run: RunRecord = await manager.start(
+            HELD, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask", False, ()
+        )
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            record: RunRecord = await manager.wait(run.id)
+        played: Played = await _played(runtime, model, record)
+    assert (played.record.status, played.record.result) == ("done", WHOLE), played.record
+    assert [check["decision"] for check in played.data("goal_check")] == ["continue"] * rounds + ["achieved"]
+    assert _told(played) == [True] * (rounds + 1)
+    # Past the patience the note asks for the next step, with no excuse.
+    assert any("No excuse" in message.content for message in played.steps[-1].messages)
