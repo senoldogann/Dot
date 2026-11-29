@@ -217,17 +217,16 @@ class RunGate:
     ``approval_mode`` says who answers a question the policy raises: the user (``supervised``, which also asks before
     every change the policy lets through, and ``ask``), the review model (``auto``) or nobody (``yolo``: the action runs
     and only a record is kept). A yolo run asks nothing but a payment (items 443 and 2140) — the guard of credentials,
-    messages and posts of item 429 included, and the refusal of secrets and exfiltration of item 433 — and the record
-    of the step keeps the reason it would have asked for. A change of Dot's own files is the user's in every mode but yolo (item
-    398); a research run stays read-only and a refusal that stands still refuses. ``owners_word`` is set for a run of
-    a chat Dot opened on its own initiative (item 850): a message, a post or a release there is the owner's question
+    messages and posts of item 429 included, and the refusal of secrets and exfiltration of item 433 — and the record of
+    the step keeps the reason it would have asked for. A change of Dot's own files is the user's in every mode but yolo
+    (item 398); a research run stays read-only and a refusal that stands still refuses. ``owners_word`` is set for a run
+    of a chat Dot opened on its own initiative (item 850): a message, a post or a release there is the owner's question
     in every mode but yolo, auto's too (:func:`dotagent.policy.engine.initiative_guard`). ``owners_chat`` is set for a
     run of a chat the owner opened (item 860). A payment is the owner's question in every run and every mode, free mode
     included (:func:`dotagent.policy.engine.payment_guard`, item 2140). ``unattended`` is set for a run nobody started
-    (item 2016), whose processes keep the sandbox in every mode.
-    ``instructions`` are the user's own words so far, which is all the reviewer takes as authority. ``pace`` bounds the
-    public and social actions of the browser on each site, in every mode. ``locks`` are the runtime's
-    :class:`SiteLocks`, shared with the gates of the other runs.
+    (item 2016), whose processes keep the sandbox in every mode. ``instructions`` are the user's own words so far, which
+    is all the reviewer takes as authority. ``pace`` bounds the public and social actions of the browser on each site,
+    in every mode. ``locks`` are the runtime's :class:`SiteLocks`, shared with the gates of the other runs.
     """
 
     def __init__(
