@@ -19,8 +19,7 @@ final class ToolsSettingsUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText("I work from Oulu.")
         app.buttons["Save"].tap()
-        expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: app.buttons.matching(identifier: "memory.ownerLine"))
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: app.buttons.matching(identifier: "memory.ownerLine"))], timeout: 5), .completed)
     }
 
     func testASkillOfAnotherAgentIsAddedAndAServerIsLeftToTheMac() {
@@ -29,8 +28,7 @@ final class ToolsSettingsUITests: XCTestCase {
         XCTAssertTrue(skill.waitForExistence(timeout: 15))
         XCTAssertEqual(skill.value as? String, "0")
         skill.switches.firstMatch.tap()
-        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: skill)
-        waitForExpectations(timeout: 5)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: skill)], timeout: 5), .completed)
         XCTAssertFalse(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "linear")).firstMatch.exists, "a server is added on the Mac alone")
         XCTAssertTrue(app.staticTexts["linear"].exists)
     }
