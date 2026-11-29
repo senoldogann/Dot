@@ -152,7 +152,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Then raised by 250 for `finish`'s `questions` (item 2130): the decisions a run that waits on the owner leaves as one
 # question card instead of a list in its answer, the question's options' schema with them (35,149 measured on its own
 # branch).
-BUDGET_TOKENS: int = 35_600
+# Raised by 350 for the on-demand Kiwi.com flight search: one tool containing the exact dates, airports, adult
+# party size, bags, cabin and currency. The offers are bounded tool results and add nothing to the system prompt.
+BUDGET_TOKENS: int = 35_950
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -208,7 +210,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_350
 # Raised by 150 for `ask_secret`'s `fields` of item 2040 above.
 # Raised by 300 for the products card of item 2123 above.
 # Raised by 250 for `finish`'s `questions` of item 2130 above.
-TOOLS_BUDGET_TOKENS: int = 26_100
+# Raised by 350 for the flight search schema above (1,059 serialized characters).
+TOOLS_BUDGET_TOKENS: int = 26_450
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

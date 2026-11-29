@@ -550,6 +550,11 @@ ROWS: tuple[Row, ...] = (
     # --- the web
     _row("web: fetch", "web_fetch", {"url": "https://example.com"}),
     _row("web: search", "web_search", {"query": "freedom contract"}),
+    _row(
+        "travel: search flights",
+        "search_flights",
+        {"flight": {"origin": "OUL", "destination": "HEL", "departure": "2030-01-02"}},
+    ),
     _row("web: crawl", "web_crawl", {"url": "https://example.com"}),
     _row(
         "web: extract",
