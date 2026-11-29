@@ -4703,6 +4703,17 @@
         }
       }
     },
+    "Copy the post": {
+      "comment": "VoiceOver: the copy button of a post card in the chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderiyi kopyala"
+          }
+        }
+      }
+    },
     "Copy the text": {
       "comment": "Owner's message menu: copies its words",
       "localizations": {
@@ -12424,6 +12435,17 @@
         }
       }
     },
+    "Open on LinkedIn": {
+      "comment": "Post card button: opens the posted post on LinkedIn",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LinkedIn'de aç"
+          }
+        }
+      }
+    },
     "Open on Mac": {
       "comment": "File preview: opens the file in its application on the Mac",
       "localizations": {
@@ -12431,6 +12453,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'te aç"
+          }
+        }
+      }
+    },
+    "Open on X": {
+      "comment": "Post card button: opens the posted post on X",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X'te aç"
           }
         }
       }
@@ -13252,6 +13285,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Posta kodu"
+          }
+        }
+      }
+    },
+    "Posted": {
+      "comment": "Name line of the owner's own post card in the chat once it is posted",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşıldı"
+          }
+        }
+      }
+    },
+    "Posts": {
+      "comment": "VoiceOver: a row of social post cards in the chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderiler"
           }
         }
       }
@@ -19571,6 +19626,17 @@
         }
       }
     },
+    "Use this draft": {
+      "comment": "Post card button: puts the draft's words in the composer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu taslağı kullan"
+          }
+        }
+      }
+    },
     "Use writes this as %@ and puts the others to rest.": {
       "comment": "Skill proposal: what Use does to the merged skills; the argument is the one that stays",
       "localizations": {
@@ -19677,6 +19743,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kasa"
+          }
+        }
+      }
+    },
+    "Verified": {
+      "comment": "VoiceOver: the verified mark beside an account's name on a post card",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onaylı"
           }
         }
       }

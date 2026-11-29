@@ -53,6 +53,9 @@
         /// A products card of five products in one finished run (item 2123): the row, its sheet and the question asked
         /// from it (`UITests/ChatUITests.swift`).
         case products = "n2-products"
+        /// Two posted posts and two reply drafts, each row after Dot's line naming it (item 2188): the post cards' rows,
+        /// the thread of a reply and "Use this draft" (`UITests/ChatUITests.swift`).
+        case postCards = "n2-post-cards"
         /// The main run has stopped and only waits for a helper it delegated to (its newest step's one open call is a
         /// delegate): the capsule says "Waiting for 1 helper" (the owner's report of 2026-11-27). In `n2-chat` the run works
         /// beside its helper and says "Working".
@@ -182,7 +185,7 @@
         private var runB: String {
             switch self {
             case .failed: "failed"
-            case .deleted, .restated, .shownPage, .charts, .products: "done"
+            case .deleted, .restated, .shownPage, .charts, .products, .postCards: "done"
             default: "running"
             }
         }
@@ -276,6 +279,14 @@
                     #"{"id":30,"run_id":"run_b","ts":\#(b + 50),"kind":"assistant","data":{"text":"Options from Finland and the EU, best value first:","step":5,"tool_calls":["show_cards"]}}"#,
                     #"{"id":31,"run_id":"run_b","ts":\#(b + 51),"kind":"cards_shown","data":{"version":1,"cards":[{"kind":"products","title":"Mini PCs","items":[{"title":"Apple Mac mini M5 Pro 48 GB / 1 TB","price":2709,"currency":"EUR","store":"Verkkokauppa.com","url":"https://www.verkkokauppa.com/fi/product/1","image":null,"store_icon":null,"note":"In stock"},{"title":"Apple Mac mini M5 Pro 64 GB / 2 TB","price":3479,"currency":"EUR","store":"Verkkokauppa.com","url":"https://www.verkkokauppa.com/fi/product/2","image":null,"store_icon":null,"note":null},{"title":"GMKtec EVO-X3 Ryzen AI Max+ 395 128 GB / 2 TB","price":3599.99,"currency":"EUR","store":"GMKtec EU","url":"https://de.gmktec.com/products/evo-x3","image":null,"store_icon":null,"note":"Fits much larger models; 31B dense ~10 tok/s."},{"title":"Bosgame M5 Ryzen AI Max+ 395","price":3099,"currency":"USD","store":"Bosgame","url":"https://www.bosgame.com/products/m5","image":null,"store_icon":null,"note":"-20%"},{"title":"A link that is not https","price":10,"currency":"EUR","store":"Nowhere","url":"http://example.com/x","image":null,"store_icon":null,"note":null}]}]}}"#,
                     #"{"id":34,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"The 48 GB Mac mini is the best value; the Ryzen boxes fit larger models."}}"#,
+                ])
+            case .postCards:
+                events.append(contentsOf: [
+                    #"{"id":30,"run_id":"run_b","ts":\#(b + 50),"kind":"assistant","data":{"text":"Two posts went out today:","step":5,"tool_calls":["show_cards"]}}"#,
+                    #"{"id":31,"run_id":"run_b","ts":\#(b + 51),"kind":"cards_shown","data":{"version":1,"cards":[{"kind":"post","platform":"x","state":"posted","text":"The first thing I ask after a meeting is always the same: \"What did I promise?\"\n\nSo Dot shows your tasks first, then the decisions, then the summary.\n\nFirst 3 meetings free: example.com","author":{"name":null,"handle":"owner_x","verified":false,"avatar":null},"url":"https://x.com/owner_x/status/1","in_reply_to":null,"note":null,"media":[]},{"kind":"post","platform":"x","state":"posted","text":"Good pushback today: an agent should read a decision doc, not raw meeting notes.\n\nFair. Keeping them current is the part nobody has solved yet.","author":{"name":null,"handle":"owner_x","verified":false,"avatar":null},"url":"https://x.com/owner_x/status/2","in_reply_to":null,"note":null,"media":[]}]}}"#,
+                    #"{"id":32,"run_id":"run_b","ts":\#(b + 52),"kind":"assistant","data":{"text":"Two reply drafts: [@diego](https://x.com/diego)'s decision-doc pushback and [@brandoncoates](https://x.com/brandoncoates)'s congratulations.","step":6,"tool_calls":["show_cards"]}}"#,
+                    #"{"id":33,"run_id":"run_b","ts":\#(b + 53),"kind":"cards_shown","data":{"version":1,"cards":[{"kind":"post","platform":"x","state":"draft","text":"@diego Agreed, raw notes are the wrong unit for an agent. Dot already turns decisions into their own doc.","author":{"name":null,"handle":"owner_x","verified":false,"avatar":null},"url":null,"in_reply_to":{"author":{"name":"Diego Ramos","handle":"diego","verified":true,"avatar":null},"text":"@owner_x I'd rather give it a written decision than the raw notes. A short doc with the reason, rewritten when it changes, is what I want the agent to read.","url":"https://x.com/diego/status/3"},"note":"Answers his point first","media":[]},{"kind":"post","platform":"x","state":"draft","text":"Thanks! The MCP server ships with the app.","author":{"name":null,"handle":"owner_x","verified":false,"avatar":null},"url":null,"in_reply_to":{"author":{"name":"Brandon Coates","handle":"brandoncoates","verified":false,"avatar":null},"text":"@owner_x Claude on meeting notes is the path that makes sense. Congrats on the launch.","url":null},"note":null,"media":[]}]}}"#,
+                    #"{"id":34,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"Pick a draft and I'll post it."}}"#,
                 ])
             case .helpersWait:
                 events.append(contentsOf: [

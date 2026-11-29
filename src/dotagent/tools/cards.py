@@ -4,27 +4,31 @@ import asyncio
 import base64
 import io
 import os
+import re
 import unicodedata
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import SplitResult, urlsplit
 
 from PIL import Image
-from pydantic import Field, StringConstraints, WithJsonSchema, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, WithJsonSchema, model_validator
 
 from dotagent.agent.held_secrets import all_held_values
-from dotagent.core.errors import ToolInputError
+from dotagent.core.errors import StoreError, ToolInputError
 from dotagent.core.held import held_folder, open_regular
+from dotagent.core.logs import get_logger
 from dotagent.core.text import redact_json
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.types import ImageData
 from dotagent.policy.paths import classify_path, expand_path
 from dotagent.policy.types import ActionInfo
+from dotagent.proactive.mentions import MentionsBook, handle_of, read_book
 from dotagent.secrets import known_secrets
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool, ok
 from dotagent.tools.context import ToolContext
 from dotagent.tools.third_party import holds_third_party
 
+_log = get_logger(__name__)
 SHOW_CARDS_TOOL: str = "show_cards"
 CARDS_EVENT: str = "cards_shown"
 MAX_IMAGE_BYTES: int = 2_000_000
@@ -59,6 +63,18 @@ type Price = Annotated[
 type Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$"), WithJsonSchema({"type": "string"})]
 type ProductLink = Annotated[str, StringConstraints(max_length=2000), WithJsonSchema({"type": "string"})]
 type ImagePath = Annotated[str, StringConstraints(min_length=1, max_length=500), WithJsonSchema({"type": "string"})]
+type Handle = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=101),
+    AfterValidator(lambda handle: handle.removeprefix("@")),
+    WithJsonSchema({"type": "string"}),
+]
+# A handle as each platform allows one, and the hosts of its posts' pages (the web's `services.js` holds the same).
+_HANDLES: dict[str, re.Pattern[str]] = {
+    "x": re.compile(r"[A-Za-z0-9_]{1,15}"),
+    "linkedin": re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}"),
+}
+_POST_HOSTS: dict[str, tuple[str, ...]] = {"x": ("x.com", "twitter.com"), "linkedin": ("linkedin.com",)}
 
 
 class WorkspaceImage(FrozenModel):
@@ -73,12 +89,46 @@ class StoredImage(FrozenModel):
     alt: Label
 
 
-class PostDraft[Media](FrozenModel):
-    kind: Literal["post_draft"]
-    platform: Label
-    account: Label
+class PostAuthor[Avatar](FrozenModel):
+    name: Label | None = Field(default=None, description="Display name.")
+    handle: Handle = Field(description="Without @.")
+    verified: bool = False
+    avatar: Avatar | None = Field(default=None, description="Workspace raster.")
+
+
+class RepliedPost[Avatar](FrozenModel):
+    author: PostAuthor[Avatar]
     text: PostText
+    url: ProductLink | None = None
+
+
+class Post[Avatar, Media](FrozenModel):
+    """A social post as its platform shows it (item 2188): the owner's own, posted or a draft, and when it answers
+    someone the post it answers, drawn above it as a thread."""
+
+    kind: Literal["post"]
+    platform: Literal["x", "linkedin"]
+    state: Literal["draft", "posted"]
+    text: PostText
+    author: PostAuthor[Avatar] | None = Field(default=None, description="The owner's account; left out: their handle.")
+    url: ProductLink | None = Field(default=None, description="The post's address, once posted.")
+    in_reply_to: RepliedPost[Avatar] | None = None
+    note: Note | None = Field(default=None, description="A quiet aside.")
     media: tuple[Media, ...] = Field(default=(), max_length=4)
+
+    @model_validator(mode="after")
+    def _platform(self) -> Self:
+        if self.url is not None and self.state != "posted":
+            raise ValueError("only a posted post has a url")
+        for url in (self.url, None if self.in_reply_to is None else self.in_reply_to.url):
+            if url is not None:
+                post_link(url, self.platform)
+        for author in (self.author, None if self.in_reply_to is None else self.in_reply_to.author):
+            if author is not None and author.handle != "" and _HANDLES[self.platform].fullmatch(author.handle) is None:
+                raise ValueError(f"{author.handle!r} is not a {self.platform} handle")
+        if self.in_reply_to is not None and self.in_reply_to.author.handle == "":
+            raise ValueError("the post answered needs its author's handle")
+        return self
 
 
 class Series(FrozenModel):
@@ -165,6 +215,14 @@ def product_link(url: str) -> str:
     return url
 
 
+def post_link(url: str, platform: str) -> str:
+    """``url`` when it is a plain https address (:func:`product_link`) of a page of ``platform``'s own site."""
+    host: str = (urlsplit(product_link(url)).hostname or "").removeprefix("www.")
+    if not any(host == domain or host.endswith(f".{domain}") for domain in _POST_HOSTS[platform]):
+        raise ValueError(f"a {platform} post's link is an address on {' or '.join(_POST_HOSTS[platform])}")
+    return url
+
+
 class Product(FrozenModel):
     title: Label
     price: Price
@@ -199,8 +257,8 @@ class Products[Item](FrozenModel):
 
 
 # Literal kinds make the alternatives exclusive while keeping the exported tool schema on anyOf.
-type Card = PostDraft[WorkspaceImage] | Chart | Table | Choice | ImageGallery[WorkspaceImage] | Products[Product]
-type ShownCard = PostDraft[StoredImage] | Chart | Table | Choice | ImageGallery[StoredImage] | Products[ShownProduct]
+type Card = Post[ImagePath, WorkspaceImage] | Chart | Table | Choice | ImageGallery[WorkspaceImage] | Products[Product]
+type ShownCard = Post[str, StoredImage] | Chart | Table | Choice | ImageGallery[StoredImage] | Products[ShownProduct]
 
 
 class ShowCardsArgs(ToolArgs):
@@ -272,11 +330,8 @@ async def _store_images(images: tuple[WorkspaceImage, ...], ctx: ToolContext) ->
 
 async def _shown(card: Card, ctx: ToolContext) -> ShownCard:
     match card:
-        case PostDraft():
-            media = await _store_images(card.media, ctx)
-            return PostDraft[StoredImage](
-                kind=card.kind, platform=card.platform, account=card.account, text=card.text, media=media
-            )
+        case Post():
+            return await _shown_post(card, ctx)
         case ImageGallery():
             return ImageGallery[StoredImage](
                 kind=card.kind, title=card.title, images=await _store_images(card.images, ctx)
@@ -287,6 +342,64 @@ async def _shown(card: Card, ctx: ToolContext) -> ShownCard:
             )
         case _:
             return card
+
+
+def owner_handle(kept: str, platform: str) -> str:
+    """The owner's handle of Settings as a card draws it: empty when they set none, or one the card would refuse."""
+    handle: str = kept.strip().removeprefix("@")
+    return handle if _HANDLES[platform].fullmatch(handle) is not None else ""
+
+
+async def _owner_handle_of(platform: Literal["x", "linkedin"], ctx: ToolContext) -> str:
+    """The owner's handle of Settings › Mentions for ``platform``; none when those settings cannot be read, which is
+    logged: a post card needs the handle only to name its author, so a fault there does not stop the card (the review
+    of item 2188)."""
+    try:
+        book: MentionsBook = await read_book(ctx.runtime.store)
+    except StoreError as error:
+        _log.warning("post_card_owner_handle_unread", run_id=ctx.run_id, platform=platform, error=str(error))
+        return ""
+    return owner_handle(handle_of(book.settings, platform), platform)
+
+
+async def _shown_post(card: Post[ImagePath, WorkspaceImage], ctx: ToolContext) -> Post[str, StoredImage]:
+    """``card`` with its avatars and media saved by name, all in one bounded save; the owner's account, when the run
+    left it out, is their handle of Settings › Mentions (no handle there: none is drawn)."""
+    author: PostAuthor[ImagePath] = card.author or PostAuthor[ImagePath](
+        handle=await _owner_handle_of(card.platform, ctx)
+    )
+    replied: RepliedPost[ImagePath] | None = card.in_reply_to
+    faces: list[WorkspaceImage] = [
+        WorkspaceImage(path=face.avatar, alt=face.name or face.handle or card.platform)
+        for face in (author, None if replied is None else replied.author)
+        if face is not None and face.avatar is not None
+    ]
+    names: list[str] = [image.name for image in await _store_images((*faces, *card.media), ctx)]
+    stored: list[str] = names[: len(faces)]
+
+    def shown_author(face: PostAuthor[ImagePath]) -> PostAuthor[str]:
+        return PostAuthor[str](
+            name=face.name,
+            handle=face.handle,
+            verified=face.verified,
+            avatar=None if face.avatar is None else stored.pop(0),
+        )
+
+    return Post[str, StoredImage](
+        kind=card.kind,
+        platform=card.platform,
+        state=card.state,
+        text=card.text,
+        author=shown_author(author),
+        url=card.url,
+        in_reply_to=None
+        if replied is None
+        else RepliedPost[str](author=shown_author(replied.author), text=replied.text, url=replied.url),
+        note=card.note,
+        media=tuple(
+            StoredImage(name=name, alt=source.alt) for name, source in zip(names[len(faces) :], card.media, strict=True)
+        ),
+    )
 
 
 async def _shown_products(items: tuple[Product, ...], ctx: ToolContext) -> tuple[ShownProduct, ...]:
@@ -349,14 +462,19 @@ def build_cards_tool() -> RegisteredTool:
     return make_tool(
         name=SHOW_CARDS_TOOL,
         description=(
-            "Draw a chart, table, choice or image gallery, or show post drafts in the conversation. "
-            "Group draft alternatives in one call. Post drafts are previews only. "
+            "Draw a chart, table, choice or image gallery, or show social posts in the conversation. "
+            "Show X and LinkedIn posts, drafts and replies as post cards, never a page: the owner's own post, posted "
+            "(its url) or a draft, as the platform shows it; a reply carries the post it answers in in_reply_to. Post "
+            "cards next to each other form one row to swipe: one call per row (the posts, then the replies), each "
+            "after a short line that names what follows, accounts as links to their pages (https://x.com/handle). "
+            "A card shows and posts nothing: posting goes through the posting tools; mark a post posted only when "
+            "it is, with its url. "
             "Use draft_message for sendable email and iMessage drafts. "
             "Compare products to buy in one products card (https links, a downloaded photo each). "
-            "Images must be raster files in the workspace. "
-            "Titles and labels take up to 120 characters, a post 5,000, a table cell 240. "
-            "The web UI draws every card, the phone's app charts and products, the channels none: say what matters in "
-            "your answer."
+            "Images and avatars must be raster files in the workspace. "
+            "Titles and labels take up to 120 characters, a post 5,000, a note 80, a table cell 240. "
+            "The web UI draws every card, the phone's app charts, posts and products, the channels none: say what "
+            "matters in your answer."
         ),
         args_model=ShowCardsArgs,
         modes=ALL_MODES,

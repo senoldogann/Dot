@@ -2381,3 +2381,16 @@ TR.update(
         'Goal check': 'Hedef denetimi',
     }
 )
+
+# Item 2188: social post cards in the chat.
+TR.update(
+    {
+        'Posts': 'Gönderiler',
+        'Posted': 'Paylaşıldı',
+        'Copy the post': 'Gönderiyi kopyala',
+        'Use this draft': 'Bu taslağı kullan',
+        'Open on X': "X'te aç",
+        'Open on LinkedIn': "LinkedIn'de aç",
+        'Verified': 'Onaylı',
+    }
+)

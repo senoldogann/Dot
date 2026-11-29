@@ -1027,27 +1027,34 @@ tool's answer gives the page's address on this Mac (`/pages/<id>`), which the ru
 showed (item 601, [Browser](browser-and-computer-use.md)).
 
 **Cards in the conversation (item 1967).** `show_cards(cards)` shows up to six validated cards, in order, as one stored
-`cards_shown` event that the web UI draws live and in history: a post draft (platform, account, text, up to four raster
-images; copy, edit and cancel), a chart (line, bar, area, pie or scatter, with its data table), a table, a choice and an
-image gallery, and products (item 2123: up to twelve items, each a title, a price in an ISO 4217 currency, a store, an
-https product link, an optional workspace photo and a short note such as "in stock"), drawn as a row of cards that
-scrolls sideways and stops on a card. A tap opens the product's sheet (item 2124; a side sheet on a wide window, the
-whole screen on a phone, a native sheet in the iPhone app): Close, the store with its icon and Share over the photo,
-the photo large, the title, the run's note, the price, **Open in store** (the product's page in the browser) and a box,
-**Ask about this product**, whose message goes to the same chat with the product quoted at its start (its title; its
-price, store, note and site, the link's host alone: the composer's quote of item 1972), shown over the box as it will be
-sent, so that nothing the run wrote rides on your message unseen; the run answers about that product; a
-swipe, or the arrows, go to the card's other products. On the web a message half written in the chat's own box is never
-sent with it or lost: the sheet says to finish it first; in the iPhone app the composer's draft stays as it is. The sheet reads the card's event, so it opens from history too. Opening
-a link is not a purchase: buying asks as a payment always does. The call is a `meta` action of no risk, so it asks nothing in any mode. A card is data: it carries no
-markup and no approval, and nothing is sent or published by it. Images are workspace rasters named by a relative path,
-read through a held path under the rules of `show_page`'s files and stored with the other images. A choice, like a
-page's, writes its words into your message box and sends nothing: the words are the run's own, which a run that read
-untrusted pages can word, so only your send makes them your message; while the box holds a half-written message the tap
-is refused, so that draft is never lost. Dot Next draws the chart cards natively where they were shown, live and
-after a cold reopen (Swift Charts, in Dot's chart palette; a chart that breaks the daemon's bounds is left out), and the
-products cards as a sideways row; it does not draw the other cards (post drafts, tables, choices, image galleries), and
-the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
+`cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x or linkedin,
+`state` draft or posted, the text, the author's name, handle, verified mark and workspace avatar, left out for the
+owner's own post, whose handle is then the one of Settings › Mentions, the post's url on its platform's site once
+posted, the post it answers in `in_reply_to`, drawn above it as a thread, a note of up to 80 characters and up to four
+raster images; copy, **Open on X** or **Use this draft**, which writes the words into the message box and sends nothing;
+the posts next to each other one sideways row; an earlier Dot's `post_draft` is drawn as the owner's draft; a card's
+"posted" is the run's word, the daemon's own confirmation being its `post_draft_settled` event), a chart (line, bar,
+area, pie or scatter, with its data table), a table, a choice and an image gallery, and products (item 2123: up to
+twelve items, each a title, a price in an ISO 4217 currency, a store, an https product link, an optional workspace photo
+and a short note such as "in stock"), drawn as a row of cards that scrolls sideways and stops on a card. A tap opens the
+product's sheet (item 2124; a side sheet on a wide window, the whole screen on a phone, a native sheet in the iPhone
+app): Close, the store with its icon and Share over the photo, the photo large, the title, the run's note, the price,
+**Open in store** (the product's page in the browser) and a box, **Ask about this product**, whose message goes to the
+same chat with the product quoted at its start (its title; its price, store, note and site, the link's host alone: the
+composer's quote of item 1972), shown over the box as it will be sent, so that nothing the run wrote rides on your
+message unseen; the run answers about that product; a swipe, or the arrows, go to the card's other products. On the web
+a message half written in the chat's own box is never sent with it or lost: the sheet says to finish it first; in the
+iPhone app the composer's draft stays as it is. The sheet reads the card's event, so it opens from history too. Opening
+a link is not a purchase: buying asks as a payment always does. The call is a `meta` action of no risk, so it asks
+nothing in any mode. A card is data: it carries no markup and no approval, and nothing is sent or published by it.
+Images are workspace rasters named by a relative path, read through a held path under the rules of `show_page`'s files
+and stored with the other images. A choice, like a page's, writes its words into your message box and sends nothing: the
+words are the run's own, which a run that read untrusted pages can word, so only your send makes them your message;
+while the box holds a half-written message the tap is refused, so that draft is never lost. Dot Next draws the chart
+cards natively where they were shown, live and after a cold reopen (Swift Charts, in Dot's chart palette; a chart that
+breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft puts
+the words in the composer after any draft there); it does not draw the other cards (tables, choices, image galleries),
+and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
 
 `web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the

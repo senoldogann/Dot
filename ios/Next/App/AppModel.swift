@@ -757,6 +757,23 @@ extension AppModel {
         }
     }
 
+    /// An account's avatar on a post card (item 2188): the stored image decoded small, once, and kept in memory for the
+    /// session, so a row of cards with the same face reads and decodes it once and scrolling decodes nothing.
+    func avatar(named name: String) async -> UIImage? {
+        let key: NSString = "avatar:\(name)" as NSString
+        if let held: UIImage = images.object(forKey: key) { return held }
+        guard let engine else { return nil }
+        do {
+            let data: Data = try await engine.api.image(named: name)
+            guard let image: UIImage = ImageSizing.decoded(data, longest: ImageSizing.preview) else { return nil }
+            images.setObject(image, forKey: key)
+            return image
+        } catch {
+            logger.warning("an avatar could not be read name=\(name, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     /// The picture of an image a message carried, kept in memory for the session (item 1992).
     func attachmentPicture(_ id: String) async -> UIImage? {
         let key: NSString = "att:\(id)" as NSString

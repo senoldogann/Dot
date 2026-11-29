@@ -1515,7 +1515,7 @@ SHELL_FILES_BROWSER: tuple[ScriptedTurn, ...] = (
     _turn("write_file", path="note.txt", content="hi"),
     _turn("read_file", path="note.txt"),
     _turn("browser_act", label="Save"),
-    _turn("show_cards", cards=[{"kind": "post_draft", "platform": "X", "account": "@owner", "text": "Draft text."}]),
+    _turn("show_cards", cards=[{"kind": "post", "platform": "x", "state": "draft", "text": "Draft text."}]),
     _turn("browser_act", label="Post"),
     PAY_NOW,
 )

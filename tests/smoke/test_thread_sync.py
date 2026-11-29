@@ -266,6 +266,17 @@ async def test_a_cold_chat_view_includes_pages_and_charts_from_older_runs_in_its
         CARDS_EVENT,
         {"version": 1, "cards": [{"kind": "products", "title": "Mini PCs", "items": []}]},
     )
+    # A post card (item 2188) is drawn by the phone too: a run's posts older than the newest run's tail reach the view.
+    posts: EventRecord = await store.add_event(
+        earlier.id,
+        CARDS_EVENT,
+        {"version": 1, "cards": [{"kind": "post", "platform": "x", "state": "draft", "text": "A draft"}]},
+    )
+    earlier_draft: EventRecord = await store.add_event(
+        earlier.id,
+        CARDS_EVENT,
+        {"version": 1, "cards": [{"kind": "post_draft", "platform": "X", "account": "@me", "text": "Old"}]},
+    )
     await store.add_event(earlier.id, "assistant", {"text": "Words are not shown events.", "step": 1})
     await store.finish_run(earlier.id, "done", "The chart is above.")
     latest: RunRecord = await _run(store, chat.id, None)
@@ -275,8 +286,8 @@ async def test_a_cold_chat_view_includes_pages_and_charts_from_older_runs_in_its
     assert answer.status_code == 200, answer.text
     view: ThreadView = ThreadView.model_validate_json(answer.content)
     assert view.newest is not None and view.newest.run.id == latest.id
-    assert view.shown_events == [event, chart, odd, products], (
-        "a card event without a chart or products and a malformed page stay out"
+    assert view.shown_events == [event, chart, odd, products, posts, earlier_draft], (
+        "a card event without a chart, products or a post and a malformed page stay out"
     )
     assert event not in view.newest_events
 

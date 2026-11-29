@@ -498,6 +498,12 @@ struct ChatScreen: View {
             ShownProductsCard(products: products, ask: { text in
                 await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
             })
+        case .posts(_, let posts):
+            ShownPostsCard(
+                posts: posts, use: toComposer,
+                copied: {
+                    toast = ToastMessage(id: UUID(), text: String(localized: "Copied", comment: "Code block header after a copy"), systemImage: "checkmark", actionTitle: nil)
+                })
         case .thought(_, let text, let live):
             ThoughtRow(text: text, live: live)
         case .tool(let entry):

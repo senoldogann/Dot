@@ -245,6 +245,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case chart(id: String, chart: ShownChart)
     /// A products card the run showed (`show_cards`, item 2123), kept at its event as a chart is.
     case products(id: String, products: ShownProducts)
+    /// A row of social posts the run showed (`show_cards`, kind `post`, item 2188): the posts next to each other in one
+    /// call, kept at its event as a chart is.
+    case posts(id: String, posts: ShownPosts)
     /// The message a routine sent into the chat (a schedule's, a watcher's or a hook's run, owner 2026-11-27): one compact
     /// row, "Routine · <its title>", whose chevron shows the whole `prompt`; never an owner's bubble.
     case automation(id: String, title: String, prompt: String)
@@ -267,7 +270,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .firstWords(let id, _):
+            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -486,11 +489,25 @@ private func runItems(
             guard let page: ShownPage = ShownPage(event: event) else { continue }
             items.append(Built(item: .page(id: "page:\(event.id)", page: page), category: .page, start: event.ts, end: event.ts))
         case "cards_shown":
-            // Each card the phone draws, in the event's order: a chart or a products row (the other kinds are the web's),
-            // each numbered among the cards of its kind.
+            // Each card the phone draws, in the event's order: a chart, a products row or a row of the posts next to each
+            // other (the other kinds are the web's), each numbered among the cards of its kind.
             var charts: Int = 0
             var rows: Int = 0
+            var postRows: Int = 0
+            var row: [ShownPosts.Post] = []
+            func endRow() {
+                guard !row.isEmpty else { return }
+                items.append(
+                    Built(item: .posts(id: "posts:\(event.id):\(postRows)", posts: ShownPosts(posts: row)), category: .page, start: event.ts, end: event.ts))
+                postRows += 1
+                row = []
+            }
             for card in event.data["cards"]?.array ?? [] {
+                if ShownPosts.isPost(card) {
+                    if let post: ShownPosts.Post = ShownPosts.post(card, at: row.count) { row.append(post) }
+                    continue
+                }
+                endRow()
                 if let chart: ShownChart = ShownChart(card: card) {
                     items.append(
                         Built(item: .chart(id: "chart:\(event.id):\(charts)", chart: chart), category: .page, start: event.ts, end: event.ts))
@@ -503,6 +520,7 @@ private func runItems(
                     rows += 1
                 }
             }
+            endRow()
         case "plan":
             let steps: [PlanStep] = (event.data["steps"]?.array ?? []).compactMap { step in
                 guard let text: String = step["text"]?.string, !text.isEmpty else { return nil }
