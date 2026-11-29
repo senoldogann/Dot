@@ -197,12 +197,20 @@ async def test_the_targets_outlive_the_plan_changes_and_reach_the_goal_check(log
             _turn(_write("leads.csv"), _plan(["done", "in_progress"], None)),
             _turn(
                 _plan(["done", "in_progress"], ""),
+                # The look at leads.csv a run makes before it ends done (item 2096), which the check cites (item 2097).
+                _call("read_file", {"path": "leads.csv"}),
                 _call(MARK_PLAN_STEP_TOOL, {"step": 2, "status": "done", "evidence": "wc -l leads.csv printed 21"}),
             ),
             _finish("leads.csv has 20 leads; wc -l counts 21 lines with the header.", True),
             _turn(
                 _call(
-                    GOAL_TOOL, {"decision": "achieved", "reason": "The count is in the digest.", "unproven_steps": []}
+                    GOAL_TOOL,
+                    {
+                        "decision": "achieved",
+                        "reason": "The count is in the digest.",
+                        "unproven_steps": [],
+                        "evidence": ["E1", "E2"],
+                    },
                 )
             ),
         ],

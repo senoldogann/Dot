@@ -650,9 +650,12 @@ class QueuedFile(FrozenModel):
 
 
 class QueuedMessageView(QueuedMessage):
-    """A queued message with the files it carries named, so editing it puts them back in the box (item 376)."""
+    """A queued message with the files it carries named, so editing it puts them back in the box (item 376), and
+    whether it may start now as a task of its own of its chat (``separate``, item 2131: **Run separately**, which moves
+    it to a new task, ``POST /api/queue/{id}/move`` with no thread)."""
 
     files: list[QueuedFile]
+    separate: bool
 
 
 class QueueView(FrozenModel):
@@ -889,6 +892,8 @@ class ScheduleCreateRequest(FrozenModel):
     # Item 1855: the file name of a check in Dot's checks folder that each firing runs first; only a repeating
     # schedule takes one.
     precheck: str | None = Field(default=None, max_length=80)
+    # Item 2138: the sources each firing reads first, without a model (a page's address, "mail", "github").
+    watch: tuple[str, ...] = Field(default=(), max_length=5)
     # Item 464: false saves it switched off, as a template's schedule is until the owner has read its goal; the room for
     # one more switched on is checked when it is switched on.
     enabled: bool = True
@@ -919,6 +924,8 @@ class ScheduleUpdateRequest(FrozenModel):
     agent_id: str | None = None
     # Left out, the schedule keeps its check (item 1855), as a client from before it sends none; null removes it.
     precheck: str | None = Field(default=None, max_length=80)
+    # Left out, the schedule keeps its watched sources (item 2138), as a client from before it sends none.
+    watch: tuple[str, ...] = Field(default=(), max_length=5)
     # Left out (item 723), the schedule stays switched on or off as it is now: a form opened before the owner switched
     # it in the list put its old state back when it was saved.
     enabled: bool | None = None
@@ -1025,9 +1032,12 @@ class SandboxRequest(FrozenModel):
 
 
 class FreeModeRequest(FrozenModel):
-    """Whether the owner's free mode is on (item 922): ``[policy] free``."""
+    """Whether the owner's free mode is on (item 922): ``[policy] free``. ``confirmed`` says that a phone's app showed
+    what free mode means and the owner said yes to it (item 2125): a phone's key switches it on only with it; the
+    installation's token needs none."""
 
     free: bool
+    confirmed: StrictBool = False
 
 
 class FreeModeView(FrozenModel):
@@ -2246,6 +2256,11 @@ class McpServerView(FrozenModel):
     # Tools of a server that is up whose schema Dot could not hand to the model. Empty when none were dropped.
     # The server's state stays ``ready``: the whole server is ``left_out`` only when it is not connected.
     left_out: tuple[McpLeftOut, ...] = ()
+    # It signs in with an OAuth client the owner registered (item 2111).
+    owner_client: bool = False
+    # GitHub's server (item 2113): whether Dot asks it for its read tools alone; ``None`` for any other server, or one
+    # not added on the Connectors page, whose switch is where it is set up.
+    read_only: bool | None = None
 
 
 class McpOfferedTool(FrozenModel):
@@ -2294,6 +2309,8 @@ class McpServiceView(FrozenModel):
     signs_in: bool
     logo: str | None
     added: bool
+    # How to make the OAuth client the service signs in with (item 2111); ``None`` for one that registers its own.
+    setup: str | None = None
 
 
 class McpServersView(FrozenModel):
@@ -2301,6 +2318,16 @@ class McpServersView(FrozenModel):
 
     servers: tuple[McpServerView, ...]
     services: tuple[McpServiceView, ...]
+
+
+class McpClientAdd(FrozenModel):
+    """The OAuth client the owner registered with the authorization server of a server they add by its address (item
+    2111): its id and secret, kept in Dot's ``.env`` like a service's key, and the scopes to ask for (none: those the
+    server's metadata lists)."""
+
+    client_id: str
+    client_secret: str | None
+    scopes: tuple[str, ...]
 
 
 class McpServerAdd(FrozenModel):
@@ -2314,6 +2341,8 @@ class McpServerAdd(FrozenModel):
     origin: str
     # The values of the service's secrets, by name (item 408): kept in Dot's ``.env``, never in the record.
     secrets: dict[str, str] = Field(default_factory=dict)
+    # An OAuth client the owner registered for a server added by its address (item 2111).
+    client: McpClientAdd | None = None
 
 
 class McpReconnect(FrozenModel):
@@ -2322,22 +2351,39 @@ class McpReconnect(FrozenModel):
     origin: str
 
 
+class McpReadOnly(FrozenModel):
+    """``PUT /mcp/servers/{name}/read-only``: whether Dot asks GitHub's server for its read tools alone (item 2113)."""
+
+    on: bool
+
+
 class McpSwitch(FrozenModel):
     """``PUT /mcp/servers/{name}/switch``: whether a server that comes with Dot is on (item 583)."""
 
     on: bool
 
 
+class KeyCheck(FrozenModel):
+    """The last check of a provider's key since the daemon started (item 2054): whether the provider took it, its words
+    (the provider's own, as the check's result carries them) and when, in seconds since the epoch."""
+
+    ok: bool
+    detail: str
+    at: float
+
+
 class KeyView(FrozenModel):
     """The API key of one provider as the Settings page shows it; the value never leaves the daemon. ``source`` is where
     the key in use comes from (``None``: it is not set), ``saved`` whether Dot's ``.env`` file holds one (the page saves
-    and removes only that one), ``tail`` the last characters of the key in use ("" when unset or too short)."""
+    and removes only that one), ``tail`` the last characters of the key in use ("" when unset or too short), ``check``
+    the last check of that key (``None``: none since the key changed or the daemon started)."""
 
     provider: str
     name: str
     source: SecretSource | None
     saved: bool
     tail: str
+    check: KeyCheck | None
 
 
 class KeysView(FrozenModel):

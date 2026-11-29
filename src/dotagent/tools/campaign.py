@@ -39,7 +39,7 @@ from dotagent.agent.proof import (
     unproven,
 )
 from dotagent.agent.review import GoalChecker, GoalRequest, GoalVerdict, goal_digest, shorten_reason
-from dotagent.agent.verify import RunFacts, checked_facts
+from dotagent.agent.verify import RunFacts, checked_facts, record_ids
 from dotagent.codemode.inner import CAMPAIGN_ACHIEVED_TOOL, NestedCalls, NestedResult
 from dotagent.config import AppConfig
 from dotagent.core.errors import ProviderError, ToolExecutionError
@@ -317,6 +317,9 @@ async def _checked_request(campaign: CampaignRecord, evidence: str, ctx: ToolCon
         keep_going=False,
         # Its sessions have no run's facts to read from, so this check cannot inspect a file (item 1363).
         inspectable=False,
+        # The facts list the session's record with ids (item 2097): a verdict may cite them, and need not.
+        record_ids=record_ids(facts),
+        cites_record=False,
     )
 
 

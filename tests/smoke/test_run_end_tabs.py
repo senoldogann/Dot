@@ -1,6 +1,6 @@
-"""The end of a run tidies its chat's tabs (item 696): the manager tells the browsers, as the run's end is stored and
-before the chat's queue moves on, that a helper's chat and the chat of a run nobody watches (item 1168) may close all
-their tabs and another chat all but its current one.
+"""The end of a run closes its chat's tabs (items 696 and 2152): the manager tells the browsers, as the run's end is
+stored and before the chat's queue moves on, to close every tab of the chat, whoever ran in it, unless the run ended
+needing something of the owner: then its current tab stays for ``tab_idle_s``, for the owner's answer to go on from.
 
 The runs play in the real loop with the scripted model; the browsers are only asked, no Chrome starts.
 """
@@ -30,23 +30,36 @@ _RUN_WAIT_S: float = 60.0
 _FINISH: ScriptedTurn = ScriptedTurn(
     text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}),)
 )
+_NEEDS_OWNER: ScriptedTurn = ScriptedTurn(
+    text="",
+    calls=(
+        ScriptedCall(
+            tool=FINISH_TOOL,
+            arguments={
+                "answer": "The bank asks for a code.",
+                "success": True,
+                "needs_from_user": "Type the one-time code in the bank's page",
+            },
+        ),
+    ),
+)
 
 
-async def test_a_runs_end_keeps_its_current_tab_and_a_helpers_or_a_schedules_end_closes_all(
+async def test_a_runs_end_closes_its_chats_tabs_unless_it_waits_on_the_owner(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config: AppConfig = eval_config(load_default_config())
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
-    told: list[tuple[str, bool]] = []
+    told: list[tuple[str, float]] = []
     with scratch_home() as home, eval_environment(home, {}):
         runtime: Runtime = await open_runtime(config, login_env)
         try:
             await runtime.router.register(
-                _PROVIDER, ScriptedProvider(_PROVIDER, [_FINISH, _FINISH, _FINISH, _FINISH, _FINISH])
+                _PROVIDER, ScriptedProvider(_PROVIDER, [_FINISH, _FINISH, _NEEDS_OWNER, _FINISH, _FINISH])
             )
 
-            async def end_of_run(thread_id: str, *, keep_current: bool) -> None:
-                told.append((thread_id, keep_current))
+            async def end_of_run(thread_id: str, keep_s: float) -> None:
+                told.append((thread_id, keep_s))
 
             monkeypatch.setattr(runtime.browsers, "end_of_run", end_of_run)
             manager: RunManager = RunManager(runtime)
@@ -68,7 +81,7 @@ async def test_a_runs_end_keeps_its_current_tab_and_a_helpers_or_a_schedules_end
                         "ask", False, (),
                     )  # fmt: skip
                     scheduled = await manager.wait(scheduled.id)
-                    # A loop of the owner's chat is a schedule's run in it: the chat keeps its tab (item 1168).
+                    # A loop of the owner's chat is a schedule's run in it: its tabs close as well.
                     owners: RunRecord = await manager.start(
                         "Open the shop", "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask",
                         False, (),
@@ -89,11 +102,11 @@ async def test_a_runs_end_keeps_its_current_tab_and_a_helpers_or_a_schedules_end
     assert scheduled.status == "done", scheduled
     assert looped.status == "done", looped
     assert told == [
-        (parent.thread_id, True),
-        (helped.run.thread_id, False),
-        (scheduled.thread_id, False),
-        (owners.thread_id, True),
-        (owners.thread_id, True),
+        (parent.thread_id, 0.0),
+        (helped.run.thread_id, 0.0),
+        (scheduled.thread_id, config.browser.tab_idle_s),
+        (owners.thread_id, 0.0),
+        (owners.thread_id, 0.0),
     ]
 
 

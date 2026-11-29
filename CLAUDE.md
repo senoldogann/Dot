@@ -35,8 +35,8 @@ parts, ios.yml's short set) run on the push to main that merges it, each when th
 green can affect it (`scripts/python_ci.py`, `scripts/browser_ci.py`, ios.yml's paths; a decision that fails runs
 everything). So `main`'s macOS run is where a break only macOS shows is seen: the issue "main is red on macOS" says
 so (item 1899), and a red `main` is fixed before anything else is merged. The owner's Dot is updated only from a
-commit `uv run python scripts/main_macos_green.py check` says is green. The whole browser and iPhone suites run each
-night and when asked (`gh workflow run browser.yml` or `ios.yml --ref <branch>`, a branch's macOS run before its pull
+commit `uv run python scripts/main_macos_green.py check` says is green. The whole browser suite (four parallel shards,
+about half an hour) and the iPhone suite run each night and when asked (`gh workflow run browser.yml` or `ios.yml --ref <branch>`, a branch's macOS run before its pull
 request merges). `-n auto` spreads the tests over the Mac's cores.
 
 ```bash

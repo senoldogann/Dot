@@ -48,7 +48,7 @@ from dotagent.config_edit import BUDGET_SETTINGS, BudgetSetting, set_budget
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import config_path, workspace_dir
-from dotagent.llm.pricing import PriceBook, TokenUse, estimate, tier_sizes
+from dotagent.llm.pricing import CostEstimate, PriceBook, TokenUse, estimate, tier_sizes
 from dotagent.llm.router import offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
 from dotagent.llm.types import Effort, ModelInfo
@@ -67,6 +67,7 @@ from dotagent.server.changes import ChangesView, chat_changes, chat_runs
 from dotagent.server.chatcontext import ChatContext, chat_context
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import local_hosts, refuse_from_a_phone
+from dotagent.server.routine_results import routine_results, usage_results
 from dotagent.server.sending import send_once
 from dotagent.server.stream import (
     UNREAD_BY_PAGES,
@@ -132,6 +133,7 @@ from dotagent.store.models import (
     ThreadRecord,
     chat_team,
 )
+from dotagent.store.results import RoutineResults, UsageResults
 from dotagent.store.space import ensure_space, floor_bytes
 from dotagent.store.stats import RunBudget, RunCosts, Usage, local_day_start
 from dotagent.tools.schedule import chat_options, schedule_mode
@@ -411,8 +413,15 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             local_day_start(time.time(), query.days - 1), sizes
         )
         by_run: dict[str, list[TokenUse]] = await store.token_uses_of_runs([run.run_id for run in used.top_runs], sizes)
+        # What the period's runs came to beside what they cost (item 2139): every run's dollars, failed ones too, over
+        # the runs that ended done is the cost of a verified result.
+        since: float = local_day_start(time.time(), query.days - 1)
+        routines: tuple[RoutineResults, ...] = await routine_results(store, book, sizes, since)
+        whole: CostEstimate = estimate(book, [use for uses in by_day.values() for use in uses], sizes)
+        results: UsageResults = await usage_results(store, routines, whole, since)
         return used.model_copy(
             update={
+                "results": results,
                 "days": tuple(
                     day.model_copy(update={"cost": estimate(book, by_day.get(day.day, []), sizes)}) for day in used.days
                 ),
