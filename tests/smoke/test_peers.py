@@ -36,6 +36,18 @@ def _turn(tool: str, arguments: dict[str, str | bool]) -> ScriptedTurn:
     return ScriptedTurn(text="", calls=(ScriptedCall(tool=tool, arguments=dict(arguments)),))
 
 
+def _read_and_finish(path: Path, answer: str) -> ScriptedTurn:
+    """A finish that reads ``path`` back in the same step, as a run that wrote it must before it ends done (item
+    2096)."""
+    return ScriptedTurn(
+        text="",
+        calls=(
+            ScriptedCall(tool="read_file", arguments={"path": str(path)}),
+            ScriptedCall(tool=FINISH_TOOL, arguments={"answer": answer, "success": True}),
+        ),
+    )
+
+
 def _script(path: Path) -> list[ScriptedTurn]:
     """The turns of both runs in the order they are asked: the first run changes the file and asks the owner; the second
     writes without reading, reads, writes and finishes; the first, answered, finishes."""
@@ -45,8 +57,8 @@ def _script(path: Path) -> list[ScriptedTurn]:
         _turn("write_file", {"path": str(path), "content": "Overwritten by the second run.\n"}),
         _turn("read_file", {"path": str(path)}),
         _turn("write_file", {"path": str(path), "content": _BOTH}),
-        _turn(FINISH_TOOL, {"answer": "Added my line.", "success": True}),
-        _turn(FINISH_TOOL, {"answer": "Sent.", "success": True}),
+        _read_and_finish(path, "Added my line."),
+        _read_and_finish(path, "Sent."),
     ]
 
 
@@ -115,7 +127,7 @@ def _approval_script(path: Path) -> list[ScriptedTurn]:
     return [
         _turn("write_file", {"path": str(path), "content": "By the run that waited.\n"}),
         _turn("write_file", {"path": str(path), "content": "By the second run.\n"}),
-        _turn(FINISH_TOOL, {"answer": "Written.", "success": True}),
+        _read_and_finish(path, "Written."),
         _turn(FINISH_TOOL, {"answer": "Left it to the other run.", "success": True}),
     ]
 

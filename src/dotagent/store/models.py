@@ -196,6 +196,9 @@ class ThreadSummary(FrozenModel):
     loop_next_at: float | None
     team: ChatTeam | None
     campaign_id: str | None = None
+    # Why the newest run ended as the store keeps it (``end_reason``, item 2096: the pages say "Not verified" for
+    # ``unverified``, not "Failed"); ``None`` while it works or when no reason was kept.
+    latest_end_reason: str | None = None
 
 
 class ThreadRevision(FrozenModel):

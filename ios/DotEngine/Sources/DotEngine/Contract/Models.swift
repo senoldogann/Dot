@@ -62,6 +62,9 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
     public let actorId: String?
     public let lastMessage: String
     public let lastRole: String
+    /// Why the newest run ended as the store keeps it (`unverified`: an act of it no call was seen to hold, item 2096);
+    /// `nil` while it works, when no reason was kept, and from an older daemon.
+    public var latestEndReason: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, title, source, unread
@@ -75,7 +78,14 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
         case actorId = "actor_id"
         case lastMessage = "last_message"
         case lastRole = "last_role"
+        case latestEndReason = "latest_end_reason"
     }
+}
+
+/// Whether a run ended not verified (item 2096): stored failed with the reason `unverified`. It is neither done nor a
+/// failure of its work: an act of it was never seen to hold.
+public func endedUnverified(status: String, endReason: String?) -> Bool {
+    status == "failed" && endReason == "unverified"
 }
 
 public struct ThreadRow: Codable, Sendable, Hashable {
