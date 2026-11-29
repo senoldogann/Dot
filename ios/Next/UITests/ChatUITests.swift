@@ -154,6 +154,32 @@ final class ChatUITests: XCTestCase {
         add(shot)
     }
 
+    /// The owner's report of 2026-11-25, kept for the one status the capsule still has with a clock (item 2105): while the
+    /// run waits on the owner the clock goes on every second though no event comes (`n2-asks`: two asks, no events).
+    func testTheWaitingOnYouClockTicksWithNoEvents() {
+        let app: XCUIApplication = launch("n2-asks")
+        let status: XCUIElement = app.buttons["capsule.status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        let first: String = status.label
+        XCTAssertTrue(first.hasPrefix("Waiting on you, "), "the capsule says the run waits on the owner, with its clock: \(first)")
+        let second: String = nextLabel(of: status, after: first, within: 2.5)
+        XCTAssertNotEqual(second, first, "the clock moved on its own: \(first) -> \(second)")
+        let third: String = nextLabel(of: status, after: second, within: 2.5)
+        XCTAssertNotEqual(third, second, "and again a second later: \(second) -> \(third)")
+    }
+
+    /// The element's label once it differs from `label`, read every 100 ms (an `XCTNSPredicateExpectation` reads it about
+    /// once a second, so a tick could be seen a second late, past the wait on a slow runner); the last label read when
+    /// nothing changed within `seconds`.
+    private func nextLabel(of element: XCUIElement, after label: String, within seconds: TimeInterval) -> String {
+        var now: String = element.label
+        _ = holds(within: seconds) {
+            now = element.label
+            return now != label
+        }
+        return now
+    }
+
     /// The owner's report of 2026-11-27: the capsule says "Waiting for N helpers" only while the main run has stopped for
     /// them (`n2-helpers`: its step's one open call is a delegate); while it works beside its helper (`n2-chat`) it has
     /// no status (item 2105). No spinner, and the status takes only its words' width, so that the helpers keep their room.

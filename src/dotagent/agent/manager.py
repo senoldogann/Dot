@@ -3514,6 +3514,12 @@ class RunManager:
                 {"thread_id": thread_id, "run_id": newest[0].id, "message_id": message_id},
             )
         ids: list[str] = [queued.id for queued in await store.list_queued(thread_id)]
+        if message_id not in ids:
+            # The queue was emptied between the read of the message and this one: the message started or was removed.
+            raise RunConflict(
+                "the message is no longer queued: it started or was removed",
+                {"thread_id": thread_id, "message_id": message_id},
+            )
         if ids[0] != message_id:
             await store.order_queue(thread_id, [message_id, *(other for other in ids if other != message_id)])
         # The press is the owner's word that the queue goes on.
