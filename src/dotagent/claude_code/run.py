@@ -115,7 +115,7 @@ from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lap
 from dotagent.agent.resume import RESUMED_EVENT, resumed_event_data
 from dotagent.agent.review import GoalChecker
 from dotagent.agent.scaffold import PROFILE_RUNS, Scaffold, scaffold_for
-from dotagent.agent.streammask import StreamMask, delta_event, said_in_harness
+from dotagent.agent.streammask import STREAM_WINDOW_S, StreamMask, delta_event, said_in_harness
 from dotagent.agent.verify import RunFacts, new_facts, with_outcomes
 from dotagent.claude_code.cut import (
     CONTINUED_EVENT,
@@ -797,7 +797,7 @@ class _Follow:
     stream: StreamMask = field(init=False)
 
     def __post_init__(self) -> None:
-        self.stream = StreamMask(self.show)
+        self.stream = StreamMask(self.show, STREAM_WINDOW_S)
 
     @property
     def runtime(self) -> Runtime:
@@ -827,6 +827,13 @@ class _Follow:
     async def follow(self) -> str:
         """Read the program's output until a result comes after the program took in each message sent; the model's
         last answer."""
+        try:
+            return await self._follow()
+        finally:
+            # A step that failed leaves no words heard for a timer to show after it (item 2198).
+            self.stream.drop()
+
+    async def _follow(self) -> str:
         while True:
             item: _Item = await self._next()
             match item:
@@ -1006,6 +1013,9 @@ class _Follow:
                 )
             case BlockBegan() if self.step is not None:
                 self.step.kinds[event.index] = event.kind
+                if event.kind == "tool":
+                    # The words before a call are shown before what the call does (item 2198).
+                    await self.stream.show_heard()
                 called: str | None = dot_tool(event.tool, self.door) if event.kind == "tool" else None
                 if called is not None:
                     self.step.tools.append(called)

@@ -790,8 +790,9 @@ a run, and neither asks you:
   a command. What streams is masked as it comes, a secret split between two pieces of the stream included: what may
   still become part of a secret waits for the next piece (the word being written, the start of a key Dot holds, words
   such as `Bearer` or `password =` until their value has come, the header of a private key), and plain words are shown
-  as they come. A secret in quotes, with spaces in it and introduced by more than a few words, can show its start while
-  it streams; the stored message masks it whole.
+  as they come. What comes within a tenth of a second is masked together (item 2198), which finds what a split
+  between two pieces would hide no worse. A secret in quotes, with spaces in it and introduced by more than a few words,
+  can show its start while it streams; the stored message masks it whole.
 - The browser and desktop tools check every field that would take a password, one-time-code or card text, whatever
   element the step names (a desktop `menu` step that pastes is not). Outside `yolo` they refuse it, and the step is
   yours (item 429), with the browser yours to take over and fill. In `yolo` the run types it (item 443): a code it can

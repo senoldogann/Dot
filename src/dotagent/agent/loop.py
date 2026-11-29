@@ -215,7 +215,7 @@ from dotagent.agent.stepmodel import (
     routed_event,
     step_state,
 )
-from dotagent.agent.streammask import Said, StreamMask, delta_event, said_in_loop
+from dotagent.agent.streammask import STREAM_WINDOW_S, Said, StreamMask, delta_event, said_in_loop
 from dotagent.agent.templates import AgentTeam, team_of
 from dotagent.agent.verify import (
     RunFacts,
@@ -3464,7 +3464,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         await runtime.bus.emit(run.id, "delta", delta_event(delta, steps, said), False)
 
     # A step's stream is masked as its stored message is: a secret split between two deltas is not shown (item 551).
-    sink: StreamMask = StreamMask(show)
+    sink: StreamMask = StreamMask(show, STREAM_WINDOW_S)
     shown_lessons.update(
         await _read_same_goal_skills(agent, history, callable_tools, context, skills.skills, info.vision)
     )
@@ -3797,6 +3797,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             steps -= 1
             ratio = 1.0
             continue
+        finally:
+            # A step that ended without its stream's end (it failed, or the run stopped) leaves no words heard for a
+            # timer to show after it (item 2198); after a step that ended well there are none.
+            sink.drop()
         # The run's own model is back once it answers; a step routed to another model meanwhile says nothing of it.
         if unreachable_since is not None and routed is None:
             waited_s: float = round(time.monotonic() - unreachable_since, 1)
