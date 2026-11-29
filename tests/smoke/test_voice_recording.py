@@ -260,9 +260,12 @@ async def playwright_of_the_module() -> AsyncIterator[Playwright]:
         yield started
 
 
-@pytest_asyncio.fixture(scope="module", loop_scope="module")
+@pytest_asyncio.fixture(loop_scope="module")
 async def chromium(playwright_of_the_module: Playwright, runtime: Runtime) -> AsyncIterator[Browser]:
-    """Chrome as the other browser tests start it: no flag of a fake microphone (see the module's docstring)."""
+    """Chrome as the other browser tests start it: no flag of a fake microphone (see the module's docstring). One for
+    each test: on the macOS runners a Chrome the module shared ran no page's audio after the tests that refuse the
+    microphone (runs 46097316719 and 46256178158: every recording test after them waited for its worklet's blocks in
+    vain, those before them passed), while a Chrome started afresh runs it."""
     launched: Browser = await playwright_of_the_module.chromium.launch(
         channel=runtime.config.browser.channel, headless=True
     )
