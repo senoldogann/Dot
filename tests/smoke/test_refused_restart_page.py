@@ -145,7 +145,8 @@ async def test_a_refused_run_offers_a_restart_on_a_model_the_owner_picks(own_hom
             async with asyncio.timeout(_SETTLE_S):
                 restarted: RunRecord = await manager.wait(new_id)
             assert (restarted.model, restarted.goal, restarted.thread_id) == (OTHER, GOAL, refused.thread_id)
-            await expect(page.get_by_text("The notes, in short.")).to_be_visible()
+            # The chat's last words stand in its sidebar row too: the answer is read in the conversation.
+            await expect(page.get_by_role("main").get_by_text("The notes, in short.")).to_be_visible()
 
             # Settings › Models: the model of security research within a scope.
             await page.goto(f"{address}/#/settings/models")
