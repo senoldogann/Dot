@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2200](2200.md) | done | 2026-11-29 | A goal the run is not to come back without holds it until its limit |
 | [2199](2199.md) | built | 2026-11-29 | The Activity view reads its rows' channels in one query |
 | [2198](2198.md) | built | 2026-11-29 | What a model streams reaches the screens at most ten times a second |
 | [2197](2197.md) | built | 2026-11-29 | A run's stream hears its own runs alone and writes what came together in one piece |

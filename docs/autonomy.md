@@ -13,7 +13,7 @@ other, so every mix works. Each has a default in the configuration, and a single
 facts under More on its side panel show them. The composer of the web UI sends nothing for a picker you did
 not touch, so the daemon applies its current default. A task or research run starts in goal mode unless you turn it
 off (`--no-goal-mode`, `goal_mode: false`, or the composer switch). A chat never has goal mode. Approvals stay `ask`
-unless you choose otherwise, and a run is sent back at most `goal_patience` times (4). The `yolo` choice (Ask only to pay) is remembered
+unless you choose otherwise, and a run is sent back at most `goal_patience` times (4), but one held to your words until its limit (below, item 2200). The `yolo` choice (Ask only to pay) is remembered
 by the browser, and the run page carries a chip for it.
 
 **Approvals** decide who answers a question of the [policy](safety.md#safety), the `ask` outcome of its decision order,
@@ -163,7 +163,8 @@ digest as before. Its verdict is one of:
   reached. The checker's words are no instruction of yours: what the run does then is decided by the gate as every
   step.
 - `continue`: the goal is not reached yet, so the run is sent back to work with the instruction of the checker. A run is
-  sent back at most `goal_patience` times; after that it ends as failed and keeps its answer.
+  sent back at most `goal_patience` times; after that it ends as failed and keeps its answer. A run held to your words
+  ("Asked not to stop", below) is sent back until its limit instead.
 - `blocked`: the goal cannot be reached from here (it needs you, a credential or something that does not exist). The run
   ends as failed with its answer and the reason. A **schedule's firing** whose own finish said what it needs from you
   (`needs_from_user`) ends as **done** instead (item 1952), the check's words under its answer saying the goal waits on
@@ -239,12 +240,18 @@ only a diagnosis was asked) changes nothing, and what needs you (a decision, a c
 
 **Asked not to stop.** When the message you start a `task` or `research` run with asks it not to stop until the work is
 done (whole words such as "don't stop", "keep going", "never stop", "until it is done", "durma", "hiç durma", "bitene
-kadar", "tamamlanana kadar"; not "don't stop the server", "wait until it is done" or "bitene kadar bekle"), the run is
+kadar", "tamamlanana kadar"; not "don't stop the server", "wait until it is done" or "bitene kadar bekle"), or names a
+condition it is not to come back without ("bulmadan gelme", "bulana kadar", "don't come back without", "until you
+find", "don't give up", "pes etme"; not "eve gelme saati" or "wait until you find it"), the run is
 in goal mode whatever the switch says, and the facts under the panel's More show "On, asked not to stop". Its goal check
 is told that you asked: it accepts a finish only when every part of the goal is done and the evidence shows it, and a
 stop to report progress is `continue`, unless what is left waits on time and a run scheduled in the chat picks it up
 (`scheduled`): work the run could do now never waits for that run. A run that ends so with no run scheduled is sent
-back to schedule one. A delegated run and a campaign's session keep their own setting, and a resumed run, one that an
+back to schedule one. Such a run with a limit (`run_max_minutes` or `run_max_tokens`, item 2200) is held to your words
+past `goal_patience`: a `continue` sends it back with the next step to take however many rounds it had, so the limit
+ends it, and its last answer then says what it tried and the next step it would take, not an excuse; a `blocked` sends
+it back to take another way `goal_patience` times in a row before it stands, and one that waits on you (a card it left you, what
+its finish asks of you) stands at once. A run with neither limit keeps the `goal_patience` bound. A delegated run and a campaign's session keep their own setting, and a resumed run, one that an
 answer starts and a follow-up on the run's page keep the run's. Whatever the model, every task and research run outside
 a campaign is told to keep acting while the goal leaves work it can do, not to stop to report progress or to offer what
 the goal asks for, and to take an ask to keep going at its word. This is not **Keep going** in the composer's **Options**,

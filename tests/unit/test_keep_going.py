@@ -34,6 +34,21 @@ from dotagent.agent.keep_going import keep_going_ask
         ("İşi bitirene kadar devam et.", "bitirene kadar"),
         ("Liste tamamlanana kadar ekle.", "tamamlanana kadar"),
         ("Liste tamamlanincaya kadar ekle.", "tamamlanincaya kadar"),
+        # A condition the run is not to come back without (item 2200).
+        ("Bu sitede açık bulmadan gelme.", "bulmadan gelme"),
+        ("zafiyet bulmadan bana gelme", "bulmadan bana gelme"),
+        ("Bulmadan sakın geri dönme!", "Bulmadan sakın geri dönme"),
+        ("bulmadan donme", "bulmadan donme"),
+        ("Bitirmeden bırakma.", "Bitirmeden bırakma"),
+        ("Don't come back without a finding.", "Don't come back"),
+        ("Do not return until the bug is reproduced.", "Do not return"),
+        ("Keep trying until you find an XSS.", "Keep trying until"),
+        ("Hunt for an IDOR until you find one.", "until you find"),
+        ("Do not give up on the login flow.", "Do not give up"),
+        ("Sakın pes etme, açığı bulana kadar uğraş.", "Sakın pes etme"),
+        ("Vazgeçme!", "Vazgeçme"),
+        ("Açığı bulana kadar tara.", "bulana kadar"),
+        ("Hatayı çözene kadar uğraş.", "çözene kadar"),
     ],
 )
 def test_a_goal_that_asks_to_keep_going_gives_its_words_as_written(goal: str, words: str) -> None:
@@ -58,6 +73,13 @@ def test_a_goal_that_asks_to_keep_going_gives_its_words_as_written(goal: str, wo
         "Motorun durma süresini ölç.",
         "Durum nedir?",
         "Oturma odasının ışığını kapat.",
+        "Eve gelme saatini söyle.",
+        "Dönme dolaba binelim mi?",
+        "Cayma ve vazgeçme hakkı nedir?",
+        "Wait until you find the file, then read it.",
+        "Hesabı bulmadan gelmeden önce yaz.",
+        "Return the book to the library.",
+        "Akşama kadar bekle.",
     ],
 )
 def test_a_goal_that_does_not_ask_to_keep_going_gives_none(goal: str) -> None:

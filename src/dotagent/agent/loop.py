@@ -1716,6 +1716,59 @@ def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, pati
     return SendBack(note=_send_back_note(reason))
 
 
+def _held_note(reason: str) -> str:
+    return (
+        f"[system note] The owner asked you not to come back before this is done, and it is not done yet: {reason} "
+        "Take the next concrete step now, a way you have not tried yet, and call finish again once the owner's "
+        "condition is met. Until then a finish is sent back here; when the run's limit comes you report what you "
+        "tried and what you would try next. No excuse, no apology."
+    )
+
+
+def _held_blocked_note(reason: str) -> str:
+    return (
+        f"[system note] The goal check finds the way you took closed: {reason} The owner asked you not to come back "
+        "before this is done, so a closed way changes the way, not the goal: take another tool, channel, source or "
+        "method you have not tried, and call finish again once the owner's condition is met. What only the owner can "
+        "give (a password, a payment, a decision of theirs) you ask for with ask_user, and go on with the rest."
+    )
+
+
+def held_goal(goal: str, limits: RunLimits | None) -> bool:
+    """Whether the goal check holds a run to its goal past ``[agent] goal_patience`` rounds (item 2200): its goal asks
+    it to keep going until something is done (:func:`~dotagent.agent.keep_going.keep_going_ask`), and the run has a
+    limit (``limits``, time or tokens) that bounds the rounds instead. A run with no limit keeps the patience bound."""
+    return limits is not None and keep_going_ask(goal) is not None
+
+
+def blocked_in_a_row(decisions: Sequence[str]) -> int:
+    """How many of the run's goal checks, newest last (``decisions``), found its way closed in a row at the end."""
+    count: int = 0
+    for decision in reversed(decisions):
+        if decision != "blocked":
+            break
+        count += 1
+    return count
+
+
+def held_verdict(
+    verdict: GoalVerdict, settled: RunOutcome | SendBack, blocked_before: int, patience: int
+) -> RunOutcome | SendBack:
+    """What a held run (:func:`held_goal`) makes of the end ``settled`` the verdict gave it (item 2200): a goal not yet
+    reached sends it back to work however many rounds it had, for its limit ends it; a way the check finds closed sends
+    it back to take another one, ``patience`` times in a row (``blocked_before``: the checks just before that found it
+    closed, :func:`blocked_in_a_row`), before the end stands. A goal reached, scheduled or made better, and an end that
+    waits on the owner, stand as they are."""
+    if isinstance(settled, SendBack):
+        return settled
+    reason: str = shorten_reason(verdict.reason)
+    if verdict.decision == "continue":
+        return SendBack(note=_held_note(reason))
+    if verdict.decision == "blocked" and blocked_before < patience:
+        return SendBack(note=_held_blocked_note(reason))
+    return settled
+
+
 def _after_limit_verdict(verdict: GoalVerdict, ended: RunOutcome) -> RunOutcome:
     """What the checker's verdict makes of the finish of a run past its limit: the run cannot be sent back to work, so
     a goal that is not reached ends it as failed, and one that is reached as done."""
@@ -2188,9 +2241,15 @@ async def check_goal(
     if isinstance(asked, RunOutcome):
         return asked
     patience: int = agent.runtime.config.agent.goal_patience
-    settled: RunOutcome | SendBack = _after_verdict(asked, ended, sent_back, patience)
-    if isinstance(settled, RunOutcome):
-        settled = await _owner_blocked_end(agent, asked, goal, settled, ended)
+    plain: RunOutcome | SendBack = _after_verdict(asked, ended, sent_back, patience)
+    settled: RunOutcome | SendBack = (
+        await _owner_blocked_end(agent, asked, goal, plain, ended) if isinstance(plain, RunOutcome) else plain
+    )
+    # An end that waits on the owner stands; any other is held to the owner's condition (item 2200).
+    if settled is plain and held_goal(agent.run.goal, limits_of(agent.runtime.config.agent, agent.run.mode)):
+        before: list[EventRecord] = await agent.runtime.store.events_of_kind(agent.run.id, "goal_check", patience + 1)
+        decisions: list[str] = [str(event.data.get("decision")) for event in before]
+        settled = held_verdict(asked, plain, blocked_in_a_row(decisions), patience)
     await agent.runtime.bus.emit(
         agent.run.id,
         "goal_check",
