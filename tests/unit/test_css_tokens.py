@@ -488,6 +488,8 @@ def test_the_daemon_page_tells_the_conversation_once_and_dots_one_bubble() -> No
     assert flat.count("a chat is drawn as a messaging app draws one (item 832)") == 1
     assert flat.count("in a quiet bubble of their own beside the face") == 1
     assert "on every width and in the iPhone app alike (item 2122" in flat
+    phone: str = " ".join((docs / "phone.md").read_text(encoding="utf-8").split())
+    assert "what Dot says has no box" not in phone
     run: str = (_CSS / "run.css").read_text(encoding="utf-8")
     bubble_on_phone: str = r"@media[^{]*max-width: 720px\)\s*\{\s*\.run-thread :is\(\.answer, \.bubble\.say\)"
     assert re.search(bubble_on_phone, run) is None

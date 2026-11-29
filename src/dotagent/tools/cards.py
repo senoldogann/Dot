@@ -4,6 +4,7 @@ import asyncio
 import base64
 import io
 import os
+import unicodedata
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import SplitResult, urlsplit
@@ -152,9 +153,13 @@ class ImageGallery[Media](FrozenModel):
 def product_link(url: str) -> str:
     """``url`` when it is an absolute https address of a named host with no user or password in it, which the owner's
     browser opens on a tap; anything else (another scheme, a relative or a blank address) is refused."""
-    if any(character.isspace() or ord(character) < 0x20 for character in url):
+    if any(character.isspace() or unicodedata.category(character) == "Cc" for character in url):
         raise ValueError("a product link has no spaces or control characters")
     parts: SplitResult = urlsplit(url)
+    try:
+        _port: int | None = parts.port
+    except ValueError as exc:
+        raise ValueError("a product link's port must be a number from 0 to 65535") from exc
     if parts.scheme != "https" or not parts.hostname or parts.username is not None or parts.password is not None:
         raise ValueError("a product link must be an https address with a host and no user or password")
     return url
