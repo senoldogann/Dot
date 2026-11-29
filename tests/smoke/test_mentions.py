@@ -1,8 +1,9 @@
 """The owner's own posts as tasks (item 2144), on a real runtime and run manager with a scripted model and pages that
 stand for what Dot's browser reads on X (no browser, no network): the first look starts nothing, a new post of the
 owner's with the trigger starts one run in "From X" with their words, once however often Dot looks, while a post of
-another account's never does; a signed-out browser is a failure the page says, and nothing looks or starts under the
-emergency stop. Over the API, a phone switches it and checks, but never changes whose posts are taken."""
+another account's never does; a signed-out browser (X's login flow or its onboarding) is a failure the page says, and
+nothing looks or starts under the emergency stop. Over the API, a phone switches it and checks, but never changes whose
+posts are taken."""
 
 import asyncio
 import time
@@ -20,7 +21,7 @@ from dotagent.config import load_config
 from dotagent.core.errors import RunConflict
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.proactive import MENTION_SOURCE
-from dotagent.proactive.mention_pages import Post, x_posts
+from dotagent.proactive.mention_pages import READY_SELECTORS, Post, x_posts
 from dotagent.proactive.mentioning import LookOutcome, check_now, look_due, look_platform
 from dotagent.proactive.mentions import (
     MENTIONS_CHAT_KEY,
@@ -92,9 +93,11 @@ class Pages:
         self.html: str = html
         self.landed: str | None = None
         self.asked: list[str] = []
+        self.waited_for: list[str] = []
 
-    async def read(self, url: str) -> RenderedDocument:
+    async def read(self, url: str, ready: str) -> RenderedDocument:
         self.asked.append(url)
+        self.waited_for.append(ready)
         return RenderedDocument(url=self.landed or url, status=200, html=self.html)
 
 
@@ -133,6 +136,7 @@ async def test_a_new_post_of_the_owners_starts_one_run_with_their_words_and_no_s
     assert (first.end, first.posted) == ("primed", 0)
     assert first.mentions == 2, "the owner's two old posts with @Dot are there, and left as they are"
     assert pages.asked == ["https://x.com/OwnerHandle/with_replies"]
+    assert pages.waited_for == [READY_SELECTORS["x"]], "the page is read once its posts are drawn"
     assert await _runs(runtime) == [], "the first look runs nothing old"
 
     pages.html = page.replace("</section>", NEW_POSTS)
@@ -164,12 +168,16 @@ async def test_a_signed_out_browser_is_a_failure_the_page_says_not_nothing_new(
 ) -> None:
     await _switch_on(runtime)
     pages: Pages = Pages("<html><body>Sign in to X</body></html>")
-    pages.landed = "https://x.com/i/flow/login?redirect_after_login=%2FOwnerHandle"
-    outcome: LookOutcome = await look_platform(runtime, manager, "x", time.time(), pages.read)
-    assert outcome.end == "failed"
-    assert outcome.error is not None and "not signed in to X" in outcome.error
-    book: MentionsBook = await read_book(runtime.store)
-    assert book.x.error == outcome.error and book.x.error_at is not None
+    for landed in (
+        "https://x.com/i/flow/login?redirect_after_login=%2FOwnerHandle",
+        "https://x.com/i/jf/onboarding/web?redirect_after_login=%2FOwnerHandle%2Fwith_replies&mode=login",
+    ):
+        pages.landed = landed
+        outcome: LookOutcome = await look_platform(runtime, manager, "x", time.time(), pages.read)
+        assert outcome.end == "failed"
+        assert outcome.error is not None and "not signed in to X" in outcome.error, landed
+        book: MentionsBook = await read_book(runtime.store)
+        assert book.x.error == outcome.error and book.x.error_at is not None
 
 
 async def test_nothing_looks_or_starts_under_the_emergency_stop(runtime: Runtime, manager: RunManager) -> None:
