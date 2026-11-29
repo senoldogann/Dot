@@ -8,10 +8,10 @@ import yaml
 
 from dotagent.connections.directory import PLUGINS, plugin_view
 from dotagent.core.errors import AccountApiError, ConfigError
-from dotagent.mcp.catalogue import MCP_SERVICES, package_of
+from dotagent.mcp.catalogue import MCP_SERVICES, on_this_install, package_of
 from dotagent.mcp.hub import open_hub
 from dotagent.mcp.search_console import _read_token, query_search_analytics, search_request
-from dotagent.server.routes_mcp import secret_entries, service_config
+from dotagent.server.routes_mcp import secret_entries, service_config, service_of
 
 _START = date(2026, 10, 1)
 _END = date(2026, 10, 7)
@@ -135,6 +135,24 @@ async def test_the_native_search_console_server_offers_only_a_read_tool(
         assert tool.hints.destructive is False
     finally:
         await hub.close()
+
+
+def test_a_saved_connector_starts_on_this_installs_python_and_read_only_file() -> None:
+    """A connector saved by another install (an update, a rebuilt environment) names a Python and a tools file that
+    are gone: each start reads them from this install, and the saved server is still its service's."""
+    by_id = {item.id: item for item in MCP_SERVICES}
+    console = service_config(by_id["google-search-console"]).model_copy(update={"command": "/gone/bin/python3.13"})
+    started = on_this_install(console)
+    assert started.command == by_id["google-search-console"].command
+    assert service_of(console) == "google-search-console"
+    ads = service_config(by_id["google-ads"])
+    moved = ads.model_copy(
+        update={"env": {**ads.env, "GOOGLE_ADS_MCP_TOOLS_CONFIG": "/gone/google_ads_read_only.yaml"}}
+    )
+    assert on_this_install(moved).env == ads.env
+    assert on_this_install(ads) is ads, "a config of this install is left as it is"
+    other = ads.model_copy(update={"env": {"GOOGLE_ADS_MCP_TOOLS_CONFIG": "/owner/own.yaml"}})
+    assert on_this_install(other) is other, "a tools file of the owner's own is theirs"
 
 
 def _fake_gcloud(folder: Path, body: str) -> None:

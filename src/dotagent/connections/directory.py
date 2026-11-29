@@ -1629,7 +1629,7 @@ def _way_view(way: PluginWay) -> PluginWayView:
             data: str = f"Between Dot and {host}, the service's own computer; {_TO_MODEL}"
         else:
             # A local service (item 408): a server Dot starts on this Mac, which reaches what its own docs say.
-            data = f"On this Mac, a small program Dot starts with {service.command}; {_TO_MODEL}"
+            data = f"On this Mac, a small program Dot starts with {Path(service.command or '').name}; {_TO_MODEL}"
         if service.signs_in:
             data += " Dot keeps your sign-in in its own folder."
         if service.signs_in and service.setup is not None:
