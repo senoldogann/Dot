@@ -1,7 +1,7 @@
 """The values a login of the password manager filled into a page (item 493), or a login of Dot's own vault (item 621),
 taken out of what the browser tools of the same chat give back: a page that shows a code it was given, a script's
-value, an error that quotes a field. Every value is masked, a short one too: a three-digit PIN is a secret as a
-password is, and a word it cuts is the lesser cost (item 2194)."""
+value, an error that quotes a field. Every value of two characters or more is masked, a short one too: a
+three-digit PIN is a secret as a password is, and a word it cuts is the lesser cost (item 2194)."""
 
 import re
 from collections.abc import Iterable
@@ -14,11 +14,11 @@ from dotagent.core.secret_forms import forms_of, mask_values
 
 # What stands where a value was.
 MASK: str = "[filled from your vault]"
-# The shortest value masked: one character, so every value. The values are the ones the owner's vault or password
-# manager filled, not guesses, so a short one is a secret the page was given and not a word of the text; masking it may
-# hide an ordinary word, or the part of one, of the same spelling (item 2194: a three-digit PIN went to the model in
-# clear).
-_MASKED_FROM_CHARS: int = 1
+# The shortest value masked: two characters. The values are the ones the owner's vault or password manager filled, not
+# guesses, so a short one is a secret the page was given and not a word of the text; masking it may hide an ordinary
+# word, or the part of one, of the same spelling (item 2194: a three-digit PIN went to the model in clear). A value of
+# one character is left: masking it would rewrite that letter wherever it stands, the words of the masks among them.
+_MASKED_FROM_CHARS: int = 2
 # The shortest value an address carries wherever it stands in it (:func:`in_address`). A shorter one carries it only as
 # a whole part of the address, between the marks that part it (a path's segment, a query's name or value): an address
 # that holds the digits of a short PIN inside a longer word (``app.123f9a.js``) is not refused for it, as every request
