@@ -54,6 +54,7 @@ struct MemoryPage: View {
                     ForEach(list) { note in proposalCard(note) }
                 }
             }
+            OwnerLinesSection()
             GroupedSection(header: String(localized: "Search", comment: "Memory: the search section"), footer: nil) {
                 HStack(spacing: Space.s) {
                     Symbol(name: "magnifyingglass", context: .row).foregroundStyle(Tone.secondary)
