@@ -84,7 +84,14 @@ the line wears the bot's face, no step shows while the run works (a failed one n
 behind one *Worked for* line before its answer, folded even with a failed step in it (item 1996). A helper's chat
 shows its steps as the chat that started it does, unless its own This chat sheet chose, and opens as the bottom sheet
 from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
-with ("Task:") left out, and what it does names a file by its name, never its path. A run
+with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
+iPhone the chat's helpers group, This chat › Helpers and the Agents sheet, on the web the conversation's helper rows and
+the Lineage of the Task and Agents tabs, draws one row: a dot in the colour of how the helper stands, its title and
+"· Working" in that colour, its time and a chevron, and under them its provider's mark and engine ("OpenCode Go ·
+DeepSeek V4.1 Flash · High"); the Agents sheet and the Agents tab add what it does now as a quiet third line, and the
+Agents sheet a Stop glyph of the row's size (the owner's look of 2026-11-28). The This chat sheet leads each row with
+its glyph, the model's with its provider's mark, and its Cost row says the run's estimated dollars as the web's Cost
+section does ("~$0.42", "On a plan", "Cost unknown"; the tokens from a Mac that gives no estimate). A run
 says what it does as it works, in a short line with its calls, as a colleague would in a chat ("On it: …", "Found it,
 now …"): those lines are its messages in the conversation, in either choice. The first of them after someone else
 spoke (you, its helpers, its agents) wears its face at the left, as a chat shows who speaks, and the lines that follow
@@ -439,8 +446,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
   Deleting a chat deletes its lanes. With `chat_tasks = 1` all of this is as before.
 - Where a message goes in a chat with several tasks (item 2012, slice 2): with `chat_tasks` above 1, a message sent
-  to a chat (or one of its lanes) of Dot's own with the owner, with no agent, one-message level or picks, goes where
-  it belongs, in this order. A message that is only a stop (*dur*, *durdur*, *stop*) while a task works stops every
+  to a chat (or one of its lanes) with the owner, Dot's own or one of their agents' (item 2131: an agent's lanes are
+  the agent's, as its runs are; a team's chat is not routed), with no other agent, one-message level or picks, goes
+  where it belongs, in this order. A message that is only a stop (*dur*, *durdur*, *stop*) while a task works stops every
   task of the chat; quoting one task's message, that task alone, and nothing when that task does not work. A quote of a task's message (the Quote of the pages
   and the phone) goes to that task, found by the quoted words: steered into its run at work, else its next message.
   `/new <words>` starts a new task. With no task at work and none waiting on the owner (a question card left
@@ -458,8 +466,11 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   (`routed`). **Move** (`POST /api/queue/{id}/move`, and `POST /api/runs/{id}/move` for a task's run at work, which
   is stopped first) sends a message to another task of the same chat, as the owner's own word, or to a new task
   (`to_thread_id: null`). It is checked as a queued message is before anything moves; a message with picks, for one
-  level, for an agent, following a reaction, or answering a question card stays where it is. After a restart of the
-  daemon a queue held for a free task waits for the owner's **Resume**.
+  level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.
+  A queued message that may start so says it (`separate` in the queue's view: a plain message of a chat with
+  `chat_tasks` above 1 that is not a team's), and the pages and the phone offer **Run separately** under it, which
+  moves it to a new task (item 2131). After a restart of the daemon a queue held for a free task waits for the
+  owner's **Resume**.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
@@ -469,7 +480,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task
   offers no Move, which would stop that run. With `chat_tasks` above 1 the pages send every message of a chat of
-  Dot's own through its queue, which routes it, as the phone does. `GET /api/threads/{id}/tasks` and the chat's view
+  Dot's own or an agent's through its queue, which routes it, as the phone does. `GET /api/threads/{id}/tasks` and the chat's view
   (`tasks`) say the tasks; a thread's revision is the newest of its family's (the chat's and every lane's of it),
   since the chat's view and each lane's show the chat's tasks, so a change of any of them moves every one's view.
 - A message sent to a chat while its run works waits in the chat's queue: it starts as the chat's next
@@ -489,12 +500,13 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   (`PUT /threads/{id}/queue`, item 1348); a row is not dragged. On a phone the queue is not a pane over the composer
   (item 1383): the capsule over the box says **3 queued** (**3 paused** while a stop holds it), and a tap on that
   segment opens the same rows, arrows, edit, **Send now**, × and **Resume** in a sheet from the foot of the screen.
-- `/btw <question>` in the box of a run (the slash menu offers it) asks on the side: the run's model answers from what
+- `/btw <question>` (or `/side <question>`, the phone's same command) in the box of a run (the `/` panel offers both)
+  asks on the side: the run's model answers from what
   the run has done so far,
   without tools, and the run neither sees the question nor stops for it. Several can be asked at once. The question and
   the answer are `aside_question` and `aside_answer` events, never messages of the conversation; the answer has the
   secrets Dot holds masked, as a run's own replies do (item 551).
-- `/loop <rhythm> <message>` in the box of a run (item 281) or of a new chat (item 400; the slash menu offers it in
+- `/loop <rhythm> <message>` in the box of a run (item 281) or of a new chat (item 400; the `/` panel offers it in
   both, `/loop 30m check the build`) makes the message a loop of the chat: the message goes at once (in a new chat, as
   the message that starts it), and a schedule of the chat (item 291) asks it again every 5, 10, 15, 20 or 30 minutes or
   every 1, 2, 3, 4, 6, 8 or 12 hours, in the chat, as its follow-ups start (its model, reasoning level, speed, approvals
@@ -581,9 +593,14 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   zooms with two fingers, a double tap, the trackpad's pinch or Ctrl and the wheel, and its −, + and Fit; zoomed, the
   picture is dragged; Close, Escape, a tap beside the picture or a swipe down close it); a Markdown file (`.md`, `.markdown`) formatted as an answer is, with its headings, lists, tables and
   code, and as it is written a click away (item 269), its HTML never drawn; a source file (Python, JavaScript,
-  TypeScript, shell, Rust, Go, Swift, SQL, YAML and the like, by its extension) as code, its lines numbered and its
-  words coloured by their kind (keywords, strings, numbers, comments), its language and its path over it (item 624); any
-  other text as text, never as a page; a web page (`.html`, `.htm`, up to 10 MB) drawn as a browser draws it, without
+  TypeScript, shell, Rust, Go, Swift, YAML and the like, by its extension) as code, its lines numbered and its
+  words coloured by their kind (keywords, strings, numbers, comments) by the change view's scanner, or by its nearest
+  grammar (C, C++, C#, Java, Kotlin, PHP and Dart by JavaScript's, Ruby by Python's, INI by TOML's, Vue and Svelte by
+  HTML's; SQL is numbered but not coloured), its language
+  and its path over it (item 624), in the change view's code view (item 2017; a JSON file laid out, a Markdown file's
+  source numbered too); any
+  other text as text, never as a page. Code, a Markdown file and a grid are drawn a page at a time as they scroll into
+  sight (item 2099), so a file of 200 KB or a table of 5,000 rows opens at once; a web page (`.html`, `.htm`, up to 10 MB) drawn as a browser draws it, without
   its scripts (item 1077): kept in `looks/` and served as Quick Look's drawings are, in a frame sandboxed with nothing
   allowed, so no script of it runs (one could take the frame to another site) and no refresh moves it, and it reaches
   no server, nor the pictures and styles beside it on the disk; its source is a click away (**Source**). On a page without the panel (the new chat's, an agent's) the file opens in a
@@ -752,7 +769,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with read-only SQLi, XSS, login-bypass and default-credential payloads ([Security scan](security.md)) |
 | Desktop         | `desktop_apps`, `desktop_open_app`, `desktop_snapshot`, `desktop_read`, `desktop_act`, `desktop_screenshot`, `desktop_clipboard_read`, `desktop_clipboard_write`, and the pages of the owner's own Safari: `safari_open`, `safari_read`, `safari_act` (item 1959, [Browser and computer use](browser-and-computer-use.md#the-owners-own-safari)) |
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
-| iPhone app      | while a phone is paired (item 2051, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
+| iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
 | macOS           | `apple_script`, `notify`, `code_fetch`                                                                             |
 | Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
 | Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |

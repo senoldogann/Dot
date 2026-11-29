@@ -1,15 +1,11 @@
+import DotEngine
 import SwiftUI
 
-/// How a helper run stands, as the agents sheet says it (plan §18): ink for work, amber when it waits on the owner,
-/// red for a failure, quiet for the ends.
-enum HelperState: Equatable, Sendable {
-    case working
-    case waitingOnYou
-    case stopping
-    case done
-    case failed
-    case stopped
+/// How a helper run stands (plan §18), from the engine's `HelperPhase`: every helper row says it with these words and
+/// inks.
+typealias HelperState = HelperPhase
 
+extension HelperPhase {
     var word: String {
         switch self {
         case .working: String(localized: "Working", comment: "Status word: a run is at work")
@@ -30,22 +26,36 @@ enum HelperState: Equatable, Sendable {
         case .done, .stopped: .quiet
         }
     }
-
-    /// Whether the run still goes (its clock runs and it can be stopped).
-    var isLive: Bool { self == .working || self == .waitingOnYou }
 }
 
-/// A helper run as the agents sheet lists it.
-struct HelperRun: Identifiable, Equatable, Sendable {
-    let id: String
-    let title: String
-    let state: HelperState
-    let startedAt: Date
-    let endedAt: Date?
-    /// "provider · model · effort" in words, e.g. "Claude Code · Opus 5.5 · Medium" (`engineLine`).
+/// One helper as every helper row draws it (owner 2026-11-28: the in-chat group, This chat › Helpers and the Agents
+/// sheet are one row): its facts, its engine in words ("OpenCode Go · DeepSeek V4.1 Flash · High") and, where the
+/// row shows it, what it does now as a quiet third line.
+struct HelperRowLine: Identifiable, Equatable, Sendable {
+    let facts: HelperRowFacts
     let engine: String
-    /// What it does now in plain words ("Read notes.md", "Waiting for a helper"); `nil` once it ended (item 1880).
+    /// What it does now in plain words ("Browser snapshot", "Waiting for a helper"); `nil` where the row shows no step.
     let doing: String?
+
+    var id: String { facts.id }
+}
+
+/// "Provider · model · level" in words: the provider's and the level's names, the model's label. Pure.
+func engineWords(_ facts: HelperRowFacts) -> String {
+    [providerTitle(facts.provider), facts.modelLabel, facts.effort.map(effortTitle)].compactMap { $0 }.filter { !$0.isEmpty }
+        .joined(separator: " · ")
+}
+
+/// The row of `facts` with no step line (the in-chat group and This chat, the owner's reference). Pure.
+func helperRowLine(_ facts: HelperRowFacts) -> HelperRowLine {
+    HelperRowLine(facts: facts, engine: engineWords(facts), doing: nil)
+}
+
+/// The row of `facts` with what it does now as its third line (the Agents sheet): its step, "Starting…" before its
+/// first, none once it ended. Pure.
+func helperRowLineWithStep(_ facts: HelperRowFacts) -> HelperRowLine {
+    let doing: String? = facts.step.map { stepWords(tool: $0.tool, target: $0.target) } ?? (facts.phase.isLive ? ChatStatus.starting.word : nil)
+    return HelperRowLine(facts: facts, engine: engineWords(facts), doing: doing)
 }
 
 /// The elapsed time of a run in the app's one duration shape ("41 dk 15 sn", §19).
@@ -53,33 +63,48 @@ func elapsedWords(from start: Date, to end: Date) -> String {
     durationWords(Int(end.timeIntervalSince(start)), locale: .current)
 }
 
-/// One helper in the agents sheet (owner's reference, plan §18): a status dot and the state word after the title, a
-/// live tabular clock, the engine on the second line, a chevron to the helper's chat, and a round 44 pt Stop with a red
-/// glyph on the nested fill. At the accessibility sizes the clock stands on its own line.
-struct HelperRow: View {
-    let run: HelperRun
+/// The one helper row (the owner's reference of 2026-11-28, the in-chat group): a dot in its state's ink, the title on
+/// one line, "· Working" in that ink, a live tabular clock and a chevron that opens its chat; under them, in grey, its
+/// provider's mark and its engine; where given, what it does now in the same grey. A row that can stop its helper
+/// (`stop`, the Agents sheet) ends in a Stop glyph of the row's scale in the secondary ink, a 44 pt target, as the
+/// app's other stops are drawn (no filled red square). At the accessibility sizes the title takes three lines and the
+/// clock its own.
+struct HelperRowView: View {
+    let line: HelperRowLine
     let open: () -> Void
-    let stop: () -> Void
+    /// `nil`: the row cannot stop its helper.
+    let stop: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
+    @ScaledMetric(relativeTo: .caption) private var mark: CGFloat = 13
 
     var body: some View {
-        HStack(spacing: Space.s) {
+        let facts: HelperRowFacts = line.facts
+        let large: Bool = dynamicTypeSize.isAccessibilitySize
+        HStack(spacing: Space.xs) {
             Button(action: open) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                    Circle().fill(run.state.tone.color).frame(width: 7, height: 7)
+                    Circle().fill(helperInk(facts.phase)).frame(width: 7, height: 7)
                         .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        titleLine
-                        stateLine
-                        if let doing = run.doing, run.state.isLive {
-                            Text(doing).textRole(.label).foregroundStyle(Tone.secondary).lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
-                                .truncationMode(.tail)
+                        HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
+                            Text(facts.title).textRole(.footnote).foregroundStyle(Tone.text)
+                                .lineLimit(large ? 3 : 1).truncationMode(.tail)
+                                .layoutPriority(0)
+                            Text("· " + facts.phase.word).textRole(.footnote).foregroundStyle(helperInk(facts.phase))
+                                .lineLimit(1).fixedSize().layoutPriority(1)
                         }
-                        if dynamicTypeSize.isAccessibilitySize { clock }
+                        HStack(alignment: .center, spacing: Space.xxs) {
+                            Image(providerMarkAsset(facts.provider)).resizable().renderingMode(.template).scaledToFit()
+                                .frame(width: mark, height: mark).foregroundStyle(Tone.tertiary)
+                            Text(line.engine).textRole(.label).foregroundStyle(Tone.tertiary).lineLimit(large ? 2 : 1)
+                        }
+                        if let doing = line.doing {
+                            Text(doing).textRole(.label).foregroundStyle(Tone.tertiary).lineLimit(large ? 3 : 1).truncationMode(.tail)
+                        }
+                        if large { HelperClock(start: facts.startedAt, end: facts.endedAt) }
                     }
                     Spacer(minLength: Space.xs)
-                    if !dynamicTypeSize.isAccessibilitySize { clock }
+                    if !large { HelperClock(start: facts.startedAt, end: facts.endedAt) }
                     Symbol(name: "chevron.right", context: .chevron).foregroundStyle(Tone.glyph)
                 }
                 .padding(.vertical, Space.s)
@@ -88,50 +113,21 @@ struct HelperRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([run.title, run.state.word, run.state.isLive ? run.doing : nil, run.engine].compactMap { $0 }.joined(separator: ", "))
-            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel([facts.title, facts.phase.word, line.doing, line.engine].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityHint(String(localized: "Opens the helper's chat", comment: "VoiceOver hint of a helper row"))
-            if run.state.isLive {
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("helper.row")
+            if let stop, facts.phase.isLive {
                 Button(action: stop) {
-                    Image(systemName: "stop.fill")
-                        .font(.system(.callout, weight: .semibold))
-                        .foregroundStyle(Tone.failure)
+                    Symbol(name: "stop.circle", context: .row).foregroundStyle(Tone.secondary)
                         .frame(width: Metric.hit, height: Metric.hit)
-                        .background(Tone.nested, in: Circle())
-                        .contentShape(Circle())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Stop \(run.title)", comment: "VoiceOver: the Stop button of a helper row; the argument is the helper's title"))
+                .accessibilityLabel(String(localized: "Stop \(facts.title)", comment: "VoiceOver: the Stop button of a helper row; the argument is the helper's title"))
+                .accessibilityIdentifier("helper.stop")
             }
         }
-    }
-
-    /// The title on one line, cut at its end (§19: the state word never wraps glued to it).
-    private var titleLine: some View {
-        Text(run.title).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.text)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
-    }
-
-    /// "state · engine" on the second line, the state in its tone.
-    private var stateLine: some View {
-        var state: AttributedString = AttributedString(run.state.word)
-        state.foregroundColor = run.state.tone.color
-        var rest: AttributedString = AttributedString(run.engine.isEmpty ? "" : " · " + run.engine)
-        rest.foregroundColor = Tone.tertiary
-        return Text(state + rest).textRole(.label).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-    }
-
-    private var clock: some View {
-        // Ticks counted from the helper's start: a schedule from `.now` began again at every drawing of the sheet.
-        TimelineView(.periodic(from: run.startedAt, by: 1)) { context in
-            Text(elapsedWords(from: run.startedAt, to: run.endedAt ?? context.date))
-                .textRole(.label)
-                .foregroundStyle(Tone.tertiary)
-                .tabularNumbers()
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -191,15 +187,18 @@ struct BackgroundWorkRow: View {
     }
 }
 
-/// The agents sheet: the helpers of a chat, newest first, each stoppable; a Stop shows "Stopping…" at once.
+/// The agents sheet of the gallery: the sample helpers, each stoppable; a Stop shows "Stopping…" at once.
 struct AgentsSheet: View {
-    @State var runs: [HelperRun]
+    let helpers: [HelperView]
     let close: () -> Void
+    @State private var stopsAsked: Set<String> = []
 
     var body: some View {
         List {
-            ForEach(runs) { run in
-                HelperRow(run: run, open: {}, stop: { stop(run) })
+            ForEach(helpers, id: \.runId) { helper in
+                HelperRowView(
+                    line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopsAsked, models: [])), open: {},
+                    stop: { stopsAsked.insert(helper.runId) })
                     .listRowBackground(Color.clear)
                     .listRowSeparatorTint(Tone.separator)
                     .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
@@ -207,12 +206,6 @@ struct AgentsSheet: View {
         }
         .listStyle(.plain)
         .inspectorSheet(title: String(localized: "Agents", comment: "Title of the sheet of a chat's helpers"), close: close)
-    }
-
-    private func stop(_ run: HelperRun) {
-        guard let index = runs.firstIndex(of: run) else { return }
-        runs[index] = HelperRun(
-            id: run.id, title: run.title, state: .stopping, startedAt: run.startedAt, endedAt: nil, engine: run.engine, doing: run.doing)
     }
 }
 

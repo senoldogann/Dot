@@ -598,7 +598,7 @@ fn the_key_is_the_setup_commands_standard_input_and_in_no_argument_no_environmen
     let ollama = dotx_setup(
         &tools,
         &runtime,
-        &choice("ollama", "minimax-m2.7:cloud", None),
+        &choice("ollama", "glm-5.3-flash:cloud", None),
     );
     assert_eq!(
         words(&ollama),
@@ -608,7 +608,7 @@ fn the_key_is_the_setup_commands_standard_input_and_in_no_argument_no_environmen
             "dotagent",
             "setup",
             "--model",
-            "ollama:minimax-m2.7:cloud",
+            "ollama:glm-5.3-flash:cloud",
             "--no-service"
         ]
     );
@@ -819,7 +819,7 @@ fn the_page_chooses_a_provider_a_model_and_a_key_and_nothing_else() {
         ),
         ("openai:gpt-5.5", Some(KEY))
     );
-    assert!(Choice::check(input("ollama", "minimax-m2.7:cloud", None), &providers).is_ok());
+    assert!(Choice::check(input("ollama", "glm-5.3-flash:cloud", None), &providers).is_ok());
     assert!(Choice::check(
         input("openrouter", "anthropic/claude-sonnet-5.5", Some(KEY)),
         &providers
@@ -1117,7 +1117,7 @@ fn a_failed_step_says_which_with_what_it_printed_masked_and_try_again_goes_on_fr
 fn a_failed_package_install_leaves_no_marker_and_says_what_pypi_lacks() {
     let fixture = Fixture::new("no-marker");
     fixture.scratch.write("fail-uv", "");
-    let shared = shared_for(choice("ollama", "minimax-m2.7:cloud", None));
+    let shared = shared_for(choice("ollama", "glm-5.3-flash:cloud", None));
     fixture.run(&shared, &|| fixture.nothing_else_is_here());
     let failure = shared
         .with(|inner| inner.failure.clone())
@@ -1142,7 +1142,7 @@ fn a_dot_that_is_there_stops_the_install_before_any_step_runs_over_it() {
         &format!("user/{PLIST}"),
         "<string>/Users/someone/Dot/.venv/bin/python</string>",
     );
-    let shared = shared_for(choice("ollama", "minimax-m2.7:cloud", None));
+    let shared = shared_for(choice("ollama", "glm-5.3-flash:cloud", None));
     fixture.run(&shared, &|| fixture.nothing_else_is_here());
     let failure = shared
         .with(|inner| inner.failure.clone())
@@ -1160,7 +1160,7 @@ fn a_dot_that_is_there_stops_the_install_before_any_step_runs_over_it() {
 #[test]
 fn a_dot_that_comes_up_between_two_steps_stops_the_install_there() {
     let fixture = Fixture::new("appears");
-    let shared = shared_for(choice("ollama", "minimax-m2.7:cloud", None));
+    let shared = shared_for(choice("ollama", "glm-5.3-flash:cloud", None));
     let asked = std::cell::Cell::new(0);
     let refusal = || {
         asked.set(asked.get() + 1);
@@ -1228,7 +1228,7 @@ fn an_install_is_refused_when_another_dot_is_there_or_the_app_is_not_where_an_ap
     fixture.scratch.write("home/config.toml", "");
     let installer = Installer::new(Some(fixture.ctx.clone()));
     let refused = installer
-        .begin(Some(choice("ollama", "minimax-m2.7:cloud", None)))
+        .begin(Some(choice("ollama", "glm-5.3-flash:cloud", None)))
         .expect_err("a config.toml is there");
     assert!(refused.contains("config.toml"), "{refused}");
     assert_eq!(installer.status().phase, Phase::Idle);
@@ -1237,7 +1237,7 @@ fn an_install_is_refused_when_another_dot_is_there_or_the_app_is_not_where_an_ap
     moved.ctx.app = Some(PathBuf::from("/Volumes/Dot/Dot.app"));
     let installer = Installer::new(Some(moved.ctx.clone()));
     let refused = installer
-        .begin(Some(choice("ollama", "minimax-m2.7:cloud", None)))
+        .begin(Some(choice("ollama", "glm-5.3-flash:cloud", None)))
         .expect_err("the app runs from its disk image");
     assert!(refused.contains("Applications"), "{refused}");
     assert!(Installer::new(None).begin(None).is_err());
@@ -1482,7 +1482,7 @@ fn a_build_without_the_tools_has_no_installer() {
 }
 
 fn complete_install(fixture: &Fixture, installed: &str) {
-    let shared = shared_for(choice("ollama", "minimax-m2.7:cloud", None));
+    let shared = shared_for(choice("ollama", "glm-5.3-flash:cloud", None));
     let mut ctx = fixture.ctx.clone();
     ctx.version = installed.to_string();
     let log = Log::open(&ctx.log_dir);
@@ -1785,7 +1785,7 @@ fn an_older_package_that_cannot_be_put_back_is_said_and_the_marker_is_left() {
 fn the_apps_requirements_are_synced_with_hashes_at_the_install_and_at_the_upgrade() {
     let fixture = Fixture::new("requirements");
     let requirements = carry(&fixture, "0.1.0");
-    let shared = shared_for(choice("ollama", "minimax-m2.7:cloud", None));
+    let shared = shared_for(choice("ollama", "glm-5.3-flash:cloud", None));
     fixture.run(&shared, &|| fixture.nothing_else_is_here());
     assert_eq!(shared.with(|inner| inner.phase), Phase::Done);
     let runtime = fixture.ctx.runtime();
@@ -1871,7 +1871,7 @@ fn a_requirements_entry_with_a_wrong_hash_fails_the_install() {
     fixture
         .scratch
         .write("dotagent_macos-0.1.0-py3-none-any.whl", "not a wheel\n");
-    let shared = shared_for(choice("ollama", "minimax-m2.7:cloud", None));
+    let shared = shared_for(choice("ollama", "glm-5.3-flash:cloud", None));
     fixture.run(&shared, &|| fixture.nothing_else_is_here());
     let (phase, failure) = shared.with(|inner| (inner.phase, inner.failure.clone()));
     assert_eq!(
@@ -2206,7 +2206,7 @@ fn a_choice_sent_after_a_restart_is_refused_in_words_and_never_run_or_dropped_wi
     // reaches the shell all the same, from a page that was open before, is refused in words.
     let installer = Installer::new(Some(fixture.ctx.clone()));
     let refused = installer
-        .begin(Some(choice("ollama", "minimax-m2.7:cloud", None)))
+        .begin(Some(choice("ollama", "glm-5.3-flash:cloud", None)))
         .expect_err("a choice cannot change models that were set up before this session");
     assert!(
         refused.contains("set up already") && refused.contains("Settings"),
@@ -2249,7 +2249,7 @@ fn change_the_models_is_offered_where_the_session_made_a_choice_and_not_where_it
     );
     assert!(status.can_change_models);
     installer
-        .begin(Some(choice("ollama", "minimax-m2.7:cloud", None)))
+        .begin(Some(choice("ollama", "glm-5.3-flash:cloud", None)))
         .expect("a new choice is taken where this session chose the models");
     let status = over(&installer);
     assert_eq!(

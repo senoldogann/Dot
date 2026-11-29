@@ -237,6 +237,12 @@ struct ComposerView: View {
         .onDisappear { preparing?.cancel() }
     }
 
+    /// The button's doing, after the keyboard went away for a message that goes (`putsKeyboardAway`, item 2133).
+    private func went(_ action: ComposerAction) {
+        if putsKeyboardAway(action, recording: voice.phase.isActive) { isFocused = false }
+        perform(action)
+    }
+
     /// The line over the pill: why dictation cannot start, or why the last recording ended early.
     private var voiceLine: String? {
         if case .failed(let words) = voice.phase { return words }
@@ -269,7 +275,7 @@ struct ComposerView: View {
                     if compact {
                         modelChip(.markOnly)
                         micButton
-                        ComposerButton(buttons: buttons, perform: perform).disabled(blocksSending)
+                        ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
                     }
                 }
                 if !compact {
@@ -278,7 +284,7 @@ struct ComposerView: View {
                         Spacer(minLength: 0)
                         modelChip(.named)
                         micButton
-                        ComposerButton(buttons: buttons, perform: perform).disabled(blocksSending)
+                        ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
                     }
                 }
             }

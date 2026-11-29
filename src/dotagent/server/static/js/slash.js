@@ -1,141 +1,296 @@
-// The words of the composer's menu, without the page: which word of the composer opens it, what the menu offers for it
-// and what a pick puts into the text, or picks for the message (item 318). A slash word opens the commands, the skills
-// and the MCP tools; an at word the MCP servers and the plugins, to pick for the message (items 367 and 447). A server
-// and each of its tools wear the mark its Customize tile wears, and a skill its Customize card's (item 477). A tool is
-// named in words, as a run's row names it (item 581): "Web Research · Web search", not "mcp__web-research__web_search".
-// composer.js draws the menu and listens to the keys.
+// The words of the composer's pickers, without the page, as the phone has them (DotNext's Sync/Pickers.swift and
+// Words.swift, PLAN §22; the owner's word of 2026-11-28 that the desktop's `#`, `/` and `@` work as the phone's do): `/`
+// offers Dot's commands, then the skills; `@` the agents and the teams, then the chats, then the accounts signed in; `#`
+// the files this chat's runs changed. One panel, filtered as the owner types; a pick puts the item's token in the text,
+// and at the send a `/skill` or an `@account` token becomes a pick of the message and leaves the words (`messagePicks`),
+// `/plan` first asks for a plan first, and `/stop`, `/model` and `/side` act (`composerCommand`). composer.js draws the
+// panel and listens to the keys. The web adds what only it has, after the phone's rows: the message modes and /teach
+// among the commands (the run's dock names a mode by its command alone, item 495; teaching records the Mac's screen),
+// and the connected apps after the accounts (a pick of an MCP server's tools, item 367, which the phone has not).
 
-import { toolWords } from "./tools.js";
 import { t } from "./i18n.js";
 
-/** The word the caret is in when it opens the menu: `{ start, word, trigger }`, `trigger` "/" or "@" and `word` what
- * follows it (may be empty), or null. Such a word starts the text or follows white space, so a slash inside a path or
- * an at inside an address opens nothing. */
-export function menuWord(text, caret) {
+/** Rows per section, as the phone shows them. */
+export const PICKER_LIMIT = 8;
+/** The other chats the `@` panel offers, newest first, as the phone offers them. */
+export const PICKER_CHATS = 30;
+// Dot's own agent and the role it comes with, which the panel says in the owner's language.
+const DOT_ID = "dot";
+const DOT_ROLE = "Your assistant";
+
+/**
+ * @typedef {"command" | "skill" | "agent" | "team" | "chat" | "account" | "app" | "file"} PickerKind
+ * @typedef {{ kind: PickerKind, token: string, name: string, detail: string, run?: () => void }} PickerItem
+ *   A row: the token a pick puts in the text, its name, a quiet description; `run`, for a command the web acts on at
+ *   once (a mode, /teach), puts nothing in the text and acts.
+ * @typedef {{ kind: PickerKind, title: string, items: PickerItem[] }} PickerSection
+ * @typedef {{ skills: PickerItem[], agents: PickerItem[], teams: PickerItem[], chats: PickerItem[], accounts: PickerItem[], apps: PickerItem[], files: PickerItem[] }} PickerCatalog
+ * @typedef {{ trigger: "/" | "@" | "#", word: string, start: number }} PickerWord
+ * @typedef {{ palette: { skills: { name: string, description: string }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { name: string } }[] | null, chats: { id: string, title: string, pinned_at: number | null, latest_created_at: number }[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
+ */
+
+/** @type {PickerCatalog} */
+export const EMPTY_CATALOG = { skills: [], agents: [], teams: [], chats: [], accounts: [], apps: [], files: [] };
+
+/**
+ * The word the caret ends that opens the panel: a word that starts with `/`, `@` or `#` and runs to the caret with no
+ * space or line break, so that an address ("me@example.com") or a path ("a/b") opens nothing while an account's token
+ * ("@me@example.com") stays open as it is typed. `start` is where the mark stands. Null when no such word ends there.
+ * @param {string} text
+ * @param {number} caret
+ * @returns {PickerWord | null}
+ */
+export function pickerTrigger(text, caret) {
   const before = text.slice(0, caret);
-  const match = /(^|\s)([/@])([^\s/@]*)$/.exec(before);
-  if (match === null) {
+  const start = Math.max(before.lastIndexOf(" "), before.lastIndexOf("\n")) + 1;
+  const mark = before.charAt(start);
+  if (mark !== "/" && mark !== "@" && mark !== "#") {
     return null;
   }
-  return { start: caret - match[3].length - 1, word: match[3], trigger: match[2] };
+  return { trigger: mark, word: before.slice(start + 1), start };
 }
 
-/** The groups of the slash menu: the commands of the composer, then the skills, then each MCP server's tools, each item
- * with its label (what is typed to find it), its hint and what a pick does: a command inserts its words or acts, a skill
- * and a tool are picked for the message as a chip (`pick`: the skill, or the tool's server), and the slash word goes. */
-export function paletteGroups(commands, palette) {
-  const groups = [];
-  if (commands.length > 0) {
-    groups.push({
-      title: t("slash.commands"),
-      kind: "command",
-      items: commands.map((command) => ({ ...command, id: `command-${command.label.slice(1)}`, kind: "command" })),
-    });
-  }
-  if (palette !== null && palette.skills.length > 0) {
-    groups.push({
-      title: t("slash.skills"),
-      kind: "skill",
-      items: palette.skills.map((skill) => ({
-        id: `skill-${skill.name}`,
-        label: skill.name,
-        hint: skill.description,
-        icon: skill.icon,
-        source: skill.source,
-        imported: skill.imported,
-        kind: "skill",
-        pick: { kind: "skill", name: skill.name },
-      })),
-    });
-  }
-  if (palette !== null) {
-    for (const server of palette.servers) {
-      groups.push({
-        title: t("slash.connectedAppName", { name: server.name }),
-        section: "Actions of connected apps",
-        kind: "plugin",
-        items: server.tools.map((tool) => ({
-          id: `tool-${tool.name}`,
-          // The server stands before what its tool does, as a run's row names them (item 581), so that tools of many
-          // servers read apart; the names as the model calls them still find it.
-          label: toolWords(tool.name),
-          find: `${server.name} ${tool.name}`,
-          hint: tool.description,
-          kind: "tool",
-          serverName: server.name,
-          mark: server.mark ?? null,
-          pick: { kind: "plugin", name: server.name },
-        })),
-      });
-    }
-  }
-  return groups;
+/** Dot's own commands in the `/` panel, the phone's six in its order, each with what it does.
+ * @returns {PickerItem[]} */
+export function dotCommands() {
+  return [
+    { kind: "command", token: "/btw", name: "/btw", detail: t("slash.btwHint") },
+    { kind: "command", token: "/side", name: "/side", detail: t("slash.sideHint") },
+    { kind: "command", token: "/loop", name: "/loop", detail: t("slash.loopHint") },
+    { kind: "command", token: "/plan", name: "/plan", detail: t("slash.planHint") },
+    { kind: "command", token: "/model", name: "/model", detail: t("slash.modelHint") },
+    { kind: "command", token: "/stop", name: "/stop", detail: t("slash.stopHint") },
+  ];
 }
 
-/** The groups of the at menu (item 367): the MCP servers and the plugins, by their names, each with its service's
- * mark, then the Google and Microsoft accounts signed in, by their addresses, each with its provider's mark (item 496)
- * — and nothing else: the skills and the commands are the slash menu's (the owner's word of 2026-10-21, item 447).
- * A pick is a chip for the message. */
-export function pickGroups(palette) {
-  if (palette === null) {
-    return [];
+/** The chat list's order, as the phone's `ordered`: the pinned first, the newest pin first, then the newest message.
+ * @param {{ pinned_at: number | null, latest_created_at: number }} left
+ * @param {{ pinned_at: number | null, latest_created_at: number }} right */
+function listOrder(left, right) {
+  const leftPin = left.pinned_at ?? 0;
+  const rightPin = right.pinned_at ?? 0;
+  if (leftPin > 0 !== rightPin > 0) {
+    return leftPin > 0 ? -1 : 1;
   }
-  const groups = [];
-  if (palette.servers.length > 0) {
-    groups.push({
-      title: t("slash.connectedApps"),
-      kind: "plugin",
-      items: palette.servers.map((server) => ({
-        id: `server-${server.name}`,
-        label: server.name,
-        hint: `${server.tools.length} ${server.tools.length === 1 ? "action" : "actions"}`,
-        kind: "plugin",
-        mark: server.mark ?? null,
-        pick: { kind: "plugin", name: server.name },
-      })),
-    });
+  if (leftPin !== rightPin) {
+    return rightPin - leftPin;
   }
-  if (palette.accounts.length > 0) {
-    groups.push({
-      title: t("slash.accounts"),
+  return right.latest_created_at - left.latest_created_at;
+}
+
+/** A name as an `@` token: its spaces as hyphens, as the phone writes it. */
+function mention(name) {
+  return `@${name.replaceAll(" ", "-")}`;
+}
+
+/**
+ * The catalog of the panels from what the daemon answered, as the phone builds it (ChatScreen's `catalog`): the
+ * palette's skills, accounts and MCP servers (`GET /api/palette`), the agents (`GET /api/agents`), the teams
+ * (`GET /api/teams`), the chats but `threadId` (`GET /api/threads`, newest first), the files of this chat
+ * (`GET /api/runs/{id}/changes`, or null with no run). `when(ts)` says a chat's last time as the chat list does.
+ * Each source is null while it has not been read.
+ * @param {PickerSources} sources
+ * @param {string | null} threadId
+ * @param {(ts: number) => string} when
+ * @returns {PickerCatalog}
+ */
+export function pickerCatalog(sources, threadId, when) {
+  const { palette, agents, teams, chats, changes } = sources;
+  return {
+    skills: (palette?.skills ?? []).map((skill) => ({ kind: "skill", token: `/${skill.name}`, name: skill.name, detail: skill.description })),
+    agents: (agents ?? []).map(({ record }) => ({
+      kind: "agent",
+      token: mention(record.name),
+      name: record.name,
+      detail: record.id === DOT_ID && record.role === DOT_ROLE ? t("agentpanel.yourAssistant") : record.role,
+    })),
+    teams: (teams ?? []).map(({ record }) => ({ kind: "team", token: mention(record.name), name: record.name, detail: "" })),
+    chats: [...(chats ?? [])]
+      .sort(listOrder)
+      .filter((chat) => chat.id !== threadId)
+      .slice(0, PICKER_CHATS)
+      .map((chat) => ({ kind: "chat", token: `@"${chat.title}"`, name: chat.title, detail: when(chat.latest_created_at) })),
+    accounts: (palette?.accounts ?? []).map((account) => ({
       kind: "account",
-      items: palette.accounts.map((account) => ({
-        id: `account-${account.address}`,
-        label: account.address,
-        hint: account.reads,
-        kind: "account",
-        mark: account.mark,
-        pick: { kind: "account", name: account.address },
-      })),
-    });
-  }
-  return groups;
+      token: `@${account.address}`,
+      name: account.address,
+      detail: [account.provider_name, account.reads].filter((part) => part !== "").join(" · "),
+    })),
+    apps: (palette?.servers ?? []).map((server) => ({
+      kind: "app",
+      token: mention(server.name),
+      name: server.name,
+      detail: t(server.tools.length === 1 ? "slash.oneAction" : "slash.actions", { count: server.tools.length }),
+    })),
+    files: (changes?.files ?? []).map((file) => ({ kind: "file", token: `#${file.path}`, name: file.path, detail: `+${file.added} −${file.removed}` })),
+  };
 }
 
-/** What the menu draws: its groups in sections, the groups that say they are one section (the MCP tools of every server)
- * drawn as one, each `{ title, items }`; `title` is what a screen reader hears of the section. */
-export function menuSections(groups) {
-  const sections = [];
-  for (const group of groups) {
-    const title = group.section ?? group.title;
-    const last = sections.at(-1);
-    if (last !== undefined && last.title === title) {
-      last.items.push(...group.items);
-    } else {
-      sections.push({ title, items: [...group.items] });
+/** The header of a section, the phone's words.
+ * @param {PickerKind} kind */
+function sectionTitle(kind) {
+  return {
+    command: t("slash.commands"),
+    skill: t("slash.skills"),
+    agent: t("slash.agents"),
+    team: t("slash.teams"),
+    chat: t("slash.chats"),
+    account: t("slash.accounts"),
+    app: t("slash.connectedApps"),
+    file: t("slash.files"),
+  }[kind];
+}
+
+/** `text` folded as the phone's `localizedStandardContains` folds it: no case, no accents. */
+function folded(text) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+}
+
+/**
+ * The panel's sections for `found`, as the phone's `pickerSections`: `/` the commands then the skills; `@` the agents,
+ * the teams, the chats, the accounts (and the web's connected apps); `#` the files. A row shows when its name or token
+ * holds what was typed, case and accents aside; empty sections are left out; each list read from the daemon shows at
+ * most `limit` rows. The commands are a short list of the composer's own and show whole: the phone's six never reach
+ * the limit, and the web's own after them (the modes, /teach) would be cut from sight by it.
+ * @param {PickerWord} found
+ * @param {PickerItem[]} commands
+ * @param {PickerCatalog} catalog
+ * @param {number} limit
+ * @returns {PickerSection[]}
+ */
+export function pickerSections(found, commands, catalog, limit) {
+  /** @type {[PickerKind, PickerItem[]][]} */
+  const groups =
+    found.trigger === "/"
+      ? [
+          ["command", commands],
+          ["skill", catalog.skills],
+        ]
+      : found.trigger === "@"
+        ? [
+            ["agent", catalog.agents],
+            ["team", catalog.teams],
+            ["chat", catalog.chats],
+            ["account", catalog.accounts],
+            ["app", catalog.apps],
+          ]
+        : [["file", catalog.files]];
+  const typed = folded(found.word);
+  return groups
+    .map(([kind, items]) => ({
+      kind,
+      title: sectionTitle(kind),
+      items: items
+        .filter((item) => typed === "" || folded(item.name).includes(typed) || folded(item.token).includes(typed))
+        .slice(0, kind === "command" ? items.length : limit),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
+/** What a row says: the token of a command or a skill, the name of anything else, as the phone shows them.
+ * @param {PickerItem} item */
+export function rowName(item) {
+  return item.kind === "command" || item.kind === "skill" ? item.token : item.name;
+}
+
+/**
+ * The text with the panel's word (from `start` to `caret`) replaced by `token` and a space, as the phone's `completing`
+ * does, and where the caret lands: after the space.
+ * @param {string} text
+ * @param {number} start
+ * @param {number} caret
+ * @param {string} token
+ */
+export function completing(text, start, caret, token) {
+  const insert = `${token} `;
+  return { text: `${text.slice(0, start)}${insert}${text.slice(caret)}`, caret: start + insert.length };
+}
+
+/**
+ * The words of a message and what it picked, as the phone's `messagePicks`: `/plan` as the first word asks for a plan
+ * first and leaves the words; a skill's, an account's or (the web's) a connected app's token of the catalog becomes a
+ * pick and leaves the words, with the space or line break after it, so that a token the panel put at the start of a
+ * line is a pick too. Other words stay as typed, agents', teams', chats' and files' tokens among them.
+ * @param {string} words
+ * @param {PickerCatalog} catalog
+ * @returns {{ words: string, skills: string[], accounts: string[], apps: string[], planFirst: boolean }}
+ */
+export function messagePicks(words, catalog) {
+  // The words and the white space between them, each a part of its own, so that a line break stays where it was.
+  const parts = words.match(/\s+|\S+/g) ?? [];
+  const blank = (part) => /^\s+$/.test(part);
+  let planFirst = false;
+  const first = parts.findIndex((part) => !blank(part));
+  if (first !== -1 && parts[first].toLowerCase() === "/plan") {
+    planFirst = true;
+    parts.splice(first, first + 1 < parts.length && blank(parts[first + 1]) ? 2 : 1);
+  }
+  const byToken = (items) => new Map(items.map((item) => [item.token, item.name]));
+  const kinds = [
+    { names: byToken(catalog.skills), picked: /** @type {string[]} */ ([]) },
+    { names: byToken(catalog.accounts), picked: /** @type {string[]} */ ([]) },
+    { names: byToken(catalog.apps), picked: /** @type {string[]} */ ([]) },
+  ];
+  const kept = [];
+  let dropSpace = false;
+  for (const part of parts) {
+    if (blank(part)) {
+      if (!dropSpace) {
+        kept.push(part);
+      }
+      dropSpace = false;
+      continue;
+    }
+    dropSpace = false;
+    const kind = kinds.find((one) => one.names.has(part));
+    if (kind === undefined) {
+      kept.push(part);
+      continue;
+    }
+    const name = kind.names.get(part);
+    if (!kind.picked.includes(name)) {
+      kind.picked.push(name);
+    }
+    dropSpace = true;
+  }
+  const [skills, accounts, apps] = kinds.map((kind) => kind.picked);
+  return { words: kept.join("").trim(), skills, accounts, apps, planFirst };
+}
+
+/**
+ * A command the composer does itself rather than send as words, as the phone's `composerCommand`: `/btw` or `/side`
+ * with a question (an aside), `/loop` with a rhythm and a message, `/loop` without them (how to write it), `/stop`,
+ * `/model`; anything else is a message.
+ * @param {string} text
+ * @returns {{ kind: "aside", question: string } | { kind: "loop", every: string, message: string } | { kind: "loopHow" } | { kind: "stop" } | { kind: "model" } | { kind: "message" }}
+ */
+export function composerCommand(text) {
+  const trimmed = text.trim();
+  const lower = trimmed.toLowerCase();
+  for (const prefix of ["/btw", "/side"]) {
+    if (lower === prefix || lower.startsWith(`${prefix} `) || lower.startsWith(`${prefix}\n`)) {
+      const question = trimmed.slice(prefix.length).trim();
+      return question === "" ? { kind: "message" } : { kind: "aside", question };
     }
   }
-  return sections;
+  if (lower === "/loop" || lower.startsWith("/loop ")) {
+    const found = /^\/loop\s+(\d+\s*[mhMH])\s+([\s\S]+)$/.exec(trimmed);
+    return found === null ? { kind: "loopHow" } : { kind: "loop", every: found[1].replaceAll(" ", "").toLowerCase(), message: found[2].trim() };
+  }
+  if (lower === "/stop") {
+    return { kind: "stop" };
+  }
+  if (lower === "/model") {
+    return { kind: "model" };
+  }
+  return { kind: "message" };
 }
 
-/** The groups with only the items whose label holds `word` (case folded), and no empty group. */
-export function filterGroups(groups, word) {
-  const needle = word.toLowerCase();
-  const finds = (item) => item.label.toLowerCase().includes(needle) || (item.find ?? "").toLowerCase().includes(needle);
-  return groups.map((group) => ({ ...group, items: group.items.filter(finds) })).filter((group) => group.items.length > 0);
-}
-
-/** The text with the menu's word at `start` (through `caret`) replaced by `insert`, and where the caret lands. */
-export function replaceMenuWord(text, start, caret, insert) {
-  return { text: `${text.slice(0, start)}${insert}${text.slice(caret)}`, caret: start + insert.length };
+/** The text with the panel's word (from `start` to `caret`) taken away, for a command the web acts on at once, and
+ * where the caret lands.
+ * @param {string} text
+ * @param {number} start
+ * @param {number} caret */
+export function withoutWord(text, start, caret) {
+  return { text: `${text.slice(0, start)}${text.slice(caret)}`, caret: start };
 }
