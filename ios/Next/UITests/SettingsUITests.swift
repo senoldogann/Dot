@@ -220,7 +220,10 @@ final class SettingsUITests: XCTestCase {
         app.buttons["key.save"].tap()
         // The answer holds the last four characters only, and the provider is asked about the new key at once.
         XCTAssertTrue(app.staticTexts["OpenRouter took the key"].waitForExistence(timeout: 10), "the check after a save")
-        XCTAssertTrue(app.otherElements["key.state"].label.contains("Zq7c") || app.staticTexts["Connected · ••••Zq7c"].exists)
+        // The combined row is a static text to XCUITest (its children are labels), so it is found by its identifier alone.
+        let keyState: XCUIElement = app.descendants(matching: .any)["key.state"].firstMatch
+        XCTAssertTrue(keyState.waitForExistence(timeout: 5), "the key's state row")
+        XCTAssertTrue(keyState.label.contains("Connected") && keyState.label.contains("Zq7c"), "the new key's last four: \(keyState.label)")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sk-or-ui-test")).firstMatch.exists, "the key is never shown")
         let remove: XCUIElement = app.buttons["key.remove"]
         for _ in 0..<6 where !remove.isHittable { app.swipeUp() }
