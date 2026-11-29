@@ -271,6 +271,7 @@ targets:
     dependencies:
       - package: DotEngine
       - target: DotNextLiveActivity
+      - target: DotNextShare
     entitlements:
       path: Next/DotNext.entitlements
       properties:
@@ -312,6 +313,55 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  # Dot Next in the share sheet (item 2143): what another app shares goes to Dot as a new chat or into a chat, kept in
+  # the app group's share inbox and sent with the app's host and key; the app sends what the sheet could not.
+  DotNextShare:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: NextShare
+      - path: Next/Design/Palette.swift
+      - path: Next/Design/Tokens.swift
+      - path: Next/Resources/Localizable.xcstrings
+        buildPhase: resources
+    dependencies:
+      - package: DotEngine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.dotagent.phone.next.share
+        PRODUCT_NAME: DotNextShare
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    info:
+      path: NextShare/Info.plist
+      properties:
+        CFBundleDisplayName: Dot Next
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - tr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsImageWithMaxCount: 4
+    entitlements:
+      path: NextShare/DotNextShare.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)dev.dotagent.phone.next
+        com.apple.security.application-groups:
+          - group.dev.dotagent.phone.next
 
   # The chat's UI tests (wave N2): the ask dock and the queue's edit on the debug build's fixtures.
   DotNextUITests:

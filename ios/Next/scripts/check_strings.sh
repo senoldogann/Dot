@@ -26,7 +26,8 @@ if missing:
     sys.exit(1)
 PY
 work=$(mktemp -d)
-data=$(find "$derived" -path '*DotNext.build*' -name '*.stringsdata' ! -name 'ExtractedAppShortcuts*')
+# The app's keys and its share sheet's (item 2143), which reads the same catalog.
+data=$(find "$derived" \( -path '*DotNext.build*' -o -path '*DotNextShare.build*' \) -name '*.stringsdata' ! -name 'ExtractedAppShortcuts*')
 [ -n "$data" ] || { echo "no .stringsdata under $derived: build DotNext first" >&2; exit 2; }
 cp "$next/Resources/Localizable.xcstrings" "$work/Localizable.xcstrings"
 # shellcheck disable=SC2086
@@ -37,7 +38,7 @@ if ! xcrun xcstringstool sync "$work/Localizable.xcstrings" --stringsdata $data 
 fi
 # Raw literals in SwiftUI calls bypass the comment rule: every UI string goes through String(localized:comment:).
 raw=$(grep -rnE '(Text|Button|Label|Tab|navigationTitle|accessibilityLabel|accessibilityHint|confirmationDialog)\("[^"]*[A-Za-z]' \
-    "$next/App" "$next/Activity" "$next/Components" "$next/Design" "$next/Settings" "$next/Watch" | grep -v 'Text(verbatim:' || true)
+    "$next/App" "$next/Activity" "$next/Components" "$next/Design" "$next/Settings" "$next/Watch" "$next/../NextShare" | grep -v 'Text(verbatim:' || true)
 python3 - "$next/Resources/Localizable.xcstrings" "$work/Localizable.xcstrings" "$raw" <<'PY'
 import json, sys
 committed = json.load(open(sys.argv[1], encoding="utf-8"))["strings"]

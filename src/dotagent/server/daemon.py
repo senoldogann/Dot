@@ -42,6 +42,7 @@ from dotagent.notify.push import PUSH_KINDS, watch_pushes
 from dotagent.notify.tell_ledger import TELL_SOURCE_KINDS, watch_tells
 from dotagent.oauth.accounts import keep_revoking
 from dotagent.phone.keeper import keep_phone
+from dotagent.proactive.mentioning import mention_loop
 from dotagent.proactive.watching import emergency_stop_engaged, watch_loop, watcher_due_by
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler.runner import Scheduler
@@ -287,6 +288,13 @@ def _log_watchers_end(watching: asyncio.Task[None]) -> None:
     log.error("watchers_ended", error=repr(watching.exception()))
 
 
+def _log_mentions_end(task: asyncio.Task[None]) -> None:
+    """The loop of the owner's posts (item 2144) that stops before the daemon does is logged: nothing looks until the
+    daemon starts again."""
+    if not task.cancelled() and task.exception() is not None:
+        log.error("mentions_loop_ended", error=repr(task.exception()))
+
+
 def _log_prices_end(task: asyncio.Task[None]) -> None:
     if not task.cancelled() and task.exception() is not None:
         log.error("prices_loop_crashed", error=repr(task.exception()))
@@ -525,6 +533,13 @@ async def run_daemon(config: AppConfig) -> int:
                 )
                 watching.add_done_callback(_log_watchers_end)
                 cleanup.push_async_callback(_cancelled, watching)
+            # The owner's own posts on X and LinkedIn (item 2144): the loop runs always and looks only while the owner
+            # has switched it on (Settings › Channels), so a switch takes effect without a restart.
+            mentioning: asyncio.Task[None] = asyncio.create_task(
+                mention_loop(runtime, manager, stopping), name="mentions"
+            )
+            mentioning.add_done_callback(_log_mentions_end)
+            cleanup.push_async_callback(_cancelled, mentioning)
             # The models' prices (item 1856), fetched once a day from the public price list, for the estimates in
             # dollars.
             pricing: asyncio.Task[None] = asyncio.create_task(keep_prices(runtime.prices, stopping), name="prices")

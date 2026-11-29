@@ -2109,3 +2109,55 @@ TR.update({
     "A task is not verified": "Bir görev doğrulanmadı",
     "Not verified: Dot never checked part of what it did": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi",
 })
+
+# Your posts on X and LinkedIn (item 2144) and Dot Next's share sheet (item 2143).
+TR.update(
+    {
+        "Settings › Channels": "Ayarlar › Kanallar",
+        "Your posts": "Gönderilerin",
+        "Tasks from X and LinkedIn": "X ve LinkedIn'den görevler",
+        "x twitter linkedin posts mentions trigger": "x twitter linkedin gönderi bahsetme tetikleyici",
+        "Every few minutes Dot reads your own profile in its browser on your Mac, where you are signed in, for posts of yours with the trigger. No model runs until one is new.": "Dot birkaç dakikada bir, Mac'indeki oturum açık tarayıcısında kendi profilini okur ve tetikleyiciyi içeren gönderilerini arar. Yeni bir gönderi olmadıkça hiçbir model çalışmaz.",
+        "Take my posts as tasks": "Gönderilerimi görev olarak al",
+        "Your accounts": "Hesapların",
+        "Your accounts are set on your Mac: what they post with the trigger runs as your own words.": "Hesapların Mac'inde ayarlanır: bu hesapların tetikleyiciyle paylaştıkları senin sözün olarak çalışır.",
+        "Trigger": "Tetikleyici",
+        "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": "Yalnızca bu sözcüğü içeren kendi gönderilerin ve yorumların göreve dönüşür. Başka birinin yazdığı hiçbir şey, Dot'u ansa bile göreve dönüşmez.",
+        "Look every %lld minutes": "Her %lld dakikada bir bak",
+        "Looks": "Bakışlar",
+        "Check now": "Şimdi bak",
+        "Posts taken": "Alınan gönderiler",
+        "Each post is taken once.": "Her gönderi bir kez alınır.",
+        "No account given: not looked at.": "Hesap girilmedi: bakılmıyor.",
+        "Not looked at yet.": "Henüz bakılmadı.",
+        "Looked at %@: %@": "%1$@ saatinde bakıldı: %2$@",
+        "Nothing new with the trigger.": "Tetikleyiciyle yeni bir şey yok.",
+        "%lld new posts became tasks.": "%lld yeni gönderi göreve dönüştü.",
+        "%lld shared items could not be read and are left out.": "Paylaşılan %lld öğe okunamadı ve dışarıda bırakıldı.",
+        "Untitled chat": "Başlıksız sohbet",
+        "Open Dot Next and pair it with your Mac first.": "Önce Dot Next'i aç ve Mac'inle eşleştir.",
+        "Dot Next could not read this iPhone's key. Open Dot Next and pair again.": "Dot Next bu iPhone'un anahtarını okuyamadı. Dot Next'i aç ve yeniden eşleştir.",
+        "Dot Next's storage is not there. Reinstall Dot Next.": "Dot Next'in depolama alanı yok. Dot Next'i yeniden yükle.",
+        "This iPhone could not keep the message. Free some space, then try again.": "Bu iPhone mesajı saklayamadı. Biraz yer aç, sonra yeniden dene.",
+        "This iPhone is no longer paired with Dot. Open Dot Next and pair again.": "Bu iPhone artık Dot ile eşleşmiş değil. Dot Next'i aç ve yeniden eşleştir.",
+        "Dot refused it (%lld). Try again, or open Dot Next.": "Dot bunu reddetti (%lld). Yeniden dene ya da Dot Next'i aç.",
+        "Dot did not take it: it is too long. Share less of it, then try again.": "Dot bunu almadı: çok uzun. Daha azını paylaş, sonra yeniden dene.",
+        "What should Dot do with it?": "Dot bununla ne yapsın?",
+        "Send to": "Nereye gönderilsin",
+        "New chat with Dot": "Dot ile yeni sohbet",
+        "New chat with %@": "%@ ile yeni sohbet",
+        "Recent chats": "Son sohbetler",
+        "Sharing": "Paylaşılan",
+        "%lld pictures": "%lld resim",
+        "Your Mac did not answer. Dot Next sends this when it reaches your Mac.": "Mac'in yanıt vermedi. Dot Next bunu Mac'ine ulaştığında gönderecek.",
+        "Send to Dot": "Dot'a gönder",
+    }
+)
+EN_PLURALS.update(
+    {
+        "Look every %lld minutes": ("Look every minute", "Look every %lld minutes"),
+        "%lld new posts became tasks.": ("%lld new post became a task.", "%lld new posts became tasks."),
+        "%lld shared items could not be read and are left out.": ("%lld shared item could not be read and is left out.", "%lld shared items could not be read and are left out."),
+        "%lld pictures": ("%lld picture", "%lld pictures"),
+    }
+)
