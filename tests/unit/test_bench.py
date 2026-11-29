@@ -39,7 +39,9 @@ def test_only_the_guards_rows_need_mac() -> None:
         assert case.macos_only is case.name.startswith("shell guard"), case.name
 
 
-def test_the_table_says_what_ran_it_and_a_row_a_path() -> None:
+def test_the_table_says_what_ran_it_and_a_row_a_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The row that needs macOS is left unmeasured only off macOS, which the table's ``-`` stands for.
+    monkeypatch.setattr(sys, "platform", "linux")
     report: BenchReport = run_bench(3, chosen=(Case("a sum", _sum), Case("not here", lambda: None, macos_only=True)))
     lines: list[str] = render_report(report)
     assert lines[0].startswith("What Dot's own pipeline costs here: Python ")
