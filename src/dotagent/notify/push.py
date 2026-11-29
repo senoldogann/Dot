@@ -201,6 +201,7 @@ _TASK_NOTICE_TR: dict[str, str] = {
     "A task failed": "Bir görev başarısız oldu",
     "A task is blocked": "Bir görev ilerleyemedi",
     WAITING_TITLE: "Dot sizi bekliyor",
+    "A task is not verified": "Bir görev doğrulanmadı",
 }
 _TASK_NOTICE_BODY: str = "Open Dot to see it."
 _TASK_NOTICE_BODY_TR: str = "Görmek için Dot'u açın."
@@ -253,6 +254,9 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
             return task_notice("A task is blocked", run.id, "waiting")
         if status == "done":
             return task_notice(_FINISHED_TITLE["done"], run.id, "done")
+        if status == "failed" and event.data.get("end_reason") == "unverified":
+            # Not done and not a failure of its work (item 2096): an act of it no call was seen to hold.
+            return task_notice("A task is not verified", run.id, "failed")
         if status == "failed":
             return task_notice(_FINISHED_TITLE["failed"], run.id, "failed")
         return None
