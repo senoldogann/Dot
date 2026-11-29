@@ -252,7 +252,7 @@ struct BotFaceDrawing: View {
 /// A bot's face that lives while a chat of it works (the owner's ask of 2026-11-27, after Grok's list): a short bob,
 /// a glance to one side every few seconds, a blink, and now and then a flip; still at rest (done, waiting on the owner,
 /// failed). Under Reduce Motion it does not move: it breathes in brightness. It draws only while on screen and while
-/// the app is in front (`TimelineView` paused otherwise), thirty frames a second at most.
+/// the app is in front, on the faces' shared clock (`FaceClock`), thirty frames a second at most.
 struct LivingBotFace: View {
     let id: String
     let look: AgentLook?
@@ -266,8 +266,61 @@ struct LivingBotFace: View {
     }
 }
 
+/// The one clock of every living face on screen (item 2129): a chat list with ten chats at work moves ten faces on one
+/// display link, not one each. It ticks only while a face that moves has joined it (on screen, at work, the app in
+/// front), thirty times a second at most, ten under Reduce Motion (the faces only breathe then); with no face it stops.
+/// `ticks` counts its frames, for the debug meter.
+@MainActor @Observable final class FaceClock {
+    static let shared: FaceClock = FaceClock()
+    /// Seconds on the display's steady clock, as of the last frame.
+    private(set) var time: Double = CACurrentMediaTime()
+    @ObservationIgnored private(set) var ticks: Int = 0
+    @ObservationIgnored private(set) var faces: Int = 0
+    @ObservationIgnored private var link: CADisplayLink?
+
+    /// A face starts moving: the clock runs while at least one does.
+    func join() {
+        faces += 1
+        guard link == nil else { return }
+        let target: FaceClockTarget = FaceClockTarget { [weak self] stamp in self?.tick(stamp) }
+        let made: CADisplayLink = CADisplayLink(target: target, selector: #selector(FaceClockTarget.fire(_:)))
+        let rate: Float = UIAccessibility.isReduceMotionEnabled ? 10 : 30
+        made.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: rate)
+        made.add(to: .main, forMode: .common)
+        link = made
+    }
+
+    /// A face stops moving (it rests, left the screen, or the app went to the background).
+    func leave() {
+        faces = max(0, faces - 1)
+        guard faces == 0 else { return }
+        link?.invalidate()
+        link = nil
+    }
+
+    private func tick(_ stamp: CFTimeInterval) {
+        ticks += 1
+        time = stamp
+    }
+}
+
+/// The display link's target: a link holds its target strongly, so the clock is not its target and can stop it. The
+/// link is added to the main run loop, so it fires on the main actor.
+@MainActor private final class FaceClockTarget: NSObject {
+    let fired: @MainActor (CFTimeInterval) -> Void
+
+    init(fired: @escaping @MainActor (CFTimeInterval) -> Void) {
+        self.fired = fired
+    }
+
+    @objc func fire(_ link: CADisplayLink) {
+        fired(link.targetTimestamp)
+    }
+}
+
 /// The motion of a living face around any face drawn in a pose: the bob and the flip move the whole face, the pose
-/// goes to the drawing for its eyes. `face.living` while it moves, for the UI tests.
+/// goes to the drawing for its eyes. It moves on the shared `FaceClock` while at work, on screen and with the app in
+/// front, and draws nothing more at rest. `face.living` while it moves, for the UI tests.
 struct LivingFace<Face: View>: View {
     let alive: Bool
     let seed: UInt32
@@ -276,21 +329,33 @@ struct LivingFace<Face: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @State private var onScreen: Bool = false
+    @State private var joined: Bool = false
+
+    private var moving: Bool { alive && onScreen && scenePhase == .active }
 
     var body: some View {
-        let moving: Bool = alive && onScreen && scenePhase == .active
-        TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 / 10 : 1.0 / 30, paused: !moving)) { timeline in
-            let time: Double = timeline.date.timeIntervalSinceReferenceDate
-            let pose: FacePose = alive && !reduceMotion ? livingPose(at: time, seed: seed) : .rest
-            face(pose)
-                .rotation3DEffect(.degrees(pose.turn), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
-                .offset(y: size * pose.bob)
-                .opacity(alive && reduceMotion ? stillPulse(at: time) : 1)
-        }
-        .frame(width: size, height: size)
-        .onAppear { onScreen = true }
-        .onDisappear { onScreen = false }
-        .accessibilityHidden(true)
-        .accessibilityIdentifier(alive ? "face.living" : "face.rest")
+        // Only a face that moves reads the clock, so only it is drawn again at each tick.
+        let time: Double = moving ? FaceClock.shared.time : 0
+        let pose: FacePose = moving && !reduceMotion ? livingPose(at: time, seed: seed) : .rest
+        face(pose)
+            .rotation3DEffect(.degrees(pose.turn), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+            .offset(y: size * pose.bob)
+            .opacity(moving && reduceMotion ? stillPulse(at: time) : 1)
+            .frame(width: size, height: size)
+            .onAppear { onScreen = true }
+            .onDisappear {
+                onScreen = false
+                keep(false)
+            }
+            .onChange(of: moving, initial: true) { _, now in keep(now) }
+            .accessibilityHidden(true)
+            .accessibilityIdentifier(alive ? "face.living" : "face.rest")
+    }
+
+    /// Joins the clock while the face moves and leaves it once it stops, once each.
+    private func keep(_ moves: Bool) {
+        guard moves != joined else { return }
+        joined = moves
+        if moves { FaceClock.shared.join() } else { FaceClock.shared.leave() }
     }
 }

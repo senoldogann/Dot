@@ -123,7 +123,8 @@ func workLineMoves(_ now: WorkNow) -> Bool {
 }
 
 /// The live line: the mark (or the three typing dots), the words shimmering with "…", a soft fade when the words change.
-/// It is a button: a tap shows the chat's steps, a second folds them back.
+/// It is a button: beside the steps a tap shows the chat's steps, a second folds them back; with "Show steps" off (a
+/// `speaker`) it opens the chat's This chat sheet, whose switch shows them (item 2128: off shows no step at all).
 struct WorkLineView: View {
     let now: WorkNow
     let stepsShown: Bool
@@ -176,7 +177,9 @@ struct WorkLineView: View {
             .haptic(.selection, trigger: stepsShown)
             .accessibilityLabel(words)
             .accessibilityHint(
-                stepsShown
+                speaker != nil
+                    ? String(localized: "Opens This chat", comment: "VoiceOver hint of the live line with Show steps off: it opens the chat's This chat sheet (item 2128)")
+                    : stepsShown
                     ? String(localized: "Hides the steps", comment: "VoiceOver hint of an open work-log group")
                     : String(localized: "Shows the steps", comment: "VoiceOver hint of a closed work-log group"))
             .accessibilityIdentifier("work.line")

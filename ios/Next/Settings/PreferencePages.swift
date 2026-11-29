@@ -374,7 +374,7 @@ struct ChatSettingsPage: View {
             ) {
                 ToggleRow(
                     systemImage: "list.bullet.indent", title: String(localized: "Show steps", comment: "Settings switch: a chat shows its runs' tool calls and thoughts (item 1915)"),
-                    description: String(localized: "Off: only the messages, and one line that says what Dot is doing. A finished run's steps open from its Worked for line.", comment: "Description of the Show steps switch (item 1915)"),
+                    description: String(localized: "Off: only the messages, and one line that says what Dot is doing. No step shows, while a task works or once it ended.", comment: "Description of the Show steps switch (item 1915)"),
                     isOn: $showSteps)
                 .accessibilityIdentifier("settings.showSteps")
             }

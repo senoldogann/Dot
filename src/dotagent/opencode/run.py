@@ -73,6 +73,7 @@ from dotagent.agent.loop import (
     PromptFacts,
     RunEnd,
     RunOutcome,
+    asked_owner_end,
     free_mode_line,
     run_prompt_inputs,
     turn_skills,
@@ -207,7 +208,8 @@ _HARNESS: str = (
 )
 _ENDS_WITH_FINISH: str = (
     "When the work is done, or cannot be done, call finish with your final answer, success true only if the goal was "
-    "achieved and verified, and needs_from_user for what only the owner can give or decide."
+    "achieved and verified, questions for the decisions only the owner can make (asked on one card, never listed in "
+    "the answer) and needs_from_user for anything else only the owner can give."
 )
 _ENDS_WITH_REPLY: str = "When the work is done, write your answer as your last reply: it is what the owner reads."
 
@@ -1144,7 +1146,8 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         )
     log.info("opencode_run_ended", run_id=run.id, session=chat.session_id, steps=follow.steps)
     follow.finished = finished[-1] if finished else None
-    return RunEnd(outcome=_outcome(follow, answer, run.goal), lessons=None)
+    # A run that left the owner its questions waits on them, as on Dot's own loop and Claude Code (item 2130).
+    return RunEnd(outcome=await asked_owner_end(agent, _outcome(follow, answer, run.goal)), lessons=None)
 
 
 async def _noting_finish(finished: list[FinishArgs], run: CallRunner, call: ToolCall) -> ToolResult:

@@ -9,7 +9,7 @@ from typing import Any, cast
 from dotagent.agent.verify import new_facts
 from dotagent.runtime import Runtime
 from dotagent.tools.context import ToolContext
-from dotagent.tools.meta import ASK_USER_TOOL, build_meta_tools
+from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL, build_meta_tools
 
 
 def _context(runtime: Any) -> ToolContext:
@@ -50,3 +50,33 @@ async def test_a_left_question_notifies_the_user() -> None:
     assert "left for the user" in result.text
     assert left
     assert notifications == [("Dot has a question", "Which port should I note?")]
+
+
+async def test_a_helpers_finish_leaves_the_owner_no_question() -> None:
+    """Item 857: a helper asks the owner nothing; a finish of one that names questions is refused, and no card is left
+    and no notice sent."""
+    left: list[tuple[object, ...]] = []
+    notifications: list[tuple[str, str]] = []
+
+    async def leave(*args: object, **kwargs: object) -> None:
+        left.append(args)
+
+    async def notify(title: str, message: str) -> None:
+        notifications.append((title, message))
+
+    async def get_run(run_id: str) -> SimpleNamespace:
+        return SimpleNamespace(parent_run_id="run-parent")
+
+    runtime = SimpleNamespace(
+        approvals=SimpleNamespace(leave=leave), notify=notify, store=SimpleNamespace(get_run=get_run)
+    )
+    tool = next(tool for tool in build_meta_tools() if tool.spec.name == FINISH_TOOL)
+    context = _context(runtime)
+    prepared = await tool.prepare(
+        {"answer": "Waits on a choice.", "success": False, "questions": [{"question": "Which domain?"}]}, context
+    )
+
+    result = await prepared.run(context)
+
+    assert result.is_error and "helper asks the owner nothing" in result.text
+    assert left == [] and notifications == []

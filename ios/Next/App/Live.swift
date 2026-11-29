@@ -393,7 +393,7 @@ struct ChatListView: View {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(.title3, weight: .regular))
                         .foregroundStyle(on ? Tone.text : Tone.tertiary)
                         .accessibilityHidden(true)
-                    ChatRow(chat: ChatRowModel(row: row, now: .now))
+                    ChatRow(chat: ChatRowModel(row: row, now: .now, bots: model.bots))
                 }
                 .contentShape(Rectangle())
             }
@@ -402,7 +402,7 @@ struct ChatListView: View {
             .accessibilityAddTraits(on ? [.isSelected] : [])
             .accessibilityIdentifier("chats.row")
         } else {
-            ChatRow(chat: ChatRowModel(row: row, now: .now)).accessibilityIdentifier("chats.row")
+            ChatRow(chat: ChatRowModel(row: row, now: .now, bots: model.bots)).accessibilityIdentifier("chats.row")
         }
     }
 
@@ -503,17 +503,18 @@ struct ChatRowModel: Equatable {
     let preview: String
     let time: String
     let status: ChatStatus?
-    let agent: String?
+    /// Whose face the row wears (item 2129).
+    let face: RowFace
     /// Where it stands (item 1920).
     let state: RowState
 
-    init(row: ThreadRow, now: Date) {
+    init(row: ThreadRow, now: Date, bots: [Bot]) {
         id = row.summary.id
         title = row.summary.title
         preview = row.summary.lastMessage
         time = rowTime(row.summary.latestCreatedAt, now: now)
         status = chatStatus(of: row)
-        agent = row.summary.actorId
+        face = rowFace(actor: row.summary.actorId, bots: bots)
         state = rowState(row)
     }
 
@@ -525,8 +526,24 @@ struct ChatRowModel: Equatable {
 
 }
 
+/// Whose face a chat row wears: Dot's, a bot's in its look, or the neutral avatar of a team or a campaign (item 2129).
+enum RowFace: Equatable {
+    case dot
+    case bot(id: String, look: AgentLook?)
+    case other
+}
+
+/// The face of a chat whose actor is `actor` (its `actor_id`: an agent, a campaign or a team; `nil` for Dot), among the
+/// owner's `bots`. Pure.
+func rowFace(actor: String?, bots: [Bot]) -> RowFace {
+    guard let actor, actor != dotAgentId else { return .dot }
+    guard let bot = bots.first(where: { $0.id == actor }) else { return .other }
+    return .bot(id: bot.id, look: bot.record.look)
+}
+
 /// A chat in the list: the agent's face, the title (two lines at most), one status word by priority, the last line and
-/// a tabular time. VoiceOver reads one label.
+/// a tabular time. VoiceOver reads one label. Every face lives while its chat works (item 2129, the owner's test of
+/// 2026-11-28: a bot's working chat stood still in the list), on the faces' one clock.
 struct ChatRow: View {
     let chat: ChatRowModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
@@ -534,10 +551,13 @@ struct ChatRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
             if !dynamicTypeSize.isAccessibilitySize {
-                if chat.agent == nil {
+                switch chat.face {
+                case .dot:
                     LivingFace(alive: chat.state.isLive, seed: hueHash(chat.id), size: 32) { DotFaceDrawing(size: 32, pose: $0) }
-                } else {
-                    AgentAvatar(size: 32)
+                case .bot(let id, let look):
+                    LivingFace(alive: chat.state.isLive, seed: hueHash(chat.id), size: 32) { BotFaceDrawing(id: id, look: look, size: 32, pose: $0) }
+                case .other:
+                    LivingFace(alive: chat.state.isLive, seed: hueHash(chat.id), size: 32) { _ in AgentAvatar(size: 32) }
                 }
             }
             VStack(alignment: .leading, spacing: Space.xxs) {

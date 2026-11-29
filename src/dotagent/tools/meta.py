@@ -69,20 +69,52 @@ _FINISH_MODES: frozenset[RunMode] = frozenset({"task", "research"})
 _TARGETS_MAX_CHARS: int = 600
 _LEFT_RESULT: str = (
     "The question is left for the user, who does not answer during this run; their answer will carry the work on "
-    "later. Go on with what does not depend on it. If nothing can be done without it, end the run and say exactly what "
-    "you need."
+    "later. Go on with what does not depend on it. If nothing can be done without it, end the run: the question stays "
+    "open on the chat, so do not ask it again."
 )
 # A question asked without wait where the user can answer while the run works (item 508).
 _GOES_ON_RESULT: str = (
     "The question is on the chat for the user, and you go on: do what does not depend on the answer, and do not guess "
     "it. Their answer comes to you as their message at your next step once they give it; if the run has ended by then, "
-    "it carries the work on in this conversation. If nothing can be done without it, end the run and say exactly what "
-    "you need."
+    "it carries the work on in this conversation. If nothing can be done without it, end the run: the question stays "
+    "open on the chat, so do not ask it again."
 )
 
 
 def _meta_action(tool: str, summary: str) -> ActionInfo:
     return ActionInfo(tool=tool, kind="meta", risk="safe", summary=summary, target="", flags=())
+
+
+# The decisions a run may leave the owner as it ends (item 2130): enough for the turns of one decision, few enough to
+# answer on a phone.
+FINISH_QUESTIONS_MAX: int = 6
+
+
+def _distinct_options(options: list[QuestionOption], multiple: bool) -> None:
+    """Refuse options that share a label, or more than one recommended where one may be chosen."""
+    labels: set[str] = {option.label for option in options}
+    if len(labels) != len(options):
+        raise ValueError("each option needs a label of its own")
+    if not multiple and sum(option.recommended for option in options) > 1:
+        raise ValueError("recommend one option at most, or set multiple when the user may choose several")
+
+
+# One decision only the owner can make, which a run that cannot go on without it leaves them as it ends (item 2130):
+# it is asked as ask_user leaves a question, on one card with the others. A comment, not a docstring: the model would
+# read a docstring in the tool's schema.
+class FinishQuestion(FrozenModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+        description="One decision, as a precise question."
+    )
+    options: list[Option] | None = Field(
+        default=None, description="Answers to pick from; the user may write their own."
+    )
+    multiple: bool = Field(default=False, description="True if several may be chosen.")
+
+    @model_validator(mode="after")
+    def _check_options(self) -> Self:
+        _distinct_options(self.options or [], self.multiple)
+        return self
 
 
 class FinishArgs(ToolArgs):
@@ -99,8 +131,16 @@ class FinishArgs(ToolArgs):
     needs_from_user: Annotated[str, StringConstraints(strip_whitespace=True)] | None = Field(
         default=None,
         description=(
-            "What you could not do without the user: exactly what they need to give, decide or do, shown to them under "
+            "What else you could not do without the user (not a decision): what they need to give or do, shown under "
             "the answer. Leave it out when nothing is needed."
+        ),
+    )
+    questions: list[FinishQuestion] | None = Field(
+        default=None,
+        max_length=FINISH_QUESTIONS_MAX,
+        description=(
+            "Decisions only the user can make, when the work cannot go on without them. They are asked on one card "
+            "and their answers carry the work on; never list them in the answer too."
         ),
     )
     # A schedule's run that found nothing new is not told (item 880): the owner's client mail ran every two hours on
@@ -116,7 +156,17 @@ def _finish_tool() -> RegisteredTool:
         return _meta_action(FINISH_TOOL, "Finish the run")
 
     async def run(args: FinishArgs, ctx: ToolContext) -> ToolResult:
-        return ok("Run finished.")
+        questions: list[FinishQuestion] = args.questions or []
+        # A helper asks the owner nothing (item 857): the run that handed it the work asks, in its own chat.
+        if questions and (await ctx.runtime.store.get_run(ctx.run_id)).parent_run_id is not None:
+            return fail(_HELPER_QUESTIONS_REFUSED)
+        for asked in questions:
+            secret: tuple[str, str] | None = secret_asked(asked.question)
+            if secret is not None:
+                what, name = secret
+                return fail(_SECRET_QUESTION_REFUSED.format(what=what, name=name))
+        left: int = await _leave_finish_questions(questions, ctx)
+        return ok("Run finished." if left == 0 else f"Run finished; {left} question(s) left for the user.")
 
     return make_tool(
         name=FINISH_TOOL,
@@ -131,6 +181,30 @@ def _finish_tool() -> RegisteredTool:
         classify=classify,
         run=run,
     )
+
+
+async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolContext) -> int:
+    """Leave the owner each decision of a finish (item 2130) as ``ask_user`` leaves a question, so that they are one
+    card whose answers carry the work on in the chat (``RunManager.decide``); a question the run left open already (a
+    finish the goal check sent back, then called again) is not asked twice. One notice says there are questions. Returns
+    how many were left."""
+    open_now: set[str] = {record.summary for record in await ctx.runtime.store.list_left_questions(ctx.run_id)}
+    fresh: list[FinishQuestion] = [asked for asked in questions if asked.question not in open_now]
+    for asked in fresh:
+        options: list[QuestionOption] = asked.options or []
+        details: JsonObject = {
+            "question": asked.question,
+            "options": [option.model_dump() for option in options],
+            "multiple": asked.multiple,
+        }
+        await ctx.runtime.approvals.leave(ctx.run_id, ASK_USER_TOOL, asked.question, "question", details)
+    if fresh:
+        # A question left on a chat nobody is watching is no question: tell the user where it is (item 797).
+        try:
+            await ctx.runtime.notify("Dot has a question", fresh[0].question)
+        except Exception as error:  # noqa: BLE001 - a notification that fails must not fail the finish
+            _log.warning("question_notify_failed", run_id=ctx.run_id, error=str(error))
+    return len(fresh)
 
 
 # What a question is asking for, when the answer is a secret (item 1289). A question's text is written in the chat and
@@ -183,6 +257,10 @@ _SECRET_ASKED: re.Pattern[str] = re.compile(
     r"|\b(?:kirjoita\w*|anna\w*|lähetä\w*|laheta\w*|ilmoita\w*|kerro\w*)\b",
     re.IGNORECASE,
 )
+_HELPER_QUESTIONS_REFUSED: str = (
+    "this run was handed its work by another run, and a helper asks the owner nothing: call finish again without "
+    "questions and put each decision in needs_from_user; the run that handed you the work asks the owner"
+)
 _SECRET_QUESTION_REFUSED: str = (
     "This question asks the user for {what}, and a question is written in the chat and kept with the run: no secret "
     "goes in a message. Call ask_secret instead with name='{name}', label='<what it is and where it came from - the "
@@ -223,12 +301,7 @@ class AskUserArgs(ToolArgs):
 
     @model_validator(mode="after")
     def _check_options(self) -> Self:
-        options: list[QuestionOption] = self.options or []
-        labels: set[str] = {option.label for option in options}
-        if len(labels) != len(options):
-            raise ValueError("each option needs a label of its own")
-        if not self.multiple and sum(option.recommended for option in options) > 1:
-            raise ValueError("recommend one option at most, or set multiple when the user may choose several")
+        _distinct_options(self.options or [], self.multiple)
         return self
 
 
@@ -264,8 +337,8 @@ def _ask_user_tool() -> RegisteredTool:
             ctx.gate.add_instruction(f"Answer to the agent's question “{args.question}”: {outcome.note}")
             return ok(answered(options, outcome.note))
         return ok(
-            f"The user did not answer ({outcome.status}). Decide with your best judgement, or call finish and "
-            "explain what you need."
+            f"The user did not answer ({outcome.status}). Decide with your best judgement, or call finish with each "
+            "decision you need in its questions."
         )
 
     return make_tool(

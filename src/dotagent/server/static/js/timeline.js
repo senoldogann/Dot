@@ -710,6 +710,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   function reveal(scope) {
     for (let at = scope; at.panel !== null; at = at.parent) {
       at.asking += 1;
+      // "Messages only" hides a helper's row unless it asks (run.css, item 2128).
+      at.panel.node.dataset.asking = "";
       at.panel.showSteps();
       at.panel.node.open = true;
       if (at.panel.flock.group !== null) {
@@ -722,7 +724,11 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
    * closed it by hand. */
   function unreveal(scope) {
     for (let at = scope; at.panel !== null; at = at.parent) {
-      at.asking -= 1;
+      // Floored at 0: a question closed twice (by its card and by its helper's end) leaves no row marked as asking.
+      at.asking = Math.max(0, at.asking - 1);
+      if (at.asking === 0) {
+        delete at.panel.node.dataset.asking;
+      }
       if (at.asking === 0 && !at.touched) {
         at.panel.node.open = false;
       }
@@ -1188,7 +1194,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (isRoot) {
         // The answer is drawn whole, its foot with it (item 366 typed a finished answer in again over two seconds; the
         // words were all there, so the copy and the foot waited on a show).
-        onAnswer(answer, { status: outcomeOf(status, needs, record.data.waiting === true, record.data.end_reason), needs });
+        onAnswer(answer, { status: outcomeOf(status, needs, record.data.waiting === true, record.data.end_reason), needs, result: typeof result === "string" ? result : null });
         onRunStatus({ status, model: null, endedAt: record.ts });
         return;
       }

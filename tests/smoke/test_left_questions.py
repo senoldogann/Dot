@@ -27,6 +27,7 @@ from dotagent.policy.types import ApprovalMode
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
+from dotagent.store.endings import GOAL_CHECK_MARK, classify_ending
 from dotagent.store.models import NO_PICKS, AgentRecord, ApprovalRecord, EventRecord, RunPicks, RunRecord, ThreadRecord
 from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
 from dotagent.tools.shell import read_login_env
@@ -154,7 +155,14 @@ async def test_a_run_nobody_answers_leaves_its_question_and_the_answer_starts_a_
         finish_args: list[object] = [
             event.data["args"] for event in events if event.kind == "tool_call" and event.data["tool"] == FINISH_TOOL
         ]
-        assert finish_args == [{"answer": asked.result, "success": False, "needs_from_user": NEEDS}]
+        # The run's words are the result's before the goal check's mark: a run of the owner's chat that left them a
+        # question ends waiting on them (item 2130), with the mark's note under its words; a schedule's firing fails.
+        answer: str = asked.result.partition(GOAL_CHECK_MARK)[0]
+        assert finish_args == [{"answer": answer, "success": False, "needs_from_user": NEEDS}]
+        waits: bool = source == UI_SOURCE
+        assert (asked.status, classify_ending(asked.status, asked.result) == "owner_wait") == (
+            ("done", True) if waits else ("failed", False)
+        )
         assert [event.data["needs"] for event in events if event.kind == "run_finished"] == [NEEDS]
         left: list[ApprovalRecord] = await runtime.store.list_left_questions(asked.id)
         assert [(question.summary, question.status) for question in left] == [(QUESTION, "left")]

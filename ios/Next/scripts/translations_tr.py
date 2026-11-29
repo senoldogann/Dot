@@ -2358,3 +2358,12 @@ TR.update(
         'Open in store': 'Mağazada aç',
     }
 )
+
+# Landed from #1366.
+TR.update(
+    {
+        'Off: only the messages, and one line that says what Dot is doing. No step shows, while a task works or once it ended.': "Kapalı: yalnızca mesajlar ve Dot'un ne yaptığını söyleyen tek bir satır. Görev çalışırken de bittikten sonra da hiçbir adım görünmez.",
+        'Opens This chat': 'Bu sohbet sayfasını açar',
+        'Goal check': 'Hedef denetimi',
+    }
+)
