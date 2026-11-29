@@ -7,7 +7,7 @@ enum EarlierLoad: Equatable {
     case failed
 }
 
-/// The quiet pill above a long chat's oldest turn that reads the page of runs before it (as T3 Code's "Load earlier
+/// The quiet pill above a long chat's oldest turn that reads the page of runs before it (as the reference app's "Load earlier
 /// activity", and the web's `.load-earlier`): centred, in the secondary words, a hairline around it. While the page is
 /// read it says so and takes no tap; a failed read says so, and a tap tries again.
 struct LoadEarlierPill: View {

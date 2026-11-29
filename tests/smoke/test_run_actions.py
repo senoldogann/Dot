@@ -54,7 +54,11 @@ def _script(workspace: Path) -> list[ScriptedTurn]:
         ),
         _turn(ScriptedCall(tool="write_file", arguments={"path": str(workspace / "made/new.txt"), "content": "new\n"})),
         _turn(ScriptedCall(tool="read_file", arguments={"path": str(workspace / "notes.txt")})),
-        _turn(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Both changes are made.", "success": True})),
+        # The new file read back too, as a run must before it ends done (item 2096).
+        _turn(
+            ScriptedCall(tool="read_file", arguments={"path": str(workspace / "made/new.txt")}),
+            ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Both changes are made.", "success": True}),
+        ),
     ]
 
 

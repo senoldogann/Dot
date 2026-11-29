@@ -49,6 +49,9 @@
         /// A long chat whose view says older runs are left: the "Load earlier activity" pill stands above its first
         /// message (with no engine behind a fixture, a tap says the page could not be loaded).
         case earlier = "n2-earlier"
+        /// The chat with a file's preview open over it (the owner's shot of 2026-11-28): the file `-DotNextFile <name>`
+        /// names, from the fixture daemon (`FileFixture`).
+        case file = "n2-file"
         /// A chat with several tasks (item 2013): the capsule's "N tasks" and the tasks sheet.
         case tasks = "n2-tasks"
 
@@ -151,7 +154,7 @@
         private func viewJSON(now: Double) -> String {
             let queue: String =
                 self == .queue || self == .editing || self == .work
-                ? #"[{"id":"q1","thread_id":"thr_fixture","position":1,"text":"Connect everything to real data, as a Grok-like assistant would, and keep the tool calls visible","created_at":1,"source":"phone"},{"id":"q2","thread_id":"thr_fixture","position":2,"text":"Then send me the screenshots of the new designs","created_at":2,"source":"phone"}]"#
+                ? #"[{"id":"q1","thread_id":"thr_fixture","position":1,"text":"Connect everything to real data, as a Grok-like assistant would, and keep the tool calls visible","created_at":1,"source":"phone","separate":true},{"id":"q2","thread_id":"thr_fixture","position":2,"text":"Then send me the screenshots of the new designs","created_at":2,"source":"phone"}]"#
                 : "[]"
             let sourceA: String = self == .routine ? "schedule" : "phone"
             let schedules: String =

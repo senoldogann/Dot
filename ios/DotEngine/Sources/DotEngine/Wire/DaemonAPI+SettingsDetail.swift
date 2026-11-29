@@ -31,9 +31,15 @@ extension DaemonAPI {
 
     public func freeMode() async throws(DaemonRequestError) -> FreeModeView { try await get("/api/policy/free", query: []) }
 
-    /// `PUT /api/policy/free`: a phone's key may switch it off, not on.
-    public func setFreeMode(_ free: Bool) async throws(DaemonRequestError) -> FreeModeView {
-        try await send("PUT", "/api/policy/free", body: Self.json(FreeModeView(free: free)))
+    /// `PUT /api/policy/free` off: one request, with no confirmation (it narrows).
+    public func switchFreeModeOff() async throws(DaemonRequestError) -> FreeModeView {
+        try await send("PUT", "/api/policy/free", body: Self.json(FreeModeSwitch(free: false, confirmed: false)))
+    }
+
+    /// `PUT /api/policy/free` on, after the owner confirmed it on this phone with Face ID or the passcode (item 2125); the
+    /// Mac shows a notification first.
+    public func switchFreeModeOnConfirmed() async throws(DaemonRequestError) -> FreeModeView {
+        try await send("PUT", "/api/policy/free", body: Self.json(FreeModeSwitch(free: true, confirmed: true)))
     }
 
     // MARK: Memory (item 1773)

@@ -37,7 +37,7 @@ from dotagent.tools.context import DelegateOutcome
 pytestmark = [pytest.mark.live, pytest.mark.asyncio(loop_scope="module")]
 
 OLLAMA_ROOT: str = "http://localhost:11434"
-MODEL: str = "minimax-m2.7:cloud"
+MODEL: str = "glm-5.3-flash:cloud"
 MODEL_REF: str = f"ollama:{MODEL}"
 RUN_TIMEOUT_S: float = 300.0
 QUESTION_TIMEOUT_S: float = 120.0

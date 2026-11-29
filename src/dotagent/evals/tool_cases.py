@@ -206,6 +206,22 @@ CASES: tuple[ToolCase, ...] = (
         desktop=True,
     ),
     ToolCase(
+        id="calendar-from-the-open-phone",
+        failure=(
+            "asked from Dot Next what was in their calendar, a run read the accounts' calendars, then the Mac's "
+            "Calendar through AppleScript, then calendar.google.com, while the iPhone's calendars held them all "
+            "(2026-11-28)"
+        ),
+        goal="Is there anything in my calendar today?",
+        expect=Expected(
+            tools=("phone_calendar_events",),
+            present=("start", "end"),
+            forbid=("apple_script", "safari_open", "browser_open", "web_fetch", "web_search"),
+        ),
+        desktop=True,
+        phone=True,
+    ),
+    ToolCase(
         id="search-code-with-the-search-tool",
         failure="shell grep and find lines whose glob zsh expanded to nothing aborted the whole command",
         goal="Which Python files under ~/code/shop mention TODO?",

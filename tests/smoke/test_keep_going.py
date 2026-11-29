@@ -56,7 +56,9 @@ async def _play(
 
 
 def _verdict(decision: str, reason: str) -> ScriptedTurn:
-    return _turn(_call(GOAL_TOOL, {"decision": decision, "reason": reason, "unproven_steps": []}))
+    """The scripted check's verdict. The runs here make no call: their goals ask for an answer alone, which the check
+    says (item 2097)."""
+    return _turn(_call(GOAL_TOOL, {"decision": decision, "reason": reason, "unproven_steps": [], "answer_only": True}))
 
 
 def _asked_with(played: Played, part: str) -> list[bool]:
