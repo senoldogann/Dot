@@ -42,6 +42,14 @@ extension DaemonAPI {
         try await send("PUT", "/api/policy/free", body: Self.json(FreeModeSwitch(free: true, confirmed: true)))
     }
 
+    /// `GET /api/recon/runs-add-scopes` (item 2219).
+    public func runsAddScopes() async throws(DaemonRequestError) -> RunsAddScopesView { try await get("/api/recon/runs-add-scopes", query: []) }
+
+    /// `PUT /api/recon/runs-add-scopes` (item 2219): the owner's own switch, which a phone switches both ways.
+    public func switchRunsAddScopes(_ on: Bool) async throws(DaemonRequestError) -> RunsAddScopesView {
+        try await send("PUT", "/api/recon/runs-add-scopes", body: Self.json(RunsAddScopesView(on: on)))
+    }
+
     /// `POST /api/recon/scopes/remove-hosts` (item 2215): takes the hosts a run added back out of the program's scope.
     public func removeScopeHosts(program: String, hosts: [String]) async throws(DaemonRequestError) -> ScopeHostsRemoved {
         try await send("POST", "/api/recon/scopes/remove-hosts", body: Self.json(ScopeHostsRemoval(program: program, hosts: hosts)))

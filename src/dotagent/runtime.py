@@ -101,6 +101,7 @@ from dotagent.policy.paths import expand_protected
 from dotagent.policy.sandbox import Sandbox, Seal, SwitchedSandbox, build_sandbox, check_sandbox, hard_linked
 from dotagent.safari.desk import SafariDesk
 from dotagent.scheduler.timing import resolve_zone
+from dotagent.scopes import RunsAddScopes
 from dotagent.secrets import env_lock_path, optional_secret
 from dotagent.store.backup import backup_folder, partial_folder
 from dotagent.store.db import BEFORE_UPGRADE_DIR, Store
@@ -287,6 +288,8 @@ class Runtime:
     transcriber: Transcriber
     # The models' prices from the public price list (item 1856), which the estimates in dollars read.
     prices: PriceList
+    # Whether runs are offered scope_add (item 2219), the owner's switch.
+    runs_add_scopes: RunsAddScopes
 
     @property
     def search_key_present(self) -> bool:
@@ -723,6 +726,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             phone_link=PhoneLink(time.monotonic),
             transcriber=Transcriber(voice_dir()),
             prices=prices,
+            runs_add_scopes=RunsAddScopes(config.recon.runs_add_scopes),
             meetings=MeetingDesk(
                 store,
                 approvals,

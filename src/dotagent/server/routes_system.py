@@ -62,6 +62,7 @@ from dotagent.config_edit import (
     set_learning_model,
     set_resume,
     set_role_model,
+    set_runs_add_scopes,
     set_setting,
     set_shell_sandbox,
     set_standby_models,
@@ -186,6 +187,8 @@ from dotagent.server.views import (
     ResumeView,
     RetiredModel,
     RoleModelRequest,
+    RunsAddScopesRequest,
+    RunsAddScopesView,
     SandboxRequest,
     SandboxView,
     ScopeHostsRemoval,
@@ -616,6 +619,21 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             phone_name=phone.name if phone is not None else None,
         )
         return FreeModeView(free=ctx.runtime.approvals.free)
+
+    @router.get("/recon/runs-add-scopes")
+    async def runs_add_scopes() -> RunsAddScopesView:
+        return RunsAddScopesView(on=ctx.runtime.runs_add_scopes.on)
+
+    @router.put("/recon/runs-add-scopes")
+    async def switch_runs_add_scopes(request: RunsAddScopesRequest) -> RunsAddScopesView:
+        """Offer runs ``scope_add`` or not, from the next run on (item 2219): on, a run registers a bug bounty program's
+        scope itself from the page it read; off, it hands the owner the ``dotx scope add`` line. The config file keeps
+        it as ``[recon] runs_add_scopes``; one that cannot be changed leaves the switch as it was. It is the owner's
+        own switch, so a paired phone switches it both ways."""
+        await asyncio.to_thread(set_runs_add_scopes, config_path(), request.on)
+        ctx.runtime.runs_add_scopes.switch(request.on)
+        log.info("runs_add_scopes_set", on=request.on)
+        return RunsAddScopesView(on=ctx.runtime.runs_add_scopes.on)
 
     @router.post("/recon/scopes/remove-hosts")
     async def remove_scope_hosts(request: ScopeHostsRemoval) -> ScopeHostsRemoved:

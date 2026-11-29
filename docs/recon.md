@@ -69,6 +69,11 @@ scope_list()                                                            # what i
 and goes on. The chat shows a line where it was added, "Scope added: <program> — <hosts>", with **Remove**, which takes
 those hosts back out of the program's scope (a scope left with no host goes with them), on the Mac and on the phone.
 
+Whether runs may do this is your switch: **Settings › Rules › Tasks register bug bounty scopes themselves** (`[recon]
+runs_add_scopes`, on by default; item 2219). Off, runs are not offered `scope_add`, and a run hands you the one
+`dotx scope add` line to run instead. It takes effect from the next run, with no restart, and a paired phone switches
+it both ways: it is your own switch, and neither way gives a run more than you allowed.
+
 What the tool holds to, in every mode:
 
 - **Each host is written where it may come from.** A host is added only when it is written, as a whole name or as

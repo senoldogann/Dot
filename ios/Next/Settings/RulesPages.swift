@@ -14,17 +14,19 @@ func approvalSummary(_ mode: String) -> String {
     }
 }
 
-/// What the Rules page reads: the daemon's approval mode, free mode and the two safety switches (item 2205); a part an
-/// older daemon does not answer is `nil` and left out.
+/// What the Rules page reads: the daemon's approval mode, free mode, the two safety switches (item 2205) and whether
+/// tasks register scopes (item 2219); a part an older daemon does not answer is `nil` and left out.
 struct RulesPicture: Sendable {
     let approvals: String
     let free: FreeModeView?
     let sandbox: SandboxView?
     let judge: JudgeView?
+    let scopes: RunsAddScopesView?
 
-    func with(free: FreeModeView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge) }
-    func with(sandbox: SandboxView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge) }
-    func with(judge: JudgeView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge) }
+    func with(free: FreeModeView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge, scopes: scopes) }
+    func with(sandbox: SandboxView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge, scopes: scopes) }
+    func with(judge: JudgeView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge, scopes: scopes) }
+    func with(scopes: RunsAddScopesView) -> RulesPicture { RulesPicture(approvals: approvals, free: free, sandbox: sandbox, judge: judge, scopes: scopes) }
 }
 
 /// Settings › Agents › Rules: the approval mode Dot's tasks start in, with what asks in it, free mode, the safety
@@ -65,6 +67,19 @@ struct RulesPage: View {
                     }
                 }
                 safety(picture)
+                if let scopes = picture.scopes {
+                    GroupedSection(
+                        header: nil,
+                        footer: String(
+                            localized: "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.",
+                            comment: "Rules: what the scope switch does (item 2219)")
+                    ) {
+                        // The owner's own switch: one tap both ways, from the next task on.
+                        ToggleRow(
+                            systemImage: nil, title: String(localized: "Tasks register bug bounty scopes", comment: "Rules: the switch that lets tasks add a program's scope"), description: nil,
+                            isOn: Binding(get: { scopes.on }, set: { on in Task { await switchScopes(on) } }))
+                    }
+                }
             }
             SavedRulesSection(macPlace: macPlace)
         }
@@ -121,10 +136,12 @@ struct RulesPage: View {
         async let free: Loadable<FreeModeView> = model.read { api throws(DaemonRequestError) in try await api.freeMode() }
         async let sandbox: Loadable<SandboxView> = model.read { api throws(DaemonRequestError) in try await api.sandbox() }
         async let judge: Loadable<JudgeView> = model.read { api throws(DaemonRequestError) in try await api.judge() }
-        let parts: (Loadable<FreeModeView>, Loadable<SandboxView>, Loadable<JudgeView>) = (await free, await sandbox, await judge)
+        async let scopes: Loadable<RunsAddScopesView> = model.read { api throws(DaemonRequestError) in try await api.runsAddScopes() }
+        let parts: (Loadable<FreeModeView>, Loadable<SandboxView>, Loadable<JudgeView>, Loadable<RunsAddScopesView>) = (
+            await free, await sandbox, await judge, await scopes)
         // A part an older daemon lacks is left out; any other failure of one is said above the page.
-        problem = [failureToSay(parts.0), failureToSay(parts.1), failureToSay(parts.2)].compactMap { $0 }.first
-        state = .loaded(RulesPicture(approvals: current.approvals, free: parts.0.value, sandbox: parts.1.value, judge: parts.2.value))
+        problem = [failureToSay(parts.0), failureToSay(parts.1), failureToSay(parts.2), failureToSay(parts.3)].compactMap { $0 }.first
+        state = .loaded(RulesPicture(approvals: current.approvals, free: parts.0.value, sandbox: parts.1.value, judge: parts.2.value, scopes: parts.3.value))
     }
 
     /// The failure of one part's read worth saying: none for a part an older daemon lacks (or a Mac the page already
@@ -133,6 +150,15 @@ struct RulesPage: View {
         switch read {
         case .failed(.daemonTooOld), .failed(.unreachable), .loaded, .loading: nil
         case .failed(let failure): failure
+        }
+    }
+
+    private func switchScopes(_ on: Bool) async {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.switchRunsAddScopes(on) }) {
+        case .success(let scopes):
+            problem = nil
+            if let picture = state.value { state = .loaded(picture.with(scopes: scopes)) }
+        case .failure(let box): problem = box.failure
         }
     }
 

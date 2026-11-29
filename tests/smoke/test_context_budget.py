@@ -159,7 +159,10 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # runner's longer paths.
 # Raised by 450 for the post card of item 2188 (a social post's author, state, link, the post it answers and a note in
 # place of the post draft's four fields, and the description's lines that keep posts off pages): 36,466 measured here.
-BUDGET_TOKENS: int = 36_550
+# Raised by 350 for `scope_add` and `scope_list` of items 2215 and 2219 (a run registers a bug bounty program's scope
+# itself, its hosts checked against the page it read; and the prompt's line for a run the owner keeps from it): 36,847
+# measured here.
+BUDGET_TOKENS: int = 36_900
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -218,7 +221,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_400
 # Raised by 250 for `finish`'s `questions` of item 2130 above.
 # Raised by 350 for the flight search schema above (1,059 serialized characters).
 # Raised by 500 for the post card of item 2188 above (26,901 measured here).
-TOOLS_BUDGET_TOKENS: int = 26_950
+# Raised by 350 for `scope_add` and `scope_list` of item 2215 above (27,258 measured here).
+TOOLS_BUDGET_TOKENS: int = 27_300
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

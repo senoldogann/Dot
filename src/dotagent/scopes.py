@@ -259,6 +259,21 @@ def remove_hosts(program: str, hosts: tuple[str, ...], path: Path | None = None)
     return change
 
 
+class RunsAddScopes:
+    """Whether runs are offered ``scope_add`` now (``[recon] runs_add_scopes``, item 2219): read as each run starts, and
+    switched by the owner in Settings while the daemon runs, so the next run sees it without a restart."""
+
+    def __init__(self, on: bool) -> None:
+        self._on: bool = on
+
+    @property
+    def on(self) -> bool:
+        return self._on
+
+    def switch(self, on: bool) -> None:
+        self._on = on
+
+
 def remove_scope(program: str, path: Path | None = None) -> bool:
     """Remove the scope of ``program`` from the file; answer whether one was there."""
     wanted: str = program.strip().casefold()

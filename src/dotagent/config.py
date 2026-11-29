@@ -1467,8 +1467,11 @@ class ReconConfig(FrozenModel):
 
     owned_hosts: tuple[str, ...] = ()
     scopes: tuple[ReconScope, ...] = ()
+    # Whether runs are offered ``scope_add`` (item 2219): the owner's switch in Settings, on by default. Off, a run
+    # hands the owner the ``dotx scope add`` line instead.
+    runs_add_scopes: bool = True
     # The bug bounty platforms whose pages may name a program's hosts for ``scope_add`` (item 2215): a page of one, or
-    # of the host's own site, grounds a host a run adds; any other page does not.
+    # of the host itself or a name above it, grounds a host a run adds; any other page does not.
     scope_platforms: tuple[str, ...] = (
         "hackerone.com",
         "bugcrowd.com",
