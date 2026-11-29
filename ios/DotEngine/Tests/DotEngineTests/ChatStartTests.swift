@@ -29,8 +29,9 @@ final class ChatStartTests: XCTestCase {
 
     func testANewChatCarriesWhatWasPickedBeforeItsFirstMessage() async throws {
         let picked: ChatChoices = ChatChoices(mode: "auto", model: "deepseek:deepseek-v4", effort: "high", speed: "fast", approvals: "yolo", goalMode: true)
-        let sent: [String: JSONValue] = try await sentRun(ChatStart(choices: picked, planFirst: true))
+        let sent: [String: JSONValue] = try await sentRun(ChatStart(choices: picked, planFirst: true, once: "ultracode"))
         XCTAssertEqual(sent["goal"]?.string, "Plan the trip")
+        XCTAssertEqual(sent["once"]?.string, "ultracode")
         XCTAssertEqual(sent["model"]?.string, "deepseek:deepseek-v4")
         XCTAssertEqual(sent["effort"]?.string, "high")
         XCTAssertEqual(sent["speed"]?.string, "fast")
@@ -48,6 +49,15 @@ final class ChatStartTests: XCTestCase {
         XCTAssertNil(sent["goal_mode"], "left out: [agent] goal_mode")
         XCTAssertEqual(sent["speed"]?.string, "standard")
         XCTAssertEqual(sent["plan_first"]?.bool, false)
+        XCTAssertNil(sent["once"], "left out: no choice for one message")
+    }
+
+    /// The mode and goal mode picked in the chat's settings before the first message (item 2204).
+    func testANewChatCarriesItsModeAndGoalMode() async throws {
+        let research: ChatChoices = ChatChoices.daemons.with(mode: "research").with(goalMode: false)
+        let sent: [String: JSONValue] = try await sentRun(ChatStart(choices: research, planFirst: false, once: nil))
+        XCTAssertEqual(sent["mode"]?.string, "research")
+        XCTAssertEqual(sent["goal_mode"]?.bool, false)
     }
 
     func testAGroupChatNamesItsTeamAndNoAgent() async throws {
@@ -59,7 +69,9 @@ final class ChatStartTests: XCTestCase {
 
     func testAStartKeptByAnEarlierBuildReadsAsNoTeam() throws {
         let kept: Data = Data(#"{"choices":{"mode":"auto","speed":"standard"},"planFirst":false}"#.utf8)
-        XCTAssertNil(try JSONDecoder().decode(ChatStart.self, from: kept).teamId)
+        let start: ChatStart = try JSONDecoder().decode(ChatStart.self, from: kept)
+        XCTAssertNil(start.teamId)
+        XCTAssertNil(start.once, "no choice for one message")
     }
 
     func testANewChatKeptByAnEarlierBuildStillReads() throws {

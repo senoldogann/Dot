@@ -3998,6 +3998,17 @@
         }
       }
     },
+    "Chat only, no actions": {
+      "comment": "Model picker: a model without tools, offered to a chat alone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca sohbet, eylem yok"
+          }
+        }
+      }
+    },
     "Chat settings": {
       "comment": "Title of the chat's settings sheet: model, reasoning, approvals",
       "localizations": {
@@ -5865,6 +5876,17 @@
         }
       }
     },
+    "Do the job from start to finish on this Mac": {
+      "comment": "Chat mode Task, its hint",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşi bu Mac'te baştan sona yapar"
+          }
+        }
+      }
+    },
     "Do this step yourself on your Mac (Dot's window comes to the front and Dot waits), then tap I did it. Taking the browser over from the phone comes in a later version.": {
       "comment": "Ask dock: what a hand-off asks of the owner",
       "localizations": {
@@ -6214,6 +6236,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot sana gelir"
+          }
+        }
+      }
+    },
+    "Dot decides: it only looks when you ask it to look, and otherwise does the job": {
+      "comment": "Chat mode Auto, its hint",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot karar verir: yalnızca bakmasını istediğinizde bakar, yoksa işi yapar"
           }
         }
       }
@@ -7506,6 +7539,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çok yüksek"
+          }
+        }
+      }
+    },
+    "Extra high for this message only, its independent parts given to helpers that work at the same time": {
+      "comment": "Choice for one message Ultracode, its hint",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu mesaj için çok yüksek; birbirinden bağımsız parçalar aynı anda çalışan yardımcılara verilir"
           }
         }
       }
@@ -8914,6 +8958,17 @@
         }
       }
     },
+    "How Dot works": {
+      "comment": "Chat settings section: the mode, goal mode and plan first",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot nasıl çalışır"
+          }
+        }
+      }
+    },
     "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.": {
       "comment": "Models: what the chat size does",
       "localizations": {
@@ -9541,6 +9596,17 @@
         }
       }
     },
+    "Keep working until the goal is reached": {
+      "comment": "Chat settings: what goal mode does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedefe ulaşana kadar çalışmayı sürdür"
+          }
+        }
+      }
+    },
     "Keeping the Mac awake": {
       "comment": "System: the keep-awake state",
       "localizations": {
@@ -10098,6 +10164,17 @@
         }
       }
     },
+    "Look things up and report back. Changes nothing": {
+      "comment": "Chat mode Research, its hint",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araştırır ve bilgi verir. Hiçbir şeyi değiştirmez"
+          }
+        }
+      }
+    },
     "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.": {
       "comment": "Welcome starter's message: Downloads",
       "localizations": {
@@ -10513,6 +10590,17 @@
         }
       }
     },
+    "Max reasoning for this message only": {
+      "comment": "Choice for one message Ultrathink, its hint",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu mesaj için en yüksek akıl yürütme"
+          }
+        }
+      }
+    },
     "Measured with Dot": {
       "comment": "Maintenance: Dot was measured on this version",
       "localizations": {
@@ -10707,6 +10795,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asgari"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "comment": "Chat settings row: the chat's mode (Auto, Task, Chat, Research)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod"
           }
         }
       }
@@ -18509,6 +18608,17 @@
         }
       }
     },
+    "Talk it through; Dot still uses apps and files when that helps": {
+      "comment": "Chat mode Chat, its hint",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşarak ilerler; işe yaradığında Dot yine uygulamaları ve dosyaları kullanır"
+          }
+        }
+      }
+    },
     "Tap the eye of a model to hide it from this list or show it again.": {
       "comment": "Chat settings: how hiding a model works",
       "localizations": {
@@ -19890,6 +20000,17 @@
         }
       }
     },
+    "This message only": {
+      "comment": "Chat settings row: a choice for the next message alone (Ultrathink, Ultracode)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu mesaj"
+          }
+        }
+      }
+    },
     "This number does not look right: check its digits.": {
       "comment": "Vault form: a card number whose check digit fails",
       "localizations": {
@@ -20458,6 +20579,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adını ve telefon numaranı yazıyor"
+          }
+        }
+      }
+    },
+    "Ultracode": {
+      "comment": "Choice for one message: Extra high, its parts given to helpers",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultracode"
+          }
+        }
+      }
+    },
+    "Ultrathink": {
+      "comment": "Choice for one message: the model's Max reasoning for this message only",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultrathink"
           }
         }
       }

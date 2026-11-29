@@ -475,7 +475,7 @@
         }
 
         private func status(engaged: Bool) -> String {
-            #"{"version":"0.2.0","uptime_s":93600,"active_runs":["run_a","run_b"],"pending_approvals":1,"scheduler_running":\#(!engaged),"failsafe_engaged":\#(engaged),"approvals":"yolo","models":\#(modelsConfig),"resume":{"resume":"safe","resume_within_s":3600}}"#
+            #"{"version":"0.2.0","uptime_s":93600,"active_runs":["run_a","run_b"],"pending_approvals":1,"scheduler_running":\#(!engaged),"failsafe_engaged":\#(engaged),"approvals":"yolo","goal_mode":true,"models":\#(modelsConfig),"resume":{"resume":"safe","resume_within_s":3600}}"#
         }
 
         /// The skills and connected apps of other agents (item 2212): one skill to add, one Dot reads already, a server

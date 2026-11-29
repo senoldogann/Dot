@@ -374,7 +374,7 @@ public actor Outbox {
         case .message(let thread, let text, _, _, let picks):
             let ids: [String] = try await upload(item)
             let message: QueueMessage = QueueMessage(
-                text: text, key: item.id, attachments: ids, skills: picks.skills, accounts: picks.accounts, planFirst: picks.planFirst)
+                text: text, key: item.id, attachments: ids, skills: picks.skills, accounts: picks.accounts, planFirst: picks.planFirst, once: picks.once)
             return .delivered(item, queue: try await api.queue(message, thread: thread))
         case .steer(let run, _, let text, _, _):
             let ids: [String] = try await upload(item)

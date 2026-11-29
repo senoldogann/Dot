@@ -502,7 +502,13 @@ models they hold), each model with a tick and a star; under them the Options as 
 words: Reasoning (the model's own levels in full words, opening in place), Fast mode as a switch only for a model that
 has it, Approvals, and Plan first as a switch; then Mode, and How Dot works with its switches; the search of the models stays at the
 sheet's foot. A pick keeps the sheet open; Done, Close, a tap on the dim above it or a drag of its head down puts it
-away. The conversation scrolls up and down only
+away. In DotNext the composer's model chip opens the same choices (item 2204): **How Dot works** on top, with **Mode**
+as a menu of Auto, Task, Chat and Research, each with what it does, then **Goal mode** ("Keep working until the goal is
+reached") and **Plan first**, which a chat has neither of; then the recent models and the Options: Reasoning, **This
+message only** (Ultrathink or Ultracode, when the model has their level; the word ultrathink or ultracode in the message
+arms it too, as on the web), Fast mode and Approvals. Done keeps the mode, model, level, speed, approvals and goal
+mode for the chat's next follow-up, and the chip names the mode when one is chosen. In Chat mode the list also offers
+models without tools, marked "Chat only, no actions". The conversation scrolls up and down only
 (item 360): a table or a block of code wider than the screen scrolls sideways in its own box, and a step's command or
 tool name stays on its row's one line, cut by an ellipsis (items 512 and 513). A helper's row, in the card of the group it belongs to, is two lines at this width, as on a wide window (items
 1281 and 1331; item 401 made it one, which left the name the line and the goal three letters): its face, the job as its

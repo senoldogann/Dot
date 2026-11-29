@@ -20,7 +20,7 @@ final class ChatSettingsAndVoiceTests: XCTestCase {
 
     func testGroupsLeaveOutFailedProvidersAndToollessModelsAndFloatFavourites() throws {
         let marks: ModelMarks = ModelMarks(favourites: ["claude_code:opus"], hidden: [])
-        let groups: [ModelGroup] = modelGroups(try providers(), marks: marks, defaultRef: "claude_code:sonnet", chosenRef: nil, showsHidden: false, query: "", filter: .all)
+        let groups: [ModelGroup] = modelGroups(try providers(), use: .tools, marks: marks, defaultRef: "claude_code:sonnet", chosenRef: nil, showsHidden: false, query: "", filter: .all)
         XCTAssertEqual(groups.map(\.provider), ["claude_code", "ollama"], "a provider that failed to list is left out")
         XCTAssertEqual(groups[0].rows.map(\.option.ref), ["claude_code:opus", "claude_code:sonnet"], "the favourite floats up")
         XCTAssertEqual(groups[0].rows.map(\.isDefault), [false, true])
@@ -30,39 +30,78 @@ final class ChatSettingsAndVoiceTests: XCTestCase {
     func testHiddenModelsShowOnlyWhileManagedOrChosenAndTheSearchAndFilterNarrow() throws {
         let marks: ModelMarks = ModelMarks(favourites: [], hidden: ["claude_code:sonnet"])
         let all: [ProviderModels] = try providers()
-        XCTAssertEqual(modelGroups(all, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .all)[0].rows.map(\.option.ref), ["claude_code:opus"])
-        XCTAssertEqual(modelGroups(all, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: true, query: "", filter: .all)[0].rows.map(\.isHidden), [true, false], "the daemon's order, the hidden one dimmed")
-        XCTAssertEqual(modelGroups(all, marks: marks, defaultRef: nil, chosenRef: "claude_code:sonnet", showsHidden: false, query: "", filter: .all)[0].rows.count, 2, "the chat's own model stays")
-        XCTAssertEqual(modelGroups(all, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "OPUS 5", filter: .all).flatMap(\.rows).map(\.option.ref), ["claude_code:opus"])
-        XCTAssertEqual(modelGroups(all, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .free).flatMap(\.rows).map(\.option.ref), ["ollama:gemma"])
-        XCTAssertEqual(modelGroups(all, marks: ModelMarks(favourites: ["ollama:gemma"], hidden: []), defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .favourites).map(\.provider), ["ollama"])
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .all)[0].rows.map(\.option.ref), ["claude_code:opus"])
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: true, query: "", filter: .all)[0].rows.map(\.isHidden), [true, false], "the daemon's order, the hidden one dimmed")
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: marks, defaultRef: nil, chosenRef: "claude_code:sonnet", showsHidden: false, query: "", filter: .all)[0].rows.count, 2, "the chat's own model stays")
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "OPUS 5", filter: .all).flatMap(\.rows).map(\.option.ref), ["claude_code:opus"])
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: marks, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .free).flatMap(\.rows).map(\.option.ref), ["ollama:gemma"])
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: ModelMarks(favourites: ["ollama:gemma"], hidden: []), defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .favourites).map(\.provider), ["ollama"])
     }
 
     func testTheSearchFindsAProviderByNameAndFoldsTurkishLetters() throws {
         let all: [ProviderModels] = try providers()
         let none: ModelMarks = ModelMarks(favourites: [], hidden: [])
-        XCTAssertEqual(modelGroups(all, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "claude code", filter: .all).map(\.provider), ["claude_code"])
-        XCTAssertEqual(modelGroups(all, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "GEMMA", filter: .all).flatMap(\.rows).map(\.option.ref), ["ollama:gemma"])
-        XCTAssertEqual(modelGroups(all, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "ÖPÜS", filter: .all).flatMap(\.rows).map(\.option.ref), ["claude_code:opus"], "accents folded")
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "claude code", filter: .all).map(\.provider), ["claude_code"])
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "GEMMA", filter: .all).flatMap(\.rows).map(\.option.ref), ["ollama:gemma"])
+        XCTAssertEqual(modelGroups(all, use: .tools, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "ÖPÜS", filter: .all).flatMap(\.rows).map(\.option.ref), ["claude_code:opus"], "accents folded")
     }
 
     func testTheCurrentAndRecentModelsComeFirstOnceEach() throws {
         let all: [ProviderModels] = try providers()
         let none: ModelMarks = ModelMarks(favourites: [], hidden: [])
         let rows: [ModelRow] = recentRows(
-            all, recent: ["ollama:gemma", "claude_code:opus", "gone:model", "ollama:embed"], chosenRef: "claude_code:opus", defaultRef: nil, marks: none,
+            all, use: .tools, recent: ["ollama:gemma", "claude_code:opus", "gone:model", "ollama:embed"], chosenRef: "claude_code:opus", defaultRef: nil, marks: none,
             showsHidden: false, limit: 4)
         XCTAssertEqual(rows.map(\.option.ref), ["claude_code:opus", "ollama:gemma"], "the chosen first, each once; a model gone or without tools left out")
         let hiding: ModelMarks = ModelMarks(favourites: [], hidden: ["ollama:gemma", "claude_code:opus"])
         let hidden: [ModelRow] = recentRows(
-            all, recent: ["ollama:gemma"], chosenRef: "claude_code:opus", defaultRef: nil, marks: hiding, showsHidden: false, limit: 4)
+            all, use: .tools, recent: ["ollama:gemma"], chosenRef: "claude_code:opus", defaultRef: nil, marks: hiding, showsHidden: false, limit: 4)
         XCTAssertEqual(hidden.map(\.option.ref), ["claude_code:opus"], "a hidden model leaves the recent ones, the chosen one stays")
         XCTAssertEqual(
-            recentRows(all, recent: ["ollama:gemma"], chosenRef: nil, defaultRef: nil, marks: hiding, showsHidden: true, limit: 4).map(\.isHidden), [true],
+            recentRows(all, use: .tools, recent: ["ollama:gemma"], chosenRef: nil, defaultRef: nil, marks: hiding, showsHidden: true, limit: 4).map(\.isHidden), [true],
             "while hidden models are managed it shows, marked")
         XCTAssertEqual(failedProviders(all).map(\.provider), ["openai"])
         XCTAssertEqual(failedProviders(all).map(\.why), ["no key"])
         XCTAssertEqual(RecentModels.adding("a", to: ["b", "a", "c"]), ["a", "b", "c"])
+    }
+
+    /// A chat takes any model that chats; a task, research or Auto one that calls tools (the web's `modeGroups`, item 2204).
+    func testAChatOffersTheModelsWithoutToolsToo() throws {
+        let all: [ProviderModels] = try providers()
+        let none: ModelMarks = ModelMarks(favourites: [], hidden: [])
+        let chat: [ModelGroup] = modelGroups(all, use: .chat, marks: none, defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .all)
+        XCTAssertEqual(chat.first { $0.provider == "ollama" }?.rows.map(\.option.ref), ["ollama:gemma", "ollama:embed"])
+        XCTAssertEqual(
+            recentRows(all, use: .chat, recent: ["ollama:embed"], chosenRef: nil, defaultRef: nil, marks: none, showsHidden: false, limit: 4).map(\.option.ref),
+            ["ollama:embed"])
+        XCTAssertEqual(RunModels.of(ChatChoices.daemons.with(mode: "chat")), .chat)
+        XCTAssertEqual(RunModels.of(ChatChoices.daemons), .tools, "Auto may become a task")
+    }
+
+    /// A mode picked in the chat's settings (the web's `pickMode`, item 2204): a chat drops goal mode, and a model that
+    /// only chats goes back to the daemon's main for any other mode.
+    func testPickingAModeDropsWhatItCannotRunOn() throws {
+        let all: [ProviderModels] = try providers()
+        let chatOnEmbed: ChatChoices = ChatChoices.daemons.with(mode: "chat").with(model: "ollama:embed", effort: "low")
+        let task: ChatChoices = choosing(.task, in: chatOnEmbed, providers: all)
+        XCTAssertEqual(task.mode, "task")
+        XCTAssertNil(task.model, "a model without tools cannot run a task: the daemon's main")
+        XCTAssertNil(task.effort)
+        let opus: ChatChoices = ChatChoices.daemons.with(model: "claude_code:opus", effort: "high").with(speed: "fast").with(goalMode: false)
+        XCTAssertEqual(choosing(.research, in: opus, providers: all), opus.with(mode: "research"), "a model with tools stays, with its level and speed")
+        XCTAssertNil(choosing(.chat, in: opus, providers: all).goalMode, "a chat has no goal mode")
+        XCTAssertEqual(ChatModeChoice.of(ChatChoices.daemons.with(mode: "later")), .auto, "a mode this app does not know reads as Auto")
+    }
+
+    /// The choice for one message (item 251): only one the model offers, armed in the settings or named by a word.
+    func testTheChoiceForOneMessageFitsTheModel() {
+        let levels: [String] = ["low", "high", "xhigh", "max"]
+        XCTAssertEqual(fittingOnce("ultrathink", efforts: levels), "ultrathink")
+        XCTAssertNil(fittingOnce("ultrathink", efforts: ["low", "high", "xhigh"]), "a model without Max offers no Ultrathink")
+        XCTAssertNil(fittingOnce("later", efforts: levels))
+        XCTAssertEqual(messageOnce(armed: nil, typed: "ultracode this", efforts: levels), "ultracode", "the word arms it")
+        XCTAssertEqual(messageOnce(armed: "ultrathink", typed: "ultracode this", efforts: levels), "ultrathink", "the one armed wins")
+        XCTAssertNil(messageOnce(armed: nil, typed: "ultracode this", efforts: ["low"]), "a word the model cannot do arms nothing")
     }
 
     func testPickingAModelKeepsALevelItHasAndDropsFastModeItLacks() throws {

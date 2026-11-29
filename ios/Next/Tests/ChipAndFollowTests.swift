@@ -22,9 +22,16 @@ final class ChipAndFollowTests: XCTestCase {
     func testTheChipsGreyWordsAreTheLevelAndFast() {
         // Said in the language the app runs in: the level's own word, then "Fast".
         let fast: String = String(localized: "Fast", comment: "The composer's model chip: fast mode is on")
-        XCTAssertEqual(chipDetail(effort: "medium", fast: true), effortTitle("medium") + " " + fast)
-        XCTAssertEqual(chipDetail(effort: "high", fast: false), effortTitle("high"))
-        XCTAssertEqual(chipDetail(effort: nil, fast: true), fast)
-        XCTAssertNil(chipDetail(effort: nil, fast: false))
+        XCTAssertEqual(chipDetail(mode: .auto, effort: "medium", once: nil, fast: true), effortTitle("medium") + " " + fast)
+        XCTAssertEqual(chipDetail(mode: .auto, effort: "high", once: nil, fast: false), effortTitle("high"))
+        XCTAssertEqual(chipDetail(mode: .auto, effort: nil, once: nil, fast: true), fast)
+        XCTAssertNil(chipDetail(mode: .auto, effort: nil, once: nil, fast: false))
+    }
+
+    /// The mode a chat names comes first, Auto unsaid; a choice for one message stands for the level (item 2204).
+    func testTheChipsGreyWordsNameTheModeAndTheChoiceForOneMessage() {
+        XCTAssertEqual(chipDetail(mode: .research, effort: "high", once: nil, fast: false), ChatModeChoice.research.title + " · " + effortTitle("high"))
+        XCTAssertEqual(chipDetail(mode: .chat, effort: nil, once: nil, fast: false), ChatModeChoice.chat.title)
+        XCTAssertEqual(chipDetail(mode: .auto, effort: "high", once: "ultrathink", fast: false), oneMessageTitle(.ultrathink))
     }
 }

@@ -328,7 +328,7 @@ struct AgentModelPage: View {
                 if let problem { FailureBanner(failure: problem, macPlace: agentsOnTheMac, retry: nil) }
                 LoadedPage(state: options, macPlace: agentsOnTheMac, retry: { Task { await load() } }) { providers in
                     ModelCatalog(
-                        providers: providers, defaultRef: model.chatDefaults?.model, chosenRef: picked.isEmpty ? nil : picked, query: query,
+                        providers: providers, use: .tools, defaultRef: model.chatDefaults?.model, chosenRef: picked.isEmpty ? nil : picked, query: query,
                         filter: filter, managesHidden: false, marks: $marks, pick: { option in pick(option.ref) }, problem: nil,
                         retry: { Task { await load() } }
                     ) {

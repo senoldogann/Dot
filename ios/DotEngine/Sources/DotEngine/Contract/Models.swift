@@ -206,6 +206,17 @@ public struct ChatChoices: Codable, Sendable, Hashable {
         ChatChoices(mode: mode, model: model, effort: effort, speed: speed, approvals: next, goalMode: goalMode)
     }
 
+    /// The same choices with another mode (`auto`, `task`, `chat` or `research`). A chat has no goal mode (the daemon
+    /// refuses `chat` with goal mode on), so `chat` leaves goal mode to the daemon, as the web sends it.
+    public func with(mode next: String) -> ChatChoices {
+        ChatChoices(mode: next, model: model, effort: effort, speed: speed, approvals: approvals, goalMode: next == "chat" ? nil : goalMode)
+    }
+
+    /// The same choices with goal mode on or off; `nil` takes `[agent] goal_mode`. A chat keeps none.
+    public func with(goalMode next: Bool?) -> ChatChoices {
+        ChatChoices(mode: mode, model: model, effort: effort, speed: speed, approvals: approvals, goalMode: mode == "chat" ? nil : next)
+    }
+
     /// What a new chat starts with when the owner chose nothing: the daemon's model, level and approvals, the words
     /// settling the mode (item 495).
     public static let daemons: ChatChoices = ChatChoices(mode: "auto", model: nil, effort: nil, speed: "standard", approvals: nil, goalMode: nil)

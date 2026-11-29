@@ -102,6 +102,8 @@ struct ChatScreen: View {
     @State private var changedFiles: RunChanges?
     /// "Plan first" for the next message, set in the chat's settings (PLAN §24); spent by that message.
     @State private var planFirst: Bool = false
+    /// A choice for the next message alone armed in the chat's settings (`ultrathink`, `ultracode`, item 251), `nil` for none.
+    @State private var once: String?
     @Environment(\.horizontalSizeClass) private var sizeClass: UserInterfaceSizeClass?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
     @Environment(\.locale) private var locale: Locale
@@ -706,7 +708,12 @@ struct ChatScreen: View {
                 break
             }
             let (words, typedPicks): (String, MessagePicks) = messagePicks(typed, catalog: catalog)
-            let picks: MessagePicks = MessagePicks(skills: typedPicks.skills, accounts: typedPicks.accounts, planFirst: typedPicks.planFirst || planFirst)
+            let choices: ChatChoices = chatChoices
+            // A chat writes no plan (the web hides plan first for it); the choice for one message is the armed one, else a
+            // word of the message's (item 259), when the model offers it.
+            let picks: MessagePicks = MessagePicks(
+                skills: typedPicks.skills, accounts: typedPicks.accounts, planFirst: choices.mode != "chat" && (typedPicks.planFirst || planFirst),
+                once: messageOnce(armed: once, typed: words, efforts: chosenEfforts(choices)))
             let run: String? = action == .steer ? activeRun?.id : nil
             keepingMessage = true
             Task {
@@ -717,8 +724,11 @@ struct ChatScreen: View {
                     return
                 }
                 model.keepSentFiles(key, attachments)
-                // A steer carries no picks, so plan first waits for a subsequent message.
-                if run == nil { planFirst = false }
+                // A steer carries no picks, so plan first and the choice for one message wait for a subsequent message.
+                if run == nil {
+                    planFirst = false
+                    once = nil
+                }
                 draft = ""
                 quoted = nil
                 attachments = []
@@ -819,7 +829,14 @@ struct ChatScreen: View {
     private var currentModel: ModelChoice? {
         let choices: ChatChoices = chatChoices
         guard let ref = effectiveModel(choices, defaultRef: model.chatDefaults?.model) else { return nil }
-        return ModelChoice(ref: ref, label: model.modelLabel(ref), effort: choices.effort, fast: choices.speed == "fast")
+        return ModelChoice(
+            ref: ref, label: model.modelLabel(ref), mode: ChatModeChoice.of(choices), effort: choices.effort, once: once, fast: choices.speed == "fast")
+    }
+
+    /// The reasoning levels of the model the next follow-up runs on (`[]` until the models are read).
+    private func chosenEfforts(_ choices: ChatChoices) -> [String] {
+        let ref: String? = effectiveModel(choices, defaultRef: model.chatDefaults?.model)
+        return model.models.flatMap(\.models).first { $0.ref == ref }?.efforts ?? []
     }
 
     /// The chat's choices as its next follow-up starts with them: those kept for it, else what its last run ran on.
@@ -832,6 +849,7 @@ struct ChatScreen: View {
     private func keep(_ settings: ChatSettingsDraft) {
         if settings.choices != chatChoices { model.perform(.choices(thread: thread, choices: settings.choices)) }
         planFirst = settings.planFirst
+        once = settings.once
         panel = nil
     }
 
@@ -928,7 +946,7 @@ struct ChatScreen: View {
             RunInspector(thread: thread, close: { self.panel = nil })
         case .model:
             ChatSettingsSheet(
-                initial: ChatSettingsDraft(choices: chatChoices, planFirst: planFirst), providers: model.models, defaults: model.chatDefaults,
+                initial: ChatSettingsDraft(choices: chatChoices, planFirst: planFirst, once: once), providers: model.models, defaults: model.chatDefaults,
                 problem: model.modelsProblem, retry: { Task { await model.loadModels() } },
                 confirm: { keep($0) }, cancel: { self.panel = nil })
         }

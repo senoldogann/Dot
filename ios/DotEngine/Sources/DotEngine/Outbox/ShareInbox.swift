@@ -125,7 +125,7 @@ public func deliver(_ send: SharedSend, inbox: ShareInbox, api: DaemonAPI) async
     case .newChat(let agent):
         _ = try await api.startChat(NewChatMessage(goal: send.text, key: send.id, attachments: ids, start: .daemons, agentId: agent))
     case .chat(let thread):
-        _ = try await api.queue(QueueMessage(text: send.text, key: send.id, attachments: ids, skills: [], accounts: [], planFirst: false), thread: thread)
+        _ = try await api.queue(QueueMessage(text: send.text, key: send.id, attachments: ids, skills: [], accounts: [], planFirst: false, once: nil), thread: thread)
     }
 }
 

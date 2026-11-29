@@ -23,7 +23,7 @@ final class OllamaPullTests: XCTestCase {
         let kept: [ProviderModels] = modelCandidates(providers, for: .main)
         XCTAssertEqual(kept.map(\.provider), ["openai", "ollama"], "the Ollama stays though it offers no model")
         XCTAssertEqual(ollamaPullSection(kept), ollamaPullSection(providers), "a picker's candidates keep its Pull")
-        XCTAssertTrue(modelGroups(kept, marks: ModelMarks(favourites: [], hidden: []), defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .all)
+        XCTAssertTrue(modelGroups(kept, use: .tools, marks: ModelMarks(favourites: [], hidden: []), defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .all)
             .allSatisfy { $0.provider != "ollama" }, "no empty group: the Pull card says it instead")
     }
 
