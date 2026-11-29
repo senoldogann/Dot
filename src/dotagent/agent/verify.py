@@ -26,6 +26,7 @@ from dotagent.core.types import FrozenModel
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
+from dotagent.tools.images import GENERATE_IMAGE_TOOL
 from dotagent.tools.pipeline import (
     PIPELINE_BEGIN_TOOL,
     PIPELINE_CLIENT_TOOL,
@@ -117,6 +118,8 @@ _WRAPPER_PAIRS: frozenset[tuple[str, str]] = frozenset(
 _OWN_RECORD_WRITES: frozenset[str] = frozenset(
     {PIPELINE_CLIENT_TOOL, PIPELINE_BEGIN_TOOL, PIPELINE_END_TOOL, PIPELINE_OUTCOME_TOOL}
 )
+# The writes whose result shows the model what they wrote (item 2166): ``generate_image`` returns the picture it saved.
+_SHOWN_WRITES: frozenset[str] = frozenset({GENERATE_IMAGE_TOOL})
 _SPACED_WORD: re.Pattern[str] = re.compile(r" [\w.@+\-]+(?:/[\w.@+\-]+)*")
 
 
@@ -333,10 +336,17 @@ def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: 
 
 def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct | None:
     """The act a successful call classified as ``action`` leaves open, or ``None``: one its own record proves (a
-    command, a message sent, a value fetched, an act whose tally says each step held) leaves none."""
-    if action.kind == "write" and "self_change" not in action.flags and tool not in _OWN_RECORD_WRITES:
+    command, a message sent, a value fetched, an act whose tally says each step held, a picture its tool showed the
+    model as it wrote it) leaves none."""
+    if (
+        action.kind == "write"
+        and "self_change" not in action.flags
+        and tool not in _OWN_RECORD_WRITES
+        and tool not in _SHOWN_WRITES
+    ):
         # A change of Dot's own files (a theme, its settings) is its tool's own record: what holds them is sealed from
-        # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``).
+        # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``), and a
+        # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture.
         return OpenAct(kind="file", tool=tool, target=action.target)
     if action.kind in ("browser_input", "browser_click") and not _act_held(tally):
         return OpenAct(kind="page", tool=tool, target=_whole(action.target))
@@ -363,6 +373,10 @@ def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result:
 def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
     action: ActionInfo | None = outcome.action
     if action is None or action.kind == "meta":
+        return facts
+    if outcome.refused and not outcome.result.is_error:
+        # A step the owner did themselves when a rule handed it to them (item 481): its result is no error, yet the run
+        # neither did it nor failed at it, so it writes, opens and proves nothing of the run's (item 2166).
         return facts
     succeeded: bool = not outcome.result.is_error
     tool: str = outcome.call.name

@@ -41,16 +41,26 @@ def _call(tool: str, arguments: dict[str, object]) -> ScriptedTurn:
     return ScriptedTurn(text="", calls=(ScriptedCall(tool=tool, arguments=arguments),))
 
 
+def _read_back(paths: tuple[str, ...]) -> ScriptedTurn:
+    """The look at the files a run changed before it ends done (item 2096)."""
+    return ScriptedTurn(
+        text="", calls=tuple(ScriptedCall(tool="read_file", arguments={"path": path}) for path in paths)
+    )
+
+
 def _script() -> list[ScriptedTurn]:
     """Four runs: one creates a page and changes the plan, one changes nothing, one writes a draft, one a note."""
     return [
         _call("write_file", {"path": "site/index.html", "content": "<h1>Herald</h1>\n"}),
         _call("edit_file", {"path": _PLAN, "old": "two", "new": "2"}),
+        _read_back(("site/index.html", _PLAN)),
         _call(FINISH_TOOL, {"answer": "The page is made and the plan fixed.", "success": True}),
         _call(FINISH_TOOL, {"answer": "Nothing to change.", "success": True}),
         _call("write_file", {"path": "draft.md", "content": "A draft.\n"}),
+        _read_back(("draft.md",)),
         _call(FINISH_TOOL, {"answer": "The draft is written.", "success": True}),
         _call("write_file", {"path": "keep.md", "content": "Keep this.\n"}),
+        _read_back(("keep.md",)),
         _call(FINISH_TOOL, {"answer": "The note is kept.", "success": True}),
     ]
 

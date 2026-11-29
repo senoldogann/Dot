@@ -466,7 +466,14 @@ async def test_an_approval_card_offers_to_make_a_rule_of_its_action(
     MODEL.script = ScriptedProvider(
         _PROVIDER,
         [
-            _turn("write_file", {"path": str(notes), "content": "milk, bread"}),
+            ScriptedTurn(
+                text="",
+                calls=(
+                    ScriptedCall(tool="write_file", arguments={"path": str(notes), "content": "milk, bread"}),
+                    # Read back, as a run looks at what it wrote before it ends done (item 2096).
+                    ScriptedCall(tool="read_file", arguments={"path": str(notes)}),
+                ),
+            ),
             _turn(RULE_TOOL, {"tool": "write_file", "answer": "allow", "commands": [], "mentions": [], "problem": ""}),
             _turn(FINISH_TOOL, {"answer": "The notes are written.", "success": True}),
         ],
