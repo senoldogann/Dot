@@ -26,6 +26,8 @@ enum SettingsPage: Hashable, Sendable {
     case campaign(String)
     case keys
     case key(String)
+    /// Your posts on X and LinkedIn as tasks (item 2144).
+    case mentions
     /// The Connect apps sheet (item 1862): a search result that opens it, never pushed.
     case connectApps
 }

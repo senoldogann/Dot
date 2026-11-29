@@ -33,6 +33,7 @@
         case campaign = "settings-campaign"
         case keys = "settings-keys"
         case key = "settings-key"
+        case mentions = "settings-mentions"
         case system = "settings-system"
         case stopped = "settings-stopped"
         case offline = "settings-offline"
@@ -87,6 +88,7 @@
             case .campaign: .campaign("cmp_fixture")
             case .keys: .keys
             case .key: .key("OPENROUTER_API_KEY")
+            case .mentions: .mentions
             case .system: .system
             case .maintenance: .maintenance
             case .loading: .usage
@@ -255,6 +257,9 @@
             case ("GET", "/api/agents"): return (200, agents(now: now))
             case ("GET", _) where path.hasPrefix("/api/agents/"):
                 return (200, #"{"record":\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),"runs":[],"messages":[],"learned":{"lessons":[],"scores":{},"skills":[]},"usage":null,"work":null,"home":null}"#)
+            case ("GET", "/api/mentions"), ("PUT", "/api/mentions"): return (200, mentions(now: now))
+            case ("POST", "/api/mentions/check"):
+                return (200, #"{"outcomes":[{"platform":"x","end":"looked","posts":12,"mentions":1,"posted":0,"error":null}],"view":\#(mentions(now: now))}"#)
             case ("GET", "/api/budget"): return (200, budget)
             case ("PUT", "/api/budget") where behaviour != .phoneRefused: return (200, budget)
             case ("PUT", "/api/budget"):
@@ -437,6 +442,11 @@
                 #"{"record":\#(self.agent(id, name, role, now: now)),"latest":null,"latest_title":null,"home":null}"#
             }
             return "[" + [one("dot", "Dot", ""), one("ag_scout", "Scout", "Finds leads and checks them"), one("ag_writer", "Writer", "Drafts the mails")].joined(separator: ",") + "]"
+        }
+
+        /// Your posts (item 2144): switched on, X looked at a few minutes ago, LinkedIn signed out, one post taken.
+        private func mentions(now: Double) -> String {
+            #"{"settings":{"enabled":true,"x_handle":"yourhandle","linkedin_handle":"your-name","trigger":"@Dot","minutes":5},"platforms":[{"platform":"x","handle":"yourhandle","primed":true,"looked_at":\#(now - 180),"next_look_at":\#(now + 120),"error":null,"error_at":null,"last":"12 posts read; 0 new with @Dot"},{"platform":"linkedin","handle":"your-name","primed":false,"looked_at":\#(now - 180),"next_look_at":\#(now + 120),"error":"Dot's browser is not signed in to LinkedIn: sign in there (Settings › Browser), then check again","error_at":\#(now - 180),"last":""}],"picked":[{"platform":"x","post_id":"1863","url":"https://x.com/yourhandle/status/1863","text":"@Dot review this article and explain the takeaway","at":\#(now - 3600),"thread_id":"thr_x","run_id":"run_x","error":null}]}"#
         }
 
         private var budget: String {
