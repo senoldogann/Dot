@@ -56,3 +56,30 @@ async def test_a_lifecycle_stream_that_fell_behind_tells_the_page_to_read_again(
         await frames.aclose()
     finally:
         await store.close()
+
+
+async def test_a_runs_stream_hears_its_family_and_the_runs_it_queues_and_no_other_runs_deltas(tmp_path: Path) -> None:
+    """Item 2197: a run's stream subscribed to every run's events, so with six runs streaming each stream woke for
+    six times the deltas it wrote and its queue overflowed. It hears its own runs now, and a run queued on behalf of
+    one of them joins as its queuing is published, so the helper's first words are not passed over."""
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        bus: EventBus = EventBus(store)
+        family: set[str] = {"run_a"}
+        async with bus.subscribe_family(family) as feed:
+            for index in range(_STREAMED):
+                await bus.emit("run_b", "delta", {"text": str(index)}, False)
+            await bus.emit("run_a", "delta", {"text": "mine"}, False)
+            await bus.emit("run_c", "run_queued", {"parent_run_id": "run_b"}, False)
+            await bus.emit("run_h", "run_queued", {"parent_run_id": "run_a"}, False)
+            await bus.emit("run_h", "delta", {"text": "helper"}, False)
+            heard: list[EventRecord] = feed.waiting()
+        assert [(event.run_id, event.kind) for event in heard] == [
+            ("run_a", "delta"),
+            ("run_h", "run_queued"),
+            ("run_h", "delta"),
+        ]
+        assert family == {"run_a", "run_h"}
+        assert feed.dropped == 0
+    finally:
+        await store.close()

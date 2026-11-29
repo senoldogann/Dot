@@ -20,6 +20,9 @@ SNAPSHOT_FAILED_EVENT: str = "snapshot_failed"
 # The event of Dot itself at a start after the daemon before it did not end cleanly (it was killed, crashed, or ended
 # with an error).
 DAEMON_RESTARTED_EVENT: str = "daemon_restarted"
+# The event of a run put in the queue, which names the run it was queued on behalf of.
+RUN_QUEUED_EVENT: str = "run_queued"
+_PARENT_KEY: str = "parent_run_id"
 _QUEUE_SIZE: int = 2000
 # How many of the stored events it published lately a bus keeps in mind (:meth:`EventBus.told`).
 _TOLD_KEPT: int = 4096
@@ -31,6 +34,12 @@ class DaemonRestarted(FrozenModel):
     """What ``daemon_restarted`` carries: how many runs the daemon before left active, which this start closed."""
 
     runs_cut_off: int
+
+
+def joins_family(family: set[str], event: EventRecord) -> bool:
+    """Whether ``event`` announces a run that was queued on behalf of a run of ``family``."""
+    parent: object = event.data.get(_PARENT_KEY)
+    return event.kind == RUN_QUEUED_EVENT and isinstance(parent, str) and parent in family
 
 
 class Subscription:
@@ -60,6 +69,33 @@ class Subscription:
                 )
             self.dropped += 1
         self.queue.put_nowait(event)
+
+    def waiting(self) -> list[EventRecord]:
+        """Every event the queue holds now, oldest first, taken out of it: a stream writes what came together in one
+        piece (item 2197) rather than waking for each."""
+        taken: list[EventRecord] = []
+        while not self.queue.empty():
+            taken.append(self.queue.get_nowait())
+        return taken
+
+
+class FamilySubscription(Subscription):
+    """The events of the runs of ``family`` (a set its follower reads too) and of the runs queued on behalf of one of
+    them, which join ``family`` as their ``run_queued`` is published, so that none of their events is passed over: a
+    run's stream hears its own runs' events and no other run's deltas (item 2197). With six runs streaming, each
+    stream heard six times the deltas it wrote, its queue overflowed, and every loss read the store again."""
+
+    def __init__(self, family: set[str]) -> None:
+        super().__init__(None, None)
+        self.family: set[str] = family
+
+    def wants(self, event: EventRecord) -> bool:
+        if event.run_id in self.family:
+            return True
+        if joins_family(self.family, event):
+            self.family.add(event.run_id)
+            return True
+        return False
 
 
 class EventBus:
@@ -111,6 +147,13 @@ class EventBus:
         """The events of all runs whose kind is in ``kinds``: a listener that wants a few kinds is not crowded out of
         its queue by the live text of busy runs."""
         async with self._listening(Subscription(None, kinds)) as subscription:
+            yield subscription
+
+    @asynccontextmanager
+    async def subscribe_family(self, family: set[str]) -> AsyncIterator[Subscription]:
+        """The events of the runs in ``family``, which the caller may grow, and of the runs they queue, which join it
+        (:class:`FamilySubscription`)."""
+        async with self._listening(FamilySubscription(family)) as subscription:
             yield subscription
 
     @asynccontextmanager

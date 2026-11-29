@@ -195,6 +195,9 @@ stream that fell so far behind that the daemon dropped its events reads the stor
 event it sent of that run (a few ids earlier, for events stored at once; not one id for all the runs, as a run a `dotx`
 command drives reaches the bus late), not from the id the page asked from, so that a long run's whole history is not read
 and passed over at each drop; a run that joined meanwhile, or has sent nothing yet, is read from the start (item 1313).
+A run's stream hears the events of its own runs (the run and the helpers it queued, which join as their queuing is
+published) and no other run's, and writes what came together in one piece (item 2197): with six runs streaming,
+each stream had woken for every run's words, its queue overflowed and each loss read the store again.
 Between tries the page waits half a second, then longer, up to 8 seconds, and from half a second again once a stream is
 made; a page that comes back into view, or a browser back on the network, tries at once. The rules page reads its rules
 again when one is added, switched or deleted on another page. A page loaded before Dot was updated says so in a banner,

@@ -37,7 +37,7 @@ from dotagent.core.errors import DotError, InvalidValueError, NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import FrozenModel, JsonObject
-from dotagent.events import SYSTEM_RUN_ID, EventBus
+from dotagent.events import SYSTEM_RUN_ID, EventBus, joins_family
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import Effort
 from dotagent.notify.live_now import LiveNow, live_now
@@ -53,7 +53,6 @@ from dotagent.server.stream import (
     UNREAD_BY_PAGES,
     SentEvents,
     encode_event,
-    joins_family,
     next_event,
     stored_events,
 )

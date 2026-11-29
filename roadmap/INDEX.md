@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2197](2197.md) | built | 2026-11-29 | A run's stream hears its own runs alone and writes what came together in one piece |
 | [2192](2192.md) | done | 2026-11-29 | DotNext keeps decoded screenshots and pictures up to 48 MB |
 | [2191](2191.md) | done | 2026-11-29 | The web's small moving face draws 30 frames a second and writes only what changed; the work line writes only what changed |
 | [2190](2190.md) | done | 2026-11-29 | A streaming answer is read on from its last blocks, on the web and on the iPhone; a thought streams into one text node |
