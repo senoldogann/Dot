@@ -320,6 +320,7 @@ struct ModelsPage: View {
                         try await api.setLearning(role, model: ref)
                     } into: { picture, learning in picture.with(learning: .loaded(learning)) }
                 }
+                NightScheduleRow()
             }
         case .failed(let failure):
             FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } })
