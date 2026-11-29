@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from tests.smoke.test_phone_limits import TOKEN, _phone_key, _served
+from tests.smoke.test_phone_limits import TOKEN, _phone_key, _served, _untold
 
 from dotagent.code_review import plan_text, review_plan
 from dotagent.config import load_user_config
@@ -39,7 +39,7 @@ _CHOSEN: dict[str, object] = {
 async def test_the_owner_chooses_the_review_models_on_the_mac_or_the_phone(
     own_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async with _served(own_home) as (client, _, runtime):
+    async with _served(own_home, _untold) as (client, _, runtime):
 
         async def able(ref: object) -> ModelInfo:
             return ModelInfo(

@@ -220,7 +220,12 @@ run needs, sent where the configuration points:
   follows on the site it starts on, the search engines a search asks, or, while you have no list set, the Internet
   Archive that `archive: true` asks; a crawl goes on after its run has stopped, up to its page limit.
 - **To MCP servers and plugins: what their tools are given.** A server's own process reaches what it reaches; the one
-  set up by default is web-research, above (see [MCP servers](extending.md#mcp-servers)).
+  set up by default is web-research, above (see [MCP servers](extending.md#mcp-servers)). An OAuth client you
+  registered for a server (item 2111) stays in Dot's `.env`; its secret goes only to the token endpoint of the server's
+  authorization server, over https (or http on this Mac), and for a service of the list (Google's Workspace servers)
+  only to the authorization server its client was registered with. GitHub's server is reached in lockdown (item 2113),
+  which hides on public repositories what people without push access wrote; GitHub calls it best-effort, and what its
+  tools return is fenced as outside content all the same.
 - **To your Google and Microsoft accounts, once you sign one in: what the mail and calendar tools ask.** `mail_search`,
   `mail_read` and `calendar_events` ask Gmail and Google Calendar (`googleapis.com`) or Microsoft Graph
   (`graph.microsoft.com`) for your messages and events, with the words of a search (see
@@ -322,30 +327,21 @@ currency, so list sites that bill in one currency. Empty by default.
    questions; only a rule that hands the step to you is stricter. A rule that allows it does not answer for you. A login
    filled from your 1Password (`vault_fill`, item 493, below) is guarded the same way, except that in `auto` you answer
    it, not the review model, and so is one of Dot's own vault (item 621, below). A `yolo` run asks nothing
-   else and makes the step, its record keeping the reason it would have asked for (item 443), but in a chat you opened a
-   payment, a message or mail sent for you and a public post are yours there too (item 860, your word: "sadece e-posta
-   gönderme ya da ödeme yapma gibi şeyler bana sorsun"), whatever started the run in it, a schedule that a run of the
-   chat made among them. While you are there (a run of yours, or the one that tells the chat its command in the
-   background ended), a payment is handed to you, as in every mode that asks, one within a cap you pre-approved for its
-   site asks your yes, as in `ask`, and a message or a post asks your yes; one you do not answer in time is kept as a card
-   with its draft, for your yes later (item 922). In a run that a schedule, a watcher, a notice or a reply handed on
-   started there, which nobody watches, the review model judges a message or a post against your words, lawful,
-   harmless and called for ("legal ise, tehlike arz etmiyorsa ve bir amaç içinse yollasın; ajanın niyeti önemli"): its
-   yes sends it, its no refuses it, and what it cannot tell comes to you; a payment is still handed to you. Only a run
-   of a schedule or a watcher of yours hands a reply on (item 926), never one of Dot's own initiative, whose messages
-   ask you. Its words are the goal of the schedule, which a run of the chat may have written
-   (`schedule_create`); the rule of lawful and harmless holds whatever it says, and a run that read outside content is
-   checked before it makes a schedule (item 525). Such a run you resume after a restart is taken as yours, there to
-   answer: its message waits for your yes. The try a schedule starts on its own of a task a restart, a passing model
-   error or a stall ended (item 1206) is no resume: it is a new run of the schedule's own source, so the review model
-   judges its message as a firing's; it is never started for a task that already sent a message or mail, posted,
-   uploaded, paid, released or handed work on, nor twice (see [Schedules](memory-and-schedules.md)). No rule
-   of yours answers for you. A chat a schedule, a watcher, a notice, the reflection, an eval or Dot's initiative opened is not yours: in `yolo` it asks nothing (a schedule you made on the
-   Scheduled tasks page runs in a chat of its own). A delegated run, an agent's too, is its parent's. Everything else
-   (commands, MCP tools, files, the web, a release) runs in `yolo` without a question. In a
-   chat Dot opened on its own initiative (item 850): a message, a post and a `release` there wait for your own yes in
-   every mode, `yolo`'s and `auto`'s too, never the review model's, and no rule of yours that allows them answers for
-   you; [Proactive](proactive.md) says how.
+   else and makes the step, its record keeping the reason it would have asked for (item 443), but a payment is yours
+   there too (item 2069, your word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), in a
+   chat you opened, whatever started the run in it (a schedule that a run of the chat made among them), and in a chat
+   Dot opened on its own initiative: it is handed to you, as in every mode that asks, and one within a cap you
+   pre-approved for its site asks your yes, as in `ask`; no review model answers it. A message or mail sent for you, a
+   public post and a release go in `yolo` without a question, in those chats too (item 860 asked a message, a mail and a
+   post in your chats, and had the review model judge them in a schedule's run there; item 850 asked a message, a post
+   and a release in a chat of Dot's own initiative). Only a run of a schedule or a watcher of yours hands a reply on
+   (item 926), never one of Dot's own initiative. A chat a schedule, a watcher, a notice, the reflection or an eval
+   opened is not yours: in `yolo` it asks nothing, a payment neither (a schedule you made on the Scheduled tasks page
+   runs in a chat of its own). A delegated run, an agent's too, is its parent's. No rule of yours answers for you.
+   Everything else (commands, MCP tools, files, the web) runs in `yolo` without a question. In a chat Dot opened on its
+   own initiative (item 850): a message, a post and a `release` there wait for your own yes in every mode but `yolo`,
+   `auto`'s too, never the review model's, and no rule of yours that allows them answers for you;
+   [Proactive](proactive.md) says how.
    - `release` is a project's change put live. The guard reads it from these command names:
      - `wrangler deploy`, `wrangler pages deploy`, `wrangler versions deploy` and their `publish`;
      - `vercel` with `--prod` (or `--target production`) and `vercel promote`;
@@ -600,11 +596,10 @@ always mark the run that reads them as outside content does, whatever its sender
 judged as after a page until you write in its chat. A note starts nothing; a run that may only read sends none, nor does
 a run marked untrusted, which a note marks too, so that no chain of notes carries a page's words, or a note's, on past
 the rules each run keeps (item 963); none goes to a run whose approval mode asks you less than its sender's; and a run
-of Dot's own initiative, which asks before a message, a post or a release in every mode, sends none to a run that does
-not ask them, but for a run of a chat you opened (a bot's chat among them, item 963), which asks a payment, a
-message, a mail and a post itself or has the review model judge them (item 860), a release there being checked by the
-review model (item 962) as after a page; in yolo with `[policy] yolo_taint_check = false` nothing would check it, so it
-sends none there then. A `preapproved` rule of yours lets a step through in a run a note marked as it does after a page
+of Dot's own initiative, which asks before a payment in yolo (item 2069) and before a message, a post or a release in
+the other modes, sends none to a run that does not ask them, but for a run of a chat you opened (a bot's chat among
+them, item 963), which asks what its mode asks, its steps being checked by the review model (item 962) as after a page;
+in yolo with `[policy] yolo_taint_check = false` nothing would check them, so it sends none there then. A `preapproved` rule of yours lets a step through in a run a note marked as it does after a page
 (see [Bots and campaigns](agents-and-campaigns.md)). A 📌 makes a note marked as read from outside content when the run read
 some. A message you send to the run clears the mark; your answer to a question of a run you watch does not, whether the
 run waited for it or went on (item 508), as it answers what the run asked rather than sending it on its way: the run it
@@ -668,9 +663,9 @@ the tool list whole up to 1,200 characters and has the same author. Nothing is a
 reads them once, when the server connects. `[agent] mcp_purposes = false` keeps every word of a server out of the
 instructions.
 
-**Outside content in yolo** (item 525). A `yolo` run asks nothing but the steps of items 850 and 860 (a payment, a
-message or a post in a chat you opened, and those of a chat of Dot's own initiative), and a run marked untrusted may be
-steered by what a stranger wrote. Two checks hold for such a run, and neither asks you:
+**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment, in a chat you opened or one of Dot's
+own initiative (item 2069), and a run marked untrusted may be steered by what a stranger wrote. Two checks hold for such
+a run, and neither asks you:
 
 - *The taint check.* Before a yolo run marked untrusted does a step an instruction planted in what it read would be
   after (a message, a post, an upload or data sent out, a deploy (item 962), a payment, a credential, a login filled from your password manager, privilege or system settings, a schedule or a note it saves, an install, a change of Dot's own files, a read
@@ -817,9 +812,12 @@ steered by what a stranger wrote. Two checks hold for such a run, and neither as
     as the screen does, and they read Chrome's values of a plain field, a code there, or a password a page shows as
     plain text ("show password").
   - No script runs in the chat's tabs while the tab they were filled into is open, whatever page it went on to:
-    going back can bring the filled page back whole. Once a script of the run ran in a tab of the chat, no tab of it
-    gets a login until all of them are closed: the script could have left a listener that copies what is typed, in its
-    page, in a tab it opened, or in a page Chrome brings back from its cache.
+    going back can bring the filled page back whole. A page opened there (`browser_open`) opens in a new tab in its
+    place and the filled tab closes, as a run would close it itself: the sign-in holds, and scripts run again once
+    no other tab a login was filled into is open. An address the rules refuse leaves the filled tab as it was. Once a
+    script of the run ran in a tab of the chat, no tab of it gets a login until all of them are closed: the script
+    could have left a listener that copies what is typed, in its page, in a tab it opened, or in a page Chrome brings
+    back from its cache.
   - A login is filled only on a page of one of its own websites, or a host under one, on the port the website names
     (its scheme's own when it names none), over https (plain http on this Mac alone). Each field must be in a
     document of those sites, by the address the browser knows for its frame, which no script of the frame changes,
@@ -1214,11 +1212,16 @@ steered by what a stranger wrote. Two checks hold for such a run, and neither as
   the run that tells a schedule's command in the background ended keeps the sandbox in your own chat too (`/loop`). A
   run you started (a message in the app, on a phone, by iMessage, `dotx run`) runs as before, also in a chat a schedule
   opened; Resume on a schedule's run goes on as that run, in the sandbox, and so do the sessions of a campaign after its
-  first, which its schedule starts. What it does not cover: Dot's own file tools (`write_file`, `edit_file`)
-  run in the daemon's process, not in the sandbox, so in `yolo` they still change Dot's files unasked; Apple Events and a
-  hard link made earlier, as above. Self-repair (items 919 to 921) runs Claude Code from the daemon itself, in a checkout
-  of its own, not through a run's tools, and is not changed by it. `false` has those runs follow `[shell] sandbox` and
-  `yolo` as yours do.
+  first, which its schedule starts. Dot's own tools, which read and write in the daemon's process and not in
+  the sandbox, keep the same seal for such a run (item 2026): a step of `read_file`, `write_file`, `edit_file`, the
+  search tools, `generate_image`, `watch_video`, a page shown from a file, a pipeline record, a browser upload or a file
+  a web tool reads is refused, in every mode, when the file is one the sandbox seals for that run (read or written: Dot's
+  own files and `[policy] sealed_paths`; written: what Dot loads and runs, and Dot's home and logs but the workspace).
+  The gate refuses it before the policy weighs it, so nothing asks; its policy event says `seal`. What it does not cover:
+  a tool that changes Dot's files through its own interface and names no path (the memory tools, `skill_save`, a
+  schedule), Apple Events and a hard link made earlier, as above. Self-repair (items 919 to 921) runs Claude Code from
+  the daemon itself, in a checkout of its own, not through a run's tools, and is not changed by it. `false` has those
+  runs follow `[shell] sandbox` and `yolo` as yours do.
 - **Code mode** (items 1500 to 1507, [Code mode](code-mode.md)): the code of a `code_run` is text a model wrote, which a page
   may have shaped, so it does not run in the sandbox above, which allows everything but Dot's files. It runs under
   `sandbox-exec` with `(deny default)`: it reads its interpreter's installation and its `tools` folder, reads and writes its
@@ -1355,12 +1358,12 @@ nobody answered are not; and an action whose card shows less than all of it is a
 what it writes or types (a file's text, a field's), and a card that cut its text (`…`, an MCP call's long arguments
 among them), told a text by its length (`(42 chars)`) or masked a secret (`***`), since two actions such a card cannot
 tell apart are not one. This is the default approval mode, `ask`, and `supervised` asks before every change as well; in
-`auto` the questions of the policy are answered for you, and a `yolo` run asks nothing (item 443) but a payment, a
-message or mail sent for you and a public post, in a chat you opened (item 860). In every mode
+`auto` the questions of the policy are answered for you, and a `yolo` run asks nothing (item 443) but a payment, in a
+chat you opened or one Dot opened on its own initiative (item 2069). In every mode
 that asks (item 429), money and credentials are handed to you on a card in the chat, and a message or a post in your
 name waits there for your yes in `supervised` and `ask`, for the review model's in `auto`. In a chat Dot opened on its
-own initiative, a message, a post or a release waits for your own yes in every mode, `yolo` and `auto` too (item 850),
-but free mode (below).
+own initiative, a message, a post or a release waits for your own yes in every mode but `yolo`, `auto` too (item 850),
+and free mode (below).
 A question of the agent itself (`ask_user`) waits the same way when the run cannot go on without the answer (not in free mode, which asks no run's owner anything: item 1563); one it can
 go on without waits on the chat while the run works, and one in a run nobody can answer during it is left for you (see
 [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)). Its options are cards, each with
@@ -1382,8 +1385,8 @@ is recorded with why it would have asked. A refusal still stands (a research run
 holds), and so does the review model's check of a `yolo` run that read outside content when
 `yolo_taint_check` is on. A step of such a run that carries a secret out of the Mac is not refused in it (item 1097:
 your choice, as a command that measured a token's length was refused; in `yolo` it still is). A run that starts while it is on is told so; a field of a secret (a page's, a window's, a terminal's password
-prompt) is typed as in `yolo`, and the sandbox stays as the run's own mode has it. An eval never runs in it (`eval_config`). Off, every run asks as its mode says. A phone may switch it off, not on (item 678, [Phone](phone.md): it would
-outlast the phone's removal).
+prompt) is typed as in `yolo`, and the sandbox stays as the run's own mode has it. An eval never runs in it (`eval_config`). Off, every run asks as its mode says. A phone may switch it off with one tap, and on only with its app's
+confirmation (item 2125, [Phone](phone.md): the daemon cannot check how the phone confirmed); the Mac is told first.
 
 What free mode and `yolo` guarantee, the exact exceptions and the test that keeps them: [Freedom](freedom.md).
 

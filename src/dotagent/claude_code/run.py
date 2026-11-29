@@ -96,6 +96,8 @@ from dotagent.agent.loop import (
     check_goal,
     close_delegated_steps,
     current_plan,
+    emit_evidence_reminder,
+    evidence_end,
     free_mode_line,
     opening_text,
     plan_note,
@@ -638,6 +640,8 @@ class _Record:
     plan_reminders: int = 0
     plan_handed: bool = False
     sent_back: int = 0
+    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096).
+    evidence_reminded: bool = False
     settled: RunOutcome | None = None
 
     def called(self, outcome: ToolOutcome, result: ToolResult) -> None:
@@ -908,6 +912,25 @@ class _Follow:
                 plan_lines(plan),
             )
             record.settled = RunOutcome(status="failed", result=stopped, needs="")
+            return True
+        # The record holds a finish with success to the acts it shows held (item 2096), as in Dot's own loop. A run told
+        # that its limit is reached is not sent back to look: it ends not verified at once.
+        recorded: RunOutcome | SendBack | None = evidence_end(
+            record.facts, ended, record.evidence_reminded or self.told is not None
+        )
+        if isinstance(recorded, SendBack):
+            record.evidence_reminded = True
+            record.nudges = 0
+            self.quiet.finished = None
+            await emit_evidence_reminder(self.agent, record.facts)
+            await self.note(recorded.note)
+            return False
+        if isinstance(recorded, RunOutcome):
+            if self.agent.inbox.asks():
+                # The owner sent something during this turn, such as the answer to a question the run left: the run
+                # reads it before it ends, as Dot's own loop does (the pre-push review).
+                return False
+            record.settled = recorded
             return True
         if self.checker is None:
             record.settled = ended

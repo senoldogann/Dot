@@ -197,8 +197,46 @@ uv run python scripts/main_macos_green.py check   # 0: main's newest commit pass
 It reads that commit's newest runs of `gate.yml` and `ios.yml` (ios.yml only when the push changed `ios/`), and the
 newest finished run of `browser.yml` on main (item 1936: the night's run of the whole browser suite, or one by hand with
 `gh workflow run browser.yml --ref main`; a run still going or cancelled is passed over), so a red night keeps main red
-until a later run of the whole suite passes; a commit with no gate run yet is not green. To see a branch's macOS run before its pull request merges, start it by hand:
+until a later run of the whole suite passes; a commit with no gate run yet is not green. While that run is red,
+the gate's run of a push to `main` whose files changed since the red run's commit can affect the whole suite
+(`scripts/browser_ci.py suite`: what runs the browser parts, and any file under `tests/smoke/`) starts `browser.yml` on
+main (its `browser-suite` job), so a fix clears it within the suite's half hour without a run by hand. A run of
+`browser.yml` on main is never stopped halfway; one that comes meanwhile waits. To see a branch's macOS run before its pull request merges, start it by hand:
 `gh workflow run gate.yml --ref <branch>` (every job) or `gh workflow run ios.yml --ref <branch>`.
+
+**Checks an agent cannot talk its way past** (item 2100). Each was prose until main went red over it on 2026-11-28:
+
+- *A red main blocks merges.* `scripts/merge_pr.py` reads main as `scripts/main_macos_green.py` does (its newest
+  commit's runs, and while they are still to come the open issue "main is red on macOS") and merges nothing over a red
+  one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
+  red now (while main's runs are still to come, those of the issue's latest report). A main whose state cannot be read
+  is not merged over either. Only this script asks: the repair night's merge, Dependabot's and a `gh pr merge` by hand
+  do not.
+- *A weakened test says why.* A branch that removes or changes an assertion line, removes a test, adds a skip, xfail,
+  fixme, rerun or `pytest.mark.timeout` to a test that was there, or raises a timeout in a test file (`tests/`, the
+  Swift files of `ios/`'s test folders) names each such file in a `Test-change:` line of a commit's body, with the
+  reason: what the old assertion caught and why it no longer holds. A mark that guards a new test (in a new file, or in
+  the hunk that adds the test) is none, nor one moved, nor one written in a string or a comment.
+  `scripts/weakened_tests.py check` fails the gate's `guards` job without it (on every pull request, main's own copy of
+  the script, so a branch cannot loosen it) and stops the push in the pre-push hook. It reads the diff alone: an
+  assertion spread over lines is seen by its first, a skip in `conftest.py` or a rerun in `pyproject.toml` is not seen,
+  and a looser comparison on a line that asserts nothing is the review's to see. The review is given the tests the
+  change edits (`weakened_tests.py brief`) and answers for each, REVIEW.md's "Test changes".
+- *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
+  `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
+  --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull
+  request that holds it, so a push made with the review skipped is seen too. Install the hook once, as a copy:
+  `cp .claude/hooks/commit-msg.sh "$(git rev-parse --git-path hooks)/commit-msg"`. `git rebase`, `git cherry-pick`
+  and `git commit --amend` keep the stamp and `git merge` runs the hook, so the merge train's and a repair session's
+  rebases keep it; GitHub's own commits (the merge `gh pr update-branch` makes, the merges onto main) are not held to
+  it, nor a commit made on a tree without the hook or written before 2026-11-28 12:00 UTC (a branch rebased from
+  before). `git revert --no-edit` runs no hook: amend the revert. A stamp shows the hooks were skipped; it is a
+  trailer, and proves nothing against one written by hand.
+
+The pre-push hook runs these from the checkout it is linked from (the owner's), on that checkout's `.venv`, so a
+change to them applies on this Mac once that checkout pulls it. What they find stops the push before the model review,
+written to `.git/claude-review/<commit>.checks.md` and named as a review's findings are, so that the repair night hands
+it to its session to answer ([Repair](repair.md)).
 
 The macOS runners are five at most, the most a free account runs
 together, and the Linux jobs do not take one. The job `ci` always runs and passes when every other job passed or was
@@ -245,7 +283,14 @@ cached, so a job does not download them when a previous run already did. The bro
 `test_browser_` and `test_phone_` (a new one joins by its name), the secret fields, the page guards and the face, in
 Google Chrome, Playwright's headless shell and WebKit (the phone's engine); a red one there hides nothing of the
 gate's. `.github/workflows/browser.yml` runs every browser test every night and when asked (`gh workflow run
-browser.yml --ref <branch>`), on one worker, for hours; a red night on main opens the issue "main is red on
+browser.yml --ref <branch>`), in four shards at once, each on a macOS runner of its own and one worker, about half an
+hour (the suite on one runner took two hours). `scripts/browser_shards.py` deals the test files to the shards by the
+seconds `.github/browser_times.json` records for each, longest first to the shard with the least so far, so a file
+keeps its shard until the times are recorded again; a new file goes to the shard its path's CRC-32 names. The job
+`browser` sums the shards up, under the name the single job had, and names each failed test. When the shards drift
+apart (a shard's time in the run's log), record the times again from a run's `browser-junit-*` artifacts: `gh run
+download <run> -p 'browser-junit-*' -D <dir>`, then `uv run python scripts/browser_shards.py times
+.github/browser_times.json <dir>/*/*.xml`, and commit the file. A red night on main opens the issue "main is red on
 macOS" and keeps the owner's Dot from being updated until a later run on main passes (item 1936). The phone's
 test of a network that wakes after the page comes back measures seconds of grace against the runner's clock, which a
 slow runner does not keep, so the core leaves it to the night and to your Mac. A browser test that leans on another
@@ -574,7 +619,8 @@ read-only (`dotagent/store/perf.py`).
 too as the run ledger keeps them (item 1323; their numbers, endings, tool calls, stalls and compactions count, their times,
 sites and causes of failure are gone with their events), per model: how they
 ended (finished, stopped by you, stopped by the progress watchdog, stopped at its limit, refused by the goal check, the
-goal check could not run so the answer is not verified (item 1402), cut off when the daemon died or shut down, internal
+goal check could not run so the answer is not verified (item 1402), not verified because an act of the run was never
+seen to hold (item 2096), cut off when the daemon died or shut down, internal
 error, still active), steps, input and output tokens, tool calls and how
 many of them failed, calls whose arguments were not valid JSON, stalls and compactions. A **Time** table follows, per
 model of the runs as above (a side call that another model answered counts under the run's model): the seconds the model
@@ -703,6 +749,10 @@ it.
 | `dotx eval memory [--embeddings scripted\|configured]` | Measures whether a search finds the newest fact when a fact changed (item 1728): 46 cases, each in a store of its own, of owner facts a run saves over time (a city, a rate, a port, a client's state; some in Turkish), most of them replaced later (twice for four), with a question whose right answer is the newest fact, and eight facts that are both true and must both stay found; four more (E01 to E04, item 1866) have a second run that was handed the old fact save it again after the newer one, a group of their own. A fact is saved as `memory_save` saves a note, with the subject a run may give or without one, and some old notes are handed to a run in between (which lifts them in a search); the question is then searched as `memory_search` does, the three best notes. It prints per group how often the newest fact came first, was among the three, and an outdated one was among them too. No model is asked: `scripted` (the default) embeds from the cosines `bge-m3` measured on these texts, offline, as `tests/unit/test_eval_memory.py` runs it; `configured` embeds with the model of `[memory]` (`tests/smoke/test_eval_memory_live.py`, marked `live`, measures the scripted numbers again). It reads and writes a scratch folder, never your notes. A store of two or three notes ties the two versions of a fact in the fusion and the older wins the tie, so "first" is a floor there, not a rate for a large store; "outdated shown" is not affected. The cases are in `evals/memory_cases.py`. |
 | `dotx eval tools [--model REF] [--case ID]... [--repeat N]` | Asks a model the moments of tool use Dot's runs got wrong (item 736), one call each: each case's goal is started as a run of the scripted model, whose first request (the system prompt and the tools' schemas, as Dot makes them) is asked of the model with the steps before the moment, and the first call that does work is judged (the tool, its arguments, the calls it must not make). The request is captured in `yolo`, so that no case waits on an approval. It spends the tokens of that model, about 20,000 a call; its key comes from the environment and the home's `.env` alone, and the Keychain is not asked while the cases play: a key in neither is missing, and the command says so before the first case. The cases are in `evals/tool_cases.py`, each saying which failure it comes from. |
 | `dotx eval report [FILE...]`                             | The score of saved runs, with a comparison table when there are several and, for exactly two files, a line with the second against the first (passed, steps, tokens and seconds per pass, the one-step act and cache shares in percentage points, tool errors, stalls, false claims, unproven steps, the share of the easy ways taken); without a file, every run saved under `<home>/evals/`. |
+| `dotx eval suite [--days N] [--size N]` | Builds the suite of real runs (below) from your runs of the last `--days` (30 by default), at most `--size` cases (40), and writes it to `<home>/evals/real/suite.json`. It reads Dot's record opened read-only and calls no model. |
+| `dotx eval real [--model REF] [--repeat N]` | Plays the saved suite against a model and grades each attempt on the order of its tools and on its ending (below), then prints the pass rate of each kind of case. It spends the tokens of that model. |
+| `dotx eval ablate (--skill NAME [--parts] \| --note TEXT) [--case ID]... [--model REF] [--judge REF]` | Plays real goals of the suite with and without a skill or learned skill (and with `--parts`, with each of its `## ` parts left out) or a memory note, and has the judge model (the review model if none is given) pick the better answer of each pair blind (below). Without `--case` it plays the cases whose run read the skill. It spends the tokens of both models. |
+| `dotx eval costs [--days N]` | What each tool and skill call cost in tokens, per day of the last `--days` (7), the dearest first (below). It reads Dot's record opened read-only and calls no model. |
 
 Every attempt runs unattended in a throw-away Dot home (its own database and workspace, removed afterwards), with the
 Mac desktop, your MCP servers, skills, plugins and the memory embeddings switched off (a task that brings skills or an
@@ -770,6 +820,41 @@ start from a workbook whose formulas hold the results Excel saved and from a Wor
 one place and split over two runs in another; their easy way is the skill that comes with Dot for them, and their checks
 read the files with Dot's own Python (`python -I -m dotagent.evals.office_tasks`). To add one, write it there and run
 `dotx eval check`.
+
+### Evals from real runs
+
+The catalog's tasks are passed almost always, so a change scores the same before and after; a suite whose pass rate sits
+between 70 and 90 % shows one. `dotx eval suite` builds such a suite from the goals you gave Dot (`evals/real_runs.py`).
+About 5 % of it are *golden* cases, catalog tasks that play on files and a site of their own (`GOLDEN_TASKS`); about 80 %
+are *real* cases, the goals of your runs started from the chat, the command line, a schedule or a resume of one (never a
+delegated run, a reply to someone else, a code review or an evaluation's), those that failed or were cancelled first,
+then those you marked wrong or asked again, then the rest, newest first; and about 15 % are cases you write yourself in
+`<home>/evals/real/owner.json`, a list of `{"goal": ..., "mode": "task", "tools": [...], "skills": [...]}`. A kind with
+fewer cases than its share gives what it has and the suite is shorter; it says so.
+
+A real run that ended done and was not marked sets its *trajectory*: its acting tools in their order (bookkeeping such
+as the plan, the memory, `finish` and the skill tool left out, a tool called again at once counted once, the first 12).
+A run that went wrong sets none, its way having been the wrong one. `dotx eval real` plays each case in a throw-away home,
+in an empty workspace and held to it as a task the improvement loop wrote is (the balanced preset at least, every
+question declined), with the skills its run read seeded and checked to be read; each is found among the skills a run can read before any
+case is played, and one that is gone stops the command before it spends tokens. An attempt *ends well* when it ends
+done and those checks hold, and *passes* when it also calls at least half of the case's trajectory in the same order.
+Above a 90 % pass rate the command says the suite shows little: add harder cases to `owner.json`.
+
+`dotx eval ablate` plays each case with three arms, *with* the skill or note, *without* it, and *without* again, and
+with `--parts` one more arm per `## ` part of the skill with that part left out (`evals/ablation.py`). The judge model
+sees the goal and two answers, in an order drawn from the case and the pair and never which arm gave which, each in a
+fence only a nonce closes, and calls `pick`; a judge that does not pick stops the ablation. The two *without* arms are
+judged against each other: the margin they reach by chance (wins less losses as a share of the pairs) is the noise
+band. *With* is judged against *without*, and each part against the whole skill. A variant helps when its margin is
+above the band, hurts when it is below its negative, and is within the noise otherwise; fewer than three pairs give no
+verdict. Beside each verdict the command prints the mean change in tokens an attempt, since a skill can help and cost.
+
+`dotx eval costs` charges each tool call the run's token total just after it less the total just before it
+(`evals/call_costs.py`): from the end of the step that asked for it to the end of the step that read its result, the
+side calls it made on the way (the page extractor, a consult) included, a step shared equally by the calls it asked
+for; a call after which no step came is charged its side calls alone. A call of the skill tool is counted under
+`skill:<name>`. The sums are per day of the Mac's time zone, the evaluation's runs left out.
 
 ### The choice of help, and what the purpose lines change
 

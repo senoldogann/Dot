@@ -1,6 +1,7 @@
-"""A chat closes the tabs it is done with, and only its own (item 696): a background tab unused for
-``background_tab_idle_s``, the background tabs when its run ends, every tab of a helper's chat, and the others at the
-model's word. The tabs of another chat at work at the same time, and a tab the session never opened, stay.
+"""A chat closes the tabs it is done with, and only its own (items 696 and 2152): a background tab unused for
+``background_tab_idle_s``, every tab when its run ends (all but the current one when the run kept it for the owner,
+until its time is up), and the others at the model's word. The tabs of another chat at work at the same time, on the
+same site too, and a tab the session never opened, stay.
 
 A real headless Chrome drives pages served by a local fixture server.
 """
@@ -8,6 +9,7 @@ A real headless Chrome drives pages served by a local fixture server.
 import asyncio
 import re
 import threading
+import time
 from collections.abc import AsyncIterator, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,6 +21,7 @@ from playwright.async_api import Page
 from dotagent.browser.pages import Tab
 from dotagent.browser.safety import refuse_secret_field
 from dotagent.browser.session import BrowserSession
+from dotagent.browser.teach import Recording
 from dotagent.browser.types import PageView, Step
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError
@@ -113,7 +116,7 @@ async def test_a_background_tab_left_unused_closes_and_the_current_one_and_other
     assert titles(theirs) == ["three", "four"]
 
 
-async def test_the_end_of_a_run_closes_its_background_tabs_and_keeps_the_current_one(
+async def test_a_run_that_keeps_its_tab_for_the_owner_closes_the_others_and_the_tab_until_its_time(
     browser: BrowserSession, site: str, at_work: set[str]
 ) -> None:
     await browser.open_url("chat", f"{site}/a", True)
@@ -124,15 +127,90 @@ async def test_the_end_of_a_run_closes_its_background_tabs_and_keeps_the_current
     await browser.open_url("other", f"{site}/d", True)
     await browser.new_tab("other", f"{site}/e", True)
     try:
-        await browser.end_of_run("chat", keep_current=True)
+        await browser.end_of_run("chat", 600.0)
+        kept_until: float = browser._threads["chat"].release_at
         chat: PageView = await browser.snapshot("chat", True)
+        # The owner's answer goes on in the tab: the chat uses it again, and its next run's end decides.
+        used_again: float = browser._threads["chat"].release_at
         other: PageView = await browser.snapshot("other", True)
     finally:
         await browser.release_thread("chat")
         await browser.release_thread("other")
         at_work.clear()
     assert titles(chat) == ["b"]
+    assert kept_until > time.monotonic() + 500
+    assert used_again == 0.0
     assert titles(other) == ["d", "e"]
+
+
+async def test_two_runs_on_the_same_site_work_in_tabs_of_their_own_and_one_closing_leaves_the_other(
+    browser: BrowserSession, site: str, at_work: set[str]
+) -> None:
+    """Item 2152: two runs at work at once (two tasks of a chat, a schedule beside the owner's run) on one address
+    each get a tab of their own; what one does to its tabs, and the end of its run, leaves the other's page and a tab
+    the owner opened as they were."""
+    at_work.update({"task-one", "task-two"})
+    owners: Page | None = None
+    try:
+        one: PageView = await browser.open_url("task-one", f"{site}/shop", True)
+        two: PageView = await browser.open_url("task-two", f"{site}/shop", True)
+        context = browser._context
+        assert context is not None
+        owners = await context.new_page()
+        await owners.goto(f"{site}/owners")
+        await browser.new_tab("task-one", f"{site}/cart", True)
+        first: Page = browser._threads["task-one"].tabs[0].page
+        second: Page = browser._threads["task-two"].tabs[0].page
+        # One run goes elsewhere in its own tab and closes its others: the other run's tab on the same page stays put.
+        await browser.open_url("task-one", f"{site}/checkout", True)
+        await browser.close_tab("task-one", None, True)
+        # A tab number the other run sees is not one this run can reach.
+        with pytest.raises(BrowserError):
+            await browser.switch_tab("task-one", 2, True)
+        during: PageView = await browser.snapshot("task-two", True)
+        at_work.discard("task-one")
+        await browser.end_of_run("task-one", 0.0)
+        after: PageView = await browser.snapshot("task-two", True)
+        owners_open: bool = not owners.is_closed()
+    finally:
+        await browser.release_thread("task-one")
+        await browser.release_thread("task-two")
+        at_work.clear()
+        if owners is not None and not owners.is_closed():
+            await owners.close()
+    assert first is not second
+    assert one.title == two.title == "shop"
+    assert titles(during) == ["shop"] and during.title == "shop"
+    assert first.is_closed()
+    assert browser.current_url("task-one") is None
+    assert titles(after) == ["shop"] and after.title == "shop"
+    assert owners_open
+
+
+async def test_the_end_of_a_run_leaves_the_tab_the_owner_is_showing_a_task_in(
+    browser: BrowserSession, site: str
+) -> None:
+    """Item 2152's review: a run's end closed every tab of its chat, the one the owner was recording a task in too,
+    which ended the recording and lost the steps shown so far. That tab stays; the run's others close."""
+    await browser.open_url("taught", f"{site}/shown", True)
+    await browser.new_tab("taught", f"{site}/used", True)
+    shown: Page = browser._threads["taught"].tabs[0].page
+    used: Page = browser._threads["taught"].tabs[1].page
+    # A headless Chrome refuses to start a recording (it has no window to show a task in): one is put in place.
+    recording: Recording = Recording(thread_id="taught", page=shown, tab_index=1)
+    browser._teaching = recording
+    try:
+        await browser.end_of_run("taught", 0.0)
+        still: Recording | None = browser.teaching
+        shown_open: bool = not shown.is_closed()
+        view: PageView = await browser.snapshot("taught", True)
+    finally:
+        browser._teaching = None
+        await browser.release_thread("taught")
+    assert still is recording
+    assert shown_open
+    assert used.is_closed()
+    assert titles(view) == ["shown"]
 
 
 async def test_a_helpers_chat_closes_all_its_tabs_and_a_chat_at_work_keeps_them(
@@ -147,9 +225,9 @@ async def test_a_helpers_chat_closes_all_its_tabs_and_a_chat_at_work_keeps_them(
     before: int = len(context.pages)
     at_work.add("busy")
     try:
-        await browser.end_of_run("helper", keep_current=False)
+        await browser.end_of_run("helper", 0.0)
         # A run of the chat at work (another one, or the next of its queue): nothing of it is closed.
-        await browser.end_of_run("busy", keep_current=False)
+        await browser.end_of_run("busy", 0.0)
         busy: PageView = await browser.snapshot("busy", True)
     finally:
         await browser.release_thread("busy")
@@ -228,7 +306,7 @@ async def test_a_tab_number_from_before_the_tabs_closed_is_told_what_the_chat_ha
     await browser.new_tab("again", f"{site}/third", True)
     await browser.switch_tab("again", 1, True)
     try:
-        await browser.end_of_run("again", keep_current=True)
+        await browser.end_of_run("again", 600.0)
         await browser.new_tab("again", f"{site}/fourth", True)
         # A page that closes itself, or that the owner closes in Chrome.
         await browser._threads["again"].tabs[1].page.close()

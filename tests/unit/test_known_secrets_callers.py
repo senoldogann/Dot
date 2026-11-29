@@ -34,6 +34,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "agent/loop_state.py:remember_loop_state": (True,),
     "agent/gate.py:_shown": (True,),
     "agent/loop.py:_compact": (True,),
+    # The open acts of a run sent back to look at them (item 2096), masked as a call's own event masks its action.
+    "agent/loop.py:emit_evidence_reminder": (True,),
     # The reply of a run's step, streamed masked (its start asks for the first list in ``_held_and_harness``).
     "agent/loop.py:run_agent": (True,),
     "agent/manager.py:RunManager._record_end": (True,),

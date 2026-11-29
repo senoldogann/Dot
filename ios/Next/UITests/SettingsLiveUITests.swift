@@ -40,16 +40,20 @@ final class SettingsLiveUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your Mac proved it holds this phone's key."].waitForExistence(timeout: 15))
         back(app)
 
-        // Notifications: Done or failed off.
+        // Notifications: Done, failed or blocked off.
         open(app, "Notifications")
-        let done: XCUIElement = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Done or failed")).firstMatch
+        let done: XCUIElement = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Done, failed or blocked")).firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 10))
         done.tap()
         sleep(2)
         back(app)
 
-        // General: Dot's name.
-        open(app, "General")
+        // Profile: Dot's name.
+        let profile: XCUIElement = app.scrollViews.buttons["settings.profile"]
+        for _ in 0..<6 where !profile.isHittable { app.swipeDown() }
+        XCTAssertTrue(profile.waitForExistence(timeout: 10))
+        profile.tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10))
         let name: XCUIElement = app.textFields["Dot's name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()

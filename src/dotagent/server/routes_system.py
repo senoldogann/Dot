@@ -68,6 +68,7 @@ from dotagent.core.errors import (
     MissingSecretError,
     NotFoundError,
     OpenCodeMissing,
+    PhoneRefused,
     ProviderAccessError,
     ProviderAuthError,
     ServiceError,
@@ -129,7 +130,7 @@ from dotagent.secrets import secret_state
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE, daemon_proof, refuse_from_a_phone
 from dotagent.server.palette import palette_view
-from dotagent.server.phones import PairedPhones
+from dotagent.server.phones import PairedPhones, Phone
 from dotagent.server.routes_mcp import service_of
 from dotagent.server.skills_left_out import left_out_view
 from dotagent.server.views import (
@@ -338,6 +339,9 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
     (``dotagent.server.kept_pages.pages_build``)."""
     router: APIRouter = APIRouter(prefix="/api")
     config: AppConfig = ctx.runtime.config
+    # One switch of free mode at a time (item 2125's security review): the one asked last is the one that holds, and a
+    # phone removed while its switch waited on the Mac's notification switches nothing.
+    switching_free: asyncio.Lock = asyncio.Lock()
 
     async def engaged() -> bool:
         return await asyncio.to_thread(failsafe_path().exists)
@@ -433,7 +437,7 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             await asyncio.gather(
                 *(
                     _provider_models(ctx.runtime.router, name, default_effort, config.agent, ctx.runtime.context_sizes)
-                    for name in KNOWN_PROVIDERS
+                    for name in (*KNOWN_PROVIDERS, *sorted(ctx.runtime.router.custom))
                 )
             )
         )
@@ -497,13 +501,52 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
     async def switch_free_mode(request: FreeModeRequest, http: Request) -> FreeModeView:
         """Switch the owner's free mode (item 922), from every run's next step on: on, no run asks anything, in every
         chat and every approval mode; off, each run asks as its mode says. The config file keeps it as ``[policy]
-        free``; one that cannot be changed leaves the mode as it was. Switching it on is done on the Mac (item 678: a
-        phone's key cannot widen for good what runs do unasked, which would outlast its removal); off, it narrows, which
-        a phone may do."""
-        if request.free:
-            refuse_from_a_phone(http.scope, "switch free mode on")
+        free``; one that cannot be changed leaves the mode as it was. A phone's key switches it on only with
+        ``confirmed`` (item 2125, the owner's word: its app showed what free mode means and asked Face ID first), and
+        the Mac is told before it is written; a notification ``osascript`` cannot show leaves it off. Off, it narrows:
+        one request from anywhere. Switches are taken one at a time, in the order they came, and every switch is logged
+        with who made it."""
+        async with switching_free:
+            return await switch_free_now(request, http)
+
+    def asking_phone(http: Request) -> Phone | None:
+        """The paired phone whose key made ``http``, ``None`` for the installation's token; a phone removed since the
+        guard let its request in is refused."""
+        phone_state: object = getattr(http.state, PHONE_STATE, None)
+        if not isinstance(phone_state, str):
+            return None
+        phone: Phone | None = next((paired for paired in phones.listed() if paired.id == phone_state), None)
+        if phone is None:
+            raise NotFoundError("that phone is not paired", {})
+        return phone
+
+    async def switch_free_now(request: FreeModeRequest, http: Request) -> FreeModeView:
+        """:func:`switch_free_mode` under its lock."""
+        phone: Phone | None = asking_phone(http)
+        if request.free and phone is not None:
+            if not request.confirmed:
+                raise PhoneRefused(
+                    "a phone switches free mode on only after its app has shown what free mode means and you said yes "
+                    "to it: update the Dot app, or switch it on on your Mac",
+                    {"phone": True},
+                )
+            await ctx.runtime.notify(
+                "Free mode is being switched on",
+                f"Your {phone.name} asked to switch it on: from the next step no task asks you anything, payments "
+                "included. If this was not you, switch it off in Settings › Rules and remove the phone in Settings › "
+                "Phone.",
+            )
+            # The phone may have been removed while the notification was shown.
+            phone = asking_phone(http)
         await asyncio.to_thread(set_free_mode, config_path(), request.free)
         ctx.runtime.approvals.switch_free(request.free)
+        log.info(
+            "free_mode_set",
+            on=request.free,
+            by="phone" if phone is not None else "mac",
+            phone=phone.id if phone is not None else None,
+            phone_name=phone.name if phone is not None else None,
+        )
         return FreeModeView(free=ctx.runtime.approvals.free)
 
     @router.get("/shell/sandbox")

@@ -83,7 +83,8 @@ class DelegateArgs(ToolArgs):
         min_length=1,
         description=(
             "A complete instruction for the delegated agent: what to do, every concrete input it needs (paths, URLs, "
-            "values) and what its final answer must contain. Ask it to end with a `Verification:` section that gives "
+            "values) and what its final answer must contain. For work in a browser: the direct address of the page to "
+            "start on, when to stop, and what to report. Ask it to end with a `Verification:` section that gives "
             "the command or check it ran and the answer; it cannot see this conversation."
         ),
     )
@@ -303,9 +304,14 @@ def render_detached(outcome: DelegateOutcome, step: int | None, unplanned: str |
 def _delegate_tool() -> RegisteredTool:
     def classify(args: DelegateArgs, ctx: ToolContext) -> ActionInfo:
         shown: str = truncate_tail(" ".join(args.goal.split()), _SUMMARY_CHARS)
-        on: str = "" if args.model is None else f" to {args.model}"
+        on: str = "" if args.model is None else f" on {args.model}"
         return ActionInfo(
-            tool=DELEGATE_TOOL, kind="delegate", risk="safe", summary=f"Delegate{on}: {shown}", target="", flags=()
+            tool=DELEGATE_TOOL,
+            kind="delegate",
+            risk="safe",
+            summary=f"Hand to a helper{on}: {shown}",
+            target="",
+            flags=(),
         )
 
     async def run(args: DelegateArgs, ctx: ToolContext) -> ToolResult:

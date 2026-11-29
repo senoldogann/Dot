@@ -8,7 +8,7 @@
 // approval card's "Make a rule of this") puts the words and the choice in the adder. Which switch Auto review would be
 // is left out: no setting of Dot's turns a check off without making Dot ask less (roadmap/622.md).
 
-import { api } from "../api.js";
+import { api, holdsPhoneKey } from "../api.js";
 import { clip, el, } from "../dom.js";
 import { icon } from "../icons.js";
 import { buildAdder } from "../ruleadder.js";
@@ -210,7 +210,8 @@ function protections() {
 
 /**
  * The owner's free mode (item 922), switched here while the daemon runs; the config file keeps it. On, no task asks
- * anything, in any chat and any mode; off, each asks as its mode says.
+ * anything, in any chat and any mode; off, each asks as its mode says. On a phone's key, switching it on first says what
+ * it means and sends `confirmed` only on a yes (item 2126; the daemon refuses a phone's switch on without it, item 2125).
  */
 function buildFreeMode(isDisposed) {
   let view = null;
@@ -228,7 +229,20 @@ function buildFreeMode(isDisposed) {
     ],
     read: () => view?.free === true,
     write: async (on) => {
-      view = await api.put("/policy/free", { free: on });
+      if (on && holdsPhoneKey()) {
+        const confirmed = await confirmDialog({
+          title: t("views.rules.switchOnFreeMode"),
+          message: t("views.rules.freeModeFromAPhone"),
+          confirmLabel: t("views.rules.switchOn"),
+          focusCancel: true,
+        });
+        if (!confirmed) {
+          return;
+        }
+        view = await api.put("/policy/free", { free: true, confirmed: true });
+      } else {
+        view = await api.put("/policy/free", { free: on });
+      }
       toast("ok", on ? t("views.rules.freeModeIsOnFrom") : t("views.rules.freeModeIsOffEach"));
     },
     onToggled: () => {
