@@ -643,6 +643,8 @@ async def test_an_at_word_offers_the_phones_rows_then_the_servers_and_the_slash_
                     await expect(menu).to_be_visible()
                     # The phone's sections first (Dot is an agent), the web's connected apps after them.
                     await expect(menu.locator("[role=group][aria-label='Connected apps']")).to_have_count(1)
+                    # The agents come from their own list, which may answer after the apps: read once both are there.
+                    await expect(menu.locator("[role=group][aria-label='Agents']")).to_have_count(1)
                     labels: list[str | None] = [
                         await group.get_attribute("aria-label") for group in await menu.locator("[role=group]").all()
                     ]

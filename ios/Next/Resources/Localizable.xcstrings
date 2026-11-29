@@ -2384,7 +2384,7 @@
         }
       }
     },
-    "Ask a side question the run does not see": {
+    "Ask a side question the task at work does not see": {
       "comment": "Composer command: what /btw does",
       "localizations": {
         "tr": {
@@ -14193,17 +14193,6 @@
         }
       }
     },
-    "Stop the run at work": {
-      "comment": "Composer command: what /stop does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışan işi durdur"
-          }
-        }
-      }
-    },
     "Stop the run at work to edit from here.": {
       "comment": "Owner's message menu: why Edit from here is greyed",
       "localizations": {
@@ -14211,6 +14200,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buradan düzenlemek için çalışan işi durdur."
+          }
+        }
+      }
+    },
+    "Stop the task at work": {
+      "comment": "Composer command: what /stop does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışan işi durdur"
           }
         }
       }

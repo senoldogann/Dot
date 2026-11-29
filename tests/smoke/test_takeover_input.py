@@ -351,10 +351,14 @@ async def test_a_page_that_does_not_take_a_batch_holds_it_and_the_page_a_moment_
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
-    """A daemon's runtime whose Chrome has no window: Take over has nothing to bring up there, the screen has."""
+    """A daemon's runtime whose Chrome has no window: Take over has nothing to bring up there, the screen has. The
+    run's page stays open a minute after the run ends ([browser] keep_tabs_after_run_s, item 2152), so that what a
+    hold left on it once the run ended (a press let go of) can be read on it; tests/smoke/test_run_end_tabs.py holds
+    that the tabs close at once by default."""
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        "[browser]\nheadless = true\nkeep_tabs_after_run_s = 60\n\n"
+        f'[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

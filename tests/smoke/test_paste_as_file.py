@@ -195,7 +195,8 @@ async def _one_size(
     await view.locator(".file-body").evaluate("(body) => body.scrollTo(0, body.scrollHeight)")
     await page.screenshot(path=str(shots / f"formatted-end-{width}-{scheme}.png"))
     await view.get_by_role("button", name="Source").click()
-    await expect(view.locator("pre.file-text")).to_have_text(MARKDOWN)
+    # The source in the shared code view (item 2099): each line as written, numbered.
+    await expect(view.locator(".code-view .code-text")).to_have_text(MARKDOWN.split("\n"))
     await expect(view.locator(".file-markdown")).to_have_count(0)
     await page.keyboard.press("Escape")
     await expect(dialog).to_have_count(0)

@@ -454,8 +454,8 @@ again with what its first sending made. `/`, `@` and `#` at the start of a word 
 2026-11-28 that the desktop's work as the phone's): one panel, each section under its quiet uppercase header, a row its
 line icon, its name and its words cut by an ellipsis, eight rows a section at most, filtered by the letters after the
 mark (case and accents aside, by the name or the token). `/` offers Dot's commands, the phone's six in its order —
-`/btw` (a side question the run does not see), `/side` (the same), `/loop` (ask again every so often), `/plan` (make a
-plan first, then do it), `/model` (switch the chat's model), `/stop` (stop the run at work) — then the box's own (the
+`/btw` (a side question the task at work does not see), `/side` (the same), `/loop` (ask again every so often), `/plan` (make a
+plan first, then do it), `/model` (switch the chat's model), `/stop` (stop the task at work) — then the box's own (the
 modes `/auto`, `/task`, `/chat`, `/research`, which the box of a run reaches only so, and `/teach` in a chat), then the
 skills, as `GET /api/palette` lists them. `@` offers the agents (`GET /api/agents`), the teams (`GET /api/teams`), the
 other chats, newest first (`GET /api/threads`), the Google and Microsoft accounts signed in, and then, the web's own,

@@ -265,12 +265,12 @@ func pickerSymbol(_ kind: PickerKind) -> String {
 /// Dot's own commands in the `/` panel (PLAN §22), each with what it does.
 func composerCommands() -> [PickerItem] {
     [
-        PickerItem(kind: .command, token: "/btw", name: "/btw", detail: String(localized: "Ask a side question the run does not see", comment: "Composer command: what /btw does")),
+        PickerItem(kind: .command, token: "/btw", name: "/btw", detail: String(localized: "Ask a side question the task at work does not see", comment: "Composer command: what /btw does")),
         PickerItem(kind: .command, token: "/side", name: "/side", detail: String(localized: "Same as /btw", comment: "Composer command: what /side does")),
         PickerItem(kind: .command, token: "/loop", name: "/loop", detail: String(localized: "Ask again every so often: /loop 30m <message>", comment: "Composer command: what /loop does")),
         PickerItem(kind: .command, token: "/plan", name: "/plan", detail: String(localized: "Make a plan first, then do it", comment: "Composer command: what /plan does")),
         PickerItem(kind: .command, token: "/model", name: "/model", detail: String(localized: "Switch the model of this chat", comment: "Composer command: what /model does")),
-        PickerItem(kind: .command, token: "/stop", name: "/stop", detail: String(localized: "Stop the run at work", comment: "Composer command: what /stop does")),
+        PickerItem(kind: .command, token: "/stop", name: "/stop", detail: String(localized: "Stop the task at work", comment: "Composer command: what /stop does")),
     ]
 }
 
