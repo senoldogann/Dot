@@ -160,16 +160,18 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     public static let nameLimit: Int = 60
     public static let roleLimit: Int = 120
 
-    /// A new bot from the two things the phone asks: its name and what it should do (PLAN §27). The first line of what
-    /// it does, cut to the role's limit, is its role; all of it is its instructions. `nil` when the name is empty.
-    public static func newBot(name: String, does: String) -> AgentRequest? {
+    /// A new bot from what the phone asks: its name, what it should do (PLAN §27) and the instructions the owner read and
+    /// edited (item 2150). The first line of what it does, cut to the role's limit, is its role; the instructions are
+    /// saved as passed, trimmed. `nil` when the name is empty.
+    public static func newBot(name: String, does: String, instructions: String) -> AgentRequest? {
         let trimmedName: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let instructions: String = does.trimmingCharacters(in: .whitespacesAndNewlines)
+        let job: String = does.trimmingCharacters(in: .whitespacesAndNewlines)
+        let written: String = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return nil }
-        let firstLine: String = instructions.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        let firstLine: String = job.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
         return AgentRequest(
-            name: String(trimmedName.prefix(nameLimit)), role: String(firstLine.prefix(roleLimit)), instructions: instructions, model: "", effort: nil,
-            approvals: nil, tools: nil, look: nil, refuses: nil)
+            name: String(trimmedName.prefix(nameLimit)), role: String(firstLine.prefix(roleLimit)), instructions: written, model: "",
+            effort: nil, approvals: nil, tools: nil, look: nil, refuses: nil)
     }
 
     /// The same agent under another name (Rename in a bot's menu): every other field as saved.
@@ -177,6 +179,55 @@ public struct AgentRequest: Codable, Sendable, Hashable {
         AgentRequest(
             name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(nameLimit)), role: record.role, instructions: record.instructions,
             model: record.model, effort: record.effort, approvals: record.approvals, tools: record.tools, look: record.look, refuses: record.refuses)
+    }
+}
+
+/// What the daemon's instructions writer is asked (`POST /api/agents/instructions`, item 2150): the bot's name, the
+/// owner's role line and brief, the actions it may use (`nil` for every action) and the owner's language in English.
+public struct InstructionsDraftRequest: Codable, Sendable, Hashable {
+    public let name: String
+    public let role: String
+    public let brief: String
+    public let tools: [String]?
+    public let language: String
+
+    public init(name: String, role: String, brief: String, tools: [String]?, language: String) {
+        self.name = name
+        self.role = role
+        self.brief = brief
+        self.tools = tools
+        self.language = language
+    }
+
+    enum CodingKeys: String, CodingKey { case name, role, brief, tools, language }
+
+    /// `tools` is sent as `null` for every action, not left out: the daemon's field has no default.
+    public func encode(to encoder: Encoder) throws {
+        var box: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try box.encode(name, forKey: .name)
+        try box.encode(role, forKey: .role)
+        try box.encode(brief, forKey: .brief)
+        try box.encode(tools, forKey: .tools)
+        try box.encode(language, forKey: .language)
+    }
+}
+
+/// The writer's draft: the instructions, the model that wrote them, the prompt's version, what the check of the draft
+/// still finds missing (empty when nothing) and the calls and tokens it took.
+public struct WrittenInstructions: Codable, Sendable, Hashable {
+    public let instructions: String
+    public let model: String
+    public let promptVersion: Int
+    public let problems: [String]
+    public let calls: Int
+    public let inputTokens: Int
+    public let outputTokens: Int
+
+    enum CodingKeys: String, CodingKey {
+        case instructions, model, problems, calls
+        case promptVersion = "prompt_version"
+        case inputTokens = "input_tokens"
+        case outputTokens = "output_tokens"
     }
 }
 

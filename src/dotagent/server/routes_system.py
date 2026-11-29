@@ -148,6 +148,7 @@ from dotagent.server.views import (
     FreeModeRequest,
     FreeModeView,
     HealthView,
+    InstructionsWriterRequest,
     JudgeRequest,
     JudgeView,
     KindModelRequest,
@@ -626,6 +627,25 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
                 raise ConfigError("the check model must be one that can use actions", {"model": ref.label})
         await asyncio.to_thread(set_setting, config_path(), "models", "check_other_family", request.model)
         ctx.runtime.roles.choose_alternate_check(request.model)
+        return models_now()
+
+    @router.put("/models/instructions-writer")
+    async def choose_instructions_writer(request: InstructionsWriterRequest) -> ModelsConfig:
+        """Have ``model`` write new bots' instructions from the next draft on (item 2149), "" for the main model; the
+        config file keeps it as ``[models] instructions_writer``. Each draft is a single question: a model that answers
+        only as its own agent (Zen's free models) is refused, and so is one its provider does not offer; nothing
+        changes then."""
+        if request.model != "":
+            ref: ModelRef = parse_model_ref(request.model)
+            if not answers_role("review", ref.provider):
+                whole: str = WHOLE_RUN_AGENTS.get(ref.provider, ref.provider)
+                raise ConfigError(
+                    f"{ref.label} answers only as {whole}, so it cannot write a bot's instructions; pick another",
+                    {"model": ref.label},
+                )
+            await ctx.runtime.router.model_info(ref)
+        await asyncio.to_thread(set_setting, config_path(), "models", "instructions_writer", request.model)
+        ctx.runtime.roles.choose_writer(request.model)
         return models_now()
 
     def learning_now() -> LearningModels:

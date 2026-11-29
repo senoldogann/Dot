@@ -50,8 +50,8 @@ extension AppModel {
     /// Makes a bot from its name and what it should do, then starts its first meeting (item 993): it greets the owner
     /// in its role and asks one question. The new agent's record, or why it could not be made; a meeting that could not
     /// start leaves the agent made, and its chat says why (`welcomeProblems`).
-    func createBot(name: String, does: String) async -> Result<AgentRecord, SettingsFailureBox> {
-        guard let request: AgentRequest = AgentRequest.newBot(name: name, does: does) else {
+    func createBot(name: String, does: String, instructions: String) async -> Result<AgentRecord, SettingsFailureBox> {
+        guard let request: AgentRequest = AgentRequest.newBot(name: name, does: does, instructions: instructions) else {
             return .failure(SettingsFailureBox(failure: .other(String(localized: "A bot needs a name.", comment: "New bot: the name was left empty"))))
         }
         let made: Result<AgentRecord, SettingsFailureBox> = await write { api throws(DaemonRequestError) in try await api.createAgent(request) }
@@ -83,7 +83,7 @@ extension AppModel {
     /// Starts a new bot's first meeting (item 993) in the phone's language; a meeting that could not start is said in its
     /// chat (`welcomeProblems`).
     private func welcome(_ record: AgentRecord) async {
-        let language: String = Locale(identifier: "en").localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
+        let language: String = Self.ownerLanguage
         if case .failure(let box) = await write({ api throws(DaemonRequestError) in try await api.welcome(agent: record.id, language: language) }) {
             welcomeProblems[record.id] = box.failure
         }
@@ -97,6 +97,20 @@ extension AppModel {
         case .failed(let failure): agentsProblem = failure
         case .loading: break
         }
+    }
+
+    /// The language the owner reads, named in English for a model ("Turkish"): the phone's own.
+    static var ownerLanguage: String {
+        Locale(identifier: "en").localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
+    }
+
+    /// A new bot's instructions written by the Mac's bot instructions writer (item 2150) from its name and what it should
+    /// do, for every action (a bot made here has them all); nothing is saved until the owner creates the bot.
+    func writeInstructions(name: String, does: String) async -> Result<WrittenInstructions, SettingsFailureBox> {
+        let request: InstructionsDraftRequest = InstructionsDraftRequest(
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines), role: "", brief: does.trimmingCharacters(in: .whitespacesAndNewlines), tools: nil,
+            language: Self.ownerLanguage)
+        return await write { api throws(DaemonRequestError) in try await api.writeInstructions(request) }
     }
 
     func renameBot(_ record: AgentRecord, to name: String) async -> SettingsFailure? {

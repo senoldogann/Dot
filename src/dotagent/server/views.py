@@ -982,6 +982,23 @@ class AlternateCheckRequest(FrozenModel):
     model: Literal["", "off"] | ModelReference
 
 
+class InstructionsWriterRequest(FrozenModel):
+    """The model that writes new bots' instructions (item 2149), or "" for the main model."""
+
+    model: Literal[""] | ModelReference
+
+
+class BotInstructionsRequest(FrozenModel):
+    """``POST /api/agents/instructions`` (item 2150): a new bot's name, the owner's role line and brief (either may be
+    empty), the actions it may use (``None`` for every action) and the language the owner reads, named in English."""
+
+    name: str = Field(min_length=1, max_length=60)
+    role: str = Field(max_length=120)
+    brief: str = Field(max_length=_GOAL_CHARS)
+    tools: list[str] | None
+    language: str = Field(min_length=1, max_length=LANGUAGE_CHARS)
+
+
 class RestartRequest(FrozenModel):
     """The model the owner picked to start a run's task again on (item 1889)."""
 

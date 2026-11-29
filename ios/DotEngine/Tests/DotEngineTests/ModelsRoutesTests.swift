@@ -29,6 +29,23 @@ final class ModelsRoutesTests: XCTestCase {
         XCTAssertEqual(try sent("PUT", "/api/models/standby")["models"]?.array?.compactMap(\.string), ["m:one", "m:two"])
     }
 
+    func testTheInstructionsWriterIsChosenAndADraftCarriesTheNameTheBriefAndEveryAction() async throws {
+        let api: DaemonAPI = daemon.api()
+        let chosen: ModelsConfig = try await api.setInstructionsWriter("m:writer")
+        XCTAssertEqual(chosen.instructionsWriter, "m:writer")
+        XCTAssertEqual(try sent("PUT", "/api/models/instructions-writer")["model"]?.string, "m:writer")
+        let draft: WrittenInstructions = try await api.writeInstructions(
+            InstructionsDraftRequest(name: "Scout", role: "", brief: "Watch my inbox", tools: nil, language: "Turkish"))
+        XCTAssertEqual(draft.instructions, "Role\nYou are Scout.")
+        XCTAssertEqual(draft.promptVersion, 1)
+        XCTAssertEqual(draft.inputTokens, 900)
+        let body: [String: JSONValue] = try sent("POST", "/api/agents/instructions")
+        XCTAssertEqual(body["name"]?.string, "Scout")
+        XCTAssertEqual(body["brief"]?.string, "Watch my inbox")
+        XCTAssertEqual(body["language"]?.string, "Turkish")
+        XCTAssertEqual(body["tools"], .null, "every action is said as null, which the daemon requires")
+    }
+
     func testTheLearningRolesTheLookAndSelfRepairAreReadAndWritten() async throws {
         let api: DaemonAPI = daemon.api()
         let learning: LearningModels = try await api.learningModels()
@@ -56,5 +73,6 @@ final class ModelsRoutesTests: XCTestCase {
             ModelsConfig.self, from: Data(#"{"main":"a","vision":"b","fast":"c","review":"d","effort":"medium","helpers":[],"standby":[]}"#.utf8))
         XCTAssertNil(older.kinds)
         XCTAssertNil(older.checkOtherFamily)
+        XCTAssertNil(older.instructionsWriter)
     }
 }

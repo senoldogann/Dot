@@ -39,7 +39,8 @@ func modelLabel(_ ref: String, in options: [ProviderModels]) -> String {
 }
 
 /// Settings › Agents › Models, every model setting of the Mac's Settings › Models a phone may change (item 1907): the
-/// main, fast, vision and review models, the other-family check model (item 1929), the task models (items 1889 and
+/// main, fast, vision and review models, the other-family check model (item 1929), the bot instructions writer (item
+/// 2149), the task models (items 1889 and
 /// 1928), the fallbacks in their order, Dot's own work, the night's learning, self-repair (its model, effort and fast
 /// mode) and the code review; the default level of reasoning as the Mac's config holds it, read only, as the web shows
 /// it. Each model is picked on the app's one model catalog. The chat size and the custom providers are set on the Mac; the providers' keys are Settings › AI services (item 2054).
@@ -99,6 +100,11 @@ struct ModelsPage: View {
             pickRow(String(localized: "Review model", comment: "Models: the role that double-checks Dot's work"), current: picture.config.review, use: .dotsTools, none: nil, picture: picture) {
                 api, ref throws(DaemonRequestError) in try await api.setRole(.review, model: ref)
             }
+            pickRow(
+                String(localized: "Bot instructions writer", comment: "Models: the model that writes a new bot's instructions from its name and job (item 2149)"),
+                current: picture.config.instructionsWriter ?? "", use: .singleQuestion,
+                none: String(localized: "Main model", comment: "Models: the main model"), picture: picture
+            ) { api, ref throws(DaemonRequestError) in try await api.setInstructionsWriter(ref) }
         }
         otherFamilyCheck(picture)
     }
