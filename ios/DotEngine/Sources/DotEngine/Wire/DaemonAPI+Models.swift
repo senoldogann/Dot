@@ -18,7 +18,19 @@ private struct LearningBody: Encodable {
 
 private struct LookBody: Encodable { let model: String }
 
+private struct PullBody: Encodable { let model: String }
+
 extension DaemonAPI {
+    /// `POST /api/models/ollama/pull` (item 2203): the Mac's Ollama starts pulling `model`; the pull runs on the Mac.
+    public func pullOllamaModel(_ model: String) async throws(DaemonRequestError) -> OllamaPull {
+        try await send("POST", "/api/models/ollama/pull", body: Self.json(PullBody(model: model)))
+    }
+
+    /// `GET /api/models/ollama/pulls`: the pulls the owner started, the latest first, with their progress.
+    public func ollamaPulls() async throws(DaemonRequestError) -> [OllamaPull] {
+        try await get("/api/models/ollama/pulls", query: [])
+    }
+
     /// `GET /api/providers/custom` (item 1949): the providers the owner added on the Mac, read only on the phone.
     public func customProviders() async throws(DaemonRequestError) -> CustomProvidersView {
         try await get("/api/providers/custom", query: [])

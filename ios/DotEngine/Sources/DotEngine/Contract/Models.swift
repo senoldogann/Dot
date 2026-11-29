@@ -683,11 +683,43 @@ public struct ProviderModels: Codable, Sendable, Hashable {
     public let provider: String
     public let models: [ModelOption]
     public let error: String?
+    /// The Ollama on the Mac, which answered: models may be pulled into it from the phone (item 2203); `nil` from an
+    /// older daemon or another provider.
+    public let pull: Bool?
+    /// The models the Mac's configuration names that its Ollama no longer has (item 2203); `nil` from an older daemon.
+    public let missing: [String]?
 
+    /// A provider as a list of models says it, with nothing of a pull.
     public init(provider: String, models: [ModelOption], error: String?) {
+        self.init(provider: provider, models: models, error: error, pull: nil, missing: nil)
+    }
+
+    public init(provider: String, models: [ModelOption], error: String?, pull: Bool?, missing: [String]?) {
         self.provider = provider
         self.models = models
         self.error = error
+        self.pull = pull
+        self.missing = missing
+    }
+}
+
+/// A pull into the Ollama on the Mac (item 2203, `GET /api/models/ollama/pulls`): the model, Ollama's last step, the
+/// bytes of the part it downloads now, and how it ended.
+public struct OllamaPull: Codable, Sendable, Hashable {
+    public let model: String
+    public let status: String
+    public let completed: Int
+    public let total: Int
+    public let error: String?
+    public let done: Bool
+
+    public init(model: String, status: String, completed: Int, total: Int, error: String?, done: Bool) {
+        self.model = model
+        self.status = status
+        self.completed = completed
+        self.total = total
+        self.error = error
+        self.done = done
     }
 }
 

@@ -20,6 +20,19 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2203: the Mac's Ollama in every model list, what it lacks, and its Pull.
+    "No chat model on this Mac's Ollama — pull one.": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
+    "Pull a model…": "Model indir…",
+    "Not on this Mac": "Bu Mac'te yok",
+    "Pull": "İndir",
+    "Pull %@": "%@ modelini indir",
+    "Dot asks the Ollama on your Mac to download the model. A cloud model (its name ends in cloud) runs on ollama.com and takes little room.": "Dot, Mac'indeki Ollama'dan modeli indirmesini ister. Bulut modeli (adı cloud ile biter) ollama.com'da çalışır ve az yer kaplar.",
+    "Model name": "Model adı",
+    "Suggested models": "Önerilen modeller",
+    "Pull a model into Ollama": "Ollama'ya model indir",
+    "%@ could not be pulled: %@": "%1$@ indirilemedi: %2$@",
+    "Your Mac no longer knows of the pull of %@. Pull it again.": "Mac'in artık %@ indirmesini bilmiyor. Yeniden indirin.",
+    "Ollama on this Mac": "Bu Mac'teki Ollama",
     # Item 2185: the welcome of an empty Dot in its new chat, and the chat list's empty state in the same tone.
     "Hi! I'm %@. I work for you on your Mac, even while you're away. Let's get started — what would you like me to do?": "Merhaba! Ben %@. Mac'inde senin için çalışırım, sen yokken bile. Hadi başlayalım — ne yapmamı istersin?",
     "Ways to start": "Başlamanın yolları",

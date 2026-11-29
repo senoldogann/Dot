@@ -327,6 +327,23 @@ answer keeps its words, Ollama's too.
 - **Ollama**: `[providers.ollama] base_url` is `http://localhost:11434` by default. Cloud models go through the local
   server, so nothing else is needed once you are signed in. `OLLAMA_API_KEY` is only for the hosted web search and for
   talking to ollama.com directly.
+- **Ollama on this Mac in every model list** (item 2203): while the local server answers, Ollama stays in each model
+  list (the composer's Chat settings, Settings › Models and its role, kind and review menus, Settings › AI services, a
+  bot's model, the restart of a refused task, and the same lists on the phone), though it has no model the list can
+  take. `GET /api/models` lists only the models that can chat: an embedding model (`bge-m3`, which the notes use) is
+  left out, and a model without tools is offered only for a chat, whose run calls none (the loop refuses it for a
+  task or research). With no chat model the list says "No chat model on this Mac's Ollama — pull one"; each model a
+  role of `config.toml` names (`[models]` and `[code_review]`) that the server no longer has is shown as **Not on this
+  Mac** with a **Pull** beside it, rather than dropped (`GET /api/models` gives them as Ollama's `missing`, with
+  `pull: true`). **Pull** and **Pull a model…** (a name typed, or one of a few suggested: the missing ones,
+  `gemma4:cloud`, `qwen3:8b`, `gpt-oss:20b`) have the daemon ask the local Ollama to download the model (`POST
+  /api/models/ollama/pull` starts it; Ollama's own `POST /api/pull`, whose progress lines the daemon keeps; `GET
+  /api/models/ollama/pulls` reads them, which the page shows until the model is there, then every list reads the
+  models again). It is a local install the owner starts with a click, as `ollama pull` in a terminal: no run and no
+  tool can start one, it goes only to an Ollama on this Mac (`localhost` or a loopback address), never to a remote
+  server, and a name Ollama cannot take (a space, a shell character) is refused. The pull runs in the daemon, so
+  closing the page or the phone does not stop it; a broken connection is tried again (Ollama goes on from what it
+  has), and the registry's own refusal (such as an HTTP 503) is shown in the dialog in its words.
 - **OpenAI**: on the Responses wire Dot sends the whole conversation on every call (`store: false`) and carries the
   encrypted reasoning items from step to step, so no state lives on the server.
 - **Google**: a key from [Google AI Studio](https://aistudio.google.com/api-keys) serves the Gemini and Gemma models over

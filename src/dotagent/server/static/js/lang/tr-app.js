@@ -919,6 +919,22 @@ export const TR_APP = {
   "modelpicker.favouriteName": "{name} favori",
   "modelpicker.noViewmodelsMatchTrim": "“{trim}” ile eşleşen {viewModels} yok.",
   "modelpicker.noFavouritesYetStarA": "Henüz favori yok: burada tutmak için bir modele yıldız verin.",
+  // ollamapull.js, ollamarules.js
+  "ollamapull.noChatModel": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
+  "ollamapull.notOnThisMac": "Bu Mac'te yok",
+  "ollamapull.pull": "İndir",
+  "ollamapull.pullModel": "{model} modelini indir",
+  "ollamapull.pullAModel": "Model indir…",
+  "ollamapull.title": "Ollama'ya model indir",
+  "ollamapull.description": "Dot, bu Mac'teki Ollama'dan modeli indirmesini ister. Bulut modeli (adı cloud ile biter) ollama.com'da çalışır ve az yer kaplar.",
+  "ollamapull.modelName": "Model adı",
+  "ollamapull.nameHint": "ollama.com/library'deki adıyla, örneğin qwen3:8b.",
+  "ollamapull.suggested": "Önerilen modeller",
+  "ollamapull.statusPercent": "{status} — %{percent}",
+  "ollamapull.failed": "{model} indirilemedi: {error}",
+  "ollamapull.pulled": "{model} artık bu Mac'te.",
+  "ollamapull.lost": "Mac'in artık {model} indirmesini bilmiyor. Yeniden indirin.",
+  "ollamapull.chatOnly": "Yalnızca sohbet, eylem yok",
   // outboxrules.js
   // outline.js
   "outline.jumpToAMessage": "Bir mesaja atla",

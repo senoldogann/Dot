@@ -44,7 +44,15 @@ from dotagent.agent.skill_history import (
 from dotagent.agent.skill_proposals import accept_proposal, dismiss_proposal, waiting_proposals
 from dotagent.awake import KeepAwake
 from dotagent.claude_code.models import model_labels
-from dotagent.config import CONTEXT_FLOOR, AgentConfig, AppConfig, JudgeConfig, JudgeProvider, ModelsConfig
+from dotagent.config import (
+    CONTEXT_FLOOR,
+    AgentConfig,
+    AppConfig,
+    CodeReviewConfig,
+    JudgeConfig,
+    JudgeProvider,
+    ModelsConfig,
+)
 from dotagent.config_edit import (
     set_context_size,
     set_default_model,
@@ -115,6 +123,7 @@ from dotagent.launchd import JobState, inspect_job, service_runs
 from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
 from dotagent.llm.families import model_family
 from dotagent.llm.ollama import OllamaProvider
+from dotagent.llm.ollama_local import PullState, is_pull_name, missing_models, named_ollama_models
 from dotagent.llm.opencode import OPENCODE_PROVIDER
 from dotagent.llm.roles import ModelRoles
 from dotagent.llm.router import ModelRef, ModelRouter, offers_fast_mode, parse_model_ref
@@ -129,6 +138,7 @@ from dotagent.runtime import Runtime
 from dotagent.secrets import secret_state
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE, daemon_proof, refuse_from_a_phone
+from dotagent.server.ollama_pulls import OllamaPulls
 from dotagent.server.palette import palette_view
 from dotagent.server.phones import PairedPhones, Phone
 from dotagent.server.routes_mcp import service_of
@@ -158,6 +168,7 @@ from dotagent.server.views import (
     LearningModels,
     MainModelRequest,
     ModelOption,
+    OllamaPullRequest,
     PalettePrompt,
     PaletteView,
     PaneRequest,
@@ -260,12 +271,28 @@ def _problem(exc: DotError) -> ProviderProblem:
 
 
 async def _provider_models(
-    router: ModelRouter, provider: str, default_effort: Effort, agent: AgentConfig, sizes: ContextSizes
+    router: ModelRouter,
+    provider: str,
+    default_effort: Effort,
+    agent: AgentConfig,
+    sizes: ContextSizes,
+    models_config: ModelsConfig,
+    review_config: CodeReviewConfig,
 ) -> ProviderModels:
-    """The models of one provider; a provider that cannot be reached is reported, it does not fail the others."""
+    """The models of one provider; a provider that cannot be reached is reported, it does not fail the others. The
+    Ollama on this Mac lists the models that can chat, may be pulled into from the pages, and says which models the
+    configuration (``models_config``, ``review_config``) names that it no longer has (item 2203)."""
+    named_ollama: tuple[str, ...] = named_ollama_models(models_config, review_config)
+    # A server that stops answering between its two reads fails this provider alone, as any other failure here does.
+    missing: tuple[str, ...] = ()
     try:
         connector: ChatProvider = await router.provider(provider)
-        infos: tuple[ModelInfo, ...] = await connector.list_models()
+        if isinstance(connector, OllamaProvider):
+            infos: tuple[ModelInfo, ...] = await connector.chat_models()
+            if connector.on_this_mac():
+                missing = missing_models(named_ollama, await connector.installed_names())
+        else:
+            infos = await connector.list_models()
     except DotError as exc:
         return ProviderModels(provider=provider, models=[], error=exc.message, problem=_problem(exc))
     # The names of the plan's models, read once for the provider's list (item 1367); other providers' go by their id.
@@ -278,12 +305,15 @@ async def _provider_models(
         if isinstance(connector, OllamaProvider)
         else []
     )
+    local: bool = isinstance(connector, OllamaProvider) and connector.on_this_mac()
     return ProviderModels(
         provider=provider,
         models=[_option(provider, info, default_effort, agent, sizes, labels) for info in infos],
         error=None,
         problem=None,
         retired=retired,
+        pull=local,
+        missing=list(missing),
     )
 
 
@@ -438,11 +468,45 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         return list(
             await asyncio.gather(
                 *(
-                    _provider_models(ctx.runtime.router, name, default_effort, config.agent, ctx.runtime.context_sizes)
+                    _provider_models(
+                        ctx.runtime.router,
+                        name,
+                        default_effort,
+                        config.agent,
+                        ctx.runtime.context_sizes,
+                        models_now(),
+                        config.code_review,
+                    )
                     for name in (*KNOWN_PROVIDERS, *sorted(ctx.runtime.router.custom))
                 )
             )
         )
+
+    async def local_ollama() -> OllamaProvider:
+        connector: ChatProvider = await ctx.runtime.router.provider("ollama")
+        if not isinstance(connector, OllamaProvider) or not connector.on_this_mac():
+            raise ConfigError(
+                "models are pulled only into the Ollama on this Mac",
+                {"base_url": config.providers.ollama.base_url},
+            )
+        return connector
+
+    pulls: OllamaPulls = OllamaPulls(local_ollama)
+
+    @router.get("/models/ollama/pulls")
+    async def ollama_pulls() -> list[PullState]:
+        """The pulls into the Ollama on this Mac the owner started (item 2203), the latest first, with progress."""
+        return list(pulls.all())
+
+    @router.post("/models/ollama/pull", status_code=202)
+    async def ollama_pull(request: OllamaPullRequest) -> PullState:
+        """Start pulling ``model`` into the Ollama on this Mac (item 2203): the owner's click, a local install, never a
+        run's tool. It runs in the daemon; ``GET /models/ollama/pulls`` reads its progress."""
+        name: str = request.model.strip().removeprefix("ollama:")
+        if not is_pull_name(name):
+            raise InvalidValueError("that is not a model name Ollama can pull", {"model": request.model})
+        await local_ollama()
+        return pulls.start(name)
 
     @router.post("/models/main")
     async def make_main_model(request: MainModelRequest) -> ModelsConfig:

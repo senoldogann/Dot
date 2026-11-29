@@ -49,6 +49,8 @@ import {
 } from "../panels.js";
 import { answersRole, otherFamilyPick, WHOLE_RUN, providerLabel, providerMark, providerOf, runsDotsTools } from "../providers.js";
 import { modelPicker } from "../modelpicker.js";
+import { onModelsChanged, pullBlock } from "../ollamapull.js";
+import { withOllama } from "../ollamarules.js";
 import { anchoredPopover } from "../popover.js";
 import { voiceLanguage } from "../readaloud.js";
 import { reasoningSelect } from "../reasoning.js";
@@ -1262,10 +1264,12 @@ function providerBody(provider, mainModel, inUse, remember) {
   if (provider.error !== null) {
     return problemNote(provider, inUse);
   }
+  // The Ollama on this Mac (item 2203): the models the configuration names that it lacks, and a Pull, under its own.
+  const pull = provider.pull === true ? pullBlock({ missing: provider.missing ?? [] }) : null;
   if (provider.models.length === 0) {
-    return el("div", { class: "hint" }, t("views.system.thisServiceListsNoModels"));
+    return el("div", null, el("div", { class: "hint" }, provider.pull === true ? t("ollamapull.noChatModel") : t("views.system.thisServiceListsNoModels")), pull);
   }
-  return modelTable(provider, mainModel, remember);
+  return pull === null ? modelTable(provider, mainModel, remember) : el("div", null, modelTable(provider, mainModel, remember), pull);
 }
 
 // The badge of a provider that answered with a refusal: of its key (HTTP 401) or of the access (HTTP 403).
@@ -1286,7 +1290,7 @@ function problemBadge(provider, inUse) {
 
 /** One provider as a fold: open when it owns the default model or fails, so the cause is in sight. */
 function providerBlock(provider, mainModel, inUse, remember) {
-  const ownsMain = provider.models.some((model) => model.ref === mainModel);
+  const ownsMain = provider.models.some((model) => model.ref === mainModel) || (provider.missing ?? []).length > 0;
   return foldGroup({
     id: `system-models-${provider.provider}`,
     head: el(
@@ -1380,6 +1384,11 @@ function settingGroups(providers, can, takes, refused) {
     .filter((group) => group.models.length > 0 || group.why !== null);
 }
 
+/** `settingGroups`, with the Ollama on this Mac kept (item 2203). */
+function settingGroupsWithOllama(providers, can, takes, refused) {
+  return withOllama(settingGroups(providers, can, takes, refused), providers);
+}
+
 /**
  * A model that Settings › Models chooses: the default one (item 199), the one a run that names none starts on, a new
  * chat's among them, or one of Dot's own work (item 232). Its box opens the composer's model menu (item 1044): the
@@ -1438,7 +1447,7 @@ function modelSetting({ label, hint, className, can, takes, refused, none, choos
   }
 
   function paint(providers, chosen, fallback) {
-    groups = settingGroups(providers, can, takes, refused);
+    groups = settingGroupsWithOllama(providers, can, takes, refused);
     shown = chosen;
     blankModel = fallback;
     paintBox();
@@ -2225,8 +2234,12 @@ function buildModels(isDisposed, asked, head) {
     cues = [...list.querySelectorAll(".table-scroll")].map(scrollCue);
   }
 
+  // A model pulled into the Ollama on this Mac (item 2203) is listed, and offered by each menu, at once.
+  const stopHearingModels = onModelsChanged(element, () => attempt(load));
+
   // Leaving the page closes a model menu left open, and with it what it listens to on the document.
   function dispose() {
+    stopHearingModels();
     stopCues();
     for (const setting of [main, look, reviewModel, smallModel, ...roles.map(({ control }) => control), ...learning.map(({ control }) => control)]) {
       setting.dispose();

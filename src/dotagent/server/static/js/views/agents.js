@@ -38,6 +38,8 @@ import { teamReviewPart } from "../teamreview.js";
 import { workOrdersPart } from "../workorders.js";
 import { WORKING_STATES } from "../runstates.js";
 import { t, tCount, listAnd } from "../i18n.js";
+import { onModelsChanged } from "../ollamapull.js";
+import { pickGroups } from "../ollamarules.js";
 
 const DOT_ID = "dot";
 const GOAL_CHARS = 90;
@@ -482,7 +484,7 @@ export function agentForm({ record, onSaved, onCancel }) {
   // the favourites, a section per provider that folds (the chosen model's open), a tick on the one chosen and a search;
   // it writes the agent's own choice only, never which model a run takes.
   let modelValue = record === null ? "" : record.model;
-  /** @type {{ provider: string, models: { ref: string, tools: boolean }[], why: null }[]} */
+  /** @type {import("../ollamarules.js").Group[]} */
   let modelGroups = [];
   // "Main model", as the iPhone app's agent page says it, with the model it stands for once it is known.
   const mainWords = defaults === null ? t("views.agents.mainModel") : t("views.agents.mainModelname", { modelName: modelName(defaults.models.main) });
@@ -540,18 +542,21 @@ export function agentForm({ record, onSaved, onCancel }) {
     effortField.hidden = false;
   }
 
-  const modelsListed = loadModels()
-    .then((providers) => {
+  const listModels = () =>
+    loadModels().then((providers) => {
       models = allModels(providers).filter((candidate) => candidate.tools);
-      modelGroups = providers
-        .map((provider) => ({ provider: provider.provider, models: provider.models.filter((candidate) => candidate.tools), why: null }))
-        .filter((group) => group.models.length > 0);
+      // A bot's runs call tools; the Ollama on this Mac stays on the list with its Pull (item 2203).
+      modelGroups = pickGroups(providers, (candidate) => candidate.tools);
       paintModels();
       paintEffort();
-    })
-    .catch((error) => {
-      console.warn("the models could not be listed", error);
     });
+  const modelsListed = listModels().catch((error) => {
+    console.warn("the models could not be listed", error);
+  });
+  // A model pulled into the Ollama on this Mac is offered at once.
+  onModelsChanged(model, () => {
+    listModels().catch((error) => console.warn("the models could not be listed", error));
+  });
   // Saved only once the tools are listed: without them the form cannot say which tools the agent may use.
   let toolsListed = false;
   let picks = null;

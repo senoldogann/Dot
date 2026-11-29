@@ -10,6 +10,8 @@ import { el, modelName, switchRow } from "./dom.js";
 import { t } from "./i18n.js";
 import { allModels, levelLabel, offersChoice, ONE_MESSAGE, oneMessageChoices, SPEED_HINTS } from "./efforts.js";
 import { icon } from "./icons.js";
+import { onModelsChanged } from "./ollamapull.js";
+import { pickGroups } from "./ollamarules.js";
 import { defaultRowText, modelSections } from "./modelpicker.js";
 import { anchoredPopover } from "./popover.js";
 import { providerMark, providerOf } from "./providers.js";
@@ -44,11 +46,11 @@ function defaultRefOf(snapshot) {
   return snapshot.status === null ? null : snapshot.status.models.main;
 }
 
-/** The models that can call tools, grouped by provider: runs need tools, so the others would only fail. */
-function toolGroups(providers) {
-  return providers
-    .map((provider) => ({ provider: provider.provider, models: provider.models.filter((model) => model.tools), why: null }))
-    .filter((group) => group.models.length > 0);
+/** The models a run of the mode `modeId` can start on, grouped by provider: a task, research, or a message whose words
+ * settle its mode, needs a model that calls tools; a chat, which offers none, takes any model that chats (the daemon's
+ * loop refuses a model without tools for any other mode). The Ollama on this Mac stays among them (item 2203). */
+function modeGroups(providers, modeId) {
+  return pickGroups(providers, modeId === "chat" ? () => true : (model) => model.tools);
 }
 
 /** The option row of a popover's list: `lead` (a mark or an icon, or null), the label with its `hint` under it (or ""),
@@ -223,11 +225,13 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
   }
   function setMode(id) {
     showMode(id);
+    dropChatOnlyModel();
     onMode(id);
     onChange();
   }
   function pickMode(id) {
     showMode(id);
+    dropChatOnlyModel();
     modeMenu.close();
     modelMenu.repaint();
     onMode(id);
@@ -338,6 +342,18 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     reasoningMenu.repaint();
   }
 
+  // A model without tools, offered for a chat alone (item 2203), is not kept for a mode whose run calls tools: the box
+  // goes back to the daemon's default rather than promise a model the run would refuse at its start.
+  function dropChatOnlyModel() {
+    if (modeId === "chat" || chosenRef === "") {
+      return;
+    }
+    const info = allModels(providers).find((candidate) => candidate.ref === chosenRef);
+    if (info !== undefined && !info.tools) {
+      pickModel("");
+    }
+  }
+
   function pickModel(ref) {
     chosenRef = ref;
     // A choice for one message the new model does not offer is put away, not kept for another model.
@@ -444,7 +460,7 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
 
   function modelArgs() {
     const fallback = defaultRefOf(getSnapshot());
-    return { groups: toolGroups(providers), chosen: chosenRef, fallback, blank: defaultRowText(fallback), blankHint: null };
+    return { groups: modeGroups(providers, modeId), chosen: chosenRef, fallback, blank: defaultRowText(fallback), blankHint: null };
   }
 
   // On a phone the model's pill opens the chat's settings instead (item 1202, the owner's ask after another
@@ -560,6 +576,10 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     console.warn("the model list is unavailable", error);
     setTitle(modelPill.element, t("choices.modelsFailed", { problem: error.message }));
   });
+  // A model pulled into the Ollama on this Mac (item 2203) is offered at once.
+  const stopHearingModels = onModelsChanged(modelPill.element, () => {
+    ready().catch((error) => console.warn("the model list is unavailable", error));
+  });
   syncDefault();
 
   // The choices kept for the next message, as a chat keeps them.
@@ -621,6 +641,7 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     },
     dispose: () => {
       unwatch();
+      stopHearingModels();
       optionsMenu.dispose();
       modeMenu.dispose();
       modelMenu.dispose();

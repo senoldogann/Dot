@@ -208,6 +208,8 @@ async def test_the_models_api_lists_the_retired_models_with_what_to_use() -> Non
             config.models.effort,
             config.agent,
             ContextSizes({}),
+            config.models,
+            config.code_review,
         )
     finally:
         await provider.aclose()
