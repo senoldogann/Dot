@@ -89,7 +89,11 @@ def _turns(workspace: Path) -> list[ScriptedTurn]:
     406) does the same."""
     write: ScriptedTurn = ScriptedTurn(
         text="",
-        calls=(ScriptedCall(tool="write_file", arguments={"path": str(_summary(workspace)), "content": SUMMARY}),),
+        calls=(
+            ScriptedCall(tool="write_file", arguments={"path": str(_summary(workspace)), "content": SUMMARY}),
+            # Read back, as a run looks at what it wrote before it ends done (item 2096).
+            ScriptedCall(tool="read_file", arguments={"path": str(_summary(workspace))}),
+        ),
     )
     return [write, _FINISH] * (2 * len(_SHOTS))
 

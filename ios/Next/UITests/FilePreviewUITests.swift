@@ -47,7 +47,7 @@ extension ChatUITests {
                 XCTAssertLessThanOrEqual(last.frame.maxY, control.frame.minY, "the last line ends above \(control.label): \(last.frame) \(control.frame)")
             }
             keep(app, "file-markdown-end-\(dark ? "dark" : "light")")
-            app.buttons["file.view"].buttons["Source"].tap()
+            app.segmentedControls["file.view"].buttons["Source"].tap()
             XCTAssertTrue(
                 app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'change.line' AND label CONTAINS %@", "## Rapor 1")).firstMatch.waitForExistence(timeout: 5),
                 "the source as written")
@@ -80,27 +80,48 @@ extension ChatUITests {
         keep(log, "file-log-dark")
     }
 
-    /// A Markdown report of 200 KB and a CSV of 5,000 rows open within a second and a half of their sheet, and ten
-    /// swipes through them each end within a second (the measures go to the log and the result).
+    /// How long a file's body takes to show after its sheet, and each of ten fast swipes through it, as XCUITest sees
+    /// them: a swipe's time is mostly XCUITest's own (the gesture, then the wait for the app to idle, the deceleration
+    /// with it), seconds on a simulator whatever the file.
+    private func openAndSwipe(_ name: String, _ identifier: String) -> (opened: TimeInterval, swipes: [TimeInterval]) {
+        let app: XCUIApplication = openFile(name, dark: false)
+        let start: Date = Date()
+        let body: XCUIElement = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 10), name)
+        let opened: TimeInterval = Date().timeIntervalSince(start)
+        var swipes: [TimeInterval] = []
+        for _ in 0..<10 {
+            let swiped: Date = Date()
+            body.swipeUp(velocity: .fast)
+            swipes.append(Date().timeIntervalSince(swiped))
+        }
+        keep(app, "file-\(name)-scrolled")
+        app.terminate()
+        return (opened, swipes)
+    }
+
+    /// A Markdown report of 200 KB and a CSV of 5,000 rows open and scroll as the small report does, in the same run:
+    /// the size adds less than a second to the open, and no swipe through them takes half again as long as the slowest
+    /// through the report (a swipe that scrolls the whole way and decelerates). Judged against the small report, not
+    /// against a clock: the runner's simulator is two to three times slower than a Mac's, and XCUITest's own share of a
+    /// swipe is seconds (measured on a Mac's simulator: every file opens in 1.2 s, the size adding at most 0.1 s; a
+    /// swipe through either large file takes 3.1 s on average, as the report's first swipe does). The measures go to
+    /// the log and the result.
     func testLargeFilesOpenAndScrollWithoutAHitch() {
-        var report: [String] = []
+        let base: (opened: TimeInterval, swipes: [TimeInterval]) = openAndSwipe("C8.out.md", "file.markdown")
+        var measured: [(name: String, opened: TimeInterval, swipes: [TimeInterval])] = [("C8.out.md", base.opened, base.swipes)]
         for (name, identifier) in [("big.md", "file.markdown"), ("big.csv", "file.table")] {
-            let app: XCUIApplication = openFile(name, dark: false)
-            let start: Date = Date()
-            let body: XCUIElement = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-            XCTAssertTrue(body.waitForExistence(timeout: 10), name)
-            let opened: TimeInterval = Date().timeIntervalSince(start)
-            var swipes: [TimeInterval] = []
-            for _ in 0..<10 {
-                let swiped: Date = Date()
-                body.swipeUp(velocity: .fast)
-                swipes.append(Date().timeIntervalSince(swiped))
-            }
-            report.append("\(name) open \(Int(opened * 1000)) ms, swipes max \(Int((swipes.max() ?? 0) * 1000)) ms mean \(Int(swipes.reduce(0, +) / Double(swipes.count) * 1000)) ms")
-            XCTAssertLessThan(opened, 1.5, "\(name) opens at once")
-            XCTAssertLessThan(swipes.max() ?? 0, 2.5, "\(name) scrolls without a long stall")
-            keep(app, "file-\(name)-scrolled")
-            app.terminate()
+            let big: (opened: TimeInterval, swipes: [TimeInterval]) = openAndSwipe(name, identifier)
+            measured.append((name, big.opened, big.swipes))
+        }
+        let report: [String] = measured.map { file in
+            let slowest: TimeInterval = file.swipes.max() ?? 0
+            let mean: TimeInterval = file.swipes.reduce(0, +) / Double(file.swipes.count)
+            return "\(file.name) open \(Int(file.opened * 1000)) ms, swipes max \(Int(slowest * 1000)) ms mean \(Int(mean * 1000)) ms"
+        }
+        for file in measured.dropFirst() {
+            XCTAssertLessThan(file.opened - base.opened, 1.0, "\(file.name) opens as the small report does: \(report)")
+            XCTAssertLessThan(file.swipes.max() ?? 0, (base.swipes.max() ?? 0) * 1.5, "\(file.name) scrolls without a hitch its size causes: \(report)")
         }
         let measures: XCTAttachment = XCTAttachment(string: report.joined(separator: "\n"))
         measures.name = "file-preview-measures"

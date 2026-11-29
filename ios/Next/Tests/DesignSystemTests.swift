@@ -143,8 +143,9 @@ final class ComponentRuleTests: XCTestCase {
         XCTAssertNil(ChatStatus.shown(of: []))
     }
 
-    func testOnlyWaitingIsAmberAndOnlyFailureIsRed() {
-        XCTAssertEqual(ChatStatus.allCases.filter { $0.tone == .warn }, [.waitingOnYou, .question])
+    func testOnlyWhatWaitsOnTheOwnersLookIsAmberAndOnlyFailureIsRed() {
+        // A run that ended not verified (item 2096) waits on the owner's look as a question does.
+        XCTAssertEqual(ChatStatus.allCases.filter { $0.tone == .warn }, [.waitingOnYou, .question, .notVerified])
         XCTAssertEqual(ChatStatus.allCases.filter { $0.tone == .failure }, [.failed])
     }
 

@@ -375,7 +375,10 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(row.identifier, "helper.row")
         let stop: XCUIElement = app.buttons["helper.stop"].firstMatch
         XCTAssertTrue(stop.exists, "a working helper can be stopped from the sheet")
-        XCTAssertEqual(stop.frame.height, 44, accuracy: 1, "\(stop.frame)")
+        // The sheet stands at the medium detent, its content scaled to the window's width less 16 pt (96 %, as
+        // InspectorSheetUITests measures): the target is 44 pt at that scale.
+        let scale: CGFloat = app.navigationBars["Agents"].frame.width / app.windows.firstMatch.frame.width
+        XCTAssertEqual(stop.frame.height, 44 * scale, accuracy: 1, "\(stop.frame) (scale \(scale))")
         XCTAssertLessThanOrEqual(stop.frame.minY, row.frame.midY, "the Stop stands by the row: \(stop.frame) \(row.frame)")
         let agents: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         agents.name = "agents-sheet-rows"

@@ -74,6 +74,8 @@ _RUN_SCRIPT: list[ScriptedTurn] = [
         text="",
         calls=(
             ScriptedCall(tool="write_file", arguments={"path": "flights.md", "content": "# Flights\n\n- Pegasus\n"}),
+            # The look at the file a run makes before it ends done (item 2096).
+            ScriptedCall(tool="read_file", arguments={"path": "flights.md"}),
         ),
     ),
     ScriptedTurn(
