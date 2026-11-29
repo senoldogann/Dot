@@ -213,7 +213,7 @@ async def test_the_owners_questions_in_yolo_say_so_and_offer_no_rule(
                 "Dot opened on its own initiative, Dot asks you about this in every approval mode but yolo"
                 in initiative
             )
-            assert "waits for you whatever the approval mode, yolo too" in owners
+            assert "A payment waits for you in every approval mode, yolo and free mode too" in owners
             assert not initiative_rule and not owners_rule
         finally:
             await browser.close()
