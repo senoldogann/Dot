@@ -29,7 +29,31 @@ struct ModelsPicture: Sendable {
     func with(repair: Loadable<RepairWorkerView>) -> ModelsPicture {
         ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, repair: repair, custom: custom)
     }
+    /// The picture with `option` in place of the model of the same reference (a context size chosen, item 2206).
+    func with(option: ModelOption) -> ModelsPicture {
+        let replaced: [ProviderModels] = options.map { provider in
+            ProviderModels(
+                provider: provider.provider, models: provider.models.map { $0.ref == option.ref ? option : $0 }, error: provider.error, pull: provider.pull,
+                missing: provider.missing)
+        }
+        return ModelsPicture(config: config, options: replaced, review: review, learning: learning, look: look, repair: repair, custom: custom)
+    }
 }
+
+/// The models a context size is shown for (item 2206): those the roles, the task models and the fallbacks name, each
+/// once in that order, that the daemon's list holds.
+func modelsInUse(_ config: ModelsConfig, in options: [ProviderModels]) -> [ModelOption] {
+    let named: [String] = [config.main, config.fast, config.vision, config.review, config.instructionsWriter ?? ""]
+        + (config.kinds ?? [:]).keys.sorted().compactMap { config.kinds?[$0] } + config.standby
+    var seen: Set<String> = []
+    return named.compactMap { ref in
+        guard !ref.isEmpty, seen.insert(ref).inserted else { return nil }
+        return options.lazy.flatMap(\.models).first { $0.ref == ref }
+    }
+}
+
+/// A number of tokens as the pages write it, short: "128K".
+func compactTokens(_ tokens: Int) -> String { tokens.formatted(.number.notation(.compactName)) }
 
 /// The label of a model reference, from the daemon's list; the reference itself when the list does not hold it.
 func modelLabel(_ ref: String, in options: [ProviderModels]) -> String {
@@ -43,7 +67,8 @@ func modelLabel(_ ref: String, in options: [ProviderModels]) -> String {
 /// 2149), the task models (items 1889 and
 /// 1928), the fallbacks in their order, Dot's own work, the night's learning, self-repair (its model, effort and fast
 /// mode) and the code review; the default level of reasoning as the Mac's config holds it, read only, as the web shows
-/// it. Each model is picked on the app's one model catalog. The chat size and the custom providers are set on the Mac; the providers' keys are Settings › AI services (item 2054).
+/// it. Each model is picked on the app's one model catalog. The chat size of each model in use is chosen here too (item
+/// 2206); the custom providers are set on the Mac; the providers' keys are Settings › AI services (item 2054).
 struct ModelsPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<ModelsPicture> = .loading
@@ -69,6 +94,7 @@ struct ModelsPage: View {
                         systemImage: nil, title: String(localized: "Default level", comment: "Chat settings: the reasoning segment that leaves the level to the model's default"),
                         description: nil, accessory: .detail(effortTitle(picture.config.effort)))
                 }
+                contextSizes(picture)
                 ownWork(picture)
                 learning(picture)
                 repair(picture)
@@ -161,6 +187,50 @@ struct ModelsPage: View {
                 }
             }
         )
+    }
+
+    /// The chat size (context size) of each model in use (item 2206), as the web's Chat size column: a menu of the
+    /// default and the sizes the daemon allows; a model with none (its own program keeps its window, or its provider does
+    /// not say its window) shows its size alone.
+    @ViewBuilder private func contextSizes(_ picture: ModelsPicture) -> some View {
+        let used: [ModelOption] = modelsInUse(picture.config, in: picture.options).filter { $0.context != nil }
+        if !used.isEmpty {
+            GroupedSection(
+                header: String(localized: "Chat size", comment: "Models section: the context size of each model's runs"),
+                footer: String(
+                    localized: "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.",
+                    comment: "Models: what the chat size does")
+            ) {
+                ForEach(used, id: \.ref) { option in
+                    if let context = option.context { contextRow(option, context: context) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func contextRow(_ option: ModelOption, context: ContextChoice) -> some View {
+        let summarises: String = String(
+            localized: "Summarises past \(compactTokens(context.summariseAt))", comment: "Models: when a model's next task summarises; the argument is a token count like 80K")
+        if context.sizes.isEmpty {
+            ListRow(systemImage: nil, title: option.label, description: summarises, accessory: .detail(compactTokens(context.tokens)))
+                .accessibilityIdentifier("models.context")
+        } else {
+            Menu {
+                Picker(option.label, selection: Binding(get: { context.chosen }, set: { size in chooseContext(option.ref, tokens: size) })) {
+                    Text(String(localized: "Default (\(compactTokens(context.defaultTokens)))", comment: "Models: the default chat size; the argument is a token count like 96K"))
+                        .tag(Int?.none)
+                    ForEach(context.sizes, id: \.self) { size in Text(compactTokens(size)).tag(Int?.some(size)) }
+                }
+            } label: {
+                ListRow(systemImage: nil, title: option.label, description: summarises, accessory: .detailAndChevron(compactTokens(context.tokens)))
+            }
+            .buttonStyle(RowPressStyle())
+            .accessibilityIdentifier("models.context")
+        }
+    }
+
+    private func chooseContext(_ ref: String, tokens: Int?) {
+        Task { _ = await apply({ api throws(DaemonRequestError) in try await api.setContextSize(model: ref, tokens: tokens) }) { picture, option in picture.with(option: option) } }
     }
 
     /// The model each kind of task starts on when none is chosen for it (items 1889 and 1928), as the web's Task models.
