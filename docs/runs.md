@@ -304,7 +304,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   - an input on the screen: a later look at the screen, or such an act.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
-  a note or a memory saved, a change of Dot's own files (a theme), a helper's report. A failed call proves nothing. A
+  a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
+  (a theme), a helper's report. A failed call proves nothing. A
   run that made no act at all (it read, searched, fetched and answered) needs no evidence.
 
   A `finish` with success that leaves such an act open is sent back once with the list (the `evidence_reminder`
