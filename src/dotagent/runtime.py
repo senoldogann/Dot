@@ -345,7 +345,8 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         *(((build_judge_items_tool(),), build_post_tools()) if judge_items else ()),
         # The phone tool exists only while the owner has [phone] on (docs/phone-control.md).
         *((build_phone_tools(),) if config.phone.enabled else ()),
-        # The Dot Next app's calendars, reminders and location (item 2051): a run has them while a phone is paired.
+        # The Dot Next app's calendars, reminders and location (item 2051): a run has them while Dot Next is
+        # open (item 2127).
         build_phone_app_tools(),
     )
     if not config.desktop.enabled:

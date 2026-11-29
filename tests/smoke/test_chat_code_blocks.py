@@ -10,9 +10,9 @@ wide and on a phone, light and dark; the scripted model plays the runs, and noth
   as far as its items are indented, with the blocks under an item inside it, and numbers on from the number it begins
   at; a table's columns align as its rule line says; a task shows its box; strikethrough, a `<br>` and an escaped mark
   are what they say.
-- **The slash menu is drawn as a menu of skills, MCP tools and commands**: sections with a hairline between them and no
-  title on the page (a screen reader hears each), a line icon for each (a terminal in a box, a puzzle piece), the name
-  and the words under it, and under the list what the keys do (not on a touch screen).
+- **The slash menu is drawn as the phone's panel**: the commands, then the skills, each section under its quiet
+  uppercase header, a line icon for each as the phone's symbols (a terminal, sparkles), the name and its words cut with
+  an ellipsis, a row 44 px tall.
 """
 
 from pathlib import Path
@@ -338,7 +338,7 @@ async def test_what_a_step_shows_is_a_box_of_code_whose_copy_is_the_whole_of_it(
                 await chromium.close()
 
 
-async def test_the_slash_menu_is_sections_of_line_icons_with_the_keys_under_them(
+async def test_the_slash_menu_is_the_phones_sections_under_their_headers_with_line_icons(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
     with scratch_home() as home, eval_environment(home, {}):
@@ -367,36 +367,33 @@ async def test_the_slash_menu_is_sections_of_line_icons_with_the_keys_under_them
                         titles: list[str | None] = [
                             await one.get_attribute("aria-label") for one in await sections.all()
                         ]
-                        assert titles[:2] == ["Commands", "Skills"], titles
-                        # No title stands on the page: a hairline is all that parts the sections.
-                        await expect(menu.locator(".slash-divider")).to_have_count(len(titles) - 1)
-                        assert "Commands" not in await menu.inner_text()
-                        # A line icon for each: a terminal in a box for a command, a puzzle piece for a skill.
+                        assert titles == ["Commands", "Skills"], titles
+                        # Each section under its quiet uppercase header, as the phone draws it; no hairline, no foot.
+                        header: Locator = menu.locator(".slash-header").first
+                        await expect(header).to_have_text("Commands")
+                        assert await header.evaluate("node => getComputedStyle(node).textTransform") == "uppercase"
+                        await expect(menu.locator(".slash-divider, .slash-foot")).to_have_count(0)
+                        # A line icon for each, as the phone's symbols: a terminal for a command, sparkles for a skill.
                         commands: Locator = sections.first.locator(".slash-mark svg")
                         assert set(await commands.evaluate_all("nodes => nodes.map((node) => node.dataset.icon)")) == {
-                            "squareTerminal",
-                            "refresh",
+                            "squareTerminal"
                         }
                         skills: Locator = sections.nth(1).locator(".slash-mark svg")
                         assert set(await skills.evaluate_all("nodes => nodes.map((node) => node.dataset.icon)")) == {
-                            "puzzle"
+                            "sparkles"
                         }
-                        # Name, then its words, which are cut with an ellipsis rather than wrapped.
+                        # Name, then its words, which are cut with an ellipsis rather than wrapped; a row 44 px tall.
                         first: Locator = menu.get_by_role("option").first
                         assert (
                             await first.locator(".slash-hint").evaluate("node => getComputedStyle(node).whiteSpace")
                             == "nowrap"
                         )
-                        # The keys: shown under the list on a screen with a pointer, left off a touch screen.
-                        foot: Locator = menu.locator(".slash-foot")
-                        await expect(foot).to_have_count(1)
-                        await expect(foot).to_contain_text("Select · Enter/Tab to add · Esc to close")
-                        shown: bool = await foot.is_visible()
-                        assert shown == (not phone), (phone, shown)
+                        row: dict[str, float] | None = await first.bounding_box()
+                        assert row is not None and row["height"] >= 44, row
                         await page.screenshot(path=tmp_path / f"slash-{'phone' if phone else 'wide'}-{scheme}.png")
                         # The arrows move, Escape closes.
                         await box.press("ArrowDown")
-                        await expect(menu.locator("[role=option][aria-selected=true]")).to_contain_text("/auto")
+                        await expect(menu.locator("[role=option][aria-selected=true]")).to_contain_text("/side")
                         await box.press("Escape")
                         await expect(menu).to_be_hidden()
                         await context.close()

@@ -41,6 +41,7 @@ from dotagent.agent.manager import RunManager
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import AppConfig, PaceConfig, load_default_config
 from dotagent.core.errors import ApprovalRejected, PolicyDenied
+from dotagent.core.outcomes import StepTally
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
@@ -56,8 +57,9 @@ from dotagent.runtime import Runtime, _tool_groups, close_runtime, open_runtime
 from dotagent.safari.desk import SafariDesk
 from dotagent.safari.types import PageElement, PageRead, TabPin
 from dotagent.store.db import Store
+from dotagent.store.endings import classify_ending
 from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, ThreadRecord, VaultRecord
-from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, make_tool, ok
+from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool
 from dotagent.tools.context import ToolContext
 from dotagent.tools.mcp import build_mcp_tools
 from dotagent.tools.registry import ToolRegistry, build_registry
@@ -1349,8 +1351,13 @@ class _PostArgs(ToolArgs):
 _BROWSER_FLAGS: dict[str, tuple[str, ...]] = {"Post": ("public_post",), "Pay now": ("financial",), "Save": ()}
 
 
+# What the stand-in browser's press says it saw: its one step held (item 2096 reads it as the look after the act).
+_SEEN: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=0)
+
+
 def _fake_browser() -> RegisteredTool:
-    """A browser that presses nothing: it classifies a press by the control's label, as the real one does."""
+    """A browser that presses nothing: it classifies a press by the control's label, as the real one does, and says
+    that it saw the press take, as the real one's tally does for a step whose check held (item 1744)."""
 
     def classify(args: _PostArgs, ctx: ToolContext) -> ActionInfo:
         return ActionInfo(
@@ -1363,7 +1370,7 @@ def _fake_browser() -> RegisteredTool:
         )
 
     async def run(args: _PostArgs, ctx: ToolContext) -> Any:
-        return ok(f"pressed {args.label}")
+        return ToolResult(text=f"pressed {args.label}", images=(), is_error=False, tally=_SEEN)
 
     return make_tool(
         name="browser_act",
@@ -1471,6 +1478,7 @@ async def _finished(loop: Loop, run: RunRecord) -> RunRecord:
 SHELL_FILES_BROWSER: tuple[ScriptedTurn, ...] = (
     _turn("shell", command="echo freedom-contract"),
     _turn("write_file", path="note.txt", content="hi"),
+    _turn("read_file", path="note.txt"),
     _turn("browser_act", label="Save"),
     _turn("show_cards", cards=[{"kind": "post_draft", "platform": "X", "account": "@owner", "text": "Draft text."}]),
     _turn("browser_act", label="Post"),
@@ -1494,7 +1502,16 @@ async def test_a_free_run_of_shell_files_and_a_browser_ends_done_asking_nothing_
     assert "approval_requested" not in kinds and "question_left" not in kinds, kinds
     assert await loop.runtime.store.list_approvals("pending", 10) == []
     called: list[str] = [str(event.data["tool"]) for event in events if event.kind == "tool_call"]
-    assert called == ["shell", "write_file", "browser_act", "show_cards", "browser_act", "browser_act", "finish"]
+    assert called == [
+        "shell",
+        "write_file",
+        "read_file",
+        "browser_act",
+        "show_cards",
+        "browser_act",
+        "browser_act",
+        "finish",
+    ]
     assert kinds.count("cards_shown") == 1
     assert "ask_user" not in called and "ask_secret" not in called
     assert (loop.runtime.workspace / "note.txt").read_text(encoding="utf-8") == "hi"
@@ -1522,7 +1539,15 @@ async def test_a_yolo_run_that_is_not_free_asks_about_the_payment_alone(
     assert (payment.run_id, payment.tool, payment.severity) == (run.id, "browser_act", "handoff")
     events: list[EventRecord] = await _events(loop, run)
     before: list[str] = [str(event.data["tool"]) for event in events if event.kind == "tool_call"]
-    assert before == ["shell", "write_file", "browser_act", "show_cards", "browser_act", "browser_act"], before
+    assert before == [
+        "shell",
+        "write_file",
+        "read_file",
+        "browser_act",
+        "show_cards",
+        "browser_act",
+        "browser_act",
+    ], before
     assert [event.kind for event in events if event.kind == "approval_requested"] == ["approval_requested"]
     waived: list[ApprovalRecord] = [
         record
@@ -1535,6 +1560,31 @@ async def test_a_yolo_run_that_is_not_free_asks_about_the_payment_alone(
     async with asyncio.timeout(WAIT_S * 4):
         ended: RunRecord = await loop.manager.wait(run.id)
     assert ended.status == "done"
+
+
+@pytest.mark.parametrize(("approvals", "free"), [("yolo", False), ("ask", True)])
+async def test_a_run_that_never_looks_at_its_act_ends_not_verified_and_asks_nothing(
+    loop_factory: Callable[..., Any], approvals: ApprovalMode, free: bool
+) -> None:
+    """Item 2096 changes the end a run reaches, not what it may do: a yolo or free run that writes a file and finishes
+    without a look is sent back once and then ends not verified, its answer kept, and neither the reminder nor the end
+    asks the owner anything."""
+    loop: Loop = await loop_factory(
+        [*_script(_turn("write_file", path="note.txt", content="hi")), _turn("finish", answer="Done.", success=True)],
+        free,
+    )
+    run: RunRecord = await _start(loop, approvals)
+    ended: RunRecord = await _finished(loop, run)
+    assert ended.status == "failed"
+    assert ended.result.startswith("Done.")
+    assert classify_ending(ended.status, ended.result, ended.end_reason) == "unverified"
+    events: list[EventRecord] = await _events(loop, run)
+    kinds: list[str] = [event.kind for event in events]
+    assert kinds.count("evidence_reminder") == 1, kinds
+    assert "approval_requested" not in kinds and "question_left" not in kinds, kinds
+    finished: list[EventRecord] = [event for event in events if event.kind == "run_finished"]
+    assert finished[-1].data.get("end_reason") == "unverified"
+    assert (loop.runtime.workspace / "note.txt").read_text(encoding="utf-8") == "hi"
 
 
 async def test_known_ask_in_yolo_the_agents_own_question_is_left_and_the_run_goes_on(

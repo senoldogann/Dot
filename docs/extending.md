@@ -292,8 +292,11 @@ Dot's "Unsupported client" on 2026-10-22), Asana and Box (clients registered by 
 where they said **Not tried yet** and offered nothing to do. Vercel's server, which let in approved clients only, lets
 Dot register since item 535. Figma reads through Framelink's server with your access token instead of Figma's own,
 which refused Dot's registration, and Atlassian either through its own server, signed in (your organization's admin may
-have to let it in), or through `mcp-atlassian` with an API token (item 413). Google and Slack work in Dot's browser;
-their MCP servers sign in only clients registered by hand. Any MCP server can still be added by its address (below).
+have to let it in), or through `mcp-atlassian` with an API token (item 413). Google's Workspace servers register no
+client either: Gmail, Google Drive and Google Calendar are listed since item 2112, each signed in to with an OAuth client
+you make in your own Google Cloud project (below). Slack works in Dot's browser; its MCP server, Zoom's and the others
+that sign in only clients registered by hand can be added by their address with such a client of yours (item 2111,
+below). Any MCP server can still be added by its address.
 
 The ways a service connects:
 
@@ -322,7 +325,9 @@ The ways a service connects:
   2026-10-19), Mobbin, Semrush, Parallel Task, Plain, MailerLite, Airtable, Klaviyo, Calendly, Amplitude, Mixpanel, New
   Relic and PayPal (item 505: each one's metadata, read on 2026-10-21, offers a client that registers itself without a
   secret), DeepWiki, Microsoft Learn, Context7, Exa, Cloudflare Docs, Jina and Parallel Search, open to all, and the
-  services that take a key (**Key**): GitHub (a personal access token), Intercom, Neon, Hugging Face, Wix,
+  services that sign in with an OAuth client of yours (**Sign in**, item 2112): Gmail, Google Drive and Google Calendar,
+  Google's own Workspace servers (below), the services that take a key (**Key**): GitHub (a personal access token,
+  reached in lockdown, below), Intercom, Neon, Hugging Face, Wix,
   Firecrawl and Tavily; a few run on this Mac (**On this Mac**), started by Dot with `npx` or `uvx` (at the exact
   version the catalogue pins, item 695: see above) and talked to over standard input and output: Memory, Sequential
   Thinking, Fetch, Playwright, Chrome DevTools and AWS Documentation, and Firecrawl Local (item 1244: the
@@ -394,6 +399,57 @@ restart offers the same ones; with every one ticked it keeps no list, and the to
 too. A server left out with a list of tools keeps the button, to choose the list again (it may name a tool the server no
 longer offers). A server that does not answer leaves the choice unwritten and the button stays. A server you signed in
 to (Linear, Postman) lists and connects its tools with that sign-in, so the choice asks for none again (item 499).
+
+**Google's Workspace servers** (item 2112): `gmailmcp`, `drivemcp` and `calendarmcp.googleapis.com/mcp/v1`, as
+[Google's guide](https://developers.google.com/workspace/guides/configure-mcp-servers) names them (read on 2026-11-28).
+Google's terms for AI tools (the Workspace AI Tools Addendum, workspace.google.com/terms/ai-tools, 2026-11-24) say that
+an access tool that is or is driven by an AI agent must use Google's MCP servers; Google's safety page
+(developers.google.com/workspace/tools-safety) says the Addendum takes effect, and its technical enforcement begins, on
+February 1, 2027, for AI agents or similar access tools that call Google Workspace, and that a Cloud project stays in the
+Standard tier, 5,000 requests a day per project and product, unless it is moved to the Scaled tier. Neither page speaks
+of a person's own client used by their own agent; Dot reads them as covering it. Dot's REST mail and calendar tools
+(below) keep working beside these servers until they move to them (`roadmap/2112.md` says how and when). Google's
+servers register no client, so each asks, as a key is asked, for the client ID and secret of an OAuth client you make:
+in the Google Cloud console, in a project of yours, turn on the product's API and its MCP API (Gmail API and Gmail MCP
+API, and so on), set up the consent screen under Google Auth Platform (an External app in Testing, with your own
+address as a test user), and under Clients create a client of type Web application with the redirect address the
+dialog shows (this page's own `/oauth/callback`) as an authorized redirect URI and **Use this client for an AI-powered
+agent** ticked. One client serves the three servers; the dialog asks for it with each. In Testing, Google ends a sign-in
+after 7 days, and the server is then left out with **Sign in again**. The scopes Dot asks for are the fewest with which
+the server's tools work, as its own metadata lists the scopes of each tool: Gmail `gmail.modify` alone (it reads,
+writes drafts, sends, labels and trashes), which every Gmail tool takes but `create_filter`, which needs
+`gmail.settings.basic`, not asked for, so it is refused; Drive `drive.readonly` and `drive.file` (changes to the files
+Dot made or you opened with it); Calendar `calendar.calendarlist.readonly` and `calendar.events`.
+Gmail's server has tools that send (`send_message`, `reply`, `forward`): their calls are a message sent for you, which
+the mode asks about as it asks about any ([Safety](safety.md)); a draft is not one.
+
+**With your own OAuth client** (item 2111): a server whose authorization server registers no client (Google's, Slack's,
+Zoom's) signs in with one you register with the service. A service of the list that takes one says how to make it and
+asks for its client ID and secret in its dialog; **Add connected app** has **Sign in with an app you registered with the service**,
+which asks for them, and for the scopes (separated by spaces; empty asks for every scope the server's metadata lists, as
+MCP's authorization says), beside the server's address. Either dialog shows the redirect address to register with the
+client: this page's own `/oauth/callback`, exactly. Dot keeps the ID and the secret in its `.env` (mode 0600) as
+`MCP_<NAME>_CLIENT_ID` and `MCP_<NAME>_CLIENT_SECRET`, and the server's record refers to them as `${...}`
+(`owner_client`, [below](#mcp-servers)); a phone cannot add one (item 678). Dot signs in before it tries the server, not
+when the server answers 401 (Google's answer `initialize` and list their tools without a token): it reads the server's
+protected resource metadata (RFC 9728) and its authorization server's metadata (RFC 8414), opens the authorization page
+with PKCE (S256), the scopes and the resource (RFC 8707), and trades the code with the secret, sent with HTTP Basic
+unless the server lists only `client_secret_post`. The tokens go to `mcp-sign-ins/<server>.json`, which holds no secret
+of the client: it is read again from `.env` each time a token is renewed. A service of the list names the authorization
+server its client was registered with (Google's: `accounts.google.com`), and Dot sends the secret to no other, whatever
+the server's metadata says; a token endpoint that is not https (or http on this Mac) is refused. A kept sign-in sends no
+request without a token: a token that cannot be renewed leaves the server out with **Sign in again**, where a server that
+answers without one would have looked ready while every call failed. **Remove** takes the ID and the secret out of `.env`.
+
+**GitHub's server** (item 2113) is reached in lockdown: Dot sends `X-MCP-Lockdown: true` to `api.githubcopilot.com`
+whatever set the server up (the catalogue, a server added before, `[[mcp]]`, a plugin), unless its headers name lockdown
+themselves (`X-MCP-Lockdown = "false"` keeps it off). On a public repository, GitHub then hides the details of issues,
+pull requests and comments written by someone without push access, so a stranger's words planted there do not reach the
+model; GitHub calls it a best-effort filter, not a boundary, and what a tool returns is still fenced as outside content
+(github/github-mcp-server's `docs/remote-server.md`, read on 2026-11-28). **Read only**, a switch on the row of GitHub's
+server added here, sends `X-MCP-Readonly: true`, and the server offers its read tools alone to the runs that start after
+(`PUT /api/mcp/servers/{name}/read-only`); a phone can switch it on, not off (item 678). The token in the server's
+record is not read or shown by either.
 
 **Your own connected app**, at the foot of All: any [MCP server](#mcp-servers) by its name and address, a URL or the
 command that starts it on this Mac, added as the services are, from the card's **Add connected app** button, which asks the
@@ -505,6 +561,17 @@ call_timeout_s = 120.0
 name = "docs"
 url = "https://mcp.example.com/mcp"       # a remote server; transport = "http" (default) or "sse"
 headers = { Authorization = "Bearer ${DOCS_TOKEN}" }  # ${NAME} as above; headers are never logged
+
+[[mcp]]
+name = "slack"
+url = "https://mcp.slack.com/mcp"
+oauth = true                                # signed in to on Settings › Connectors
+[mcp.owner_client]                          # an OAuth client you registered with the service (item 2111)
+client_id = "${SLACK_CLIENT_ID}"            # references to secrets, never the values
+client_secret = "${SLACK_CLIENT_SECRET}"    # left out for a public client
+scopes = ["search:read"]                    # empty: those the server's metadata lists
+# authorize_params = { access_type = "offline" }  # more parameters of the authorization request
+# issuer = "https://slack.com"              # the only authorization server the secret goes to
 ```
 
 **A server comes with Dot** (item 583): `web-research`, the MCP server of the package `dotagent-web-research` (1.4.9,

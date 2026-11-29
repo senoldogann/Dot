@@ -24,7 +24,7 @@ BROWSER_GROUP: str = "browser"
 ACCOUNTS_GROUP: str = "accounts"
 # Dot's own list (item 715), on from the start of a run of its own initiative (item 912).
 TODOS_GROUP: str = "todos"
-# The Dot Next app's calendars, reminders and location (item 2051), a run's only while a phone is paired.
+# The Dot Next app's calendars, reminders and location (item 2051), a run's only while Dot Next is open (item 2127).
 PHONE_APP_GROUP: str = "phone_app"
 # Handing a reply to the chat that sent the mail (item 926), on from the start of a schedule's and a watcher's run.
 REPLIES_GROUP: str = "replies"
@@ -109,7 +109,8 @@ _PURPOSES: dict[str, str] = {
     "meetings": "the owner's Google Meet call: joining it to take notes and answer, reading them, posting on their yes",
     "phone": "the owner's iPhone over WebDriverAgent: whether it answers and whether it is locked",
     PHONE_APP_GROUP: (
-        "the owner's iPhone through the Dot Next app, while it is open: its calendars, reminders and place"
+        "the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account the phone "
+        "syncs, its reminders and its place"
     ),
     "desktop": "the Mac's applications, windows, clipboard and AppleScript, and Safari's pages",
     "schedule": "goals that run later, once or on a cron expression",

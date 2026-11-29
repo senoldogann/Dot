@@ -89,8 +89,11 @@ async def test_open_steps_stop_the_run_instead_of_finishing_once_the_reminders_a
 
 @pytest.mark.asyncio
 async def test_goal_mode_hands_an_open_plan_to_the_checker_once_the_reminders_are_spent() -> None:
-    """After stall_limit reminders the finish is the checker's, not a progress stop."""
-    verdict: ScriptedTurn = _call("goal_verdict", decision="achieved", reason="The note is written.", unproven_steps=[])
+    """After stall_limit reminders the finish is the checker's, not a progress stop. The run made no call but its
+    plan's, so the record lists nothing, and the scripted check says the goal asks for an answer alone (item 2097)."""
+    verdict: ScriptedTurn = _call(
+        "goal_verdict", decision="achieved", reason="The note is written.", unproven_steps=[], answer_only=True
+    )
     ended, events = await _play(
         [_PLAN, *(_finish(f"Still open {n}.") for n in range(5)), verdict],
         goal_mode=True,

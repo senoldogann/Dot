@@ -119,6 +119,7 @@ private struct AddRuleSheet: View {
                     }
                     Button(String(localized: "Add rule", comment: "Rules: add a rule from the owner’s words")) { Task { await prepare() } }
                         .buttonStyle(PrimaryButtonStyle())
+                        .accessibilityIdentifier("rule.add")
                         .disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || words.unicodeScalars.count > 400 || busy)
                 }
                 if busy { ProgressView() }
