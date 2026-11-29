@@ -29,7 +29,7 @@ from dotagent.tools.context import AskMode
 from dotagent.tools.delegate import DELEGATE_SOURCE, DELEGATE_TOOL
 from dotagent.tools.groups import ACCOUNTS_GROUP, group_lines, quotes_a_server, tools_in
 from dotagent.tools.help import FIND_HELP_TOOL
-from dotagent.tools.meta import ASK_USER_TOOL, USE_TOOLS_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL, USE_TOOLS_TOOL
 from dotagent.tools.pages import SHOW_PAGE_TOOL
 from dotagent.tools.replies import PASS_REPLY_TOOL
 from dotagent.tools.team import CREATE_AGENT_TOOL, MESSAGE_AGENT_TOOL
@@ -600,9 +600,16 @@ _HAND_REPLIES: str = (
 
 _LEFT_QUESTIONS: str = (
     "Questions: nobody answers during this run. ask_user leaves your question for the user and returns at once; go on "
-    "with what does not depend on the answer. If nothing can be done without it, end the run with finish: each decision "
-    "the user must make goes in its questions, one card each, anything else in needs_from_user, and neither is listed in "
-    "the answer too; the user's answer carries the work on later."
+    "with what does not depend on the answer. If nothing can be done without it, end the run with finish: each "
+    "decision the user must make goes in its questions, one card each, anything else in needs_from_user, and neither "
+    "is listed in the answer too; the user's answer carries the work on later."
+)
+
+# The same for a run with no finish (a chat ends with its reply): it says what it needs in that reply.
+_LEFT_QUESTIONS_REPLY: str = (
+    "Questions: nobody answers during this run. ask_user leaves your question for the user and returns at once; go on "
+    "with what does not depend on the answer. If nothing can be done without it, end the run and say exactly what you "
+    "need: the user's answer carries the work on later."
 )
 
 _QUESTIONS_GO_ON: str = (
@@ -836,7 +843,7 @@ def _started_lines(inputs: PromptInputs) -> list[str]:
         lines.append(_WATCHED if inputs.source in OWNER_SOURCES else _BY_DOT.format(source=inputs.source))
     # A delegated run has no ask_user, so it has no questions to leave.
     if inputs.questions == "leave" and ASK_USER_TOOL in inputs.tool_names:
-        lines.append(_LEFT_QUESTIONS)
+        lines.append(_LEFT_QUESTIONS if FINISH_TOOL in inputs.tool_names else _LEFT_QUESTIONS_REPLY)
     # Where the user can answer while the run works, the run chooses for each question whether to wait (item 508).
     if inputs.questions == "choose" and ASK_USER_TOOL in inputs.tool_names:
         lines.append(_QUESTIONS_GO_ON)
