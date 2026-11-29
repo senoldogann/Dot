@@ -149,6 +149,9 @@ def _finish_tool() -> RegisteredTool:
 
     async def run(args: FinishArgs, ctx: ToolContext) -> ToolResult:
         questions: list[FinishQuestion] = args.questions or []
+        # A helper asks the owner nothing (item 857): the run that handed it the work asks, in its own chat.
+        if questions and (await ctx.runtime.store.get_run(ctx.run_id)).parent_run_id is not None:
+            return fail(_HELPER_QUESTIONS_REFUSED)
         for asked in questions:
             secret: tuple[str, str] | None = secret_asked(asked.question)
             if secret is not None:
@@ -246,6 +249,10 @@ _SECRET_ASKED: re.Pattern[str] = re.compile(
     r"|\b(?:kirjoita\w*|anna\w*|lähetä\w*|laheta\w*|ilmoita\w*|kerro\w*)\b",
     re.IGNORECASE,
 )
+_HELPER_QUESTIONS_REFUSED: str = (
+    "this run was handed its work by another run, and a helper asks the owner nothing: call finish again without "
+    "questions and put each decision in needs_from_user; the run that handed you the work asks the owner"
+)
 _SECRET_QUESTION_REFUSED: str = (
     "This question asks the user for {what}, and a question is written in the chat and kept with the run: no secret "
     "goes in a message. Call ask_secret instead with name='{name}', label='<what it is and where it came from - the "
@@ -322,8 +329,8 @@ def _ask_user_tool() -> RegisteredTool:
             ctx.gate.add_instruction(f"Answer to the agent's question “{args.question}”: {outcome.note}")
             return ok(answered(options, outcome.note))
         return ok(
-            f"The user did not answer ({outcome.status}). Decide with your best judgement, or call finish and "
-            "explain what you need."
+            f"The user did not answer ({outcome.status}). Decide with your best judgement, or call finish with each "
+            "decision you need in its questions."
         )
 
     return make_tool(
