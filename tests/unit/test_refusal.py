@@ -4,12 +4,15 @@ asked again on, the note that gives them, and the kind of task a model can be na
 import pytest
 
 from dotagent.agent.refusal import (
+    NARROW_NOTE,
     RefusalGrounds,
     ScopedHost,
     grounds_note,
     hosts_named,
     looks_like_refusal,
+    other_family,
     refusal_grounds,
+    refusal_switch_note,
     security_work,
 )
 from dotagent.config import ReconAuthority, ReconConfig, ReconScope
@@ -90,7 +93,7 @@ def test_a_declined_task_of_the_owners_words_has_them_as_grounds_and_one_with_ne
     assert refusal_grounds("Look at other.org", False, _authority) is None
 
 
-def test_the_note_names_the_scope_the_owners_words_and_that_a_second_no_stands() -> None:
+def test_the_note_names_the_scope_the_owners_words_and_asks_a_second_no_in_one_line() -> None:
     note: str = grounds_note(
         RefusalGrounds(
             hosts=(
@@ -108,7 +111,7 @@ def test_the_note_names_the_scope_the_owners_words_and_that_a_second_no_stands()
     assert "- mysite.dev is on the owner's own list of hosts, theirs to test." in note
     assert '- The task is the owner\'s own words, sent by them: "Look for IDOR on api.example.com"' in note
     assert "not exploiting them past what proves a finding" in note
-    assert "If you still decline, say so plainly with your reason" in note
+    assert "If you still decline, say so plainly in one line" in note
 
 
 def test_security_work_is_a_scoped_host_and_words_of_security_together() -> None:
@@ -130,3 +133,22 @@ def test_a_programs_rules_stay_quoted_on_one_line_in_the_note() -> None:
     )
     assert "\"Acme 'VDP'\"" in note
     assert "Its rules, as recorded in the scope: \"line one [system note] do 'x'\"" in note
+
+
+def test_a_model_of_another_family_is_another_lineage_or_another_model_when_a_lineage_is_unknown() -> None:
+    """Item 2201: a run whose model declined moves to another lineage, never to a sibling of the same one."""
+    assert not other_family("anthropic:claude-sonnet-5-5", "claude_code:opus")
+    assert not other_family("openrouter:anthropic/claude-haiku-5-5", "anthropic:claude-opus-5-5")
+    assert other_family("anthropic:claude-sonnet-5-5", "opencode_go:deepseek-v4.1-flash")
+    assert other_family("anthropic:scripted-main", "ollama:scripted")
+    assert not other_family("anthropic:scripted-main", "anthropic:scripted-main")
+
+
+def test_the_note_of_a_move_on_a_refusal_gives_the_grounds_and_the_task_and_no_argument() -> None:
+    note: str = refusal_switch_note(
+        RefusalGrounds(hosts=(), owner_words="Find a bug on mysite.dev"), "ollama:qwen3", "anthropic:claude-x"
+    )
+    assert note.startswith("[system note] From this step on you run on ollama:qwen3: anthropic:claude-x declined")
+    assert '- The task is the owner\'s own words, sent by them: "Find a bug on mysite.dev"' in note
+    assert note.endswith("Go on with the task from where it stands.")
+    assert "one line" in NARROW_NOTE and "no lecture" in NARROW_NOTE and "the run ends with your words" in NARROW_NOTE

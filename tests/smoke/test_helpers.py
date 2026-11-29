@@ -17,7 +17,12 @@ import pytest_asyncio
 from dotagent.agent.compact import estimate_tokens
 from dotagent.agent.helpers import HELPER_UNAVAILABLE_EVENT, MODEL_SWITCHED_EVENT
 from dotagent.agent.manager import RunManager
-from dotagent.agent.refusal import MODEL_REFUSED_EVENT, REFUSAL_ASKED_AGAIN_EVENT
+from dotagent.agent.refusal import (
+    MODEL_REFUSED_EVENT,
+    NARROW_NOTE,
+    REFUSAL_ASKED_AGAIN_EVENT,
+    REFUSAL_NARROWED_EVENT,
+)
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import ProviderQuotaError
 from dotagent.core.types import FrozenModel, JsonObject
@@ -559,41 +564,69 @@ async def test_a_model_that_answers_with_nothing_again_and_again_ends_the_run_wh
     assert played.data(MODEL_SWITCHED_EVENT) == ()
 
 
-async def test_a_declined_task_of_the_owners_is_asked_once_with_its_grounds_and_then_ends_with_the_models_words(
+def _no_other_family() -> AppConfig:
+    """A configuration with no standby model and the declining model as the reviewer: no model of another family."""
+    config: AppConfig = _config([], [], 5)
+    return config.model_copy(update={"models": config.models.model_copy(update={"review": SPENT_MAIN})})
+
+
+async def test_a_declined_task_of_the_owners_moves_to_a_model_of_another_family_with_its_grounds(
     login_env: dict[str, str],
 ) -> None:
-    """Item 1889: a refusal is the model's judgement. The owner's own task is asked again once, with the note that
-    gives its grounds; a second no ends the run with the model's words, on its own model, and no standby model is
-    asked."""
+    """Item 2201: a refusal does not end the owner's run. The step is asked again on the standby model of another
+    family, told the grounds of the task, and the run finishes there; the declining model is asked once."""
     declined: ScriptedTurn = _turn(
         ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "I cannot do this.", "success": False})
     )
-    declining: RecordingProvider = RecordingProvider(ScriptedProvider("anthropic", [declined, _says(REFUSED)]))
+    declining: RecordingProvider = RecordingProvider(ScriptedProvider("anthropic", [declined]))
     standby: RecordingProvider = RecordingProvider(ScriptedProvider("ollama", [_finish("Done on the standby model.")]))
     async with _session(_config([], [SCRIPTED_MODEL], 5), login_env, {"anthropic": declining, "ollama": standby}) as (
         runtime,
         runs,
     ):
         played: Played = await _play(runtime, runs, SPENT_MAIN, None)
+    assert (played.record.status, played.record.model) == ("done", SCRIPTED_MODEL), played.record
+    assert played.record.result == "Done on the standby model."
+    assert [(data["from"], data["to"], data["reason"]) for data in played.data(MODEL_SWITCHED_EVENT)] == [
+        (SPENT_MAIN, SCRIPTED_MODEL, "it declined the task")
+    ]
+    assert played.data(MODEL_REFUSED_EVENT) == ()
+    assert len(declining.requests) == 1
+    note: str = standby.requests[0].messages[-1].content
+    assert note.startswith(f"[system note] From this step on you run on {SCRIPTED_MODEL}: {SPENT_MAIN} declined the")
+    assert f'The task is the owner\'s own words, sent by them: "{GOAL}"' in note
+    assert "not exploiting them" in note
+    # The refused reply is not kept: the model of another family reads the task, not the refusal.
+    assert all("I cannot do this." not in message.content for message in standby.requests[0].messages)
+
+
+async def test_a_declined_task_with_no_other_family_is_given_its_grounds_then_its_parts_then_ends(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2201: with no model of another family the same model is told the grounds once, then asked to say in one
+    line what it will not do and do the rest; a third no ends the run with the model's words."""
+    declining: RecordingProvider = RecordingProvider(ScriptedProvider("anthropic", [_says(REFUSED)] * 3))
+    async with _session(_no_other_family(), login_env, {"anthropic": declining}) as (runtime, runs):
+        played: Played = await _play(runtime, runs, SPENT_MAIN, None)
     assert (played.record.status, played.record.model) == ("failed", SPENT_MAIN), played.record
     assert played.record.result == f"{PREFIX_MODEL_REFUSED} ({SPENT_MAIN}). Its words:\n\n{REFUSED}"
     assert played.record.end_reason == "model_refused"
     assert played.data(REFUSAL_ASKED_AGAIN_EVENT) == ({"model": SPENT_MAIN, "hosts": [], "owner_words": True},)
+    assert played.data(REFUSAL_NARROWED_EVENT) == ({"model": SPENT_MAIN},)
     assert played.data(MODEL_REFUSED_EVENT) == ({"model": SPENT_MAIN, "words": REFUSED},)
     assert played.data(MODEL_SWITCHED_EVENT) == ()
-    assert standby.requests == []
-    assert len(declining.requests) == 2
-    note: str = declining.requests[1].messages[-1].content
-    assert note.startswith("[system note] Your last reply declined the task.")
-    assert f'The task is the owner\'s own words, sent by them: "{GOAL}"' in note
-    assert "not exploiting them" in note and "If you still decline, say so plainly" in note
+    assert len(declining.requests) == 3
+    grounds: str = declining.requests[1].messages[-1].content
+    assert grounds.startswith("[system note] Your last reply declined the task.")
+    assert f'The task is the owner\'s own words, sent by them: "{GOAL}"' in grounds
+    assert declining.requests[2].messages[-1].content == NARROW_NOTE
 
 
 async def test_a_declined_task_asked_again_goes_on_when_the_model_takes_it(login_env: dict[str, str]) -> None:
     declining: RecordingProvider = RecordingProvider(
         ScriptedProvider("anthropic", [_says(REFUSED), _finish("CSV: a spreadsheet opens it.")])
     )
-    async with _session(_config([], [], 5), login_env, {"anthropic": declining}) as (runtime, runs):
+    async with _session(_no_other_family(), login_env, {"anthropic": declining}) as (runtime, runs):
         played: Played = await _play(runtime, runs, SPENT_MAIN, None)
     assert (played.record.status, played.record.result) == ("done", "CSV: a spreadsheet opens it."), played.record
     assert len(played.data(REFUSAL_ASKED_AGAIN_EVENT)) == 1

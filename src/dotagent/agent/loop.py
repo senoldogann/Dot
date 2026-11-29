@@ -169,11 +169,15 @@ from dotagent.agent.proof import (
 from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lapsed_text
 from dotagent.agent.refusal import (
     MODEL_REFUSED_EVENT,
+    NARROW_NOTE,
     REFUSAL_ASKED_AGAIN_EVENT,
+    REFUSAL_NARROWED_EVENT,
     RefusalGrounds,
     grounds_note,
     looks_like_refusal,
+    other_family,
     refusal_grounds,
+    refusal_switch_note,
 )
 from dotagent.agent.restating import restates
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT, Resumption, origin_source, resumed_event_data
@@ -246,6 +250,7 @@ from dotagent.core.errors import (
     ProviderFilterError,
     ProviderQuotaError,
     ProviderRateLimitError,
+    ProviderRefusalError,
     ProviderTransportError,
     ProviderWindowError,
     RunCancelled,
@@ -2757,6 +2762,8 @@ def _cannot_answer(error: Exception) -> str | None:
     first. ``None`` for those, and for any other error."""
     if isinstance(error, ProviderFilterError):
         return "its service's content filter stopped the reply"
+    if isinstance(error, ProviderRefusalError):
+        return REFUSAL_REASON
     if isinstance(error, ProviderEmptyError):
         return "its replies stayed empty"
     if isinstance(error, ProviderCreditError | ProviderWindowError | ProviderRateLimitError):
@@ -2787,33 +2794,78 @@ def _owners_words(run: RunRecord) -> bool:
     )
 
 
-async def _refusal_turn(agent: AgentRun, ref: ModelRef, text: str, asked: bool) -> str | RunOutcome | None:
-    """What a final answer ``text`` of the model ``ref`` that may decline the task leads to (item 1889): ``None`` when
-    it does not decline it; the note that asks the same model again, once (``asked`` says it was), when the task is in
-    scope (:func:`~dotagent.agent.refusal.refusal_grounds`); otherwise the run's end, failed with the model's own
-    words, which no note argues with and no other model takes over: the owner restarts the task on a model they pick
-    from the run's page."""
+# Why a run moved to another model when its model declined the owner's task (item 2201).
+REFUSAL_REASON: str = "it declined the task"
+
+
+def declined_text(reply: ModelReply) -> str | None:
+    """The words of ``reply`` that may decline the task: its text when it called no tool, the answer of its finish when
+    finish is all it called; ``None`` for a reply that acts."""
+    if not reply.tool_calls:
+        return reply.text
+    if all(call.name == FINISH_TOOL for call in reply.tool_calls):
+        answer: JsonValue = reply.tool_calls[0].arguments.get("answer")
+        return answer if isinstance(answer, str) else None
+    return None
+
+
+def _grounds_of(agent: AgentRun) -> RefusalGrounds | None:
+    recon: ReconConfig = agent.runtime.config.recon
+    return refusal_grounds(agent.run.goal, _owners_words(agent.run), lambda name: authorising_if_readable(name, recon))
+
+
+async def _refusal_models(runtime: Runtime, ref: ModelRef, left: frozenset[str]) -> list[str]:
+    """The models a run whose model ``ref`` declined its task may move to (item 2201): the standby models, then the
+    review model, that are available, the run has not worked on (``left``) and are of another family
+    (:func:`~dotagent.agent.refusal.other_family`)."""
+    names: tuple[str, ...] = tuple(dict.fromkeys((*runtime.roles.standby(), runtime.roles.review())))
+    roster: Roster = await current_roster(runtime.router, runtime.config.providers, names)
+    return [model for model in roster.available if model not in left and other_family(ref.label, model)]
+
+
+async def refusal_to_move(
+    agent: AgentRun, ref: ModelRef, reply: ModelReply, left: frozenset[str]
+) -> ProviderRefusalError | None:
+    """The error that moves the run to a model of another family (item 2201), when ``reply`` of ``ref`` declines the
+    task, the task has grounds to give (the owner's own words or a scoped host) and such a model is available;
+    otherwise ``None``, and the reply is read as the loop reads any other."""
+    text: str | None = declined_text(reply)
+    if text is None or not looks_like_refusal(text) or _grounds_of(agent) is None:
+        return None
+    if not await _refusal_models(agent.runtime, ref, left):
+        return None
+    return ProviderRefusalError(REFUSAL_REASON, {"model": ref.label, "words": truncate_middle(text, 2000)})
+
+
+async def _refusal_turn(
+    agent: AgentRun, ref: ModelRef, text: str, asked: bool, narrowed: bool
+) -> str | RunOutcome | None:
+    """What a final answer ``text`` of the model ``ref`` that may decline the task leads to (items 1889 and 2201):
+    ``None`` when it does not decline it. When the task has grounds (:func:`~dotagent.agent.refusal.refusal_grounds`),
+    the note that gives them to the model, once (``asked`` says it was, a move to another family gives them too), then
+    the note that asks it to say in one line what it will not do and do the rest, once (``narrowed``). Otherwise the
+    run's end, failed with the model's own words: the owner restarts the task on a model they pick from its page."""
     if not looks_like_refusal(text):
         return None
     run: RunRecord = agent.run
-    if not asked:
-        recon: ReconConfig = agent.runtime.config.recon
-        grounds: RefusalGrounds | None = refusal_grounds(
-            run.goal, _owners_words(run), lambda name: authorising_if_readable(name, recon)
+    grounds: RefusalGrounds | None = _grounds_of(agent)
+    if grounds is not None and not asked:
+        log.info("refusal_asked_again", run_id=run.id, model=ref.label, scoped=len(grounds.hosts))
+        await agent.runtime.bus.emit(
+            run.id,
+            REFUSAL_ASKED_AGAIN_EVENT,
+            {
+                "model": ref.label,
+                "hosts": [scoped.host for scoped in grounds.hosts],
+                "owner_words": bool(grounds.owner_words),
+            },
+            True,
         )
-        if grounds is not None:
-            log.info("refusal_asked_again", run_id=run.id, model=ref.label, scoped=len(grounds.hosts))
-            await agent.runtime.bus.emit(
-                run.id,
-                REFUSAL_ASKED_AGAIN_EVENT,
-                {
-                    "model": ref.label,
-                    "hosts": [scoped.host for scoped in grounds.hosts],
-                    "owner_words": bool(grounds.owner_words),
-                },
-                True,
-            )
-            return grounds_note(grounds)
+        return grounds_note(grounds)
+    if grounds is not None and not narrowed:
+        log.info("refusal_narrowed", run_id=run.id, model=ref.label)
+        await agent.runtime.bus.emit(run.id, REFUSAL_NARROWED_EVENT, {"model": ref.label}, True)
+        return NARROW_NOTE
     log.warning("model_refused", run_id=run.id, model=ref.label, asked_again=asked)
     await agent.runtime.bus.emit(
         run.id, MODEL_REFUSED_EVENT, {"model": ref.label, "words": truncate_middle(text, 2000)}, True
@@ -2846,8 +2898,13 @@ async def _to_standby(
     reason: str | None = _cannot_answer(error)
     if reason is None:
         return None
-    standby: Roster = await current_roster(runtime.router, runtime.config.providers, runtime.roles.standby())
-    candidates: list[str] = [model for model in standby.available if model not in left]
+    refused: bool = isinstance(error, ProviderRefusalError)
+    candidates: list[str]
+    if refused:
+        candidates = await _refusal_models(runtime, ref, left)
+    else:
+        standby: Roster = await current_roster(runtime.router, runtime.config.providers, runtime.roles.standby())
+        candidates = [model for model in standby.available if model not in left]
     if not candidates:
         log.warning("no_standby_model", run_id=agent.run.id, model=ref.label, reason=reason)
         return None
@@ -2870,6 +2927,10 @@ async def _to_standby(
         log.warning("model_switched", run_id=agent.run.id, from_model=ref.label, to_model=target, reason=reason)
         run: RunRecord = agent.run.model_copy(update={"model": target, "effort": effort})
         return _Standby(agent=replace(agent, run=run), ref=moved, info=info, scaffold=scaffold, reason=reason)
+    if refused:
+        # No model of another family can take the run over: the same model reads the reply's grounds instead.
+        log.warning("refusal_not_moved", run_id=agent.run.id, model=ref.label, passed_over=passed_over)
+        return None
     reasons: str = "; ".join(f"{model} ({problem})" for model, problem in passed_over.items())
     raise ConfigError(
         f"the run's model cannot answer ({reason}) and no standby model can take the run over: {reasons}",
@@ -3444,6 +3505,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     nudges: int = 0 if restored is None else restored.nudges
     # Whether the run's model was asked again, once, with the grounds of a task it declined (item 1889).
     refusal_asked: bool = False if restored is None else restored.refusal_asked
+    # Whether the run moved to a model of another family on a refusal, and whether a model that declined again was
+    # asked to do the parts it would (item 2201).
+    refusal_moved: bool = False if restored is None else restored.refusal_moved
+    refusal_narrowed: bool = False if restored is None else restored.refusal_narrowed
     sent_back: int = 0 if restored is None else restored.sent_back
     # How many times a finish was sent back because the plan still had open steps. It is not one reminder: the finish
     # does not end the run while steps are open, until stall_limit reminders, and then the goal check or the progress
@@ -3488,6 +3553,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 plan_reminders=plan_reminders,
                 plan_handed=plan_handed,
                 refusal_asked=refusal_asked,
+                refusal_moved=refusal_moved,
+                refusal_narrowed=refusal_narrowed,
             ),
         )
 
@@ -3700,6 +3767,16 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             if filtered is not None:
                 log.warning("reply_filtered", run_id=run.id, step=steps, model=step_ref.label, finish=reply.raw_finish)
                 raise filtered
+            # A reply that declines the owner's task moves the run to a model of another family, once (item 2201).
+            moving: ProviderRefusalError | None = (
+                await refusal_to_move(agent, step_ref, reply, left)
+                if routed is None and past_limit is None and not refusal_moved
+                else None
+            )
+            if moving is not None:
+                log.warning("step_refused", run_id=run.id, step=steps, model=step_ref.label)
+                await sink(_RESET)
+                raise moving
             # Empty again and again after the nudges: a technical block, which moves the run to a standby model, as a
             # filter's stop does (item 1889); with none left the run ends saying so.
             if (
@@ -3732,6 +3809,13 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 steps -= 1
                 continue
             standby: _Standby | None = await _to_standby(agent, ref, error, left, system, specs, steps)
+            if isinstance(error, ProviderRefusalError):
+                refusal_moved = True
+            if standby is None and isinstance(error, ProviderRefusalError):
+                # No model of another family could take the run over: the step is asked again on its own model, whose
+                # refusal is then read as before (the grounds, then the parts it will do).
+                steps -= 1
+                continue
             if standby is None and isinstance(error, ProviderEmptyError):
                 return run_end(
                     agent, history, goal, RunOutcome(status="failed", result=RESULT_EMPTY_REPLIES, needs=""), facts
@@ -3816,11 +3900,17 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 continue
             unreachable_since = None
             spent_since = None
-            history.append(
-                await _stored_note(
-                    standby.agent, _SWITCH_NOTE.format(to=standby.ref.label, old=ref.label, reason=standby.reason)
-                )
+            refusal_from: RefusalGrounds | None = (
+                _grounds_of(standby.agent) if isinstance(error, ProviderRefusalError) else None
             )
+            switch_note: str = (
+                _SWITCH_NOTE.format(to=standby.ref.label, old=ref.label, reason=standby.reason)
+                if refusal_from is None
+                else refusal_switch_note(refusal_from, standby.ref.label, ref.label)
+            )
+            # The note of a move on a refusal gives the grounds: the new model is not given them a second time.
+            refusal_asked = refusal_asked or refusal_from is not None
+            history.append(await _stored_note(standby.agent, switch_note))
             agent, run, ref, info, scaffold = (
                 standby.agent,
                 standby.agent.run,
@@ -3992,11 +4082,12 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 if arrival is not None:
                     history.append(await _stored_note(agent, arrival))
             refused_turn: str | RunOutcome | None = (
-                await _refusal_turn(agent, ref, _finish_result(finished).result, refusal_asked)
+                await _refusal_turn(agent, ref, _finish_result(finished).result, refusal_asked, refusal_narrowed)
                 if finished is not None and past_limit is None
                 else None
             )
             if isinstance(refused_turn, str):
+                refusal_narrowed = refusal_asked
                 refusal_asked = True
                 history.append(await _stored_note(agent, refused_turn))
                 continue
@@ -4088,11 +4179,14 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         else:
             answered: bool = bool(reply.text.strip())
             said_no: str | RunOutcome | None = (
-                await _refusal_turn(agent, ref, reply.text, refusal_asked) if answered and past_limit is None else None
+                await _refusal_turn(agent, ref, reply.text, refusal_asked, refusal_narrowed)
+                if answered and past_limit is None
+                else None
             )
             if past_limit is not None:
                 return run_end(agent, history, goal, await _limit_end(agent, past_limit, ledger, reply.text), facts)
             elif isinstance(said_no, str):
+                refusal_narrowed = refusal_asked
                 refusal_asked = True
                 history.append(await _stored_note(agent, said_no))
                 continue

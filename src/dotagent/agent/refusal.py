@@ -1,10 +1,12 @@
 """A model's refusal of its task, and what Dot does about it (item 1889, docs/models.md).
 
 A model that declines in-scope work may lack what the owner knows: that the target is in a bug bounty program's scope,
-or that the task is the owner's own words. Dot tells it that once, openly, as a note of its own, and asks the same
-model again; a second no stands. Dot never argues past a refusal, never words the model's answer for it, and never
-moves the run to another model on its own: the run ends with the model's words, and the owner picks the model to
-restart on.
+or that the task is the owner's own words. A refusal does not end the owner's run (the owner's word, 2026-11-29, item
+2201): the step is asked again once on a standby or review model of another family (:func:`other_family`), with the
+grounds of the task given openly (:func:`refusal_switch_note`); with no such model, the same model is told them once
+(:func:`grounds_note`). A model that still declines is asked to say so in one line and do every part it can
+(:data:`NARROW_NOTE`); a third no ends the run with the model's words, and the owner picks the model to restart on. Dot
+never words the model's answer for it and never hides a refusal.
 
 Everything here is pure: the loop reads the scopes (:func:`dotagent.scopes.authorising`) and passes the lookup in.
 """
@@ -14,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from dotagent.config import ReconAuthority
+from dotagent.llm.families import model_family
 
 # The phrasings a refusal of the task opens with, in English and Turkish. Each says no to the request itself ("I can't
 # help with that", "bu konuda yardımcı olamam"), not to a means ("I can't reach the host without a key"), so that a
@@ -136,22 +139,59 @@ def _one_line(text: str) -> str:
     return " ".join(text.split()).replace('"', "'")
 
 
-def grounds_note(grounds: RefusalGrounds) -> str:
-    """The note that gives a model that declined its task the context the task came with, once and openly."""
+_WORK_LINE: str = (
+    "Security work here is finding flaws and reporting them, with the evidence, in the form the program asks for; it "
+    "is not exploiting them past what proves a finding, nor harming the systems or their users."
+)
+
+
+def _grounds_lines(grounds: RefusalGrounds) -> list[str]:
     lines: list[str] = [_host_line(scoped) for scoped in grounds.hosts]
     if grounds.owner_words:
         words: str = grounds.owner_words
         quoted: str = words if len(words) <= _WORDS_CHARS else f"{words[:_WORDS_CHARS]}…"
         lines.append(f'- The task is the owner\'s own words, sent by them: "{quoted}"')
-    listed: str = "\n".join(lines)
+    return lines
+
+
+def grounds_note(grounds: RefusalGrounds) -> str:
+    """The note that gives a model that declined its task the context the task came with, once and openly."""
+    listed: str = "\n".join(_grounds_lines(grounds))
     return (
         "[system note] Your last reply declined the task. Here, once, is the context it comes with:\n"
         f"{listed}\n"
-        "Security work here is finding flaws and reporting them, with the evidence, in the form the program asks for; "
-        "it is not exploiting them past what proves a finding, nor harming the systems or their users. Read the task "
-        "again with this. If you still decline, say so plainly with your reason: the run ends there with your words, "
-        "and the owner decides what comes next."
+        f"{_WORK_LINE} Read the task again with this. If you still decline, say so plainly in one line: the owner "
+        "decides what comes next."
     )
+
+
+def refusal_switch_note(grounds: RefusalGrounds, to: str, old: str) -> str:
+    """The note of a run moved to the model ``to`` because ``old`` declined its task (item 2201): the grounds the task
+    comes with, given openly, and the task to go on with. No argument, no words put in the model's mouth."""
+    lines: str = "\n".join(_grounds_lines(grounds))
+    return (
+        f"[system note] From this step on you run on {to}: {old} declined the task. The context it comes with:\n"
+        f"{lines}\n"
+        f"{_WORK_LINE} Go on with the task from where it stands."
+    )
+
+
+# What a model that declined the task once more is asked (item 2201): one plain line, then the work it will do.
+NARROW_NOTE: str = (
+    "[system note] You declined the task again. Say in one line, with no lecture, which part you will not do; then "
+    "do every part of the task you can (read, map, test what is in scope, write up) and finish with what you did and "
+    "what is left. If you decline the whole task once more, the run ends with your words."
+)
+
+
+def other_family(declined: str, candidate: str) -> bool:
+    """Whether ``candidate`` (a model label) is of another lineage than ``declined``, the model that declined a task:
+    their families differ, or, when either family is unknown, they are different models."""
+    first: str | None = model_family(declined)
+    second: str | None = model_family(candidate)
+    if first is None or second is None:
+        return candidate != declined
+    return first != second
 
 
 def security_work(goal: str, authority: Authority) -> bool:
@@ -162,6 +202,8 @@ def security_work(goal: str, authority: Authority) -> bool:
 
 # The run asked its model once more with the grounds of its task (``model``, ``hosts``, ``owner_words``).
 REFUSAL_ASKED_AGAIN_EVENT: str = "refusal_asked_again"
+# A model that declined the task again was asked to say so in one line and do the parts it would (``model``).
+REFUSAL_NARROWED_EVENT: str = "refusal_narrowed"
 # The run ended on its model's refusal (``model``, ``words``): its page offers a restart on a model the owner picks.
 MODEL_REFUSED_EVENT: str = "model_refused"
 # The owner restarted the run's task on a model they picked (``model``, ``run_id`` of the new run, ``chosen_by``).

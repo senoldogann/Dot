@@ -359,9 +359,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   conversation the model is stopped again (item 437). The run moves to its first standby model that can take it over,
   as for spent credits (item 1889), and replies that stay empty after the nudges do the same; with none left it fails
   on its own model, saying that the filter stopped it and that another model would answer (see [Helpers and
-  standby](models.md#models-and-providers)); the model is not paused for other runs. A final answer that declines the
-  task is not a technical block: it is asked again once with the task's grounds when the task is in scope, then the
-  run ends with the model's words and its page offers **Restart on…** (see the same page).
+  standby](models.md#models-and-providers)); the model is not paused for other runs. A final answer that declines a
+  task in scope moves the run to a standby or review model of another family with the task's grounds (item 2201); a
+  model that still declines does the parts it will, and a third no ends the run with the model's words and its page
+  offers **Restart on…** (see the same page).
 - A run that cannot go on without decisions only you can make ends with them as questions (item 2130): its `finish`
   names each one (`questions`, at most six, with options where there are some, the recommended one marked), and they are
   left on the chat as `ask_user` leaves a question, on the one card of the chat's questions (one Submit answers them

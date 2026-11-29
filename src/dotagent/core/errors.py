@@ -54,6 +54,11 @@ class ProviderEmptyError(ProviderError):
     which moves the run to a standby model as a content filter's stop does."""
 
 
+class ProviderRefusalError(ProviderError):
+    """The model declined the owner's own task (item 2201): the step is asked again on a standby or review model of
+    another family, with the grounds of the task, as a technical block moves a run to a standby model."""
+
+
 class ProviderHttpError(ProviderError):
     """The provider answered with a non-success HTTP status."""
 

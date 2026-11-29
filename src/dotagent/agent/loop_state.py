@@ -37,6 +37,10 @@ class LoopState(FrozenModel):
     plan_handed: bool = False
     # Whether the run's model was given the grounds of a task it declined (item 1889): once per run, resumed or not.
     refusal_asked: bool = False
+    # Whether the run moved to a model of another family on a refusal, and whether a model that declined again was
+    # asked to do the parts it would (item 2201).
+    refusal_moved: bool = False
+    refusal_narrowed: bool = False
 
 
 async def remember_loop_state(bus: EventBus, run_id: str, state: LoopState) -> None:
