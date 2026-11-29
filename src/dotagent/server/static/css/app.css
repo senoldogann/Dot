@@ -5896,6 +5896,10 @@ dialog.modal.versions-dialog {
 }
 
 .pending-note {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -11205,6 +11209,30 @@ button.attach-chip {
   background: conic-gradient(var(--on-media) calc(var(--progress, 0) * 360deg), var(--media-track) 0);
   box-shadow: 0 0 0 6px var(--media-shade);
   mask: radial-gradient(circle, transparent 6px, var(--media-stage) 7px);
+}
+
+/* A message's picture before Dot has it (item 2109): it stands in the bubble at once and is not opened yet; its ring turns
+   until a share of it is known, then fills. */
+span.sent-picture {
+  cursor: default;
+}
+
+.media-ring.turning {
+  --progress: 0.25;
+  animation: media-ring-turn var(--motion-spin) linear infinite;
+  animation-play-state: var(--endless);
+}
+
+@keyframes media-ring-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-ring.turning {
+    animation: none;
+  }
 }
 
 .media-length {

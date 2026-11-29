@@ -186,6 +186,7 @@ export const TR_APP = {
   "attachments.seeTheAttachedFiles": "Ekli dosyalara bakın.",
   "attachments.waitUntilTheFilesAre": "Dosyalar yüklenene kadar bekleyin",
   "attachments.removeTheFilesThatFailed": "Yüklenemeyen dosyaları kaldırın ya da yeniden ekleyin",
+  "attachments.cancelUpload": "Yüklemeyi iptal et",
   // attention.js
   "attention.aTaskIsDone": "Bir görev bitti",
   "attention.aTaskIsBlocked": "Bir görev ilerleyemedi",

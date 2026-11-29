@@ -207,6 +207,51 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(daemon.acceptedTexts, ["patient"])
     }
 
+    /// Item 2108: the Mac's disk below its floor refused a photo's upload with 507 and the phone tried it again unseen for
+    /// minutes, the message "Pending". A 507 is the owner's at once, with the reason and Try again, and holds nothing.
+    func testAPhotoUploadRefusedForAFullDiskIsNotSentAtOnceAndDoesNotHoldTheNext() async throws {
+        daemon.failNext("/api/attachments", status: 507, body: #"{"message":"the disk is nearly full"}"#)
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        try await outbox.enqueue(message("with a photo"), id: newMessageKey(), images: [Data([0xFF, 0xD8, 0xFF])])
+        try await outbox.enqueue(message("after it"), id: newMessageKey(), images: [])
+        try await items(outbox, "the photo's message stays, refused") { $0.count == 1 && $0.first?.phase == .failed }
+        XCTAssertEqual(daemon.acceptedTexts, ["after it"])
+        let current: [OutboxItem] = await outbox.current
+        let held: OutboxItem = try XCTUnwrap(current.first)
+        XCTAssertEqual(held.failure, .macDiskFull)
+        XCTAssertEqual(daemon.count("POST", "/api/attachments"), 1, "asked once: a full disk does not pass by asking again")
+        await outbox.retry(held.id)
+        try await items(outbox, "sent once the owner tries again") { $0.isEmpty }
+        XCTAssertEqual(daemon.acceptedTexts, ["after it", "with a photo"])
+    }
+
+    /// Item 2108: a 5xx that does not pass is tried three times, then the message says the Mac's words instead of "Pending".
+    func testAServerErrorThatDoesNotPassStopsAfterThreeTries() async throws {
+        for _ in 0..<3 { daemon.failNext("/api/threads/thr_1/queue", status: 500, body: #"{"message":"boom"}"#) }
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        try await outbox.enqueue(message("tried"), id: newMessageKey(), images: [])
+        try await clock.advancePastSleep(of: 0.5, count: 1, since: 0)
+        try await clock.advancePastSleep(of: 0.5, count: 2, since: 0)
+        try await items(outbox, "refused after three tries") { $0.first?.phase == .failed }
+        let current: [OutboxItem] = await outbox.current
+        let held: OutboxItem = try XCTUnwrap(current.first)
+        XCTAssertEqual(held.failure, .refused(code: 500, detail: "boom"))
+        XCTAssertEqual(daemon.count("POST", "/api/threads/thr_1/queue"), 3)
+    }
+
+    func testDeliveryVerdicts() {
+        let path: String = "/api/x"
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 507, body: ""), failures: 1), .refuse)
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 413, body: ""), failures: 1), .refuse)
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 503, body: ""), failures: 2), .again)
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 503, body: ""), failures: 3), .refuse)
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 409, body: "the message is being sent already"), failures: 99), .again)
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 409, body: "the chat is being deleted"), failures: 1), .refuse)
+        XCTAssertEqual(deliveryVerdict(.transport(path: path, underlying: URLError(.timedOut)), failures: 4), .again)
+        XCTAssertEqual(deliveryVerdict(.transport(path: path, underlying: URLError(.timedOut)), failures: 5), .refuse)
+        XCTAssertEqual(deliveryVerdict(.status(path: path, code: 400, body: ""), failures: 1), .refuse)
+    }
+
     func testAMessageTheDaemonRefusesStaysAsNotSentWithItsReasonAndDoesNotBlockTheNext() async throws {
         daemon.failNext("/api/threads/thr_1/queue", status: 409, body: #"{"detail":"the chat is being deleted"}"#)
         let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })

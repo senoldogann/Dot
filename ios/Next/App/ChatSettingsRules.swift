@@ -208,15 +208,6 @@ func providerOfModel(_ ref: String, in options: [ProviderModels]) -> String {
     return ref.contains(":") ? String(ref.split(separator: ":", maxSplits: 1)[0]) : ""
 }
 
-/// Whether the chat follows new words after the scroll changed (pure): at the end it always does; away from it, the owner's
-/// own scroll stops it, and without one it keeps what it was (a lazy stack's moving height is no scroll of theirs). The
-/// owner's scroll counts when it begins as well as when the end moves away: a chat whose end moved away first, by itself,
-/// would otherwise never be seen to be left, and the jump button would never come.
-func followsAfterScroll(following: Bool, atEnd: Bool, ownerScrolls: Bool) -> Bool {
-    if atEnd { return true }
-    return ownerScrolls ? false : following
-}
-
 /// A model's name without its provider's name in front ("Anthropic · Opus 5.5", "Claude Code: Opus" and "Anthropic / Opus"
 /// give "Opus 5.5" and "Opus"): the provider's mark stands beside it. Only a separator ends the provider's name: ":", "/" or
 /// "·", or a dash with a space on both sides. A label that does not start so ("Mistral Large", "Mistral-Large" of the
