@@ -193,9 +193,10 @@ async def test_the_side_panel_shows_one_tab_at_a_time_and_keeps_the_one_chosen_w
                 # No Files card and no Details card (item 544): the facts a glance does not need fold away under
                 # More, closed the first time (item 452).
                 top: Locator = shown.locator(":scope > .panel-section:not([hidden])")
-                # The run used no skill and no MCP server, so Skills & MCP stays out of sight (item 546).
+                # The run used no skill and no MCP server, so Skills & MCP stays out of sight (item 546); the chat's own
+                # Show steps leads the tab (item 2103).
                 await expect(top.locator(":scope > .panel-section-head .panel-section-title")).to_have_text(
-                    ["Recap", "More"]
+                    ["Messages", "Recap", "More"]
                 )
                 await expect(shown.locator("#panel-run-skills")).to_be_hidden()
                 # The tab scrolls as one under the panel's head, each section's head sticking to its top (item 1345).
@@ -215,7 +216,7 @@ async def test_the_side_panel_shows_one_tab_at_a_time_and_keeps_the_one_chosen_w
                 await expect(bill).to_be_visible()
                 await expect(bill).to_contain_text("Usage in")
                 # More says nothing over itself when no set-up warns.
-                await expect(top.locator(":scope > .panel-section-head .panel-summary")).to_have_text(["", ""])
+                await expect(top.locator(":scope > .panel-section-head .panel-summary")).to_have_text(["", "", ""])
                 # The drawer has its own way out; beside the conversation, the header's button closes the panel.
                 close: Locator = panel.get_by_role("button", name="Close the details")
                 if width < 960:
