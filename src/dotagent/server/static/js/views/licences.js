@@ -13,10 +13,13 @@ function card(title, side, body) {
 }
 
 function table(heads, rows) {
+  // A table of packages says so (app.css `.package-table`), rather than app.css asking it with a `:has()` over its cells,
+  // which cost every change of a page a style pass (item 2202).
+  const packages = rows.some((row) => row.dataset.package !== undefined);
   return el(
     "div",
     { class: "table-scroll" },
-    el("table", { class: "table" }, el("thead", null, el("tr", null, heads.map((head) => el("th", null, head)))), el("tbody", null, rows)),
+    el("table", { class: packages ? "table package-table" : "table" }, el("thead", null, el("tr", null, heads.map((head) => el("th", null, head)))), el("tbody", null, rows)),
   );
 }
 

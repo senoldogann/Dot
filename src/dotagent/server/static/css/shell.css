@@ -119,22 +119,6 @@
   color: var(--text);
 }
 
-/* While the run works the badge shows the face it keeps, living (actors.js `liven`), in the badge's square, as a row of
-   the sidebar does; once the run rests the letters come back. */
-.stage-badge:has(> .avatar[data-living]) {
-  background: none;
-}
-
-.stage-badge:has(> .avatar[data-living])::before {
-  content: none;
-}
-
-.stage-badge > .avatar[data-living] {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
 .stage-badge[data-state="waiting"] {
   background: var(--warn-weak);
   color: var(--warn);
@@ -143,6 +127,23 @@
 .stage-badge[data-state="failed"] {
   background: var(--bad-weak);
   color: var(--bad);
+}
+
+/* While the run works the badge shows the face it keeps, living (actors.js `liven`), in the badge's square, as a row of
+   the sidebar does; once the run rests the letters come back. The badge wears its face's `data-living` (stage.js); the
+   rule stands after the states', whose ground it takes away. */
+.stage-badge[data-living] {
+  background: none;
+}
+
+.stage-badge[data-living]::before {
+  content: none;
+}
+
+.stage-badge > .avatar[data-living] {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .stage-h1 {
@@ -205,7 +206,7 @@ a.stage-name-link {
 /* The model and the state under the title are in the panel's Details; a delegated run's own breadcrumb (its parent's
    goal, a slash, its own) needs no second title. */
 .stage-heading-sub,
-.stage-title:has(> .stage-crumb) > .stage-heading {
+.stage-title > .stage-crumb ~ .stage-heading {
   display: none;
 }
 
@@ -651,10 +652,15 @@ a.stage-name-link {
     opacity: 1;
   }
 
-  /* Only a chat's row gives its time to its menu; a run at work drawn as one (item 705) has no menu and keeps it. */
-  .side-chat:has(.side-more):is(:hover, :focus-within) .side-chat-meta,
-  .side-chat:has(.side-more[aria-expanded="true"]) .side-chat-meta {
+  /* Only a chat's row gives its time to its menu; a run at work drawn as one (item 705) has no menu and keeps it. A
+     chat's row is the one with `data-chat` (sidebar.js `chatRow`); while its menu is open the row says so through
+     `--side-chat-meta-visibility`, which the time reads (item 2202: no `:has()` outside its selector's subject). */
+  .side-chat[data-chat]:is(:hover, :focus-within) .side-chat-meta {
     visibility: hidden;
+  }
+
+  .side-chat:has(> .side-more[aria-expanded="true"]) {
+    --side-chat-meta-visibility: hidden;
   }
 }
 
@@ -1201,6 +1207,7 @@ a.stage-name-link {
   flex: none;
   display: flex;
   align-items: center;
+  visibility: var(--side-chat-meta-visibility, inherit);
 }
 
 .side-run[aria-current="page"] .side-chat-text .side-run-goal {

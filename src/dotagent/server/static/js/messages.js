@@ -105,7 +105,7 @@ function justSent(sentAt, now) {
  * reads as markdown, as an answer does (item 206).
  */
 export function userMessage({ text, sentAt, files, editFromHere }) {
-  return el(
+  const message = el(
     "div",
     { class: justSent(sentAt, Date.now() / 1000) ? "user-message fresh" : "user-message" },
     sentPictures(files),
@@ -120,6 +120,20 @@ export function userMessage({ text, sentAt, files, editFromHere }) {
       editFromHere === null ? null : editFromHereButton(editFromHere),
     ),
   );
+  markJoins(message);
+  return message;
+}
+
+/**
+ * Whether the user's message `message` can join the one under it on a touch screen (item 1205): nothing stands between
+ * its bubble and its foot and no reaction stands on it. It is said on the message (`data-joins`) whenever what it holds
+ * changes, for app.css to read with sibling selectors: a `:has()` over the message there cost every change of the page a
+ * style pass (item 2202).
+ * @param {Element} message
+ */
+function markJoins(message) {
+  const plain = message.querySelector(".reaction-chip, .dot-reaction") === null && message.querySelector(":scope > .bubble.user + .message-foot") !== null;
+  message.toggleAttribute("data-joins", plain);
 }
 
 /**
@@ -263,6 +277,7 @@ export function showDotReaction(message, reaction) {
   const bubble = message.querySelector(".bubble.user");
   message.querySelector(".dot-reaction")?.remove();
   bubble?.append(badge);
+  markJoins(message);
 }
 
 /** The files that came with the message `message` (a `userMessage`), once they are known: its pictures over its bubble,
@@ -270,6 +285,7 @@ export function showDotReaction(message, reaction) {
 export function showMessageFiles(message, files) {
   message.querySelector(".bubble.user").before(...nodes(sentPictures(files)));
   message.querySelector(".message-foot").before(...nodes(sentFiles(files)));
+  markJoins(message);
 }
 
 /** A node as a list of nodes to insert: none for null. */
@@ -284,6 +300,7 @@ export function showMessagePicks(message, picks) {
   const text = message.querySelector(".bubble.user .prose");
   if (text === null) {
     message.querySelector(".message-foot").before(sentPicks(picks));
+    markJoins(message);
     return;
   }
   const opening = text.firstElementChild;
@@ -325,6 +342,10 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
   if (startedAt !== null) {
     facts.push(el("span", { class: "answer-took" }, duration(Math.max(0, endedAt - startedAt))));
   }
+  const body = written && failure === null ? prose(words) : null;
+  // A foot under a block (code, a table, a picture) keeps clear of it (app.css `.after-block`), said here once rather
+  // than by a `:has()` over the answer's words, which cost every change of the page a style pass (item 2202).
+  const afterBlock = body?.lastElementChild?.matches("pre, table, .table-scroll, .prose-code, .prose-table, figure, img, hr") === true;
   return el(
     "article",
     { class: `answer answer-${status}`, "aria-label": t("outcome.answer") },
@@ -332,13 +353,13 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
     ...(failure === null
       ? [
           outcomeAlert(status),
-          written ? prose(words) : el("div", { class: "muted" }, bare && isCutOffResult(text) ? t("outcome.cutOffEmpty") : outcome === null ? "" : t(outcome.empty)),
+          body ?? el("div", { class: "muted" }, bare && isCutOffResult(text) ? t("outcome.cutOffEmpty") : outcome === null ? "" : t(outcome.empty)),
           stopped && written ? el("div", { class: "answer-stopped-note" }, t("outcome.stoppedNote")) : null,
         ]
       : serviceStopped(failure)),
     el(
       "div",
-      { class: "answer-foot" },
+      { class: afterBlock ? "answer-foot after-block" : "answer-foot" },
       written ? copyButton(words, t("outcome.copy")) : null,
       written ? quoteButton(words) : null,
       written ? readAloudButton(words, readNow && status === "done") : null,

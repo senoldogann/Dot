@@ -448,9 +448,14 @@ function buildFlock() {
  */
 export function createTimeline({ chat = null, rootRunId, actorId, startedAt, revealing, onGrow, onPlan, onStats, onScaffold, onSetup, onCalls, onTool, onMemory, onCompacted, onRunStatus, onAnswer, onImage, onQuestionLeft, onHeld, onBrowserStep, onGoalFiles, onGoalPicks, onUseHere, actor, onAsk, onAnswered, onDotReaction = (/** @type {string} */ _reaction) => undefined, reactions = null, onReactionHold = (/** @type {boolean} */ _held) => undefined }) {
   const element = el("div", { class: "timeline" });
+  // The timeline says once it holds a group of steps or a thought (`data-steps`), for run.css to show the way to the
+  // steps by: a `:has()` over the conversation there cost every change of the page a style pass (item 2202).
+  function markSteps() {
+    element.dataset.steps = "";
+  }
   // The sizes of a compaction stay out of the conversation until this is pressed; the record is still in the page, so
   // nothing is thrown away. It shows once the page holds such a record, of this run or of an earlier turn
-  // (`.chat-internal`, app.css), and says the state the page is in, which outlives a timeline.
+  // (`.chat-internal` and `data-internal`, app.css), and says the state the page is in, which outlives a timeline.
   const shown = document.documentElement.dataset.chatDetails === "on";
   const internals = el(
     "button",
@@ -679,6 +684,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       scope.group = group;
       scope.turnGroup = group;
       scope.groups.push(group);
+      markSteps();
       // The thinking of the step whose calls start the group, with nothing after it, is the group's first row (item 246);
       // a thought the reader opened stays in sight, the group opening with it unless they chose its fold themselves.
       if (scope.thought !== null && scope.container.lastElementChild === scope.thought.node) {
@@ -1015,6 +1021,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     const node = el("details", { class: "thought", dataset: { live: "true" } }, head, el("div", { class: "tool-body" }, text));
     const group = scope.group;
     (group === null ? scope.container : group.body).append(node);
+    markSteps();
     // `line` is what the group said of its last call before: a folded group says that the model thinks until it is done.
     scope.thought = { node, label, preview, text, step, start: "", live: true, settled: false, group, line: group === null ? "" : group.last };
     if (group !== null) {
@@ -1849,6 +1856,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // The reader sees one short line. The sizes stay in the details.
       const recordNode = el("div", { class: "chat-internal" }, compactionLine(record.data));
       place(scope, el("div", { class: "compaction" }, el("p", { class: "compaction-notice" }, t("timeline.condensed")), recordNode), record.ts);
+      // The details' toggle shows once the timeline holds such a record (app.css; item 2202: no `:has()` over the page).
+      element.dataset.internal = "";
     },
 
     // A draft a run wrote for the owner (item 314): a card where it was written, and the owner's Send or Discard on it,

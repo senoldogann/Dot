@@ -37,13 +37,16 @@ function badgeOf(face, name) {
   const mark = badge(name);
   mark.classList.add("stage-badge");
   mark.append(face);
+  // The badge wears the face's living too (`data-living`, shell.css), rather than shell.css asking with a `:has()` and a
+  // `::before` after it, which cost every change of the page a style pass (item 2202).
   const copy = () => {
     mark.dataset.state = face.dataset.state ?? "";
+    mark.toggleAttribute("data-living", face.hasAttribute("data-living"));
   };
   copy();
   faceWatch?.disconnect();
   faceWatch = new MutationObserver(copy);
-  faceWatch.observe(face, { attributes: true, attributeFilter: ["data-state"] });
+  faceWatch.observe(face, { attributes: true, attributeFilter: ["data-state", "data-living"] });
   return mark;
 }
 

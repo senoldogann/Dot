@@ -228,8 +228,16 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
     mirror.paint();
   }
 
+  // The dock the composer stands in says the menu is open (`data-slash`), for its arrow to step aside (app.css): a
+  // `:has()` over the dock there cost every change of the page a style pass (item 2202).
+  /** @param {boolean} open */
+  function showMenu(open) {
+    menu.hidden = !open;
+    menu.closest(".dock")?.toggleAttribute("data-slash", open);
+  }
+
   function close() {
-    menu.hidden = true;
+    showMenu(false);
     menu.replaceChildren();
     textarea.setAttribute("aria-expanded", "false");
     textarea.removeAttribute("aria-activedescendant");
@@ -245,7 +253,7 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
     shown = sections.flatMap((section) => section.items);
     active = Math.min(active, Math.max(shown.length - 1, 0));
     if (shown.length === 0 && problem === null) {
-      menu.hidden = true;
+      showMenu(false);
       menu.replaceChildren();
       textarea.setAttribute("aria-expanded", "false");
       textarea.removeAttribute("aria-activedescendant");
@@ -275,7 +283,7 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
     if (problem !== null) {
       menu.append(el("div", { class: "slash-note" }, t("composer.pickersFailed", { problem })));
     }
-    menu.hidden = false;
+    showMenu(true);
     textarea.setAttribute("aria-expanded", "true");
     if (shown.length > 0) {
       textarea.setAttribute("aria-activedescendant", `${menu.id}-${active}`);

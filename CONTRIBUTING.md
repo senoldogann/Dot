@@ -85,6 +85,11 @@ uvx zizmor@1.31.1 --min-severity low .
 - A line of Python is at most 120 characters, and `ruff check` holds it to that; new Markdown prose is wrapped the same
   way.
 - The web UI is plain JavaScript modules and CSS under `src/dotagent/server/static/`, with no build step.
+- A `:has()` stands only in the subject of its selector, the compound the rule styles (`.grow:has(~ .hint)`), never
+  before a combinator or a pseudo-element (`.head:has(.hint) > .grow`, `summary:has(.chev)::marker`): Chromium styles
+  what follows such a `:has()` again across the page at every change of the page, and a streaming answer changes it at
+  every word (item 2202). Tell the part by its siblings, by an attribute the script sets when the state changes, or by
+  a custom property the subject sets and the part reads; `tests/js/hasrules.test.js` holds the style sheets to it.
 
 ## Words on the screen
 
