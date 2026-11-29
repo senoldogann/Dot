@@ -68,7 +68,7 @@ def in_address(address: str, values: Iterable[str]) -> bool:
         value for value in kept if len(value) >= _CARRIED_INSIDE_FROM_CHARS or _ADDRESS_MARKS.search(value)
     )
     whole: frozenset[str] = frozenset(
-        form for value in kept if value and value not in anywhere for form in forms_of(value)
+        form for value in kept if len(value) >= _MASKED_FROM_CHARS and value not in anywhere for form in forms_of(value)
     )
     return any(
         (bool(anywhere) and masked(reading, anywhere) != reading) or not whole.isdisjoint(_ADDRESS_MARKS.split(reading))
