@@ -56,7 +56,7 @@ Native: pairing with the code of Settings › Phone, the chat list (working, wai
 folded in a **Code reviews** section of their own at its foot, item 1664, `Core/ChatSections`; pull to refresh; drawn
 from disk at launch), a chat (messages that stream in, a tool step as one line, approval and question cards with Allow
 and Deny, and over the composer ONE capsule of glass (item 1390) whose segments are the
-run's status (working with its clock, waiting on you, waiting on N helpers), the helpers that work on in the background
+run's status (waiting on you with its clock, waiting on N helpers; none while the run simply works, item 2105), the helpers that work on in the background
 (also once the chat's own run has ended: a run that ends done leaves its helpers at work, and then the capsule says "5 helpers",
 the line under the chat's title "5 helpers working" instead of "Done · 1 min ago" and the chat's row in the list says so too,
 item 1466),
@@ -64,7 +64,7 @@ the chat's loops ("every 10 min") and the queue ("3 queued"), divided by hairlin
 stacked (at the accessibility text sizes the segments stand over each other with their whole words, item 1643); a segment
 exists only while it has something to say, so a chat at rest has no capsule; the queue's sheet (item 1643) is a card for each
 message on the sheet's ground: swipe left to remove it (a line says "Removed from the queue" with an Undo for five seconds
-before the Mac is told), swipe right (or press and hold) for Send now to the run at work, press and hold for Move up and Move
+before the Mac is told), swipe right (or press and hold) for Send now, which stops the run at work and starts the message in its place (item 2106), press and hold for Move up and Move
 down, Reorder for the handles to drag the order, and Resume when a stop held the queue;
 the round button to the newest message stands beside the capsule; Send queues while a run works, and Stop with an empty
 box; a photo to attach), the

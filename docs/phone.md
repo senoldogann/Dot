@@ -152,12 +152,13 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
    table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Deny, one capsule
-   over the composer (item 1390) whose segments are the run's status (working with its clock, waiting on you,
-   waiting on N helpers, or N helpers keep working in the background once a message of yours released the run from its wait, item 1351,
+   over the composer (item 1390) whose segments are the run's status (waiting on you with its clock,
+   waiting on N helpers; a run that simply works has no segment and the capsule no Stop, item 2105: the transcript's
+   live line says it works and the composer's button, the field empty, is its Stop; or N helpers keep working in the background once a message of yours released the run from its wait, item 1351,
    or once the run ended done and left them at work: "5 helpers", the line under the chat's title "5 helpers working" instead of
    "Done · 1 min ago", and the chat's row in the list, item 1466; while the chat is open the app asks for the list of helpers
    every 8 seconds as long as one is live, and keeps the last count, dimmed, with no link),
-   the chat's loops and the queue, each a button that opens its own sheet (the queue's has an up and a down arrow, Send now and Remove for each message,
+   the chat's loops and the queue, each a button that opens its own sheet (the queue's has an up and a down arrow, Send now, which stops the run at work and starts the message in its place, item 2106, and Remove for each message,
    and Resume when a stop held it), never stacked and not drawn when there is nothing to say,
    a run inspector (no plan: the pill's Plan n/m opens it, item 1996; helpers with the ones at work first, each group newest first with its count, item 1467, the chat's schedules and loops with switches), the Schedules list and the models; the
    web UI stays as it is and opens full screen from Settings › Open web UI. The second slice (item 1361) adds a new chat
@@ -385,15 +386,14 @@ Over the composer there is one row and nothing stacked (item 1383, which ended t
 on the helpers, the queue, the loops and the commands at work, five panes one upon the other at different widths): a
 capsule of glass (a blurred translucent surface with a solid one where the browser draws no blur), its segments divided
 by hairlines and each at least 44 px tall, in the middle of the dock, with the way down a round button beside it and
-never a layer over it. Its segments are the run's status with its Stop (**Working · 36s**, whole seconds as the iPhone app says them (item 2000), **Waiting for you**,
+never a layer over it. Its segments are the run's status while it is more than work (**Waiting for you**,
 **Waiting for 2 helpers** while the run has stopped for them, or **Chat updates interrupted** if only the chat stream
-drops), its plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loops (**every 10 min**, **2 loops**), **1 queued** and **1 running**.
-A daemon outage appears in the shared line under the bar. The capsule appears only when it has something to say. A row too narrow says
-**Waiting for 2 helpers** while the run has stopped for them, **Can't reach Dot**), its plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loops (**every 10 min**, **2 loops**), **1 queued** and **1 running**,
-each there only while it has something to say, and with none the capsule is not drawn at all. A row too narrow says
-fewer words (the counts alone for the secondary segments, then the Stop without its word, then the time without
-"Working") and at 320 px, with everything to say, takes a second line that keeps the status and the Stop in words, never
-a scroll or a cut. A tap on a segment opens its detail as a sheet from the foot of the screen, one
+drops; a run that simply works has none, and the capsule no Stop, item 2105: the composer's send is the Stop), its
+plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loops (**every 10 min**, **2 loops**), **1 queued**
+and **1 running**, each there only while it has something to say, and with none the capsule is not drawn at all. A
+daemon outage appears in the shared line under the bar. A row too narrow says
+fewer words (the counts alone for the secondary segments, then the same closer together) and at 320 px, with
+everything to say, takes a second line that keeps the status in words, never a scroll or a cut. A tap on a segment opens its detail as a sheet from the foot of the screen, one
 at a time, which closes by a tap outside, by Escape, by its handle or by a swipe down: the queue's rows with their
 arrows, the loops with when next and **Stop repeating**, the commands with their words wrapped and **Stop**, the helpers
 with **Details** and **Stop**, the chat's tasks with how each stands, **Stop** and **Open**, the plan. What Dot asks, and the Continue of a task that was cut off, are cards of their

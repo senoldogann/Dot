@@ -31,6 +31,9 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/smoke/test_queue.py::test_a_queued_message_sent_now_beside_a_run_of_another_process_is_refused_and_changes_nothing` — Send
+  now beside a run a `dotx` command drives put the message first and let the queue's hold go before it was refused
+  (item 2106's review).
 - `tests/smoke/test_phone_keys.py::test_changes_a_phone_sends_at_once_are_held_to_its_limit` — changes a phone sent at
   once each passed the limit before any was counted (item 2054's review).
 - `tests/smoke/test_phone_keys.py::test_a_check_that_began_before_a_change_records_nothing` — a check of the old key that
