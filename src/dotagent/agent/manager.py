@@ -5380,9 +5380,8 @@ class RunManager:
                 runtime.peers.begin(run.id, run.thread_id, run.goal)
                 # A run nobody watches does not wait for an Allow of Chrome nobody clicked (item 699).
                 runtime.browsers.unattended(run.thread_id, await self._nobody_watches(run))
-                alternate: str = runtime.roles.alternate_check()
                 ended: RunEnd = await run_way(parse_model_ref(run.model).provider)(agent)
-                outcome: RunOutcome = await check_helper_result(agent, alternate, ended.outcome)
+                outcome: RunOutcome = await check_helper_result(agent, runtime.roles, ended.outcome)
                 status, result, needs = outcome.status, outcome.result, outcome.needs
                 lessons = ended.lessons
                 restated = outcome.restated

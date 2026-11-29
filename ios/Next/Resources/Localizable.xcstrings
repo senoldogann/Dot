@@ -2845,6 +2845,17 @@
         }
       }
     },
+    "Automatic": {
+      "comment": "Models: the other-family check picks a model of the owner's for each task (item 2114)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik"
+          }
+        }
+      }
+    },
     "Automatic quality": {
       "comment": "Live viewer menu: the link decides HD or light",
       "localizations": {
@@ -2969,6 +2980,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arka plan işi"
+          }
+        }
+      }
+    },
+    "Before a task ends done, or a helper reports, a model of another family than the one that did the work checks it.": {
+      "comment": "Models: what the other-family check does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev tamamlandı diye bitmeden ya da bir yardımcı sonucunu bildirmeden önce, işi yapandan başka bir aileden bir model onu denetler."
           }
         }
       }
@@ -3523,6 +3545,17 @@
         }
       }
     },
+    "Check by another family": {
+      "comment": "Models section: a model of another family checks the work (item 2114)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka aileden denetim"
+          }
+        }
+      }
+    },
     "Check key": {
       "comment": "AI services: asks the provider whether it takes the key",
       "localizations": {
@@ -3563,6 +3596,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazımı kontrol edin ya da yeni bir arama deneyin."
+          }
+        }
+      }
+    },
+    "Check with another model family": {
+      "comment": "Models: the switch of the other-family check (item 2114)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir model ailesiyle denetle"
           }
         }
       }
@@ -5453,6 +5497,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
+          }
+        }
+      }
+    },
+    "Dot cannot tell which family %@ is of, so its tasks get the usual check.": {
+      "comment": "Models: the main model's family is unknown; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, %@ modelinin hangi aileden olduğunu bilemiyor, bu yüzden görevleri olağan denetimden geçer."
           }
         }
       }
@@ -10426,6 +10481,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sohbetten hiçbiri silinmedi: %@"
+          }
+        }
+      }
+    },
+    "None of your models is of another family than %@, so its tasks get the usual check. Add a provider of another family on the Mac in Settings › Providers and make one of its models the review model or a fallback, or pick a check model here.": {
+      "comment": "Models: no model of the owner's can check the main model's tasks from another family; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellerinizin hiçbiri %@ dışında bir aileden değil, bu yüzden görevleri olağan denetimden geçer. Mac'te Ayarlar › Sağlayıcılar'dan başka bir aileden bir sağlayıcı ekleyip modellerinden birini inceleme modeli ya da yedek yapın veya burada bir denetim modeli seçin."
           }
         }
       }
@@ -16165,6 +16231,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "X ve LinkedIn'den görevler"
+          }
+        }
+      }
+    },
+    "Tasks on %@ are checked by %@.": {
+      "comment": "Models: the model the automatic check asks; the arguments are the main model and the check model",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks on %1$@ are checked by %2$@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ üzerindeki görevleri %2$@ denetler."
           }
         }
       }

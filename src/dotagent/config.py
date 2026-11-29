@@ -499,13 +499,14 @@ class ModelsConfig(FrozenModel):
     context: dict[ModelReference, ContextSize]
     # The model a run of a kind starts on when none is chosen for it (item 1889); Settings › Models sets it.
     kinds: dict[TaskKind, ModelReference] = Field(default_factory=dict)
-    # A different family can independently check a run's goal or a helper's result.
-    check_other_family: Literal[""] | ModelReference = ""
+    # A model of another family checks a run's goal and a helper's result (item 1929): "" picks one per run from the
+    # owner's models (item 2114, dotagent.llm.roles.other_family_chain), "off" turns it off, a model is the one asked.
+    check_other_family: Literal["", "off"] | ModelReference = ""
 
     @field_validator("check_other_family")
     @classmethod
     def _independent_checker(cls, value: str) -> str:
-        if value != "":
+        if value not in ("", "off"):
             provider: str = value.partition(":")[0].strip()
             if model_family(value) is None or not answers_role("review", provider):
                 raise ValueError(

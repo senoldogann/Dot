@@ -75,8 +75,10 @@ def _lay_out(root: Path) -> tuple[Path, Path, Path, Path]:
     # No embedding service, as on CI: no test reaches one, and a run's notes are recalled by their words.
     (home / "config.toml").write_text(
         # Lessons off: a run here that met a failed call would ask the configured review model for its lessons (item
-        # 1714); the test of those lessons scripts that model.
-        '[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\nlessons = "off"\n\n[memory]\nembed_enabled = false',
+        # 1714); the test of those lessons scripts that model. The other-family check of a helper's result (item 2114)
+        # would ask it too: off, as these tests do not script it.
+        '[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\nlessons = "off"\n\n[memory]\nembed_enabled = false'
+        '\n\n[models]\ncheck_other_family = "off"',
         encoding="utf-8",
     )
     record: Path = root / "record"

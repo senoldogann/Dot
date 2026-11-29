@@ -1304,6 +1304,7 @@ def _checker_of(agent: AgentRun) -> GoalChecker | None:
     return goal_checker_for_run(
         runtime.router,
         runtime.roles,
+        runtime.config.providers,
         lambda: run.model,
         runtime.config.agent.model_call_timeout_s,
         f"{run.thread_id}:goal",

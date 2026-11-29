@@ -143,6 +143,27 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(TaskKindRow.all.map(\.kind), ["security", "quick", "deep", "writing", "code"], "the web's order")
     }
 
+    /// Item 2114: the automatic check asks, for tasks on the main model, the first of the review model, the fallbacks and
+    /// the task models of another known family that answers review questions, as the daemon and the web pick it.
+    func testTheAutomaticCheckPicksTheFirstModelOfAnotherFamily() throws {
+        let decoded: (String) throws -> [ModelOption] = { json in try JSONDecoder().decode([ModelOption].self, from: Data(json.utf8)) }
+        let options: [ProviderModels] = [
+            ProviderModels(provider: "opencode_go", models: try decoded(#"[{"ref":"opencode_go:deepseek","label":"DeepSeek","efforts":[],"tools":true,"family":"deepseek"}]"#), error: nil),
+            ProviderModels(provider: "claude_code", models: try decoded(#"[{"ref":"claude_code:opus","label":"Opus","efforts":[],"tools":true,"family":"claude"}]"#), error: nil),
+            ProviderModels(provider: "opencode", models: try decoded(#"[{"ref":"opencode:kimi","label":"Kimi","efforts":[],"tools":true,"family":"kimi"}]"#), error: nil),
+            ProviderModels(provider: "google", models: try decoded(#"[{"ref":"google:gemini","label":"Gemini","efforts":[],"tools":true,"family":"gemini"}]"#), error: nil),
+        ]
+        let config: (String, String, [String]) throws -> ModelsConfig = { main, review, standby in
+            let list: String = standby.map { "\"\($0)\"" }.joined(separator: ",")
+            let json: String = #"{"main":"\#(main)","vision":"","fast":"","review":"\#(review)","effort":"medium","helpers":[],"standby":[\#(list)],"check_other_family":""}"#
+            return try JSONDecoder().decode(ModelsConfig.self, from: Data(json.utf8))
+        }
+        XCTAssertEqual(otherFamilyPick(try config("opencode_go:deepseek", "claude_code:opus", []), in: options), OtherFamilyPick(family: "deepseek", pick: "claude_code:opus"))
+        XCTAssertEqual(otherFamilyPick(try config("claude_code:opus", "claude_code:opus", ["opencode:kimi", "google:gemini"]), in: options).pick, "google:gemini")
+        XCTAssertEqual(otherFamilyPick(try config("claude_code:opus", "claude_code:opus", ["opencode:kimi"]), in: options), OtherFamilyPick(family: "claude", pick: ""))
+        XCTAssertEqual(otherFamilyPick(try config("ollama:local", "claude_code:opus", []), in: options), OtherFamilyPick(family: nil, pick: ""))
+    }
+
     func testTheResultsOfTasksSayWhatEndedDoneWhatAVerifiedResultCostAndWhatQuietRunsSaved() {
         let locale: Locale = Locale(identifier: "en_US")
         let cost: CostEstimate = CostEstimate(usd: 0.3, pricedUsd: 0.3, unknownModels: [], planModels: [], pricesAt: 1)

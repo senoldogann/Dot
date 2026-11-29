@@ -75,3 +75,24 @@ export function providerOf(ref) {
   const at = ref.indexOf(":");
   return at === -1 ? "" : ref.slice(0, at);
 }
+
+/** The kinds of task in the order the automatic check reads their models (`TASK_KINDS` in config.py). */
+const TASK_KIND_ORDER = ["security", "quick", "deep", "writing", "code"];
+
+/**
+ * What the automatic other-family check (item 2114, `check_candidates` and `other_family_chain` in llm/roles.py) does
+ * for runs on the main model: `family`, the main model's family (null when unknown: such runs get the usual check), and
+ * `pick`, the first of the review model, the fallbacks and the task models whose family is known and differs from it
+ * and whose provider answers review questions ("" for none). `models` is the status's `models`; `familyOf(ref)` the
+ * family the model list gives a model, null when unknown.
+ * @param {{ main: string, review: string, standby: string[], kinds?: Record<string, string> }} models
+ * @param {(ref: string) => string | null} familyOf
+ * @returns {{ family: string | null, pick: string }}
+ */
+export function otherFamilyPick(models, familyOf) {
+  const family = familyOf(models.main);
+  const kinds = models.kinds ?? {};
+  const named = [models.review, ...models.standby, ...TASK_KIND_ORDER.map((kind) => kinds[kind] ?? "")];
+  const pick = family === null ? undefined : named.find((ref) => ref !== "" && answersRole("review", providerOf(ref)) && familyOf(ref) !== null && familyOf(ref) !== family);
+  return { family, pick: pick ?? "" };
+}
