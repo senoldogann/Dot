@@ -171,8 +171,9 @@ async def test_a_phone_key_cannot_widen_for_good_what_runs_do_unasked(own_home: 
 
 async def test_a_phone_key_changes_the_browser_settings_as_the_web_page_does(own_home: Path) -> None:
     """Item 2083: Dot Next's Browser page writes the same settings the web page does. They are not held from a phone,
-    for the owner's word on item 678 is that a phone may use yolo, which reaches further than a Chrome choice, a DevTools
-    port or remote input: this pins what the phone is trusted with, so that a guard added later is chosen, not found."""
+    for the owner's word on item 678 is that a phone may use yolo, which reaches further than a Chrome
+    choice, a DevTools port or remote input: this pins what the phone is trusted with, so that a guard added later
+    is chosen, not found."""
     async with _served(own_home, _untold) as (client, _, _):
         key: str = await _phone_key(client)
         phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
