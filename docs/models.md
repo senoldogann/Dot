@@ -161,16 +161,21 @@ three quarters of the window (of the model's own window, for such an Ollama mode
 `#/settings/models?model=<provider:model>`): its provider's fold opens and the row comes into sight, marked, with the
 focus on its size.
 
-**A model that declines the task** (item 1889). A final answer that opens by declining the task ("I can't help with
-that", "bu konuda yardımcı olamam"; `agent/refusal.py` reads the opening only, so an answer that names a limit it met
-is work) is the model's judgement, not a technical block. When the task is in scope, Dot asks the same model once more,
-openly: a note gives the grounds it may have lacked (the program and its rules for a host the goal names that a scope
-or `[recon] owned_hosts` covers, and your own words when you sent the task from the app, `dotx run` or your phone),
-says that the work is finding and reporting, not exploiting, and that a second no stands. The timeline shows it. A
-refusal after that note, or of a task with no such grounds (one Dot began itself, a part another run handed on), ends
-the run at once: failed, with the model's own words under "The model declined this task" (`dotx stats` counts it as
-"the model declined the task", and no schedule tries it again). Dot does not argue with it, does not word the model's
-answer for it and does not move to another model on its own. The run's page offers one action over the box,
+**A model that declines the task** (items 1889 and 2201). A final answer that opens by declining the task ("I can't
+help with that", "bu konuda yardımcı olamam"; `agent/refusal.py` reads the opening only, so an answer that names a limit
+it met is work) does not end your run when the task has grounds: a host the goal names that a scope or
+`[recon] owned_hosts` covers (the program and its rules), or your own words when you sent the task from the app, `dotx
+run` or your phone. The step is asked again once on a model of another family (your word of 2026-11-29): the first of
+the standby models, then the review model, that is available, the run has not worked on and is of another lineage than
+the one that declined (a model whose lineage Dot does not know counts as another when it is another model). The
+refused reply is not kept; the new model's note gives the grounds openly and says that the work is finding and
+reporting, not exploiting. The timeline shows the move as any standby move, with the reason "it declined the task".
+With no such model, the same model is given that note once. A model that declines again is asked to say in one line,
+with no lecture, which part it will not do, and to do every part it can; a third no, or the refusal of a task with no
+such grounds (one Dot began itself, a part another run handed on), ends the run: failed, with the model's own words
+under "The model declined this task" (`dotx stats` counts it as "the model declined the task", and no schedule tries it
+again). Dot does not word the model's answer for it. A run that moved to the review model has its finish checked by
+that same model, as a run on a standby model may (below). The run's page offers one action over the box,
 **Restart on…**: a model menu (the rail of the Settings' role boxes), without the model that declined, and the model you pick starts the same
 task in the same chat (`POST /api/runs/{id}/restart`), as a message of yours, with the old run's approvals, goal mode,
 and its reasoning level and speed as near as the new model offers them; the old run records that you chose it. A
@@ -188,9 +193,9 @@ the run's own model is never its helper.
 
 `standby` lists the models a run moves to when its own model's credits, usage window, quota or rate are spent (item
 1225), or when a technical block stops it: its service's content filter stopped a reply, or its replies stayed empty
-after the nudges (item 1889, the owner's word of 2026-11-25). A refused key or access and a missing key end the run on
-its own model, saying why, and a run that needs you asks you first; a model that declines the task is never moved
-from (below). On a spent credit, a limit or a technical block the run goes on from the same step, with the tools
+after the nudges (item 1889, the owner's word of 2026-11-25), or when it declines the task (item 2201: to a model of
+another family only, above). A refused key or access and a missing key end the run on its own model, saying why, and a
+run that needs you asks you first. On a spent credit, a limit or a technical block the run goes on from the same step, with the tools
 that step had, on the first standby model that can take it over, the model is told, and the timeline shows the switch,
 which the model chip follows. The run's reasoning level becomes the nearest one the new model offers, the lower of two as near, the cheaper: one rule (`choose_effort` in `llm/traits.py`) for a call, a standby model and a schedule's firing (item 1307). A run takes each
 model once at most, in the order of the list, and never goes back to one it left. The goal check of a goal-mode run (and

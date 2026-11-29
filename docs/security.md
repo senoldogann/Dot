@@ -73,11 +73,12 @@ query, output encoding, a check that does not trust the name, and no default acc
 
 ## When a model declines the work
 
-A model may read security work on a target in scope as harm and decline it. Dot gives it the context once, openly: the
-program, its rules and the host's place in the scope, your words when you sent the task, and that the work is finding
-and reporting, not exploiting. A second no stands: the run ends with the model's words, and its page offers **Restart
-on…**, where you pick the model to start the task again on. Dot never pushes past a refusal or moves to another model
-on its own. To have the model you trust with this work take it from the start, choose it under Settings › Models ›
+A model may read security work on a target in scope as harm and decline it. The refusal does not end your run (item
+2201): the step goes to a standby or review model of another family, told the context openly (the program, its rules
+and the host's place in the scope, your words when you sent the task, and that the work is finding and reporting, not
+exploiting); with no such model the same model is told it once. A model that declines again says in one line which
+part it will not do and does the rest; a third no ends the run with the model's words, and its page offers **Restart
+on…**, where you pick the model to start the task again on. Dot never words a model's answer for it. To have the model you trust with this work take it from the start, choose it under Settings › Models ›
 **Security research model** (`[models.kinds] security`); see [Models](models.md) (item 1889).
 
 ## A note on permission

@@ -71,6 +71,11 @@ Besides the payment, what free mode keeps is below, as known asks: they are not 
 
 ## What still refuses
 
+A model's refusal of the owner's own task is not on this list: the step goes to a model of another family with the
+task's grounds, and a model that still declines says so in one line and does the parts it will (item 2201,
+[Models](models.md)). A goal with a condition the run is not to come back without holds the run until its limit (item
+2200, [Autonomy](autonomy.md)). Neither asks anything.
+
 A refusal is not a question, and it stands in yolo and in free mode. This is today's whole list; a change that makes a yolo
 or free run deny something it allowed is a regression too.
 
