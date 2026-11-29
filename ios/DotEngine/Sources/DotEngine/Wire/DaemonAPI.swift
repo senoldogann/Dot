@@ -167,18 +167,21 @@ public struct QueueMessage: Codable, Sendable, Hashable {
     public let skills: [String]
     public let accounts: [String]
     public let planFirst: Bool
+    /// A choice for this message only (`ultrathink`, `ultracode`, item 251); `nil` is left out of the body.
+    public let once: String?
 
-    public init(text: String, key: String, attachments: [String], skills: [String], accounts: [String], planFirst: Bool) {
+    public init(text: String, key: String, attachments: [String], skills: [String], accounts: [String], planFirst: Bool, once: String?) {
         self.text = text
         self.key = key
         self.attachments = attachments
         self.skills = skills
         self.accounts = accounts
         self.planFirst = planFirst
+        self.once = once
     }
 
     enum CodingKeys: String, CodingKey {
-        case text, key, attachments, skills, accounts
+        case text, key, attachments, skills, accounts, once
         case planFirst = "plan_first"
     }
 }
@@ -211,6 +214,8 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
     /// Goal mode as the chat's choices hold it; `nil` takes `[agent] goal_mode`.
     public let goalMode: Bool?
     public let planFirst: Bool
+    /// A choice for this first message only (`ultrathink`, `ultracode`, item 251); `nil` is left out of the body.
+    public let once: String?
 
     /// The agent the chat is with; `nil` (left out of the body) for Dot.
     public let agentId: String?
@@ -229,12 +234,13 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
         self.approvals = start.choices.approvals
         self.goalMode = start.choices.goalMode
         self.planFirst = start.planFirst
+        self.once = start.once
         self.agentId = agentId
         self.teamId = start.teamId
     }
 
     enum CodingKeys: String, CodingKey {
-        case goal, key, attachments, mode, standing, model, effort, speed, approvals
+        case goal, key, attachments, mode, standing, model, effort, speed, approvals, once
         case agentId = "agent_id"
         case teamId = "team_id"
         case goalMode = "goal_mode"
@@ -242,16 +248,19 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
     }
 }
 
-/// What a new chat starts with (PLAN §24): the choices picked before its first message, and "plan first"; a group
-/// chat names its team (`teamId`, `nil` for any other chat, and for a start kept by an older app).
+/// What a new chat starts with (PLAN §24): the choices picked before its first message, "plan first", and a choice for
+/// the first message only (`once`, item 251; `nil` for none, and for a start kept by an older app); a group chat names
+/// its team (`teamId`, `nil` for any other chat, and for a start kept by an older app).
 public struct ChatStart: Codable, Sendable, Hashable {
     public let choices: ChatChoices
     public let planFirst: Bool
+    public let once: String?
     public let teamId: String?
 
-    public init(choices: ChatChoices, planFirst: Bool) {
+    public init(choices: ChatChoices, planFirst: Bool, once: String?) {
         self.choices = choices
         self.planFirst = planFirst
+        self.once = once
         self.teamId = nil
     }
 
@@ -259,10 +268,11 @@ public struct ChatStart: Codable, Sendable, Hashable {
     public init(team id: String) {
         self.choices = .daemons
         self.planFirst = false
+        self.once = nil
         self.teamId = id
     }
 
-    public static let daemons: ChatStart = ChatStart(choices: .daemons, planFirst: false)
+    public static let daemons: ChatStart = ChatStart(choices: .daemons, planFirst: false, once: nil)
 }
 
 struct AttachmentUpload: Encodable, Sendable {

@@ -132,6 +132,20 @@ TR: dict[str, str] = {
     # Item 2219: the switch that lets tasks register a bug bounty program's scope themselves.
     "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine dotx scope add satırını verir.",
     "Tasks register bug bounty scopes": "Görevler bug bounty kapsamlarını kaydetsin",
+    # Item 2204: the chat's mode, goal mode and a choice for one message in the chat's settings, in the web's words.
+    "Dot decides: it only looks when you ask it to look, and otherwise does the job": "Dot karar verir: yalnızca bakmasını istediğinizde bakar, yoksa işi yapar",
+    "Do the job from start to finish on this Mac": "İşi bu Mac'te baştan sona yapar",
+    "Talk it through; Dot still uses apps and files when that helps": "Konuşarak ilerler; işe yaradığında Dot yine uygulamaları ve dosyaları kullanır",
+    "Look things up and report back. Changes nothing": "Araştırır ve bilgi verir. Hiçbir şeyi değiştirmez",
+    "Mode": "Mod",
+    "How Dot works": "Dot nasıl çalışır",
+    "Keep working until the goal is reached": "Hedefe ulaşana kadar çalışmayı sürdür",
+    "This message only": "Yalnızca bu mesaj",
+    "Ultrathink": "Ultrathink",
+    "Ultracode": "Ultracode",
+    "Max reasoning for this message only": "Yalnızca bu mesaj için en yüksek akıl yürütme",
+    "Extra high for this message only, its independent parts given to helpers that work at the same time": "Yalnızca bu mesaj için çok yüksek; birbirinden bağımsız parçalar aynı anda çalışan yardımcılara verilir",
+    "Chat only, no actions": "Yalnızca sohbet, eylem yok",
     # Item 2203: the Mac's Ollama in every model list, what it lacks, and its Pull.
     "No chat model on this Mac's Ollama — pull one.": "Bu Mac'teki Ollama'da sohbet modeli yok — bir tane indirin.",
     "Pull a model…": "Model indir…",

@@ -103,20 +103,23 @@ public func pickerSections(_ trigger: PickerTrigger, commands: [PickerItem], cat
     }
 }
 
-/// What a message carries besides its words (`QueueMessageRequest`): the skills and accounts picked in the composer and
-/// "plan first".
+/// What a message carries besides its words (`QueueMessageRequest`): the skills and accounts picked in the composer,
+/// "plan first", and a choice for this message only (`once`, `ultrathink` or `ultracode`, item 251; `nil` for none,
+/// and for a message an older app kept in the outbox).
 public struct MessagePicks: Codable, Sendable, Equatable {
     public let skills: [String]
     public let accounts: [String]
     public let planFirst: Bool
+    public let once: String?
 
-    public init(skills: [String], accounts: [String], planFirst: Bool) {
+    public init(skills: [String], accounts: [String], planFirst: Bool, once: String?) {
         self.skills = skills
         self.accounts = accounts
         self.planFirst = planFirst
+        self.once = once
     }
 
-    public static let none: MessagePicks = MessagePicks(skills: [], accounts: [], planFirst: false)
+    public static let none: MessagePicks = MessagePicks(skills: [], accounts: [], planFirst: false, once: nil)
 }
 
 /// The words of a message and what it picked: `/plan` as its first word asks for a plan first; a `/skill` or an
@@ -157,7 +160,7 @@ public func messagePicks(_ text: String, catalog: ComposerCatalog) -> (text: Str
         kept.append(part)
     }
     let words: String = kept.joined().trimmingCharacters(in: .whitespacesAndNewlines)
-    return (words, MessagePicks(skills: pickedSkills, accounts: pickedAccounts, planFirst: planFirst))
+    return (words, MessagePicks(skills: pickedSkills, accounts: pickedAccounts, planFirst: planFirst, once: nil))
 }
 
 /// A command the composer does itself rather than send as words.

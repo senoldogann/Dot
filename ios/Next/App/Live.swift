@@ -597,7 +597,7 @@ struct BotNewChat: View {
     @State private var text: String = ""
     @State private var attachments: [ComposerAttachment] = []
     @State private var keepingMessage: Bool = false
-    @State private var settings: ChatSettingsDraft = ChatSettingsDraft(choices: .daemons, planFirst: false)
+    @State private var settings: ChatSettingsDraft = ChatSettingsDraft(choices: .daemons, planFirst: false, once: nil)
     @State private var choosing: Bool = false
     /// The words could not be kept in the outbox (the disk): said above the composer, the words stay.
     @State private var notKept: Bool = false
@@ -627,7 +627,9 @@ struct BotNewChat: View {
 
     private var chip: ModelChoice? {
         guard let ref = effectiveModel(settings.choices, defaultRef: model.chatDefaults?.model) else { return nil }
-        return ModelChoice(ref: ref, label: model.modelLabel(ref), effort: settings.choices.effort, fast: settings.choices.speed == "fast")
+        return ModelChoice(
+            ref: ref, label: model.modelLabel(ref), mode: ChatModeChoice.of(settings.choices), effort: settings.choices.effort, once: settings.once,
+            fast: settings.choices.speed == "fast")
     }
 
     var body: some View {
@@ -734,7 +736,11 @@ struct BotNewChat: View {
         let files: [OutgoingAttachment] = attachments.compactMap(\.outgoing)
         guard !keepingMessage, files.count == attachments.count, !typed.isEmpty || !files.isEmpty else { return }
         let words: String = typed.isEmpty ? attachmentMessage() : typed
-        let start: ChatStart = ChatStart(choices: settings.choices, planFirst: settings.planFirst)
+        let ref: String? = effectiveModel(settings.choices, defaultRef: model.chatDefaults?.model)
+        let efforts: [String] = model.models.flatMap(\.models).first { $0.ref == ref }?.efforts ?? []
+        let start: ChatStart = ChatStart(
+            choices: settings.choices, planFirst: settings.choices.mode != "chat" && settings.planFirst,
+            once: messageOnce(armed: settings.once, typed: words, efforts: efforts))
         keepingMessage = true
         Task {
             defer { keepingMessage = false }

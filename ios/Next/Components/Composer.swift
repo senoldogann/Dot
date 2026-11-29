@@ -22,10 +22,14 @@ enum ComposerLayout: Equatable, Sendable {
 struct ModelChoice: Hashable, Identifiable {
     let ref: String
     let label: String
+    /// The chat's mode; Auto is not said.
+    let mode: ChatModeChoice
     let effort: String?
+    /// The choice for the next message alone (`ultrathink`, `ultracode`), `nil` for none.
+    let once: String?
     /// Fast mode is on for the next message.
     let fast: Bool
-    var id: String { ref + "|" + (effort ?? "") + (fast ? "|fast" : "") }
+    var id: String { [ref, mode.rawValue, effort ?? "", once ?? "", fast ? "fast" : ""].joined(separator: "|") }
 }
 
 /// The composer's button: an ink disc of 30 pt in a 44 pt target. Its glyph says what a press does (send, queue,
@@ -434,7 +438,7 @@ extension ComposerView {
     @ViewBuilder fileprivate func modelChip(_ style: ChipStyle) -> some View {
         if let model, let openSettings {
             let provider: String = providerOfModel(model.ref, in: app.models)
-            let detail: String? = chipDetail(effort: model.effort, fast: model.fast)
+            let detail: String? = chipDetail(mode: model.mode, effort: model.effort, once: model.once, fast: model.fast)
             let accessible: Bool = dynamicTypeSize.isAccessibilitySize
             Button(action: openSettings) {
                 HStack(spacing: Space.xs) {
@@ -471,7 +475,7 @@ extension ComposerView {
     }
 
     private func chipWords(_ choice: ModelChoice) -> String {
-        [choice.label, chipDetail(effort: choice.effort, fast: choice.fast)].compactMap { $0 }.joined(separator: " · ")
+        [choice.label, chipDetail(mode: choice.mode, effort: choice.effort, once: choice.once, fast: choice.fast)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// The microphone: the pill becomes the recorder; ✓ adds the words after what was typed.

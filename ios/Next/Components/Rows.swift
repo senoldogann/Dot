@@ -156,11 +156,13 @@ struct ToggleRow: View {
                     }
                 }
             }
+            // The row's air is inside the switch, so the whole row is its target, never under the 44 pt floor (item 2204
+            // measured 43.7 with the air outside it).
+            .padding(.vertical, Space.s)
         }
         .toggleStyle(InkSwitchStyle())
-        .padding(.horizontal, Space.groupedGutter)
-        .padding(.vertical, Space.s)
         .frame(minHeight: description == nil ? Metric.row : Metric.rowWithDescription)
+        .padding(.horizontal, Space.groupedGutter)
         .accessibilityHint(description ?? "")
     }
 }

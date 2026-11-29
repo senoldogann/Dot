@@ -70,6 +70,38 @@ final class ChatListLiveUITests: XCTestCase {
         XCTAssertTrue(row(app, "[test] Reply").waitForExistence(timeout: 30), "the chat is in the list")
     }
 
+    /// A chat keeps the mode and goal mode picked in its settings (item 2204): Research and goal mode off, kept by the
+    /// daemon for its next follow-up (the script reads the chat's choices on the daemon's side).
+    func testAChatKeepsTheModeAndGoalModePickedInItsSettings() throws {
+        let app: XCUIApplication = try launch()
+        // Dot on the home opens Dot's newest chat: the script makes "[test] choices" last.
+        let dot: XCUIElement = app.buttons["home.bot.dot"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 30), "Dot, featured on the home")
+        dot.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '[test] choices'")).firstMatch.waitForExistence(timeout: 30), "the chat opens")
+        let chip: XCUIElement = app.buttons["composer.model"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 15))
+        chip.tap()
+        XCTAssertTrue(app.navigationBars["Chat settings"].waitForExistence(timeout: 10))
+        let mode: XCUIElement = any(app, "chatSettings.mode").firstMatch
+        XCTAssertTrue(mode.waitForExistence(timeout: 5))
+        XCTAssertEqual(mode.value as? String, "Task", "the chat's own mode, as its first run started")
+        mode.tap()
+        let research: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Research")).firstMatch
+        XCTAssertTrue(research.waitForExistence(timeout: 5))
+        research.tap()
+        let goal: XCUIElement = app.switches["chatSettings.goalMode"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        XCTAssertEqual(goal.value as? String, "1", "the Mac's goal mode, on, until it is turned")
+        goal.tap()
+        XCTAssertEqual(goal.value as? String, "0")
+        app.buttons["chatSettings.done"].tap()
+        XCTAssertFalse(app.navigationBars["Chat settings"].waitForExistence(timeout: 2))
+        // The chip says the mode once the daemon kept it (the chat's view brings its choices back).
+        let named: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Research"), object: chip)
+        XCTAssertEqual(XCTWaiter.wait(for: [named], timeout: 15), .completed, "the chip names the mode: \(chip.label)")
+    }
+
     /// Select mode: two chats pinned at once go to Pinned on top; then all of them deleted after one confirmation.
     func testSeveralChatsArePinnedAndDeletedTogether() throws {
         let app: XCUIApplication = try launch()

@@ -156,7 +156,7 @@ struct MaintenancePage: View {
         return MaintenancePicture(
             status: StatusView(
                 version: status.version, uptimeS: status.uptimeS, activeRuns: status.activeRuns, pendingApprovals: status.pendingApprovals,
-                schedulerRunning: status.schedulerRunning, failsafeEngaged: status.failsafeEngaged, approvals: status.approvals, models: status.models, resume: resume),
+                schedulerRunning: status.schedulerRunning, failsafeEngaged: status.failsafeEngaged, approvals: status.approvals, goalMode: status.goalMode, models: status.models, resume: resume),
             health: picture.health, programs: picture.programs, performance: picture.performance)
     }
 

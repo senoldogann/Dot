@@ -5,11 +5,110 @@ import Foundation
 // group and order, what a pick of a model does to the level and the speed, and the owner's favourites and hidden models
 // kept on this phone (the web keeps its favourites in the browser the same way, `modelpicker.js`).
 
-/// What the sheet edits: the chat's choices (`PATCH /threads/{id}` for a chat that exists, `POST /runs` for a new one)
-/// and "plan first" for the next message.
+/// What the sheet edits: the chat's choices (`PATCH /threads/{id}` for a chat that exists, `POST /runs` for a new one),
+/// and for the next message alone "plan first" and a choice for one message (`once`, `ultrathink` or `ultracode`, item
+/// 251; `nil` for none).
 struct ChatSettingsDraft: Equatable, Sendable {
     var choices: ChatChoices
     var planFirst: Bool
+    var once: String?
+}
+
+/// The modes a message may ask for (`ChatMode`), as the web's composer offers them (`MESSAGE_MODES`, choices.js): Auto
+/// first (item 495: the message's own words settle it), then each mode by name, with the web's words.
+enum ChatModeChoice: String, CaseIterable, Sendable {
+    case auto
+    case task
+    case chat
+    case research
+
+    var title: String {
+        switch self {
+        case .auto: String(localized: "Auto", comment: "Chat mode: the message's own words settle the mode")
+        case .task: String(localized: "Task", comment: "Chat mode: Dot does the job on the Mac")
+        case .chat: String(localized: "Chat", comment: "Chat mode: Dot talks it through")
+        case .research: String(localized: "Research", comment: "Chat mode: Dot looks things up and changes nothing")
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .auto: String(localized: "Dot decides: it only looks when you ask it to look, and otherwise does the job", comment: "Chat mode Auto, its hint")
+        case .task: String(localized: "Do the job from start to finish on this Mac", comment: "Chat mode Task, its hint")
+        case .chat: String(localized: "Talk it through; Dot still uses apps and files when that helps", comment: "Chat mode Chat, its hint")
+        case .research: String(localized: "Look things up and report back. Changes nothing", comment: "Chat mode Research, its hint")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .auto: "sparkles"
+        case .task: "target"
+        case .chat: "bubble.left"
+        case .research: "magnifyingglass"
+        }
+    }
+
+    /// The mode a chat's choices hold; a mode this app does not know reads as Auto.
+    static func of(_ choices: ChatChoices) -> ChatModeChoice { ChatModeChoice(rawValue: choices.mode) ?? .auto }
+}
+
+/// The models a run of a mode can start on (the web's `modeGroups`): a task, research or Auto needs a model that calls
+/// tools; a chat takes any model that chats.
+enum RunModels: Sendable {
+    case tools
+    case chat
+
+    static func of(_ choices: ChatChoices) -> RunModels { choices.mode == "chat" ? .chat : .tools }
+
+    func admits(_ option: ModelOption) -> Bool {
+        switch self {
+        case .tools: option.tools != false
+        case .chat: true
+        }
+    }
+}
+
+/// The choices after the owner picked a mode (the web's `pickMode`): a chat leaves goal mode to the daemon, and a model
+/// that only chats goes back to the daemon's main for any other mode (`dropChatOnlyModel`), with the level and speed
+/// that model then has (the configured level, standard speed).
+func choosing(_ mode: ChatModeChoice, in choices: ChatChoices, providers: [ProviderModels]) -> ChatChoices {
+    let next: ChatChoices = choices.with(mode: mode.rawValue)
+    guard mode != .chat, let ref = next.model else { return next }
+    let option: ModelOption? = providers.filter { $0.error == nil }.flatMap(\.models).first { $0.ref == ref }
+    guard let option, !RunModels.tools.admits(option) else { return next }
+    return next.with(model: nil, effort: nil).with(speed: "standard")
+}
+
+/// The choice for one message the model offers, else `nil` (the web's `onceFor`: a choice the new model lacks is put
+/// away, not kept for another model).
+func fittingOnce(_ once: String?, efforts: [String]) -> String? {
+    guard let once, let choice = OneMessage(rawValue: once) else { return nil }
+    return OneMessage.offered(efforts: efforts).contains(choice) ? choice.rawValue : nil
+}
+
+/// What the next message goes with as its choice for one message: the one armed in the chat's settings, else the one its
+/// words name (item 259) when the model offers it; `nil` for none.
+func messageOnce(armed: String?, typed text: String, efforts: [String]) -> String? {
+    armed ?? fittingOnce(OneMessage.typed(in: text)?.rawValue, efforts: efforts)
+}
+
+/// A choice for one message by name, with what it does, as the web's `ONE_MESSAGE` says it.
+func oneMessageTitle(_ choice: OneMessage) -> String {
+    switch choice {
+    case .ultrathink: String(localized: "Ultrathink", comment: "Choice for one message: the model's Max reasoning for this message only")
+    case .ultracode: String(localized: "Ultracode", comment: "Choice for one message: Extra high, its parts given to helpers")
+    }
+}
+
+func oneMessageHint(_ choice: OneMessage) -> String {
+    switch choice {
+    case .ultrathink: String(localized: "Max reasoning for this message only", comment: "Choice for one message Ultrathink, its hint")
+    case .ultracode:
+        String(
+            localized: "Extra high for this message only, its independent parts given to helpers that work at the same time",
+            comment: "Choice for one message Ultracode, its hint")
+    }
 }
 
 /// The search's filter button: every model, the favourites alone, or the free ones.
@@ -62,12 +161,13 @@ struct ModelMarks: Equatable, Sendable {
     }
 }
 
-/// The groups the sheet shows. Only models that can call tools (a run needs them; a daemon that does not say keeps the
-/// model); a provider that failed to list or lists none is left out. Hidden models are left out unless the owner
+/// The groups the sheet shows. Only the models `use` admits (a task needs tools, a chat any model; a daemon that does
+/// not say keeps the model); a provider that failed to list or lists none is left out. Hidden models are left out unless the owner
 /// manages them (or one is the chat's model now); the search keeps a model whose name or reference holds every word;
 /// the filter keeps the favourites or the free ones. Favourites come first in their group.
 func modelGroups(
-    _ providers: [ProviderModels], marks: ModelMarks, defaultRef: String?, chosenRef: String?, showsHidden: Bool, query: String, filter: ModelFilter
+    _ providers: [ProviderModels], use: RunModels, marks: ModelMarks, defaultRef: String?, chosenRef: String?, showsHidden: Bool, query: String,
+    filter: ModelFilter
 ) -> [ModelGroup] {
     // Folded as Settings' search folds (case, accents, the Turkish dotless i); a word may match the provider's name.
     let words: [String] = searchWords(query)
@@ -75,7 +175,7 @@ func modelGroups(
         guard provider.error == nil else { return nil }
         let providerWords: [String] = searchWords(providerTitle(provider.provider) + " " + provider.provider)
         let rows: [ModelRow] = provider.models.compactMap { option in
-            guard option.tools != false else { return nil }
+            guard use.admits(option) else { return nil }
             let hidden: Bool = marks.hidden.contains(option.ref)
             if hidden, !showsHidden, option.ref != chosenRef { return nil }
             let text: [String] = providerWords + searchWords(option.label + " " + option.ref)
@@ -95,17 +195,18 @@ func modelGroups(
 }
 
 /// The models at the top of the sheet: the chosen one, then the ones picked last (newest first), each once, only those
-/// the daemon still offers and the groups would show (tools; a hidden one only while hidden models are managed, or when
+/// the daemon still offers and the groups would show (those `use` admits; a hidden one only while hidden models are managed, or when
 /// it is the chosen one); at most `limit`.
 func recentRows(
-    _ providers: [ProviderModels], recent: [String], chosenRef: String?, defaultRef: String?, marks: ModelMarks, showsHidden: Bool, limit: Int
+    _ providers: [ProviderModels], use: RunModels, recent: [String], chosenRef: String?, defaultRef: String?, marks: ModelMarks, showsHidden: Bool,
+    limit: Int
 ) -> [ModelRow] {
     let offered: [String: ModelOption] = Dictionary(
         providers.filter { $0.error == nil }.flatMap(\.models).map { ($0.ref, $0) }, uniquingKeysWith: { first, _ in first })
     var seen: Set<String> = []
     let refs: [String] = ([chosenRef].compactMap { $0 } + recent).filter { seen.insert($0).inserted }
     return refs.compactMap { ref in
-        guard let option = offered[ref], option.tools != false else { return nil }
+        guard let option = offered[ref], use.admits(option) else { return nil }
         let hidden: Bool = marks.hidden.contains(ref)
         if hidden, !showsHidden, ref != chosenRef { return nil }
         return ModelRow(option: option, isDefault: ref == defaultRef, isFavourite: marks.favourites.contains(ref), isHidden: hidden)
@@ -225,11 +326,15 @@ func modelNameWithoutProvider(_ label: String, provider: String) -> String {
     return rest.isEmpty ? label : String(rest)
 }
 
-/// What the expanded composer's chip says in grey after the model's name: its level and "Fast" when fast mode is on
-/// ("Medium Fast"); `nil` when neither (pure).
-func chipDetail(effort: String?, fast: Bool) -> String? {
-    let parts: [String] = [effort.map(effortTitle), fast ? String(localized: "Fast", comment: "The composer's model chip: fast mode is on") : nil].compactMap { $0 }
-    return parts.isEmpty ? nil : parts.joined(separator: " ")
+/// What the expanded composer's chip says in grey after the model's name: the mode when one is named, then its level (or
+/// the choice for one message armed, which stands for the level of the next message, as on the web's Reasoning pill) and
+/// "Fast" when fast mode is on ("Research · Medium Fast"); `nil` when none (pure).
+func chipDetail(mode: ChatModeChoice, effort: String?, once: String?, fast: Bool) -> String? {
+    let boost: String? = once.flatMap(OneMessage.init(rawValue:)).map(oneMessageTitle)
+    let level: [String] = [boost ?? effort.map(effortTitle), fast ? String(localized: "Fast", comment: "The composer's model chip: fast mode is on") : nil].compactMap { $0 }
+    // The mode when one is named, as the web's phone pill says it (item 1121); Auto, the words' own, is not said.
+    let parts: [String] = [mode == .auto ? nil : mode.title, level.isEmpty ? nil : level.joined(separator: " ")].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
 }
 
 /// What the composer's model chip draws for a model (item 1992): its provider's mark, except for a model of a family this

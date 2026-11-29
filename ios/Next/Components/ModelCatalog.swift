@@ -11,6 +11,8 @@ import SwiftUI
 /// whatever the caller then keeps or drops of its own picks.
 struct ModelCatalog<Options: View>: View {
     let providers: [ProviderModels]
+    /// Which models the picker offers: those that call tools, or for a chat any model that chats (`RunModels`).
+    let use: RunModels
     let defaultRef: String?
     let chosenRef: String?
     let query: String
@@ -32,7 +34,7 @@ struct ModelCatalog<Options: View>: View {
 
     var body: some View {
         let groups: [ModelGroup] = modelGroups(
-            providers, marks: marks, defaultRef: defaultRef, chosenRef: chosenRef, showsHidden: managesHidden, query: query, filter: filter)
+            providers, use: use, marks: marks, defaultRef: defaultRef, chosenRef: chosenRef, showsHidden: managesHidden, query: query, filter: filter)
         Group {
             // Any failed read says so with a retry: the models', or the defaults' (no ✓ and no Default without them).
             if let problem {
@@ -118,12 +120,16 @@ struct ModelCatalog<Options: View>: View {
     }
 
     private var recentModels: [ModelRow] {
-        recentRows(providers, recent: recent, chosenRef: chosenRef, defaultRef: defaultRef, marks: marks, showsHidden: managesHidden, limit: 4)
+        recentRows(providers, use: use, recent: recent, chosenRef: chosenRef, defaultRef: defaultRef, marks: marks, showsHidden: managesHidden, limit: 4)
     }
 
     /// A model: its provider's mark, its name with a quiet ★ when starred and "Default" under it for the daemon's main,
     /// a ✓ on the chosen one. A long press (or VoiceOver's actions) stars it; while hidden models are managed, an eye
     /// hides or shows it. No column of empty stars and no badge: the owner's report of 2026-11-27.
+    private var chatOnlyWords: String {
+        String(localized: "Chat only, no actions", comment: "Model picker: a model without tools, offered to a chat alone")
+    }
+
     private func modelRow(_ row: ModelRow) -> some View {
         let isChosen: Bool = row.option.ref == chosenRef
         let favourite: String =
@@ -150,18 +156,23 @@ struct ModelCatalog<Options: View>: View {
                             Text(String(localized: "Default", comment: "Chat settings: the badge of the daemon's main model"))
                                 .textRole(.footnote).foregroundStyle(Tone.secondary)
                         }
+                        // Offered to a chat alone (item 2204), marked as the web marks it (`ollamapull.chatOnly`).
+                        if row.option.tools == false {
+                            Text(chatOnlyWords).textRole(.footnote).foregroundStyle(Tone.secondary)
+                        }
                     }
                     Spacer(minLength: Space.xs)
                     Image(systemName: "checkmark").font(.system(.body, weight: .semibold)).foregroundStyle(Tone.text)
                         .opacity(isChosen ? 1 : 0).accessibilityHidden(true)
                 }
                 .padding(.vertical, Space.xs)
-                .frame(minHeight: row.isDefault ? Metric.rowWithDescription : Metric.row)
+                .frame(minHeight: row.isDefault || row.option.tools == false ? Metric.rowWithDescription : Metric.row)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
                 [row.option.label, row.isDefault ? String(localized: "Default", comment: "Chat settings: the badge of the daemon's main model") : nil,
+                 row.option.tools == false ? chatOnlyWords : nil,
                  row.isFavourite ? String(localized: "Favourite", comment: "VoiceOver: a starred model") : nil].compactMap { $0 }.joined(separator: ", "))
             .accessibilityAddTraits(isChosen ? [.isSelected] : [])
             .accessibilityAction(named: favourite) { marks = marks.togglingFavourite(row.option.ref) }

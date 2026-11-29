@@ -684,7 +684,7 @@ extension AppModel {
         if chatDefaults == nil {
             do {
                 let status: StatusView = try await api.fullStatus()
-                chatDefaults = ChatDefaults(model: status.models.main, approvals: status.approvals)
+                chatDefaults = ChatDefaults(model: status.models.main, approvals: status.approvals, goalMode: status.goalMode)
             } catch {
                 logger.warning("the daemon's defaults could not be read error=\(String(describing: error), privacy: .public)")
                 problem = problem ?? failureWords(settingsFailure(error), macPlace: place)

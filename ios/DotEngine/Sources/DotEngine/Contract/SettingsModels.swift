@@ -56,12 +56,15 @@ public struct StatusView: Codable, Sendable, Hashable {
     public let schedulerRunning: Bool
     public let failsafeEngaged: Bool
     public let approvals: String
+    /// Whether a task or research run keeps working until its goal is reached when a chat leaves it to the daemon
+    /// (`[agent] goal_mode`): what the chat's Goal mode switch shows until the owner turns it.
+    public let goalMode: Bool
     public let models: ModelsConfig
     public let resume: ResumeConfig
 
     public init(
         version: String, uptimeS: Double, activeRuns: [String], pendingApprovals: Int, schedulerRunning: Bool, failsafeEngaged: Bool,
-        approvals: String, models: ModelsConfig, resume: ResumeConfig
+        approvals: String, goalMode: Bool, models: ModelsConfig, resume: ResumeConfig
     ) {
         self.version = version
         self.uptimeS = uptimeS
@@ -70,12 +73,14 @@ public struct StatusView: Codable, Sendable, Hashable {
         self.schedulerRunning = schedulerRunning
         self.failsafeEngaged = failsafeEngaged
         self.approvals = approvals
+        self.goalMode = goalMode
         self.models = models
         self.resume = resume
     }
 
     enum CodingKeys: String, CodingKey {
         case version, approvals, models, resume
+        case goalMode = "goal_mode"
         case uptimeS = "uptime_s"
         case activeRuns = "active_runs"
         case pendingApprovals = "pending_approvals"

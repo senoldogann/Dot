@@ -170,6 +170,74 @@ final class ChatSettingsUITests: XCTestCase {
         add(bigShot)
     }
 
+    /// How Dot works on top of the chat's settings (item 2204): the mode is a menu of the four, each with what it does in
+    /// the web's words; goal mode and plan first are switches, and a chat has neither. 44 pt rows; shots light and dark.
+    func testTheModeAndGoalModeArePickedAtTheTopOfTheChatsSettings() {
+        for scheme in ["light", "dark"] {
+            let app: XCUIApplication = XCUIApplication()
+            app.launchArguments = ["-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-colorScheme", scheme]
+            app.launch()
+            XCTAssertTrue(app.navigationBars["Chat settings"].waitForExistence(timeout: 10), scheme)
+            let mode: XCUIElement = any(app, "chatSettings.mode").firstMatch
+            XCTAssertTrue(mode.waitForExistence(timeout: 3), "\(scheme): the mode's row is on top")
+            XCTAssertEqual(mode.value as? String, "Auto", "a new chat's words settle its mode")
+            XCTAssertGreaterThanOrEqual(mode.frame.height, 44)
+            let goal: XCUIElement = app.switches["chatSettings.goalMode"]
+            XCTAssertTrue(goal.exists, "\(scheme): goal mode for any mode but a chat")
+            XCTAssertGreaterThanOrEqual(goal.frame.height, 44)
+            XCTAssertTrue(app.staticTexts["Keep working until the goal is reached"].exists, "what goal mode does, under its name")
+            XCTAssertTrue(any(app, "chatSettings.planFirst").firstMatch.exists)
+
+            mode.tap()
+            let research: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Research")).firstMatch
+            XCTAssertTrue(research.waitForExistence(timeout: 3), "\(scheme): the menu of modes opened")
+            XCTAssertTrue(
+                research.label.contains("Changes nothing") || app.staticTexts["Look things up and report back. Changes nothing"].exists,
+                "each mode says what it does: \(research.label)")
+            let menu: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            menu.name = "chat-settings-mode-menu-\(scheme)"
+            menu.lifetime = .keepAlways
+            add(menu)
+            research.tap()
+            XCTAssertEqual(mode.value as? String, "Research")
+            let before: String = goal.value as? String ?? ""
+            goal.tap()
+            XCTAssertNotEqual(goal.value as? String, before, "the switch turns")
+            let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "chat-settings-how-dot-works-\(scheme)"
+            shot.lifetime = .keepAlways
+            add(shot)
+
+            // A chat has no goal mode and writes no plan: both rows go.
+            mode.tap()
+            let chat: XCUIElement = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Chat", "Chat,")).firstMatch
+            XCTAssertTrue(chat.waitForExistence(timeout: 3))
+            chat.tap()
+            XCTAssertEqual(mode.value as? String, "Chat")
+            XCTAssertTrue(goal.waitForNonExistence(timeout: 3), "\(scheme): a chat has no goal mode")
+            XCTAssertFalse(any(app, "chatSettings.planFirst").firstMatch.exists, "nor plan first")
+            app.terminate()
+        }
+    }
+
+    /// At the largest accessibility size the mode's row stacks its value under its name and stays a 44 pt target.
+    func testTheModesRowHoldsAtTheLargestAccessibilitySize() {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = [
+            "-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXLarge",
+        ]
+        app.launch()
+        let mode: XCUIElement = any(app, "chatSettings.mode").firstMatch
+        XCTAssertTrue(mode.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(mode.frame.height, 44)
+        XCTAssertLessThanOrEqual(mode.frame.maxX, app.windows.firstMatch.frame.maxX, "nothing pushed off the edge")
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "chat-settings-how-dot-works-ax3"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// The owner's report of 2026-11-27: fast mode shows only for a model that has it (no greyed switch), the level is a
     /// menu of the chosen model's own levels in full words, the approvals open their page.
     func testFastModeShowsOnlyForAModelWithItAndTheLevelAndApprovalsArePicked() {

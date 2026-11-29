@@ -91,7 +91,7 @@ struct ModelPickerSheet: View {
                 LazyVStack(alignment: .leading, spacing: Space.xl) {
                     if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › Models", comment: "Where on the Mac: the Models page"), retry: nil) }
                     ModelCatalog(
-                        providers: pick.candidates, defaultRef: defaultRef.isEmpty ? nil : defaultRef, chosenRef: chosen.isEmpty ? nil : chosen,
+                        providers: pick.candidates, use: .tools, defaultRef: defaultRef.isEmpty ? nil : defaultRef, chosenRef: chosen.isEmpty ? nil : chosen,
                         query: query, filter: filter, managesHidden: false, marks: $marks, pick: { option in choose(option) }, problem: nil, retry: {}
                     ) {
                         if query.isEmpty, let none = pick.none { noneRow(none) }
