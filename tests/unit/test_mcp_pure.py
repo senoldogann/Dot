@@ -385,6 +385,9 @@ class _FailingHub:
     async def call(self, tool: McpTool, arguments: JsonObject) -> CallToolResult:
         raise self._error
 
+    def resource_catalogues(self) -> tuple[()]:
+        return ()
+
 
 def _context_of_a_run() -> ToolContext:
     """The run's context as far as the tools of MCP look at it: the runtime's names of the servers that come with Dot
