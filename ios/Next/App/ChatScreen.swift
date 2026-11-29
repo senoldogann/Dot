@@ -22,14 +22,14 @@ final class RenderMeter {
     }
 }
 
-/// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
-/// a change of it, never a change of its height (item 1932).
 /// What the transcript's scroll says to the follow (item 2110): whether it is at its end, and where it stands, in whole points.
 struct ScrollFacts: Equatable {
     let atEnd: Bool
     let offset: Int
 }
 
+/// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
+/// a change of it, never a change of its height (item 1932).
 struct ChatEnd: Equatable {
     let last: TranscriptItem?
     let starting: Bool
