@@ -12,8 +12,8 @@ item, newest first, one file each under `roadmap/`).
 
 - Goal: work on a goal until it is done, acting without asking, but stop for what it must not decide alone (money,
   credentials, public posts, messages sent for the owner, privilege, system settings) — in every mode but `yolo`, which
-  asks nothing (item 443) but a payment, a message or mail and a public post in a chat the owner opened (item 860), and
-  in a chat Dot opened on its own initiative a message, a post or a release, in every mode (item 850), and in
+  asks nothing (item 443) but a payment, in a chat the owner opened or one Dot opened on its own initiative (item 2069),
+  and in a chat Dot opened on its own initiative a message, a post or a release, in every mode but yolo (item 850), and in
   free mode, which the owner switches, nothing at all (item 922) but a task's post in the chat of a meeting Dot is in
   (item 1138) and a join of a meeting that is not the owner's own word (item 1150; Dot's own answers in a call, from
   its words alone, ask nothing) — record everything it does, and stop at once when told to.
@@ -35,8 +35,8 @@ parts, ios.yml's short set) run on the push to main that merges it, each when th
 green can affect it (`scripts/python_ci.py`, `scripts/browser_ci.py`, ios.yml's paths; a decision that fails runs
 everything). So `main`'s macOS run is where a break only macOS shows is seen: the issue "main is red on macOS" says
 so (item 1899), and a red `main` is fixed before anything else is merged. The owner's Dot is updated only from a
-commit `uv run python scripts/main_macos_green.py check` says is green. The whole browser and iPhone suites run each
-night and when asked (`gh workflow run browser.yml` or `ios.yml --ref <branch>`, a branch's macOS run before its pull
+commit `uv run python scripts/main_macos_green.py check` says is green. The whole browser suite (four parallel shards,
+about half an hour) and the iPhone suite run each night and when asked (`gh workflow run browser.yml` or `ios.yml --ref <branch>`, a branch's macOS run before its pull
 request merges). `-n auto` spreads the tests over the Mac's cores.
 
 ```bash
@@ -108,7 +108,13 @@ A change that takes days is many pushes, each waiting on the review and the gate
   for it before the next merge, and never cancel it: it is what shows a break only macOS sees (a pull request runs no
   macOS job, item 1886) and two pull requests that pass alone and break `main` together. A run of `main` shown as
   cancelled before it began was replaced by a newer waiting one (item 1011),
-  whose run checks that merge too. A red `main` is fixed before anything else is merged.
+  whose run checks that merge too. A red `main` is fixed before anything else is merged: `scripts/merge_pr.py`
+  refuses to merge over it (item 2100), but the pull request whose body says `Fixes-main-red: <run id>` for a run
+  that is red now.
+- **A test a change weakens says why (item 2100).** A removed or changed assertion, a removed test, a new skip,
+  xfail, rerun or raised timeout is named, file by file, in a `Test-change:` line of a commit's body, with what the old
+  assertion caught; the gate and the pre-push hook fail without it. A test the code broke is fixed in the code. Commits
+  are made with the repository's hooks: one without the commit hook's stamp is refused ([Development](docs/development.md)).
 - **Merging main** into a branch whose own change is unchanged costs no review (the hook sees it); do it when the
   branch is ready, never while a test run of the same worktree is going.
 - **A failure that is not the change's** (a known flaky test, `main` red): rerun the job (`gh run rerun <id> --failed`)

@@ -29,7 +29,7 @@ pytestmark = [pytest.mark.live, pytest.mark.asyncio(loop_scope="module")]
 OLLAMA_ROOT: str = "http://localhost:11434"
 CHOSEN: str = "deepseek-v4.1-flash:cloud"
 CHOSEN_REF: str = f"ollama:{CHOSEN}"
-MAIN_REF: str = "ollama:minimax-m2.7:cloud"
+MAIN_REF: str = "ollama:glm-5.3-flash:cloud"
 MISSING_REF: str = "ollama:no-such-model:cloud"
 RUN_TIMEOUT_S: float = 600.0
 COLOUR: str = "teal"
