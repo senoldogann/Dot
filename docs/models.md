@@ -410,10 +410,29 @@ answer keeps its words, Ollama's too.
   the run's reasoning level, with the summary of its thinking shown; `off` turns thinking off where the model allows it,
   and is rounded to `low` where it does not. A model without adaptive thinking (the 4.5 generation and older) runs
   without thinking at its default level. The prompt is cached from one step of a run to the next (for five minutes, or an hour:
-  below), and from one run of a chat to the next: the system prompt is the same bytes from one message of a chat to the next (it
-  names the day and the time zone; the time of day, the notes recalled for the message and the skills that fit it go in
+  below), and from one run of a chat to the next: the system prompt is the same bytes from one message of a chat to the next (the
+  time of day, the notes recalled for the message and the skills that fit it go in
   a note under the message, item 404, and so does how the run was started, by the owner, a schedule, a watcher, a
-  phone's message or another run, with what that asks of it, item 1219), so the cache holds the instructions and the history up to the message. A
+  phone's message or another run, with what that asks of it, item 1219), so the cache holds the instructions and the history up to the message.
+  What the instructions list moves between two messages of a chat (a skill learned meanwhile, an MCP server that
+  connected, a bot made, Dot Next opened or closed on the phone, the day), so a chat keeps the instructions its first
+  message was sent with (item 2268, `agent/prompt_pin.py`, `[agent] pinned_instructions`): the parts that list what the
+  run has (the tool groups, the skills, the bots, the calendars' sources, the helper models, the environment's day and
+  phone, what Dot knows of you) are kept for the chat as they were written (in the store's key/value table under the
+  chat's id, out of every read of the chats, gone with the chat), a later run sends those bytes, and what
+  they would list now is told in a note under the message: every difference from the instructions (*Now also*, *No
+  longer*), in place of any earlier such note. Whether the chat was told is read from the chat's own history, the
+  newest such note in it being the one that stands, so a note a rewind took out or a task was cut before writing is
+  written again; a compaction that folded it away has it handed again. The rules are never kept: a change of them (a
+  new version of Dot, another mode or approval, your free mode), a history written anew (a compaction, a rewind to a
+  version before) or differences past 6,000 characters write the instructions again as they stand, and a note of the
+  old ones still in the chat is said to hold no more. Each run records which it was (`prompt_pin`: `reason` `first`,
+  `kept`, `rules`, `history` or `size`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
+  from the run before it in 21 of 59 follow-ups of 2026-11-29 and 11-30, which read 0 to 1 % of their first step from
+  the cache where the others read 92 %. A window too small for every tool (or for the kept instructions with every
+  tool), a run on your Claude plan and a part handed to a plain helper, whose chat no second run follows, get the
+  instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing
+  in the chat holds no more. A
   question Dot asks once (the review model's, a summary, a recap, a consult) is not cached (item 1010): writing the
   cache costs a quarter more than reading the prompt, and nothing would read it back. A run of a chat whose last call
   was between five minutes and fifty-five minutes before writes its cache for an hour instead of five minutes

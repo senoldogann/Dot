@@ -401,6 +401,13 @@ first_words = true
 # your message's language, in place of its first line cut at 60 characters; a name you gave the chat meanwhile stays
 # (item 2261). One short call of the fast model a chat. false: a chat keeps its first line as its title.
 chat_titles = true
+# A chat keeps the instructions its first message was sent with: what they list (your tool groups, skills and bots, the
+# day, what Dot knows of you) and that changed since is told in a note under your next message, so that the provider's
+# cache holds the instructions and the whole conversation from one message to the next (item 2268: a changed prompt read
+# 0 to 1 % of a follow-up's first step from the cache, where an unchanged one read 92 %). The rules are never kept: a
+# change of them, of the mode or of the approvals writes the instructions again. false: every task's instructions are
+# written from the state of the moment.
+pinned_instructions = true
 # How many tasks work at once in one chat, the chat's own run included (item 1984). Above 1, a request of its own
 # (busy_parallel) starts in a lane of the chat, a thread of its own the chat list does not show, rather than in a chat
 # of its own, given what the chat said so far; the answer to a question card goes to the task that asked even when

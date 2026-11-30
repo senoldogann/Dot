@@ -1167,34 +1167,69 @@ def turn_note(
     return clock_note(now) if recalled == "" else f"{clock_note(now)}\n\n{recalled}"
 
 
-def build_system_prompt(inputs: PromptInputs) -> str:
+class PromptSection(FrozenModel):
+    """One part of a run's instructions, in its place among the others; ``text`` is empty for a part the run has none
+    of. A ``listed`` part lists what the run has as it starts (its tool groups, its skills, its teammates, the sources
+    of the owner's calendars, the day, what Dot knows of the owner): what it lists changes from one message of a chat
+    to the next while the rules stay, so a chat keeps the text it began with and is told the difference in a note
+    (item 2268, :mod:`dotagent.agent.prompt_pin`). Every other part is rules, which always stand as they are now."""
+
+    key: str
+    text: str
+    listed: bool
+
+
+def prompt_sections(inputs: PromptInputs) -> tuple[PromptSection, ...]:
+    """The parts of the system prompt of ``inputs``, in their order, the empty ones too."""
     work, rest, closing = _TEXTS[inputs.style]
-    sections: list[str] = [
-        _lead_section(inputs.lead, inputs.tool_names),
-        _agent_section(inputs.agent),
-        f"{work}\n{_ending(inputs.mode, inputs.campaign_session)}",
-        _no_commands_section(inputs.tool_names),
-        _ALWAYS_A_WAY.format(blunt=_BLUNT[inputs.style]),
-        CHARACTER,
-        _habits_section(inputs.habits),
-        f"{rest}\n- {_SECRETS_TYPED if inputs.approvals == 'yolo' else _SECRETS_REFUSED}\n{closing}",
-        _tool_guidance_section(inputs.tool_guidance),
-        _mcp_section(inputs.tool_names),
-        _accounts_section(inputs.tool_names),
-        _calendars_section(inputs.tool_names),
-        _vault_section(inputs.tool_names),
-        _groups_section(inputs.tool_names, inputs.group_purposes),
-        _skills_section(inputs.skills, inputs.skills_left, inputs.tool_names, inputs.skills_left_names),
-        _pages_section(inputs.tool_names),
-        _help_section(inputs.tool_names),
-        code_section(inputs.tool_names),
-        _delegate_section(inputs.tool_names, inputs.team),
-        _helpers_section(inputs.helpers, inputs.tool_names),
-        _team_section(inputs.agent, inputs.team, inputs.tool_names),
-        _environment(inputs),
-        _memory_section(inputs.memories, inputs.memories_left_out, inputs.owner),
+    rules: bool = False
+    listed: bool = True
+    parts: list[tuple[str, str, bool]] = [
+        ("lead", _lead_section(inputs.lead, inputs.tool_names), rules),
+        ("agent", _agent_section(inputs.agent), rules),
+        ("work", f"{work}\n{_ending(inputs.mode, inputs.campaign_session)}", rules),
+        ("no_commands", _no_commands_section(inputs.tool_names), rules),
+        ("always_a_way", _ALWAYS_A_WAY.format(blunt=_BLUNT[inputs.style]), rules),
+        ("character", CHARACTER, rules),
+        ("habits", _habits_section(inputs.habits), rules),
+        (
+            "tools",
+            f"{rest}\n- {_SECRETS_TYPED if inputs.approvals == 'yolo' else _SECRETS_REFUSED}\n{closing}",
+            rules,
+        ),
+        ("tool_guidance", _tool_guidance_section(inputs.tool_guidance), rules),
+        ("mcp", _mcp_section(inputs.tool_names), rules),
+        ("accounts", _accounts_section(inputs.tool_names), rules),
+        ("calendars", _calendars_section(inputs.tool_names), listed),
+        ("vault", _vault_section(inputs.tool_names), rules),
+        ("groups", _groups_section(inputs.tool_names, inputs.group_purposes), listed),
+        (
+            "skills",
+            _skills_section(inputs.skills, inputs.skills_left, inputs.tool_names, inputs.skills_left_names),
+            listed,
+        ),
+        ("pages", _pages_section(inputs.tool_names), rules),
+        ("help", _help_section(inputs.tool_names), rules),
+        ("code", code_section(inputs.tool_names), rules),
+        ("delegate", _delegate_section(inputs.tool_names, inputs.team), rules),
+        ("helpers", _helpers_section(inputs.helpers, inputs.tool_names), listed),
+        ("team", _team_section(inputs.agent, inputs.team, inputs.tool_names), listed),
+        ("environment", _environment(inputs), listed),
+        ("memory", _memory_section(inputs.memories, inputs.memories_left_out, inputs.owner), listed),
     ]
-    return "\n\n".join(section for section in sections if section)
+    return tuple(PromptSection(key=key, text=text, listed=lists) for key, text, lists in parts)
+
+
+def rules_text(inputs: PromptInputs) -> str:
+    """What of the system prompt of ``inputs`` is rules (item 2268): every part that is not ``listed``, and the lines
+    of the environment that say how the run works (its mode, its approvals, its working directory), which stand in a
+    listed part beside the day. Two runs of a chat whose rules are the same may keep the same instructions."""
+    how: PromptInputs = inputs.model_copy(update={"today_text": "", "phone": False, "devtools": None})
+    return "\n\n".join([*(part.text for part in prompt_sections(inputs) if not part.listed), _environment(how)])
+
+
+def build_system_prompt(inputs: PromptInputs) -> str:
+    return "\n\n".join(part.text for part in prompt_sections(inputs) if part.text)
 
 
 def team_sections(

@@ -144,10 +144,21 @@ from dotagent.agent.prompt import (
     forgotten_unnamed,
     handed_note_ids,
     notes_missing,
+    prompt_sections,
     recalled_again,
+    rules_text,
     started_note,
     turn_note,
     with_phone,
+)
+from dotagent.agent.prompt_pin import (
+    PIN_EVENT,
+    PinnedPrompt,
+    PromptPin,
+    holds_note,
+    note_to_tell,
+    pin_prompt,
+    rules_digest,
 )
 from dotagent.agent.proof import (
     PROOF_CHECKED_EVENT,
@@ -359,7 +370,7 @@ from dotagent.tools.browser import withheld_vault_tools
 from dotagent.tools.campaign import CAMPAIGN_TOOLS
 from dotagent.tools.consult import CONSULT_TOOL
 from dotagent.tools.context import AskMode, Spawner, ToolContext
-from dotagent.tools.delegate import DELEGATE_TOOL, closing_step, delegated_evidence
+from dotagent.tools.delegate import DELEGATE_SOURCE, DELEGATE_TOOL, closing_step, delegated_evidence
 from dotagent.tools.groups import (
     ACCOUNTS_GROUP,
     BROWSER_GROUP,
@@ -3287,6 +3298,43 @@ async def withheld_tools(
     return frozenset(names & offered)
 
 
+def notes_again(started: str, this_run: str, listed_since: str, said: Sequence[str], recalled: str) -> str:
+    """What a run is handed again after a compaction folded messages away: the note of how it was started, unless what
+    is left of this run's own messages (``this_run``) still holds it; what its instructions list that stands otherwise
+    now (``listed_since``, item 2268), unless one of the user messages left (``said``) still holds that note whole, for
+    the instructions the run sends are its chat's kept ones whatever the summary kept; and the notes recalled for its
+    message that the context no longer carries (``recalled``). "" when nothing is to be handed again."""
+    listed: str = "" if any(holds_note(text, listed_since) for text in said) else listed_since
+    parts: tuple[str, ...] = ("" if started in this_run else started, listed, recalled)
+    return "\n\n".join(part for part in parts if part != "")
+
+
+def _kept_pin(stored: str | None, thread_id: str) -> PromptPin | None:
+    """The chat's kept instructions as stored, ``None`` for none; one that does not read (written by another version
+    of Dot) is logged and counts as none, so the instructions are written again."""
+    if stored is None:
+        return None
+    try:
+        return PromptPin.model_validate_json(stored)
+    except ValidationError as error:
+        log.warning("prompt_pin_unread", thread_id=thread_id, error=str(error))
+        return None
+
+
+async def _pinned_prompt(runtime: Runtime, run: RunRecord, inputs: PromptInputs, tail: str) -> PinnedPrompt:
+    """The instructions ``run`` sends as its chat keeps them (item 2268, :mod:`dotagent.agent.prompt_pin`): the chat's
+    pin is read, the prompt of ``inputs`` with ``tail`` after it is held against it, and instructions written again
+    are kept for the chat's next run."""
+    stored, version = await runtime.store.prompt_pin(run.thread_id)
+    pin: PromptPin | None = _kept_pin(stored, run.thread_id)
+    pinned: PinnedPrompt = pin_prompt(
+        prompt_sections(inputs), rules_digest(rules_text(inputs), tail), tail, version, pin
+    )
+    if pinned.pin != pin:
+        await runtime.store.set_prompt_pin(run.thread_id, pinned.pin.model_dump_json())
+    return pinned
+
+
 async def run_agent(agent: AgentRun) -> RunEnd:
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
@@ -3439,6 +3487,21 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             held.prompt_inputs,
             held.system,
         )
+    # A chat keeps the instructions it began with, and what they list that has changed since is told under the message
+    # (item 2268), so that the provider's cache holds them and the history from one message to the next. A window too
+    # small for every tool is sent the instructions written for what it holds; and a part delegated to a plain helper
+    # runs in a chat of its own that no second run follows, so it keeps nothing.
+    listed: PinnedPrompt | None = (
+        await _pinned_prompt(runtime, run, prompt_inputs, free_line)
+        if config.pinned_instructions and held is None and run.source != DELEGATE_SOURCE
+        else None
+    )
+    if listed is not None and _fit_tools(system_message(listed.system), specs, scaffold)[1]:
+        # The kept instructions may hold more than those of the moment (a skill deleted since): where they do not fit
+        # the window with every tool and those of the moment do, the run is sent the latter (the pre-push review).
+        listed = None
+    if listed is not None:
+        system = system_message(listed.system)
     require_room(scaffold, estimate_tokens([system], specs))
     candidates: tuple[_Candidate, ...] = await _routing(agent, ref, bool(specs), estimate_tokens([system], specs))
     history: list[Message] = repair_history(
@@ -3507,11 +3570,34 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # How the run was started goes under its goal, not into the system prompt (item 1219), and comes again after a
     # compaction that folded it away.
     started_text: str = started_note(prompt_inputs)
+    # What the instructions list that stands otherwise now (item 2268): told unless the newest such note the chat's
+    # history holds says it already, and, like the note of how the run was started, again after a compaction that
+    # folded it away.
+    # A run that sends the instructions of the moment has no difference to tell, and says so over a note of the kept
+    # ones that still stands in the chat.
+    listed_since: str = "" if listed is None else listed.since
+    listed_note: str = note_to_tell(listed_since, [message.content for message in history if message.role == "user"])
+    if listed is not None:
+        await runtime.bus.emit(
+            run.id,
+            PIN_EVENT,
+            {"reason": listed.reason, "changed": list(listed.changed), "told": listed_note != ""},
+            True,
+        )
     history.append(
         await _stored_note(
             agent,
-            f"{started_text}\n\n"
-            + turn_note(datetime.now().astimezone(), fresh_notes, recalled.tainted_left_out, extra_skills, forgotten),
+            "\n\n".join(
+                part
+                for part in (
+                    started_text,
+                    listed_note,
+                    turn_note(
+                        datetime.now().astimezone(), fresh_notes, recalled.tainted_left_out, extra_skills, forgotten
+                    ),
+                )
+                if part != ""
+            ),
         )
     )
     facts: RunFacts = new_facts()
@@ -3770,8 +3856,12 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             this_run: str = "\n".join(
                 message.content for message in _since_goal(history, goal) if message.role == "user"
             )
-            again: str = "\n\n".join(
-                part for part in ("" if started_text in this_run else started_text, recalled_text) if part != ""
+            again: str = notes_again(
+                started_text,
+                this_run,
+                listed_since,
+                [message.content for message in history if message.role == "user"],
+                recalled_text,
             )
             if again != "":
                 history.append(await _stored_note(agent, again))

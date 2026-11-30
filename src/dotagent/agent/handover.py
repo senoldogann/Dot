@@ -33,6 +33,7 @@ from dotagent.agent.loop import (
 )
 from dotagent.agent.progress import can_ask_user, question_mode
 from dotagent.agent.prompt import PromptInputs, started_note, turn_note
+from dotagent.agent.prompt_pin import note_to_tell
 from dotagent.agent.scaffold import PROFILE_RUNS, Scaffold, scaffold_for
 from dotagent.agent.verify import RunFacts, new_facts
 from dotagent.core.logs import get_logger
@@ -244,4 +245,7 @@ async def handed_notes(
     noted: str = turn_note(
         datetime.now().astimezone(), list(handed.fresh), recalled.tainted_left_out, skills, list(handed.forgotten)
     )
-    return f"{started_note(inputs)}\n\n{noted}"
+    # The program is sent the instructions of the moment, never a chat's kept ones (item 2268): a note of what a kept
+    # prompt listed otherwise, which a run of Dot's own loop left in the chat, is said to hold no more.
+    listed: str = note_to_tell("", [carried])
+    return "\n\n".join(part for part in (started_note(inputs), listed, noted) if part != "")
