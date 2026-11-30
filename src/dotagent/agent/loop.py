@@ -329,6 +329,7 @@ from dotagent.skills.types import SKILL_TOOL, Skill, SkillCatalog
 from dotagent.store.endings import (
     GOAL_CHECK_MARK,
     GOAL_CHECK_UNAVAILABLE,
+    HANDED_BACK_NOTE,
     OWNER_WAIT_NOTE,
     PREFIX_CUT_SHORT,
     PREFIX_MODEL_REFUSED,
@@ -1614,6 +1615,20 @@ def owner_wait_end(reason: str, ended: RunOutcome) -> RunOutcome:
     row does not count a failure the owner has to clear."""
     marked: str = _with_check_note(ended.result, f"{OWNER_WAIT_NOTE}{reason}")
     return ended.model_copy(update={"status": "done", "result": marked, "goal_blocked": True})
+
+
+def handed_back_end(ended: RunOutcome) -> RunOutcome:
+    """The end of a helper's or an asked agent's run whose finish said the goal was not reached in whole (item 2243):
+    done, its answer kept with :data:`HANDED_BACK_NOTE` under it, so that the run that asked reads the problem and
+    decides what comes next, and the agent's own chat reads a part handed back, not "The run failed" (the owner's report
+    of 2026-11-30, a job scout and a form filler of a team)."""
+    return ended.model_copy(update={"status": "done", "result": _with_check_note(ended.result, HANDED_BACK_NOTE)})
+
+
+def hands_back(ended: RunOutcome, run: RunRecord) -> bool:
+    """Whether ``ended``, a finish of ``run``, is handed back (item 2243): a finish without success of a run another
+    run asked (a helper, an agent it messaged), not a campaign's session, whose campaign follows its own failures."""
+    return ended.status == "failed" and run.parent_run_id is not None and run.campaign_id is None
 
 
 EVIDENCE_REMINDER_EVENT: str = "evidence_reminder"
@@ -4290,6 +4305,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 run.id, FINISH_AFTER_FAILURE_EVENT, {"calls": [outcome.call.name for outcome in unread]}, True
             )
             continue
+        if hands_back(ended, run) and not agent.inbox.asks():
+            # A part not reached in whole goes back to the run that asked, said in the answer (item 2243): no goal
+            # check or plan reminder holds a finish that already says it did not get there.
+            return run_end(agent, history, goal, _with_restated(restating, handed_back_end(ended)), facts)
         if run.mode != "chat":
             unclosed: tuple[int, ...] = open_steps((await current_plan(agent)).steps)
             if unclosed and plan_reminders < config.stall_limit:

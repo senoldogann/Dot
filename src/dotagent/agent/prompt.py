@@ -793,8 +793,8 @@ pages, application windows or MCP tools, the report arrives inside <delegate_con
 
 _DELEGATE_TEAM: str = (
     "- A part that fits the role of an agent under Team below is that agent's: send it with message_agent, not to "
-    "delegate. With a team, delegate and create_agent take agents_considered: the agents nearest the part and why "
-    "none fits (item 950)."
+    "delegate. With a team, delegate takes agents_considered: the agents nearest the part and why none fits (item "
+    "950); create_agent asks for it only when an agent of the team is close to the new one."
 )
 
 _HELPERS_INTRO: str = "# Helpers\n- The user set up other models to help you: {helpers}."
@@ -1214,10 +1214,10 @@ def _team_section(agent: AgentBrief | None, team: Sequence[AgentBrief], tool_nam
             [
                 "# Team",
                 "- You have no team yet. When the work splits into roles (finding sources, writing copy, checking) or "
-                "into parts that recur, make the teammates it needs with create_agent, each with one job and only the "
-                "tools its role needs, named one by one, and send them the parts with message_agent; they stay under "
-                "Agents for later runs. Never make one for a single step. Asked for a team, make its agents, then "
-                "create_team.",
+                "into parts that recur, make the teammates it needs with create_agent, each with one job (it gets "
+                "every tool unless you name some to narrow it), and send them the parts with message_agent; they stay "
+                "under Agents for later runs. Never make one for a single step. Asked for a team, make its agents, "
+                "then create_team.",
                 *managing,
             ]
         )

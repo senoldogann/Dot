@@ -36,7 +36,7 @@ from dotagent.core.text import has_verification, truncate_tail, unclosing
 from dotagent.notify.owner import tell_owner
 from dotagent.proactive.text import one_line
 from dotagent.store.db import Store
-from dotagent.store.endings import Ending, classify_ending
+from dotagent.store.endings import Ending, classify_ending, ended_as
 from dotagent.store.models import (
     OPEN_WORK_ORDERS,
     WORKING_STATUSES,
@@ -127,8 +127,8 @@ def review_note(order: WorkOrderRecord, agent: str, run: RunRecord, tainted: boo
     body: str = fenced("agent_reply", said, nonce) if tainted else said
     return (
         f"[Note from Dot: work order {order.id} ({one_line(order.title, _LINE_CHARS)!r}), attempt {order.attempts} by "
-        f"{one_line(agent, 60)}, ended as {run.status} and waits for your review. Judge its answer against what done "
-        f"means with review_work.]\n{body}"
+        f"{one_line(agent, 60)}, ended as {ended_as(run)} and waits for your review. Judge its answer against what "
+        f"done means with review_work.]\n{body}"
     )
 
 
@@ -311,7 +311,7 @@ class WorkDesk:
             order.id,
             "in_review",
             ("working", "in_review"),
-            note=f"attempt {order.attempts} ended as {run.status}",
+            note=f"attempt {order.attempts} ended as {ended_as(run)}",
             last_run=run.id,
             tainted=outcome.tainted,
         )
@@ -591,7 +591,7 @@ class WorkDesk:
             elif not following:
                 tainted: bool = await self._manager.ended_tainted(run.id)
                 said: str = "" if tainted else f": {one_line(run.result, _NOTE_CHARS)}"
-                await self._to_review(order.id, f"its run {run.status}{said}", tainted)
+                await self._to_review(order.id, f"its run {ended_as(run)}{said}", tainted)
 
     async def _to_review(self, order_id: str, why: str, tainted: bool) -> None:
         """Move the order, as it stands now, to review for ``why`` and tell the lead; an order that moved on since the

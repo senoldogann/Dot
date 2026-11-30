@@ -90,7 +90,15 @@ struct HomeShell: View {
         }
         // Back on the home: the agents' home chats (outside the list's window) are read again, so a chat read stops
         // counting as unread.
-        .onChange(of: selection == nil) { _, home in if home { Task { await model.loadAgents() } } }
+        // The teams too (item 2244): a team Dot made in a chat showed only after the app was opened again.
+        .onChange(of: selection == nil) { _, home in
+            if home {
+                Task {
+                    await model.loadAgents()
+                    await model.loadTeams()
+                }
+            }
+        }
         // `initial`: the rows may be read before the home is first drawn, and the first chat opens then too.
         .onChange(of: model.list.rows.count, initial: true) { _, count in
             if opensFirstChat, selection == nil, count > 0 { selection = BotRoute(bot: dotAgentId, thread: model.list.ordered.first?.summary.id, find: nil) }
@@ -152,7 +160,10 @@ struct HomeList: View {
                 .readableColumn()
             }
             .scrollDismissesKeyboard(.interactively)
-            .refreshable { await model.loadAgents() }
+            .refreshable {
+                await model.loadAgents()
+                await model.loadTeams()
+            }
             .background(Tone.ground)
             .overlay {
                 if bots.count == 1, bots[0].chats.isEmpty, model.list.freshness == .empty, model.transport == .connecting {
@@ -237,6 +248,17 @@ struct HomeList: View {
             .padding(.horizontal, Space.gutter)
             .accessibilityElement(children: .combine)
         }
+        // The owner's group chats first, under their heading, each with its bots' faces (item 2244): they stood at the
+        // end of a long list of bots, where a team Dot made could not be found.
+        if !model.teams.isEmpty {
+            sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
+            ForEach(model.teams, id: \.record.id) { team in
+                Button { openTeam(team.record.id) } label: { TeamRowView(team: team) }
+                    .buttonStyle(RowPressStyle())
+                    .accessibilityIdentifier("home.team.\(team.record.name)")
+            }
+            if bots.count > 1 { sectionHeader(String(localized: "Bots", comment: "Title of the home: the list of bots")) }
+        }
         LazyVStack(spacing: 0) {
             ForEach(bots.dropFirst()) { bot in
                 Button { open(BotRoute(bot: bot.id, thread: nil, find: nil)) } label: {
@@ -248,25 +270,19 @@ struct HomeList: View {
                 .id(bot.id)
             }
         }
-        if !model.teams.isEmpty {
-            Text(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
-                .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Space.gutter).padding(.top, Space.m)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(model.teams, id: \.record.id) { team in
-                Button { openTeam(team.record.id) } label: {
-                    ListRow(systemImage: "person.3", title: team.record.name, description: nil, accessory: .chevron)
-                }
-                .buttonStyle(RowPressStyle())
-                .accessibilityIdentifier("home.team.\(team.record.name)")
-            }
-        }
         if bots.count == 1, model.list.freshness == .live {
             Text(String(localized: "Make a bot with + to give a job its own chat.", comment: "Home: the hint when the owner has no agent yet"))
                 .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
                 .padding(Space.xl)
         }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Space.gutter).padding(.top, Space.m).padding(.bottom, Space.xxs)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// Dot, large and centred (Grok's featured bot, in Dot's own face).
@@ -819,5 +835,41 @@ struct NewBotSheet: View {
             }
             writing = false
         }
+    }
+}
+
+/// A group chat's row on the home (item 2244): its bots' faces overlapping, its name and who is in it.
+struct TeamRowView: View {
+    let team: TeamSummary
+
+    private var members: [TeamMember] { team.members ?? [] }
+
+    var body: some View {
+        HStack(spacing: Space.m) {
+            ZStack(alignment: .leading) {
+                if members.isEmpty {
+                    Symbol(name: "person.3", context: .tool).foregroundStyle(Tone.secondary)
+                } else {
+                    ForEach(Array(members.prefix(3).enumerated()), id: \.element.id) { index, member in
+                        BotFace(id: member.id, look: member.look, size: 26)
+                            .offset(x: CGFloat(index) * 16)
+                    }
+                }
+            }
+            .frame(width: 58, height: 44, alignment: .leading)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                if !members.isEmpty {
+                    Text(members.map(\.name).formatted(.list(type: .and)))
+                        .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Space.gutter)
+        .frame(minHeight: Metric.rowWithDescription)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }

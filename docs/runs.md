@@ -367,6 +367,11 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task in scope moves the run to a standby or review model of another family with the task's grounds (item 2201); a
   model that still declines does the parts it will, and a third no ends the run with the model's words and its page
   offers **Restart on…** (see the same page).
+- A helper, or a bot another run asked for a part, whose `finish` says it did not reach its goal ends done, handed
+  back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no "The run failed", and the
+  run that asked reads "ended as handed back" with it, a part not done (its plan step is marked failed), and decides
+  what comes next. A limit, a stall or an error of the model still ends it failed; Dot's loop, Claude Code and OpenCode
+  all end it so.
 - A run that cannot go on without decisions only you can make ends with them as questions (item 2130): its `finish`
   names each one (`questions`, at most six, with options where there are some, the recommended one marked), and they are
   left on the chat as `ask_user` leaves a question, on the one card of the chat's questions (one Submit answers them

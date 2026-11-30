@@ -30,8 +30,8 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.endings import classify_ending
 from dotagent.store.models import RunRecord
-from dotagent.tools.campaign import CAMPAIGN_NOTE_TOOL
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.team import CREATE_AGENT_TOOL, MESSAGE_AGENT_TOOL, TEAM_SOURCE
 
@@ -275,6 +275,92 @@ async def test_an_agent_that_runs_yolo_answers_a_run_that_asks_by_asking(
         assert (child.status, child.approvals) == ("done", answered), (asked, child)
 
 
+async def test_an_agent_that_does_not_reach_its_part_hands_it_back_done_with_why(
+    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
+) -> None:
+    """Item 2243: an agent asked for a part whose finish says it did not get there ends done, handed back, its answer
+    saying why, not failed in its own chat; the run that asked reads it as a part not done, with that answer."""
+    made = await client.post(
+        "/api/agents",
+        json={
+            "name": "Filler",
+            "role": "Fills forms",
+            "instructions": "Be brief.",
+            "model": "",
+            "effort": None,
+            "approvals": "yolo",
+        },
+    )
+    assert made.status_code == 201, made.text
+    MODEL.script = ScriptedProvider(
+        _PROVIDER,
+        [
+            _turn(MESSAGE_AGENT_TOOL, {"agent": "Filler", "message": "Submit the form."}),
+            _turn(FINISH_TOOL, {"answer": "The form needs a code sent to the owner's phone.", "success": False}),
+            _turn(FINISH_TOOL, {"answer": "Filler needs the owner's code.", "success": True}),
+        ],
+    )
+    started = await client.post("/api/runs", json={"goal": "Ask Filler to submit the form", "approvals": "yolo"})
+    assert started.status_code == 201, started.text
+    run_id: str = started.json()["id"]
+    async with asyncio.timeout(_RUN_WAIT_S):
+        await manager.wait(run_id)
+    (child,) = await runtime.store.list_child_runs(run_id)
+    assert child.status == "done", child
+    assert classify_ending(child.status, child.result, child.end_reason) == "handed_back"
+    assert child.result.startswith("The form needs a code sent to the owner's phone.")
+    results: list[str] = [message.content for message in MODEL.requests[-1].messages if message.role == "tool"]
+    assert any("ended as handed back" in result and "a code sent to the owner's phone" in result for result in results)
+
+
+async def test_a_bot_bounded_to_some_tools_makes_bots_within_them(
+    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
+) -> None:
+    """Items 307 and 2242: a run of a bot that names its tools hands on none beyond them: a bot it makes that asks for
+    another is refused, and one that names none gets the maker's own tools, not every tool."""
+    made = await client.post(
+        "/api/agents",
+        json={
+            "name": "Bounded Maker",
+            "role": "Makes helpers",
+            "instructions": "Be brief.",
+            "model": "",
+            "effort": None,
+            "approvals": "yolo",
+            "tools": ["read_file", CREATE_AGENT_TOOL],
+        },
+    )
+    assert made.status_code == 201, made.text
+    MODEL.script = ScriptedProvider(
+        _PROVIDER,
+        [
+            ScriptedTurn(
+                text="",
+                calls=(
+                    _make("Scribbler", "Scribbles notes", ["write_file"]),
+                    _make("Margin Keeper", "Keeps the margins", []),
+                ),
+            ),
+            ScriptedTurn(text="Made Margin Keeper.", calls=()),
+        ],
+    )
+    asked: int = len(MODEL.requests)
+    started = await client.post(
+        "/api/runs",
+        json={"goal": "Make two helpers", "approvals": "yolo", "mode": "chat", "agent_id": made.json()["id"]},
+    )
+    assert started.status_code == 201, started.text
+    async with asyncio.timeout(_RUN_WAIT_S):
+        await manager.wait(started.json()["id"])
+    results: list[str] = [message.content for message in MODEL.requests[asked + 1].messages if message.role == "tool"]
+    assert "an agent gets only tools this run has, not write_file" in results
+    agents: dict[str, list[str]] = {
+        row["record"]["name"]: row["record"]["tools"] for row in (await client.get("/api/agents")).json()
+    }
+    assert "Scribbler" not in agents
+    assert agents["Margin Keeper"] == sorted(["read_file", CREATE_AGENT_TOOL])
+
+
 def _make(name: str, role: str, tools: list[str]) -> ScriptedCall:
     return ScriptedCall(
         tool=CREATE_AGENT_TOOL,
@@ -303,10 +389,10 @@ async def _chat(client: httpx.AsyncClient, manager: RunManager, goal: str) -> st
 async def test_dot_builds_a_team_within_its_bounds_and_a_run_of_another_chat_sends_it_work_by_name(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
 ) -> None:
-    """Item 307: a run makes its agents, each with tools of its own (a tool the run lacks is refused; as many as the
-    work needs, item 951: seven here, where six a run were made before), and sends one of them work at once; the
-    Agents list shows the team as made by that run; a run in another chat is told of the team and sends another member
-    work by its name."""
+    """Item 307: a run makes its agents, each with the tools named, or every tool when it names none (item 2242; as
+    many as the work needs, item 951: eight here, where six a run were made before), and sends one of them work at
+    once; the Agents list shows the team as made by that run; a run in another chat is told of the team and sends
+    another member work by its name."""
     MODEL.script = ScriptedProvider(
         _PROVIDER,
         [
@@ -315,7 +401,7 @@ async def test_dot_builds_a_team_within_its_bounds_and_a_run_of_another_chat_sen
                 calls=(
                     _make("Reader", "Reads the sources", ["read_file"]),
                     _make("Writer", "Writes the summary", ["write_file", "read_file"]),
-                    _make("Planner", "Plans the campaign", [CAMPAIGN_NOTE_TOOL]),
+                    _make("Planner", "Plans the campaign", []),
                     _make("Checker", "Checks the summary", ["read_file"]),
                     _make("Editor", "Edits the summary", ["read_file"]),
                     _make("Linker", "Checks the links", ["read_file"]),
@@ -338,16 +424,17 @@ async def test_dot_builds_a_team_within_its_bounds_and_a_run_of_another_chat_sen
     assert {name: record["tools"] for name, record in made.items()} == {
         "Reader": ["read_file"],
         "Writer": ["write_file", "read_file"],
+        # None named is every tool (item 2242), kept as none named.
+        "Planner": [],
         "Checker": ["read_file"],
         "Editor": ["read_file"],
         "Linker": ["read_file"],
         "Speller": ["read_file"],
         "Extra": ["read_file"],
     }
-    # The refusal came back as the result of its call, and no other: the seventh agent was made (item 951).
+    # No call was refused: the eighth agent was made too (item 951).
     results: list[str] = [message.content for message in MODEL.requests[asked + 1].messages if message.role == "tool"]
-    assert f"an agent gets only tools this run has, not {CAMPAIGN_NOTE_TOOL}" in results
-    assert not [result for result in results if "a run makes at most" in result]
+    assert not [result for result in results if "a run makes at most" in result or "only tools" in result]
     # Reader answered in a run of its own, in its voice, with Dot's instructions and no tool beyond its own.
     readers: ChatRequest = MODEL.requests[asked + 2]
     assert _system(readers).startswith("You are Reader, an agent Dot made: Reads the sources.")

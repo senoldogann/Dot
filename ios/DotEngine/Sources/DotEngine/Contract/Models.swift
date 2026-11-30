@@ -823,6 +823,16 @@ public struct NamedRecord: Codable, Sendable, Hashable {
 
 public struct TeamSummary: Codable, Sendable, Hashable {
     public let record: NamedRecord
+    /// Its agents as they are now, in the team's order (item 2244): their faces and names on its row; absent from an
+    /// older daemon.
+    public let members: [TeamMember]?
+}
+
+/// An agent of a team as the team's row draws it: its id, name and face.
+public struct TeamMember: Codable, Sendable, Hashable {
+    public let id: String
+    public let name: String
+    public let look: AgentLook?
 }
 
 /// A schedule of a chat as its view lists it (the daemon's `ThreadAutomation`): its id, name and the message it sends.
