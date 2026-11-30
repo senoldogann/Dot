@@ -137,42 +137,45 @@ public func unreadBots(_ bots: [Bot], except current: String?, muted: Set<String
     bots.filter { $0.id != current && !muted.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.count
 }
 
-/// What the home's search finds (PLAN §27: bots, chats, messages, files): the bots whose name or role holds every word,
-/// the chats whose title or last line does, the daemon's finds in what the chats say (a chat named once), and the
-/// files of the chats whose name holds the words.
+/// What the home's search finds (PLAN §27: bots, chats, messages, files): the bots whose name or role holds every word
+/// and the group chats whose name does (item 2277, shown with the bots), the chats whose title or last line does, the
+/// daemon's finds in what the chats say (a chat named once), and the files of the chats whose name holds the words.
 public struct HomeFinds: Sendable, Equatable {
     public let bots: [Bot]
+    public let groups: [GroupChat]
     public let chats: [ThreadRow]
     public let messages: [ChatHit]
     public let files: [FileHit]
 
-    public init(bots: [Bot], chats: [ThreadRow], messages: [ChatHit], files: [FileHit]) {
+    public init(bots: [Bot], groups: [GroupChat], chats: [ThreadRow], messages: [ChatHit], files: [FileHit]) {
         self.bots = bots
+        self.groups = groups
         self.chats = chats
         self.messages = messages
         self.files = files
     }
 
-    public var isEmpty: Bool { bots.isEmpty && chats.isEmpty && messages.isEmpty && files.isEmpty }
+    public var isEmpty: Bool { bots.isEmpty && groups.isEmpty && chats.isEmpty && messages.isEmpty && files.isEmpty }
 }
 
 public func homeFinds(_ query: String, bots: [Bot], groups: [GroupChat], hits: [ChatHit], files: [FileHit]) -> HomeFinds {
     let words: [String] = query.split(whereSeparator: \.isWhitespace).map(String.init)
-    guard !words.isEmpty else { return HomeFinds(bots: [], chats: [], messages: [], files: []) }
+    guard !words.isEmpty else { return HomeFinds(bots: [], groups: [], chats: [], messages: [], files: []) }
     func holds(_ texts: [String]) -> Bool {
         words.allSatisfy { word in texts.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
     }
     let foundBots: [Bot] = bots.filter { holds([$0.record.name, $0.record.role]) }
+    let foundGroups: [GroupChat] = groups.filter { holds([$0.team.record.name, $0.team.record.role ?? ""]) }
     // The group chats' own chats are found by their titles as the bots' are (item 2277).
     let foundChats: [ThreadRow] = (bots.flatMap(\.chats) + groups.flatMap(\.chats)).filter { holds([$0.summary.title, $0.summary.lastMessage]) }
     let named: Set<String> = Set(foundChats.map(\.summary.id))
     var seen: Set<String> = named
     let messages: [ChatHit] = hits.filter { seen.insert($0.threadId).inserted }
-    return HomeFinds(bots: foundBots, chats: foundChats, messages: messages, files: files)
+    return HomeFinds(bots: foundBots, groups: foundGroups, chats: foundChats, messages: messages, files: files)
 }
 
 /// The chips over the search's finds (the owner's ask of 2026-11-27): everything, what the chats say (their titles and
-/// their messages), the bots, or the files. Dot has no group chats to show apart: a chat with a team is a chat.
+/// their messages), the bots, or the files. A group chat found by its name stands with the bots.
 public enum SearchScope: String, CaseIterable, Sendable {
     case all, messages, bots, files
 }
@@ -185,18 +188,19 @@ public func scopedFinds(_ finds: HomeFinds, scope: SearchScope) -> HomeFinds {
     switch scope {
     case .all:
         HomeFinds(
-            bots: Array(finds.bots.prefix(searchAllShown)), chats: Array(finds.chats.prefix(searchAllShown)),
+            bots: Array(finds.bots.prefix(searchAllShown)), groups: Array(finds.groups.prefix(searchAllShown)),
+            chats: Array(finds.chats.prefix(searchAllShown)),
             messages: Array(finds.messages.prefix(searchAllShown)), files: Array(finds.files.prefix(searchAllShown)))
-    case .messages: HomeFinds(bots: [], chats: finds.chats, messages: finds.messages, files: [])
-    case .bots: HomeFinds(bots: finds.bots, chats: [], messages: [], files: [])
-    case .files: HomeFinds(bots: [], chats: [], messages: [], files: finds.files)
+    case .messages: HomeFinds(bots: [], groups: [], chats: finds.chats, messages: finds.messages, files: [])
+    case .bots: HomeFinds(bots: finds.bots, groups: finds.groups, chats: [], messages: [], files: [])
+    case .files: HomeFinds(bots: [], groups: [], chats: [], messages: [], files: finds.files)
     }
 }
 
 /// The scope whose chip shows every find of a kind All cut short ("See all"), for each of the kinds All shows (pure).
 public func cutShort(_ finds: HomeFinds) -> Set<SearchScope> {
     var scopes: Set<SearchScope> = []
-    if finds.bots.count > searchAllShown { scopes.insert(.bots) }
+    if finds.bots.count > searchAllShown || finds.groups.count > searchAllShown { scopes.insert(.bots) }
     if finds.chats.count > searchAllShown || finds.messages.count > searchAllShown { scopes.insert(.messages) }
     if finds.files.count > searchAllShown { scopes.insert(.files) }
     return scopes

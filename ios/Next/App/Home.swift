@@ -537,6 +537,15 @@ struct HomeResults: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.groupedGutter) {
+            // A group chat found by its name, under the home's own heading for them (item 2277); the Bots chip shows all.
+            if !finds.groups.isEmpty {
+                section(String(localized: "Group chats", comment: "Home: the header of the owner's teams"), more: finds.bots.isEmpty ? .bots : nil) {
+                    ForEach(finds.groups) { group in
+                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, now: .now) }
+                            .buttonStyle(RowPressStyle())
+                    }
+                }
+            }
             if !finds.bots.isEmpty {
                 section(String(localized: "Bots", comment: "Title of the home: the list of bots"), more: .bots) {
                     ForEach(finds.bots) { bot in

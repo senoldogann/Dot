@@ -247,7 +247,9 @@ struct BotHeader: ToolbarContent {
                         .background(Tone.action, in: Capsule())
                 }
                 .accessibilityLabel(
-                    String(localized: "Back, \(chat.unreadOthers) bots unread", comment: "VoiceOver: the back button of a bot's chat with the other bots' unread count"))
+                    String(
+                        localized: "Back, \(chat.unreadOthers) unread",
+                        comment: "VoiceOver: the back button of a chat with how many other bots and group chats have something unread"))
             }
         }
         ToolbarItem(placement: .principal) {
@@ -283,7 +285,6 @@ struct BotHeader: ToolbarContent {
                         String(localized: "Bots and chats", comment: "Group chat: the toolbar button that shows the team's bots and its chats"), systemImage: "person.3",
                         action: chat.openProfile
                     )
-                    .accessibilityIdentifier("team.details")
                 }
                 if !chat.isDot {
                     Button(String(localized: "Rename", comment: "Context menu of a chat"), systemImage: "square.and.pencil") { chat.menu(.rename) }

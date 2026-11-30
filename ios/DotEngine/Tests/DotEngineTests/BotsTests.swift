@@ -83,6 +83,7 @@ final class BotsTests: XCTestCase {
         XCTAssertEqual(unreadGroups(groups, except: "team-1"), 0)
         // A group chat's own chats are found by their titles, as a bot's are.
         XCTAssertEqual(homeFinds("newsletter", bots: built, groups: groups, hits: [], files: []).chats.map(\.summary.id), ["g2"])
+        XCTAssertEqual(homeFinds("content", bots: built, groups: groups, hits: [], files: []).groups.map(\.id), ["team-1"], "a group chat is found by its name")
         XCTAssertEqual(homeFinds("newsletter", bots: built, groups: [], hits: [], files: []).chats.map(\.summary.id), [])
     }
 
