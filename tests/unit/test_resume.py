@@ -129,7 +129,8 @@ def test_only_the_newest_run_of_a_thread_that_the_daemon_cut_off_can_be_resumed(
     # The emergency stop is a stop of the owner's too: every run it stopped after a step can be gone on with.
     emergency: RunRecord = _run("cancelled", RESULT_EMERGENCY_STOPPED, UI_SOURCE, None)
     assert handoff_of(emergency) == "stopped" and can_resume(emergency, "run_1")
-    assert not resumes_on_start(emergency, "run_1", [])
+    # It is no cut-off, and the daemon takes up cut-offs alone.
+    assert cut_off_by(emergency) is None
     campaign: RunRecord = _run("failed", "no", UI_SOURCE, None).model_copy(update={"campaign_id": "cmp_1"})
     scheduled_failed: RunRecord = _run("failed", "no", SCHEDULE_SOURCE, None)
     scheduled_cut: RunRecord = _run("failed", RESULT_RESTARTED, SCHEDULE_SOURCE, None)

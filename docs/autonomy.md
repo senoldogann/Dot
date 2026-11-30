@@ -478,8 +478,9 @@ call whose kind Dot cannot tell (a click the screen classifies, a browser click,
 of the daemon that ended knew, an unknown tool); a run of `dotx run`, of a
 channel, of an eval or a code review; a schedule's run, which the scheduler starts once more instead (item 1206); and a
 run that itself resumed another, so a run that brings the daemon down is not resumed again and again. A run you
-stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emergency stop (after which every chat's
-stopped run can be gone on with): Continue resumes it, and your next message starts a run of its own that is told the
+stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emergency stop (a run of yours that the
+emergency stop ended after a step can be gone on with as any you stopped; a helper's and a campaign's session cannot):
+Continue resumes it, and your next message starts a run of its own that is told the
 run was stopped (above). The resumed run keeps the approval mode, the taint,
 the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. So a
 restart (`dotx service restart`, an update) no longer loses a run's work, and an update need not wait for the runs to
