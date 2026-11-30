@@ -190,6 +190,18 @@ async def test_the_name_a_site_goes_by_grounds_it_in_the_owners_words(store: Pat
     assert held.hosts == ("nettiauto.com", "vuokraovi.com", "etuovi.com")
 
 
+async def test_a_page_that_only_names_the_brand_does_not_ground_the_host(store: Path) -> None:
+    # A page is not the owner's words: a competitor's mention, or "Out of scope: nettiauto", must not put the host in
+    # a scope for good.
+    page: str = "https://hackerone.com/acme/policy_scopes"
+    ctx = _context(_Bus(), "go", ((page, "Out of scope: nettiauto — do not test. We compete with Nettiauto."),), None)
+    result = await _call(
+        "scope_add", {"program": "HackerOne · Nettiauto", "hosts": ["nettiauto.com"], "source_url": page}, ctx
+    )
+    assert result.is_error and "not written on" in result.text
+    assert scopes.load_scopes() == ()
+
+
 @pytest.mark.parametrize(
     ("host", "why"),
     [
@@ -290,7 +302,9 @@ def test_the_pure_checks() -> None:
     assert refusal_of("acme.com", ("owners-mac",)) is None
     # A site is named by the name it goes by before its public suffix, the way the owner writes it: a whole word of
     # its own, never a part of a longer name and never a number of an address.
-    assert grounded_in("nettiauto.com", "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde")
-    assert grounded_in("shop.acme.co.uk", "acme'deki mağaza")
-    assert not grounded_in("nettiauto.com", "notnettiauto ve nettiauto.evil.net")
-    assert not grounded_in("8.8.8.8", "8 numaralı sunucu")
+    assert grounded_in("nettiauto.com", "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde", by_label=True)
+    assert grounded_in("shop.acme.co.uk", "acme'deki mağaza", by_label=True)
+    assert not grounded_in("nettiauto.com", "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde")
+    assert not grounded_in("nettiauto.com", "Out of scope: nettiauto — do not test.")
+    assert not grounded_in("nettiauto.com", "notnettiauto ve nettiauto.evil.net", by_label=True)
+    assert not grounded_in("8.8.8.8", "8 numaralı sunucu", by_label=True)

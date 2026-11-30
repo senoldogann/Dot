@@ -112,13 +112,12 @@ def _ungrounded(
     )
     lines: list[str] = []
     for host in hosts:
-        if grounded_in(host, owner_words):
+        if grounded_in(host, owner_words, by_label=True):
             continue
         label: str | None = registrable_label(host)
         # The line names every way the host could have been written, so the run fixes its call in one step instead of
         # trying one spelling after another.
         also: str = f" or {label}" if label is not None else ""
-        written: str = f", nor as the name {label}" if label is not None else ""
         if page is None:
             lines.append(
                 f"{host}: not in the owner's words ({host}{also} is not written there), and no scope page was "
@@ -130,7 +129,7 @@ def _ungrounded(
                 "name above it, so its page cannot put the host in a scope"
             )
         elif not grounded_in(host, page_text):
-            lines.append(f"{host}: not written on {page.document.url} as a whole name (nor as *.{host}{written})")
+            lines.append(f"{host}: not written on {page.document.url} as a whole name (nor as *.{host})")
     return tuple(lines)
 
 

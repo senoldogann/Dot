@@ -108,13 +108,19 @@ def _whole_name(host: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9.\-_])(?:\*\.)?{re.escape(host)}(?![a-z0-9\-_]|\.[a-z0-9])")
 
 
-def grounded_in(host: str, text: str) -> bool:
-    """Whether ``text`` names ``host``: as a whole name, bare or as ``*.host``, or by the label it goes by before its
-    public suffix (``nettiauto`` for ``nettiauto.com``), in any letter case. A name that is only part of a longer one
-    names nothing: ``notacme`` and ``acme.com.evil.net`` do not name ``acme.com``."""
+def grounded_in(host: str, text: str, *, by_label: bool = False) -> bool:
+    """Whether ``text`` names ``host``: as a whole name, bare or as ``*.host``, in any letter case — and, when
+    ``by_label`` is set for the owner's own words, also by the label the site goes by before its public suffix
+    (``nettiauto`` for ``nettiauto.com``). A name that is only part of a longer one names nothing: ``notacme`` and
+    ``acme.com.evil.net`` do not name ``acme.com``.
+
+    A page keeps to whole names, ``by_label`` unset: a page that only mentions the brand may be a competitor's, or say
+    the site is out of scope, and neither may put the host in a scope."""
     lowered: str = text.lower()
     if _whole_name(host).search(lowered) is not None:
         return True
+    if not by_label:
+        return False
     label: str | None = registrable_label(host)
     return label is not None and _whole_name(label).search(lowered) is not None
 
