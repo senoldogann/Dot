@@ -27,6 +27,7 @@ from dotagent.agent.reflection import (
     _learn,
     _Result,
     call_facts,
+    describes_owner,
     digest_of,
     duplicate_pairs,
     ending_signal,
@@ -133,6 +134,18 @@ def test_only_a_task_or_research_run_of_its_own_that_ended_is_read() -> None:
     assert not wants_reflection(_run("done", "task", "run_parent", "ui"))
     assert not wants_reflection(_run("done", "task", None, "eval"))
     assert not wants_reflection(_run("running", "task", None, "ui"))
+
+
+def test_the_owner_is_described_from_their_own_runs_never_from_code_reviews() -> None:
+    """Item 2260: on 2026-11-30 the owner section said the owner writes in English, because the 30 goals it was written
+    from were all the pre-push hook's code reviews. A chat of the owner's tells who they are; a review or an eval does
+    not."""
+    assert describes_owner(_run("done", "chat", None, "ui"))
+    assert describes_owner(_run("done", "task", None, "schedule"))
+    assert not describes_owner(_run("done", "task", None, "review"))
+    assert not describes_owner(_run("done", "task", None, "eval"))
+    assert not describes_owner(_run("done", "task", "run_parent", "ui"))
+    assert not describes_owner(_run("running", "chat", None, "ui"))
 
 
 def test_a_run_on_one_of_zens_free_models_is_read_by_the_reflection_and_not_learned_from_by_a_step() -> None:

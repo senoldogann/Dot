@@ -181,7 +181,9 @@ BUDGET_TOKENS: int = 36_900
 # model, each look saved being a model turn of thousands of tokens (system 9,234 measured here, on main of item 1931).
 # Raised by 100 for the Browser section's line of item 2008 above (system 9,313 measured here).
 # Raised by 50 for the batch of 2026-11-29 above (system 9,355 measured here).
-SYSTEM_BUDGET_TOKENS: int = 9_400
+# Raised by 50 for the line that keeps the lines shown as Dot works in the owner's language (item 2260: 73 of 92 Sonnet
+# step lines were English in Turkish chats), with the line of the `waits` group out (system 9,432 measured here).
+SYSTEM_BUDGET_TOKENS: int = 9_450
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).

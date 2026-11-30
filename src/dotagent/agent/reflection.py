@@ -105,6 +105,7 @@ from dotagent.policy.types import OUTSIDE_CHANNELS, TAINTING_KINDS
 from dotagent.runtime import Runtime
 from dotagent.scheduler.timing import next_firing
 from dotagent.secrets import known_secrets
+from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import EventRecord, MemoryRecord, MemoryScore, RunRecord, RunStatus
 
@@ -183,6 +184,14 @@ def wants_reflection(run: RunRecord) -> bool:
         and run.source != EVAL_SOURCE
         and run.status in _ENDED
     )
+
+
+def describes_owner(run: RunRecord) -> bool:
+    """Whether a run's goal tells who the owner is (item 2260): a run of the owner's own that ended, in any mode (a chat
+    tells as much as a task), and never a code review or an eval, whose goals the pre-push hook and the evals write. On
+    2026-11-30 the 30 goals the owner section was written from were all code reviews, and it said the owner writes in
+    English though 60 of their 74 chats were in Turkish."""
+    return run.parent_run_id is None and run.source not in (EVAL_SOURCE, REVIEW_SOURCE) and run.status in _ENDED
 
 
 def ending_signal(status: RunStatus, result: str) -> str | None:
@@ -700,7 +709,10 @@ async def _describe_owner(runtime: Runtime, runs: Sequence[RunRecord], now: floa
             previous=before.dot_lines,
             owner_lines=before.owner_lines,
             notes=tuple(note.content for note in notes),
-            goals=tuple(redact_secrets(" ".join(run.goal.split())) for run in runs[:_OWNER_GOALS]),
+            goals=tuple(
+                redact_secrets(" ".join(run.goal.split()))
+                for run in sorted(runs, key=lambda run: run.finished_at or 0.0, reverse=True)[:_OWNER_GOALS]
+            ),
         )
     )
     # What the model wrote of the owner stands unfenced at the end of every prompt, so it goes through the one gate for
@@ -747,11 +759,11 @@ async def reflect(runtime: Runtime, deciding: asyncio.Lock, now: float) -> Refle
     store: Store = runtime.store
     last: Reflection | None = await last_reflection(store)
     since: float = last.at if last is not None else now - _FIRST_WINDOW_S
-    runs: list[RunRecord] = [
-        run
-        for run in await store.runs_finished_since(since)
-        if wants_reflection(run) and run.finished_at is not None and run.finished_at < now
+    finished: list[RunRecord] = [
+        run for run in await store.runs_finished_since(since) if run.finished_at is not None and run.finished_at < now
     ]
+    runs: list[RunRecord] = [run for run in finished if wants_reflection(run)]
+    owners: list[RunRecord] = [run for run in finished if describes_owner(run)]
     # The runs of earlier nights whose lessons could not be drawn are drawn again, up to a bound (item 687); they are
     # not among the runs this reflection tells in its journal.
     retried: list[RunRecord] = (
@@ -788,7 +800,7 @@ async def reflect(runtime: Runtime, deciding: asyncio.Lock, now: float) -> Refle
     purged: int = await purge_trash(runtime.memory, now)
     to_forget: int = len(await forget_proposals(runtime.memory, now))
     skills_proposed: int = await _tidy_skills(runtime, now)
-    owner_updated: bool = await _describe_owner(runtime, runs, now) if runs else False
+    owner_updated: bool = await _describe_owner(runtime, owners, now) if owners else False
     journal: str | None = None
     if runs or merged or retired or outdated:
         span: str = journal_span(since, now, runtime.schedule_zone)
