@@ -645,9 +645,10 @@ async def _execute_one(
             # Whether the call did its job; ``steered`` marks one Dot's rule turned another way (item 1722), which
             # did not, and which the counts of failed calls leave out (``store/failed.py``).
             "ok": not clipped.is_error,
-            # Whether the policy or the owner refused the call (item 2242): it did not run, and it is not a tool that
-            # failed — the step list draws it as Dot's own stop, not as a red cross.
-            "refused": was_refused or clipped.refused,
+            # Whether a tool or the policy refused the call (item 2242): it did not run, and it is not a tool that
+            # failed — the step list draws it as Dot's own stop, not as a red cross. The owner's no to one approval and
+            # a step handed to them are neither (docs/freedom.md): the run goes on without them.
+            "refused": clipped.refused,
             "steered": clipped.steered,
             "text": truncate_middle(redact_known(clipped.text, known), _EVENT_TEXT_CHARS),
             "images": list(files),

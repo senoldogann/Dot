@@ -1696,13 +1696,31 @@ def test_the_page_names_the_test_and_every_known_ask_and_every_ask_of_the_contra
         assert name in page, f"docs/freedom.md does not say {name}"
 
 
-async def test_a_call_a_tool_refused_ends_the_run_and_the_step_after_it_never_runs(
+async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(
     loop_factory: Callable[..., Any],
 ) -> None:
-    """A call the tool or the policy said no to is neither retried nor gone around (item 2242): the step list is told
-    it was refused rather than failed, the run ends with the refusal as its reason, and the step the model had queued
-    after it never runs — instead of the run trying the same call again, or another tool, for the same thing."""
+    """A refusal is an answer of the step (item 2242): the tool's no reaches the model with the way forward it names —
+    here, that a host is added from a scope page the run read — the step list is told the call was refused rather than
+    failed, and the run goes on to finish."""
+    turns: tuple[ScriptedTurn, ...] = (_turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),)
+    loop: Loop = await loop_factory(_script(*turns), False)
+    run: RunRecord = await _start(loop, "yolo")
+    ended: RunRecord = await _finished(loop, run)
+    events: list[EventRecord] = await _events(loop, run)
+    results: list[EventRecord] = [event for event in events if event.kind == "tool_result"]
+    refused: list[EventRecord] = [event for event in results if event.data["tool"] == "scope_add"]
+    assert refused and refused[0].data["ok"] is False and refused[0].data["refused"] is True, refused[0].data
+    assert ended.status == "done" and ended.result == "Done."
+
+
+async def test_a_refused_call_tried_again_ends_the_run_and_the_step_after_it_never_runs(
+    loop_factory: Callable[..., Any],
+) -> None:
+    """The same call refused again says the model did not take the way forward (item 2242): the run ends with the
+    refusal as its reason, and the step the model had queued after it never runs — instead of one refused call tried
+    four times and then gone round with the browser."""
     turns: tuple[ScriptedTurn, ...] = (
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
         _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
         _turn("read_file", path="note.txt"),
     )
@@ -1710,8 +1728,8 @@ async def test_a_call_a_tool_refused_ends_the_run_and_the_step_after_it_never_ru
     run: RunRecord = await _start(loop, "yolo")
     ended: RunRecord = await _finished(loop, run)
     events: list[EventRecord] = await _events(loop, run)
-    assert [event.data["tool"] for event in events if event.kind == "tool_call"] == ["scope_add"]
+    assert [event.data["tool"] for event in events if event.kind == "tool_call"] == ["scope_add", "scope_add"]
     results: list[EventRecord] = [event for event in events if event.kind == "tool_result"]
-    assert results and results[-1].data["ok"] is False and results[-1].data["refused"] is True, results[-1].data
+    assert results and results[-1].data["refused"] is True, results[-1].data
     assert ended.status == "failed" and ended.result is not None
     assert "neither retried nor gone around" in ended.result

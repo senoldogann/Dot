@@ -1,9 +1,10 @@
 """The agent loop: ask the model, run its tools, repeat until the run finishes, fails or is stopped."""
 
 import asyncio
+import json
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence, Set
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -626,6 +627,9 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
+    # The calls this run already had refused (item 2242): a refused call is not retried, and the same one refused again
+    # ends the run rather than being gone round.
+    refused: set[str] = field(default_factory=set)
 
 
 class RunOutcome(FrozenModel):
@@ -2477,13 +2481,18 @@ async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, 
 
 
 async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: RunLedger) -> RunOutcome:
-    """The end of a run that tried what the policy or the owner refused (item 2242): a refused call is neither retried
-    nor gone around, so the run stops here and says what was refused, instead of finding another tool or another
-    spelling of the same step."""
+    """The end of a run that tried a call the policy or a tool had refused already (item 2242): a refused call is
+    neither retried nor gone around, so the run stops here and says what it tried again, instead of finding another
+    tool or another spelling of the same step."""
     said: str = " ".join(f"{outcome.call.name}: {outcome.result.text}" for outcome in refused)
     plan: str = plan_lines(await current_plan(agent))
-    reasons: str = f"A call was refused, and a refused call is neither retried nor gone around: {said}"
+    reasons: str = f"A refused call was tried again, and a refused call is neither retried nor gone around: {said}"
     return RunOutcome(status="failed", result=stop_result(reasons, ledger, plan), needs="")
+
+
+def refused_signature(call: ToolCall) -> str:
+    """What makes a call the same one again (item 2242): its tool and its arguments, whatever their order."""
+    return f"{call.name}:{json.dumps(call.arguments, sort_keys=True, default=str)}"
 
 
 @dataclass(frozen=True)
@@ -4079,12 +4088,21 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 (outcome for outcome in outcomes if outcome.call.name == FINISH_TOOL and not outcome.result.is_error),
                 None,
             )
-            # A call the policy or the owner refused is neither retried nor gone around (item 2242): the run stops here
-            # and says what was refused, rather than trying another tool or another spelling of the same step — which is
-            # how a run the gate had stopped once went round it with the browser.
-            refused_now: tuple[ToolOutcome, ...] = tuple(outcome for outcome in outcomes if outcome.result.refused)
-            if refused_now and finished is None:
-                return run_end(agent, history, goal, await _refused_end(agent, refused_now, ledger), facts)
+            # A refusal is an answer, not a failure (item 2242): the first one carries the way forward the tool names —
+            # read the page, register the program, ask the owner — and the model may take it. The same call refused
+            # again says it did not, and the run ends rather than going round the gate: the shape of the run that tried
+            # one refused call four times and then the browser.
+            step_outcomes: tuple[ToolOutcome, ...] = tuple(
+                one for outcome in outcomes for one in (*outcome.nested, outcome)
+            )
+            refused_now: tuple[ToolOutcome, ...] = tuple(one for one in step_outcomes if one.result.refused)
+            if refused_now:
+                again: tuple[ToolOutcome, ...] = tuple(
+                    one for one in refused_now if refused_signature(one.call) in agent.refused
+                )
+                agent.refused.update(refused_signature(one.call) for one in refused_now)
+                if again:
+                    return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site
