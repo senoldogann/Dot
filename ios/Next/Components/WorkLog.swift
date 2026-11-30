@@ -383,6 +383,51 @@ struct DotNoteRow: View {
     }
 }
 
+/// What one of the owner's bots answered for its part (item 2250, as the web draws it, item 668): folded to one line,
+/// "Message from <bot>" under its face (item 733: the lead's answer keeps the conversation); a tap opens its words. Its
+/// name and face are the agents' list's; a bot deleted since is "A bot".
+struct AgentSaidRow: View {
+    let agentId: String
+    let text: String
+    @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
+    @State private var open: Bool = false
+
+    private var record: AgentRecord? { model.agents.first { $0.record.id == agentId }?.record }
+    private var name: String { record?.name ?? String(localized: "A bot", comment: "A bot's message in a chat when the bot is no longer listed (item 2250)") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Button {
+                disclosureToggled()
+                open.toggle()
+            } label: {
+                HStack(spacing: Space.xs) {
+                    BotFace(id: agentId, look: record?.look, size: 18).accessibilityHidden(true)
+                    Text(String(localized: "Message from \(name)", comment: "A bot's answer in the chat that handed it its part, folded; the argument is the bot's name (item 2250)"))
+                        .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary).lineLimit(1)
+                    Spacer(minLength: Space.xs)
+                    Symbol(name: "chevron.down", context: .status).foregroundStyle(Tone.glyph).rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .frame(minHeight: Metric.toolRow)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? String(localized: "Expanded", comment: "VoiceOver value of an open disclosure") : String(localized: "Collapsed", comment: "VoiceOver value of a closed disclosure"))
+            .accessibilityIdentifier("agentSaid.row")
+            if open {
+                AnswerBody(markdown: text, writing: false)
+                    .padding(.leading, Metric.iconSlot + Space.xs)
+                    .textSelection(.enabled)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(motionAnimation(.disclosure, reduceMotion: reduceMotion), value: open)
+    }
+}
+
 /// The line a run's `scope_add` leaves in the chat (item 2215): the program and the hosts it added, and Remove, which
 /// takes them back out of the program's scope; the line then says Removed (or Already removed, when nothing was left).
 struct ScopeAddedRow: View {

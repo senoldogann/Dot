@@ -1516,6 +1516,17 @@
         }
       }
     },
+    "A bot": {
+      "comment": "A bot's message in a chat when the bot is no longer listed (item 2250)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir bot"
+          }
+        }
+      }
+    },
     "A bot needs a name.": {
       "comment": "New bot: the name was left empty",
       "localizations": {
@@ -10744,6 +10755,17 @@
         }
       }
     },
+    "Message from %@": {
+      "comment": "A bot's answer in the chat that handed it its part, folded; the argument is the bot's name (item 2250)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ajanından mesaj"
+          }
+        }
+      }
+    },
     "Message the team": {
       "comment": "Group chat: the placeholder of the new chat's box",
       "localizations": {
@@ -12363,7 +12385,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi"
+            "value": "Doğrulanmadı: Dot hepsini teyit edemedi"
           }
         }
       }
