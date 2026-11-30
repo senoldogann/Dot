@@ -9,6 +9,7 @@ or this Mac. What only asks is the policy's: the call carries ``persistence``, s
 asked once, in every mode but yolo and free mode.
 """
 
+import asyncio
 import secrets
 import socket
 from urllib.parse import urlsplit
@@ -183,7 +184,7 @@ def build_scope_add_tool() -> RegisteredTool:
             )
             return fail(f"Not added: {problems_text}")
         try:
-            change: scopes.Merged = scopes.merge_scope(entry)
+            change: scopes.Merged = await asyncio.to_thread(scopes.merge_scope, entry)
         except scopes.ScopesFileError as exc:
             return fail(f"Not added: {exc.message}")
         added: list[JsonValue] = list(change.added)
@@ -198,10 +199,15 @@ def build_scope_add_tool() -> RegisteredTool:
             await ctx.runtime.bus.emit(ctx.run_id, SCOPE_ADDED_EVENT, data, True)
         verb: str = "Registered" if change.created else "Updated"
         news: str = ", ".join(change.added) if change.added else "none (it held every host already)"
-        return ok(
+        text: str = (
             f"{verb} the scope: {_shown(change.scope)}\nNew hosts: {news}.\nrecon's port scan and security_scan now "
             "run on these hosts, and every report names the program. Keep to its rules."
         )
+        if not change.earlier_run or change.earlier_run == ctx.run_id:
+            return ok(text)
+        # The held program, page and rules are another run's words (perhaps copied from a page it read): fenced, as in
+        # scope_list, and this run is marked as having read outside content.
+        return mark_untrusted(ok(fenced("scope_add", text, secrets.token_hex(8))))
 
     return make_tool(
         name=SCOPE_ADD_TOOL,

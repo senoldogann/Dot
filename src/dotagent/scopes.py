@@ -205,6 +205,9 @@ class Merged(FrozenModel):
     scope: ReconScope
     added: tuple[str, ...]
     created: bool
+    # The run that had written the held scope before this join ("" when the owner did, or the program is new): its
+    # program, page and rules are that run's words to the caller.
+    earlier_run: str
 
 
 def merged(held: tuple[ReconScope, ...], entry: ReconScope) -> tuple[tuple[ReconScope, ...], Merged]:
@@ -225,8 +228,8 @@ def merged(held: tuple[ReconScope, ...], entry: ReconScope) -> tuple[tuple[Recon
             source_run=(entry.source_run or scope.source_run) if added else scope.source_run,
         )
         kept: tuple[ReconScope, ...] = (*held[:index], joined, *held[index + 1 :])
-        return kept, Merged(scope=joined, added=added, created=False)
-    return (*held, entry), Merged(scope=entry, added=entry.hosts, created=True)
+        return kept, Merged(scope=joined, added=added, created=False, earlier_run=scope.source_run)
+    return (*held, entry), Merged(scope=entry, added=entry.hosts, created=True, earlier_run="")
 
 
 def merge_scope(entry: ReconScope, path: Path | None = None) -> Merged:
