@@ -16,9 +16,9 @@ Whether the chat was told is read from the chat itself, never kept beside it (:f
 note among the messages its history holds is the one that stands, so a note a rewind took out, one a run was cut before
 writing, or one a schedule's condensed history left out is simply written again. The rules are never kept: when a part
 that is rules differs (a deploy, another mode or approval, the owner's free mode), when the chat's history was written
-anew (a compaction, a rewind to a version before) or when the differences have grown long, the instructions are
-written again as they stand, and the pin with them; a note of the old instructions still in the history is then said
-to hold no more.
+anew (a compaction, a rewind to a version before), when the differences have grown long or when the kept instructions
+no longer fit the run's window, the instructions are written again as they stand, and the pin with them; a note of the
+old instructions still in the history is then said to hold no more.
 
 Pure: the loop reads and stores the pin and stores the note."""
 
@@ -43,15 +43,16 @@ _REMOVED: str = "No longer:"
 # What follows a note in the message that holds it: nothing, or the next note of that message.
 _NEXT_NOTE: str = "\n\n[system note]"
 # The event a run records of its instructions: ``reason`` (:data:`PinReason`), the keys of the listed parts that
-# differ from the kept text (``changed``) and whether a note told the chat so (``told``).
+# differ from the kept text (``changed``) and whether a note told the chat of them (``told``; never when the
+# instructions were written again, which hold them).
 PIN_EVENT: str = "prompt_pin"
 # Differences longer than this are no note: the instructions are written again, which costs one cold step and ends
 # the growth (the listed parts together are some 20,000 characters on the owner's Dot).
 REPIN_CHARS: int = 6_000
 
 # Why a run's instructions are the chat's kept ones ("kept") or were written again: the chat's first run, rules that
-# differ, a history written anew, differences grown long.
-PinReason = Literal["kept", "first", "rules", "history", "size"]
+# differ, a history written anew, differences grown long, kept instructions that no longer fit the run's window.
+PinReason = Literal["kept", "first", "rules", "history", "size", "window"]
 
 
 class PromptPin(FrozenModel):
@@ -161,6 +162,15 @@ def pin_prompt(
     return PinnedPrompt(
         system=_written(sections, pin.pinned, tail), since=since, pin=pin, reason="kept", changed=changed
     )
+
+
+def written_again(sections: Sequence[PromptSection], rules: str, tail: str, kept: PinnedPrompt) -> PinnedPrompt:
+    """The instructions written as they stand in place of ``kept``, which do not fit the run's window with every tool
+    (they list something that is gone since, so those of the moment are smaller): the chat keeps these from here on.
+    Left as they were, the kept ones would fail the same measure at every later message and the chat would keep
+    nothing again (the pre-push review)."""
+    fresh: PinnedPrompt = pin_prompt(sections, rules, tail, kept.pin.version, None)
+    return fresh.model_copy(update={"reason": "window", "changed": kept.changed})
 
 
 def holds_note(text: str, note: str) -> bool:

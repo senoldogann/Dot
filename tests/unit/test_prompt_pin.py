@@ -25,6 +25,7 @@ from dotagent.agent.prompt_pin import (
     note_to_tell,
     pin_prompt,
     rules_digest,
+    written_again,
 )
 from dotagent.harness.components import NO_HARNESS
 from dotagent.skills.types import SKILL_TOOL, Skill
@@ -201,3 +202,18 @@ def test_after_a_compaction_the_differences_are_handed_again_unless_the_note_is_
     assert notes_again("started", "", since, ["a summary"], "recalled") == f"started\n\n{since}\n\nrecalled"
     assert notes_again("started", "goal\nstarted", since, ["goal", _under(since)], "") == ""
     assert notes_again("started", "goal\nstarted", "", ["goal", "started"], "") == ""
+
+
+def test_kept_instructions_that_no_longer_fit_the_window_are_written_again_and_kept() -> None:
+    """A skill listed in the kept instructions is gone and they do not fit the window: the run sends the instructions
+    of the moment, and the chat keeps those, so its next message keeps instructions again."""
+    began: PromptInputs = _inputs(_TOOLS, [_skill("invoices"), _skill("timesheets")], [])
+    first: PinnedPrompt = _pinned(began, 0, None)
+    later: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [])
+    kept: PinnedPrompt = _pinned(later, 0, first.pin)
+    assert kept.reason == "kept" and "timesheets" in kept.system
+    again: PinnedPrompt = written_again(prompt_sections(later), rules_digest(rules_text(later), ""), "", kept)
+    assert (again.reason, again.since, again.changed) == ("window", "", ("skills",))
+    assert again.system == build_system_prompt(later) and "timesheets" not in again.system
+    following: PinnedPrompt = _pinned(later, 0, again.pin)
+    assert (following.reason, following.system, following.since) == ("kept", again.system, "")

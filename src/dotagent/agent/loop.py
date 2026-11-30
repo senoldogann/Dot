@@ -138,6 +138,7 @@ from dotagent.agent.prompt import (
     OWNER_SOURCES,
     AgentBrief,
     PromptInputs,
+    PromptSection,
     TeamBrief,
     build_system_prompt,
     collect_prompt_inputs,
@@ -159,6 +160,7 @@ from dotagent.agent.prompt_pin import (
     note_to_tell,
     pin_prompt,
     rules_digest,
+    written_again,
 )
 from dotagent.agent.proof import (
     PROOF_CHECKED_EVENT,
@@ -3322,14 +3324,22 @@ def _kept_pin(stored: str | None, thread_id: str) -> PromptPin | None:
 
 
 async def _pinned_prompt(
-    runtime: Runtime, run: RunRecord, inputs: PromptInputs, tail: str
-) -> tuple[PinnedPrompt, PromptPin | None]:
-    """The instructions ``run`` would send as its chat keeps them (item 2268, :mod:`dotagent.agent.prompt_pin`), and
-    the pin the chat holds now: the chat's pin is read and the prompt of ``inputs`` with ``tail`` after it is held
-    against it. Nothing is stored here: the run keeps them only once it sends them (:func:`run_agent`)."""
+    runtime: Runtime, run: RunRecord, inputs: PromptInputs, tail: str, fits: Callable[[str], bool]
+) -> PinnedPrompt:
+    """The instructions ``run`` sends as its chat keeps them (item 2268, :mod:`dotagent.agent.prompt_pin`): the chat's
+    pin is read and the prompt of ``inputs`` with ``tail`` after it is held against it. Kept instructions that do not
+    fit the run's window with every tool (``fits`` says of a system prompt) are written again as they stand, which do
+    (the caller holds that). What the run sends is what the chat keeps for its next run."""
     stored, version = await runtime.store.prompt_pin(run.thread_id)
     pin: PromptPin | None = _kept_pin(stored, run.thread_id)
-    return pin_prompt(prompt_sections(inputs), rules_digest(rules_text(inputs), tail), tail, version, pin), pin
+    sections: tuple[PromptSection, ...] = prompt_sections(inputs)
+    rules: str = rules_digest(rules_text(inputs), tail)
+    pinned: PinnedPrompt = pin_prompt(sections, rules, tail, version, pin)
+    if not fits(pinned.system):
+        pinned = written_again(sections, rules, tail, pinned)
+    if pinned.pin != pin:
+        await runtime.store.set_prompt_pin(run.thread_id, pinned.pin.model_dump_json())
+    return pinned
 
 
 async def run_agent(agent: AgentRun) -> RunEnd:
@@ -3490,15 +3500,16 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # runs in a chat of its own that no second run follows, so it keeps nothing.
     listed: PinnedPrompt | None = None
     if config.pinned_instructions and held is None and run.source != DELEGATE_SOURCE:
-        pinned, kept_pin = await _pinned_prompt(runtime, run, prompt_inputs, free_line)
         # The kept instructions may hold more than those of the moment (a skill deleted since): where they do not fit
-        # the window with every tool and those of the moment do, the run is sent the latter and keeps nothing (the
-        # pre-push review).
-        if not _fit_tools(system_message(pinned.system), specs, scaffold)[1]:
-            listed = pinned
-            system = system_message(pinned.system)
-            if pinned.pin != kept_pin:
-                await runtime.store.set_prompt_pin(run.thread_id, pinned.pin.model_dump_json())
+        # the window with every tool, those of the moment do (``held`` is None), and the chat keeps these instead.
+        listed = await _pinned_prompt(
+            runtime,
+            run,
+            prompt_inputs,
+            free_line,
+            lambda text: not _fit_tools(system_message(text), specs, scaffold)[1],
+        )
+        system = system_message(listed.system)
     require_room(scaffold, estimate_tokens([system], specs))
     candidates: tuple[_Candidate, ...] = await _routing(agent, ref, bool(specs), estimate_tokens([system], specs))
     history: list[Message] = repair_history(
@@ -3578,7 +3589,13 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         await runtime.bus.emit(
             run.id,
             PIN_EVENT,
-            {"reason": listed.reason, "changed": list(listed.changed), "told": listed_note != ""},
+            # Told only when the note says these differences: instructions written again hold them, and the line
+            # that an older note holds no more tells none.
+            {
+                "reason": listed.reason,
+                "changed": list(listed.changed),
+                "told": listed_since != "" and listed_note != "",
+            },
             True,
         )
     history.append(
