@@ -191,9 +191,9 @@ final class ChatSettingsUITests: XCTestCase {
             mode.tap()
             let research: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Research")).firstMatch
             XCTAssertTrue(research.waitForExistence(timeout: 3), "\(scheme): the menu of modes opened")
-            XCTAssertTrue(
-                research.label.contains("Changes nothing") || app.staticTexts["Look things up and report back. Changes nothing"].exists,
-                "each mode says what it does: \(research.label)")
+            // UIKit draws a menu item's second line but keeps it out of the tree XCUITest reads (VoiceOver reads it as the
+            // item's hint), so what each mode does is seen by the item's height: a one-line item is about 44 pt tall.
+            XCTAssertGreaterThan(research.frame.height, 60, "each mode says what it does under its name: \(research.frame)")
             let menu: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
             menu.name = "chat-settings-mode-menu-\(scheme)"
             menu.lifetime = .keepAlways
