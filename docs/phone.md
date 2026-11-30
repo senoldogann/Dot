@@ -164,7 +164,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen; its bots and earlier chats
    are under the toolbar's Bots and chats; a team is changed or removed on the Mac), a bot's chat under its
-   own header and menu, its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
+   own header and menu, with a switcher strip under the header (item 2241) of the bot's other chats that work or wait on
+   the owner, each a tap away in place, and, when a chat's newest run has two or more helpers (a team's bots, the parts Dot
+   handed out, those that ended too), its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
+   between sister helpers in place, its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
    Work (Work orders, Objectives, with those done or let go below the active ones, and Hand-offs with the two faces and "From → To", each to read, and
    laid out as the web's Agents page and Handoffs page are, item 2009: `GET /api/work-orders`, `/api/objectives` and `/api/team`; neither the web nor the phone
    writes them, and both scope them to the bot (the web on a bot's page since item 2035, by the same rules): an agent's page has the orders given to it,

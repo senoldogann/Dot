@@ -162,6 +162,8 @@ struct BotChatScreen: View {
             // 2025): the key, then the thread that key was named; nothing is pushed or drawn anew at the swap.
             ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: thread == route.thread ? route.find : nil)
                 .id(model.startedChats.first { $0.value == thread }?.key ?? thread)
+                // The bot's other chats at work, a tap away under the header (item 2241); a chip shows its chat in place.
+                .environment(\.chatSwitch, ChatSwitch(open: thread, chats: botSwitchChats(bot.chats, open: thread), select: { chosen = $0 }))
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {
             // A bot with no chat yet: the new chat in place; its first message opens the chat, as a pushed one does.

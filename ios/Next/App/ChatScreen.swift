@@ -312,6 +312,9 @@ struct ChatScreen: View {
                         // is the composer's (item 2105), so the line offers only Details. An ask of the owner's comes first: the run
                         // waits on them, not on its command, and the line says so (item 1932).
                         WaitingLine(words: waiting, details: { panel = .inspector })
+                    } else if stepsShown, showsSteps, linesTheWork, streamDrawsTheWork(now) {
+                        // The steps opened from the line draw the work themselves: the line only folds them back (item 2240).
+                        HideStepsLine { stepsShown = false }
                     } else if linesTheWork || now == .queued || now == .typing {
                         // With the steps shown too, while the run has no row to show yet (it waits to start, or its model
                         // has not answered), the line moves so the chat never stands still (item 1919).
@@ -366,9 +369,6 @@ struct ChatScreen: View {
             ScrollFacts(
                 atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)),
                 offset: Int(geometry.contentOffset.y.rounded()))
-                    } else if stepsShown, showsSteps, linesTheWork, streamDrawsTheWork(now) {
-                        // The steps opened from the line draw the work themselves: the line only folds them back (item 2240).
-                        HideStepsLine { stepsShown = false }
         } action: { before, now in
             atEnd = now.atEnd
             pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
@@ -396,6 +396,8 @@ struct ChatScreen: View {
         .safeAreaInset(edge: .bottom) { bottom(items) }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 0) {
+                // Its own view (item 2241): only the strip reads the main chat of a helper's sheet, never this screen.
+                ChatSwitcherBar(thread: thread, helpers: helpers, run: ownRuns.last?.id, openHelper: { openedHelper = HelperChatRef(thread: $0) })
                 // A task's own screen says whose task it is, and goes back to its chat (item 2013).
                 if view?.thread.laneOf != nil, let tasks = view?.tasks {
                     LaneLine(chatTitle: tasks.chatTitle, back: { openTask(tasks.chatId) })
@@ -1035,7 +1037,7 @@ private struct HelperChats: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $opened) { helper in HelperChatSheet(thread: helper.thread, close: { opened = nil }) }
+            .sheet(item: $opened) { helper in HelperChatSheet(parent: thread, thread: helper.thread, close: { opened = nil }) }
             .onChange(of: helpers, initial: true) { _, threads in model.noteHelpers(threads, of: thread) }
     }
 }

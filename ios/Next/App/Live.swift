@@ -870,13 +870,27 @@ struct HelperChatRef: Identifiable, Hashable {
 
 /// A helper's chat as the bottom sheet (owner 2026-11-27): the same sheet the Agents sheet opens a helper in, from the
 /// helpers row of the stream too, with ✕ where the Agents sheet has its back.
+/// Its switcher holds the main chat and the sister helpers: a chip shows another helper's chat in the same sheet, the main
+/// chat's closes it (item 2241).
 struct HelperChatSheet: View {
-    let thread: String
+    let parent: String
     let close: () -> Void
+    /// The helper's chat on show: the one opened first, then the one a chip chose.
+    @State private var current: String
+
+    init(parent: String, thread: String, close: @escaping () -> Void) {
+        self.parent = parent
+        self.close = close
+        _current = State(initialValue: thread)
+    }
 
     var body: some View {
         NavigationStack {
-            ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil)
+            ChatScreen(thread: current, initialPanel: nil, editsFirstQueued: false, find: nil)
+                .id(current)
+                // The bot's switcher is the screen beneath's; this sheet's is the helpers'.
+                .environment(\.chatSwitch, nil)
+                .environment(\.helperHop, HelperHop(parent: parent, current: current, select: { current = $0 }, back: { close() }))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close, action: close)

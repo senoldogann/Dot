@@ -21,7 +21,14 @@ opens at its end every time, its first frame drawn there (item 2132).
 While a run works, its step's thinking and words stream as the model writes them (the thinking in Show all and Hide
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
 in Hide all (the default) and Zen one live line under the last message says what the run does now (`WorkLineView`,
-`workNow`: typing, thinking, the command it runs, the file it reads, waiting for you), and a tap on it shows the steps.
+`workNow`: typing, thinking, the command it runs, the file it reads, waiting for you), and a tap on it shows the steps;
+while those steps draw the work themselves (the live "Thinking" row, a call at work), the line is a still "Hide steps"
+and nothing more (`streamDrawsTheWork`, item 2240).
+Under a chat's header a switcher strip (`ChatSwitcher`, item 2241) holds the bot's other chats that work or wait on the
+owner (a chip shows that chat in place on the bot's screen) and, when the newest run has two or more helpers (a
+team's bots, the parts Dot handed out, those that ended too), its main chat and each helper's chat with its face and state; inside a helper's
+sheet the strip goes to a sister helper in the same sheet, and the main chat's chip closes it. Each open chat is
+observed on its own (`AppModel.chatSlots`, item 2239): a chat streaming beside the one on screen does not draw it again.
 The floating capsule says nothing while the run simply works (item 2105: the live line says it, the composer's button stops it) and, while the run waits on the owner, "Waiting on you" with a clock that ticks every second whether events come or not, and no spinner;
 "Waiting for N helpers" stands in its place only while the main run has stopped for them, every open call of its step a
 wait on a helper (`waitsOnHelpers`, DotEngine), never while it works beside them. The link to the Mac is told only when
