@@ -59,6 +59,7 @@ from dotagent.oauth.accounts import CameBack, denial_reason
 from dotagent.plugins.catalog import read_again
 from dotagent.plugins.removal import is_dots_own, move_to_trash, trash_folder
 from dotagent.plugins.types import Plugin
+from dotagent.proactive.defaults import give_defaults_safely
 from dotagent.secrets import remove_env_value, write_env_value
 from dotagent.server.callback_page import Callback, Subject, account_callback, render, status_of
 from dotagent.server.context import ServerContext
@@ -869,6 +870,10 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         437); the words the server sent with a no are shown only for a state that waits."""
         came: CameBack | None = await ctx.runtime.accounts.come_back(state, code, error, error_description, time.time())
         if came is not None:
+            if came.kind == "signed_in":
+                # The first account brings the brief and its own watchers, on unless the owner switches them off
+                # (item 2269).
+                await give_defaults_safely(ctx.runtime, time.time())
             return _answer(account_callback(came))
         # Read before the code is handed over: a record that cannot be read leaves the sign-in waiting, not answered.
         servers: dict[str, tuple[McpServerConfig, McpOrigin]] = await everything()

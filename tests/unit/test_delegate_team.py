@@ -6,7 +6,7 @@ import pytest
 
 from dotagent.core.errors import ToolSteer
 from dotagent.store.models import AgentRecord
-from dotagent.tools.delegate import checked_considered, close_agents, team_listing
+from dotagent.tools.delegate import checked_considered, close_agents, fitting_agents, team_listing
 
 
 def _agent(name: str, role: str) -> AgentRecord:
@@ -60,3 +60,17 @@ def test_a_new_agent_is_held_against_the_close_agents_alone() -> None:
         ("Application Submitter", "Submits ready applications through the employers' forms"),
     ):
         assert close_agents(name, role, _TEAM) == [], name
+
+
+def test_a_part_goes_to_a_helper_at_once_unless_an_agents_words_come_near_it() -> None:
+    """Item 2271: delegate asks for agents_considered only when the goal says a word of an agent's name or a third of
+    its role's words; before, any agent in the store refused every delegate call once (4 of 4 on the owner's Dot, none
+    of them near an agent)."""
+    assert fitting_agents("Research the pricing of three competitors and report it.", _TEAM) == [_TEAM[0]]
+    assert fitting_agents("Plan the calendar of the launch week, day by day.", _TEAM) == [_TEAM[1]]
+    for goal in (
+        "Read src/app.py and list every function that writes a file.",
+        "Run the unit tests of the parser and report the failures.",
+    ):
+        assert fitting_agents(goal, _TEAM) == [], goal
+    assert fitting_agents("Research it.", []) == []
