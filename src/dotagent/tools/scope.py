@@ -23,7 +23,14 @@ from dotagent.core.errors import ToolInputError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.policy.types import ActionInfo, Flag
-from dotagent.scope_grounds import grounded_in, normal_host, page_speaks_for, refusal_of
+from dotagent.scope_grounds import (
+    grounded_in,
+    normal_host,
+    page_speaks_for,
+    refusal_of,
+    registrable_label,
+    registrable_suffix,
+)
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
@@ -112,10 +119,17 @@ def _ungrounded(
     )
     lines: list[str] = []
     for host in hosts:
-        if grounded_in(host, owner_words):
+        if grounded_in(host, owner_words, by_label=True):
             continue
+        label: str | None = registrable_label(host)
+        # The line names every way the host could have been written, so the run fixes its call in one step instead of
+        # trying one spelling after another.
+        also: str = f" or {label}" if label is not None else ""
         if page is None:
-            lines.append(f"{host}: not in the owner's words, and no scope page was named (source_url)")
+            lines.append(
+                f"{host}: not in the owner's words ({host}{also} is not written there), and no scope page was "
+                "named (source_url)"
+            )
         elif not page_speaks_for(page_host, host, platforms):
             lines.append(
                 f"{host}: {page_host} is neither a bug bounty platform ([recon] scope_platforms) nor {host} or a "
@@ -123,6 +137,52 @@ def _ungrounded(
             )
         elif not grounded_in(host, page_text):
             lines.append(f"{host}: not written on {page.document.url} as a whole name (nor as *.{host})")
+    return tuple(lines)
+
+
+def _same_name(
+    hosts: tuple[str, ...], owner_words: str, page: ReadDocument | None, platforms: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Why a host the owner's words name only by its label may not join another host of the same label on another
+    suffix (item 2237): ``nettiauto`` is one site, and ``nettiauto.com`` and ``nettiauto.de`` are two — the bare label
+    opens the first, and the second only when the words write it whole. A subdomain and its parent share both the label
+    and the suffix, so neither is the other's twin; a host the words or the page write whole stands as it is, and one
+    neither writes is left to :func:`_ungrounded` alone, which says why it is not added."""
+    page_host: str = (urlsplit(page.document.url).hostname or "") if page is not None else ""
+    page_text: str = (
+        f"{page.readable.title}\n{page.readable.description}\n{page.readable.text}" if page is not None else ""
+    )
+    lines: list[str] = []
+    for host in hosts:
+        label: str | None = registrable_label(host)
+        if label is None:
+            continue
+        if grounded_in(host, owner_words):
+            continue
+        page_written: bool = (
+            page is not None and page_speaks_for(page_host, host, platforms) and grounded_in(host, page_text)
+        )
+        if page_written:
+            continue
+        if not grounded_in(host, owner_words, by_label=True):
+            continue  # neither the words nor the page write it: _ungrounded says why it is not added
+
+        def twin_of(other: str, host: str = host, label: str = label) -> bool:
+            return (
+                other != host
+                and registrable_label(other) == label
+                and registrable_suffix(other) != registrable_suffix(host)
+            )
+
+        twin: str | None = next((other for other in hosts if twin_of(other)), None) or next(
+            (other for scope in scopes.load_scopes() for other in scope.hosts if twin_of(other)),
+            None,
+        )
+        if twin is not None:
+            lines.append(
+                f"{host}: {twin} is the same site as {host} by the name {label}, and your words name it only as "
+                f"{label} — write {host} whole to add it"
+            )
     return tuple(lines)
 
 
@@ -156,12 +216,18 @@ def build_scope_add_tool() -> RegisteredTool:
         if isinstance(source, str):
             return fail(f"Not added. {source}")
         platforms: tuple[str, ...] = ctx.runtime.config.recon.scope_platforms
-        problems: tuple[str, ...] = (
-            *refused,
-            *_ungrounded(
-                tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
-            ),
-        )
+        try:
+            problems: tuple[str, ...] = (
+                *refused,
+                *_ungrounded(
+                    tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
+                ),
+                *_same_name(
+                    tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
+                ),
+            )
+        except scopes.ScopesFileError as exc:
+            return fail(f"Not added: {exc.message}")
         if problems:
             return fail(
                 "Not added; nothing was written:\n- "
@@ -199,9 +265,19 @@ def build_scope_add_tool() -> RegisteredTool:
             await ctx.runtime.bus.emit(ctx.run_id, SCOPE_ADDED_EVENT, data, True)
         verb: str = "Registered" if change.created else "Updated"
         news: str = ", ".join(change.added) if change.added else "none (it held every host already)"
+        # Which of the words opened a host by its name (item 2237): the owner sees what his own words ground, beside a
+        # page's host written whole.
+        named: tuple[str, ...] = tuple(
+            f"{registrable_label(host)} → {host}"
+            for host in change.added
+            if registrable_label(host) is not None
+            and not grounded_in(host, ctx.user_text())
+            and grounded_in(host, ctx.user_text(), by_label=True)
+        )
+        by_name: str = f"\nYour words opened them by name: {', '.join(named)}." if named else ""
         text: str = (
-            f"{verb} the scope: {_shown(change.scope)}\nNew hosts: {news}.\nrecon's port scan and security_scan now "
-            "run on these hosts, and every report names the program. Keep to its rules."
+            f"{verb} the scope: {_shown(change.scope)}\nNew hosts: {news}.{by_name}\nrecon's port scan and "
+            "security_scan now run on these hosts, and every report names the program. Keep to its rules."
         )
         if not change.earlier_run or change.earlier_run == ctx.run_id:
             return ok(text)

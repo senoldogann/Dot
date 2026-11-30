@@ -167,11 +167,88 @@ async def test_a_page_the_run_has_not_read_with_web_fetch_is_refused(store: Path
 
 
 async def test_the_owners_own_words_ground_a_host_without_a_page(store: Path) -> None:
-    ctx = _context(_Bus(), "Bugcrowd'daki Klaviyo programını test et: a.klaviyo.com ve *.myklpages.com", (), None)
+    # The program is named in the call, not in the owner's words: only what the words write is grounded, and naming a
+    # subdomain leaves the parent unnamed (the brand name, when the words write it, grounds it: the test below).
+    ctx = _context(_Bus(), "Bugcrowd'daki programı test et: a.klaviyo.com ve *.myklpages.com", (), None)
     result = await _call("scope_add", {"program": "Bugcrowd · Klaviyo", "hosts": ["a.klaviyo.com"]}, ctx)
     assert not result.is_error, result.text
     refused = await _call("scope_add", {"program": "Bugcrowd · Klaviyo", "hosts": ["klaviyo.com"]}, ctx)
     assert refused.is_error and "not in the owner's words" in refused.text
+
+
+async def test_the_name_a_site_goes_by_grounds_it_in_the_owners_words(store: Path) -> None:
+    # run_mx2x9zud_74c8a4: the owner wrote the brands, not the hosts — "nettiauto, vuokraovi , etuovi" — and every
+    # scope_add was refused because the check wanted the whole name written.
+    ctx = _context(_Bus(), "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde biraz çalışalım", (), None)
+    result = await _call(
+        "scope_add",
+        {"program": "Owner · Alma Media", "hosts": ["nettiauto.com", "vuokraovi.com", "etuovi.com"]},
+        ctx,
+    )
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert held.hosts == ("nettiauto.com", "vuokraovi.com", "etuovi.com")
+
+
+async def test_a_bare_brand_does_not_open_a_second_suffix_of_the_same_name(store: Path) -> None:
+    # "nettiauto" opens nettiauto.com — the one site the name stands for — and not nettiauto.de beside it: the second
+    # suffix needs the words to write the host whole.
+    ctx = _context(_Bus(), "Merhaba, nettiauto gibi sistemlerde", (), None)
+    first = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com"]}, ctx)
+    assert not first.is_error, first.text
+    assert "nettiauto → nettiauto.com" in first.text
+    second = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.de"]}, ctx)
+    assert second.is_error and "write nettiauto.de whole" in second.text
+
+
+async def test_two_suffixes_of_one_bare_name_in_one_call_are_not_both_added(store: Path) -> None:
+    ctx = _context(_Bus(), "Merhaba, nettiauto gibi sistemlerde", (), None)
+    result = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com", "nettiauto.de"]}, ctx)
+    assert result.is_error and "write nettiauto.de whole" in result.text
+    assert scopes.load_scopes() == ()
+
+
+async def test_a_subdomain_and_its_parent_are_not_twins_and_both_are_added(store: Path) -> None:
+    ctx = _context(_Bus(), "Merhaba, acme gibi sistemlerde", (), None)
+    result = await _call("scope_add", {"program": "Owner Request", "hosts": ["www.acme.com", "acme.com"]}, ctx)
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert held.hosts == ("www.acme.com", "acme.com")
+
+
+async def test_a_page_that_writes_the_second_suffix_whole_adds_it(store: Path) -> None:
+    page: str = "https://hackerone.com/acme/policy_scopes"
+    ctx = _context(
+        _Bus(),
+        "Merhaba, nettiauto gibi sistemlerde",
+        ((page, "In scope: nettiauto.de, its API. Out of scope: everything else."),),
+        None,
+    )
+    first = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com"]}, ctx)
+    assert not first.is_error, first.text
+    second = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.de"], "source_url": page}, ctx)
+    assert not second.is_error, second.text
+    assert scopes.load_scopes()[0].hosts == ("nettiauto.com", "nettiauto.de")
+
+
+async def test_a_host_nothing_writes_is_refused_once(store: Path) -> None:
+    # The twin rule says nothing about a host neither the words nor the page write: the line that says why it is not
+    # added stands alone.
+    ctx = _context(_Bus(), "Merhaba, baska bir sey", (), None)
+    result = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com"]}, ctx)
+    assert result.is_error and result.text.count("- nettiauto.com:") == 1
+
+
+async def test_a_page_that_only_names_the_brand_does_not_ground_the_host(store: Path) -> None:
+    # A page is not the owner's words: a competitor's mention, or "Out of scope: nettiauto", must not put the host in
+    # a scope for good.
+    page: str = "https://hackerone.com/acme/policy_scopes"
+    ctx = _context(_Bus(), "go", ((page, "Out of scope: nettiauto — do not test. We compete with Nettiauto."),), None)
+    result = await _call(
+        "scope_add", {"program": "HackerOne · Nettiauto", "hosts": ["nettiauto.com"], "source_url": page}, ctx
+    )
+    assert result.is_error and "not written on" in result.text
+    assert scopes.load_scopes() == ()
 
 
 @pytest.mark.parametrize(
@@ -272,3 +349,11 @@ def test_the_pure_checks() -> None:
     assert not page_speaks_for("hackerone.com.evil.net", "victim.org", ("hackerone.com",))
     assert refusal_of("8.8.8.8", ()) is None
     assert refusal_of("acme.com", ("owners-mac",)) is None
+    # A site is named by the name it goes by before its public suffix, the way the owner writes it: a whole word of
+    # its own, never a part of a longer name and never a number of an address.
+    assert grounded_in("nettiauto.com", "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde", by_label=True)
+    assert grounded_in("shop.acme.co.uk", "acme'deki mağaza", by_label=True)
+    assert not grounded_in("nettiauto.com", "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde")
+    assert not grounded_in("nettiauto.com", "Out of scope: nettiauto — do not test.")
+    assert not grounded_in("nettiauto.com", "notnettiauto ve nettiauto.evil.net", by_label=True)
+    assert not grounded_in("8.8.8.8", "8 numaralı sunucu", by_label=True)

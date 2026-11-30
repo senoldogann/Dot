@@ -31,6 +31,10 @@ A finding that comes back gets a check, not another comment: a test or a gate st
 check in the same pull request as the finding, and name it here. `tests/unit/test_review_rules.py` fails if a line
 here points at a test that no longer exists.
 
+- `tests/unit/test_scope_tool.py::test_the_name_a_site_goes_by_grounds_it_in_the_owners_words` — the owner wrote the
+  brands, the check wanted the whole name, so every `scope_add` of the three hosts was refused (item 2237).
+- `tests/unit/test_scope_tool.py::test_a_page_that_only_names_the_brand_does_not_ground_the_host` — the label rule
+  reached the page's prose, so "Out of scope: nettiauto" would have put the host in a scope (item 2237).
 - `tests/smoke/test_queue.py::test_a_queued_message_sent_now_beside_a_run_of_another_process_is_refused_and_changes_nothing` — Send
   now beside a run a `dotx` command drives put the message first and let the queue's hold go before it was refused
   (item 2106's review).
