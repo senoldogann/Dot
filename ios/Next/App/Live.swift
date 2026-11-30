@@ -831,7 +831,7 @@ struct LiveAgentsSheet: View {
     @State private var opened: String?
 
     var body: some View {
-        let helpers: [HelperView] = model.chats[thread]?.view?.helpers ?? []
+        let helpers: [HelperView] = model.chat(thread)?.view?.helpers ?? []
         Group {
             if helpers.isEmpty {
                 EmptyState(
@@ -902,8 +902,8 @@ enum LatencyProbe {
             let count: Int = UserDefaults.standard.integer(forKey: "DotNextProbe")
             guard count > 0 else { return }
             for number in 1...count {
-                while !(model.chats[thread]?.freshness == .live
-                    && model.chats[thread]?.view?.runs.contains(where: \.isActive) == false)
+                while !(model.chat(thread)?.freshness == .live
+                    && model.chat(thread)?.view?.runs.contains(where: \.isActive) == false)
                 {
                     try? await Task.sleep(for: .milliseconds(100))
                     if Task.isCancelled { return }

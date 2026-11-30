@@ -27,7 +27,7 @@ struct RunEndCard: View {
     @State private var failure: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
-    private var view: ThreadView? { model.chats[thread]?.view }
+    private var view: ThreadView? { model.chat(thread)?.view }
     private var run: RunRecord? { runOfEndCard(item).flatMap { id in view?.runs.first { $0.id == id } } }
     private var offer: EndOffer {
         guard let run else { return EndOffer(resume: false, retry: false, cutOff: nil) }

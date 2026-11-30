@@ -72,7 +72,7 @@ struct OwnerMessageActions: ViewModifier {
     @State private var failure: String?
     private let speaker: ReadAloud = ReadAloud.shared
 
-    private var view: ThreadView? { model.chats[thread]?.view }
+    private var view: ThreadView? { model.chat(thread)?.view }
     private var run: RunRecord? { runOfOwnerMessage(item).flatMap { id in view?.runs.first { $0.id == id } } }
     private var working: Bool { view?.runs.contains { $0.isActive } ?? false }
 

@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2239](2239.md) | done | 2026-11-30 | On the phone, a chat streaming beside the one on screen no longer draws it again |
 | [2226](2226.md) | done | 2026-11-30 | A run whose message the model's safeguards flagged is no error in the daemon's log |
 | [2225](2225.md) | done | 2026-11-30 | A team's chat on the phone opens as any chat does |
 | [2224](2224.md) | done | 2026-11-30 | The Ollama listing test no longer waits out six tries of a failure |

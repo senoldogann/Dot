@@ -115,7 +115,7 @@ struct ChatScreen: View {
     /// The snippet of the search's find this chat opened at, until its message is scrolled to.
     @State private var findSnippet: String?
 
-    private var chat: ChatProjection? { model.chats[thread] }
+    private var chat: ChatProjection? { model.chat(thread) }
     private var view: ThreadView? { chat?.view }
     /// The chat's own runs (`ownRuns`): a helper's own chat shows the run that is its work.
     private var ownRuns: [RunRecord] { view.map(DotEngine.ownRuns(of:)) ?? [] }

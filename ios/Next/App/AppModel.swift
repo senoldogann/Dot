@@ -6,6 +6,26 @@ import SwiftUI
 import UIKit
 import os
 
+/// One open chat's picture, observed on its own (item 2239; `AppModel.chatSlots`).
+@MainActor
+@Observable
+final class ChatSlot {
+    fileprivate(set) var projection: ChatProjection
+
+    init(projection: ChatProjection) {
+        self.projection = projection
+    }
+}
+
+/// What the bots were last built from, and the bots (`AppModel.bots`).
+struct BotsMemo {
+    let agents: [AgentSummary]
+    let rows: [ThreadRow]
+    let pinned: [String]
+    let gone: Set<String>
+    let bots: [Bot]
+}
+
 /// The app's one adapter to the engine (plan §5): it holds the engine of the paired daemon, mirrors the store's snapshot
 /// on the main actor for the screens, and turns the scene's phases and the owner's doings into the engine's calls.
 @MainActor
@@ -25,7 +45,10 @@ final class AppModel {
     // The store's snapshot by part (item 1848): a screen is drawn again only when a part it reads changed, so a streamed word
     // redraws the open chat and not the chat list beneath it, the tab bar or Settings.
     private(set) var list: ListProjection = ListProjection()
-    private(set) var chats: [String: ChatProjection] = [:]
+    /// The open chats, each in a slot of its own (item 2239): a screen reads its chat through `chat(_:)` and is drawn again
+    /// when that chat changed, never when another open chat did (a helper's chat streaming beside the one on screen, a
+    /// team's bots at work). The dictionary itself changes only when a chat is opened or closed.
+    private(set) var chatSlots: [String: ChatSlot] = [:]
     private(set) var outbox: [OutboxItem] = []
     private(set) var accepted: [String: AcceptedMessage] = [:]
     /// The files of the messages this phone sent, by outbox key, drawn in the message's bubble at once while it goes (item
@@ -120,7 +143,8 @@ final class AppModel {
 
     /// Takes the store's newest snapshot: each part is set only when it changed, so its readers alone are drawn again.
     private func show(_ next: EngineSnapshot) {
-        if next.list != list || next.chats != chats { PerfCounters.shared.published() }
+        let chatsChanged: Bool = showChats(next.chats)
+        if next.list != list || chatsChanged { PerfCounters.shared.published() }
         // Every screen reads the list with the deletes on their way hidden (item 1964), and drops a chat that went (item 1965).
         let shown: ListProjection = next.shownList
         if shown != list {
@@ -133,7 +157,6 @@ final class AppModel {
         let told: Set<String> = Set(next.list.deleted.keys)
         if let before = deletedTold, !told.subtracting(before).isEmpty, engine != nil { rereadAgents() }
         deletedTold = told
-        if next.chats != chats { chats = next.chats }
         if next.outbox != outbox { outbox = next.outbox }
         if next.accepted != accepted { accepted = next.accepted }
         forgetSentFiles(now: Date())
@@ -152,6 +175,26 @@ final class AppModel {
         if next.reset != reset { reset = next.reset }
         if next.heard != heard { heard = next.heard }
         if let fresh: DaemonReset = next.reset, !fresh.taken, UserDefaults.standard.double(forKey: Self.rescuedKey) != fresh.at { rescue(fresh) }
+    }
+
+    /// An open chat's picture, as the store's newest snapshot holds it; `nil` for a chat no screen holds open.
+    func chat(_ thread: String) -> ChatProjection? { chatSlots[thread]?.projection }
+
+    /// Puts each open chat's picture in its slot, writing only a slot whose chat changed, and adds or drops slots as chats
+    /// open and close; whether anything changed.
+    private func showChats(_ next: [String: ChatProjection]) -> Bool {
+        var changed: Bool = false
+        for (thread, projection) in next {
+            if let slot = chatSlots[thread], slot.projection != projection {
+                slot.projection = projection
+                changed = true
+            }
+        }
+        guard Set(next.keys) != Set(chatSlots.keys) else { return changed }
+        var slots: [String: ChatSlot] = [:]
+        for (thread, projection) in next { slots[thread] = chatSlots[thread] ?? ChatSlot(projection: projection) }
+        chatSlots = slots
+        return true
     }
 
     private func showLink(_ line: LinkLine?) {
@@ -207,7 +250,7 @@ final class AppModel {
     /// A chat's messages on their way, from the parts they come from (outbox, accepted, the chat, the link).
     func pending(in thread: String) -> [PendingMessage] {
         var parts: EngineSnapshot = .empty
-        parts.chats = chats[thread].map { [thread: $0] } ?? [:]
+        parts.chats = chat(thread).map { [thread: $0] } ?? [:]
         parts.outbox = outbox
         parts.accepted = accepted
         parts.online = online
@@ -236,6 +279,9 @@ final class AppModel {
     /// Dot and the owner's agents (`GET /api/agents`), the home's bots (PLAN §27); read when the home appears, on its pull
     /// to refresh and after a bot is made, renamed or deleted.
     var agents: [AgentSummary] = []
+    /// The bots as last built and what they were built from (`bots`, item 2239): the home, a bot's screen and its header
+    /// read them several times a drawing, and each build walked every chat of the list.
+    @ObservationIgnored var botsMemo: BotsMemo?
     /// Why the last read of the agents failed, for the home's banner; `nil` once one works.
     var agentsProblem: SettingsFailure?
     /// Why a new bot's first meeting did not start, by agent id, for its chat's banner (the bot was made).

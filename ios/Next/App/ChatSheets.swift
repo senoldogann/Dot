@@ -17,7 +17,7 @@ struct QueueSheet: View {
     @State private var parting: Set<String> = []
     @State private var toast: ToastMessage?
 
-    private var queue: QueueView? { model.chats[thread]?.view?.queue }
+    private var queue: QueueView? { model.chat(thread)?.view?.queue }
     private var messages: [QueuedMessageView] { shownQueue(queue?.messages ?? [], leaving: leaving, outbox: model.outbox) }
 
     var body: some View {

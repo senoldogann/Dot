@@ -90,7 +90,7 @@ struct LiveFollowModifier: ViewModifier {
     func body(content: Content) -> some View {
         // Only with a daemon to read the picture from: a chat drawn from a fixture (no daemon) shows no player that would
         // wait forever.
-        let current: LiveRunFacts? = model.settingsAPI == nil ? nil : liveRunFacts(model.chats[thread])
+        let current: LiveRunFacts? = model.settingsAPI == nil ? nil : liveRunFacts(model.chat(thread))
         return content
             .overlay(alignment: leading ? .topLeading : .topTrailing) {
                 if let follow, current != nil, !fullScreen {
