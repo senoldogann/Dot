@@ -15,7 +15,11 @@ note = "no scanners; 5 req/s"
 ```
 """
 
+import fcntl
+import os
 import tomllib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -49,6 +53,20 @@ _read: dict[tuple[str, float, int], tuple[ReconScope, ...]] = {}
 def scopes_path() -> Path:
     """The file the scopes are kept in: ``scopes.toml`` in Dot's home."""
     return dot_home() / "scopes.toml"
+
+
+@contextmanager
+def _changing(path: Path | None) -> Iterator[None]:
+    """Hold the lock of the scopes file at ``path`` (or at :func:`scopes_path`) while it is read, changed and written:
+    two runs adding at once, or an add during the chat's Remove, would otherwise each write over the other's change."""
+    file: Path = path if path is not None else scopes_path()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    descriptor: int = os.open(file.with_name(f"{file.name}.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
 
 
 def _parsed(text: str, file: Path) -> tuple[ReconScope, ...]:
@@ -168,15 +186,16 @@ def add_scope(
     covers its subdomains. A program added without hosts is still written: the rules and the program page are worth
     keeping, and its hosts come with the next ``add``."""
     entry = ReconScope(program=program.strip(), hosts=hosts, url=url.strip(), note=note.strip())
-    held: list[ReconScope] = list(load_scopes(path))
-    for index, scope in enumerate(held):
-        if scope.program.strip().casefold() == entry.program.casefold():
-            held[index] = entry
-            save_scopes(tuple(held), path)
-            return entry, True
-    held.append(entry)
-    save_scopes(tuple(held), path)
-    return entry, False
+    with _changing(path):
+        held: list[ReconScope] = list(load_scopes(path))
+        for index, scope in enumerate(held):
+            if scope.program.strip().casefold() == entry.program.casefold():
+                held[index] = entry
+                save_scopes(tuple(held), path)
+                return entry, True
+        held.append(entry)
+        save_scopes(tuple(held), path)
+        return entry, False
 
 
 class Merged(FrozenModel):
@@ -213,11 +232,12 @@ def merged(held: tuple[ReconScope, ...], entry: ReconScope) -> tuple[tuple[Recon
 def merge_scope(entry: ReconScope, path: Path | None = None) -> Merged:
     """Join ``entry`` to the scopes of the file at ``path`` (or at :func:`scopes_path`), as :func:`merged` does, and
     write the file when something changed (item 2215: ``scope_add``)."""
-    held: tuple[ReconScope, ...] = load_scopes(path)
-    kept, change = merged(held, entry)
-    if kept != held:
-        save_scopes(kept, path)
-    return change
+    with _changing(path):
+        held: tuple[ReconScope, ...] = load_scopes(path)
+        kept, change = merged(held, entry)
+        if kept != held:
+            save_scopes(kept, path)
+        return change
 
 
 class Removed(FrozenModel):
@@ -252,11 +272,12 @@ def without_hosts(
 def remove_hosts(program: str, hosts: tuple[str, ...], path: Path | None = None) -> Removed:
     """Take ``hosts`` out of the scope of ``program`` in the file at ``path`` (or at :func:`scopes_path`), as
     :func:`without_hosts` does, and write the file when something changed."""
-    held: tuple[ReconScope, ...] = load_scopes(path)
-    kept, change = without_hosts(held, program, hosts)
-    if kept != held:
-        save_scopes(kept, path)
-    return change
+    with _changing(path):
+        held: tuple[ReconScope, ...] = load_scopes(path)
+        kept, change = without_hosts(held, program, hosts)
+        if kept != held:
+            save_scopes(kept, path)
+        return change
 
 
 class RunsAddScopes:
@@ -277,12 +298,13 @@ class RunsAddScopes:
 def remove_scope(program: str, path: Path | None = None) -> bool:
     """Remove the scope of ``program`` from the file; answer whether one was there."""
     wanted: str = program.strip().casefold()
-    held: list[ReconScope] = list(load_scopes(path))
-    kept: list[ReconScope] = [scope for scope in held if scope.program.strip().casefold() != wanted]
-    if len(kept) == len(held):
-        return False
-    save_scopes(tuple(kept), path)
-    return True
+    with _changing(path):
+        held: list[ReconScope] = list(load_scopes(path))
+        kept: list[ReconScope] = [scope for scope in held if scope.program.strip().casefold() != wanted]
+        if len(kept) == len(held):
+            return False
+        save_scopes(tuple(kept), path)
+        return True
 
 
 def authorising_if_readable(host: str, recon: ReconConfig) -> ReconAuthority | None:
