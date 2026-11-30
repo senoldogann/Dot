@@ -4140,9 +4140,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             step_outcomes: tuple[ToolOutcome, ...] = tuple(
                 one for outcome in outcomes for one in (*outcome.nested, outcome)
             )
-            again: tuple[ToolOutcome, ...] = record_refusals(agent, step_outcomes)
-            if again and finished is None:
-                return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
+            refused_again: tuple[ToolOutcome, ...] = record_refusals(agent, step_outcomes)
+            if refused_again and finished is None:
+                return run_end(agent, history, goal, await _refused_end(agent, refused_again, ledger), facts)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site

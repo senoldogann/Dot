@@ -1753,6 +1753,17 @@ def test_a_scan_refused_for_its_scope_may_run_once_more_and_a_second_refusal_end
     assert again == (scan,)
 
 
+def test_the_scope_add_and_the_scan_it_answers_may_come_in_one_step() -> None:
+    """A model that registers the scope and scans in one step has taken the way forward (item 2245): the clear lands on
+    the refusal of that same step, the next scan runs, and only the one after that ends the run."""
+    agent = SimpleNamespace(refused={})
+    scan = _refused_scan_outcome()
+    scope = _outcome("scope_add", {"hosts": ["www.nettiauto.com"]}, ok("registered"))
+    assert record_refusals(agent, (scope, scan)) == ()
+    assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (scan,)) == (scan,)
+
+
 def _refused_scan_outcome() -> ToolOutcome:
     """A `security_scan` refused for having no scope, as the tool itself says it."""
     return _outcome("security_scan", {"target": "www.nettiauto.com"}, refuse("no scope", clears_on="scope_add"))
