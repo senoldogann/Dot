@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2225: a team's chat opens as a chat does.
+    "Bots and chats": "Botlar ve sohbetler",
     # Item 2222: the live line of a desktop step that waits for the owner to step away from the Mac.
     "Waiting for you to step away from the Mac": "Mac'ten uzaklaşmanı bekliyor",
     # Items 2208-2210: Channels, keeping the Mac awake and Web search on the phone.
@@ -193,7 +195,6 @@ TR: dict[str, str] = {
     "Ready teams": "Hazır takımlar",
     "Start from a template": "Şablondan başla",
     "Templates": "Şablonlar",
-    "The message was not kept. Try sending it again.": "Mesaj saklanamadı. Yeniden göndermeyi dene.",
     "What is it for? (optional)": "Ne için? (isteğe bağlı)",
     "Your answers go into its instructions. Leave one empty to skip it.": "Cevapların talimatlarına eklenir. Atlamak için boş bırak.",
     # A draft in the owner's own Gmail or Outlook (item 2047).

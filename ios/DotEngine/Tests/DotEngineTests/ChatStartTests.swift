@@ -61,8 +61,12 @@ final class ChatStartTests: XCTestCase {
     }
 
     func testAGroupChatNamesItsTeamAndNoAgent() async throws {
-        let sent: [String: JSONValue] = try await sentRun(ChatStart(team: "team-1"))
+        let choices: ChatChoices = ChatChoices(mode: "task", model: "a:b", effort: "high", speed: "standard", approvals: nil, goalMode: nil)
+        let sent: [String: JSONValue] = try await sentRun(ChatStart(team: "team-1", choices: choices, planFirst: true, once: nil))
         XCTAssertEqual(sent["team_id"]?.string, "team-1")
+        XCTAssertEqual(sent["model"]?.string, "a:b", "the model picked before a team's first message goes with it")
+        XCTAssertEqual(sent["effort"]?.string, "high")
+        XCTAssertEqual(sent["plan_first"]?.bool, true)
         XCTAssertNil(sent["agent_id"], "a team's chat begins with team_id alone")
         XCTAssertEqual(sent["standing"]?.bool, false)
     }

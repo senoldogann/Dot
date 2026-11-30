@@ -165,7 +165,7 @@ struct BotChatScreen: View {
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {
             // A bot with no chat yet: the new chat in place; its first message opens the chat, as a pushed one does.
-            BotNewChat(botId: bot.id, opened: { chosen = $0 })
+            BotNewChat(botId: bot.id, team: nil, opened: { chosen = $0 })
         }
     }
 

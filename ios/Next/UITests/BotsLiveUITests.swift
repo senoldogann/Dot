@@ -324,12 +324,16 @@ final class BotsLiveUITests: XCTestCase {
         scribe.tap()
         shot(app, "new-team")
         app.buttons["newTeam.create"].tap()
-        let box: XCUIElement = app.textFields["team.message"].exists ? app.textFields["team.message"] : app.textViews["team.message"]
-        XCTAssertTrue(box.waitForExistence(timeout: 20), "the team's sheet opens on its box")
+        // The team opens as a chat does (item 2225): the composer, with its attach button and model chip.
+        let box: XCUIElement = app.descendants(matching: .any)["composer.field"]
+        XCTAssertTrue(box.waitForExistence(timeout: 20), "the team's sheet opens on the chat's composer")
+        XCTAssertTrue(app.descendants(matching: .any)["composer.attach"].exists, "a photo or a file can go with the first message")
+        XCTAssertTrue(app.descendants(matching: .any)["composer.model"].exists, "the model is chosen before the first message")
+        XCTAssertTrue(app.buttons["team.details"].exists, "the team's bots and chats are in the toolbar")
         box.tap()
         box.typeText("Plan the launch")
         shot(app, "team")
-        app.buttons["team.send"].tap()
+        app.buttons["composer.send"].tap()
         XCTAssertTrue(app.staticTexts["Plan the launch"].waitForExistence(timeout: 30), "the team's new chat opens with the message")
         shot(app, "team-chat")
     }
