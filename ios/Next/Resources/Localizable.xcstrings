@@ -3353,31 +3353,13 @@
         }
       }
     },
-    "Back, %lld bots unread": {
-      "comment": "VoiceOver: the back button of a bot's chat with the other bots' unread count",
+    "Back, %lld unread": {
+      "comment": "VoiceOver: the back button of a chat with how many other bots and group chats have something unread",
       "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Back, %lld bot unread"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Back, %lld bots unread"
-                }
-              }
-            }
-          }
-        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geri, %lld botta okunmamış var"
+            "value": "Geri, %lld okunmamış"
           }
         }
       }
@@ -13443,6 +13425,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düzenlemeyi açar"
+          }
+        }
+      }
+    },
+    "Opens the group chat's bots and chats": {
+      "comment": "VoiceOver hint of the pill in a group chat's header",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup sohbetinin botlarını ve sohbetlerini açar"
           }
         }
       }

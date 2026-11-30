@@ -23,7 +23,10 @@ struct BotsMemo {
     let rows: [ThreadRow]
     let pinned: [String]
     let gone: Set<String>
+    /// The owner's teams as read: a chat one of them leads is its group chat's, not a bot's (item 2277).
+    let teams: [TeamSummary]
     let bots: [Bot]
+    let groups: [GroupChat]
 }
 
 /// The app's one adapter to the engine (plan §5): it holds the engine of the paired daemon, mirrors the store's snapshot

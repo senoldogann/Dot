@@ -13,20 +13,37 @@ extension AppModel {
     /// The home's bots, Dot first, from the agents and the chat list as they stand: built again only when one of those
     /// changed (item 2239). The inputs are read first in any case, so a screen that reads the bots is drawn again when
     /// they change.
-    var bots: [Bot] {
+    var bots: [Bot] { homeMemo.bots }
+
+    /// The owner's group chats (item 2277): each team with the chats it leads, built with the bots and only when one
+    /// of their inputs changed.
+    var groups: [GroupChat] { homeMemo.groups }
+
+    /// The bots and the group chats as the agents, the teams and the chat list stand.
+    private var homeMemo: BotsMemo {
         let agents: [AgentSummary] = agents
         let rows: [ThreadRow] = list.rows
         let pinned: [String] = pinnedBots
         let gone: Set<String> = goneChats
-        if let memo = botsMemo, memo.agents == agents, memo.rows == rows, memo.pinned == pinned, memo.gone == gone { return memo.bots }
-        let built: [Bot] = DotEngine.bots(agents: agents, rows: rows, pinned: pinned, fallbackDot: Self.fallbackDot, gone: gone)
-        botsMemo = BotsMemo(agents: agents, rows: rows, pinned: pinned, gone: gone, bots: built)
+        let teams: [TeamSummary] = teams
+        if let memo = botsMemo, memo.agents == agents, memo.rows == rows, memo.pinned == pinned, memo.gone == gone, memo.teams == teams { return memo }
+        let built: BotsMemo = BotsMemo(
+            agents: agents, rows: rows, pinned: pinned, gone: gone, teams: teams,
+            bots: DotEngine.bots(
+                agents: agents, rows: rows, pinned: pinned, fallbackDot: Self.fallbackDot, gone: gone, teams: Set(teams.map(\.record.id))),
+            groups: DotEngine.groupChats(teams: teams, rows: rows, gone: gone))
+        botsMemo = built
         return built
     }
 
     /// The bot a chat belongs to.
     func bot(of thread: String) -> Bot? {
         bots.first { bot in bot.chats.contains { $0.summary.id == thread } }
+    }
+
+    /// The group chat a chat belongs to (item 2277): the team that leads it; `nil` for a bot's chat.
+    func group(of thread: String) -> GroupChat? {
+        groups.first { group in group.chats.contains { $0.summary.id == thread } }
     }
 
     /// Reads Dot and the agents again; a failure keeps what was read and is said on the home (`agentsProblem`).

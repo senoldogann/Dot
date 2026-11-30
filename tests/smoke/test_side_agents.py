@@ -1,7 +1,8 @@
 """The side menu shows every agent of a run (item 198): a chat at work shows every run it delegated, those
 at work and those that ended, as one count (items 507 and 1327), and its name for a screen reader says how
-many there are. The side menu counts the chats at work (item 202). Scripted runs, served by a real server, wide and on a
-phone, light and dark."""
+many there are. The side menu counts the chats at work (item 202). A group chat's row at the head of the sidebar says
+where the chats its team leads stand (item 2277). Scripted runs, served by a real server, wide and on a phone, light and
+dark."""
 
 import asyncio
 import re
@@ -26,7 +27,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
-from dotagent.store.models import RunRecord
+from dotagent.store.models import AgentRecord, RunRecord, TeamRecord, ThreadRecord
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -283,3 +284,52 @@ async def test_the_side_menu_shows_every_agent_of_a_run_on_the_chats_row(
         for record in (run, *delegated):
             ended: RunRecord = await manager.wait(record.id)
             assert ended.status in ("done", "cancelled"), ended
+
+
+async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
+    runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
+) -> None:
+    """Item 2277: a team's row said its name and what it is for whatever its chats did. A chat the team leads that works
+    makes the row say Working…, and Dot's row does not; ended, the row says the chat's last words, with the unread
+    dot. The run is written in the store: no model is asked."""
+    _, address = served
+    scribe: AgentRecord = await runtime.store.create_agent(
+        "Scribe", "Writes the weekly note", "", SCRIPTED_MODEL, None, None, (), None, None
+    )
+    team: TeamRecord = await runtime.store.create_team("Desk", "Plans the launch", [scribe.id], None)
+    chat: ThreadRecord = await runtime.store.create_thread("Plan the launch", "ui", team.id)
+    run: RunRecord = await runtime.store.create_run(
+        chat.id, "Plan the launch", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "yolo", False,
+        None, None, None,
+    )  # fmt: skip
+    assert await runtime.store.set_run_status(run.id, "running")
+    try:
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                for width, scheme in _SHOTS[::2]:
+                    page: Page = await _open_sidebar(browser, address, width, scheme)
+                    row: Locator = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                    await expect(row).to_have_attribute("data-state", "working")
+                    await expect(row.locator(".side-bot-line")).to_have_text("Working…")
+                    # The chat is the team's: Dot's row does not say Working for it.
+                    await expect(page.locator(".side-bots .side-bot[data-bot='dot']")).to_have_attribute(
+                        "data-state", "rest"
+                    )
+                    await page.screenshot(path=str(tmp_path / f"team-working-{width}-{scheme}.png"))
+                    await page.close()
+                assert await runtime.store.finish_run(run.id, "done", "The launch plan is in plan.md.")
+                page = await _open_sidebar(browser, address, 1280, "light")
+                row = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                await expect(row).to_have_attribute("data-state", "rest")
+                await expect(row.locator(".side-bot-line")).to_have_text("The launch plan is in plan.md.")
+                await expect(row.locator(".side-bot-unread")).to_have_count(1)
+                await page.screenshot(path=str(tmp_path / "team-rest-1280-light.png"))
+                await page.close()
+            finally:
+                await browser.close()
+    finally:
+        await runtime.store.finish_run(run.id, "cancelled", "")
+        await runtime.store.delete_threads([chat.id])
+        await runtime.store.delete_team(team.id)
+        await runtime.store.delete_agent(scribe.id)

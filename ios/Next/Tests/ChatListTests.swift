@@ -30,7 +30,9 @@ final class ChatListTests: XCTestCase {
         XCTAssertEqual(chatStatus(of: try ended("unverified")), .notVerified)
         XCTAssertEqual(ChatStatus.notVerified.tone, .warn)
         XCTAssertEqual(chatStatus(of: try ended(nil)), .failed)
-        XCTAssertEqual(chatStatus(of: try ended("goal_check_refused")), .failed)
+        // An end the goal check did not accept is not verified too (item 2249), as the web says it.
+        XCTAssertEqual(chatStatus(of: try ended("goal_check_refused")), .notVerified)
+        XCTAssertEqual(chatStatus(of: try ended("stopped")), .failed)
     }
 
     /// Item 1914: words half-written to a new chat with one bot never open in a new chat with another.
@@ -115,7 +117,7 @@ final class ChatListTests: XCTestCase {
             pausedAt: nil, refuses: nil)
         let built: [Bot] = DotEngine.bots(
             agents: [AgentSummary(record: dot, home: nil, load: nil), AgentSummary(record: agent, home: nil, load: nil)], rows: [dots, agents, campaign], pinned: [],
-            fallbackDot: dot, gone: [])
+            fallbackDot: dot, gone: [], teams: [])
         let dotsAsTheHomeCounts: ChatListScope = .botChats(bot: "dot", agent: nil)
         XCTAssertTrue(dotsAsTheHomeCounts.holds(campaign, bots: built), "a campaign's chat is Dot's, as on the home")
         XCTAssertFalse(dotsAsTheHomeCounts.holds(agents, bots: built))
@@ -123,7 +125,7 @@ final class ChatListTests: XCTestCase {
         XCTAssertEqual(ChatListScope.botChats(bot: "agt_1", agent: "agt_1").agent, "agt_1", "the pencil starts a chat with the bot")
         let newer: ThreadRow = try row("d", status: "done", asks: 0, pinned: false, actor: nil)
         let later: [Bot] = DotEngine.bots(
-            agents: [AgentSummary(record: dot, home: nil, load: nil)], rows: [dots, newer], pinned: [], fallbackDot: dot, gone: [])
+            agents: [AgentSummary(record: dot, home: nil, load: nil)], rows: [dots, newer], pinned: [], fallbackDot: dot, gone: [], teams: [])
         XCTAssertTrue(dotsAsTheHomeCounts.holds(newer, bots: later), "item 1965: a chat made after the page opened is there")
     }
 

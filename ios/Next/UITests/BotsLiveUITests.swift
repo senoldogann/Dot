@@ -324,18 +324,40 @@ final class BotsLiveUITests: XCTestCase {
         scribe.tap()
         shot(app, "new-team")
         app.buttons["newTeam.create"].tap()
-        // The team opens as a chat does (item 2225): the composer, with its attach button and model chip.
+        // The team opens as a chat does (item 2225), under its own header (item 2277): the composer, with its attach
+        // button and model chip, and the pill that names the team.
         let box: XCUIElement = app.descendants(matching: .any)["composer.field"]
-        XCTAssertTrue(box.waitForExistence(timeout: 20), "the team's sheet opens on the chat's composer")
+        XCTAssertTrue(box.waitForExistence(timeout: 20), "the team's chat opens on the composer")
         XCTAssertTrue(app.descendants(matching: .any)["composer.attach"].exists, "a photo or a file can go with the first message")
         XCTAssertTrue(app.descendants(matching: .any)["composer.model"].exists, "the model is chosen before the first message")
-        XCTAssertTrue(app.buttons["team.details"].exists, "the team's bots and chats are in the toolbar")
+        let pill: XCUIElement = app.buttons["botChat.pill"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 10), "the group chat's pill")
+        XCTAssertEqual(pill.label, "Desk", "the pill names the team, not Dot")
         box.tap()
         box.typeText("Plan the launch")
         shot(app, "team")
         app.buttons["composer.send"].tap()
-        XCTAssertTrue(app.staticTexts["Plan the launch"].waitForExistence(timeout: 30), "the team's new chat opens with the message")
+        XCTAssertTrue(app.staticTexts["You: Plan the launch"].waitForExistence(timeout: 30), "the team's new chat opens with the message")
+        XCTAssertEqual(app.buttons["botChat.pill"].label, "Desk", "the chat the message started is the team's too")
         shot(app, "team-chat")
+        // The pill opens the team's bots and chats; the chat is listed there.
+        app.buttons["botChat.pill"].tap()
+        XCTAssertTrue(app.buttons["team.chat"].firstMatch.waitForExistence(timeout: 20), "the team's chats are behind its pill")
+        shot(app, "team-details")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // On the home the chat is the team's: its row says where it stands, and Dot's own row does not carry it.
+        XCTAssertTrue(app.buttons["botChat.pill"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let row: XCUIElement = app.buttons["home.team.Desk"]
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the group chat's row on the home")
+        XCTAssertTrue(
+            row.label.contains("Plan the launch") || row.label.contains("Working") || row.label.contains("Done"),
+            "the row says where its chat stands: \(row.label)")
+        XCTAssertFalse(app.buttons["home.bot.dot"].label.contains("Plan the launch"), "Dot's row does not carry the team's chat")
+        shot(app, "team-row")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["You: Plan the launch"].waitForExistence(timeout: 20), "the row opens the team's latest chat")
+        XCTAssertEqual(app.buttons["botChat.pill"].label, "Desk", "under the team's header")
     }
 
     func testABotsWorkIsReadInItsProfileAndTheMenuPausesAndResumesIt() throws {

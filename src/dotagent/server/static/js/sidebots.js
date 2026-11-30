@@ -1,7 +1,8 @@
 // The bots at the head of the sidebar (item 2256), as the phone's home lists them: Dot first, then the owner's group
 // chats, then each bot, every row with its drawn face (never two letters), its name, where it stands in one line
 // (Needs you, Working…, else its newest chat's last words) and the age of that chat, with the unread dot. A bot's row
-// opens its conversation, a group chat's its page. What each row says is `sidebotwords.js`'s (pure).
+// opens its conversation, a group chat's its page; a group chat's row says where it stands as a bot's does (item 2277).
+// What each row says is `sidebotwords.js`'s (pure).
 
 import { el } from "./dom.js";
 import { actorFace, liven } from "./actors.js";
@@ -45,24 +46,38 @@ export function botRow(entry, ageSlot, current, open) {
 }
 
 /**
- * A group chat's row: two of its bots' faces in one square, its name and what it is for; it leads to its page (`href`).
+ * A group chat's row: two of its bots' faces in one square (living while one of its chats works), its name, where it
+ * stands, the age of its newest chat and the unread dot; it leads to its page (`href`).
  * @param {import("./sidebotwords.js").TeamEntry} entry
  * @param {(ts: number) => HTMLElement} ageSlot
  * @param {boolean} current
  * @param {() => void} onNavigate
  */
 export function teamRow(entry, ageSlot, current, onNavigate) {
+  const faceState = entry.state === "working" ? "working" : entry.state === "needs" ? "waiting" : "idle";
+  const drawn = entry.members.length === 0 ? [{ id: entry.id, look: null }] : entry.members;
   const faces = el(
     "span",
-    { class: "side-team-faces", "aria-hidden": "true", dataset: { count: String(Math.max(entry.members.length, 1)) } },
-    ...(entry.members.length === 0 ? [actorFace(entry.id, "idle", null)] : entry.members.map((bot) => actorFace(bot.id, "idle", bot.look))),
+    { class: "side-team-faces", "aria-hidden": "true", dataset: { count: String(drawn.length) } },
+    ...drawn.map((bot) => {
+      const face = actorFace(bot.id, faceState, bot.look);
+      if (entry.state === "working") {
+        liven(face, true, bot.id);
+      }
+      return face;
+    }),
   );
   const link = el(
     "a",
-    { class: "side-bot side-team", href: `#/teams/${entry.id}`, dataset: { team: entry.id }, onclick: onNavigate },
+    { class: "side-bot side-team", href: `#/teams/${entry.id}`, dataset: { team: entry.id, state: entry.state }, onclick: onNavigate },
     faces,
     el("span", { class: "side-bot-words" }, el("span", { class: "side-bot-name" }, entry.name), el("span", { class: "side-bot-line" }, entry.line)),
-    el("span", { class: "side-bot-meta" }, entry.at === null ? null : ageSlot(entry.at)),
+    el(
+      "span",
+      { class: "side-bot-meta" },
+      entry.at === null ? null : ageSlot(entry.at),
+      entry.unread ? el("span", { class: "side-bot-unread", title: t("side.unread") }) : null,
+    ),
   );
   if (current) {
     link.setAttribute("aria-current", "page");

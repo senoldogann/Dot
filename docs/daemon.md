@@ -20,9 +20,10 @@ The web UI is laid out like a chat app: the chats in a sidebar on the left, one 
 page of their own.
 
 The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): Dot, your group chats (two of a team's
-bots' faces, its name and what it is for, to its page), then each bot with its face, where it stands (Needs you,
-Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; the section
-folds. Under them it lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones
+bots' faces and its name, to its page), then each bot with its face, where it stands (Needs you,
+Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; a group
+chat's row says where the chats its team leads stand in the same words (item 2277), so a team at work shows as
+Working… there. The section folds. Under them it lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones
 above the days, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
 app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
 group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier

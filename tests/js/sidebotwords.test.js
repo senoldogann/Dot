@@ -42,7 +42,8 @@ test("each bot says whether it needs the owner, works, or its newest chat's last
 });
 
 test("a group chat shows two of its bots' faces and what it is for, else who is in it", () => {
-  const [jobs, plain] = teamEntries([
+  const [jobs, plain] = teamEntries(
+    [
     {
       record: { id: "team_jobs", name: "Jobs", purpose: "Apply for jobs" },
       members: [
@@ -52,8 +53,11 @@ test("a group chat shows two of its bots' faces and what it is for, else who is 
       ],
       latest: { updated_at: 50 },
     },
-    { record: { id: "team_x", name: "X", purpose: "" }, members: [{ id: "agt_a", name: "A" }, { id: "agt_b", name: "B" }], latest: null },
-  ]);
+      { record: { id: "team_x", name: "X", purpose: "" }, members: [{ id: "agt_a", name: "A" }, { id: "agt_b", name: "B" }], latest: null },
+    ],
+    [],
+    new Set(),
+  );
   assert.deepEqual(jobs, {
     id: "team_jobs",
     name: "Jobs",
@@ -61,8 +65,33 @@ test("a group chat shows two of its bots' faces and what it is for, else who is 
       { id: "agt_scout", look: { shape: "square" } },
       { id: "agt_tailor", look: null },
     ],
+    state: "rest",
     line: "Apply for jobs",
     at: 50,
+    unread: false,
   });
-  assert.deepEqual([plain.line, plain.at], ["A, B", null]);
+  assert.deepEqual([plain.state, plain.line, plain.at], ["rest", "A, B", null]);
+});
+
+test("a group chat says where the chats it leads stand, as a bot does", () => {
+  const teams = [
+    { record: { id: "team_jobs", name: "Jobs", purpose: "Apply for jobs" }, members: [{ id: "agt_scout", name: "Scout" }], latest: { updated_at: 5 } },
+    { record: { id: "team_x", name: "X", purpose: "Other work" }, members: [], latest: null },
+  ];
+  const led = (id, team, status, at, extra) => chat(id, team, status, at, { team: { id: team }, ...extra });
+  const chats = [
+    led("thr_old", "team_jobs", "done", 10, { unread: true }),
+    led("thr_now", "team_jobs", "running", 40, {}),
+    // A bot's own chat inside a team's is not the group chat's, and Dot's chats are never one's.
+    chat("thr_part", "agt_scout", "running", 60, { team: { id: "team_x" } }),
+    chat("thr_dot", null, "blocked", 70, {}),
+  ];
+  const [jobs, other] = teamEntries(teams, chats, new Set());
+  assert.deepEqual([jobs.state, jobs.line, jobs.at, jobs.unread], ["working", "Working…", 40, true]);
+  assert.deepEqual([other.state, other.line, other.at, other.unread], ["rest", "Other work", null, false]);
+  const asked = teamEntries(teams, chats, new Set(["thr_old"]))[0];
+  assert.deepEqual([asked.state, asked.line], ["needs", "Needs you"]);
+  // At rest it says its newest chat's last words.
+  const rested = teamEntries(teams, [led("thr_done", "team_jobs", "done", 80, {})], new Set())[0];
+  assert.deepEqual([rested.state, rested.line, rested.at], ["rest", "thr_done said", 80]);
 });

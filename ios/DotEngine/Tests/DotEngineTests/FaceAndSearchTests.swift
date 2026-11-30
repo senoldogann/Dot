@@ -53,7 +53,7 @@ final class FaceAndSearchTests: XCTestCase {
         }
         let file: (String) -> FileHit = { name in FileHit(threadId: "c1", runId: "r", kind: "made", name: name, path: "~/\(name)", attachmentId: nil, at: 1) }
         return HomeFinds(
-            bots: [], chats: (1...4).map { summary("c\($0)") },
+            bots: [], groups: [], chats: (1...4).map { summary("c\($0)") },
             messages: [ChatHit(threadId: "c9", seq: 3, kind: "m", ref: "user", snippet: "the [tax] form")],
             files: ["tax.pdf", "tax.md"].map(file))
     }
@@ -73,6 +73,15 @@ final class FaceAndSearchTests: XCTestCase {
         XCTAssertEqual(files.files.map(\.name), ["tax.pdf", "tax.md"])
         XCTAssertTrue(files.chats.isEmpty && files.messages.isEmpty)
         XCTAssertTrue(scopedFinds(found, scope: .bots).isEmpty, "no bot holds the words")
+        // The group chats found by their names go with the bots (item 2277): a few under All, every one under Bots.
+        let teams: [GroupChat] = (1...4).map { number in
+            GroupChat(team: TeamSummary(record: NamedRecord(id: "team-\(number)", name: "Tax desk \(number)", role: nil), members: nil), chats: [], unread: 0, asks: 0)
+        }
+        let grouped: HomeFinds = HomeFinds(bots: [], groups: teams, chats: [], messages: [], files: [])
+        XCTAssertEqual(scopedFinds(grouped, scope: .all).groups.count, searchAllShown)
+        XCTAssertEqual(cutShort(grouped), [.bots], "the Bots chip shows the group chats All cut")
+        XCTAssertEqual(scopedFinds(grouped, scope: .bots).groups.count, 4)
+        XCTAssertTrue(scopedFinds(grouped, scope: .messages).isEmpty && scopedFinds(grouped, scope: .files).isEmpty)
         XCTAssertEqual(SearchScope.allCases, [.all, .messages, .bots, .files])
     }
 
