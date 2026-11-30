@@ -233,8 +233,9 @@ def _refusal(host: str) -> str:
         f"{host} is in neither [recon] owned_hosts nor a scope of any bug bounty program, and the active audit runs "
         "only on a host you own or one a scope allows. If a program you are in lists it, read its scope page with "
         f"web_fetch and register the program with scope_add (source_url = that page, hosts = {host}, note = its "
-        "rules), then run it again; scope_list says what is registered. Without scope_add, give the owner the one "
-        "`dotx scope add` line instead. The passive audit reads any public site."
+        "rules), then run it again; when the owner's own words name it, no page is needed; scope_list says what is "
+        "registered. Without scope_add, give the owner the one `dotx scope add` line instead. The passive audit reads "
+        "any public site."
     )
 
 

@@ -167,11 +167,27 @@ async def test_a_page_the_run_has_not_read_with_web_fetch_is_refused(store: Path
 
 
 async def test_the_owners_own_words_ground_a_host_without_a_page(store: Path) -> None:
-    ctx = _context(_Bus(), "Bugcrowd'daki Klaviyo programını test et: a.klaviyo.com ve *.myklpages.com", (), None)
+    # The program is named in the call, not in the owner's words: only what the words write is grounded, and naming a
+    # subdomain leaves the parent unnamed (the brand name, when the words write it, grounds it: the test below).
+    ctx = _context(_Bus(), "Bugcrowd'daki programı test et: a.klaviyo.com ve *.myklpages.com", (), None)
     result = await _call("scope_add", {"program": "Bugcrowd · Klaviyo", "hosts": ["a.klaviyo.com"]}, ctx)
     assert not result.is_error, result.text
     refused = await _call("scope_add", {"program": "Bugcrowd · Klaviyo", "hosts": ["klaviyo.com"]}, ctx)
     assert refused.is_error and "not in the owner's words" in refused.text
+
+
+async def test_the_name_a_site_goes_by_grounds_it_in_the_owners_words(store: Path) -> None:
+    # run_mx2x9zud_74c8a4: the owner wrote the brands, not the hosts — "nettiauto, vuokraovi , etuovi" — and every
+    # scope_add was refused because the check wanted the whole name written.
+    ctx = _context(_Bus(), "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde biraz çalışalım", (), None)
+    result = await _call(
+        "scope_add",
+        {"program": "Owner · Alma Media", "hosts": ["nettiauto.com", "vuokraovi.com", "etuovi.com"]},
+        ctx,
+    )
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert held.hosts == ("nettiauto.com", "vuokraovi.com", "etuovi.com")
 
 
 @pytest.mark.parametrize(
@@ -272,3 +288,9 @@ def test_the_pure_checks() -> None:
     assert not page_speaks_for("hackerone.com.evil.net", "victim.org", ("hackerone.com",))
     assert refusal_of("8.8.8.8", ()) is None
     assert refusal_of("acme.com", ("owners-mac",)) is None
+    # A site is named by the name it goes by before its public suffix, the way the owner writes it: a whole word of
+    # its own, never a part of a longer name and never a number of an address.
+    assert grounded_in("nettiauto.com", "Merhaba, nettiauto, vuokraovi , etuovi gibi sistemlerde")
+    assert grounded_in("shop.acme.co.uk", "acme'deki mağaza")
+    assert not grounded_in("nettiauto.com", "notnettiauto ve nettiauto.evil.net")
+    assert not grounded_in("8.8.8.8", "8 numaralı sunucu")

@@ -60,6 +60,24 @@ def is_public_suffix(host: str) -> bool:
     return len(labels) == 2 and labels[0] in _SECOND_LEVEL and len(labels[1]) == 2
 
 
+def registrable_label(host: str) -> str | None:
+    """The label a site goes by before its public suffix (``nettiauto`` for ``www.nettiauto.com``, ``acme`` for
+    ``acme.co.uk``), or ``None`` when it has none (``com``, an address): the name the owner and a program's page write
+    for a site when they leave the suffix out. This is no Public Suffix List: the label is the one right before the
+    rest of the host :func:`is_public_suffix` first calls a suffix."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        return None
+    labels: list[str] = _labels(host)
+    for index, label in enumerate(labels[:-1]):
+        if is_public_suffix(".".join(labels[index + 1 :])):
+            return label
+    return None
+
+
 def refusal_of(host: str, own_names: Iterable[str]) -> str | None:
     """Why ``host`` is never added to a scope, or ``None`` when it may be: an address that is not public (private,
     loopback, link-local, shared, reserved, multicast), a name only a local network knows, a bare public suffix, or one
@@ -91,8 +109,14 @@ def _whole_name(host: str) -> re.Pattern[str]:
 
 
 def grounded_in(host: str, text: str) -> bool:
-    """Whether ``text`` names ``host`` as a whole name, bare or as ``*.host``, in any letter case."""
-    return _whole_name(host).search(text.lower()) is not None
+    """Whether ``text`` names ``host``: as a whole name, bare or as ``*.host``, or by the label it goes by before its
+    public suffix (``nettiauto`` for ``nettiauto.com``), in any letter case. A name that is only part of a longer one
+    names nothing: ``notacme`` and ``acme.com.evil.net`` do not name ``acme.com``."""
+    lowered: str = text.lower()
+    if _whole_name(host).search(lowered) is not None:
+        return True
+    label: str | None = registrable_label(host)
+    return label is not None and _whole_name(label).search(lowered) is not None
 
 
 def page_speaks_for(page_host: str, host: str, platforms: Iterable[str]) -> bool:

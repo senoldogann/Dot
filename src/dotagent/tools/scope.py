@@ -23,7 +23,7 @@ from dotagent.core.errors import ToolInputError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.policy.types import ActionInfo, Flag
-from dotagent.scope_grounds import grounded_in, normal_host, page_speaks_for, refusal_of
+from dotagent.scope_grounds import grounded_in, normal_host, page_speaks_for, refusal_of, registrable_label
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
@@ -114,15 +114,23 @@ def _ungrounded(
     for host in hosts:
         if grounded_in(host, owner_words):
             continue
+        label: str | None = registrable_label(host)
+        # The line names every way the host could have been written, so the run fixes its call in one step instead of
+        # trying one spelling after another.
+        also: str = f" or {label}" if label is not None else ""
+        written: str = f", nor as the name {label}" if label is not None else ""
         if page is None:
-            lines.append(f"{host}: not in the owner's words, and no scope page was named (source_url)")
+            lines.append(
+                f"{host}: not in the owner's words ({host}{also} is not written there), and no scope page was "
+                "named (source_url)"
+            )
         elif not page_speaks_for(page_host, host, platforms):
             lines.append(
                 f"{host}: {page_host} is neither a bug bounty platform ([recon] scope_platforms) nor {host} or a "
                 "name above it, so its page cannot put the host in a scope"
             )
         elif not grounded_in(host, page_text):
-            lines.append(f"{host}: not written on {page.document.url} as a whole name (nor as *.{host})")
+            lines.append(f"{host}: not written on {page.document.url} as a whole name (nor as *.{host}{written})")
     return tuple(lines)
 
 
