@@ -33,7 +33,7 @@ with the current worker after a standby switch.
 - **Automatic** (`check_other_family = ""`, the default) picks the model per run from the owner's own models: the
   review model, the standby models, then the task models (`security`, `quick`, `deep`, `writing`, `code`), the first
   whose family is known, differs from the worker's, whose provider answers review questions (not Zen's free
-  models) and has its key, or is the owner's Claude plan. When it cannot answer for a while (a spent quota, a rate limit, a refused key), the next model of another
+  models) and has its key, or is the owner's Claude plan. When it cannot answer for a while (a spent quota, a rate limit, a refused key, or, since item 2273, a server that is down: an HTTP 5xx, a connection that failed, no answer in time), the next model of another
   family is asked, then the usual goal check's models (the review model, then the standby ones), so a run is still
   checked. When none of the owner's models is of another family, or the worker's family is unknown, the run gets the
   usual goal check and a helper reports unchecked; Settings says so under the switch, on the web and on the phone,
@@ -200,7 +200,9 @@ that step had, on the first standby model that can take it over, the model is to
 which the model chip follows. The run's reasoning level becomes the nearest one the new model offers, the lower of two as near, the cheaper: one rule (`choose_effort` in `llm/traits.py`) for a call, a standby model and a schedule's firing (item 1307). A run takes each
 model once at most, in the order of the list, and never goes back to one it left. The goal check of a goal-mode run (and
 a campaign's claim of its outcome) goes down the same list when the review model cannot answer for the same reasons
-(item 1354): a run whose work was done no longer ends failed only because the review model's quota was spent; when no
+(item 1354), or because its server is down (item 2273: on 2026-11-30 three finished runs ended failed for a check
+model's HTTP 503 with the next model unasked): a run whose work was done no longer ends failed only because the review
+model's quota was spent or its service was down; when no
 model can check, the run still ends failed and its result names each model asked and why it could not, and says the
 answer is not verified. `dotx stats` counts such a run as "goal check could not run (answer not verified)" and keeps
 "refused by the goal check" for a check that judged the end and did not accept it (item 1402); a schedule does not try
