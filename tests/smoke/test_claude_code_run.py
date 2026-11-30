@@ -47,7 +47,7 @@ from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler.notices import said_nothing_new
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule
 from dotagent.scheduler.runner import Scheduler
-from dotagent.store.endings import PREFIX_EMERGENCY_STOP
+from dotagent.store.endings import PREFIX_EMERGENCY_STOP, classify_ending
 from dotagent.store.models import AgentRecord, EventRecord, RunPicks, RunRecord, ScheduleRecord, ThreadRecord
 from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult
 from dotagent.tools.context import ToolContext
@@ -1183,6 +1183,26 @@ async def test_a_program_cut_after_the_models_finish_ends_the_run_as_the_finish_
     assert ended.status == "done" and ended.result == "Everything is checked.", ended.result
     assert len(_starts(room)) == 1 and not await _continued_events(room, ended.id)
     assert not await asyncio.to_thread(chat_path(ended.thread_id).exists)
+
+
+async def test_a_helper_on_the_plan_that_does_not_reach_its_part_hands_it_back(room: Room) -> None:
+    """Item 2258: a helper on the Claude plan whose finish says it did not get there ends done, handed back, as on
+    Dot's own loop (item 2243); before, every finish was settled before the hand-back and it ended failed."""
+    parent: RunRecord = await _start(room, "Please talk with me.")
+    try:
+        async with asyncio.timeout(60):
+            async with room.runtime.bus.subscribe(parent.id) as feed:
+                room.manager.tell(parent.id, "The owner reacted ✋: hold on.", "hold")
+                while (await feed.queue.get()).kind != "reaction_hold":
+                    pass
+            outcome = await room.manager.delegate(parent.id, "Pay the bill; it needs a code.", "task", None, None)
+        helper: RunRecord = outcome.run
+        assert helper.parent_run_id == parent.id and helper.status == "done", helper
+        assert classify_ending(helper.status, helper.result, helper.end_reason) == "handed_back"
+        assert helper.result.startswith("The bank asks for a code.")
+    finally:
+        with contextlib.suppress(RunConflict):
+            await room.manager.stop(parent.id)
 
 
 async def test_a_helper_that_is_cut_gives_its_parent_the_final_result_of_the_continued_run(

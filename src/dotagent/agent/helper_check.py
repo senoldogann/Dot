@@ -10,7 +10,7 @@ from dotagent.agent.review import GoalRequest, GoalVerdict, shorten_reason
 from dotagent.core.errors import ConfigError, MissingSecretError, ProviderError
 from dotagent.core.logs import get_logger
 from dotagent.llm.roles import ModelRoles
-from dotagent.store.endings import GOAL_CHECK_MARK, GOAL_CHECK_UNAVAILABLE, HANDED_BACK_NOTE
+from dotagent.store.endings import GOAL_CHECK_MARK, GOAL_CHECK_UNAVAILABLE, HANDED_BACK_NOTE, classify_ending
 from dotagent.store.models import RunRecord
 
 log = get_logger(__name__)
@@ -24,6 +24,10 @@ async def check_helper_result(agent: AgentRun, roles: ModelRoles, outcome: RunOu
     helper with no model of another family to ask reports unchecked, as before."""
     parent_id: str | None = agent.run.parent_run_id
     if parent_id is None or outcome.status != "done":
+        return outcome
+    if classify_ending(outcome.status, outcome.result) == "handed_back":
+        # A part handed back says itself that it was not reached (item 2243): a check would only cost a call, and its
+        # "scheduled" verdict wrote a note over the hand-back, so the run that asked read it as done (item 2258).
         return outcome
     run: RunRecord = await agent.runtime.store.get_run(agent.run.id)
     chain: tuple[str, ...] = await usable_check_chain(

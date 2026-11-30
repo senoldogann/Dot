@@ -906,6 +906,12 @@ class _Follow:
                 needs=finished.needs_from_user or "",
             )
         )
+        if hands_back(ended, self.agent.run) and not self.agent.inbox.asks():
+            # A part not reached in whole goes back to the run that asked, said in the answer, as in Dot's own loop
+            # (item 2243): no plan reminder or goal check holds a finish that already says it did not get there. Before
+            # this, every finish was settled here and the hand-back in `_outcome` was never reached (item 2258).
+            record.settled = handed_back_end(ended)
+            return True
         plan: PlanPayload = await current_plan(self.agent)
         unclosed: tuple[int, ...] = open_steps(plan.steps)
         if unclosed and record.plan_reminders < config.stall_limit:

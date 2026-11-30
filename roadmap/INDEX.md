@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2258](2258.md) | done | 2026-11-30 | A helper on the Claude plan hands its part back too, and a part handed back is not checked again |
 | [2256](2256.md) | done | 2026-11-30 | The web's sidebar lists the bots with their faces, as the phone's home does |
 | [2255](2255.md) | done | 2026-11-30 | A bot's message in the chat is one row per bot, the same on the web and the phone |
 | [2252](2252.md) | built | 2026-11-30 | The work line's browser test expects the bubble item 2122 gave every width |
