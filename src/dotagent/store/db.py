@@ -4895,6 +4895,16 @@ class Store:
         )
         return None if row is None else _event(row)
 
+    @_writing
+    async def forget_events_before(self, run_id: str, kind: str, newest: int) -> int:
+        """Delete the events of ``kind`` of a run that are older than its event ``newest``; how many went. For a kind
+        only the newest of which is ever read (a run's ``loop_state``, item 2272)."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "DELETE FROM events WHERE run_id = ? AND kind = ? AND id < ?", (run_id, kind, newest)
+        )
+        await self._db.commit()
+        return cursor.rowcount
+
     async def last_event(self, run_id: str, kind: str) -> EventRecord | None:
         """The newest event of ``kind`` of a run, or ``None`` when it has none."""
         row = await self._one(
