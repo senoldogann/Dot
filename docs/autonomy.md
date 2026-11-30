@@ -445,7 +445,8 @@ After a run you stopped, your next message in its chat is told so in front of yo
 that the run was stopped and after how many steps, how many calls of the step it was in were cut, and what
 your message means. The note is Dot's own words and counts; nothing the stopped run read or wrote is repeated in it
 (its goal, its calls and its plan stand in the chat above), since your message's run starts as trusted as any message
-of yours. If it says to go on, repeats the goal or corrects it, the work goes on from where it stopped and
+of yours. A follow-up of a reaction (a 👍 with "more on that") keeps the context it has and is told nothing of the
+stop. If your message says to go on, repeats the goal or corrects it, the work goes on from where it stopped and
 no step whose result stands is done again; if it asks a question, the question is answered and the work is not taken
 up again unless you ask; anything else is done as asked. That message's run takes over neither the plan nor the
 ledger of the stopped one, so a question is not held to the stopped work. (Before item 2278 a stopped run could only
@@ -477,8 +478,9 @@ call whose kind Dot cannot tell (a click the screen classifies, a browser click,
 of the daemon that ended knew, an unknown tool); a run of `dotx run`, of a
 channel, of an eval or a code review; a schedule's run, which the scheduler starts once more instead (item 1206); and a
 run that itself resumed another, so a run that brings the daemon down is not resumed again and again. A run you
-stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emergency stop: it goes on when you say
-(Continue, or your next message). The resumed run keeps the approval mode, the taint,
+stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emergency stop (after which every chat's
+stopped run can be gone on with): Continue resumes it, and your next message starts a run of its own that is told the
+run was stopped (above). The resumed run keeps the approval mode, the taint,
 the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. So a
 restart (`dotx service restart`, an update) no longer loses a run's work, and an update need not wait for the runs to
 end; `--when-idle` is still there for a restart that should not cut a step in the middle. `resume
