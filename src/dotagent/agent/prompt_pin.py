@@ -67,7 +67,8 @@ class PinnedPrompt(FrozenModel):
     """A run's instructions and what goes with them: ``system``, the prompt it sends; ``since``, every difference
     between the instructions and now ("" for none), which :func:`note_to_tell` tells under the run's message and the
     loop hands again after a compaction; ``pin``, what the chat keeps for its next run; ``reason``, and the keys of the
-    listed parts that differ now (``changed``)."""
+    listed parts that differ now from the instructions the chat kept (``changed``), also when those were written again
+    (which parts had moved by then, beside the reason)."""
 
     system: str
     since: str
@@ -149,12 +150,14 @@ def pin_prompt(
         if len(since) > REPIN_CHARS
         else "kept"
     )
+    changed: tuple[str, ...] = (
+        ()
+        if pin is None
+        else tuple(key for key in order if set(_listed(pin.pinned.get(key, ""))) != set(_listed(now[key])))
+    )
     if pin is None or reason != "kept":
         fresh: PromptPin = PromptPin(rules=rules, version=version, pinned=now)
-        return PinnedPrompt(system=_written(sections, now, tail), since="", pin=fresh, reason=reason, changed=())
-    changed: tuple[str, ...] = tuple(
-        key for key in order if set(_listed(pin.pinned.get(key, ""))) != set(_listed(now[key]))
-    )
+        return PinnedPrompt(system=_written(sections, now, tail), since="", pin=fresh, reason=reason, changed=changed)
     return PinnedPrompt(
         system=_written(sections, pin.pinned, tail), since=since, pin=pin, reason="kept", changed=changed
     )

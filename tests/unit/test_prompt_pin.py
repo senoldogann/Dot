@@ -143,6 +143,8 @@ def test_the_rules_are_never_kept() -> None:
     asked: PromptInputs = _inputs(_TOOLS, [_skill("invoices"), _skill("timesheets")], [], approvals="ask")
     again: PinnedPrompt = _pinned(asked, 0, first.pin)
     assert (again.reason, again.since, again.system) == ("rules", "", build_system_prompt(asked))
+    # Which listed parts had moved by then stands beside the reason, for the record.
+    assert "skills" in again.changed
     free: PinnedPrompt = _pinned(began, 0, first.pin, tail="\n\nFree mode is on.")
     assert free.reason == "rules" and free.system.endswith("Free mode is on.")
     rewritten: PinnedPrompt = _pinned(_inputs(_TOOLS, [_skill("timesheets")], []), 1, first.pin)
