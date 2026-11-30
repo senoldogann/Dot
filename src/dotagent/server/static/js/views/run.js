@@ -1112,7 +1112,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       queue.expand();
       queue.element.scrollIntoView({ block: "nearest" });
     },
-    onStop: () => stopRun(),
   });
   const statusBar = el("div", { class: "status-bar", hidden: true }, capsule.element);
   // On a phone the line, the bar, the queue, the loops and the commands at work are not stacked over the composer (item
@@ -1120,7 +1119,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // Dot asks stays its own card over the capsule. A computer's window keeps the panes.
   const sheets = createDockSheets();
   const dockBar = createDockBar({ onWork: () => inspector.openSection("outcome"), onEnd: () => goDown(), sheets });
-  const dock = el("div", { class: "dock" }, laneLine, capsule.wait, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
+  const dock = el("div", { class: "dock" }, laneLine, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
   sheets.add("queue", { anchor: dockBar.segment("queue"), title: () => t("dock.queueTitle"), adopt: queue.element, onOpen: () => queue.expand() });
   sheets.add("tasks", {
     anchor: dockBar.segment("tasks"),
@@ -1624,7 +1623,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       status: active ? status : null,
       plan: steps.length === 0 ? null : { done, total: steps.length },
       helpers: timeline.helperStatuses(),
-      helpersNow: timeline.helperNow(),
       released: timeline.helperReleased(),
       waits: waitsOnHelpers(timeline.rootOpenCalls()),
       queued: queue.count(),

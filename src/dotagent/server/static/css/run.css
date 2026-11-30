@@ -539,68 +539,6 @@
   }
 }
 
-/* While the task waits for its subagents (item 1331) one quiet line stands over the bar: what it waits on, what the
-   first of them does now, and Details (the Lineage) and Stop at its end. It is a pane on the bar's own ground and
-   hairline, in the dock and never in the conversation: the messages go by under the dock, and on a ground that lets
-   them through the line read as part of what scrolls (item 1347). */
-.wait-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: fit-content;
-  max-width: 100%;
-  min-height: 40px;
-  margin: 0 auto var(--space-1);
-  padding: 0 var(--space-1) 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.wait-line[hidden] {
-  display: none;
-}
-
-.wait-line-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: var(--space-2);
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.wait-line-text {
-  flex: none;
-  color: var(--text-2);
-}
-
-.wait-line-now {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wait-line-button {
-  flex: none;
-  padding: var(--space-half) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: var(--weight-label);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .wait-line-button:hover {
-    background: var(--surface-2);
-  }
-}
-
 /* The line over the composer is one bar (item 401): how the run works, how its helpers stand and how many messages wait
    at its left, the way down at its right end. Since item 1335 it is a plain bar on a hairline, no glass and no shadow,
    like the composer under it (item 1330). */
@@ -913,7 +851,7 @@
 }
 
 @media (max-width: 720px) {
-  .dock > :is(.wait-line, .status-bar, .queue, .chat-tasks, .chat-loops, .background-work) {
+  .dock > :is(.status-bar, .queue, .chat-tasks, .chat-loops, .background-work) {
     display: none;
   }
 

@@ -12,6 +12,7 @@ other run (they are told apart by the first words a helper is given).
 """
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
@@ -632,16 +633,16 @@ async def test_the_line_over_the_composer_says_the_run_waits_only_while_it_is_bl
                 )
                 await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
                 await page.goto(f"{address}/#/runs/{parent.id}")
-                line = page.locator(".wait-line-text")
+                # How the helpers stand is the name of their part of the bar (item 2251: the line over it is gone).
+                line = page.locator(".capsule-helpers" if width == 1280 else '.dockbar [data-segment="helpers"]')
                 if width == 1280:
-                    # The bar's own part says the wait; the line over it holds the helper's words (capsule.js).
+                    # The bar's own part says the wait (capsule.js).
                     await expect(page.locator(".capsule-time")).to_have_text(
                         "Waiting for 1 helper", timeout=WAIT_S * 1000
                     )
                     manager.steer(parent.id, "Stop waiting.", ())
-                await expect(line).to_have_text("1 helper keeps working in the background", timeout=WAIT_S * 1000)
-                await expect(page.locator(".wait-line")).to_have_attribute(
-                    "aria-label", "Helpers work in the background"
+                await expect(line).to_have_attribute(
+                    "aria-label", re.compile(r"1 helper keeps working in the background$"), timeout=WAIT_S * 1000
                 )
                 await page.close()
             await manager.stop(parent.id)

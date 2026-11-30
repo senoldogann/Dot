@@ -647,13 +647,13 @@ card with a hairline between them; one helper alone is a card of its own. Rows t
 group: its head shows their faces, how many they are ("3 helpers"), how they stand ("2 working", in blue while one
 works; "2 done · 1 stopped" after) and the time from the first one's start to the last one's end, counting on while
 one works, and a chevron that folds the rows away; while one works a quiet line in the card says how they work: side by
-side while the chat waits, their answers coming back to it. Over the composer, while the task waits for them, a line
-says **Waiting for 2 helpers** with the first one's step, **Details** (the Lineage) and **Stop** (stops the task,
-and the helpers with it); the status line under it stays as it was. Once a message of yours has released the task from its wait (item 1351) the line says **2 helpers keep working in the background**, and goes with the last of them. The line is a pane on the status bar's own ground
-and hairline in the dock, and the dock is not the conversation: it stands where it is while the chat is scrolled, a phone's
-included, and nothing of the history shows through it (item 1347). A phone does not draw the line (item 1383): its words
-are the first line of the sheet that the capsule's **2 helpers** segment opens, with what each helper does now,
-**Details** and **Stop**. An approval a helper asks for opens the group. The row is closed from the start;
+side while the chat waits, their answers coming back to it. Over the composer the status bar says **Waiting for 2
+helpers** while the task waits for them, and its helpers' part ("2 working") opens the Lineage; its name says whether
+the task waits on them or, once a message of yours released it (item 1351), that **2 helpers keep working in the
+background**. The line that stood over the bar with the first helper's goal, **Details** and a second **Stop** is gone
+(item 2251, the owner's word: it looked ugly): the composer's send is the one Stop (item 2105). A phone's capsule has
+the same **2 helpers** segment (item 1383), whose sheet says it, with what each helper does now, **Details** and
+**Stop**. An approval a helper asks for opens the group. The row is closed from the start;
 an approval the run asks for opens it until you have decided, and a row you never opened or closed yourself closes
 again. Its steps are put in the page the first time it opens, by you or by an approval, and stay (item 767): until then
 the row is its line alone, which its events keep up to date, so a chat whose helpers took hundreds of steps opens light
