@@ -667,8 +667,12 @@ async def test_a_message_the_models_safeguards_flagged_ends_the_run_as_a_failure
     """Item 1761: a firing whose message Opus 5's safeguards flagged ended as a session that broke off, a failure that
     passes, so its schedule tried the same message on the same model again (21 times in the record). It lasts: the run
     ends failed saying to change the model or the task, and the schedule does not try it."""
-    ended: RunRecord = await _run_as(room, "Look at the flagged page.", "schedule")
+    with capture_logs() as logs:
+        ended: RunRecord = await _run_as(room, "Look at the flagged page.", "schedule")
     assert ended.status == "failed", ended.result
+    # Item 2226: the provider's word on the task is no defect of Dot's, so the repair night must not read it as one.
+    (failed,) = [line for line in logs if line["event"] == "run failed"]
+    assert failed["log_level"] == "warning" and failed["kind"] == "lasting", failed
     assert ended.result.startswith("The model declined this task ("), ended.result
     assert "change the run's model or reword the task" in ended.result and "safeguards flagged" in ended.result
     (finished,) = await room.runtime.store.events_of_kind(ended.id, "run_finished", 5)
