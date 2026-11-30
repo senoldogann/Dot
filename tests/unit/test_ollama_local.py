@@ -226,7 +226,12 @@ async def test_the_server_is_asked_its_list_once_and_a_failure_fails_ollama_alon
             return httpx.Response(200, json={"models": [{"name": _CHAT}]})
         return httpx.Response(500, text="restarting")
 
-    provider: OllamaProvider = _provider("http://127.0.0.1:11434")
+    # One try per call: the failure asked about is the description's, not how often it is retried, and the default
+    # six tries waited out their pauses (about 23 s) before the list was told.
+    config: OllamaConfig = load_default_config().providers.ollama.model_copy(
+        update={"base_url": "http://127.0.0.1:11434", "attempts": 1}
+    )
+    provider: OllamaProvider = OllamaProvider(config, None, RetiredModels())
     provider._client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
     try:
         view: ProviderModels = await _listed(provider, f"ollama:{_CHAT}")
