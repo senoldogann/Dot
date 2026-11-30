@@ -5,6 +5,22 @@ and its watchers tell you when a mail, a calendar event or a GitHub notification
 are set in Settings › Scheduled tasks, and what Dot tells you on its own goes through one place, which the phone's push, the desktop's
 notifications and, when it is on, iMessage share (see [Telling you](#telling-you)).
 
+**Both are on from the day you sign a mail and calendar account in** (item 2269, your word of 2026-11-30: before it
+each was yours to switch on, and from 2026-11-29 to 11-30 none was). As the daemon starts with an account signed in,
+and when a sign-in comes back, Dot gives once what it has not given yet (`proactive/defaults.py`, kept under
+`proactive.defaults`): the brief every day at 08:00, unless you ever set the brief yourself; and for each account two
+watchers, unless you already made one of that kind for it: **Upcoming events** (a calendar watcher: every timed event a
+quarter of an hour before it starts, no model) and **Mail that needs you** (a mail watcher that only tells, with words
+you can change: a mail a person wrote you that needs your answer or your action, such as a client, an invoice, a
+payment, an offer, an appointment, a deadline or a reply to something you sent; not newsletters, marketing, receipts or
+automatic notifications). Their names and words are in the language you write to Dot in (Turkish when most of your
+newest messages in the app are, as `channels/words.py` hears it, else the language of Dot.app's own words). They are
+yours from then on: switch the brief off on its card, change or delete a watcher in its panel, and neither is given
+again, nor is anything without an account. Dot's own initiative ([On its own](#on-its-own)) stays off until you switch
+it on. What is given is told once, as it is given (*Dot now comes to you*, a tell like any other: your phone's push and
+the desktop's notification): what Dot does from now on, that you switch it off under Scheduled tasks, and that you can
+let it work on its own there, which is the offer in place of a default; the tell opens that page.
+
 ## Morning brief
 
 The **Morning brief** card stands under your schedules in Settings › Scheduled tasks, as one line: its name, when it writes

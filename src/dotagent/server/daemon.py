@@ -42,6 +42,7 @@ from dotagent.notify.push import PUSH_KINDS, watch_pushes
 from dotagent.notify.tell_ledger import TELL_SOURCE_KINDS, watch_tells
 from dotagent.oauth.accounts import keep_revoking
 from dotagent.phone.keeper import keep_phone
+from dotagent.proactive.defaults import give_defaults_safely
 from dotagent.proactive.mentioning import mention_loop
 from dotagent.proactive.watching import emergency_stop_engaged, watch_loop, watcher_due_by
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -511,6 +512,9 @@ async def run_daemon(config: AppConfig) -> int:
             await channels.start()
             cleanup.push_async_callback(channels.stop)
             scheduler_loop: asyncio.Task[None] = await scheduler.start()
+            # The morning brief and an account's watchers are on unless the owner switched them off (item 2269): given
+            # once, here for the accounts signed in before, and as a sign-in comes back for one signed in later.
+            await give_defaults_safely(runtime, time.time())
             # Keep the Mac from idle sleep during work and before the next routine or watcher is due.
             if config.daemon.keep_awake:
                 awake_task: asyncio.Task[None] = asyncio.create_task(
