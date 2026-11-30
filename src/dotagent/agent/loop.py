@@ -130,6 +130,7 @@ from dotagent.agent.progress import (
     single_action,
     single_action_steer,
     single_action_streak,
+    stop_account,
     stop_result,
 )
 from dotagent.agent.prompt import (
@@ -627,8 +628,8 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
-    # The calls this run already had refused (item 2242): a refused call is not retried, and the same one refused again
-    # ends the run rather than being gone round.
+    # The calls this run had refused since it last got something done (item 2242): a refused call is not retried, and
+    # the same one refused again, with nothing done since, ends the run rather than being gone round.
     refused: set[str] = field(default_factory=set)
 
 
@@ -2481,13 +2482,13 @@ async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, 
 
 
 async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: RunLedger) -> RunOutcome:
-    """The end of a run that tried a call the policy or a tool had refused already (item 2242): a refused call is
-    neither retried nor gone around, so the run stops here and says what it tried again, instead of finding another
-    tool or another spelling of the same step."""
+    """The end of a run that tried again a call the policy or a tool had refused, with nothing done since (item 2242):
+    a refused call is neither retried nor gone round, so the run stops here and says what it tried again, instead of
+    finding another tool or another spelling of the same step."""
     said: str = " ".join(f"{outcome.call.name}: {outcome.result.text}" for outcome in refused)
     plan: str = plan_lines(await current_plan(agent))
-    reasons: str = f"A refused call was tried again, and a refused call is neither retried nor gone around: {said}"
-    return RunOutcome(status="failed", result=stop_result(reasons, ledger, plan), needs="")
+    reasons: str = f"A refused call was tried again, and a refused call is neither retried nor gone round: {said}"
+    return RunOutcome(status="failed", result=stop_account(reasons, ledger, plan), needs="")
 
 
 def refused_signature(call: ToolCall) -> str:
@@ -4100,9 +4101,14 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 again: tuple[ToolOutcome, ...] = tuple(
                     one for one in refused_now if refused_signature(one.call) in agent.refused
                 )
-                agent.refused.update(refused_signature(one.call) for one in refused_now)
                 if again:
                     return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
+            # What the run got done since a refusal clears it (item 2242): the way forward a tool names is often the
+            # same call again — read the program's page, register it, scan again — and a run that got something done
+            # may take it. A run that only tried the same refused call again got nothing done, and ended above.
+            if any(not one.result.is_error for one in step_outcomes):
+                agent.refused.clear()
+            agent.refused.update(refused_signature(one.call) for one in refused_now)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site

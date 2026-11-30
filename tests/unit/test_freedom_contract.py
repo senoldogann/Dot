@@ -1696,6 +1696,32 @@ def test_the_page_names_the_test_and_every_known_ask_and_every_ask_of_the_contra
         assert name in page, f"docs/freedom.md does not say {name}"
 
 
+async def test_a_refused_call_runs_again_once_the_run_has_done_what_the_refusal_asked(
+    loop_factory: Callable[..., Any],
+) -> None:
+    """The way forward a refusal names is often the same call again — read the program's page, register it, scan again
+    (item 2242, `security_scan`'s own words) — so what the run got done since clears the refusal: the same call runs
+    again, and the run goes on to finish."""
+    turns: tuple[ScriptedTurn, ...] = (
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("write_file", path="note.txt", content="hi"),
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("finish", answer="Done.", success=True),
+        ScriptedTurn(text="the run did what the refusal asked.", calls=()),
+    )
+    loop: Loop = await loop_factory(turns, False)
+    run: RunRecord = await _start(loop, "yolo")
+    ended: RunRecord = await _finished(loop, run)
+    events: list[EventRecord] = await _events(loop, run)
+    assert [event.data["tool"] for event in events if event.kind == "tool_call"] == [
+        "scope_add",
+        "write_file",
+        "scope_add",
+        "finish",
+    ]
+    assert "tried again" not in (ended.result or ""), ended.result
+
+
 async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(
     loop_factory: Callable[..., Any],
 ) -> None:
@@ -1732,4 +1758,4 @@ async def test_a_refused_call_tried_again_ends_the_run_and_the_step_after_it_nev
     results: list[EventRecord] = [event for event in events if event.kind == "tool_result"]
     assert results and results[-1].data["refused"] is True, results[-1].data
     assert ended.status == "failed" and ended.result is not None
-    assert "neither retried nor gone around" in ended.result
+    assert "neither retried nor gone round" in ended.result
