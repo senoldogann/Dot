@@ -367,7 +367,7 @@
 
 /* ---------- the agents' words in the conversation (item 668) ---------- */
 
-/* What an agent answered (items 733 and 2253): one quiet row per agent, as the phone draws it: its face in the column
+/* What an agent answered (items 733 and 2255): one quiet row per agent, as the phone draws it: its face in the column
    of the marks the chat's other lines wear (a schedule's calendar), "Message from <agent>" in the line's ink with the
    name in the text's, and a chevron at the row's end that turns as it opens. Opened, its words stand under the row,
    as wide as Dot's own answer. */
@@ -434,7 +434,7 @@
 /* Its words start under the row's words, past the face's column, as the phone sets them. */
 .agent-message {
   min-width: 0;
-  padding: var(--space-1) 0 var(--space-2) calc(4px + 1.15em + 8px);
+  padding: var(--space-1) 0 var(--space-2) calc(4px + 1.15 * var(--text-sm) + 8px);
 }
 
 .agent-message-more {

@@ -867,7 +867,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
   /**
    * What an agent answered, as its message in the conversation that handed it the part (item 668), drawn as the phone
-   * draws it (item 2253, the owner's word: one design on both): one row per agent, its face in the column of the
+   * draws it (item 2255, the owner's word: one design on both): one row per agent, its face in the column of the
    * marks the other lines of the chat wear (a schedule's calendar), "Message from <agent>" and a chevron at the row's
    * end; opened, its words as wide as Dot's answer, cut to AGENT_SAID_CHARS with a way to the rest on its run's page.
    * Folded until the reader opens it (items 733 and 859); opened, it stays open here.
