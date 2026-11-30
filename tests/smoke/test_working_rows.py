@@ -187,7 +187,10 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
                 # The chat at work wears the mark in its age's place; the one that waits stands first, out of its
                 # day, under Needs you, saying so, its age at its right (item 836).
                 busy: Locator = section.locator(f".side-chat a.side-run[href='#/runs/{working.id}']")
-                await expect(busy.locator(".side-chat-working")).to_have_text("Working…")
+                # Its line says what it waits for (item 2010); "Working…" is the line of a chat with no helper to
+                # wait on, and the two never stand in one row.
+                await expect(busy.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
+                await expect(busy.locator(".side-chat-working")).to_have_count(0)
                 await expect(busy.locator(".side-age")).to_have_count(0)
                 waiting: Locator = sidebar.locator(f"[data-section=waiting] a.side-run[href='#/runs/{asking.id}']")
                 await expect(waiting.locator(".side-chat-waits")).to_have_text("Needs you")
@@ -252,7 +255,8 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
             )
             await expect(pinned.locator(".side-chat-waits")).to_have_count(0)
             await expect(pinned.locator(".side-live")).to_have_count(1)
-            await expect(pinned.locator(".side-chat-working")).to_have_text("Working…")
+            # It works again, and its helper still does: the line is the one of a chat that waits on a helper.
+            await expect(pinned.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
             await expect(rows).to_have_count(1)
             await page.close()
             for run in (delegated, working, asking):

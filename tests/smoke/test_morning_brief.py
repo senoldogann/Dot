@@ -838,8 +838,12 @@ async def test_a_brief_the_daemon_refuses_says_why_in_the_dialog_and_keeps_what_
             )
             dialog = await open_form(page, settings, "Morning brief")
             await dialog.get_by_label("Time").fill("07:45")
-            await dialog.get_by_role("button", name="Write one now").click()
-            await expect(page).to_have_url(re.compile(r"#/runs/run_written_now$"))
+            # The page goes to the run it started. That run is the stand-in's and is not in the store, so its page
+            # leaves it for the list at once (a run that is gone leads there): the move itself is what is waited for.
+            async with page.expect_event(
+                "framenavigated", predicate=lambda frame: frame.url.endswith("#/runs/run_written_now")
+            ):
+                await dialog.get_by_role("button", name="Write one now").click()
             assert (await client.get("/api/brief")).json()["time"] == "07:45"
             await page.close()
         finally:
