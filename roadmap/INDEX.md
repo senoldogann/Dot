@@ -9,6 +9,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2241](2241.md) | done | 2026-11-30 | A chat switcher under the phone's chat header: a bot's chats at work and a run's helpers |
 | [2240](2240.md) | done | 2026-11-30 | The live line says the work once while the steps are open |
 | [2239](2239.md) | done | 2026-11-30 | On the phone, a chat streaming beside the one on screen no longer draws it again |
+| [2237](2237.md) | built | 2026-11-30 | A site the owner writes by its name is in scope: the label before its public suffix grounds it |
 | [2226](2226.md) | done | 2026-11-30 | A run whose message the model's safeguards flagged is no error in the daemon's log |
 | [2225](2225.md) | done | 2026-11-30 | A team's chat on the phone opens as any chat does |
 | [2224](2224.md) | done | 2026-11-30 | The Ollama listing test no longer waits out six tries of a failure |
