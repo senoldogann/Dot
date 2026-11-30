@@ -5238,7 +5238,8 @@ class RunManager:
         """End a run whose start failed after it was stored, before its task was registered: failed, stored as every
         end is, with its ``run_finished`` event, and told to the pages that showed it queued. An end the store
         refuses is logged and left to :meth:`store_left_ends`: the error of the start is the one that goes on."""
-        data: JsonObject = {"status": "failed", "result": RESULT_NOT_STARTED, "needs": ""}
+        ending: Ending = classify_ending("failed", RESULT_NOT_STARTED)
+        data: JsonObject = {"status": "failed", "result": RESULT_NOT_STARTED, "needs": "", "end_reason": ending}
         try:
             ended: EventRecord | None = await self._runtime.store.end_run(run.id, "failed", RESULT_NOT_STARTED, data)
         except DotError as exc:
@@ -5604,16 +5605,14 @@ class RunManager:
         held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
         clean: str = truncate_tail(redact_known(result, held), _RESULT_CHARS)
         needed: str = redact_known(needs, held)
-        data: JsonObject = {"status": status, "result": clean, "needs": needed}
-        if classify_ending(status, clean) == "owner_wait":
+        ending: Ending = classify_ending(status, clean)
+        # Why it ended, in the store's own words (`store/endings.py`), so that a page says the reason without reading it
+        # out of the answer (the owner's report of 2026-11-30: a failed run's line said its answer's first heading, and
+        # a refusal of the goal check read as a fault of Dot's).
+        data: JsonObject = {"status": status, "result": clean, "needs": needed, "end_reason": ending}
+        if ending == "owner_wait":
             # Done as far as it can go, waiting on the owner (item 2070): the pages say "Waiting for you", not done.
             data["waiting"] = True
-        ending: Ending = classify_ending(status, clean)
-        if ending in ("unverified", "goal_check_refused", "goal_check_unavailable"):
-            # The pages tell a run that ended not verified (item 2096), or whose end the goal check did not accept or
-            # could not check (item 2249), from one that failed by this, not by its words: "Not verified", not "The task
-            # failed".
-            data["end_reason"] = ending
         if goal_blocked:
             data["goal_blocked"] = True
         if error is not None:

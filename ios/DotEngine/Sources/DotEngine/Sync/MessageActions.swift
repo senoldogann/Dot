@@ -32,6 +32,81 @@ public func goalCheckNote(_ result: String) -> String? {
     return note.isEmpty ? nil : note
 }
 
+/// Whether a run's last words are the daemon's or the harness's, not the run's (the web's `runFailure` and
+/// `isStoppedResult`, `errors.js`): a fault inside Dot, a model service's answer, empty replies, replies cut short, a
+/// stall, a limit, a stop by the owner or the emergency stop, a restart, a run that never started, a model that
+/// declined. Such words stand once, in the line that says the run failed; any other words are the run's own report and
+/// stand as its answer, as the web draws them. Pure.
+public func harnessWords(_ line: String) -> Bool {
+    let text: String = line.trimmingCharacters(in: .whitespacesAndNewlines)
+    let exact: [String] = [
+        "The run was stopped.",
+        "The daemon was shut down while this run was active.",
+        "The dotx command that drove this run was told to end while the run was active.",
+    ]
+    if exact.contains(text) { return true }
+    let starts: [String] = [
+        "Internal error: ",
+        "provider answered HTTP ",
+        "Emergency stop: ",
+        "The model returned empty replies and did not finish.",
+        "The model's replies were cut short",
+        "Stopped: the run reached its limit",
+        "The run could not be started.",
+        "The model declined this task",
+        "daemon stopped while the run was active",
+        "The dotx command that drove this run ",
+        "Stopped: the agent kept repeating the same failing actions",
+        "Stopped: the agent was not making progress",
+    ]
+    return starts.contains { text.hasPrefix($0) }
+}
+
+/// Why a run that did not end done ended, in the daemon's own words, for the line that says it did not end: the
+/// message of the error that ended it; else what the goal check made of its answer (the note it wrote under it, which
+/// is the reason a refusal carries, `store/endings.py`); else the answer's own first line, which a run that failed by
+/// its own report wrote. `ending` is the run's `end_reason`; an event stored before it carried one (`""`) still finds
+/// the check's note. `result` is the run's answer as the daemon stored it, the check's note under it still. Pure.
+public func endCause(status: String, ending: String, error: String, result: String) -> String {
+    let cause: String
+    if !error.isEmpty {
+        cause = firstLine(error)
+    } else if ending == "unverified" {
+        // The line's own title already says it ("Not verified: Dot never checked part of what it did"), and the note
+        // under the answer says which acts: nothing is added by the answer's first line.
+        cause = ""
+    } else if status == "failed", ending.isEmpty || ending == "goal_check_refused" || ending == "goal_check_unavailable",
+        let note: String = goalCheckNote(result)
+    {
+        cause = note
+    } else {
+        cause = status == "failed" ? firstLine(answerWords(result)) : ""
+    }
+    return plainWords(cause)
+}
+
+/// `text` as plain words on one line: the markdown a model writes taken off — a heading's `#`, a quote's `>`, a bullet's
+/// `-` or `*` at the start of a line, and `**bold**` and `` `code` `` with the words they wrap kept — and its lines and
+/// runs of spaces taken to single spaces. A mark inside a word stays: a URL's `#anchor`, `C#`, `__init__.py`, `2 * 3`
+/// are the words themselves (the review of item 2236). Pure.
+public func plainWords(_ text: String) -> String {
+    let lines: [String] = text.split(whereSeparator: \.isNewline).map { line in
+        var words: String = String(line).trimmingCharacters(in: .whitespaces)
+        // A heading's, a quote's or a bullet's mark, never a minus of a number or a mark inside a word.
+        while let first: Character = words.first,
+            first == "#" || first == ">" || ((first == "-" || first == "*") && words.dropFirst().first == " ")
+        {
+            words = String(words.dropFirst()).trimmingCharacters(in: .whitespaces)
+        }
+        return words
+    }
+    var flat: String = lines.joined(separator: " ")
+    for pattern: String in ["\\*\\*(.+?)\\*\\*", "`(.+?)`"] {
+        flat = flat.replacingOccurrences(of: pattern, with: "$1", options: .regularExpression)
+    }
+    return flat.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+}
+
 /// The run an owner's message of the transcript belongs to: `u:<run>` (its goal); `nil` for a message still on its way
 /// (`p:`) or a steer into a run (`s:`), which no rewind reaches.
 public func runOfOwnerMessage(_ itemId: String) -> String? {

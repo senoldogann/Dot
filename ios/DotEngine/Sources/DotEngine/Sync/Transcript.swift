@@ -630,7 +630,8 @@ private func runItems(
             }
         case "run_finished":
             // The goal check's note under the answer is the run inspector's, never the answer's (item 2130).
-            let result: String = answerWords((event.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+            let raw: String = (event.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let result: String = answerWords(raw)
             let status: String = event.data["status"]?.string ?? "done"
             // The replies that said the answer's words are the answer: it is shown once, at the end (as the web does). The
             // daemon names them by their steps (`restated`, item 620): the phone read them as words, so a reply that said
@@ -653,16 +654,19 @@ private func runItems(
                 // A helper's needs go to the run that asked it, not to the owner (as the web's `timeline.js` keeps them).
                 let waits: Bool =
                     run.parentRunId == nil && (event.data["waiting"]?.bool == true || (status == "failed" && !needs.isEmpty))
-                // A failed run's result is its error's words: they stand once, in the card that says it failed.
+                // A failed run's result is the harness's words when the harness wrote them, or its error's when the error
+                // said them: they stand once, in the line that says the run failed. Any other result is the run's own
+                // report and stands whole, as the web draws it (the owner's report of 2026-11-30: a report of 4,000
+                // characters was never shown, only its first heading, in the line that should have said why it failed).
                 let resultIsTheError: Bool =
-                    !waits && status != "done" && (message.isEmpty || result == message.trimmingCharacters(in: .whitespacesAndNewlines))
+                    !waits && status != "done" && (!message.isEmpty || harnessWords(result))
                 if !result.isEmpty, !resultIsTheError {
                     items.append(Built(item: .answer(id: "r:\(run.id)", text: result, writing: false, endedAt: nil), category: .answer(final: true), start: event.ts, end: event.ts))
                 }
                 if waits {
-                    items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: firstLine(needs)), category: .runEnd, start: event.ts, end: event.ts))
+                    items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: plainWords(firstLine(needs))), category: .runEnd, start: event.ts, end: event.ts))
                 } else if status != "done" {
-                    let cause: String = firstLine(message.isEmpty ? (status == "failed" ? result : "") : message)
+                    let cause: String = endCause(status: status, ending: event.data["end_reason"]?.string ?? "", error: message, result: raw)
                     items.append(Built(item: .ended(id: "e:\(run.id)", status: status, detail: cause), category: .runEnd, start: event.ts, end: event.ts))
                 }
             }
@@ -673,13 +677,15 @@ private func runItems(
     if held.isEmpty, !run.isActive {
         appendHelpers(&items, run: run, helpers: helpers, at: run.finishedAt ?? run.createdAt)
         let result: String = answerWords(run.result.trimmingCharacters(in: .whitespacesAndNewlines))
-        if !result.isEmpty {
+        // The harness's own words are no answer: they stand once, in the line that says how the run ended.
+        if !result.isEmpty, run.status == "done" || !harnessWords(result) {
             items.append(Built(item: .answer(id: "r:\(run.id)", text: result, writing: false, endedAt: nil), category: .answer(final: true), start: run.createdAt, end: run.createdAt))
         }
         if run.endReason == ownerWait {
             items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: ""), category: .runEnd, start: run.createdAt, end: run.createdAt))
         } else if run.status != "done" {
-            items.append(Built(item: .ended(id: "e:\(run.id)", status: run.status, detail: ""), category: .runEnd, start: run.createdAt, end: run.createdAt))
+            let cause: String = endCause(status: run.status, ending: run.endReason ?? "", error: "", result: run.result)
+            items.append(Built(item: .ended(id: "e:\(run.id)", status: run.status, detail: cause), category: .runEnd, start: run.createdAt, end: run.createdAt))
         }
     }
     if !hasEnded(timeline), run.isActive || !held.isEmpty {
@@ -747,7 +753,7 @@ private func plainValue(_ value: JSONValue) -> String {
     }
 }
 
-private func firstLine(_ text: String) -> String {
+func firstLine(_ text: String) -> String {
     text.split(whereSeparator: \.isNewline).first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
 }
 

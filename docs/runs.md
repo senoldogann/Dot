@@ -333,6 +333,11 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   the wait for a model out of reach, at the default ceiling of 120 minutes or 10,000,000 tokens (or the limit you set),
   or when you stop it. In goal mode the goal
   check can also end it (see [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)).
+- Every end says why it is one: a run's `run_finished` event carries `end_reason`, the same ending the store keeps
+  (`store/endings.py`), so a page or the phone says why a run did not end done without reading it out of the answer
+  (item 2236). A result the run wrote itself, its report, is its answer and stands whole; the words the daemon wrote
+  for the end itself (a fault inside Dot, a stall, a limit, a stop, a restart, a run that never started) stand once, in
+  the line that says the run failed, as on the web (`errors.js`).
 - A goal that names an outcome instead of a task (grow, earn, reach, as many as possible, find a way) is held to the
   outcome in task and research runs: the model is told to record measurable targets in its plan before it acts, to
   measure after each round and change its approach when a round brought nothing, and to call `finish` only once the

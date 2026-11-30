@@ -207,6 +207,35 @@ final class WorkLogTests: XCTestCase {
             transcript(of: worded, pending: [], mode: .showAll, streaming: true, context: .none).map(\.id), ["u:run_a", "e:run_a"], "the error's words stand once, in the card")
     }
 
+    /// The owner's report of 2026-11-30: a run the goal check refused showed its report nowhere on the phone — only its
+    /// first heading stood in the line that says the run failed. The report is the answer and stands whole; the line
+    /// says why, the check's own note.
+    func testAFailedRunsReportStandsAsItsAnswerAndItsLineSaysTheChecksReason() {
+        let report: String = "# Nihai Kırmızı Takım (Red Team) ve Para Kazanma Kanıtları Raporu\n\nBu rapor, Finlandiya'nın…"
+        let note: String = "the goal is still not reached after 4 rounds of further work."
+        let refused: ChatProjection = chat(
+            [run("run_a", status: "failed")],
+            [event(10, "run_finished", ["status": .string("failed"), "result": .string(report + goalCheckMark + note),
+                "end_reason": .string("goal_check_refused")])])
+        let items: [TranscriptItem] = transcript(of: refused, pending: [], mode: .showAll, streaming: true, context: .none)
+        XCTAssertEqual(items.last, .ended(id: "e:run_a", status: "failed", detail: note))
+        XCTAssertTrue(
+            items.contains { if case .answer(_, let text, _, _) = $0 { text.contains("Nihai Kırmızı Takım") } else { false } },
+            "the run's own report is its answer, whole, not hidden behind its first heading")
+        let started: ChatProjection = chat(
+            [run("run_a", status: "failed")],
+            [event(10, "run_finished", ["status": .string("failed"), "result": .string("The run could not be started.")])])
+        XCTAssertEqual(
+            transcript(of: started, pending: [], mode: .showAll, streaming: true, context: .none).map(\.id), ["u:run_a", "e:run_a"],
+            "the harness's own words still stand once, in the card")
+        let service: ChatProjection = chat(
+            [run("run_a", status: "failed")],
+            [event(10, "run_finished", ["status": .string("failed"), "result": .string("provider answered HTTP 503")])])
+        XCTAssertEqual(
+            transcript(of: service, pending: [], mode: .showAll, streaming: true, context: .none).map(\.id), ["u:run_a", "e:run_a"],
+            "a model service's words are the harness's too, not the run's report")
+    }
+
     func testTheHelpersOfARunShowAsOneGroupAndAReactionFollowUpDrawsNoOwnersMessage() {
         let helper: HelperView = HelperView(
             runId: "run_h", parentRunId: "run_a", threadId: "thr_h", agentId: nil, title: "Check the tests", status: "running", startedAt: 2,
