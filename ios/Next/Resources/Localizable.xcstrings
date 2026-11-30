@@ -3222,7 +3222,7 @@
       }
     },
     "Auto": {
-      "comment": "Approval mode: a review model decides\nApproval mode: a second AI answers for the owner",
+      "comment": "Approval mode: a review model decides\nApproval mode: a second AI answers for the owner\nChat mode: the message's own words settle the mode",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3999,7 +3999,7 @@
       }
     },
     "Chat": {
-      "comment": "Settings row: chat preferences",
+      "comment": "Chat mode: Dot talks it through\nSettings row: chat preferences",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8398,7 +8398,7 @@
       }
     },
     "Goal mode": {
-      "comment": "Schedule edit: keep working until the goal is met",
+      "comment": "Chat settings row: Dot keeps working until the goal is reached\nSchedule edit: keep working until the goal is met",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8844,6 +8844,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tümünü gizle"
+          }
+        }
+      }
+    },
+    "Hide steps": {
+      "comment": "Work line with the steps open: folds the chat's steps back (item 2240)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adımları gizle"
           }
         }
       }
@@ -12721,7 +12732,7 @@
       }
     },
     "Off": {
-      "comment": "A switch's off state\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nSelf-repair: no repository is configured\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
+      "comment": "A switch's off state\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nSelf-repair: no repository is configured\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15216,7 +15227,7 @@
       }
     },
     "Remove": {
-      "comment": "AI services: removes the saved key\nOwn initiative: takes a thing off the list\nPlugins: sends the installed plugin to the Mac's Trash\nQueue sheet: removes a queued message\nWeb search: removes the key",
+      "comment": "AI services: removes the saved key\nChat: takes the hosts a task added back out of the program's scope\nOwn initiative: takes a thing off the list\nPlugins: sends the installed plugin to the Mac's Trash\nQueue sheet: removes a queued message\nWeb search: removes the key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15436,7 +15447,7 @@
       }
     },
     "Research": {
-      "comment": "Connect apps: a section of services\nNew schedule mode: look things up",
+      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18653,7 +18664,7 @@
       }
     },
     "Task": {
-      "comment": "New schedule mode: do the job",
+      "comment": "Chat mode: Dot does the job on the Mac\nNew schedule mode: do the job",
       "localizations": {
         "tr": {
           "stringUnit": {

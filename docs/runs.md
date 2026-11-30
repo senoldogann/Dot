@@ -44,7 +44,10 @@ changes what the run does, never on a timer while the same work goes on (they tu
 said nothing new). States of their own are said too, each from its event: "Waiting to start…" for a run in the queue,
 "Waiting for you…" while an approval asks you, until it is answered (a question left for later is no wait), "Waiting for
 you to step away from the Mac…" while a desktop step waits for nobody to touch the Mac (item 2222), and "Stopping…" once Stop was pressed; a screen reader is told each change of
-state once, through a status region, never each call nor the seconds of the bar over the box. What the run says on the way to its calls ("Checking the domain now")
+state once, through a status region, never each call nor the seconds of the bar over the box. Pressed while the run
+works, the line shows the steps; while those steps draw what the run does (its thinking as it is written, the call at
+work, what it said it does next), the line says it no second time, only "Hide the steps", still (item 2240; the
+iPhone's line says "Hide steps" the same way). What the run says on the way to its calls ("Checking the domain now")
 is its work told, not a message (item 1131): it folds with the steps, and the line says the newest of it while the step's
 calls run ("Checking the domain now…"); shown with the steps, it reads as a quiet note among them, with a rule down
 the column of the steps' marks, its words on the answer's lane (item 1182), and named a progress update to a screen reader, where the answer is named Answer. No model says before its

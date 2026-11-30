@@ -256,6 +256,13 @@
   animation-play-state: var(--endless);
 }
 
+/* With the steps open and drawing the work, the line is only the way to fold them back (item 2240): still, quiet words. */
+.work-status[data-kind="steps"] .work-status-words {
+  animation: none;
+  background: none;
+  color: var(--muted);
+}
+
 /* While the run works the line is its words alone, which a press opens (item 971); once it is over with no answer,
    the way to the steps is the one thing it says. */
 .work-status-more {

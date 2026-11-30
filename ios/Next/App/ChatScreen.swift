@@ -366,6 +366,9 @@ struct ChatScreen: View {
             ScrollFacts(
                 atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)),
                 offset: Int(geometry.contentOffset.y.rounded()))
+                    } else if stepsShown, showsSteps, linesTheWork, streamDrawsTheWork(now) {
+                        // The steps opened from the line draw the work themselves: the line only folds them back (item 2240).
+                        HideStepsLine { stepsShown = false }
         } action: { before, now in
             atEnd = now.atEnd
             pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)

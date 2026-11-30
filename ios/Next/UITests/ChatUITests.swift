@@ -723,6 +723,23 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 3), .completed, "a second tap folds them back")
     }
 
+    /// Item 2240: with the steps opened from the live line while the model thinks, the stream's "Thinking" row stands
+    /// alone; the line under it only folds the steps back (the owner's shot of two "Thinking" rows, 2026-11-30).
+    func testWithTheStepsOpenTheThinkingIsSaidOnce() {
+        let app: XCUIApplication = launch("n2-thinking", defaults: ["-toolCallMode", "hideAll"])
+        let line: XCUIElement = app.buttons["work.line"]
+        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        XCTAssertEqual(line.label, "Thinking")
+        line.tap()
+        let thinking: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "label == %@", "Thinking"))
+        let folded: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Hide steps"), object: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [folded], timeout: 3), .completed, "the line only folds the steps back: \(line.label)")
+        XCTAssertEqual(thinking.count, 1, "one Thinking row, the stream's")
+        line.tap()
+        let back: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Thinking"), object: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 3), .completed, "folded, the line says the work again")
+    }
+
     /// Item 1904: a failed run ends in one plain row, "The run failed · <reason>" (with Continue and Retry as text
     /// buttons on it when offered); the finished run's fold says how long it worked, no counts.
     func testAFailedRunIsOnePlainRowAndTheFoldSaysOnlyHowLong() {

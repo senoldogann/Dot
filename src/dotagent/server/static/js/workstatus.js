@@ -266,12 +266,24 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     }
   }
 
+  /** Whether the steps the line opened draw what the run does now themselves (item 2240): its thinking as it is written,
+   * its call at work, what its message said it does next, a step that waits for the owner to leave the Mac. The line
+   * then says none of it again (two "Thinking" lines, one under the other) and is only the way to fold them back; a run
+   * that waits to start, for its model, for the reader or for its stop has no step of its own, and the line says that. */
+  function stepsDrawTheWork(now) {
+    if (!shown || !working || messagesOnly()) {
+      return false;
+    }
+    return now === "away" || (now === "" && (told !== "" || kind !== "typing"));
+  }
+
   function paint() {
     const now = state();
+    const folds = stepsDrawTheWork(now);
     put("data-state", working ? (writing && now === "" ? "quiet" : "working") : "over");
     // A state of its own draws no typing dots: the run does not wait for its model then.
-    put("data-kind", now === "" ? kind : now);
-    const line = working ? `${phrase()}…` : "";
+    put("data-kind", folds ? "steps" : now === "" ? kind : now);
+    const line = folds ? t("work.hideSteps") : working ? `${phrase()}…` : "";
     if (line !== words.textContent) {
       // A new span, so that the new words fade in as the first ones did.
       const fresh = el("span", { class: "work-status-words" }, line);

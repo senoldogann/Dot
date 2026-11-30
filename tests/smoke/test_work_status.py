@@ -166,8 +166,13 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                 await line.click()
                 await expect(page.locator("details.steps").first).to_be_visible()
                 await expect(line).to_have_attribute("aria-expanded", "true")
+                # The steps draw the command at work and what the run said: the line says neither a second time, it only
+                # folds them back (item 2240: two "Thinking" lines, one under the other).
+                await expect(words).to_have_text("Hide the steps")
+                await expect(line).to_have_attribute("data-kind", "steps")
                 await line.click()
                 await expect(page.locator("details.steps")).to_be_hidden()
+                await expect(words).to_have_text(re.compile(_TOLD_WORDS))
                 await line.click()
                 async with asyncio.timeout(30):
                     assert (await manager.wait(run.id)).status == "done"

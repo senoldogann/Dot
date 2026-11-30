@@ -145,6 +145,13 @@ public struct ChatProjection: Codable, Sendable, Equatable {
         return next
     }
 
+    /// The same chat with the thinking being written of `run`'s `step` (a fixture's live thinking, item 2240).
+    public func thinking(_ words: String, step: Int, run: String) -> ChatProjection {
+        var next: ChatProjection = self
+        next.thinking[run] = LiveThought(step: step, text: words)
+        return next
+    }
+
     /// The cursors the stream is opened with: each run held, its newest id (the newest 20 runs that hold events).
     public var cursors: [String: Int] {
         let held: [(String, RunTimeline)] = runs.filter { $0.value.cursor > 0 }.sorted { $0.value.cursor > $1.value.cursor }
