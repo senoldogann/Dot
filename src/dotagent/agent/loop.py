@@ -23,6 +23,7 @@ from dotagent.agent.attachments import (
 )
 from dotagent.agent.cache_report import cache_ttl_for
 from dotagent.agent.campaign import session_number
+from dotagent.agent.chat_title import thread_title
 from dotagent.agent.compact import (
     drop_old_images,
     estimate_tokens,
@@ -1973,6 +1974,9 @@ class PromptFacts:
     helpers: tuple[str, ...]
     harness: GivenText
     held: tuple[str, ...]
+    # What the chat is about, the same at every message of it: the first title its first message gave it (item 2261),
+    # whatever the fast model or the owner named it since, so that the instructions it orders stay the cache's.
+    subject: str
 
 
 async def gather_prompt_facts(
@@ -2006,8 +2010,10 @@ async def gather_prompt_facts(
     # than the instructions list are picked by meaning too (item 169), or by their words when the embeddings fail
     # (item 256).
     thread: ThreadRecord = await runtime.store.get_thread(run.thread_id)
+    first: RunRecord | None = await runtime.store.first_run(run.thread_id)
+    subject: str = thread.title if first is None else thread_title(first.goal)
     close_to_title, close = (
-        await _close_skills(runtime, run, [thread.title, query], [skill_text(skill) for skill in skills.skills])
+        await _close_skills(runtime, run, [subject, query], [skill_text(skill) for skill in skills.skills])
         if len(skills.skills) > runtime.config.skills.listed
         else ([], [])
     )
@@ -2017,7 +2023,7 @@ async def gather_prompt_facts(
         thread=thread,
         # The team the chat is with (item 610): every run of its thread, a follow-up too, leads it as the team is now.
         lead=team_brief(await runtime.store.find_team(thread.team_id), tuple(team), run),
-        listing=listed_skills(skills.skills, thread.title, close_to_title, runtime.config.skills.listed),
+        listing=listed_skills(skills.skills, subject, close_to_title, runtime.config.skills.listed),
         fitting=listed_skills(skills.skills, query, close, runtime.config.skills.listed),
         browser=await browser_of(runtime, run),
         # What each MCP server's group is for, from what the hub learned when it connected (item 659): nothing is asked
@@ -2029,6 +2035,7 @@ async def gather_prompt_facts(
         helpers=helpers,
         harness=harness,
         held=held,
+        subject=subject,
     )
 
 
@@ -2061,7 +2068,7 @@ async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence
             runtime.workspace,
             (),
             0,
-            tools_in_order(tools, facts.thread.title),
+            tools_in_order(tools, facts.subject),
             facts.listing.skills,
             facts.listing.left,
             None if run.campaign_id is None else await _session_number(agent, run.campaign_id),

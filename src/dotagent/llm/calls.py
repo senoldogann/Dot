@@ -58,6 +58,8 @@ type CallPurpose = Literal[
     "image",
     # Dot's first words in a chat (item 2018): one line of the fast model while the run starts.
     "first_words",
+    # A new chat's title (item 2261): one line of the fast model as the chat's first run starts.
+    "chat_title",
     # The manager's review of the team (item 2068): one call with no tool but its answer's.
     "team_review",
     # A new bot's instructions, written from its name and its brief by the instructions writer (item 2150).

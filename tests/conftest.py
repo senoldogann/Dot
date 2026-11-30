@@ -265,6 +265,19 @@ def _never_first_words(source: str, parent_run_id: str | None, on: bool, ui_sour
 
 
 @pytest.fixture(autouse=True)
+def _no_chat_title(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new chat's title (item 2261) asks the fast model as its first run starts, which a test's scripted model would
+    answer with a reply meant for its run: so no chat is titled by a model in every test but those marked
+    ``chat_title``."""
+    if request.node.get_closest_marker("chat_title") is None:
+        monkeypatch.setattr("dotagent.agent.manager.titles_chat", _never_chat_title)
+
+
+def _never_chat_title(source: str, parent_run_id: str | None, title: str, first_title: str, ui_source: str) -> bool:
+    return False
+
+
+@pytest.fixture(autouse=True)
 def _a_test_stays_out_of_the_owners_dot(_owners_dot_stays_theirs: bool) -> Iterator[None]:
     """The test starts with Dot's home, logs and plugins in a folder that is not the owner's (item 1315)."""
     if _owners_dot_stays_theirs:

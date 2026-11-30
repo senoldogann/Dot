@@ -8,6 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotagent.agent import team_review_service
+from dotagent.agent.chat_title import thread_title
 from dotagent.agent.helpers import SCHEDULE_EFFORT_EVENT
 from dotagent.agent.learning_health import (
     LEARNED,
@@ -18,7 +19,7 @@ from dotagent.agent.learning_health import (
     quiet_limit,
     record_learning,
 )
-from dotagent.agent.manager import RunManager, agent_bounds, thread_title
+from dotagent.agent.manager import RunManager, agent_bounds
 from dotagent.agent.reflection import last_reflection, record_reflection_failure, reflection_due
 from dotagent.agent.reflection_record import REFLECTION_OFF, Reflection, summary_line
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT

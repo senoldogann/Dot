@@ -3048,6 +3048,16 @@ class Store:
         return [_thread(row) for row in rows]
 
     @_writing
+    async def retitle_thread(self, thread_id: str, was: str, title: str) -> bool:
+        """Give a chat ``title`` only while it is still titled ``was`` (item 2261): a name the owner typed meanwhile
+        stands. Returns whether the title changed."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE threads SET title = ? WHERE id = ? AND title = ?", (title, thread_id, was)
+        )
+        await self._db.commit()
+        return cursor.rowcount > 0
+
+    @_writing
     async def rename_thread(self, thread_id: str, title: str) -> None:
         cursor: aiosqlite.Cursor = await self._db.execute(
             "UPDATE threads SET title = ? WHERE id = ?", (title, thread_id)

@@ -27,6 +27,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # and what was done, masked where they are made.
     "agent/aside.py:answer_aside": (True,),
     # Dot's first words in a chat (item 2018): the fast model's line, which may repeat a key the owner's message holds.
+    # A new chat's title (item 2261): the fast model's words, which may repeat a key the owner's message holds.
+    "agent/chat_title.py:_asked_title": (True,),
     "agent/first_words.py:_spoken_line": (True,),
     # The events of a call, then what its tool returned (item 857: before the run reads it).
     "agent/executor.py:_execute_one": (True, True),

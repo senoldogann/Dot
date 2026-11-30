@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import Field, ValidationError
 
-from dotagent.agent.manager import thread_title
+from dotagent.agent.chat_title import thread_title
 from dotagent.config import SchedulerConfig
 from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger

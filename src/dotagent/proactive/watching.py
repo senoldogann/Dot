@@ -20,7 +20,8 @@ from dataclasses import dataclass
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from dotagent.agent.manager import RunManager, thread_title
+from dotagent.agent.chat_title import thread_title
+from dotagent.agent.manager import RunManager
 from dotagent.config import WatchersConfig
 from dotagent.core.errors import DotError, MissingSecretError, NotFoundError, ProviderError, RunConflict
 from dotagent.core.logs import get_logger
