@@ -3,6 +3,11 @@
 The loop writes one ``loop_state`` event at the end of a step and after a compaction. A run that goes on from another
 reads that run's newest event and continues from it. A run with no such event starts both again, and its note says so.
 The limit clock is not in the snapshot: a resumed run starts its own minutes and tokens.
+
+Only the newest snapshot of a run is ever read, so a run keeps only that one (item 2272): each write takes the run's
+older ones out of the store. Kept, they were 7,992 rows and 112 MB of the owner's store in two days (2026-11-29 and
+11-30, 78 % of all event bytes; 572 of the 1,892 events of the longest run), since a snapshot repeats the ledger's
+every action and was written twice a step.
 """
 
 import asyncio
@@ -19,6 +24,7 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.events import EventBus
 from dotagent.secrets import known_secrets
 from dotagent.store.db import Store
+from dotagent.store.models import EventRecord
 
 log = get_logger(__name__)
 
@@ -43,15 +49,17 @@ class LoopState(FrozenModel):
     refusal_narrowed: bool = False
 
 
-async def remember_loop_state(bus: EventBus, run_id: str, state: LoopState) -> None:
-    """Store ``state`` for ``run_id``. A store that refuses is logged: the step goes on, and the next one tries."""
+async def remember_loop_state(bus: EventBus, store: Store, run_id: str, state: LoopState) -> None:
+    """Store ``state`` for ``run_id`` in place of the snapshots it stored before. A store that refuses is logged: the
+    step goes on, and the next one tries."""
     # The ledger keeps each call's arguments as the model sent them: masked as a call's own event masks them (item 551),
     # since the snapshot is an event of the store (the pages' reads leave it out, item 1170).
     known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
     masked: JsonValue = redact_json(state.model_dump(mode="json"), known)
     data: JsonObject = masked if isinstance(masked, dict) else {}
     try:
-        await bus.emit(run_id, LOOP_STATE_EVENT, data, True)
+        kept: EventRecord = await bus.emit(run_id, LOOP_STATE_EVENT, data, True)
+        await store.forget_events_before(run_id, LOOP_STATE_EVENT, kept.id)
     except (DotError, sqlite3.Error, OSError) as exc:
         log.warning(
             "loop_state_not_stored",

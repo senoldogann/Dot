@@ -3619,6 +3619,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     async def _keep_loop() -> None:
         await remember_loop_state(
             runtime.bus,
+            runtime.store,
             run.id,
             LoopState(
                 ledger=ledger,
