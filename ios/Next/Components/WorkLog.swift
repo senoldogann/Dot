@@ -404,7 +404,7 @@ struct AgentSaidRow: View {
                 open.toggle()
             } label: {
                 HStack(spacing: Space.xs) {
-                    BotFace(id: agentId, look: record?.look, size: 18).accessibilityHidden(true)
+                    BotFace(id: agentId, look: record?.look, size: 18).frame(width: Metric.iconSlot).accessibilityHidden(true)
                     Text(String(localized: "Message from \(name)", comment: "A bot's answer in the chat that handed it its part, folded; the argument is the bot's name (item 2250)"))
                         .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary).lineLimit(1)
                     Spacer(minLength: Space.xs)

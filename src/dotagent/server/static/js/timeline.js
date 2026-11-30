@@ -74,8 +74,6 @@ const STARTING = t("timeline.starting");
 // keeps for its last line.
 const FLOCK_FACES = 3;
 const PREVIEW_CHARS = 240;
-// The blocks of agents' messages in the conversation and who wrote in each, in order (item 668; see agentSaid).
-const SAID_BLOCKS = new WeakMap();
 // The blocks of agents' messages the reader opened, in this tab (item 859): a block is folded until they open it, and
 // stays as they left it when the chat is drawn again (another page and back, a reload).
 const SAID_OPEN_KEY = "dot.saidOpen";
@@ -868,48 +866,36 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   }
 
   /**
-   * What an agent answered, as its message in the conversation that handed it the part (item 668): under one head,
-   * "Message from Scout", that the next agent's answer joins ("Messages from Scout and Editor"), each with the agent's
-   * face and name over its words, cut to AGENT_SAID_CHARS with a way to the rest on its run's page. The block is
-   * folded (item 733, the owner's word): its head, one line with the faces and how many messages, opens it for the
-   * reader who wants to read them, and Dot's own answer keeps the conversation.
+   * What an agent answered, as its message in the conversation that handed it the part (item 668), drawn as the phone
+   * draws it (item 2253, the owner's word: one design on both): one row per agent, its face in the column of the
+   * marks the other lines of the chat wear (a schedule's calendar), "Message from <agent>" and a chevron at the row's
+   * end; opened, its words as wide as Dot's answer, cut to AGENT_SAID_CHARS with a way to the rest on its run's page.
+   * Folded until the reader opens it (items 733 and 859); opened, it stays open here.
    */
   function agentSaid(scope, child, result, ts) {
-    const last = scope.container.lastElementChild;
-    let block = last !== null && SAID_BLOCKS.has(last) ? last : null;
-    if (block === null) {
-      const head = el("summary", { class: "agent-said-head" }, el("span", { class: "agent-said-names" }), el("span", { class: "agent-said-count" }), el("span", { class: "chev" }, icon("chevron")));
-      // Folded until the reader opens it, whatever the chat shows of the work (item 859, the owner's word: item 830 had it
-      // open with what the run is doing, and every return to the chat opened it again); opened, it stays open here.
-      const key = `${scope.runId}:${ts}`;
-      block = el("details", { class: "agent-said", open: saidOpened().includes(key) }, head, el("div", { class: "agent-said-body" }));
-      block.addEventListener("toggle", () => keepSaidOpen(key, /** @type {HTMLDetailsElement} */ (block).open));
-      SAID_BLOCKS.set(block, []);
-      place(scope, block, ts);
-    }
-    const names = SAID_BLOCKS.get(block);
-    if (!names.some((each) => each.name === child.agentName)) {
-      names.push({ name: child.agentName, id: child.actorId });
-    }
-    const said = names.flatMap((each, index) => [
-      index === 0 ? null : index === names.length - 1 ? t("timeline.namesAnd") : ", ",
-      el("span", { class: "agent-said-who" }, actorFace(each.id, "idle", null), each.name),
-    ]);
-    const body = block.querySelector(".agent-said-body");
-    const count = body.childElementCount + 1;
-    block.querySelector(".agent-said-names").replaceChildren(el("span", null, count === 1 ? t("timeline.messageFrom") : t("timeline.messagesFrom")), " ", ...said.filter((part) => part !== null));
-    setText(block.querySelector(".agent-said-count"), count === 1 ? "" : String(count));
+    const key = `${scope.runId}:${child.runId}`;
+    const head = el(
+      "summary",
+      { class: "agent-said-head" },
+      actorFace(child.actorId, "idle", null),
+      el("span", { class: "agent-said-names" }, `${t("timeline.messageFrom")} `, el("strong", { class: "agent-said-name" }, child.agentName)),
+      el("span", { class: "chev" }, icon("chevron")),
+    );
     const text = result.trim();
     const cut = text.length > AGENT_SAID_CHARS;
-    body.append(
+    const block = el(
+      "details",
+      { class: "agent-said", open: saidOpened().includes(key) },
+      head,
       el(
         "div",
         { class: "agent-message" },
-        el("div", { class: "agent-message-name" }, actorFace(child.actorId, "idle", null), child.agentName),
         prose(cut ? `${text.slice(0, AGENT_SAID_CHARS).trimEnd()}…` : text),
         cut ? el("a", { class: "agent-message-more", href: `#/runs/${child.runId}` }, t("timeline.readItAll")) : null,
       ),
     );
+    block.addEventListener("toggle", () => keepSaidOpen(key, /** @type {HTMLDetailsElement} */ (block).open));
+    place(scope, block, ts);
   }
 
   /** The row of a delegated run as it stands at `ts`: its last line as facts, drawn again only when they changed (item

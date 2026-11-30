@@ -10761,7 +10761,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ajanından mesaj"
+            "value": "Mesaj: %@"
           }
         }
       }
