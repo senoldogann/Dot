@@ -59,7 +59,9 @@ def cannot_answer_reason(error: Exception) -> str | None:
     if isinstance(error, ProviderHttpError) and error.status >= _SERVER_ERRORS:
         return f"server error {error.status}"
     if isinstance(error, ProviderTransportError):
-        return "not reached"
+        # One class holds a connection that failed and an answer that did not come in time; the wait that ran out
+        # says how long it was (``timeout_s``, :func:`dotagent.agent.review._attempt`).
+        return "no answer in time" if "timeout_s" in error.context else "not reached"
     return None
 
 

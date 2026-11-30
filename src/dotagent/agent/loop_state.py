@@ -51,7 +51,8 @@ class LoopState(FrozenModel):
 
 async def remember_loop_state(bus: EventBus, store: Store, run_id: str, state: LoopState) -> None:
     """Store ``state`` for ``run_id`` in place of the snapshots it stored before. A store that refuses is logged: the
-    step goes on, and the next one tries."""
+    step goes on, and the next one tries. The older snapshots that could not be taken out are logged as that, apart
+    from a snapshot that was not stored: the newest one is there then, and a resumed run reads it."""
     # The ledger keeps each call's arguments as the model sent them: masked as a call's own event masks them (item 551),
     # since the snapshot is an event of the store (the pages' reads leave it out, item 1170).
     known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
@@ -59,10 +60,19 @@ async def remember_loop_state(bus: EventBus, store: Store, run_id: str, state: L
     data: JsonObject = masked if isinstance(masked, dict) else {}
     try:
         kept: EventRecord = await bus.emit(run_id, LOOP_STATE_EVENT, data, True)
-        await store.forget_events_before(run_id, LOOP_STATE_EVENT, kept.id)
     except (DotError, sqlite3.Error, OSError) as exc:
         log.warning(
             "loop_state_not_stored",
+            run_id=run_id,
+            error=str(exc),
+            error_type=type(exc).__name__,
+        )
+        return
+    try:
+        await store.forget_events_before(run_id, LOOP_STATE_EVENT, kept.id)
+    except (DotError, sqlite3.Error, OSError) as exc:
+        log.warning(
+            "loop_state_not_pruned",
             run_id=run_id,
             error=str(exc),
             error_type=type(exc).__name__,

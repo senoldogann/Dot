@@ -81,6 +81,7 @@ def test_a_check_model_whose_server_is_down_goes_on_to_the_next_model_too() -> N
     down: list[Exception] = [
         ProviderHttpError("provider answered HTTP 503: This model is currently experiencing high demand.", 503, {}),
         ProviderTransportError("the review model did not answer in time", {"timeout_s": 420.0}),
+        ProviderTransportError("cannot connect to api.example.com", {}),
     ]
     for error in down:
         asked: list[str] = []
@@ -89,7 +90,7 @@ def test_a_check_model_whose_server_is_down_goes_on_to_the_next_model_too() -> N
         )
         assert asyncio.run(chain(_REQUEST)) == _ACHIEVED
         assert asked == ["gemini", "review"]
-    assert cannot_answer_reason(down[0]) == "server error 503" and cannot_answer_reason(down[1]) == "not reached"
+    assert [cannot_answer_reason(error) for error in down] == ["server error 503", "no answer in time", "not reached"]
     # A request the server refused as wrong is no server that is down.
     assert cannot_answer_reason(ProviderHttpError("provider answered HTTP 400", 400, {})) is None
 
