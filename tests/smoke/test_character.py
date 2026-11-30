@@ -130,7 +130,8 @@ async def _open(browser: Browser, client: httpx.AsyncClient, reduced: bool, sche
     await page.goto(ui_url(host, port, TOKEN))
     await page.goto(f"http://{host}:{port}/#/controls")
     await page.evaluate("(scheme) => { document.documentElement.dataset.scheme = scheme; }", scheme)
-    await expect(page.locator(".character")).to_have_count(SHAPES + EXPRESSIONS + COLOURS + ANIMATIONS + FACES)
+    # The gallery's characters, not the faces of the sidebar's bots (item 2256).
+    await expect(page.locator("main .character")).to_have_count(SHAPES + EXPRESSIONS + COLOURS + ANIMATIONS + FACES)
     return page
 
 
@@ -148,8 +149,10 @@ async def test_the_gallery_shows_still_frames_and_moving_animations(
     await asyncio.to_thread(_SHOTS.mkdir, exist_ok=True)
     for scheme in ("light", "dark"):
         page: Page = await _open(browser, client, False, scheme)
-        assert await page.locator(".character[data-still='true']").count() == SHAPES + EXPRESSIONS + COLOURS + FACES
-        assert await page.locator(".character[data-still='false']").count() == ANIMATIONS
+        assert (
+            await page.locator("main .character[data-still='true']").count() == SHAPES + EXPRESSIONS + COLOURS + FACES
+        )
+        assert await page.locator("main .character[data-still='false']").count() == ANIMATIONS
         # The eyes are holes: two paths in the mask of a face at rest, none in the thinking dots.
         moving = ".character[data-still='false']"
         await expect(page.locator(f"{moving}[data-animation='idle'] mask g path")).to_have_count(2)
