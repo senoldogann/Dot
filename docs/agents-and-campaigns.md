@@ -114,10 +114,11 @@ address, which test account by its name, which steps must always work): your ans
 instructions, each after its question, under "What the owner told you when making you"; a blank one is left out, and
 **Skip** makes the bot as the template has it. An answer that holds a secret is refused, as in a bot's file (a
 password is asked for when it is needed). Paid Media, Expense Manager and Design Critic ask nothing and make
-the bot in one click. Every template names the tools its bot may use (item 425), and its card counts them
-under **Actions** (a 40 px row to tap on a phone) and lists the names a click below it: no template starts a bot with
-every tool, and a tool this home does not have (its group off in the configuration, or its app not here) is struck
-through with the reason, since such a template is refused on use. Every template's instructions also say that what
+the bot in one click. Every template names the tools its role leans on (item 425), and its card counts them under
+**Actions** (a 40 px row to tap on a phone) and lists the names a click below it, a tool this home does not have (its
+group off in the configuration, or its app not here) struck through with the reason; the bot it makes, alone or in a
+ready team, has every tool all the same (item 2242, your word of 2026-11-30: every bot has all of Dot's rights until
+you narrow them on its page). Every template's instructions also say that what
 leaves the Mac for a person is a draft for you to send (`draft_message`, see [Drafts](runs.md#drafts)). Sales Outbound,
 Talent Scout, Paid Media, Product Performance, Research Desk, Competitor Watch, Release QA and Design Critic name the
 web, Dot's Chrome, files, memory, plans, pages and `draft_message`, none of which drives Mail, Messages or a terminal; a
@@ -155,7 +156,7 @@ what the team does and shows the faces and names of its bots, those you have alr
 **Use team** makes, in one click, each bot of the team you do not have yet, as its template's **Use template** makes
 it. A bot of yours with the name of one of them, in any case, is that bot, kept as it is but for one thing: one
 that names its tools without `message_agent` is given it, so that it can hand its teammates their parts, and the toast
-says so; a team one of whose bots this home cannot make (a tool it lacks) makes none of them and says why. It then
+says so; each bot it makes has every tool (item 2242), so no tool this home lacks stops it. It then
 makes the team itself, a record under **Your teams** (item 610, below); used again, it finds that record, whatever you
 have named it since, and brings back a bot it lacks (one you took out of the team, or deleted) at its end, and the
 toast says which; the card of a ready team you have says **In your teams**. A team whose bots suggest routines offers
@@ -335,13 +336,16 @@ like saving a note: `ask` asks once the run has read untrusted content, `yolo` m
 untrusted content the review model checks the step first and may refuse it, item 525); the bot lasts after the
 run, its record keeps the run that made it, and the Bots page marks it "Made by Dot". The prompt's Team section
 tells a run with no team that when the work splits into roles (finding sources, writing, checking) or into parts
-that recur, it makes the teammates it needs, each with one job and only the tools its role needs, named one by one, and sends them the parts with
+that recur, it makes the teammates it needs, each with one job (and every tool unless it names some), and sends them the parts with
 `message_agent` (several at once work in parallel); with a team, it reuses a member before it makes one, never for a
-single step. With a team, `create_agent` and `delegate` take `agents_considered`, the bots nearest the work and why
-none fits, and a call without it is refused with the team listed by name and role (item 950: runs delegated research
-that Research Desk was made for, and made a Growth Strategist beside a Growth Lead). A bot a run makes can do no more than the run (item 307): only tools the run has, and only the ones
-it names: one that names none is refused, so that no bot a run makes gets every tool (item 873, after a bot
-library whose rule is one job and no leftover tool: four bots Dot made before it had every tool), a helper model or the run's own, as many as the work needs
+single step. With a team, `delegate` takes `agents_considered`, the bots nearest the work and why none fits, and a
+call without it is refused with the team listed by name and role (item 950: runs delegated research that Research
+Desk was made for, and made a Growth Strategist beside a Growth Lead); `create_agent` asks for it only when a bot of
+yours is close to the new one, by a word of its name or a third of its role's words, and lists those alone (item 2242:
+asked for three job bots, a run was refused twice with every bot listed, none of them close). A bot a run makes gets
+every tool when it names none, kept as every tool, the Bots page's own default, or the tools it names (item 2242,
+which ended item 873's rule that a run name each one); a run of a bot of yours that names its tools hands on none
+beyond them (item 307), and its bot that names none gets those tools; a helper model or the run's own, as many as the work needs
 (item 951; six a run before it, three before item 864), and a research run makes none; its runs open with "a bot Dot made" and "Dot's instructions to
 you", not yours. Asked for a team, a run makes its bots, then the team of them with `create_team` (item 864: a name,
 what it is for, two to twelve bots by name, yours or ones it made). The team is yours, as one you put together on the

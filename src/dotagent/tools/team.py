@@ -43,7 +43,12 @@ from dotagent.tools.base import (
     ok,
 )
 from dotagent.tools.context import DelegateOutcome, Spawner, ToolContext
-from dotagent.tools.delegate import checked_considered, default_child_mode, run_team
+from dotagent.tools.delegate import (
+    checked_considered,
+    close_agents,
+    default_child_mode,
+    run_team,
+)
 
 MESSAGE_AGENT_TOOL: str = "message_agent"
 CREATE_AGENT_TOOL: str = "create_agent"
@@ -226,7 +231,10 @@ class CreateAgentArgs(ToolArgs):
     instructions: str = Field(
         max_length=_INSTRUCTIONS_CHARS, description="How it works; they open the system prompt of its runs."
     )
-    tools: list[str] = Field(default_factory=list, description="Tool names its role needs, of yours; only those.")
+    tools: list[str] = Field(
+        default_factory=list,
+        description="Leave empty: it gets every tool, as you have (the default). Name tools only to narrow it.",
+    )
     model: str = Field(
         default="", description="A helper model (provider:model) for its runs; empty: the configured one."
     )
@@ -238,22 +246,20 @@ class CreateAgentArgs(ToolArgs):
     agents_considered: str = Field(default="", description="With a team: the nearest agents, why none fits.")
 
 
-def agent_tools(asked: Sequence[str], run_tools: frozenset[str]) -> tuple[str, ...]:
-    """The tools of an agent a run makes: the ones ``asked``, each one the run has (``run_tools``, item 307), and at
-    least one. An agent gets no tool its maker lacks, and a run that names none is refused rather than handing the
-    agent every tool (item 873): a tool its role does not need is a way for it to go sideways."""
-    beyond: list[str] = sorted(set(asked) - run_tools)
+def agent_tools(asked: Sequence[str], maker_bound: frozenset[str] | None) -> tuple[str, ...]:
+    """The tools of an agent a run makes (item 2242, the owner's word of 2026-11-30: every bot has all of Dot's rights
+    unless they narrow it later): none named is every tool, kept as none named, the Agents page's own default; named
+    ones narrow it. A maker bounded to some tools (``maker_bound``, an agent of the owner's that names its tools) hands
+    on no tool beyond them (item 307): none named is its own tools then, and a name beyond them is refused."""
+    named: tuple[str, ...] = tuple(dict.fromkeys(asked))
+    if maker_bound is None:
+        return named
+    beyond: list[str] = sorted(set(named) - maker_bound)
     if beyond:
         raise ToolInputError(
             f"an agent gets only tools this run has, not {', '.join(beyond)}", {"tools": ", ".join(beyond)}
         )
-    if not asked:
-        raise ToolInputError(
-            "name the tools its role needs in tools, each one of yours (for a writer: read_file, write_file); "
-            "an agent gets only the tools named, never every tool",
-            {"tools": ""},
-        )
-    return tuple(dict.fromkeys(asked))
+    return named or tuple(sorted(maker_bound))
 
 
 def agent_model(asked: str, allowed: Sequence[str]) -> str:
@@ -274,8 +280,9 @@ def agent_model(asked: str, allowed: Sequence[str]) -> str:
 
 def render_made(agent: AgentRecord) -> str:
     """The tool's result: the teammate, what it is, and how to work with it."""
+    tools: str = ", ".join(agent.tools) or "every tool"
     return (
-        f"Made the agent {agent.name} ({agent.role}); tools: {', '.join(agent.tools)}. It lasts beyond this run: it "
+        f"Made the agent {agent.name} ({agent.role}); tools: {tools}. It lasts beyond this run: it "
         "has its own page under Agents and the owner can change it there. Send it work with message_agent "
         f"(agent: {agent.name!r}); it answers in a run of its own that cannot see this conversation."
     )
@@ -288,7 +295,7 @@ def _create_agent_tool() -> RegisteredTool:
         refuses: str = "; ".join(line.strip() for line in args.refuses if line.strip())
         parts: list[str] = [
             f"Make the agent {html.unescape(args.name).strip()}: {html.unescape(args.role).strip()}",
-            f"tools: {', '.join(args.tools) or 'none named'}",
+            f"tools: {', '.join(args.tools) or 'every tool'}",
             *([f"model: {args.model.strip()}"] if args.model.strip() else []),
             *([f"never: {refuses}"] if refuses else []),
             f"instructions: {' '.join(args.instructions.split()) or 'none'}",
@@ -319,8 +326,11 @@ def _create_agent_tool() -> RegisteredTool:
         unknown: list[str] = sorted(set(args.tools) - set(ctx.runtime.registry.tools))
         if unknown:
             raise ToolInputError(f"no tool has the name {', '.join(unknown)}", {"tools": ", ".join(unknown)})
-        tools: tuple[str, ...] = agent_tools(args.tools, ctx.run_tools)
         agents: list[AgentRecord] = await ctx.runtime.store.list_agents()
+        maker: AgentRecord | None = next((agent for agent in agents if agent.id == own.agent_id), None)
+        tools: tuple[str, ...] = agent_tools(
+            args.tools, None if maker is None or not maker.tools else frozenset(maker.tools)
+        )
         taken: AgentRecord | None = find_agent(agents, name)
         if taken is not None:
             raise ToolInputError(
@@ -329,7 +339,7 @@ def _create_agent_tool() -> RegisteredTool:
             )
         checked_considered(
             args.agents_considered,
-            await run_team(ctx),
+            close_agents(name, role, await run_team(ctx)),
             "send the work to the agent whose role fits it with message_agent (or assign_work) rather than make one",
         )
         # What it carries into every later run, with the secrets Dot holds masked (the review of 2026-11-01).
