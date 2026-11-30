@@ -78,6 +78,24 @@ def registrable_label(host: str) -> str | None:
     return None
 
 
+def registrable_suffix(host: str) -> str | None:
+    """The public suffix ``host`` goes by (``com`` for ``www.nettiauto.com``, ``co.uk`` for ``acme.co.uk``), or ``None``
+    when it has none (``com`` itself, an address): the rest of the name :func:`registrable_label` finds the label
+    before."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        return None
+    labels: list[str] = _labels(host)
+    for index in range(len(labels) - 1):
+        rest: str = ".".join(labels[index + 1 :])
+        if is_public_suffix(rest):
+            return rest
+    return None
+
+
 def refusal_of(host: str, own_names: Iterable[str]) -> str | None:
     """Why ``host`` is never added to a scope, or ``None`` when it may be: an address that is not public (private,
     loopback, link-local, shared, reserved, multicast), a name only a local network knows, a bare public suffix, or one

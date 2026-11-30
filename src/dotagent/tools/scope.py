@@ -23,7 +23,14 @@ from dotagent.core.errors import ToolInputError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.policy.types import ActionInfo, Flag
-from dotagent.scope_grounds import grounded_in, normal_host, page_speaks_for, refusal_of, registrable_label
+from dotagent.scope_grounds import (
+    grounded_in,
+    normal_host,
+    page_speaks_for,
+    refusal_of,
+    registrable_label,
+    registrable_suffix,
+)
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
@@ -133,21 +140,14 @@ def _ungrounded(
     return tuple(lines)
 
 
-def _rest(host: str) -> str:
-    """The public suffix of ``host`` with its dot (``.com`` for ``www.acme.com``), empty for a name with none."""
-    label: str | None = registrable_label(host)
-    if label is None:
-        return ""
-    return host[host.lower().rindex(label) + len(label) :]
-
-
 def _same_name(
     hosts: tuple[str, ...], owner_words: str, page: ReadDocument | None, platforms: tuple[str, ...]
 ) -> tuple[str, ...]:
     """Why a host the owner's words name only by its label may not join another host of the same label on another
     suffix (item 2237): ``nettiauto`` is one site, and ``nettiauto.com`` and ``nettiauto.de`` are two — the bare label
     opens the first, and the second only when the words write it whole. A subdomain and its parent share both the label
-    and the suffix, so neither is the other's twin; a host the words or the page write whole stands as it is."""
+    and the suffix, so neither is the other's twin; a host the words or the page write whole stands as it is, and one
+    neither writes is left to :func:`_ungrounded` alone, which says why it is not added."""
     page_host: str = (urlsplit(page.document.url).hostname or "") if page is not None else ""
     page_text: str = (
         f"{page.readable.title}\n{page.readable.description}\n{page.readable.text}" if page is not None else ""
@@ -155,13 +155,24 @@ def _same_name(
     lines: list[str] = []
     for host in hosts:
         label: str | None = registrable_label(host)
-        if label is None or grounded_in(host, owner_words):
+        if label is None:
             continue
-        if page is not None and page_speaks_for(page_host, host, platforms) and grounded_in(host, page_text):
+        if grounded_in(host, owner_words):
             continue
+        page_written: bool = (
+            page is not None and page_speaks_for(page_host, host, platforms) and grounded_in(host, page_text)
+        )
+        if page_written:
+            continue
+        if not grounded_in(host, owner_words, by_label=True):
+            continue  # neither the words nor the page write it: _ungrounded says why it is not added
 
         def twin_of(other: str, host: str = host, label: str = label) -> bool:
-            return other != host and registrable_label(other) == label and _rest(other) != _rest(host)
+            return (
+                other != host
+                and registrable_label(other) == label
+                and registrable_suffix(other) != registrable_suffix(host)
+            )
 
         twin: str | None = next((other for other in hosts if twin_of(other)), None) or next(
             (other for scope in scopes.load_scopes() for other in scope.hosts if twin_of(other)),
@@ -205,15 +216,18 @@ def build_scope_add_tool() -> RegisteredTool:
         if isinstance(source, str):
             return fail(f"Not added. {source}")
         platforms: tuple[str, ...] = ctx.runtime.config.recon.scope_platforms
-        problems: tuple[str, ...] = (
-            *refused,
-            *_ungrounded(
-                tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
-            ),
-            *_same_name(
-                tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
-            ),
-        )
+        try:
+            problems: tuple[str, ...] = (
+                *refused,
+                *_ungrounded(
+                    tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
+                ),
+                *_same_name(
+                    tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
+                ),
+            )
+        except scopes.ScopesFileError as exc:
+            return fail(f"Not added: {exc.message}")
         if problems:
             return fail(
                 "Not added; nothing was written:\n- "

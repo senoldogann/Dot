@@ -201,6 +201,44 @@ async def test_a_bare_brand_does_not_open_a_second_suffix_of_the_same_name(store
     assert second.is_error and "write nettiauto.de whole" in second.text
 
 
+async def test_two_suffixes_of_one_bare_name_in_one_call_are_not_both_added(store: Path) -> None:
+    ctx = _context(_Bus(), "Merhaba, nettiauto gibi sistemlerde", (), None)
+    result = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com", "nettiauto.de"]}, ctx)
+    assert result.is_error and "write nettiauto.de whole" in result.text
+    assert scopes.load_scopes() == ()
+
+
+async def test_a_subdomain_and_its_parent_are_not_twins_and_both_are_added(store: Path) -> None:
+    ctx = _context(_Bus(), "Merhaba, acme gibi sistemlerde", (), None)
+    result = await _call("scope_add", {"program": "Owner Request", "hosts": ["www.acme.com", "acme.com"]}, ctx)
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert held.hosts == ("www.acme.com", "acme.com")
+
+
+async def test_a_page_that_writes_the_second_suffix_whole_adds_it(store: Path) -> None:
+    page: str = "https://hackerone.com/acme/policy_scopes"
+    ctx = _context(
+        _Bus(),
+        "Merhaba, nettiauto gibi sistemlerde",
+        ((page, "In scope: nettiauto.de, its API. Out of scope: everything else."),),
+        None,
+    )
+    first = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com"]}, ctx)
+    assert not first.is_error, first.text
+    second = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.de"], "source_url": page}, ctx)
+    assert not second.is_error, second.text
+    assert scopes.load_scopes()[0].hosts == ("nettiauto.com", "nettiauto.de")
+
+
+async def test_a_host_nothing_writes_is_refused_once(store: Path) -> None:
+    # The twin rule says nothing about a host neither the words nor the page write: the line that says why it is not
+    # added stands alone.
+    ctx = _context(_Bus(), "Merhaba, baska bir sey", (), None)
+    result = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com"]}, ctx)
+    assert result.is_error and result.text.count("- nettiauto.com:") == 1
+
+
 async def test_a_page_that_only_names_the_brand_does_not_ground_the_host(store: Path) -> None:
     # A page is not the owner's words: a competitor's mention, or "Out of scope: nettiauto", must not put the host in
     # a scope for good.
