@@ -190,6 +190,17 @@ async def test_the_name_a_site_goes_by_grounds_it_in_the_owners_words(store: Pat
     assert held.hosts == ("nettiauto.com", "vuokraovi.com", "etuovi.com")
 
 
+async def test_a_bare_brand_does_not_open_a_second_suffix_of_the_same_name(store: Path) -> None:
+    # "nettiauto" opens nettiauto.com — the one site the name stands for — and not nettiauto.de beside it: the second
+    # suffix needs the words to write the host whole.
+    ctx = _context(_Bus(), "Merhaba, nettiauto gibi sistemlerde", (), None)
+    first = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.com"]}, ctx)
+    assert not first.is_error, first.text
+    assert "nettiauto → nettiauto.com" in first.text
+    second = await _call("scope_add", {"program": "Owner Request", "hosts": ["nettiauto.de"]}, ctx)
+    assert second.is_error and "write nettiauto.de whole" in second.text
+
+
 async def test_a_page_that_only_names_the_brand_does_not_ground_the_host(store: Path) -> None:
     # A page is not the owner's words: a competitor's mention, or "Out of scope: nettiauto", must not put the host in
     # a scope for good.
