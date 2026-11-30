@@ -211,6 +211,8 @@ def test_an_end_not_verified_is_never_tried_again_and_the_next_run_is_told_so() 
     )
     assert handoff_of(run) == "unverified"
     assert handoff_of(run.model_copy(update={"end_reason": "failed", "result": "Could not."})) == "failed"
+    # Item 2249: an end the goal check did not accept is handed on as not verified, with what the check said is missing.
+    assert handoff_of(run.model_copy(update={"end_reason": "goal_check_refused"})) == "unaccepted"
 
 
 def test_only_a_check_run_as_a_command_closes_a_written_file() -> None:

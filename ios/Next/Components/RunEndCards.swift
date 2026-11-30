@@ -128,8 +128,8 @@ struct RunEndCard: View {
         case .ended(let status, _):
             if unverified {
                 return String(
-                    localized: "Not verified: Dot never checked part of what it did",
-                    comment: "Notice at the end of a run whose acts the record never showed to hold (item 2096)")
+                    localized: "Not verified: Dot could not confirm all of it",
+                    comment: "Notice at the end of a run whose acts the record never showed to hold, or whose end Dot's check did not accept (items 2096 and 2249)")
             }
             switch status {
             case "failed": return String(localized: "The run failed", comment: "Notice at the end of a failed run")

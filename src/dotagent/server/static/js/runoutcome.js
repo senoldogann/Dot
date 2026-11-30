@@ -22,10 +22,12 @@ export function outcomeOf(status, needs, waiting, endReason) {
 }
 
 /**
- * Whether a run ended not verified (item 2096): stored failed, with the reason `unverified`.
+ * Whether a run ended not verified (item 2096): stored failed, with the reason `unverified`, or with the reason
+ * `goal_check_refused` or `goal_check_unavailable`, whose answer the goal check did not accept or could not check (item
+ * 2249): the run finished with its work and Dot could not confirm all of it, which the page says so, not "The task failed" or that it stopped before it was done.
  * @param {string} status the run's stored status
  * @param {string | null | undefined} endReason why the run ended as the store keeps it, null when not known
  */
 export function isUnverified(status, endReason) {
-  return status === "failed" && endReason === "unverified";
+  return status === "failed" && ["unverified", "goal_check_refused", "goal_check_unavailable"].includes(endReason ?? "");
 }

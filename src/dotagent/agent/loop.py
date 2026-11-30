@@ -2134,7 +2134,7 @@ async def _ask_checker(
     and the ``facts`` the harness measured.
 
     A checker that cannot answer ends the run as failed, with the answer kept and the problem stated: an ending that
-    was not checked is not accepted.
+    was not checked is not accepted. The pages show it as not verified, not as a failure of the work (item 2249).
     """
     run: RunRecord = agent.run
     patience: int = agent.runtime.config.agent.goal_patience

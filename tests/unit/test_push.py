@@ -131,6 +131,13 @@ def test_the_keys_are_made_once_private_and_reused(tmp_path: Path) -> None:
             task_notice("A task failed", "run-1", "failed"),
         ),
         (
+            # Item 2249: an end the goal check did not accept is not verified, as the pages say it, not "failed".
+            "run_finished",
+            {"status": "failed", "end_reason": "goal_check_refused", "result": "Booked.", "needs": ""},
+            None,
+            task_notice("A task is not verified", "run-1", "failed"),
+        ),
+        (
             "run_finished",
             {"status": "failed", "goal_blocked": True, "result": "private obstacle"},
             None,

@@ -11,6 +11,12 @@ test("a run stored failed with the reason unverified shows not verified, whateve
   assert.equal(isUnverified("failed", "unverified"), true);
 });
 
+test("a run whose end the goal check did not accept shows not verified, not failed (item 2249)", () => {
+  assert.equal(outcomeOf("failed", "", false, "goal_check_refused"), "unverified");
+  assert.equal(isUnverified("failed", "goal_check_refused"), true);
+  assert.equal(isUnverified("failed", "goal_check_unavailable"), true);
+});
+
 test("any other end shows as before", () => {
   assert.equal(outcomeOf("failed", "", false, "failed"), "failed");
   assert.equal(outcomeOf("failed", "", false, null), "failed");
