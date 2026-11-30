@@ -20,6 +20,7 @@ from pydantic import JsonValue
 
 from dotagent.agent.continuity import identifiers
 from dotagent.agent.executor import ToolOutcome
+from dotagent.agent.page_script import reads
 from dotagent.core.outcomes import StepTally, tally_unverified
 from dotagent.core.text import redact_secrets
 from dotagent.core.types import FrozenModel
@@ -254,6 +255,24 @@ def runs_check(command: str) -> bool:
     return _CHECK_RUN.search(command) is not None or _TEST_RUN.search(command) is not None
 
 
+# The tool that runs a script in the page (item 2275). A script that only reads returns the page as it stands, the
+# look itself; whether it only reads is read from its text by a list of what reads (:mod:`dotagent.agent.page_script`),
+# so what the list does not name is an act. The policy does not read a script this way: whatever its text, a script is
+# a step of medium risk the owner's rules judge (``tools/browser.py``); this reads only whether a call that ran left
+# an act to prove.
+_EVAL_TOOL: str = "browser_eval"
+
+
+def script_reads(action: ActionInfo) -> bool:
+    """Whether a call classified as ``action`` is a script in the page that only reads it (item 2275): the script tool's
+    call whose script (``action.body``, its whole text) does nothing but what reads
+    (:func:`dotagent.agent.page_script.reads`). Its value is the page as it stands, so it leaves no act open and is the
+    look at the acts open on its site. Before, every script was an act left to prove: all of the 15 runs that ended not
+    verified to 2026-11-30 had an act open at their end, and 7 of them have none once a script that reads is a
+    look."""
+    return action.tool == _EVAL_TOOL and reads(action.body)
+
+
 def _site(target: str) -> str:
     """The site of a page's address (its host), or the target itself when it is not an address: a look at a page
     is a look at what an act on its site did, after a click that led on to another page of it."""
@@ -311,8 +330,8 @@ def _shows_lines_of(output: str, path: str) -> bool:
 def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: bool) -> bool:
     """Whether a successful call classified as ``action``, which returned ``result``, is the look that shows ``act``
     held: a read of the file, a command that names it or prints lines of it, a check that ran as a command and passed; a
-    read of a page of the same site, or a later act there whose own tally saw each step hold; a look at the screen, or
-    such an act on it."""
+    read of a page of the same site, a script there that only reads (:func:`script_reads`), or a later act there whose
+    own tally saw each step hold; a look at the screen, or such an act on it."""
     match act.kind:
         case "file":
             return (
@@ -328,6 +347,7 @@ def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: 
             same_site: bool = _site(_whole(action.target)) == _site(act.target)
             return same_site and (
                 action.kind == "browser_read"
+                or script_reads(action)
                 or (action.kind in ("browser_input", "browser_click") and _act_held(result.tally))
             )
         case "screen":
@@ -337,7 +357,7 @@ def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: 
 def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct | None:
     """The act a successful call classified as ``action`` leaves open, or ``None``: one its own record proves (a
     command, a message sent, a value fetched, an act whose tally says each step held, a picture its tool showed the
-    model as it wrote it) leaves none."""
+    model as it wrote it, a script in the page that only read it) leaves none."""
     if (
         action.kind == "write"
         and "self_change" not in action.flags
@@ -348,7 +368,7 @@ def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct |
         # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``), and a
         # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture.
         return OpenAct(kind="file", tool=tool, target=action.target)
-    if action.kind in ("browser_input", "browser_click") and not _act_held(tally):
+    if action.kind in ("browser_input", "browser_click") and not _act_held(tally) and not script_reads(action):
         return OpenAct(kind="page", tool=tool, target=_whole(action.target))
     if action.kind == "desktop_input" and not _act_held(tally):
         return OpenAct(kind="screen", tool=tool, target=_whole(action.target))

@@ -6,7 +6,7 @@ from dataclasses import replace
 from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.loop import RunOutcome, SendBack, evidence_end
 from dotagent.agent.resume import handoff_of
-from dotagent.agent.verify import OpenAct, RunFacts, new_facts, with_outcomes
+from dotagent.agent.verify import OpenAct, RunFacts, new_facts, script_reads, with_outcomes
 from dotagent.core.outcomes import StepTally
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData, ToolCall
@@ -101,6 +101,61 @@ def test_an_act_on_a_page_or_the_screen_stays_open_until_a_later_call_looks() ->
     typed: ToolOutcome = _ran("desktop_act", "desktop_input", "TextEdit", ok("typed"), (), {})
     assert [act.kind for act in _open([typed])] == ["screen"]
     assert _open([typed, _ran("desktop_look", "desktop_observe", "TextEdit", ok("seen"), (), {})]) == ()
+
+
+def _script(script: str) -> ToolOutcome:
+    """A script that ran in the page of the shop, as the browser's script tool classifies it: a click's kind, the whole
+    script as its body."""
+    action: ActionInfo = ActionInfo(
+        tool="browser_eval", kind="browser_click", risk="medium", summary="Run a script in the page",
+        target="https://shop.example/cart", flags=(), body=script,
+    )  # fmt: skip
+    call: ToolCall = ToolCall(id="browser_eval", name="browser_eval", arguments={"script": script})
+    return ToolOutcome(call=call, result=ok("The script returned"), seconds=0.0, action=action, shown="")
+
+
+def test_a_script_that_only_reads_the_page_is_a_look_and_one_that_acts_is_an_act() -> None:
+    """Item 2275: a script's value is the page as it stands. One that only reads leaves nothing to prove and shows what
+    the acts before it on its site did; one that clicks, sets, sends or goes elsewhere stays an act a later look
+    proves. Whether a script only reads is ``tests/unit/test_page_script.py``'s; this holds what the evidence makes
+    of it."""
+    reads: list[str] = [
+        "[...document.querySelectorAll('.row')].map((row) => row.textContent.trim())",
+        "(() => { const total = document.querySelector('#total'); return total === null ? null : total.innerText; })()",
+        "fetch('/api/cart').then((answer) => answer.json())",
+        "JSON.stringify({ title: document.title, count: document.forms.length, ready: a.value == b.value })",
+    ]
+    for script in reads:
+        assert script_reads(_script(script).action), script
+        assert _open([_script(script)]) == (), script
+    acts: list[str] = [
+        "document.querySelector('#buy').click()",
+        "(el) => { el.value = 'two'; el.dispatchEvent(new Event('input', { bubbles: true })); }",
+        "document.forms[0].submit()",
+        "fetch('/api/cart', { method: 'POST', body: '{}' }).then((answer) => answer.status)",
+        "location.href = '/checkout'",
+        "window.location = '/checkout'",
+        "localStorage.setItem('seen', '1')",
+        "document.querySelector('#note').textContent = 'done'",
+        "eval(atob(code))",
+        "new XMLHttpRequest()",
+        # A click that is not written as a plain call is a click.
+        "HTMLElement.prototype.click.call(document.querySelector('#buy'))",
+        "document.querySelector('#buy')['click']()",
+        "document.querySelector('#buy')?.click?.()",
+    ]
+    for script in acts:
+        assert not script_reads(_script(script).action), script
+        assert [act.tool for act in _open([_script(script)])] == ["browser_eval"], script
+    # The read is the look at what the click before it did, on its site; on another site it shows nothing of it.
+    clicked: ToolOutcome = _browser("browser_act", "browser_click", ok("clicked"))
+    assert _open([clicked, _script(reads[0])]) == ()
+    elsewhere: ToolOutcome = _script(reads[0])
+    other: ActionInfo = elsewhere.action.model_copy(update={"target": "https://other.example/"})
+    assert [act.tool for act in _open([clicked, replace(elsewhere, action=other)])] == ["browser_act"]
+    # A script with no text (never the tool's) and another tool's click are acts as before.
+    assert not script_reads(_script("  ").action)
+    assert not script_reads(clicked.action)
 
 
 def test_acts_their_own_record_proves_leave_nothing_open() -> None:
