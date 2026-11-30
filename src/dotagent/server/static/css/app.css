@@ -6548,6 +6548,16 @@ dialog.modal.versions-dialog {
   color: var(--warn);
 }
 
+/* A call the policy or the owner refused (item 2242) is Dot's own stop, not a tool that failed: its row keeps a quiet
+   mark and its words are not the red of an error. */
+.tool-state.refused {
+  color: var(--warn);
+}
+
+.tool-sum.refused {
+  color: var(--muted);
+}
+
 /* What a tool is, in words (item 513): "Edit file", "Tavily · Search". Words too long for the row give way with an
    ellipsis rather than widen the chat (item 360) or take a second line (item 512): its row is one line, the words at
    most half of it, the tool's own name their title. */

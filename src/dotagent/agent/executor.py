@@ -41,7 +41,7 @@ from dotagent.llm.types import ImageData, ToolCall, ToolSpec, invalid_arguments_
 from dotagent.policy.types import TAINTING_KINDS, ActionInfo
 from dotagent.secrets import known_secrets
 from dotagent.tools.apple import APPLE_SCRIPT_TOOL, script_apps
-from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult, fail, ok
+from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult, fail, ok, refuse
 from dotagent.tools.channels import channel_of
 from dotagent.tools.context import Gate, ToolContext
 from dotagent.tools.meta import FINISH_TOOL
@@ -466,7 +466,13 @@ async def _run_checked(
         if action is not None and action.kind in TAINTING_KINDS and _may_hold_outside_words(exc):
             gate.taint()
         handed_off: bool = isinstance(exc, HandedOff)
-        failed: ToolResult = _with_approval_note(ok(text) if handed_off else fail(text), note)
+        # A call the policy said no to is a refusal, not a failure (item 2242): the run ends rather than looking for
+        # another way to it. The owner's no to one approval, and a step handed to them, are neither: the run goes on.
+        no_by_policy: bool = isinstance(exc, PolicyDenied)
+        failed: ToolResult = _with_approval_note(
+            ok(text) if handed_off else refuse(text) if no_by_policy else fail(text),
+            note,
+        )
         if isinstance(exc, ToolSteer):
             failed = failed.model_copy(update={"steered": True})
         failed = await _record_yolo(ctx, tool.spec.name, action, failed)
@@ -639,6 +645,9 @@ async def _execute_one(
             # Whether the call did its job; ``steered`` marks one Dot's rule turned another way (item 1722), which
             # did not, and which the counts of failed calls leave out (``store/failed.py``).
             "ok": not clipped.is_error,
+            # Whether the policy or the owner refused the call (item 2242): it did not run, and it is not a tool that
+            # failed — the step list draws it as Dot's own stop, not as a red cross.
+            "refused": was_refused or clipped.refused,
             "steered": clipped.steered,
             "text": truncate_middle(redact_known(clipped.text, known), _EVENT_TEXT_CHARS),
             "images": list(files),

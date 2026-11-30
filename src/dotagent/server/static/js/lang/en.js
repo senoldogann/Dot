@@ -451,6 +451,7 @@ const CORE = {
   "tools.noText": "(no text)",
   "tools.whyItRan": "Why it ran",
   "tools.failed": "failed",
+  "tools.refused": "refused",
   "tools.cutBadge": "cut off",
   // What a step's row calls each of Dot's own tools (tools.js).
   "tools.shell": "Command",
@@ -572,6 +573,7 @@ const CORE = {
   "timeline.soFar": "{words} so far",
   "timeline.callsFailed": "{count} failed",
   "timeline.callsCutOff": "{count} cut off",
+  "timeline.callsRefused": "{count} refused",
   "timeline.thinking": "Thinking…",
   "timeline.thought": "Thought",
   "timeline.verdictAsk": "Needs approval",

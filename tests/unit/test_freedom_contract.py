@@ -1694,3 +1694,24 @@ def test_the_page_names_the_test_and_every_known_ask_and_every_ask_of_the_contra
         "a change that makes a yolo or free run ask",
     ):
         assert name in page, f"docs/freedom.md does not say {name}"
+
+
+async def test_a_call_a_tool_refused_ends_the_run_and_the_step_after_it_never_runs(
+    loop_factory: Callable[..., Any],
+) -> None:
+    """A call the tool or the policy said no to is neither retried nor gone around (item 2242): the step list is told
+    it was refused rather than failed, the run ends with the refusal as its reason, and the step the model had queued
+    after it never runs — instead of the run trying the same call again, or another tool, for the same thing."""
+    turns: tuple[ScriptedTurn, ...] = (
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("read_file", path="note.txt"),
+    )
+    loop: Loop = await loop_factory(_script(*turns), False)
+    run: RunRecord = await _start(loop, "yolo")
+    ended: RunRecord = await _finished(loop, run)
+    events: list[EventRecord] = await _events(loop, run)
+    assert [event.data["tool"] for event in events if event.kind == "tool_call"] == ["scope_add"]
+    results: list[EventRecord] = [event for event in events if event.kind == "tool_result"]
+    assert results and results[-1].data["ok"] is False and results[-1].data["refused"] is True, results[-1].data
+    assert ended.status == "failed" and ended.result is not None
+    assert "neither retried nor gone around" in ended.result

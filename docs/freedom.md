@@ -76,6 +76,10 @@ task's grounds, and a model that still declines says so in one line and does the
 [Models](models.md)). A goal with a condition the run is not to come back without holds the run until its limit (item
 2200, [Autonomy](autonomy.md)). Neither asks anything.
 
+A refusal is an answer of the step (item 2242): a call the policy or a tool refuses is neither retried nor gone around —
+the run ends with the refusal as its reason, and the step list says the call was refused rather than failed. The owner's
+no to one approval is not that: the run is told so and goes on without the step, as above.
+
 A refusal is not a question, and it stands in yolo and in free mode. This is today's whole list; a change that makes a yolo
 or free run deny something it allowed is a regression too.
 

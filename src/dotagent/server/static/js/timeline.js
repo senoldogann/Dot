@@ -361,7 +361,7 @@ function buildGroup(ts) {
     }
     byReader = false;
   });
-  return { node, body, state, title, count, failed, latest, live: null, tail: true, pending: 0, calls: 0, kinds: {}, failedCalls: 0, cutCalls: 0, start: ts, end: ts, longest: 0, last: "" };
+  return { node, body, state, title, count, failed, latest, live: null, tail: true, pending: 0, calls: 0, kinds: {}, failedCalls: 0, refusedCalls: 0, cutCalls: 0, start: ts, end: ts, longest: 0, last: "" };
 }
 
 /** Show a group as it stands: "Working…" while it is the tail of the run or a call is out, what it did once it is over. */
@@ -379,9 +379,10 @@ function paintGroup(group) {
   setText(group.count, live ? (words === "" ? "" : t("timeline.soFar", { words: `${words[0].toLocaleLowerCase(uiLocale())}${words.slice(1)}` })) : words === "" ? "" : took);
   const troubles = [
     group.failedCalls > 0 ? t("timeline.callsFailed", { count: group.failedCalls }) : "",
+    group.refusedCalls > 0 ? t("timeline.callsRefused", { count: group.refusedCalls }) : "",
     group.cutCalls > 0 ? t("timeline.callsCutOff", { count: group.cutCalls }) : "",
   ];
-  group.failed.hidden = group.failedCalls === 0 && group.cutCalls === 0;
+  group.failed.hidden = group.failedCalls === 0 && group.refusedCalls === 0 && group.cutCalls === 0;
   setText(group.failed, troubles.filter((text) => text !== "").join(" · "));
   group.latest.hidden = !live;
   setText(group.latest, live ? group.last : "");
@@ -1410,7 +1411,11 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       group.pending = Math.max(0, group.pending - 1);
       group.end = Math.max(group.end, record.ts);
       group.longest = Math.max(group.longest, data.seconds);
-      if (!data.ok) {
+      if (data.refused === true && !data.ok) {
+        // A call the policy or the owner refused (item 2242) did not fail: it never ran, and the failed counts leave it
+        // out, as they leave out a call a rule steered (item 1722).
+        group.refusedCalls += 1;
+      } else if (!data.ok) {
         group.failedCalls += 1;
         if (scope.runId === rootRunId) {
           totals.failed += 1;

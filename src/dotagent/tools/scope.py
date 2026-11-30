@@ -34,6 +34,7 @@ from dotagent.tools.base import (
     make_tool,
     mark_untrusted,
     ok,
+    refuse,
 )
 from dotagent.tools.browser import checked_url
 from dotagent.tools.context import ToolContext
@@ -163,7 +164,7 @@ def build_scope_add_tool() -> RegisteredTool:
             ),
         )
         if problems:
-            return fail(
+            return refuse(
                 "Not added; nothing was written:\n- "
                 + "\n- ".join(problems)
                 + "\nA host is added only when the program's scope page you read with web_fetch (a bug bounty "

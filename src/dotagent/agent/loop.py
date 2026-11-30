@@ -2476,6 +2476,16 @@ async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, 
     return RunOutcome(status="failed", result=limit_result(reached, ledger, plan, reply), needs="")
 
 
+async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: RunLedger) -> RunOutcome:
+    """The end of a run that tried what the policy or the owner refused (item 2242): a refused call is neither retried
+    nor gone around, so the run stops here and says what was refused, instead of finding another tool or another
+    spelling of the same step."""
+    said: str = " ".join(f"{outcome.call.name}: {outcome.result.text}" for outcome in refused)
+    plan: str = plan_lines(await current_plan(agent))
+    reasons: str = f"A call was refused, and a refused call is neither retried nor gone around: {said}"
+    return RunOutcome(status="failed", result=stop_result(reasons, ledger, plan), needs="")
+
+
 @dataclass(frozen=True)
 class _Standby:
     """A run that moved to a standby model: the run as it goes on, its model and what depends on the model, and why
@@ -4069,6 +4079,12 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 (outcome for outcome in outcomes if outcome.call.name == FINISH_TOOL and not outcome.result.is_error),
                 None,
             )
+            # A call the policy or the owner refused is neither retried nor gone around (item 2242): the run stops here
+            # and says what was refused, rather than trying another tool or another spelling of the same step — which is
+            # how a run the gate had stopped once went round it with the browser.
+            refused_now: tuple[ToolOutcome, ...] = tuple(outcome for outcome in outcomes if outcome.result.refused)
+            if refused_now and finished is None:
+                return run_end(agent, history, goal, await _refused_end(agent, refused_now, ledger), facts)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site
