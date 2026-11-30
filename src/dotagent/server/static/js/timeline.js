@@ -142,6 +142,32 @@ function plainLine(text) {
     .trim();
 }
 
+/**
+ * The rows of helpers with one per helper (item 2259): the runs of a bot that was sent work more than once (each
+ * message starts a run in its one chat with the run that sent it) count once, as the one at work stands, else the
+ * newest, in the place of the first, as the daemon's view counts them (`one_per_chat`); any other helper's run is a
+ * helper of its own. Pure.
+ * @template T
+ * @param {T[]} rows each a helper's scope: its `runId`, `actorId`, for a bot's run `agentName`, and its `panel.helper`
+ * @returns {T[]}
+ */
+function oneEach(rows) {
+  /** @type {Map<string, T>} */
+  const kept = new Map();
+  for (const row of rows) {
+    const scope = /** @type {{ runId: string, actorId: string, agentName?: string | null, panel?: { helper?: { ended: number | null } } | null }} */ (
+      /** @type {unknown} */ (row)
+    );
+    const key = scope.agentName ? `agent:${scope.actorId}` : `run:${scope.runId}`;
+    const held = /** @type {{ panel?: { helper?: { ended: number | null } } | null } | undefined} */ (/** @type {unknown} */ (kept.get(key)));
+    const working = (one) => one?.panel?.helper?.ended === null;
+    if (held === undefined || working(scope) || !working(held)) {
+      kept.set(key, row);
+    }
+  }
+  return [...kept.values()];
+}
+
 /** How the helpers of a group stand, from their statuses: "2 working · 1 done". The line over a phone's composer says it
  * of the run's helpers too (item 297). */
 export function flockState(statuses) {
@@ -588,10 +614,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     paintFlock(parent.flock, ts);
   }
 
-  /** The faces in the head of a group of helpers: the first ones', the rest counted. */
+  /** The faces in the head of a group of helpers: the first ones', the rest counted, a bot that was sent work twice
+   * once (item 2259). */
   function paintFaces(flock) {
-    const shown = flock.members.slice(0, FLOCK_FACES).map((member) => actorFace(member.actorId, "idle", null));
-    const more = flock.members.length - FLOCK_FACES;
+    const members = oneEach(flock.members);
+    const shown = members.slice(0, FLOCK_FACES).map((member) => actorFace(member.actorId, "idle", null));
+    const more = members.length - FLOCK_FACES;
     flock.group.faces.replaceChildren(...shown, ...(more > 0 ? [el("span", { class: "helpers-more" }, `+${more}`)] : []));
   }
 
@@ -605,8 +633,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     const live = helpers.some((helper) => helper.ended === null);
     const began = Math.min(...helpers.map((helper) => helper.began));
     const ended = live ? now : Math.max(...helpers.map((helper) => helper.ended));
-    setText(flock.group.title, tCount(helpers.length, "timeline.helperOne", "timeline.helperMany"));
-    setText(flock.group.state, flockState(helpers.map((helper) => helper.status)));
+    // A bot sent work again is the same helper, as its newest run stands (item 2259): three bots, not 13 helpers.
+    const each = oneEach(flock.members).map((member) => member.panel.helper);
+    setText(flock.group.title, tCount(each.length, "timeline.helperOne", "timeline.helperMany"));
+    setText(flock.group.state, flockState(each.map((helper) => helper.status)));
     flock.group.state.classList.toggle("bad", !live && helpers.some((helper) => helper.status === "failed"));
     flock.group.node.toggleAttribute("data-live", live);
     setText(flock.group.time, duration(Math.max(ended - began, 0)));
@@ -2107,11 +2137,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
   // What the row of the delegated run `runId` keeps up to date for its card, null for a run without a row here.
   const helper = (runId) => scopes.get(runId)?.panel?.helper ?? null;
-  // The statuses of the run's delegated runs, in the order they started.
-  const helperStatuses = () => [...scopes.values()].filter((scope) => scope.panel?.helper !== undefined).map((scope) => scope.panel.helper.status);
+  // The statuses of the run's helpers, in the order they started, a bot sent work again once, as its newest run stands
+  // (item 2259).
+  const helperStatuses = () => oneEach([...scopes.values()].filter((scope) => scope.panel?.helper !== undefined)).map((scope) => scope.panel.helper.status);
   // The statuses of those the run stopped waiting for (item 1351).
   const helperReleased = () =>
-    [...scopes.values()].filter((scope) => released.has(scope.runId) && scope.panel?.helper !== undefined).map((scope) => scope.panel.helper.status);
+    oneEach([...scopes.values()].filter((scope) => released.has(scope.runId) && scope.panel?.helper !== undefined)).map(
+      (scope) => scope.panel.helper.status,
+    );
 // What the subagents that work do now, one line each, in the order they started: "Title: Running swift test".
 const helperNow = () =>
   [...liveChildren]

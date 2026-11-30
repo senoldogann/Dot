@@ -646,7 +646,9 @@ README.md", "List folder: shelf-3"; item 1331) and, once it ended, the start of 
 its state in a word beside the time it has taken ("Running 8m 15s": the word in blue while it works, amber while it
 waits, red when it failed; the time counts on every second), the way to its own page (under the pointer, where there
 is one; on a touch screen, on an open row, item 1281) and a chevron that opens its steps. In a group the rows share one
-card with a hairline between them; one helper alone is a card of its own. Rows that follow each other gather in one
+card with a hairline between them; one helper alone is a card of its own. A bot sent work more than once is one
+helper, as its newest run stands (item 2259): each message starts a run in the bot's one chat with the run that sent
+it, and the head counts the bots, not the messages ("3 helpers", where 13 stood), on the web, the phone and the list. Rows that follow each other gather in one
 group: its head shows their faces, how many they are ("3 helpers"), how they stand ("2 working", in blue while one
 works; "2 done · 1 stopped" after) and the time from the first one's start to the last one's end, counting on while
 one works, and a chevron that folds the rows away; while one works a quiet line in the card says how they work: side by

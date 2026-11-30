@@ -25,7 +25,7 @@ import json
 import re
 import sqlite3
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from typing import Literal
 
 from pydantic import Field, JsonValue
@@ -439,8 +439,23 @@ async def _row(ctx: ServerContext, summary: ThreadSummary, revision: int, asks: 
     )
 
 
+def one_per_chat(helpers: Sequence[HelperView]) -> list[HelperView]:
+    """``helpers`` (newest first) with one helper per chat a run sent work to (item 2259): a second message to the
+    same bot's chat starts another run there, and it is the same helper, not one more (the owner's shot of 2026-11-30:
+    three bots read as 13 helpers). Each chat keeps its run at work, else its newest, in the place of its newest.
+    Pure."""
+    kept: dict[tuple[str | None, str], HelperView] = {}
+    for helper in helpers:
+        key: tuple[str | None, str] = (helper.parent_run_id, helper.thread_id)
+        held: HelperView | None = kept.get(key)
+        if held is None or (helper.status in _WORKING and held.status not in _WORKING):
+            kept[key] = helper
+    return list(kept.values())
+
+
 async def _helpers(ctx: ServerContext, thread_id: str) -> list[HelperView]:
-    """The chat's helpers in chats of their own, newest first (:class:`HelperView`)."""
+    """The chat's helpers in chats of their own, newest first (:class:`HelperView`), one per helper's chat
+    (:func:`one_per_chat`)."""
     store: Store = ctx.runtime.store
     manager: RunManager = ctx.manager
     working: set[str] = {*manager.active_run_ids(), *manager.elsewhere_run_ids()}
@@ -471,7 +486,7 @@ async def _helpers(ctx: ServerContext, thread_id: str) -> list[HelperView]:
                 stop=f"/api/runs/{helper.id}/cancel",
             )
         )
-    return helpers
+    return one_per_chat(helpers)
 
 
 async def threads_view(ctx: ServerContext, limit: int) -> ThreadsView:
