@@ -4,8 +4,9 @@ result. Sent by the run that leads a group chat (a chat with a team, item 831), 
 conversation, who is in it, and that its answer is its message there. The runs behind the messages are the thread of the
 team (``GET /api/team``): a run with the ``team`` source. ``create_agent`` (item 99): a run makes a lasting agent the
 way the Agents page does, for a role the work needs again or in parallel; the record keeps the run that made it. An
-agent a run makes can do no more than the run (item 307): only tools the run has, a helper model or the run's own, and a
-run that only reads (research) makes none."""
+agent a run makes has every tool unless it names some (item 2242), and a run of a bot bounded to some tools hands on
+none beyond them (item 307); its model is a helper model or the run's own, and a run that only reads (research) makes
+none."""
 
 import asyncio
 import html
@@ -21,6 +22,7 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import Message
 from dotagent.policy.types import ActionInfo
 from dotagent.secrets import known_secrets
+from dotagent.store.endings import ended_as, handed_back
 from dotagent.store.models import (
     DOT_AGENT,
     REFUSES_CHARS,
@@ -91,7 +93,7 @@ GROUP_CONVERSATION_CHARS: int = 6000
 # summary may restate what a page or a mail said, which an agent must not read as the owner's (the pre-push review).
 _DOTS_NOTES: tuple[str, ...] = ("[system note]", "[Continuity note")
 # The head of an agent's reply as this tool's result gives it (``render_reply``): its name, then its words.
-_REPLY_HEAD: re.Pattern[str] = re.compile(r"(?P<name>[^\n]+?) \(run \S+\) ended as \w+ after \d+ steps\.\n")
+_REPLY_HEAD: re.Pattern[str] = re.compile(r"(?P<name>[^\n]+?) \(run \S+\) ended as .+? after \d+ steps\.\n")
 
 
 def group_conversation(messages: Sequence[Message], lead: str) -> str:
@@ -168,8 +170,9 @@ def render_reply(agent: AgentRecord, outcome: DelegateOutcome, nonce: str) -> To
     run: RunRecord = outcome.run
     reply: str = run.result if run.result.strip() else _NO_REPLY
     body: str = _fence(reply, nonce, run.id) if outcome.tainted else reply
-    text: str = f"{agent.name} (run {run.id}) ended as {run.status} after {run.steps} steps.\n{body}"
-    result: ToolResult = ok(text) if run.status == "done" else fail(text)
+    text: str = f"{agent.name} (run {run.id}) ended as {ended_as(run)} after {run.steps} steps.\n{body}"
+    # A part handed back reads as not done to the run that asked (item 2243).
+    result: ToolResult = ok(text) if run.status == "done" and not handed_back(run) else fail(text)
     return mark_untrusted(result) if outcome.tainted else result
 
 

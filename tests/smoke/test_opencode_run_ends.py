@@ -113,7 +113,7 @@ async def test_an_agent_that_goes_on_past_the_time_limit_is_told_once_and_then_t
     assert follow.over is None
     assert await follow.seen(_step("tool-calls"))
     assert follow.over is not None and server.prompts == [note]
-    ended: RunOutcome = _outcome(follow, "Most of the figures are in.", GOAL)
+    ended: RunOutcome = _outcome(follow, "Most of the figures are in.", room.run)
     assert ended.status == "failed" and ended.result.startswith(PREFIX_LIMIT)
     assert "Most of the figures are in." in ended.result
     assert classify_ending(ended.status, ended.result) == "limit"
@@ -128,7 +128,7 @@ async def test_an_agent_that_answers_when_it_is_told_ends_the_run_done(room: Roo
     assert not await follow.seen(_step("stop"))
     assert follow.over is None
     follow.answer = "The figures: 1, 2, 3."
-    assert _outcome(follow, follow.answer, GOAL) == RunOutcome(status="done", result=follow.answer, needs="")
+    assert _outcome(follow, follow.answer, room.run) == RunOutcome(status="done", result=follow.answer, needs="")
 
 
 async def test_a_limit_of_tokens_counts_the_steps_of_the_run(room: Room, tmp_path: Path) -> None:
@@ -155,7 +155,7 @@ async def test_a_run_inside_its_limits_or_without_any_is_not_told_anything(room:
 async def test_a_reply_cut_short_ends_the_run_failed_with_what_cut_it(room: Room, tmp_path: Path, reason: str) -> None:
     follow: _Follow = _follow(room, _Server(), None, 1.0, tmp_path)
     assert not await follow.seen(_step(reason))
-    ended: RunOutcome = _outcome(follow, "The first half of the answer and", GOAL)
+    ended: RunOutcome = _outcome(follow, "The first half of the answer and", room.run)
     assert ended.status == "failed" and ended.result.startswith(PREFIX_CUT_SHORT)
     assert f"ended with '{reason}'" in ended.result
     assert classify_ending(ended.status, ended.result) == "cut_short"
@@ -166,9 +166,23 @@ async def test_a_run_that_stopped_of_its_own_accord_is_done_with_its_answer_or_a
 ) -> None:
     follow: _Follow = _follow(room, _Server(), None, 1.0, tmp_path)
     assert not await follow.seen(_step("stop"))
-    assert _outcome(follow, "All done.", GOAL) == RunOutcome(status="done", result="All done.", needs="")
-    empty: RunOutcome = _outcome(follow, "", GOAL)
+    assert _outcome(follow, "All done.", room.run) == RunOutcome(status="done", result="All done.", needs="")
+    empty: RunOutcome = _outcome(follow, "", room.run)
     assert (empty.status, empty.result) == ("done", "OpenCode's agent finished without a closing message.")
+
+
+async def test_a_finish_without_success_of_an_asked_run_hands_its_part_back_done(room: Room, tmp_path: Path) -> None:
+    """Item 2243: OpenCode's agent of a run another run asked (a helper, a bot) whose finish says it did not get there
+    ends done, handed back, its answer kept; the same finish of the owner's own run still ends failed."""
+    follow: _Follow = _follow(room, _Server(), None, 1.0, tmp_path)
+    assert not await follow.seen(_step("stop"))
+    follow.finished = FinishArgs(answer="The form needs a code.", success=False)
+    asked: RunRecord = room.run.model_copy(update={"parent_run_id": "run_lead"})
+    back: RunOutcome = _outcome(follow, "", asked)
+    assert back.status == "done" and back.result.startswith("The form needs a code.")
+    assert classify_ending(back.status, back.result) == "handed_back"
+    own: RunOutcome = _outcome(follow, "", room.run)
+    assert (own.status, own.result) == ("failed", "The form needs a code.")
 
 
 async def test_a_step_s_streamed_words_and_their_held_tail_come_under_the_step_that_wrote_them(
@@ -283,5 +297,5 @@ async def test_the_time_limit_is_kept_by_the_clock_when_no_step_ends(
     (note,) = server.prompts
     assert "limit of this run is reached" in note
     assert follow.over is not None
-    ended: RunOutcome = _outcome(follow, follow.answer, GOAL)
+    ended: RunOutcome = _outcome(follow, follow.answer, room.run)
     assert ended.status == "failed" and classify_ending(ended.status, ended.result) == "limit"

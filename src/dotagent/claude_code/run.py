@@ -100,6 +100,8 @@ from dotagent.agent.loop import (
     emit_evidence_reminder,
     evidence_end,
     free_mode_line,
+    handed_back_end,
+    hands_back,
     opening_text,
     plan_note,
     run_end,
@@ -1397,13 +1399,13 @@ def ended_clean(over: LimitReached | None, finish: str) -> bool:
     return over is None and finish not in _CUT_SHORT
 
 
-def _outcome(follow: _Follow, answer: str, goal: str, finished: FinishArgs | None) -> RunOutcome:
+def _outcome(follow: _Follow, answer: str, run: RunRecord, finished: FinishArgs | None) -> RunOutcome:
     """How the run ends: failed when its limit was reached and the model went on regardless, and when its last reply
     was cut short at the model's output limit (item 552); else as the model's ``finished`` says (item 1076: done only
-    when it succeeded, with what it needs from the owner), or, when it never called finish, done with its last
-    answer."""
+    when it succeeded, with what it needs from the owner; a part a run asked for and not reached is handed back to that
+    run, item 2243), or, when it never called finish, done with its last answer."""
     if follow.over is not None:
-        result: str = limit_result(follow.over, new_ledger(goal), "", answer)
+        result: str = limit_result(follow.over, new_ledger(run.goal), "", answer)
         return RunOutcome(status="failed", result=result, needs="")
     if follow.finish in _CUT_SHORT:
         cut: str = f"{PREFIX_CUT_SHORT} and the run did not finish (the last one ended with '{follow.finish}')."
@@ -1419,9 +1421,10 @@ def _outcome(follow: _Follow, answer: str, goal: str, finished: FinishArgs | Non
         # As the goal check, the plan's reminders or the nudges to finish settled it (item 1694).
         return RunOutcome(status=settled.status, result=said, needs=settled.needs)
     if finished is not None:
-        return RunOutcome(
+        ended: RunOutcome = RunOutcome(
             status="done" if finished.success else "failed", result=said, needs=finished.needs_from_user or ""
         )
+        return handed_back_end(ended) if hands_back(ended, run) else ended
     return RunOutcome(status="done", result=said, needs="")
 
 
@@ -1953,7 +1956,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
             await asyncio.to_thread(forget_chat, run.thread_id)
     log.info("claude_code_run_ended", run_id=run.id, session=follow.session_id, steps=follow.steps, clean=clean)
     # Its lessons are drawn as a run of Dot's own loop's are (item 1694), from the record of its calls.
-    return run_end(agent, record.history, record.goal, _outcome(follow, answer, run.goal, quiet.finished), record.facts)
+    return run_end(agent, record.history, record.goal, _outcome(follow, answer, run, quiet.finished), record.facts)
 
 
 async def _stderr_now(tail: asyncio.Task[str], process: asyncio.subprocess.Process) -> str:

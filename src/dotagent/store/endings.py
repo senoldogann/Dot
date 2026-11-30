@@ -7,7 +7,7 @@ or the description of an error.
 
 from typing import Literal
 
-from dotagent.store.models import RunStatus
+from dotagent.store.models import RunRecord, RunStatus
 
 RESULT_STOPPED: str = "The run was stopped."
 RESULT_SHUTDOWN: str = "The daemon was shut down while this run was active."
@@ -45,6 +45,10 @@ GOAL_CHECK_MARK: str = "\n\n---\nGoal check: "
 # without them, and the run ends done with that need shown, not failed (the ending ``owner_wait``). A schedule's next
 # firings read it, and skip that part until the owner answers.
 OWNER_WAIT_NOTE: str = "the goal waits on the owner, who is asked above, not on the run. "
+# What the note under the goal check's mark starts with when a helper or an agent a run asked ended without reaching
+# its whole goal (item 2243): its answer says why, and it is handed back to the run that asked, done, which decides
+# what comes next; never a failure the owner reads in the agent's own chat (the owner's report of 2026-11-30).
+HANDED_BACK_NOTE: str = "handed back to the run that asked: the goal was not reached in whole, and the answer says why."
 # Between the answer of a run and the acts no call of it was seen to hold (item 2096): a finish with success that left
 # such an act after one reminder ends failed under this mark, never done, and the goal check is not asked.
 UNVERIFIED_MARK: str = "\n\n---\nNot verified: "
@@ -56,6 +60,7 @@ type Ending = Literal[
     "active",
     "finished",
     "owner_wait",
+    "handed_back",
     "failed",
     "goal_check_refused",
     "goal_check_unavailable",
@@ -79,6 +84,7 @@ ENDING_LABELS: dict[Ending, str] = {
     "active": "still active",
     "finished": "finished",
     "owner_wait": "waiting for the owner (done as far as it can go without them)",
+    "handed_back": "handed back to the run that asked (a part not reached in whole, the answer says why)",
     "failed": "failed (the agent's own report, or an error of the model service)",
     "goal_check_refused": "refused by the goal check",
     "goal_check_unavailable": "goal check could not run (answer not verified)",
@@ -131,9 +137,13 @@ def _goal_check_ending(result: str) -> Ending:
 
 def _done_ending(result: str) -> Ending:
     """How a run that ended done ended: waiting for the owner when the goal check's last note says the goal waits on
-    them (:data:`OWNER_WAIT_NOTE`, items 1952 and 2070), else finished."""
-    if GOAL_CHECK_MARK in result and result.rpartition(GOAL_CHECK_MARK)[2].startswith(OWNER_WAIT_NOTE):
+    them (:data:`OWNER_WAIT_NOTE`, items 1952 and 2070), handed back when it says the part went back to the run that
+    asked (:data:`HANDED_BACK_NOTE`, item 2243), else finished."""
+    note: str | None = result.rpartition(GOAL_CHECK_MARK)[2] if GOAL_CHECK_MARK in result else None
+    if note is not None and note.startswith(OWNER_WAIT_NOTE):
         return "owner_wait"
+    if note is not None and note.startswith(HANDED_BACK_NOTE):
+        return "handed_back"
     return "finished"
 
 
@@ -177,3 +187,15 @@ def classify_ending(status: RunStatus, result: str, stored: str | None = None) -
             return _cancelled_ending(result)
         case "queued" | "running" | "blocked" | "ending":
             return "active"
+
+
+def handed_back(run: RunRecord) -> bool:
+    """Whether ``run``, a helper, an asked bot or a work order's attempt, handed its part back not reached in whole
+    (item 2243)."""
+    return classify_ending(run.status, run.result, run.end_reason) == "handed_back"
+
+
+def ended_as(run: RunRecord) -> str:
+    """How ``run`` ended, in the words the run that asked reads: its status, or that it handed its part back (item
+    2243), which is done as a run and not a reached goal."""
+    return "handed back (the goal not reached in whole; it says why)" if handed_back(run) else run.status
