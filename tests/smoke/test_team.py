@@ -30,6 +30,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.endings import classify_ending
 from dotagent.store.models import RunRecord
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.team import CREATE_AGENT_TOOL, MESSAGE_AGENT_TOOL, TEAM_SOURCE
@@ -272,6 +273,44 @@ async def test_an_agent_that_runs_yolo_answers_a_run_that_asks_by_asking(
             await manager.wait(run_id)
         (child,) = await runtime.store.list_child_runs(run_id)
         assert (child.status, child.approvals) == ("done", answered), (asked, child)
+
+
+async def test_an_agent_that_does_not_reach_its_part_hands_it_back_done_with_why(
+    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
+) -> None:
+    """Item 2243: an agent asked for a part whose finish says it did not get there ends done, handed back, its answer
+    saying why, not failed in its own chat; the run that asked reads it as a part not done, with that answer."""
+    made = await client.post(
+        "/api/agents",
+        json={
+            "name": "Filler",
+            "role": "Fills forms",
+            "instructions": "Be brief.",
+            "model": "",
+            "effort": None,
+            "approvals": "yolo",
+        },
+    )
+    assert made.status_code == 201, made.text
+    MODEL.script = ScriptedProvider(
+        _PROVIDER,
+        [
+            _turn(MESSAGE_AGENT_TOOL, {"agent": "Filler", "message": "Submit the form."}),
+            _turn(FINISH_TOOL, {"answer": "The form needs a code sent to the owner's phone.", "success": False}),
+            _turn(FINISH_TOOL, {"answer": "Filler needs the owner's code.", "success": True}),
+        ],
+    )
+    started = await client.post("/api/runs", json={"goal": "Ask Filler to submit the form", "approvals": "yolo"})
+    assert started.status_code == 201, started.text
+    run_id: str = started.json()["id"]
+    async with asyncio.timeout(_RUN_WAIT_S):
+        await manager.wait(run_id)
+    (child,) = await runtime.store.list_child_runs(run_id)
+    assert child.status == "done", child
+    assert classify_ending(child.status, child.result, child.end_reason) == "handed_back"
+    assert child.result.startswith("The form needs a code sent to the owner's phone.")
+    results: list[str] = [message.content for message in MODEL.requests[-1].messages if message.role == "tool"]
+    assert any("ended as handed back" in result and "a code sent to the owner's phone" in result for result in results)
 
 
 async def test_a_bot_bounded_to_some_tools_makes_bots_within_them(

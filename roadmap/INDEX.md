@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2243](2243.md) | done | 2026-11-30 | A helper or an asked bot that does not reach its part hands it back, done, instead of failing |
 | [2242](2242.md) | done | 2026-11-30 | Every bot has all of Dot's tools until the owner narrows them; a new bot is held only against close ones |
 | [2241](2241.md) | done | 2026-11-30 | A chat switcher under the phone's chat header: a bot's chats at work and a run's helpers |
 | [2240](2240.md) | done | 2026-11-30 | The live line says the work once while the steps are open |

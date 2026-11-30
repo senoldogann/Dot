@@ -21,6 +21,7 @@ from dotagent.agent.plan import (
 from dotagent.core.errors import ToolExecutionError, ToolInputError, ToolSteer
 from dotagent.core.text import has_verification, truncate_tail, unclosing
 from dotagent.policy.types import ActionInfo
+from dotagent.store.endings import ended_as, handed_back
 from dotagent.store.models import AgentRecord, EventRecord, RunMode, RunRecord
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, mark_untrusted, ok
 from dotagent.tools.context import DelegateOutcome, Spawner, ToolContext
@@ -305,18 +306,17 @@ def render_outcome(outcome: DelegateOutcome, nonce: str, step: int | None, unpla
     plan did not have), that note first."""
     run: RunRecord = outcome.run
     # Without a note, the first line stays the plain header: it is what the evidence of the plan step starts with.
-    ended: str = f"Delegated run {run.id} on {run.model} ended as {run.status} after {run.steps} steps."
+    back: bool = handed_back(run)
+    ended: str = f"Delegated run {run.id} on {run.model} ended as {ended_as(run)} after {run.steps} steps."
     header: str = ended if unplanned is None else f"{unplanned}\n{ended}"
     report: str = run.result.strip() or _NO_REPORT
     body: str = f"{header}\n{_fence(run, report, nonce)}" if outcome.tainted else f"{header}\n{report}"
     verification: str = "" if has_verification(report) else f"\n{_NO_VERIFICATION}"
-    closing: str = (
-        ""
-        if step is None
-        else f"\nPlan step {step} is marked {'done' if run.status == 'done' else 'failed'} with this as its evidence."
-    )
+    marked: str = "done" if run.status == "done" and not back else "failed"
+    closing: str = "" if step is None else f"\nPlan step {step} is marked {marked} with this as its evidence."
     text: str = f"{body}{verification}{closing}"
-    result: ToolResult = ok(text) if run.status == "done" else fail(text)
+    # A part handed back reads as not done to the run that asked, its plan step too (item 2243).
+    result: ToolResult = ok(text) if marked == "done" else fail(text)
     return mark_untrusted(result) if outcome.tainted else result
 
 
