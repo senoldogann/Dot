@@ -82,7 +82,11 @@ task gets ready and takes its first step ("Looking at your calendar first."). Th
 said nothing yet (no words of its own, no call, no question): once it speaks the call is dropped, so the line is never a
 second voice beside the task's own words, and a fast model that fails or takes more than 12 s leaves the first words as
 they were. Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
-the task's steps. A schedule's, a helper's or a review's task has none.
+the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat also asks the fast model for
+the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
+in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
+typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
+chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
 of the memory, no helper's row (one that asks you something stays, with its card), no *Show the steps* in an answer's
 foot, and the line under the conversation, pressed, opens the chat's panel at Messages instead of the steps; once

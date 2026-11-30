@@ -29,8 +29,9 @@ import pytest_asyncio
 from dotagent.agent.attachments import RunInbox
 from dotagent.agent.campaign import CAMPAIGN_ENDED_EVENT, Brief
 from dotagent.agent.campaign_control import stop_campaign
+from dotagent.agent.chat_title import thread_title
 from dotagent.agent.loop import CAMPAIGN_TARGETS_EVENT, RunOpening
-from dotagent.agent.manager import CAMPAIGN_STALL_S, RunHandle, RunManager, thread_title
+from dotagent.agent.manager import CAMPAIGN_STALL_S, RunHandle, RunManager
 from dotagent.agent.reflection import REFLECTION_OFF
 from dotagent.agent.review import GOAL_TOOL
 from dotagent.browser.modes import browser_data_dir

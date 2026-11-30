@@ -4,7 +4,8 @@
 
 import secrets
 
-from dotagent.agent.manager import RunManager, thread_title
+from dotagent.agent.chat_title import thread_title
+from dotagent.agent.manager import RunManager
 from dotagent.core.errors import DotError, RunConflict
 from dotagent.core.types import JsonObject
 from dotagent.hooks.model import Hook, call_words, hook_goal

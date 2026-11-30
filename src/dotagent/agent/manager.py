@@ -38,6 +38,7 @@ from dotagent.agent.campaign import (
     sessions_without_progress,
 )
 from dotagent.agent.chat_choices import MessageChoices, ResumeChoices, message_choices, resume_choices
+from dotagent.agent.chat_title import give_chat_title, thread_title, titles_chat
 from dotagent.agent.first_words import tell_first_words, tells_first_words
 from dotagent.agent.gate import HANDBACK_EVENT, TAINT_EVENTS, TAKEOVER_EVENT, RunGate, tainted_after
 from dotagent.agent.held_notes import dismiss_held_note, save_held_note
@@ -306,7 +307,6 @@ _EXPIRED_ON_START: str = "daemon restarted"
 # How long after the Claude plan's window resets a chat waiting on it is woken for its helpers' reports (item 1669).
 _AFTER_RESET_S: float = 30.0
 _EXPIRED_COMMAND_DIED: str = "its dotx command died"
-_TITLE_CHARS: int = 60
 _RESULT_CHARS: int = 20_000
 # How much of a run's result a refusal to resume it shows.
 _REFUSED_RESULT_CHARS: int = 200
@@ -444,12 +444,6 @@ def _said_of(run: RunRecord) -> str:
 def _task_words(tasks: list[ChatTask]) -> tuple[TaskWords, ...]:
     """The words of each task's messages a quote may name (item 2012)."""
     return tuple(TaskWords(thread_id=task.thread_id, texts=task.texts) for task in tasks)
-
-
-def thread_title(goal: str) -> str:
-    lines: list[str] = goal.strip().splitlines()
-    first_line: str = lines[0] if lines else "Untitled"
-    return first_line if len(first_line) <= _TITLE_CHARS else f"{first_line[: _TITLE_CHARS - 1]}…"
 
 
 def _answer_text(question: ApprovalRecord, answer: str) -> str:
@@ -5419,6 +5413,7 @@ class RunManager:
         restated: tuple[int, ...] = ()
         goal_blocked: bool = False
         first_words: asyncio.Task[None] | None = None
+        titling: asyncio.Task[None] | None = None
         try:
             async with self._place_for(run):
                 if not await runtime.store.set_run_status(run.id, "running"):
@@ -5430,6 +5425,13 @@ class RunManager:
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
+                # A new chat is named by what it is about, not by its first line cut at 60 characters (item 2261).
+                first_title: str = thread_title(run.goal)
+                chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
+                if runtime.config.agent.chat_titles and titles_chat(
+                    run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE
+                ):
+                    titling = asyncio.create_task(give_chat_title(runtime, run, first_title))
                 agent: AgentRun = AgentRun(runtime, run, gate, cancel, inbox, self, opening)
                 # The other runs know it from now on, and what it holds (item 301).
                 runtime.peers.begin(run.id, run.thread_id, run.goal)
@@ -5473,6 +5475,8 @@ class RunManager:
         finally:
             if first_words is not None:
                 first_words.cancel()
+            if titling is not None:
+                titling.cancel()
             runtime.peers.end(run.id)
             inbox.shutdown()
             if status != "done" and any(one.parent_run_id == run.id for one in self._detached.values()):
