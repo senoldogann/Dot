@@ -379,14 +379,20 @@ export function toolRow({ tool, args }) {
   function buildBody() {
     built = true;
     const argsText = JSON.stringify(args, null, 2);
+    // A call the policy or the owner refused (item 2245) is not a tool that failed: its words are what the call was
+    // told, drawn as such and not as the red of an error.
+    const refused = result !== null && result.refused === true && !result.ok;
     // replaceChildren writes a null as the word "null": a section that is not there is left out before (item 472).
     const parts = [
       plain === null ? stepBlock(t("tools.sent"), argsText, false) : stepBlock(t("tools.commandLabel"), plain, false),
       result === null
         ? el("div", { class: "small muted" }, cut ? t("tools.cutOff") : t("tools.stillRunning"))
         : result.text === ""
-          ? section(result.ok ? t("tools.result") : t("tools.error"), el("div", { class: "small muted" }, t("tools.noText")))
-          : textBlock(result.text, !result.ok),
+          ? section(
+              refused ? t("tools.refused") : result.ok ? t("tools.result") : t("tools.error"),
+              el("div", { class: "small muted" }, t("tools.noText")),
+            )
+          : textBlock(result.text, !result.ok && !refused),
       result === null || !showsWhy(result.decision, result.kind) ? null : section(t("tools.whyItRan"), whyLine(result.decision, result.flags ?? [])),
     ];
     body.replaceChildren(...parts.filter((part) => part !== null));
@@ -402,14 +408,23 @@ export function toolRow({ tool, args }) {
     result = outcome;
     details.classList.remove("running");
     state.replaceChildren(icon(toolIconName(tool)));
-    state.className = `tool-state ${outcome.ok ? "ok" : "bad"}`;
-    if (!outcome.ok) {
+    // A call the policy or the owner refused (item 2245) did not fail at its work: Dot stopped it. Its row keeps the
+    // quiet of a call that did not run, and its own words say why on the hover.
+    const refused = outcome.refused === true && !outcome.ok;
+    state.className = `tool-state ${refused ? "refused" : outcome.ok ? "ok" : "bad"}`;
+    if (refused) {
+      summary.className = "tool-sum refused";
+    } else if (!outcome.ok) {
       summary.className = "tool-sum bad";
     } else if (!command && outcome.summary !== "") {
       summary.textContent = clip(outcome.summary, SUMMARY_CHARS);
     }
     // A command keeps its own words, what it came to its tooltip; a failure's first line is the tooltip of any call.
-    head.title = outcome.ok ? outcome.summary || tool : firstLine(outcome.text) || t("tools.failed");
+    head.title = refused
+      ? `${t("tools.refused")}: ${firstLine(outcome.text) || tool}`
+      : outcome.ok
+        ? outcome.summary || tool
+        : firstLine(outcome.text) || t("tools.failed");
     time.textContent = duration(outcome.seconds);
     // A picture the run made is an answer, drawn by its own card (`pictureCard`), not a thumbnail of the row.
     shots.replaceChildren(...(outcome.tool === GENERATED_PICTURE_TOOL ? [] : outcome.images.map(thumbnail)));

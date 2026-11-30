@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2252](2252.md) | built | 2026-11-30 | The work line's browser test expects the bubble item 2122 gave every width |
+| [2245](2245.md) | built | 2026-11-30 | A call that was refused is an answer, not an error, and trying it again ends the run |
 | [2244](2244.md) | done | 2026-11-30 | The phone's home shows a team Dot made at once, above the bots, with its bots' faces |
 | [2243](2243.md) | done | 2026-11-30 | A helper or an asked bot that does not reach its part hands it back, done, instead of failing |
 | [2242](2242.md) | done | 2026-11-30 | Every bot has all of Dot's tools until the owner narrows them; a new bot is held only against close ones |

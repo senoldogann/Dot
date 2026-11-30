@@ -40,6 +40,7 @@ from dotagent.tools.base import (
     make_tool,
     mark_untrusted,
     ok,
+    refuse,
 )
 from dotagent.tools.context import ToolContext
 from dotagent.tools.web import checked_address
@@ -632,7 +633,7 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
                 f"{exc.message} The port scan waits for a scope that can be read; the passive audit still runs."
             )
         if allowed is None:
-            return fail(_refusal(target.host))
+            return refuse(_refusal(target.host), clears_on="scope_add")
     allow_private: bool = ctx.runtime.config.web.allow_private_hosts
     try:
         resolved: tuple[str, ...] = await checked_addresses(target.host, target.port, allow_private_hosts=allow_private)

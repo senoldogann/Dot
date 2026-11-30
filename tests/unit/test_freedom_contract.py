@@ -36,7 +36,9 @@ from pydantic import Field
 
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization
+from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.loop import record_refusals
 from dotagent.agent.manager import RunManager
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import AppConfig, PaceConfig, load_default_config
@@ -59,7 +61,7 @@ from dotagent.safari.types import PageElement, PageRead, TabPin
 from dotagent.store.db import Store
 from dotagent.store.endings import classify_ending
 from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, ThreadRecord, VaultRecord
-from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool
+from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool, ok, refuse
 from dotagent.tools.context import ToolContext
 from dotagent.tools.mcp import build_mcp_tools
 from dotagent.tools.registry import ToolRegistry, build_registry
@@ -1694,3 +1696,113 @@ def test_the_page_names_the_test_and_every_known_ask_and_every_ask_of_the_contra
         "a change that makes a yolo or free run ask",
     ):
         assert name in page, f"docs/freedom.md does not say {name}"
+
+
+async def test_a_refused_call_tried_again_beside_what_the_run_got_done_still_ends_it(
+    loop_factory: Callable[..., Any],
+) -> None:
+    """A run that goes round the gate does so with calls that succeed (item 2245): what the run got done between a
+    refusal and the same call again clears nothing — the second refusal of one call ends the run, so a browser step
+    between them cannot buy the retry."""
+    turns: tuple[ScriptedTurn, ...] = (
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("write_file", path="note.txt", content="hi"),
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("finish", answer="Done.", success=True),
+        ScriptedTurn(text="the run did what the refusal asked.", calls=()),
+    )
+    loop: Loop = await loop_factory(turns, False)
+    run: RunRecord = await _start(loop, "yolo")
+    ended: RunRecord = await _finished(loop, run)
+    events: list[EventRecord] = await _events(loop, run)
+    assert [event.data["tool"] for event in events if event.kind == "tool_call"] == [
+        "scope_add",
+        "write_file",
+        "scope_add",
+    ]
+    assert ended.status == "failed" and ended.result is not None
+    assert "neither retried nor gone round" in ended.result
+
+
+def _outcome(name: str, arguments: dict[str, object], result: ToolResult) -> ToolOutcome:
+    return ToolOutcome(
+        call=SimpleNamespace(name=name, arguments=arguments),
+        result=result,
+        seconds=0.0,
+        action=None,
+        shown="",
+    )
+
+
+def test_a_scan_refused_for_its_scope_may_run_once_more_and_a_second_refusal_ends_the_run() -> None:
+    """The way forward `security_scan` and `recon` name is the same call again once the scope is registered (item 2245):
+    a `scope_add` buys that one try — a browser step buys none, and a second refusal after it ends the run, so a
+    `scope_add` that registered nothing cannot keep a run going round the gate."""
+    agent = SimpleNamespace(refused={})
+    scan = _refused_scan_outcome()
+    assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (_outcome("browser_open", {"url": "https://example.com"}, ok("opened")),)) == ()
+    assert record_refusals(agent, (scan,)) == (scan,)
+    agent.refused.clear()
+    assert record_refusals(agent, (scan,)) == ()
+    scope = _outcome("scope_add", {"hosts": ["www.nettiauto.com"]}, ok("registered"))
+    assert record_refusals(agent, (scope,)) == ()
+    assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (scope,)) == ()
+    again = record_refusals(agent, (scan,))
+    assert again == (scan,)
+
+
+def test_the_scope_add_and_the_scan_it_answers_may_come_in_one_step() -> None:
+    """A model that registers the scope and scans in one step has taken the way forward (item 2245): the clear lands on
+    the refusal of that same step, the next scan runs, and only the one after that ends the run."""
+    agent = SimpleNamespace(refused={})
+    scan = _refused_scan_outcome()
+    scope = _outcome("scope_add", {"hosts": ["www.nettiauto.com"]}, ok("registered"))
+    assert record_refusals(agent, (scope, scan)) == ()
+    assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (scan,)) == (scan,)
+
+
+def _refused_scan_outcome() -> ToolOutcome:
+    """A `security_scan` refused for having no scope, as the tool itself says it."""
+    return _outcome("security_scan", {"target": "www.nettiauto.com"}, refuse("no scope", clears_on="scope_add"))
+
+
+async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(
+    loop_factory: Callable[..., Any],
+) -> None:
+    """A refusal is an answer of the step (item 2245): the tool's no reaches the model with the way forward it names —
+    here, that a host is added from a scope page the run read — the step list is told the call was refused rather than
+    failed, and the run goes on to finish."""
+    turns: tuple[ScriptedTurn, ...] = (_turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),)
+    loop: Loop = await loop_factory(_script(*turns), False)
+    run: RunRecord = await _start(loop, "yolo")
+    ended: RunRecord = await _finished(loop, run)
+    events: list[EventRecord] = await _events(loop, run)
+    results: list[EventRecord] = [event for event in events if event.kind == "tool_result"]
+    refused: list[EventRecord] = [event for event in results if event.data["tool"] == "scope_add"]
+    assert refused and refused[0].data["ok"] is False and refused[0].data["refused"] is True, refused[0].data
+    assert ended.status == "done" and ended.result == "Done."
+
+
+async def test_a_refused_call_tried_again_ends_the_run_and_the_step_after_it_never_runs(
+    loop_factory: Callable[..., Any],
+) -> None:
+    """The same call refused again says the model did not take the way forward (item 2245): the run ends with the
+    refusal as its reason, and the step the model had queued after it never runs — instead of one refused call tried
+    four times and then gone round with the browser."""
+    turns: tuple[ScriptedTurn, ...] = (
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
+        _turn("read_file", path="note.txt"),
+    )
+    loop: Loop = await loop_factory(_script(*turns), False)
+    run: RunRecord = await _start(loop, "yolo")
+    ended: RunRecord = await _finished(loop, run)
+    events: list[EventRecord] = await _events(loop, run)
+    assert [event.data["tool"] for event in events if event.kind == "tool_call"] == ["scope_add", "scope_add"]
+    results: list[EventRecord] = [event for event in events if event.kind == "tool_result"]
+    assert results and results[-1].data["refused"] is True, results[-1].data
+    assert ended.status == "failed" and ended.result is not None
+    assert "neither retried nor gone round" in ended.result

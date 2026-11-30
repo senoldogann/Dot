@@ -1,9 +1,10 @@
 """The agent loop: ask the model, run its tools, repeat until the run finishes, fails or is stopped."""
 
 import asyncio
+import json
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence, Set
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -129,6 +130,7 @@ from dotagent.agent.progress import (
     single_action,
     single_action_steer,
     single_action_streak,
+    stop_account,
     stop_result,
 )
 from dotagent.agent.prompt import (
@@ -627,6 +629,9 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
+    # How many times the run had each call refused, whether the way forward it named was taken, and that tool (item
+    # 2245): a refused call is not retried, and the same one refused a second time ends the run.
+    refused: dict[str, tuple[int, bool, str]] = field(default_factory=dict)
 
 
 class RunOutcome(FrozenModel):
@@ -2491,6 +2496,50 @@ async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, 
     return RunOutcome(status="failed", result=limit_result(reached, ledger, plan, reply), needs="")
 
 
+async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: RunLedger) -> RunOutcome:
+    """The end of a run that tried again a call the policy or a tool had refused (item 2245): a refused call is neither
+    retried nor gone round, so the run stops here and says what it tried a second time, whatever it got done in between
+    instead of taking the way forward the refusal named."""
+    said: str = " ".join(f"{outcome.call.name}: {outcome.result.text}" for outcome in refused)
+    plan: str = plan_lines(await current_plan(agent))
+    reasons: str = f"A refused call was tried again, and a refused call is neither retried nor gone round: {said}"
+    return RunOutcome(status="failed", result=stop_account(reasons, ledger, plan), needs="")
+
+
+def refused_signature(call: ToolCall) -> str:
+    """What makes a call the same one again (item 2245): its tool and its arguments, whatever their order."""
+    return f"{call.name}:{json.dumps(call.arguments, sort_keys=True, default=str)}"
+
+
+def record_refusals(agent: AgentRun, outcomes: Sequence[ToolOutcome]) -> tuple[ToolOutcome, ...]:
+    """The calls of ``outcomes`` refused a second time, ``agent``'s count of refusals kept up to date (item 2245).
+
+    A refused call is not retried, and the same one refused a second time ends the run, whatever the run got done in
+    between — a run that goes round a gate does so with calls that succeed. One thing buys one more try: the tool the
+    refusal itself named as its way forward, a ``scope_add`` for a scan that says to register the scope and scan
+    again. It buys that try once and only once, so a ``scope_add`` that registered nothing cannot keep a run going, and
+    the refusal after it ends the run."""
+    refused: tuple[ToolOutcome, ...] = tuple(one for one in outcomes if one.result.refused)
+    again: tuple[ToolOutcome, ...] = tuple(
+        one
+        for one in refused
+        if agent.refused.get(refused_signature(one.call), (0, False, ""))[0] >= 1
+        and not agent.refused.get(refused_signature(one.call), (0, False, ""))[1]
+    )
+    for one in refused:
+        signature: str = refused_signature(one.call)
+        count, cleared, clears_on = agent.refused.get(signature, (0, False, one.result.clears_on))
+        # The try the clear bought is spent by this refusal, whether it is the one it was bought for or not.
+        agent.refused[signature] = (count + 1, False, clears_on or one.result.clears_on)
+    done: set[str] = {one.call.name for one in outcomes if not one.result.is_error}
+    for signature, (count, cleared, clears_on) in list(agent.refused.items()):
+        # A clear is worth something only on the first refusal it answers: once a call has been refused twice after a
+        # scope_add, another one buys nothing, so alternating the two cannot keep a run going round the gate.
+        if clears_on and clears_on in done and count == 1 and not cleared:
+            agent.refused[signature] = (count, True, clears_on)
+    return again
+
+
 @dataclass(frozen=True)
 class _Standby:
     """A run that moved to a standby model: the run as it goes on, its model and what depends on the model, and why
@@ -4084,6 +4133,16 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 (outcome for outcome in outcomes if outcome.call.name == FINISH_TOOL and not outcome.result.is_error),
                 None,
             )
+            # A refusal is an answer, not a failure (item 2245): the first one carries the way forward the tool names —
+            # read the page, register the program, ask the owner — and the model may take it, in the same call with the
+            # page it read or another. The same call refused a second time says it did not, whatever the run got done
+            # in between, and the run ends: a run that goes round the gate does so with calls that succeed.
+            step_outcomes: tuple[ToolOutcome, ...] = tuple(
+                one for outcome in outcomes for one in (*outcome.nested, outcome)
+            )
+            refused_again: tuple[ToolOutcome, ...] = record_refusals(agent, step_outcomes)
+            if refused_again and finished is None:
+                return run_end(agent, history, goal, await _refused_end(agent, refused_again, ledger), facts)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site

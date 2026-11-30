@@ -32,6 +32,7 @@ from dotagent.tools.base import (
     make_tool,
     mark_untrusted,
     ok,
+    refuse,
 )
 from dotagent.tools.context import ToolContext
 from dotagent.tools.recon import Target, parse_target
@@ -499,13 +500,14 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
         return fail(f"{exc.message} No form of {target.host} is tested until the scopes can be read.")
     if authority is None:
         listed: str = ", ".join(ctx.runtime.config.recon.owned_hosts)
-        return fail(
+        return refuse(
             f"{target.host} is in neither [recon] owned_hosts nor a scope of any bug bounty program, so its forms are "
             "not tested. If a program you are in lists it, read its scope page with web_fetch and register the "
             f"program with scope_add (source_url = that page, hosts = {target.host}), then run it again; when the "
             "owner's own words name it, no page is needed; scope_list says what is registered; without scope_add, "
             "give the owner the one `dotx scope add` line instead."
-            + (f" The owner listed {listed} instead." if listed else "")
+            + (f" The owner listed {listed} instead." if listed else ""),
+            clears_on="scope_add",
         )
     limit: int = min(ctx.runtime.config.web.fetch_max_bytes, _MAX_BODY_BYTES)
     try:
