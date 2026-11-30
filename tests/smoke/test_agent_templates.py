@@ -18,7 +18,6 @@ import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Download, Locator, Page, async_playwright, expect
 
-from dotagent.agent import templates as gallery
 from dotagent.agent.manager import RunManager
 from dotagent.agent.templates import TEAMS, TEMPLATES, AgentTeam, AgentTemplate
 from dotagent.config import load_default_config
@@ -253,8 +252,8 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
                 await expect(cards.locator(".template-name")).to_have_text([template.name for template in TEMPLATES])
                 await expect(cards.locator(".template-role")).to_have_text([template.role for template in TEMPLATES])
                 await expect(cards.locator(".avatar")).to_have_count(len(TEMPLATES))
-                # Every card names the tools its agent may use (item 425): the count on the card, the names a click
-                # below it, so that no click makes an agent with every tool by surprise.
+                # Every card names the tools its role leans on (item 425): the count on the card, the names a click
+                # below it; the agent a click makes has every tool (item 2242).
                 await expect(cards.locator(".template-tools > summary")).to_have_text(
                     [f"Actions ({len(template.tools)})" for template in TEMPLATES]
                 )
@@ -306,13 +305,14 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
                         "model": "",
                         "effort": None,
                         "approvals": None,
-                        "tools": list(template.tools),
+                        # Every tool, whatever the template names (item 2242): the owner narrows them on its page.
+                        "tools": [],
                         "look": template.look.model_dump(mode="json"),
                         "refuses": "\n".join(template.refuses),
                     }
-                # Every template names the tools its agent may use (item 425), and drafts what it writes to a person
-                # (item 314): none starts with every tool, and one that works on the web and in files alone names no
-                # tool that drives Mail, Messages or a terminal.
+                # Every template names the tools its role leans on (item 425), and drafts what it writes to a person
+                # (item 314); one that works on the web and in files alone names no tool that drives Mail, Messages or
+                # a terminal.
                 assert all(template.tools for template in TEMPLATES), "a template names its tools"
                 assert all("draft_message" in template.instructions for template in TEMPLATES)
                 assert all("draft_message" in template.tools for template in TEMPLATES)
@@ -411,8 +411,8 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
                 phone = await _open(browser, address, "/agents", 390, "dark")
                 await expect(phone.locator(".template-card")).to_have_count(len(TEMPLATES))
                 await _singles(phone)
-                # A tool this home does not have is marked on the card before the click that would be refused (item
-                # 425): here the Mac's own tools are off, so the AppleScript three templates name is struck through.
+                # A tool this home does not have is marked on the card, as one the role lacks here (item 425): the
+                # Mac's own tools are off, so the AppleScript three templates name is struck through.
                 chief: Locator = phone.locator('.template-card[data-template="chief-of-staff"]')
                 await chief.locator(".template-tools > summary").click()
                 await expect(chief.locator(".template-tool-chips .chip.missing")).to_have_text(["apple_script"])
@@ -507,13 +507,11 @@ def _names(team: AgentTeam) -> list[str]:
     return [next(template.name for template in TEMPLATES if template.id == member) for member in team.members]
 
 
-async def test_a_team_makes_the_agents_the_owner_lacks_and_keeps_those_the_owner_has(
-    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_a_team_makes_the_agents_the_owner_lacks_and_keeps_those_the_owner_has(login_env: dict[str, str]) -> None:
     """Item 504: Use team makes the agents of the team's templates, each as its template's Use makes one; an agent of
     the owner's with a member's name, in another case, is kept as it is, but for message_agent, which one that names
     its tools is given (item 512); used again, the team makes none and gives nothing; a team that is not there is a
-    404; and a team one of whose agents this home cannot make makes none of them."""
+    404. Each agent made has every tool (item 2242), so no template's list can stop a team."""
     team: AgentTeam = next(each for each in TEAMS if each.id == "engineering")
     with scratch_home() as home, eval_environment(home, {}):
         async with (
@@ -573,28 +571,13 @@ async def test_a_team_makes_the_agents_the_owner_lacks_and_keeps_those_the_owner
                 assert (record["role"], record["instructions"], tuple(record["tools"])) == (
                     template.role,
                     template.instructions,
-                    template.tools,
+                    (),
                 )
                 assert record["look"] == template.look.model_dump(mode="json")
             again: JsonObject = (await http.post(f"/api/agent-teams/{team.id}/use")).raise_for_status().json()
             assert (again["made"], again["joined"]) == ([], [])
             assert [record["id"] for record in again["kept"]] == [bounded["id"], mine["id"], made[0]["id"]]
             assert (await http.post("/api/agent-teams/no-such-team/use")).status_code == 404
-            # A team whose second agent names a tool this home lacks makes none, not its first.
-            strange = TEMPLATES[0].model_copy(
-                update={"id": "strange", "name": "Strange", "tools": (*TEMPLATES[0].tools, STRANGE_TOOL)}
-            )
-            monkeypatch.setattr(gallery, "TEMPLATES", (*TEMPLATES, strange))
-            monkeypatch.setattr(
-                gallery,
-                "TEAMS",
-                (*TEAMS, AgentTeam(id="strange", name="Strange team", purpose="-", members=("copy-editor", "strange"))),
-            )
-            refused = await http.post("/api/agent-teams/strange/use")
-            assert refused.status_code == 422, refused.text
-            assert STRANGE_TOOL in refused.text
-            names: list[str] = [each["record"]["name"] for each in (await http.get("/api/agents")).json()]
-            assert "Copy Editor" not in names and "Strange" not in names
 
 
 @pytest.mark.browser

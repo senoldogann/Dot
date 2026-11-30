@@ -160,7 +160,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
    off, as the web's Agents page makes one) or a group chat (a team of the owner's bots, or a ready team, item 2061:
-   `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats", and a team's sheet opens as a
+   `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
+   its bots' faces and names, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
+   once, item 2244, and a team's sheet opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen; its bots and earlier chats
    are under the toolbar's Bots and chats; a team is changed or removed on the Mac), a bot's chat under its

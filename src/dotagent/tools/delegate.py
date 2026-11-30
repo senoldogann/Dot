@@ -1,5 +1,6 @@
 """The delegate tool: hand one self-contained part of the work to a run of its own and read its report."""
 
+import re
 import secrets
 import time
 from collections.abc import Sequence
@@ -20,6 +21,7 @@ from dotagent.agent.plan import (
 from dotagent.core.errors import ToolExecutionError, ToolInputError, ToolSteer
 from dotagent.core.text import has_verification, truncate_tail, unclosing
 from dotagent.policy.types import ActionInfo
+from dotagent.store.endings import ended_as, handed_back
 from dotagent.store.models import AgentRecord, EventRecord, RunMode, RunRecord
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, mark_untrusted, ok
 from dotagent.tools.context import DelegateOutcome, Spawner, ToolContext
@@ -70,6 +72,44 @@ def checked_considered(considered: str, team: Sequence[AgentRecord], instead: st
             {"agents": len(team)},
         )
     return said
+
+
+# The words a name or a role is weighed by when a new agent is held against the team (item 2242): of four letters or
+# more, the plain ones every role says left out.
+_PLAIN_WORDS: frozenset[str] = frozenset(
+    {
+        "about", "after", "agent", "also", "and", "each", "every", "from", "into", "makes", "owner", "owner's",
+        "says", "that", "their", "them", "then", "they", "this", "what", "when", "where", "which", "with", "work",
+        "writes", "reads", "finds", "your",
+    }
+)  # fmt: skip
+# How much two roles share, of the words of both, to be one job (item 2242).
+_CLOSE_ROLE_SHARE: float = 1 / 3
+
+
+def _weighed_words(text: str) -> frozenset[str]:
+    return frozenset(
+        word for word in re.findall(r"[\w']+", text.casefold()) if len(word) >= 4 and word not in _PLAIN_WORDS
+    )
+
+
+def close_agents(name: str, role: str, team: Sequence[AgentRecord]) -> list[AgentRecord]:
+    """The agents of ``team`` a new agent called ``name`` with ``role`` may be (item 2242): one whose name shares a word
+    of the new name ("Growth Strategist" beside "Growth Lead", item 950's case), or whose role shares a third of the
+    words of both. A new agent of a job no one has is made at once, without naming the team's agents first: the owner
+    asked for three bots and the run was refused twice, every agent in the team listed, for none that was close (the
+    owner's report of 2026-11-30). Pure."""
+    named: frozenset[str] = _weighed_words(name)
+    roled: frozenset[str] = _weighed_words(role)
+
+    def close(agent: AgentRecord) -> bool:
+        if named & _weighed_words(agent.name):
+            return True
+        theirs: frozenset[str] = _weighed_words(agent.role)
+        both: frozenset[str] = roled | theirs
+        return bool(both) and len(roled & theirs) / len(both) >= _CLOSE_ROLE_SHARE
+
+    return [agent for agent in team if close(agent)]
 
 
 async def run_team(ctx: ToolContext) -> list[AgentRecord]:
@@ -266,18 +306,17 @@ def render_outcome(outcome: DelegateOutcome, nonce: str, step: int | None, unpla
     plan did not have), that note first."""
     run: RunRecord = outcome.run
     # Without a note, the first line stays the plain header: it is what the evidence of the plan step starts with.
-    ended: str = f"Delegated run {run.id} on {run.model} ended as {run.status} after {run.steps} steps."
+    back: bool = handed_back(run)
+    ended: str = f"Delegated run {run.id} on {run.model} ended as {ended_as(run)} after {run.steps} steps."
     header: str = ended if unplanned is None else f"{unplanned}\n{ended}"
     report: str = run.result.strip() or _NO_REPORT
     body: str = f"{header}\n{_fence(run, report, nonce)}" if outcome.tainted else f"{header}\n{report}"
     verification: str = "" if has_verification(report) else f"\n{_NO_VERIFICATION}"
-    closing: str = (
-        ""
-        if step is None
-        else f"\nPlan step {step} is marked {'done' if run.status == 'done' else 'failed'} with this as its evidence."
-    )
+    marked: str = "done" if run.status == "done" and not back else "failed"
+    closing: str = "" if step is None else f"\nPlan step {step} is marked {marked} with this as its evidence."
     text: str = f"{body}{verification}{closing}"
-    result: ToolResult = ok(text) if run.status == "done" else fail(text)
+    # A part handed back reads as not done to the run that asked, its plan step too (item 2243).
+    result: ToolResult = ok(text) if marked == "done" else fail(text)
     return mark_untrusted(result) if outcome.tainted else result
 
 

@@ -174,9 +174,9 @@ function templateFact(name, glyph, text) {
   return el("div", { class: "template-fact", title: name }, icon(glyph), el("span", { class: "visually-hidden" }, `${name}: `), el("span", null, text));
 }
 
-/** A template's tools (item 425): how many it may use, and the names themselves a click away, so that the owner sees
-    what a click gives before taking it — the card said what a template needs of the Mac, not what it may touch. A tool
-    this home does not have is marked, with the reason, since such a template is refused on use, not quietly cut. */
+/** A template's tools (item 425): how many its role leans on, and the names themselves a click away. The bot a click
+    makes has every tool (item 2242), narrowed on its page; a tool this home does not have is marked, with the reason,
+    as one the role will lack here. */
 function templateTools(template, known) {
   return el(
     "details",

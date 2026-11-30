@@ -350,9 +350,9 @@
   display: none;
 }
 
-/* What Dot says is plain text on every width, a phone's included (item 1335): one design language for the desktop and the
-   phone, as a developer tool draws its assistant's turns, with no bubble round them (item 1091 had put each line and the
-   answer in a soft one on a phone); only what you wrote is a box. */
+/* What Dot says wears the bubble of its own on every width, a phone's included (item 2122, the owner's ask after
+   items 854 and 1335 had it on no width): one design language for the desktop and the phone; only what you wrote is a
+   box of another colour. */
 
 @media (prefers-reduced-motion: reduce) {
   .work-status-words,

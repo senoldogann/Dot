@@ -75,6 +75,8 @@ from dotagent.agent.loop import (
     RunOutcome,
     asked_owner_end,
     free_mode_line,
+    handed_back_end,
+    hands_back,
     run_prompt_inputs,
     turn_skills,
 )
@@ -1019,24 +1021,26 @@ async def _server_of(runtime: Runtime, ref: ModelRef) -> OpenCodeProvider:
     return provider
 
 
-def _outcome(follow: _Follow, answer: str, goal: str) -> RunOutcome:
+def _outcome(follow: _Follow, answer: str, run: RunRecord) -> RunOutcome:
     """How the run ends. Failed when its limit was reached and the agent went on regardless, and when the agent's last
     reply was cut short, at the model's output limit or for a reason of the service's own, as Dot's own loop ends a run
     whose replies it cannot get whole (item 552); else done with the agent's last answer, or with a line that says it
     gave none."""
     if follow.over is not None:
-        result: str = limit_result(follow.over, new_ledger(goal), "", answer)
+        result: str = limit_result(follow.over, new_ledger(run.goal), "", answer)
         return RunOutcome(status="failed", result=result, needs="")
     if follow.finish in _CUT_SHORT:
         cut: str = f"{PREFIX_CUT_SHORT} and the run did not finish (the last one ended with '{follow.finish}')."
         return RunOutcome(status="failed", result=cut, needs="")
     if follow.finished is not None:
-        # As the agent's finish says (item 1695): done only when it succeeded, with what it needs from the owner.
-        return RunOutcome(
+        # As the agent's finish says (item 1695): done only when it succeeded, with what it needs from the owner; a part
+        # a run asked for and not reached is handed back to that run (item 2243).
+        ended: RunOutcome = RunOutcome(
             status="done" if follow.finished.success else "failed",
             result=follow.finished.answer,
             needs=follow.finished.needs_from_user or "",
         )
+        return handed_back_end(ended) if hands_back(ended, run) else ended
     return RunOutcome(status="done", result=answer or "OpenCode's agent finished without a closing message.", needs="")
 
 
@@ -1156,7 +1160,7 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
     log.info("opencode_run_ended", run_id=run.id, session=chat.session_id, steps=follow.steps)
     follow.finished = finished[-1] if finished else None
     # A run that left the owner its questions waits on them, as on Dot's own loop and Claude Code (item 2130).
-    return RunEnd(outcome=await asked_owner_end(agent, _outcome(follow, answer, run.goal)), lessons=None)
+    return RunEnd(outcome=await asked_owner_end(agent, _outcome(follow, answer, run)), lessons=None)
 
 
 async def _noting_finish(finished: list[FinishArgs], run: CallRunner, call: ToolCall) -> ToolResult:
