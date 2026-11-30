@@ -4,9 +4,15 @@ import asyncio
 
 import pytest
 
-from dotagent.agent.goal_chain import check_with_standby
+from dotagent.agent.goal_chain import cannot_answer_reason, check_with_standby
 from dotagent.agent.review import GoalChecker, GoalRequest, GoalVerdict
-from dotagent.core.errors import ProviderAuthError, ProviderProtocolError, ProviderRateLimitError
+from dotagent.core.errors import (
+    ProviderAuthError,
+    ProviderHttpError,
+    ProviderProtocolError,
+    ProviderRateLimitError,
+    ProviderTransportError,
+)
 
 _REQUEST = GoalRequest(
     goal="send the mail",
@@ -66,6 +72,27 @@ def test_a_key_that_is_refused_goes_on_to_the_next_model_too() -> None:
         [("review", _fails(asked, "review", refused)), ("standby", _answers(asked, "standby"))], None
     )
     assert asyncio.run(chain(_REQUEST)) == _ACHIEVED
+
+
+def test_a_check_model_whose_server_is_down_goes_on_to_the_next_model_too() -> None:
+    """Item 2273: an HTTP 503 of the check model (its connector retried it first), a connection that failed or an
+    answer that did not come in time says nothing of the run: the next model is asked, as for a spent quota. Three
+    finished runs ended failed on 2026-11-30 for a check model's 503."""
+    down: list[Exception] = [
+        ProviderHttpError("provider answered HTTP 503: This model is currently experiencing high demand.", 503, {}),
+        ProviderTransportError("the review model did not answer in time", {"timeout_s": 420.0}),
+        ProviderTransportError("cannot connect to api.example.com", {}),
+    ]
+    for error in down:
+        asked: list[str] = []
+        chain = check_with_standby(
+            [("gemini", _fails(asked, "gemini", error)), ("review", _answers(asked, "review"))], "run_1"
+        )
+        assert asyncio.run(chain(_REQUEST)) == _ACHIEVED
+        assert asked == ["gemini", "review"]
+    assert [cannot_answer_reason(error) for error in down] == ["server error 503", "no answer in time", "not reached"]
+    # A request the server refused as wrong is no server that is down.
+    assert cannot_answer_reason(ProviderHttpError("provider answered HTTP 400", 400, {})) is None
 
 
 def test_an_error_that_says_nothing_of_the_model_being_spent_is_raised_at_once() -> None:

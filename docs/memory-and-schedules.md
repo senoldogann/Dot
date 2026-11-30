@@ -422,7 +422,10 @@ so it starts tainted (asking before outward-facing actions) when one of the runs
 the firings since item 257: a firing from before names no schedule. The bot can create schedules too
 (`schedule_create`): such a schedule goes on in the chat it was made in, with that chat's choices as its composer shows
 them (the ones its first run started with until you picked others: its mode, model, reasoning level, speed, approval
-mode and goal mode; item 291). A firing whose saved reasoning level its model (a bot's schedule: the model its run takes, the schedule's own, else the bot's) does not offer runs at the nearest one
+mode and goal mode; item 291). The tool tells the bot that a repeating schedule's goal runs with the same words every
+time: what to do each time, never today's date or what happened today, and what changes between firings in a file the
+goal names (item 2274: a daily goal of 2026-11-30 began "Today, 30 November 2026, these were published", which every
+later firing would have read as its own day). A firing whose saved reasoning level its model (a bot's schedule: the model its run takes, the schedule's own, else the bot's) does not offer runs at the nearest one
 it does, the lower of two as near, the cheaper (`medium` on a model of low, high and max runs at low, as a chat's run on that model
 does; on a model with only a thinking switch, `medium` is on and `minimal` is off): the schedule keeps that level from then on, the run's timeline
 says so once ("This schedule asked for medium reasoning, which its model does not offer; it now runs at low."), and the log has

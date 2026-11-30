@@ -166,7 +166,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # code), its group's line out of the prompt: 36,913 measured here.
 # Raised by 100 for the line under a message sent in the app that says how its answer reads (item 2266: 38 of the
 # owner's 74 answers ran past 2,000 characters): 37,067 measured here; the system prompt is unchanged.
-BUDGET_TOKENS: int = 37_100
+# Raised by 100 for the two lines of `schedule_create`'s goal that keep today out of a repeating goal (item 2274: a
+# daily goal began "Today, 30 November 2026, these were published"): 37,135 measured here.
+BUDGET_TOKENS: int = 37_200
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -228,7 +230,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_450
 # Raised by 350 for the flight search schema above (1,059 serialized characters).
 # Raised by 500 for the post card of item 2188 above (26,901 measured here).
 # Raised by 350 for `scope_add` and `scope_list` of item 2215 above (27,258 measured here).
-TOOLS_BUDGET_TOKENS: int = 27_300
+# Raised by 100 for `schedule_create`'s goal of item 2274 above (27,339 measured here).
+TOOLS_BUDGET_TOKENS: int = 27_400
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

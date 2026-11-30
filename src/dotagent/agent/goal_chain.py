@@ -11,6 +11,13 @@ learning's questions do (a call to it spends the connector's retries on an answe
 the first standby model is often the run's own, so the check may then be the run's own model's: the log line
 ``goal_check_passed_on`` says so.
 
+A check model whose server is down goes on to the next one too (item 2273): an HTTP 5xx its connector retried first, a
+connection that failed, an answer that did not come in time. On 2026-11-30 three finished runs of the owner's Dot ended
+failed, one of them a schedule that had posted and read back its posts, because the first model of the automatic
+other-family chain answered HTTP 503 ("high demand") after 49 to 164 s, which was raised as it came though the review
+model and the standby one stood next in the chain (:func:`dotagent.llm.roles.other_family_chain`). An answer that is no
+verdict is still raised as it comes: that is the model's doing, which the question's own attempts ask again.
+
 Only the goal check goes on this way. The review of a run's actions (``dotagent.agent.review``) is not touched: it asks
 its one model and never another.
 """
@@ -21,7 +28,7 @@ from collections.abc import Callable, Collection, Sequence
 from dotagent.agent.helpers import keyed_providers
 from dotagent.agent.review import GoalChecker, GoalRequest, GoalVerdict, goal_checker_for
 from dotagent.config import ProvidersConfig
-from dotagent.core.errors import ConfigError, DotError
+from dotagent.core.errors import ConfigError, DotError, ProviderHttpError, ProviderTransportError
 from dotagent.core.logs import get_logger
 from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
 from dotagent.llm.roles import OTHER_FAMILY_AUTO, ModelRoles
@@ -36,6 +43,26 @@ def _label(model: str) -> str:
         return parse_model_ref(model).label
     except ConfigError:
         return model
+
+
+_SERVER_ERRORS: int = 500
+
+
+def cannot_answer_reason(error: Exception) -> str | None:
+    """Why the model whose check raised ``error`` cannot give it for now, which says nothing of the run it was asked
+    about: what :func:`dotagent.llm.router.unavailable_reason` names (a quota, a rate, credits, a key), a server that
+    answered an HTTP 5xx, or one that could not be reached or did not answer in time (item 2273). ``None`` for any other
+    error, an answer that is no verdict among them."""
+    spent: str | None = unavailable_reason(error)
+    if spent is not None:
+        return spent
+    if isinstance(error, ProviderHttpError) and error.status >= _SERVER_ERRORS:
+        return f"server error {error.status}"
+    if isinstance(error, ProviderTransportError):
+        # One class holds a connection that failed and an answer that did not come in time; the wait that ran out
+        # says how long it was (``timeout_s``, :func:`dotagent.agent.review._attempt`).
+        return "no answer in time" if "timeout_s" in error.context else "not reached"
+    return None
 
 
 def check_with_standby(
@@ -61,7 +88,7 @@ def check_with_standby(
             try:
                 return await checker(request)
             except DotError as error:
-                reason: str | None = unavailable_reason(error)
+                reason: str | None = cannot_answer_reason(error)
                 if reason is None:
                     raise
                 first = first or error
