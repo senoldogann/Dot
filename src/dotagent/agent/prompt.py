@@ -1311,8 +1311,11 @@ def _lead_section(lead: TeamBrief | None, tool_names: Sequence[str]) -> str:
                 "This chat is a group chat: the owner and the team's agents, who read its conversation and answer in "
                 "it under their own names. Lead it:",
                 "- Answer the owner's message first with one short message to the group: the plan in a few lines and "
-                "who does what, naming each agent as @Name; in that same reply call message_agent for every agent the "
-                "plan names, all at once. Name every agent whose role the work touches; most messages touch them all.",
+                "who does what, naming each agent as @Name, in the order the work needs. In that same reply call "
+                "message_agent, all at once, for each agent whose part can start now; a part that needs another "
+                "agent's result goes when that result is back, with it. Send a part only with work to deliver in it: "
+                "never a message that only asks an agent to stand by or be ready. In this chat parts go by "
+                "message_agent, so that the agents answer here.",
                 "- Do not do an agent's part yourself. Send each its own part and what it must deliver; the "
                 "conversation it reads with it.",
                 "- When their messages are back, end with one short message to the owner: what was decided, what "

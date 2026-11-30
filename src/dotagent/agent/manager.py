@@ -5426,12 +5426,11 @@ class RunManager:
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
                 # A new chat is named by what it is about, not by its first line cut at 60 characters (item 2261).
-                first_title: str = thread_title(run.goal)
-                chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
-                if runtime.config.agent.chat_titles and titles_chat(
-                    run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE
-                ):
-                    titling = asyncio.create_task(give_chat_title(runtime, run, first_title))
+                if runtime.config.agent.chat_titles and run.source == UI_SOURCE and run.parent_run_id is None:
+                    first_title: str = thread_title(run.goal)
+                    chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
+                    if titles_chat(run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE):
+                        titling = asyncio.create_task(give_chat_title(runtime, run, first_title))
                 agent: AgentRun = AgentRun(runtime, run, gate, cancel, inbox, self, opening)
                 # The other runs know it from now on, and what it holds (item 301).
                 runtime.peers.begin(run.id, run.thread_id, run.goal)
