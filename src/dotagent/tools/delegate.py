@@ -112,6 +112,25 @@ def close_agents(name: str, role: str, team: Sequence[AgentRecord]) -> list[Agen
     return [agent for agent in team if close(agent)]
 
 
+def fitting_agents(goal: str, team: Sequence[AgentRecord]) -> list[AgentRecord]:
+    """The agents of ``team`` a part with ``goal`` may be for (item 2271), as :func:`close_agents` holds a new agent
+    against them: one whose name the goal says a word of ("Research the pricing ..." beside a Research Desk, item 950's
+    case), or a third of whose role's weighed words it says. A part no agent's words come near goes to a helper at once:
+    with any agent in the store every delegate call was refused until it named the nearest agents (4 of 4 on 2026-11-29
+    and 11-30, none near any of the 14 agents of other jobs), and the run refused three times sent its parts to an agent
+    they did not fit. Words are all it reads: of the 41 parts the owner's leads sent an agent in those days it knows 20
+    as that agent's, and the prompt's Team section says the rest. Pure."""
+    said: frozenset[str] = _weighed_words(goal)
+
+    def fits(agent: AgentRecord) -> bool:
+        if _weighed_words(agent.name) & said:
+            return True
+        theirs: frozenset[str] = _weighed_words(agent.role)
+        return bool(theirs) and len(theirs & said) / len(theirs) >= _CLOSE_ROLE_SHARE
+
+    return [agent for agent in team if fits(agent)]
+
+
 async def run_team(ctx: ToolContext) -> list[AgentRecord]:
     """The agents a run may hand work to: every agent but the one the run is (as the prompt's Team lists them)."""
     own: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
@@ -359,7 +378,7 @@ def _delegate_tool() -> RegisteredTool:
             raise ToolExecutionError("this run cannot start other runs", {"run_id": ctx.run_id})
         checked_considered(
             args.agents_considered,
-            await run_team(ctx),
+            fitting_agents(args.goal, await run_team(ctx)),
             "send the part to the agent whose role fits it with message_agent (or assign_work), not to delegate",
         )
         mode: RunMode = default_child_mode(ctx.mode)
