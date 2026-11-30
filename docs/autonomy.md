@@ -560,7 +560,8 @@ its first and last day when it read more than a day and a quarter, after a daemo
 the proposals that wait for you, which later runs would otherwise be handed through the note (item 557). The
 reflection touches only the notes Dot wrote, never yours. It also keeps what Dot knows about you (see Memory): after a
 day with runs, one call of the review model rewrites Dot's lines of that section from the section as it stands, your own
-lines, your notes and the day's goals, at most `[memory] owner_chars` (1500) characters. A line of them that the one
+lines, your notes and the goals of the day's runs of yours (your chats too, never a code review's, an eval's or a
+helper's: item 2260), the newest first, at most `[memory] owner_chars` (1500) characters. A line of them that the one
 gate for learned texts refuses (a link, which a site named by its domain is, an address, an account name, a secret, a
 character that does not print, the mark `(you said)`) is dropped and logged, and a night in which every line is refused
 keeps the lines of the nights before (see Memory). A night the Mac slept through is caught up once when it wakes. A
