@@ -278,7 +278,14 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   const top = rowTop(agent, right, WORKING.has(chat.latest_status) && waits === null ? chat.id : null);
   const loop = loopWords(chat);
   const campaign = campaignWords(chat);
+  // A chat whose latest run ended not verified (item 2096) keeps its last words, as the phone's row does (item 2264): the
+  // word in their place stood on one chat in four for good, done work among them, and hid what each was about. While
+  // the chat is unread a small question mark says it before them; the row's name says it in words.
+  const unverified = isUnverified(chat.latest_status, chat.latest_end_reason);
   const marks = [
+    unverified && unread
+      ? el("span", { class: "side-unverified", title: t("outcome.unverified"), "aria-hidden": "true" }, icon("help"))
+      : null,
     campaign === null ? null : el("span", { class: "side-campaign", title: campaign, "aria-hidden": "true" }, icon("target")),
     loop === null ? null : el("span", { class: "side-loop", title: loop, "aria-hidden": "true" }, icon("refresh")),
   ];
@@ -288,18 +295,15 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   }
   // A chat its model service stopped says so in a few words of what stopped it (the service's sentence, a billing link
   // and all, stood here after item 1136); its own line stands in the chat. Any other chat ends on its last words.
-  // A chat whose latest run ended not verified (item 2096) says so, not that it failed.
-  const unverified = isUnverified(chat.latest_status, chat.latest_end_reason);
+  // A chat whose latest run ended not verified (item 2096) does not say it failed.
   const stopped = chat.latest_status === "failed" && !unverified ? runFailure(chat.last_message ?? "", null) : null;
   // A chat the owner stopped says so in the owner's language, not in the daemon's sentence for it.
   const stoppedByYou = chat.latest_status === "cancelled" && isStoppedResult(chat.last_message ?? "");
-  const words = unverified
-    ? t("outcome.unverified")
-    : stoppedByYou
-      ? t("outcome.stoppedNote")
-      : stopped === null
-        ? serviceWords(chat.last_message ?? "").text
-        : stopped.short;
+  const words = stoppedByYou
+    ? t("outcome.stoppedNote")
+    : stopped === null
+      ? serviceWords(chat.last_message ?? "").text
+      : stopped.short;
   // A chat whose run works says so in its last line (DotNext's rows, item 1920), still: the live mark at its right is
   // what moves, and a shimmer on every row at work redrew the list each frame. A run that waits on its helpers says so,
   // shimmering (item 2010); a chat at rest that something works for says what, quietly.

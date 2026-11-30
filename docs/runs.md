@@ -323,8 +323,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   event): read the file back, look at the page or the screen. A second such finish, and any at the run's limit, ends
   the run **not verified**: stored `failed` with `end_reason` `unverified`, its answer kept with the acts under a
   "Not verified:" line, and the goal check is not asked. The web UI and Dot Next say "Not verified" in amber, on the
-  answer and in the chat list, not "Failed"; the push says "A task is not verified"; no schedule tries it again (its
-  acts would run twice), and it counts toward a schedule's switch-off as a failure does. The tasks the learning loop
+  answer, not "Failed"; in the chat list the chat keeps its last words, and while it is unread Dot Next's row says "Not
+  verified" and the web's row wears a small amber question mark before them (item 2264); the push says "A task is not
+  verified"; no schedule tries it again (its acts would run twice), and it counts toward a schedule's switch-off as a
+  failure does. The tasks the learning loop
   writes from runs (item 904) have Dot add the read back of each file their reference wrote before its finish, so a
   task stays playable. A chat turn ends at its reply
   and is not held to it. What the record cannot tell: that a look was careful. A model can read a file back without
