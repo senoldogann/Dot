@@ -82,10 +82,12 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
     }
 }
 
-/// Whether a run ended not verified (item 2096): stored failed with the reason `unverified`. It is neither done nor a
-/// failure of its work: an act of it was never seen to hold.
+/// Whether a run ended not verified (item 2096): stored failed with the reason `unverified` (an act of it was never seen
+/// to hold), or `goal_check_refused` / `goal_check_unavailable` (its end the goal check did not accept or could not
+/// check, item 2249). It finished with its work and Dot
+/// could not confirm all of it: neither done nor "The run failed", as the web says it (`runoutcome.js`).
 public func endedUnverified(status: String, endReason: String?) -> Bool {
-    status == "failed" && endReason == "unverified"
+    status == "failed" && ["unverified", "goal_check_refused", "goal_check_unavailable"].contains(endReason ?? "")
 }
 
 public struct ThreadRow: Codable, Sendable, Hashable {

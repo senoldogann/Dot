@@ -254,8 +254,13 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
             return task_notice("A task is blocked", run.id, "waiting")
         if status == "done":
             return task_notice(_FINISHED_TITLE["done"], run.id, "done")
-        if status == "failed" and event.data.get("end_reason") == "unverified":
-            # Not done and not a failure of its work (item 2096): an act of it no call was seen to hold.
+        if status == "failed" and event.data.get("end_reason") in (
+            "unverified",
+            "goal_check_refused",
+            "goal_check_unavailable",
+        ):
+            # Not done and not a failure of its work (item 2096): an act of it no call was seen to hold, or its end the
+            # goal check did not accept (item 2249), as the pages say it.
             return task_notice("A task is not verified", run.id, "failed")
         if status == "failed":
             return task_notice(_FINISHED_TITLE["failed"], run.id, "failed")

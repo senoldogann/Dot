@@ -5608,9 +5608,12 @@ class RunManager:
         if classify_ending(status, clean) == "owner_wait":
             # Done as far as it can go, waiting on the owner (item 2070): the pages say "Waiting for you", not done.
             data["waiting"] = True
-        if classify_ending(status, clean) == "unverified":
-            # The pages tell a run that ended not verified (item 2096) from one that failed by this, not by its words.
-            data["end_reason"] = "unverified"
+        ending: Ending = classify_ending(status, clean)
+        if ending in ("unverified", "goal_check_refused", "goal_check_unavailable"):
+            # The pages tell a run that ended not verified (item 2096), or whose end the goal check did not accept or
+            # could not check (item 2249), from one that failed by this, not by its words: "Not verified", not "The task
+            # failed".
+            data["end_reason"] = ending
         if goal_blocked:
             data["goal_blocked"] = True
         if error is not None:
@@ -5636,7 +5639,6 @@ class RunManager:
         # end that comes as the daemon stops (a session that ended done as the shutdown began, or at the owner's
         # emergency stop) is followed as it is at any time, so that what its end asks holds across the restart (item
         # 553).
-        ending: Ending = classify_ending(status, clean)
         if run.campaign_id is not None and ending != "daemon_shutdown":
             await self._follow_session(run, run.campaign_id, ending, needed)
         return True

@@ -23,7 +23,9 @@ final class UnverifiedEndTests: XCTestCase {
 
     func testOnlyAFailedRunWithTheReasonEndedNotVerified() {
         XCTAssertFalse(endedUnverified(status: "done", endReason: "unverified"))
-        XCTAssertFalse(endedUnverified(status: "failed", endReason: "goal_check_refused"))
+        // An end the goal check did not accept is not verified too (item 2249), not "The run failed".
+        XCTAssertTrue(endedUnverified(status: "failed", endReason: "goal_check_refused"))
+        XCTAssertTrue(endedUnverified(status: "failed", endReason: "goal_check_unavailable"))
         XCTAssertFalse(endedUnverified(status: "failed", endReason: nil))
     }
 }

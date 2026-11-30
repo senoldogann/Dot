@@ -10,7 +10,7 @@ from dotagent.agent.review import GoalRequest, GoalVerdict, shorten_reason
 from dotagent.core.errors import ConfigError, MissingSecretError, ProviderError
 from dotagent.core.logs import get_logger
 from dotagent.llm.roles import ModelRoles
-from dotagent.store.endings import GOAL_CHECK_MARK, GOAL_CHECK_UNAVAILABLE
+from dotagent.store.endings import GOAL_CHECK_MARK, GOAL_CHECK_UNAVAILABLE, HANDED_BACK_NOTE
 from dotagent.store.models import RunRecord
 
 log = get_logger(__name__)
@@ -89,9 +89,16 @@ async def check_helper_result(agent: AgentRun, roles: ModelRoles, outcome: RunOu
 def checked_end(decision: str, reason: str, outcome: RunOutcome) -> RunOutcome:
     """What the check's ``decision`` makes of a helper's ``outcome``: a goal reached stands as done, ``improve`` too
     (item 1946: reached, with a better result in reach, which a final check cannot send it back for); one whose rest
-    waits on a scheduled run is done with the check's words; anything else fails it, the answer kept."""
+    waits on a scheduled run is done with the check's words; a check no model could answer fails it, the answer
+    kept, which the pages show as not verified (item 2249); a goal the check finds not reached hands the part back to
+    the run that asked, done, with the check's words (item 2249, as item 2243 does for a helper's own finish): that run
+    decides."""
     if decision in ("achieved", "improve"):
         return outcome
     if decision == "scheduled":
         return scheduled_goal_end(reason, outcome)
-    return outcome.model_copy(update={"status": "failed", "result": f"{outcome.result}{GOAL_CHECK_MARK}{reason}"})
+    if decision == "error":
+        return outcome.model_copy(update={"status": "failed", "result": f"{outcome.result}{GOAL_CHECK_MARK}{reason}"})
+    return outcome.model_copy(
+        update={"status": "done", "result": f"{outcome.result}{GOAL_CHECK_MARK}{HANDED_BACK_NOTE} {reason}"}
+    )

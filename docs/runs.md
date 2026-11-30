@@ -367,6 +367,17 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task in scope moves the run to a standby or review model of another family with the task's grounds (item 2201); a
   model that still declines does the parts it will, and a third no ends the run with the model's words and its page
   offers **Restart on…** (see the same page).
+- A run whose end the goal check did not accept, or could not check (no model answered it), is stored failed
+  (`goal_check_refused`, `goal_check_unavailable`) and shown as **Not verified**
+  ("Dot could not confirm all of it"), as a run whose acts were never seen to hold is (item 2096), with the check's
+  words and **Continue**, on the web and the phone alike, and its push says "A task is not verified"; Continue tells
+  the next run that the check did not accept the end and to do what it says is missing; its line says "Dot could not confirm all of this. Continue
+  goes on with it.", not that it stopped before it was done, which only a run that was cut off says (item 2249). A
+  helper's final check that finds
+  its goal not reached hands the part back to the run that asked, as its own finish without success does (below).
+- What one of your bots answered for its part stands in the chat that handed it the part, folded to "Message from
+  <bot>" under its face, a tap away (item 668 on the web; item 2250 on the phone, where it was missing: the web showed
+  a team member's report the phone did not), in every way of showing the work and with Show steps off.
 - A helper, or a bot another run asked for a part, whose `finish` says it did not reach its goal ends done, handed
   back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no "The run failed", and the
   run that asked reads "ended as handed back" with it, a part not done (its plan step is marked failed), and decides

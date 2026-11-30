@@ -41,7 +41,7 @@ from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
 from dotagent.skills.types import SKILL_TOOL
-from dotagent.store.endings import classify_ending
+from dotagent.store.endings import Ending, classify_ending
 from dotagent.store.models import EventRecord, ProofCheck, RunRecord
 from dotagent.tools.base import PreparedCall, RegisteredTool
 from dotagent.tools.context import ToolContext
@@ -142,6 +142,7 @@ type HandOff = Literal[
     "blocked",
     "failed",
     "unverified",
+    "unaccepted",
     "continued",
 ]
 type CallEnd = Literal["succeeded", "failed", "cut_off", "not_started"]
@@ -160,6 +161,10 @@ _HANDOFF_TEXT: dict[HandOff, str] = {
     "unverified": (
         "The run that worked on this goal ended not verified: it made an act that no call of it was seen to hold "
         "(its answer lists them). Look at each before you build on it."
+    ),
+    "unaccepted": (
+        "The run that worked on this goal ended not verified: the goal check did not accept its end, or could not "
+        "check it (its words are under the answer). Do what they say is missing, and check it, before you finish."
     ),
     "continued": "The owner said to continue the run that worked on this goal.",
 }
@@ -234,7 +239,10 @@ def handoff_of(run: RunRecord) -> HandOff | None:
     if run.status == "blocked":
         return "blocked"
     if run.status == "failed":
-        return "unverified" if classify_ending(run.status, run.result, run.end_reason) == "unverified" else "failed"
+        ending: Ending = classify_ending(run.status, run.result, run.end_reason)
+        if ending == "unverified":
+            return "unverified"
+        return "unaccepted" if ending in ("goal_check_refused", "goal_check_unavailable") else "failed"
     return None
 
 

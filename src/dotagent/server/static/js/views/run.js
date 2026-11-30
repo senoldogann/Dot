@@ -83,6 +83,7 @@ import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
+import { isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -111,6 +112,8 @@ const CUT_OFF_LINES = {
   process_died: "resume.processDied",
 };
 const RESUME_WITHOUT_CUT = "resume.stopped";
+// A run that finished with its work but whose end Dot could not confirm (items 2096 and 2249): nothing stopped it.
+const RESUME_NOT_VERIFIED = "resume.notVerified";
 // A run that ended on what only the owner can give (item 1061): what it asked stands above, in "What Dot needs from you".
 const RESUME_WHEN_ASKED = "resume.asked";
 // Edit from here (item 282): the dialog's line and the owner's two ways of rewinding.
@@ -1561,7 +1564,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     resumeLine.hidden = active || !resumable || run.end_reason === MODEL_REFUSED;
     refusedLine.paint(active ? { ...run, finished_at: null } : run);
     resumeWords.textContent =
-      cutOff !== null ? t(CUT_OFF_LINES[cutOff]) : !resumable ? "" : t(asked ? RESUME_WHEN_ASKED : RESUME_WITHOUT_CUT);
+      cutOff !== null
+        ? t(CUT_OFF_LINES[cutOff])
+        : !resumable
+          ? ""
+          : t(asked ? RESUME_WHEN_ASKED : isUnverified(run.status, run.end_reason) ? RESUME_NOT_VERIFIED : RESUME_WITHOUT_CUT);
     // A delegated run is not steered: its dock keeps the arrow down (item 96) and its pill, whose Stop stops it.
     const delegated = run.parent_run_id !== null;
     frame.element.hidden = delegated;

@@ -2405,7 +2405,7 @@ TR.update(
 TR.update({
     "Not verified": "Doğrulanmadı",
     "A task is not verified": "Bir görev doğrulanmadı",
-    "Not verified: Dot never checked part of what it did": "Doğrulanmadı: Dot yaptıklarının bir kısmını hiç denetlemedi",
+    "Not verified: Dot could not confirm all of it": "Doğrulanmadı: Dot hepsini teyit edemedi",
 })
 
 # Your posts on X and LinkedIn (item 2144) and Dot Next's share sheet (item 2143).
