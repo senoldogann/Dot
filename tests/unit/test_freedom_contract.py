@@ -36,7 +36,9 @@ from pydantic import Field
 
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization
+from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.loop import record_refusals
 from dotagent.agent.manager import RunManager
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import AppConfig, PaceConfig, load_default_config
@@ -59,7 +61,7 @@ from dotagent.safari.types import PageElement, PageRead, TabPin
 from dotagent.store.db import Store
 from dotagent.store.endings import classify_ending
 from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, ThreadRecord, VaultRecord
-from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool
+from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool, ok, refuse
 from dotagent.tools.context import ToolContext
 from dotagent.tools.mcp import build_mcp_tools
 from dotagent.tools.registry import ToolRegistry, build_registry
@@ -1720,6 +1722,33 @@ async def test_a_refused_call_tried_again_beside_what_the_run_got_done_still_end
     ]
     assert ended.status == "failed" and ended.result is not None
     assert "neither retried nor gone round" in ended.result
+
+
+def _outcome(name: str, arguments: dict[str, object], result: ToolResult) -> ToolOutcome:
+    return ToolOutcome(
+        call=SimpleNamespace(name=name, arguments=arguments),
+        result=result,
+        seconds=0.0,
+        action=None,
+        shown="",
+    )
+
+
+def test_a_scan_refused_for_its_scope_runs_again_once_the_scope_is_registered() -> None:
+    """The way forward `security_scan` and `recon` name is the same call again once the scope is registered (item 2245):
+    a `scope_add` that works clears that refusal, while a browser step between a refusal and the same call clears
+    nothing — the shape of the run that went round the gate."""
+    agent = SimpleNamespace(refused={})
+    scan = _outcome("security_scan", {"target": "www.nettiauto.com"}, refuse("no scope", clears_on="scope_add"))
+    assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (_outcome("browser_open", {"url": "https://example.com"}, ok("opened")),)) == ()
+    assert record_refusals(agent, (scan,)) == (scan,)
+    scope = _outcome("scope_add", {"hosts": ["www.nettiauto.com"]}, ok("registered"))
+    agent.refused.clear()
+    assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (scope,)) == ()
+    assert agent.refused == {}
+    assert record_refusals(agent, (scan,)) == ()
 
 
 async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(

@@ -505,7 +505,8 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
             "not tested. If a program you are in lists it, read its scope page with web_fetch and register the "
             f"program with scope_add (source_url = that page, hosts = {target.host}), then run it again; scope_list "
             "says what is registered; without scope_add, give the owner the one `dotx scope add` line instead."
-            + (f" The owner listed {listed} instead." if listed else "")
+            + (f" The owner listed {listed} instead." if listed else ""),
+            clears_on="scope_add",
         )
     limit: int = min(ctx.runtime.config.web.fetch_max_bytes, _MAX_BODY_BYTES)
     try:

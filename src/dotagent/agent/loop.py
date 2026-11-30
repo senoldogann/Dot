@@ -629,9 +629,9 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
-    # How many times the run had each call refused (item 2245): a refused call is not retried, and the same one refused
-    # a second time ends the run, whatever the run got done in between.
-    refused: dict[str, int] = field(default_factory=dict)
+    # How many times the run had each call refused, and what a success clears it (item 2245): a refused call is not
+    # retried, and the same one refused a second time ends the run, whatever the run got done in between.
+    refused: dict[str, tuple[int, str]] = field(default_factory=dict)
 
 
 class RunOutcome(FrozenModel):
@@ -2511,6 +2511,29 @@ def refused_signature(call: ToolCall) -> str:
     return f"{call.name}:{json.dumps(call.arguments, sort_keys=True, default=str)}"
 
 
+def record_refusals(agent: AgentRun, outcomes: Sequence[ToolOutcome]) -> tuple[ToolOutcome, ...]:
+    """The calls of ``outcomes`` refused a second time, ``agent``'s count of refusals kept up to date (item 2245).
+
+    A refused call is not retried, and the same one refused a second time ends the run, whatever the run got done in
+    between — a run that goes round a gate does so with calls that succeed. The one thing that does clear a refusal is
+    the tool the refusal named as its way forward: a scan that says to register the scope and scan again runs once a
+    ``scope_add`` has done it, for that is the same call the tool itself named."""
+    refused: tuple[ToolOutcome, ...] = tuple(one for one in outcomes if one.result.refused)
+    again: tuple[ToolOutcome, ...] = tuple(
+        one for one in refused if agent.refused.get(refused_signature(one.call), (0, ""))[0] >= 1
+    )
+    for one in refused:
+        signature: str = refused_signature(one.call)
+        count, clears_on = agent.refused.get(signature, (0, one.result.clears_on))
+        agent.refused[signature] = (count + 1, clears_on or one.result.clears_on)
+    done: set[str] = {one.call.name for one in outcomes if not one.result.is_error}
+    if done:
+        for signature, (_, clears_on) in list(agent.refused.items()):
+            if clears_on and clears_on in done:
+                del agent.refused[signature]
+    return again
+
+
 @dataclass(frozen=True)
 class _Standby:
     """A run that moved to a standby model: the run as it goes on, its model and what depends on the model, and why
@@ -4111,16 +4134,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             step_outcomes: tuple[ToolOutcome, ...] = tuple(
                 one for outcome in outcomes for one in (*outcome.nested, outcome)
             )
-            refused_now: tuple[ToolOutcome, ...] = tuple(one for one in step_outcomes if one.result.refused)
-            if refused_now:
-                again: tuple[ToolOutcome, ...] = tuple(
-                    one for one in refused_now if agent.refused.get(refused_signature(one.call), 0) >= 1
-                )
-                for one in refused_now:
-                    signature: str = refused_signature(one.call)
-                    agent.refused[signature] = agent.refused.get(signature, 0) + 1
-                if again and finished is None:
-                    return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
+            again: tuple[ToolOutcome, ...] = record_refusals(agent, step_outcomes)
+            if again and finished is None:
+                return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site

@@ -56,8 +56,11 @@ class ToolResult(FrozenModel):
     tally: StepTally | None = None
     steered: bool = False
     # A call the tool or the policy said no to (item 2245): the model reads it as an error, but nothing failed at its
-    # work — the call did not run, and the run neither retries it nor finds a way around it.
+    # work — the call did not run, and the run neither retries it nor finds a way around it. ``clears_on`` names the
+    # tool whose success makes this same call the way forward again — a scan refused for having no scope, whose tool
+    # says to register the scope and scan again — and empty for one nothing short of a new run clears.
     refused: bool = False
+    clears_on: str = ""
 
 
 def ok(text: str) -> ToolResult:
@@ -68,11 +71,12 @@ def fail(text: str) -> ToolResult:
     return ToolResult(text=text, images=(), is_error=True)
 
 
-def refuse(text: str) -> ToolResult:
+def refuse(text: str, clears_on: str = "") -> ToolResult:
     """A call the tool or the policy says no to (item 2245): the model reads it as an error it must not retry, and it is
     not a failure of the work — the call did not run. The first refusal is an answer, with the way forward it names; the
-    same call refused a second time ends the run."""
-    return ToolResult(text=text, images=(), is_error=True, refused=True)
+    same call refused a second time ends the run. ``clears_on`` names the tool whose success makes that same call the
+    way forward again."""
+    return ToolResult(text=text, images=(), is_error=True, refused=True, clears_on=clears_on)
 
 
 def ok_with_images(text: str, images: tuple[ImageData, ...], shown: tuple[ImageData, ...] = ()) -> ToolResult:
