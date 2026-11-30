@@ -78,7 +78,8 @@ beside a call's `tool_call` (`agent/narration.py`), in every harness; no model i
 nor the iPhone draws it as a line. A task you start in a chat says its first words
 the moment it starts (item 2018, `agent/first_words.py`, `[agent] first_words`): *Looking into it…* at once, then in its
 place a line of the fast model (`[models] fast`) of what Dot looks at first, written from your message alone while the
-task gets ready and takes its first step ("Looking at your calendar first."). The line is told only while the task has
+task gets ready and takes its first step ("Looking at your calendar first."), spoken to you, in the informal you where
+your language has one (item 2267). The line is told only while the task has
 said nothing yet (no words of its own, no call, no question): once it speaks the call is dropped, so the line is never a
 second voice beside the task's own words, and a fast model that fails or takes more than 12 s leaves the first words as
 they were. Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
