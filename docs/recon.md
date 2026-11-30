@@ -83,7 +83,12 @@ What the tool holds to, in every mode:
 - **Each host is written where it may come from.** A host is added only when it is written, as a whole name or as
   `*.name`, in your own words in the run (its goal and your messages since) or on the page `source_url` names, as the
   run's `web_fetch` read it in this run (a page read only with `browser_open` does not count: the tool says to read it
-  with `web_fetch`). `example.com` is not written in `api.example.com`, nor in `example.com.evil.net`.
+  with `web_fetch`). Your own words also name a host by the label it goes by before its public suffix (`nettiauto` for
+  `nettiauto.com`, `acme` for `acme.co.uk`), and one label opens one site: a second suffix of the same name
+  (`nettiauto.de` beside `nettiauto.com`) needs the words to write the host whole, and the result names the spelling
+  that opened each host. A page must write the whole name, for a page that only mentions the brand may be a competitor's
+  or say the site is out of scope. A name that is only part of a longer one writes nothing: `api.example.com` and
+  `example.com.evil.net` do not write `example.com`, and `notacme` does not write `acme.com`.
 - **Only a page that may speak for the host.** That page must be on a bug bounty platform, `[recon] scope_platforms`
   (by default HackerOne, Bugcrowd, Intigriti, YesWeHack, Immunefi, HackenProof, Huntr and Federacy; add the one you
   work on), or served from the host itself or a name above it (`company.com/security` for `api.company.com`; never a
