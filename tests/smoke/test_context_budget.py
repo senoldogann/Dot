@@ -162,7 +162,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 350 for `scope_add` and `scope_list` of items 2215 and 2219 (a run registers a bug bounty program's scope
 # itself, its hosts checked against the page it read; and the prompt's line for a run the owner keeps from it): 36,847
 # measured here.
-BUDGET_TOKENS: int = 36_900
+# Raised by 100 for `wait_until` in the core (item 2262: out of it, the owner's runs slept 61 times and never waited in
+# code), its group's line out of the prompt: 36,913 measured here.
+BUDGET_TOKENS: int = 37_000
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.

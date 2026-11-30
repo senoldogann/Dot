@@ -6,6 +6,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2262](2262.md) | done | 2026-11-30 | A run waits with wait_until from its first step, not with sleep |
+| [2261](2261.md) | done | 2026-11-30 | A new chat is titled by what it is about |
+| [2260](2260.md) | done | 2026-11-30 | Dot describes the owner from the owner's own runs, and says what it does in the owner's language |
 | [2259](2259.md) | done | 2026-11-30 | A bot sent work more than once is one helper, not one more each time |
 | [2258](2258.md) | done | 2026-11-30 | A helper on the Claude plan hands its part back too, and a part handed back is not checked again |
 | [2256](2256.md) | done | 2026-11-30 | The web's sidebar lists the bots with their faces, as the phone's home does |

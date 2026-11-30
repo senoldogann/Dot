@@ -97,8 +97,8 @@ _GROUP_OF_TOOL: dict[str, str] = {
     # A program's scope a run registers itself, and the scopes held (item 2215).
     "scope_add": "recon",
     "scope_list": "recon",
-    # A wait in code for a deploy, a build or a check (item 887): rare enough to stay out of core.
-    "wait_until": "waits",
+    # ``wait_until`` (item 887) is core since item 2262: out of it, no run of the owner's turned its group on and they
+    # slept instead (61 ``sleep N`` commands, 9,027 s, in 15 runs of 11-29..30; ``wait_until`` 0 times).
     # A skill of the owner's words in a chat (item 893): rare, asked for, so out of core.
     "skill_save": "skills",
     # A video of the Mac or of a link, seen and heard (item 1212).
@@ -135,7 +135,6 @@ _PURPOSES: dict[str, str] = {
     "accounts": "the owner's mail and calendars in the Google and Microsoft accounts they signed in",
     "vault": "the owner's saved contact details (name, address, phone, email) to type into forms",
     "todos": "your own list of work to do for the owner later, on your own while the Mac is idle, and their objectives",
-    "waits": "waiting in code until a file is there, an address answers or a check passes",
     "skills": "saving how the owner tells you to do a kind of work as a skill, so later runs do it the same way",
     "video": "watching a video file or a video link: frames of what it shows and a transcript of what is said",
     "travel": "flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin",

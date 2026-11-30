@@ -208,7 +208,6 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
         played.steps[0].messages[0].content
     )
     off: list[str] = [
-        "waits",
         "browser",
         "travel",
         "memory_admin",
@@ -236,7 +235,6 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
             "step": 1,
             "on": ["core", "schedule"],
             "off": [
-                "waits",
                 "browser",
                 "travel",
                 "memory_admin",
@@ -264,7 +262,6 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
             "step": 3,
             "on": ["core", "memory_admin", "schedule"],
             "off": [
-                "waits",
                 "browser",
                 "travel",
                 "todos",
@@ -304,7 +301,6 @@ async def test_the_next_run_of_a_thread_starts_with_the_groups_the_thread_used(l
             "step": 0,
             "on": ["core", "schedule"],
             "off": [
-                "waits",
                 "browser",
                 "travel",
                 "memory_admin",
