@@ -20,7 +20,7 @@ import pytest
 import pytest_asyncio
 
 from dotagent.agent.manager import RunManager
-from dotagent.agent.resume import can_resume
+from dotagent.agent.resume import can_resume, cut_off_by
 from dotagent.config import load_default_config
 from dotagent.core.paths import db_path, run_owners_dir, screenshots_dir, workspace_dir
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
@@ -178,7 +178,10 @@ async def test_ctrl_c_stops_the_run_of_a_dotx_run_for_good() -> None:
             await store.close()
     assert (code, said) == (0, "ended cancelled")
     assert (run.status, classify_ending(run.status, run.result)) == ("cancelled", "stopped")
-    assert not can_resume(run, run.id)
+    # For good: it is no cut-off, and the daemon takes up cut-offs alone. It had taken a step, so the owner can go on
+    # with it by hand (`dotx resume`, item 2278).
+    assert cut_off_by(run) is None
+    assert run.steps > 0 and can_resume(run, run.id)
 
 
 async def test_a_second_ctrl_c_quits_once_the_stop_the_first_asked_for_is_recorded() -> None:

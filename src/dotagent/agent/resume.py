@@ -1,5 +1,6 @@
 """Resuming a run that a restart or a shutdown of the daemon cut off, or the end of the ``dotx`` command that drove it,
-and handing the same note to a run that was blocked or failed, or that the owner said to continue.
+and handing the same note to a run that was blocked or failed, that the owner stopped, or that the owner said to
+continue.
 
 A resumed run is a new run on the same thread, of source :data:`RESUME_SOURCE`, with the goal, mode, model, reasoning
 effort, approval mode and goal mode of the run it resumes. Its first message to the model is a note
@@ -8,6 +9,11 @@ resumed run takes over. The note is that message, not a change to the system pro
 apart by how it ended, from the run's events (it finished, it was cut off while it ran, or it had not started), and by
 its policy kind, from its tool's ``prepare``, which classifies a call and runs nothing: a call whose tool only reads
 may run again, any other may have changed something.
+
+A run the owner stopped goes on by hand too (item 2278): Continue resumes it as any other, and the owner's next
+message in its chat is told that it was stopped (:func:`after_stop_note`, in words of Dot's own), so that "go on" goes
+on from there and a question is answered without the work starting over. Before, such a run could only be tried again,
+which takes the chat back to before its message: every step it had taken was done a second time.
 
 By hand, any run that :func:`can_resume` allows can be resumed. With ``[agent] resume = "safe"`` the daemon also resumes
 on its own, when it starts, the runs that :func:`resumes_on_start` allows: a cut call that may have paid, sent or posted
@@ -133,7 +139,8 @@ _ARGUMENTS_CHARS: int = 200
 _RESULT_CHARS: int = 300
 
 type CutOff = Literal["daemon_restarted", "daemon_shutdown", "process_ended", "process_died"]
-# A run the owner can go on from: a cut-off, one that is blocked, one that failed, or one they said to continue.
+# A run the owner can go on from: a cut-off, one that is blocked, one that failed, one they stopped, or one they said
+# to continue.
 type HandOff = Literal[
     "daemon_restarted",
     "daemon_shutdown",
@@ -143,6 +150,7 @@ type HandOff = Literal[
     "failed",
     "unverified",
     "unaccepted",
+    "stopped",
     "continued",
 ]
 type CallEnd = Literal["succeeded", "failed", "cut_off", "not_started"]
@@ -166,6 +174,7 @@ _HANDOFF_TEXT: dict[HandOff, str] = {
         "The run that worked on this goal ended not verified: the goal check did not accept its end, or could not "
         "check it (its words are under the answer). Do what they say is missing, and check it, before you finish."
     ),
+    "stopped": "The owner stopped the run that worked on this goal, and now says to go on with it.",
     "continued": "The owner said to continue the run that worked on this goal.",
 }
 
@@ -226,9 +235,10 @@ def cut_off_by(run: RunRecord) -> CutOff | None:
 
 def handoff_of(run: RunRecord) -> HandOff | None:
     """Why a new run on ``run``'s thread is handed its goal, its last step and its plan: it was cut off, it is blocked,
-    or it failed. ``None`` for a run the owner stopped, one that ended done, or a session of a campaign (the campaign's
-    next session carries that). A scheduled run is handed off only when it was cut off, so it can be resumed by hand;
-    a blocked or failed firing is the schedule's own next session, not this note."""
+    it failed, or the owner stopped it after it had taken a step (item 2278). ``None`` for a run that ended done, one
+    stopped before its first step, or a session of a campaign (the campaign's next session carries that). A scheduled
+    run is handed off only when it was cut off, so it can be resumed by hand; a blocked, failed or stopped firing is
+    the schedule's own next session, not this note."""
     if run.parent_run_id is not None or run.campaign_id is not None:
         return None
     cut: CutOff | None = cut_off_by(run)
@@ -243,7 +253,11 @@ def handoff_of(run: RunRecord) -> HandOff | None:
         if ending == "unverified":
             return "unverified"
         return "unaccepted" if ending in ("goal_check_refused", "goal_check_unavailable") else "failed"
-    return None
+    stopped: bool = run.status == "cancelled" and classify_ending(run.status, run.result, run.end_reason) in (
+        "stopped",
+        "emergency_stop",
+    )
+    return "stopped" if stopped and run.steps > 0 else None
 
 
 # The cuts of a run that the daemon's own end made: a crash, or a stop or restart of the daemon. A helper cut so is
@@ -305,10 +319,11 @@ def helper_not_resumed(
 
 
 def can_resume(run: RunRecord, newest_run_id: str | None) -> bool:
-    """Whether ``run`` may be resumed: it was cut off (any source, a schedule's firing included), or it is blocked or
-    failed and is not a scheduled run (:func:`handoff_of`), no other run started it, and it is the newest run still in
-    its thread (``newest_run_id``, ``None`` once a rewind took them all out), so nothing went on after it there. A run
-    the owner stopped is never resumed, nor is a session of a campaign."""
+    """Whether ``run`` may be resumed: it was cut off (any source, a schedule's firing included), or it is blocked,
+    failed or was stopped by the owner after a step, and is not a scheduled run (:func:`handoff_of`), no other run
+    started it, and it is the newest run still in its thread (``newest_run_id``, ``None`` once a rewind took them all
+    out), so nothing went on after it there. A session of a campaign is never resumed. The daemon resumes none of
+    these on its own but a cut-off (:func:`resumes_on_start`): a run the owner stopped goes on only when they say."""
     return run.id == newest_run_id and handoff_of(run) is not None
 
 
@@ -416,6 +431,47 @@ def resume_note(goal: str, resumption: Resumption) -> str:
         "Pick up where it left off: do not redo what is done, check what a call that was cut off may have changed, and "
         "finish the goal."
     )
+    return "\n\n".join(parts)
+
+
+def after_stop_note(steps: int, calls: Sequence[InterruptedCall]) -> str:
+    """What stands in front of the owner's next message in a chat whose newest run they stopped (item 2278): that the
+    run was stopped and after how many steps, that its steps stand above, and what to do by what the message asks: go
+    on from where it stopped (never from the start), answer a question without taking the work up again, or do
+    something else. Then how the calls of the step it was in ended, as counts. The message decides; the note takes
+    over neither the plan nor the ledger, so that a question is not held to the stopped work.
+
+    The note is Dot's own words and numbers, nothing of the stopped run's: not its goal (a channel's run was started
+    by another's words), not what a call was given or returned, not its plan. The run this note opens is the owner's
+    message and starts as trusted as one (item 952), so words a stopped run read from a page must not come back in a
+    note of Dot's; they stand in the conversation above, as what its tools returned.
+
+    On the owner's runs to 2026-11-30 a stopped run could only be tried again from before its message (five reads and
+    two messages to bots done twice in one chat), and a question typed after a stop ("why did it take so long?") set
+    the work off again for two hours without an answer."""
+    parts: list[str] = [
+        f"[system note] The owner stopped the run that was working in this chat, after {steps} "
+        f"{'step' if steps == 1 else 'steps'}. The conversation above holds every step it took, with its goal and its "
+        "plan, and their results stand. The owner's message below says what they want now:\n"
+        "- It says to go on, repeats the goal or corrects it: go on from where that run stopped, with what the "
+        "message changes. Do not start again, and do not repeat a step whose result is above; check first the state "
+        "of what was in progress (a file half written, a page, a command, a helper).\n"
+        "- It asks a question: answer it from what the conversation shows, and do not take the work up again unless "
+        "the message asks for that.\n"
+        "- It asks for something else: do that."
+    ]
+    cut: int = sum(1 for call in calls if call.end == "cut_off")
+    waiting: int = sum(1 for call in calls if call.end == "not_started")
+    if cut or waiting:
+        ended: list[str] = [
+            *([f"{cut} cut off while {'it' if cut == 1 else 'they'} ran"] if cut else []),
+            *([f"{waiting} not started"] if waiting else []),
+        ]
+        parts.append(
+            f"Of the calls of the step it was in, which the conversation shows as interrupted: {', '.join(ended)}. A "
+            "call that was cut off may have changed something unless it only reads: check the state before you run "
+            "it again."
+        )
     return "\n\n".join(parts)
 
 

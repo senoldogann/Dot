@@ -128,6 +128,7 @@ from dotagent.agent.resume import (
     HandOff,
     InterruptedCall,
     Resumption,
+    after_stop_note,
     can_resume,
     cut_by_restart,
     cut_off_by,
@@ -205,7 +206,7 @@ from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scheduler.timing import next_firing
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
-from dotagent.server import REVIEW_SOURCE, UI_SOURCE
+from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
 from dotagent.skills.catalog import load_skills, playbook_root
 from dotagent.skills.types import Skill, SkillCatalog
 from dotagent.store.db import Store
@@ -341,6 +342,9 @@ _NOBODY_STARTED: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION
 # The sources of the runs that go on in a chat without a message of the owner's: one is unattended in a chat a source of
 # :data:`_NOBODY_STARTED` opened, and the owner's in theirs.
 _CARRIED_SOURCES: frozenset[str] = frozenset({BACKGROUND_SOURCE, WORK_ORDER_SOURCE, HELPER_SOURCE, WELCOME_SOURCE})
+# The sources of a message the owner sends from the pages or with ``dotx``: the ones told of a run they stopped
+# (item 2278). A code review's and an eval's goal stand for no next message of the owner's.
+_SAID_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE})
 # How many of a chat's newest runs a run of :data:`_CARRIED_SOURCES` reads to find the run it goes on from.
 _CARRIED_RUNS_READ: int = 20
 
@@ -1127,6 +1131,10 @@ class RunManager:
         if model is None:
             model = self._security_model(goal) or self.task_model(goal, source)
         ref: ModelRef = parse_model_ref(model if model is not None else self._main_model)
+        if model_text is None:
+            # The owner's message to a chat whose run they stopped is told so, in front of their words (item 2278).
+            stopped_note: str | None = await self._said_after_stop(thread_id, source, parent_run_id)
+            model_text = None if stopped_note is None else f"{stopped_note}\n\n{goal}"
         _check_proof(proof, mode, ref, self._runtime.config.shell.max_timeout_s)
         await self.check_model_answers(ref)
         _check_speed(ref, speed)
@@ -1542,6 +1550,10 @@ class RunManager:
         bounds: AgentBounds = agent_bounds(agent, model, effort, approvals)
         chosen_model: str | None = bounds.model if bounds.model is not None else self.task_model(goal, source)
         agent_ref: ModelRef = parse_model_ref(chosen_model if chosen_model is not None else self._main_model)
+        if model_text is None:
+            # As for a chat with Dot: the owner's message after a run they stopped is told so (item 2278).
+            stopped_note: str | None = await self._said_after_stop(thread_id, source, None)
+            model_text = None if stopped_note is None else f"{stopped_note}\n\n{goal}"
         await self.check_model_answers(agent_ref)
         _check_speed(agent_ref, speed)
         if bounds.effort is not None:
@@ -3615,15 +3627,15 @@ class RunManager:
         return can_resume(run, await self._newest_run_id(run.thread_id))
 
     async def resume(self, run_id: str) -> RunRecord:
-        """Resume by hand a run that was cut off (:func:`dotagent.agent.resume.cut_off_by`): a new run on its thread
-        goes on from where it stopped. Refused unless :meth:`resumable` allows it; any source may be resumed this
-        way."""
+        """Resume by hand a run that was cut off, is blocked, failed, or that the owner stopped (item 2278;
+        :func:`dotagent.agent.resume.handoff_of`): a new run on its thread goes on from where it stopped. Refused
+        unless :meth:`resumable` allows it; any source may be resumed this way."""
         old: RunRecord = await self._runtime.store.get_run(run_id)
         newest_run_id: str | None = await self._newest_run_id(old.thread_id)
         if not can_resume(old, newest_run_id):
             raise RunConflict(
-                "only the newest run of a thread that was cut off, blocked or failed, and that no other run started, "
-                "can be resumed",
+                "only the newest run of a thread that was cut off, blocked, failed or stopped after a step, and that "
+                "no other run started, can be resumed",
                 {
                     "run_id": old.id,
                     "status": old.status,
@@ -4423,22 +4435,46 @@ class RunManager:
             proof=await run_checks(self._runtime.store, old.id),
         )
 
-    async def _continuation(self, thread_id: str) -> tuple[str, Resumption] | None:
-        """The handoff note for the next run of ``thread_id`` when its newest run was blocked, failed or cut off, and
-        the owner is continuing it. ``None`` when that run ended done, the owner stopped it, it is a campaign session
-        or a scheduled run: those keep the path they already have."""
+    async def _continuation(self, thread_id: str) -> tuple[str, Resumption | None] | None:
+        """The note for the next run of ``thread_id`` when its newest run was blocked, failed, cut off or stopped by
+        the owner, in front of the owner's message, and what the run takes over from that run. A run that was blocked,
+        failed or cut off hands on its plan and its ledger (the owner is continuing it). One the owner stopped hands on
+        nothing but the note (item 2278, :func:`dotagent.agent.resume.after_stop_note`): their message may go on with
+        it, ask about it or ask for something else, and the note says what each means. ``None`` when that run ended
+        done, it is a campaign session or a scheduled run: those keep the path they already have."""
         newest: list[RunRecord] = await self._runtime.store.list_runs(1, thread_id)
         if not newest:
             return None
         old: RunRecord = newest[0]
         # A scheduled firing is resumed by hand when it was cut off. The next message in its chat is not given a
         # second note: the schedule's own session already carries the goal.
-        if old.source == SCHEDULE_SOURCE or handoff_of(old) is None:
+        reason: HandOff | None = None if old.source == SCHEDULE_SOURCE else handoff_of(old)
+        if reason is None:
             return None
+        if reason == "stopped":
+            return await self._stopped_note(old), None
         resumption: Resumption = await self._resumption(
             old, "continued", await interrupted_calls(self._runtime, old), False
         )
         return resume_note(old.goal, resumption), resumption
+
+    async def _stopped_note(self, old: RunRecord) -> str:
+        """The note in front of the owner's next message for ``old``, a run they stopped: how many steps it took and
+        how the calls of the step it was in ended (:func:`dotagent.agent.resume.after_stop_note`), in Dot's own words
+        alone."""
+        return after_stop_note(old.steps, await interrupted_calls(self._runtime, old))
+
+    async def _said_after_stop(self, thread_id: str | None, source: str, parent_run_id: str | None) -> str | None:
+        """The note in front of a message of the owner's that starts a run in a chat whose newest run they stopped
+        (item 2278); ``None`` for any other start: a new chat, a run another run starts, a schedule's, a watcher's, a
+        code review's or an eval's, and a chat whose newest run ended any other way (a message the queue or a channel
+        hands on has the note of :meth:`_continuation` already)."""
+        if thread_id is None or parent_run_id is not None or source not in _SAID_SOURCES:
+            return None
+        newest: list[RunRecord] = await self._runtime.store.list_runs(1, thread_id)
+        if not newest or handoff_of(newest[0]) != "stopped":
+            return None
+        return await self._stopped_note(newest[0])
 
     async def _resume(self, old: RunRecord, calls: tuple[InterruptedCall, ...], automatic: bool) -> RunRecord:
         """Launch the run that resumes ``old`` on its thread, with its settings and its newest plan: its first message
@@ -5811,7 +5847,7 @@ class RunManager:
         # A campaign session and a scheduled run are not handed a second note (handoff_of). A follow-up of a reaction
         # keeps its own context. The owner's next message after a blocked, failed or cut-off run gets the same note a
         # resume does, in front of their words, which stay the goal.
-        continued: tuple[str, Resumption] | None = await self._continuation(thread_id)
+        continued: tuple[str, Resumption | None] | None = await self._continuation(thread_id)
         model_text: str | None = None if continued is None else f"{continued[0]}\n\n{text}"
         resumed: Resumption | None = None if continued is None else continued[1]
         if agent_id is not None:

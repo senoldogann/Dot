@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2278](2278.md) | done | 2026-11-30 | A run the owner stopped goes on from where it stopped |
 | [2277](2277.md) | done | 2026-11-30 | A chat a team leads is the team's, on the phone and in the sidebar |
 | [2276](2276.md) | done | 2026-11-30 | Every tool has its words on the web, in both languages |
 | [2275](2275.md) | done | 2026-11-30 | A script that only reads the page is a look, not an act left to prove |

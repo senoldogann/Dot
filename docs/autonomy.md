@@ -437,10 +437,20 @@ of 130 to 230 tool calls ran on, one for an hour until it was stopped by hand. G
 and keep an eye on the token count of a long one (`--verbose`, or the facts under More on the side panel).
 
 **Resuming a run that was cut off.** A run that a crash, a restart or a shutdown of the daemon cut off, or a run of
-`dotx run` in its own process (no daemon ran) whose terminal was closed (or that got SIGTERM) or whose command died, and a run that is blocked or that
-failed, can go on where it stopped: Continue
-on the run's page, `dotx resume RUN_ID` (in this terminal, like `dotx run`), or `POST /api/runs/{id}/resume`. The next
-message you send in that chat, after a blocked, failed or cut-off run, is handed the same note. A new run
+`dotx run` in its own process (no daemon ran) whose terminal was closed (or that got SIGTERM) or whose command died, and a run that is blocked, that
+failed, or that you stopped after it had taken a step (item 2278), can go on where it stopped: Continue
+on the run's page, `dotx resume RUN_ID` (in this terminal, like `dotx run`), or `POST /api/runs/{id}/resume`. A
+message that waited in that chat's queue or came by a channel, after a blocked, failed or cut-off run, is handed the same note.
+After a run you stopped, your next message in its chat is told so in front of your words, whichever way it is sent:
+that the run was stopped and after how many steps, how many calls of the step it was in were cut, and what
+your message means. The note is Dot's own words and counts; nothing the stopped run read or wrote is repeated in it
+(its goal, its calls and its plan stand in the chat above), since your message's run starts as trusted as any message
+of yours. A follow-up of a reaction (a 👍 with "more on that") keeps the context it has and is told nothing of the
+stop. If your message says to go on, repeats the goal or corrects it, the work goes on from where it stopped and
+no step whose result stands is done again; if it asks a question, the question is answered and the work is not taken
+up again unless you ask; anything else is done as asked. That message's run takes over neither the plan nor the
+ledger of the stopped one, so a question is not held to the stopped work. (Before item 2278 a stopped run could only
+be tried again, which takes the chat back to before its message: every step was done a second time.) A new run
 starts in the same chat, with the goal, model, reasoning level, approval mode and goal mode of the run it resumes, as
 the same agent when it was one of yours (item 462), and the conversation so far, where a shutdown or a restart of the
 daemon, or a closed terminal, keeps the results of the calls of the step it was in that had ended (a crash keeps none),
@@ -452,8 +462,8 @@ of the new one. After a compaction, the note also keeps the open plan and the id
 in that message, not in the system prompt. A session of a campaign is not given that note: its next session
 already carries what it needs. A scheduled run is not given a second note on the next message in its chat, because
 the schedule's own firing already carries the goal; one that was cut off can still be resumed by hand, and a blocked
-or failed firing is left to the schedule's next session. Only the newest run of a chat can be resumed, and never a run that you stopped or that another run
-started. After a shutdown, the chat's queue goes on once the new run ends done; after a crash or a restart, it waits
+or failed firing is left to the schedule's next session. Only the newest run of a chat can be resumed, and never a run that another run
+started, nor one you stopped before its first step. After a shutdown, the chat's queue goes on once the new run ends done; after a crash or a restart, it waits
 until you resume it. The daemon still resumes on its own only a run that was cut off, not one that failed or is blocked.
 
 By default (`resume = "safe"` in `[agent]`, item 248) the daemon also resumes runs on its own when it starts: runs of
@@ -468,7 +478,10 @@ call whose kind Dot cannot tell (a click the screen classifies, a browser click,
 of the daemon that ended knew, an unknown tool); a run of `dotx run`, of a
 channel, of an eval or a code review; a schedule's run, which the scheduler starts once more instead (item 1206); and a
 run that itself resumed another, so a run that brings the daemon down is not resumed again and again. A run you
-stopped is never resumed, by Stop, Ctrl-C or the emergency stop. The resumed run keeps the approval mode, the taint,
+stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emergency stop (a run of yours that the
+emergency stop ended after a step can be gone on with as any you stopped; a helper's and a campaign's session cannot):
+Continue resumes it, and your next message starts a run of its own that is told the
+run was stopped (above). The resumed run keeps the approval mode, the taint,
 the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. So a
 restart (`dotx service restart`, an update) no longer loses a run's work, and an update need not wait for the runs to
 end; `--when-idle` is still there for a restart that should not cut a step in the middle. `resume
