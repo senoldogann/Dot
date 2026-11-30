@@ -9,19 +9,31 @@ or this Mac. What only asks is the policy's: the call carries ``persistence``, s
 asked once, in every mode but yolo and free mode.
 """
 
+import secrets
 import socket
 from urllib.parse import urlsplit
 
 from pydantic import Field, JsonValue, ValidationError
 
 from dotagent import scopes
+from dotagent.agent.orders import fenced
 from dotagent.config import ReconScope
 from dotagent.core.errors import ToolInputError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.scope_grounds import grounded_in, normal_host, page_speaks_for, refusal_of
-from dotagent.tools.base import ACTING_MODES, ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, ok
+from dotagent.tools.base import (
+    ACTING_MODES,
+    ALL_MODES,
+    RegisteredTool,
+    ToolArgs,
+    ToolResult,
+    fail,
+    make_tool,
+    mark_untrusted,
+    ok,
+)
 from dotagent.tools.browser import checked_url
 from dotagent.tools.context import ToolContext
 from dotagent.web.documents import ReadDocument
@@ -223,7 +235,12 @@ def build_scope_list_tool() -> RegisteredTool:
         if not held:
             lines.append("No scope yet: register a program with scope_add after reading its scope page.")
         lines.extend(f"- {_shown(scope)}" for scope in held)
-        return ok(truncate_middle("\n".join(lines), ctx.output_chars))
+        text: str = truncate_middle("\n".join(lines), ctx.output_chars)
+        if not any(scope.source_run for scope in held):
+            return ok(text)
+        # A run wrote a scope's program, page and rules (scope_add, perhaps from a page it had just read): they are
+        # fenced as outside words, and the run that reads them is marked as having read outside content.
+        return mark_untrusted(ok(fenced("scopes", text, secrets.token_hex(8))))
 
     return make_tool(
         name=SCOPE_LIST_TOOL,

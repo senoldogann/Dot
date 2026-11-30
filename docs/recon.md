@@ -68,6 +68,10 @@ scope_list()                                                            # what i
 
 and goes on. The chat shows a line where it was added, "Scope added: <program> — <hosts>", with **Remove**, which takes
 those hosts back out of the program's scope (a scope left with no host goes with them), on the Mac and on the phone.
+A scope a run wrote keeps that run's id (`source_run`): a later run's `scope_list` gives its program, page and rules
+fenced as outside words and marks the run as having read outside content, as a page would, since a run may have
+copied them from a page it read. Each change to the store holds a lock on it, so two runs adding at once, or an add
+during Remove, both land.
 
 Whether runs may do this is your switch: **Settings › Rules › Tasks register bug bounty scopes themselves** (`[recon]
 runs_add_scopes`, on by default; item 2219). Off, runs are not offered `scope_add`, and a run hands you the one
