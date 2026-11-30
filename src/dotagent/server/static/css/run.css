@@ -367,27 +367,22 @@
 
 /* ---------- the agents' words in the conversation (item 668) ---------- */
 
-/* What the agents answered (item 733): folded to one line, as a group of steps is, "Messages from Scout and Editor"
-   with their faces and how many; opened, each message as wide as Dot's own answers, its face and name over its words,
-   set apart by a rule at its left rather than a bubble. */
+/* What an agent answered (items 733 and 2253): one quiet row per agent, as the phone draws it: its face in the column
+   of the marks the chat's other lines wear (a schedule's calendar), "Message from <agent>" in the line's ink with the
+   name in the text's, and a chevron at the row's end that turns as it opens. Opened, its words stand under the row,
+   as wide as Dot's own answer. */
 .agent-said {
   min-width: 0;
-  margin-top: var(--space-1);
-}
-
-/* Folded, its head stands where the words of the lines start, under the row of the agent it is from (item 884), not
-   in the column of the faces. */
-.agent-said:not([open]) > .agent-said-head {
-  margin-left: calc(28px + var(--space-2) - 4px);
 }
 
 .agent-said-head {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 4px 8px 4px 4px;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 4px;
   border-radius: var(--radius-sm);
-  color: var(--text-2);
+  color: var(--muted);
   font-size: var(--text-sm);
   cursor: pointer;
   list-style: none;
@@ -400,70 +395,46 @@
 
 @media (hover: hover) {
   .agent-said-head:hover {
+    color: var(--text-2);
     background: color-mix(in srgb, var(--text) 4%, transparent);
   }
 }
 
-.agent-said-names {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.agent-said-count {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.agent-said-count::before {
-  content: "· ";
-}
-
-.agent-said-count:empty {
-  display: none;
-}
-
-.agent-said-head > .chev {
+/* The face takes the place and the size of a line's mark, so the words start where the other lines' do. */
+.agent-said-head > .avatar {
+  width: 1.15em;
+  height: 1.15em;
   flex: none;
 }
 
-.agent-said-who,
-.agent-message-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+.agent-said-names {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-said-name {
   color: var(--text);
   font-weight: var(--weight-label);
 }
 
-.agent-said-who .avatar {
-  width: 16px;
-  height: 16px;
+/* Down while folded, up once open, as the phone's chevron turns (every other fold's turns from right to down). */
+.agent-said-head > .chev {
+  display: inline-flex;
+  color: var(--muted);
+  transform: rotate(90deg);
 }
 
-.agent-said-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-2) 0 var(--space-1);
+.agent-said[open] > .agent-said-head > .chev {
+  transform: rotate(-90deg);
 }
 
+/* Its words start under the row's words, past the face's column, as the phone sets them. */
 .agent-message {
   min-width: 0;
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--border-strong);
-}
-
-.agent-message-name {
-  margin-bottom: var(--space-1);
-  font-size: var(--text-sm);
-}
-
-.agent-message-name .avatar {
-  width: 20px;
-  height: 20px;
+  padding: var(--space-1) 0 var(--space-2) calc(4px + 1.15em + 8px);
 }
 
 .agent-message-more {

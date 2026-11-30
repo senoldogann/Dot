@@ -149,7 +149,8 @@ async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Pa
                     await page.goto(f"{address}/#/runs/{run.id}")
                     await expect(said).to_have_attribute("open", "")
                     await expect(message).to_be_visible()
-                    await expect(message.locator(".agent-message-name")).to_have_text("Scout")
+                    # The agent's name and face are its row's (item 2253): the message is its words alone.
+                    await expect(said.locator(".agent-said-head .agent-said-name")).to_have_text("Scout")
                     # Opened, the message is as wide as Dot's own answer, on a phone too.
                     answer_box = await page.locator(".answer").last.bounding_box()
                     message_box = await message.bounding_box()
@@ -159,7 +160,7 @@ async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Pa
                     await expect(message.locator(".prose")).to_have_text(
                         "Three sources agree: the launch moved to May."
                     )
-                    await expect(message.locator(".avatar")).to_be_visible()
+                    await expect(said.locator(".agent-said-head .avatar")).to_be_visible()
                     # Nothing is on its way once the part arrived.
                     await expect(page.locator(".agent-handoff")).to_have_count(0)
                     await page.screenshot(path=str(tmp_path / f"said-{width}.png"))
