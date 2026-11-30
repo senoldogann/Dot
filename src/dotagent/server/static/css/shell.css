@@ -1287,15 +1287,23 @@ a.stage-name-link {
 /* The marks of a chat that asks again by itself (item 580) and of a campaign's work (item 705): a small line icon in the
    muted ink, before the last words; the row's name says them to a screen reader. */
 .side-loop,
-.side-campaign {
+.side-campaign,
+.side-unverified {
   display: inline-grid;
   flex: none;
   place-items: center;
   color: var(--muted);
 }
 
+/* A chat unread whose latest run ended not verified (item 2264): the amber of what waits on the owner's look, as the
+   phone's status. */
+.side-unverified {
+  color: var(--warn);
+}
+
 .side-loop .icon,
-.side-campaign .icon {
+.side-campaign .icon,
+.side-unverified .icon {
   width: 12px;
   height: 12px;
 }

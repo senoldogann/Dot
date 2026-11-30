@@ -6,6 +6,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2264](2264.md) | done | 2026-11-30 | A chat that ended not verified keeps its last words in the web's list |
+| [2263](2263.md) | done | 2026-11-30 | A team's lead sends the parts in the order the work needs, and the owner's message ends its wait |
 | [2262](2262.md) | done | 2026-11-30 | A run waits with wait_until from its first step, not with sleep |
 | [2261](2261.md) | done | 2026-11-30 | A new chat is titled by what it is about |
 | [2260](2260.md) | done | 2026-11-30 | Dot describes the owner from the owner's own runs, and says what it does in the owner's language |

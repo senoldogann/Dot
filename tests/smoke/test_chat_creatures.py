@@ -28,6 +28,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.endings import UNVERIFIED_MARK
 from dotagent.store.models import AgentLook, AgentRecord, RunRecord, RunStatus, ThreadRecord
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -233,5 +234,34 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                 assert dot_box["y"] >= age_box["y"] + age_box["height"] - 1, (age_box, dot_box)
                 await page.locator("#sidebar").screenshot(path=str(tmp_path / f"creatures-{width}-{scheme}.png"))
                 await page.close()
+        finally:
+            await browser.close()
+
+
+async def test_a_chat_that_ended_not_verified_keeps_its_last_words_and_wears_a_mark_while_unread(
+    runtime: Runtime, served: tuple[RunManager, str]
+) -> None:
+    """Item 2264: the word "Not verified" stood in place of the last words of one chat in four, done work among them,
+    and for good. The row keeps its last words as the phone's does; while unread a small amber question mark says it,
+    and its name says it in words."""
+    _, address = served
+    port: int = int(address.rpartition(":")[2])
+    answer: str = f"Both headlines are updated.{UNVERIFIED_MARK}the profile page was not read again after the edit."
+    await _ended_chat(runtime, "Update the headlines", "Update both headlines", answer, "failed", None, False)
+    await _ended_chat(runtime, "Fix the about text", "Fix the about text", answer, "failed", None, True)
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 900})
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            unread: Locator = _row(page, "Update the headlines")
+            seen: Locator = _row(page, "Fix the about text")
+            for row in (unread, seen):
+                await expect(row.locator(".side-chat-words")).to_have_text(re.compile(r"^Both headlines are updated\."))
+                await expect(row.locator("a.side-run")).to_have_attribute("aria-label", re.compile(r"not verified"))
+            await expect(unread.locator(".side-chat-last .side-unverified")).to_have_attribute("title", "Not verified")
+            await expect(seen.locator(".side-unverified")).to_have_count(0)
+            await page.close()
         finally:
             await browser.close()
