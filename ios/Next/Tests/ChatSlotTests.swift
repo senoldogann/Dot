@@ -60,12 +60,15 @@ final class ChatSlotTests: XCTestCase {
 
     func testTheBotsAreBuiltAgainOnlyWhenWhatTheyComeFromChanged() {
         let model: AppModel = AppModel()
-        let first: [Bot] = model.bots
-        XCTAssertNotNil(model.botsMemo)
-        XCTAssertEqual(model.bots, first)
+        // `pinnedBots` is kept in the simulator's defaults: the owner's pins there are put back.
+        let pins: [String] = model.pinnedBots
+        defer { model.pinnedBots = pins }
+        model.pinnedBots = []
+        _ = model.bots
+        XCTAssertEqual(model.botsMemo?.pinned, [])
         model.pinnedBots = ["agt_x"]
+        XCTAssertEqual(model.botsMemo?.pinned, [], "nothing is built before the bots are read")
         _ = model.bots
         XCTAssertEqual(model.botsMemo?.pinned, ["agt_x"], "a pin builds them again")
-        model.pinnedBots = []
     }
 }
