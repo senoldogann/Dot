@@ -49,6 +49,10 @@ test("a tool's row names it in words: Dot's in its own, an MCP tool by its serve
   assert.equal(toolWords("update_plan"), "Update plan");
   assert.equal(toolWords("web_search"), "Web search");
   assert.equal(toolWords("skill"), "Use skill");
+  // The newer tools have their own words too (item 2276), not their names read out ("Browser requests", "Code run").
+  assert.equal(toolWords("browser_requests"), "Read page requests");
+  assert.equal(toolWords("code_run"), "Run code");
+  assert.equal(toolWords("wait_until"), "Wait");
   // The server's name is taken off the tool's own, and the server is named as a title.
   assert.equal(toolWords("mcp__tavily__tavily_search"), "Tavily · Search");
   assert.equal(toolWords("mcp__linear__create_issue"), "Linear · Create issue");

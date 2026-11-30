@@ -681,7 +681,9 @@ failure's colour when it failed; item 403), what it did (a command is the comman
 policy's words its tooltip; a read or a write says "Read notes.txt", "Write notes.txt", from the start, its mark saying
 which it is, keeps no tool's name, and reads the policy's words once the call is done; another call keeps its tool's name
 beside its words, item 506; the name reads in words, item 513: one of Dot's as what it does, "Edit file", "Update
-plan", "Web search", an MCP tool as its server and what it does, "Tavily · Search", the tool's own name its tooltip)
+plan", "Web search", every one of them in the interface's language (item 2276: 52 of Dot's 126 tools had no words of
+their own and read as their name, "Browser requests", "Code run", whatever the language; `tests/unit/test_tool_labels.py`
+holds every registered tool to its words in both), an MCP tool as its server and what it does, "Tavily · Search", the tool's own name its tooltip)
 and a chevron, a failure's first line its tooltip and its result on a hairline under it once opened, with **Why it
 ran** for a step that acted, or that more than the preset decided: the rule of yours, the preset, or who answered and
 why the policy asked (item 468); a group that is
