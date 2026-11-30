@@ -342,9 +342,12 @@ run, its record keeps the run that made it, and the Bots page marks it "Made by 
 tells a run with no team that when the work splits into roles (finding sources, writing, checking) or into parts
 that recur, it makes the teammates it needs, each with one job (and every tool unless it names some), and sends them the parts with
 `message_agent` (several at once work in parallel); with a team, it reuses a member before it makes one, never for a
-single step. With a team, `delegate` takes `agents_considered`, the bots nearest the work and why none fits, and a
-call without it is refused with the team listed by name and role (item 950: runs delegated research that Research
-Desk was made for, and made a Growth Strategist beside a Growth Lead); `create_agent` asks for it only when a bot of
+single step. `delegate` takes `agents_considered`, the bots nearest the work and why none fits, when a bot of yours
+is near the part: the goal says a word of its name or a third of its role's words (item 2271); a call without it is
+then refused with those bots listed by name and role (item 950: runs delegated research that Research Desk was made
+for, and made a Growth Strategist beside a Growth Lead). A part no bot's words come near goes to a helper at once:
+before item 2271 any bot in the store refused every `delegate` call once (4 of 4 on 2026-11-29 and 11-30, none near any
+of the 14 bots, and the run refused three times sent its parts to a bot they did not fit). `create_agent` asks for it only when a bot of
 yours is close to the new one, by a word of its name or a third of its role's words, and lists those alone (item 2242:
 asked for three job bots, a run was refused twice with every bot listed, none of them close). A bot a run makes gets
 every tool when it names none, kept as every tool, the Bots page's own default, or the tools it names (item 2242,
