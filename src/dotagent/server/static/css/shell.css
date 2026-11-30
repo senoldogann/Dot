@@ -1654,3 +1654,160 @@ a.stage-name-link {
     display: flex;
   }
 }
+
+/* The bots and the group chats at the head of the list (item 2256), drawn as the phone's home draws them: each row its
+   drawn face (a group chat's bots overlapping), its name over one line of where it stands, the age and the unread dot
+   at its right. The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
+.side-bots {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-1);
+}
+
+.side-bots[hidden] {
+  display: none;
+}
+
+.side-bot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .side-bot:hover {
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    color: var(--text);
+    text-decoration: none;
+  }
+}
+
+.side-bot[aria-current="page"] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.side-bot-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.side-bot-face .avatar {
+  width: 28px;
+  height: 28px;
+}
+
+/* A group chat's faces: two of its bots in the square a bot's face takes, one up at the left and one down at the
+   right over it, so that every row's words start in one column (a third face would not fit at this size). */
+.side-team-faces {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.side-team-faces .avatar {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+}
+
+.side-team-faces .avatar:first-child {
+  top: 0;
+  left: 0;
+}
+
+.side-team-faces .avatar:nth-child(2) {
+  right: 0;
+  bottom: 0;
+}
+
+.side-team-faces[data-count="1"] .avatar {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* In a chat's row the square is the badge's, 20 px, and the two faces 13 px. */
+.side-badge-face.side-team-faces {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.side-badge-face.side-team-faces .avatar {
+  width: 13px;
+  height: 13px;
+}
+
+.side-bot-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-bot-name,
+.side-bot-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-bot-name {
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-label);
+}
+
+.side-bot-line {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.side-bot[data-state="needs"] .side-bot-line {
+  color: var(--text);
+  font-weight: var(--weight-label);
+}
+
+.side-bot-meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.side-bot-unread {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+/* A phone reads the bots' rows at the reading size, as the chats' rows (item 329): after their own sizes above, so that
+   these win. */
+@media (max-width: 720px) {
+  :is(.side-bot-name, .side-bot-line, .side-bot-meta) {
+    font-size: var(--text-md);
+    line-height: var(--leading-ui);
+  }
+}

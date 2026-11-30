@@ -19,10 +19,13 @@ readers with numpy, macOS's Vision (the text of a screenshot) and the push notif
 The web UI is laid out like a chat app: the chats in a sidebar on the left, one page on the right, and the settings on a
 page of their own.
 
-The sidebar lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones above the
-days, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference app's: no
-face or creature stands in a row): the **badge** of its agent (a 20 px square on a 4 px corner, of the ink's tint, with two letters, "Code
-Reviewer" is CR and "Dot" is DO) and its name, with the run's age at the right; the chat's title under them, in the heavier
+The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): Dot, your group chats (two of a team's
+bots' faces, its name and what it is for, to its page), then each bot with its face, where it stands (Needs you,
+Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; the section
+folds. Under them it lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones
+above the days, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
+app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
+group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier
 weight, on one line cut by an ellipsis; and a last line that holds the marks of its loop and its campaign, the team it is
 with, what it delegated and its last words (the answer of its latest run in plain words, or your message after "You:" while
 the run works; for a run its model's service stopped or that ended for a fault of Dot's, a few words of what stopped it (item 1981: "Stopped: Dot ran into a problem"); "Stopped" for a run you stopped, item 1980) and the dot of an unread chat; a chat at work or one that waits for you says so there instead (below). A chat is
@@ -55,7 +58,7 @@ lists no such run either. A chat that waits for you (item 836) stands under Need
 last line says **Needs you** in the text's ink and the label's weight, its age stands at its right, and its name for a
 screen reader names each thing that waits (without the policy's reason for asking, item 1979) and how it waits. A chat
 that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
-listed chat's (a run whose chat is not listed, a session of a campaign) is a row of the same shape: its agent's badge and
+listed chat's (a run whose chat is not listed, a session of a campaign) is a row of the same shape: its agent's face and
 name, what waits and **Needs you**. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
 list's order as the search finds them. **Select** stands on the line of the days' first label. **Settled** stands in the
 dock under the list that keeps its place while the list scrolls (item 1327): the chats that rest past a week, which stood
@@ -81,7 +84,7 @@ app's): the **agents' menu**, the **+** that makes a new agent (item 1259, where
 dialog of its face (shape and colour), its name, what it should do and its instructions, which the bot instructions writer
 writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and
 actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
-one conversation, as each agent is. The agents' menu lists Dot and your agents, each its badge, its name and how many chats it
+one conversation, as each agent is. The agents' menu lists Dot and your agents, each its face, its name and how many chats it
 has, to its conversation (item 1245 for Dot: its home chat, the owner's newest with Dot, else the home, which a message from the home
 does not go on in since item 1350; item 1233 for an agent:
 its home chat, where a message to it goes on, the chat bound to it ever after; its page while it has none), and under them
@@ -107,7 +110,7 @@ schedule's row shows its switch, **Run now** and **Edit**, and keeps **Delete** 
 a microphone no smaller than a copy beside it, each shape seen through a frame of its own (`icons.js`). The sections
 at the foot (Dot's work, a channel's) fold on a click of their label, and the folds are kept between visits. The
 sidebar's head holds the button that folds it away, at its left, and the title. **Select** turns the list
-into checkboxes, each row keeping its badge and the mark of
+into checkboxes, each row keeping its face and the mark of
 its loop (item 635): tick chats (or Select all) and **Delete** asks once, then removes them with every run, step, event
 and approval of theirs; they leave the list at the yes, while the daemon deletes them, and come back with why if the
 delete fails (item 1248). A chat with a run under way is refused, the run of a `dotx` command too: wait for the run to
@@ -162,7 +165,7 @@ Above the chats stand, while they have rows, what waits for you (the approvals a
 left or kept for you, and a run whose browser you took over) and what works (the runs going on, a session of a
 campaign, and a run delegated by another; a schedule about to fire is no work yet, and stands under the home's **Due
 today**, item 608), each a chat's row under a label, **Needs you** and **Working N** (items 836 and 2102); a row opens the run. A run at work that is no chat's latest run, a later session
-of a campaign among them, is drawn as a chat is (item 705): its agent's badge and name over what it is, and the live mark
+of a campaign among them, is drawn as a chat is (item 705): its agent's face and name over what it is, and the live mark
 where its age would stand and **Working…** in its last line; a session wears the campaign's target in its last line. They are `GET
 /api/activity`, which carries the runs that ended today too, for the home's **Today** strip; the Activity page that
 showed it all is gone (item 364), and its address leads to the home. A run that ended shows how long

@@ -76,7 +76,7 @@ message, and carries the bot's id (item 553). Ask the delegated run to end with 
 command or check it ran and the answer. A report without one, or with one that holds no check (a word or two,
 "none"), is marked as a claim (item 1065), so the sender does not close a plan
 step on trust alone. The run's page names the bot in the bar's breadcrumb, with its badge, the name a link to its page (items 1234 and 1329); its rows in
-the sidebar wear the badge (item 1327) and those on the home's Today strip the face. A routine can run as one of your bots (its **Bot** in Settings › Scheduled tasks, item
+the sidebar wear its face (items 1327 and 2256), and it has a row of its own among the sidebar's Bots (item 2256) and those on the home's Today strip the face. A routine can run as one of your bots (its **Bot** in Settings › Scheduled tasks, item
 462; see [Memory and schedules](memory-and-schedules.md)). Deleting a bot leaves its chats, its lessons and its
 learned skills to Dot, and switches its routines off ("switched off: its agent was deleted"), as Dot's with no bot
 named, so that none goes on firing with every tool; one you switch on again runs as Dot, or as the bot you then pick
@@ -216,7 +216,7 @@ later messages are told no team.
 The chat wears the team: the sidebar's row shows the team's name as its bot, and its name ahead of its last
 words, while the chat's latest run is Dot's, which leads the team, and the bar of a run of Dot's there the team's name in its
 breadcrumb (items 1327 and 1329; the faces of two bots stood in both until then); a bot you put in the chat answers as itself, its run's bar and, while
-its run is the latest, the row showing its badge and name. The side panel's Details name the team, a link to its page. The API: `GET
+its run is the latest, the row showing its face and name. The side panel's Details name the team, a link to its page. The API: `GET
 /api/teams` (each team with its bots as they are now and its
 newest chat), `GET /api/teams/{id}` (with its chats), `POST /api/teams` (201; `name`, `purpose` and `agents`, the ids of
 your bots in order; 422 for an id that is not one of your bots, one named twice, or none), `PUT /api/teams/{id}`

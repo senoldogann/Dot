@@ -14,20 +14,25 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
 the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_tokens.py`).
 
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
-  bots' menu, a new bot, a message to Dot); the chats as rows of three lines (the bot's two-letter badge and name with
+  bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
+  `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square, its name and
+  what it is for, to its page), then each bot, every row its drawn face (living while a chat of it works), its name over
+  one line (Needs you, Working…, else its newest chat's last words) and the age of that chat with the unread dot, to its
+  conversation; a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
+  it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop and campaign marks, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
   code reviews and iMessage stand as sections of the same look; and at the foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
-  are a menu behind the first button: each its badge, name and how many chats it has, to its conversation else its page,
-  then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). The badge's letters
-  (`badge.js`) are drawn from `data-code`, a mark of the row and no text. While a row's run works, the badge gives its
-  place to the agent's face, living (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
+  are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
+  page, then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
+  2256, where two letters stood: the phone draws each bot's face) is the look the page remembers for the bot, a group
+  chat's two of its bots' faces. While a row's run works, the face lives (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
   each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it
-  stands still off screen and while the page is away, glows instead under `prefers-reduced-motion`, and the row goes
-  back to its badge once the run rests, waits on the owner or fails. A chat's own face in its page lives the same way
+  stands still off screen and while the page is away, glows instead under `prefers-reduced-motion`, and stands still
+  again once the run rests, waits on the owner or fails. A chat's own face in its page lives the same way
   while its run works. While the search has words, chips stand under it (`searchfinds.js`, `searchscope.js`): **All**,
   **Messages**, **Bots**, **Files**. The chats whose titles hold the words stay the list's rows;
   above them, each kind under its heading, what the chats say (`GET /api/threads/search`, the words found in bold), the
