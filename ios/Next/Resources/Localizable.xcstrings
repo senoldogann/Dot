@@ -13447,6 +13447,17 @@
         }
       }
     },
+    "Opens the group chat's bots and chats": {
+      "comment": "VoiceOver hint of the pill in a group chat's header",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup sohbetinin botlarını ve sohbetlerini açar"
+          }
+        }
+      }
+    },
     "Opens the helper's chat": {
       "comment": "VoiceOver hint of a helper row",
       "localizations": {

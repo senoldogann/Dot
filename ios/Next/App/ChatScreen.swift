@@ -617,7 +617,11 @@ struct ChatScreen: View {
                     placeholder: model.startingChats[thread] != nil
                         ? String(localized: "Starting the chat…", comment: "Placeholder of the composer while a new chat waits for the Mac to name it")
                         : activeRun == nil && startingSince == nil
-                        ? botChat.map { askPlaceholder($0.record.name) } ?? String(localized: "Message Dot", comment: "Placeholder of the composer")
+                        ? botChat.map { chat in
+                            chat.team == nil
+                                ? askPlaceholder(chat.record.name)
+                                : String(localized: "Message the team", comment: "Group chat: the placeholder of the new chat's box")
+                        } ?? String(localized: "Message Dot", comment: "Placeholder of the composer")
                         : followUp == .queue
                             ? String(localized: "Queue a message", comment: "Placeholder of the composer while a run works and follow-ups queue")
                             : String(localized: "Tell the running task", comment: "Placeholder of the composer while a run works and follow-ups steer"),

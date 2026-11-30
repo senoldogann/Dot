@@ -1163,6 +1163,7 @@ TR: dict[str, str] = {
     'No routine': 'Rutin yok',
     'Nothing found': 'Hiçbir şey bulunamadı',
     "Opens the bot's profile": 'Botun profilini açar',
+    "Opens the group chat's bots and chats": 'Grup sohbetinin botlarını ve sohbetlerini açar',
     'Permissions': 'İzinler',
     'Pick a bot on the left, or make a new one.': 'Soldan bir bot seç ya da yenisini oluştur.',
     'Previous': 'Önceki',

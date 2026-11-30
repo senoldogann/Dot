@@ -15,10 +15,11 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
 
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
   bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
-  `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square, its name and
-  what it is for, to its page), then each bot, every row its drawn face (living while a chat of it works), its name over
+  `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square and its name,
+  to its page), then each bot, every row its drawn face (living while a chat of it works), its name over
   one line (Needs you, Working…, else its newest chat's last words) and the age of that chat with the unread dot, to its
-  conversation; a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
+  conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
+  in it while it has no chat in the list; a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop and campaign marks, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,

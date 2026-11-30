@@ -4,63 +4,14 @@ import SwiftUI
 // The home's "+" (PLAN §27): a group chat with some of the owner's bots (a team, item 610, where Dot leads them and hands
 // each its part), and a bot or a team made from the ready ones (items 315 and 504). A team's name, purpose and bots are
 // changed, and a team removed, on the Mac (PLAN §26 cuts team editing from the phone).
+// The group chat itself is `GroupChat.swift`'s.
 
-private var teamsOnTheMac: String { String(localized: "Agents › Your teams", comment: "Where on the Mac: where teams are changed") }
+var teamsOnTheMac: String { String(localized: "Agents › Your teams", comment: "Where on the Mac: where teams are changed") }
 
-/// A group chat (item 2225): it opens as a chat does, the team's faces over the composer, which takes photos and files
-/// and carries the model chip and the chat's settings; the first message starts the chat on this same screen. The team's
-/// bots and its earlier chats are a tap away in the toolbar.
-struct TeamSheet: View {
-    let id: String
-    let close: () -> Void
-    @Environment(AppModel.self) private var model: AppModel
-    @State private var state: Loadable<TeamDetail> = .loading
-    /// The outbox's key of the chat the first message started.
-    @State private var started: String?
-
-    var body: some View {
-        NavigationStack {
-            Group {
-                if case .loaded(let team) = state {
-                    if let key = started {
-                        // Named by the daemon: its own id; before that the key. The screen keeps its identity across the swap.
-                        ChatScreen(thread: model.startedChats[key] ?? key, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
-                    } else {
-                        BotNewChat(botId: dotAgentId, team: team, opened: { started = $0 })
-                    }
-                } else {
-                    SettingsScroll(title: String(localized: "Group chat", comment: "Group chat: the title before its team is read")) {
-                        LoadedPage(state: state, macPlace: teamsOnTheMac, retry: { Task { await load() } }) { _ in EmptyView() }
-                    }
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close, action: close)
-                }
-                if case .loaded(let team) = state {
-                    ToolbarItem(placement: .primaryAction) {
-                        NavigationLink {
-                            TeamDetailsPage(team: team)
-                        } label: {
-                            Label(String(localized: "Bots and chats", comment: "Group chat: the toolbar button that shows the team's bots and its chats"), systemImage: "person.3")
-                        }
-                        .accessibilityIdentifier("team.details")
-                    }
-                }
-            }
-            .task { await load() }
-        }
-    }
-
-    private func load() async {
-        state = await model.read { api throws(DaemonRequestError) in try await api.team(id) }
-    }
-}
-
-/// A team's bots, what it is for, and its earlier chats, each of which opens.
-private struct TeamDetailsPage: View {
+/// A team's bots, what it is for, and its chats, each of which opens (`open`).
+struct TeamDetailsPage: View {
     let team: TeamDetail
+    let open: (String) -> Void
 
     var body: some View {
         SettingsScroll(title: team.record.name) {
@@ -83,9 +34,14 @@ private struct TeamDetailsPage: View {
             if !team.chats.isEmpty {
                 GroupedSection(header: String(localized: "Chats", comment: "Group chat: the team's chats"), footer: nil) {
                     ForEach(team.chats, id: \.id) { chat in
-                        NavigationRow(systemImage: nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage, detail: nil) {
-                            ChatScreen(thread: chat.id, initialPanel: nil, editsFirstQueued: false, find: nil)
+                        Button { open(chat.id) } label: {
+                            ListRow(
+                                systemImage: nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage,
+                                accessory: .detail(rowTime(chat.updatedAt, now: .now)))
                         }
+                        .lineLimit(2)
+                        .buttonStyle(RowPressStyle())
+                        .accessibilityIdentifier("team.chat")
                     }
                 }
             }

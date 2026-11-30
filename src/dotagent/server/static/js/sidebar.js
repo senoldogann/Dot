@@ -866,10 +866,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const teams = read ?? teamList;
     if (!disposed && mine === facesTicket) {
       teamList = teams;
-      const marks = JSON.stringify(teamEntries(teams).map((team) => [team.id, team.members]));
+      const entries = teamEntries(teams, [], new Set());
+      const marks = JSON.stringify(entries.map((team) => [team.id, team.members]));
       if (marks !== teamsMarked) {
         teamFaces.clear();
-        for (const team of teamEntries(teams)) {
+        for (const team of entries) {
           teamFaces.set(team.id, team.members);
         }
         // The rows already drawn wear a team's faces from now on, those of the first paint too; only a chat a team leads
@@ -899,8 +900,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const openTeam = routeTab === "teams" ? (/^#\/teams\/([A-Za-z0-9_-]+)/.exec(location.hash)?.[1] ?? null) : null;
     const leadsTeam = open !== null && open.team !== null && open.team !== undefined && open.team.id === open.actor_id;
     const openBot = open === null || leadsTeam ? null : (open.actor_id ?? DOT_ID);
-    const bots = botEntries(agentList, chats ?? [], new Set(waits.byChat.keys()), dotName());
-    const groups = teamEntries(teamList);
+    const waiting = new Set(waits.byChat.keys());
+    const bots = botEntries(agentList, chats ?? [], waiting, dotName());
+    const groups = teamEntries(teamList, chats ?? [], waiting);
     const folded = isFolded("bots");
     const shown = JSON.stringify([bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })), groups, openBot, openTeam ?? (leadsTeam ? open.actor_id : null), folded]);
     if (shown === botsShown) {

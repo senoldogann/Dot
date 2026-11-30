@@ -18,7 +18,6 @@ struct HomeShell: View {
     @State private var showsNewBot: Bool = false
     @State private var showsApps: Bool = false
     @State private var showsNewTeam: Bool = false
-    @State private var openTeam: TeamToOpen?
     /// Dot's welcome streamed once for an empty Dot (item 2185): forgotten once a chat exists, so an empty Dot again streams it again.
     @AppStorage(PrefKey.welcomeStreamed) private var welcomeStreamed: Bool = false
 
@@ -34,7 +33,7 @@ struct HomeShell: View {
         AdaptiveSplit(selection: $selection) {
             HomeList(
                 selection: $selection, openSettings: { showsSettings = true }, newBot: { showsNewBot = true }, newTeam: { showsNewTeam = true },
-                openApps: { showsApps = true }, openTeam: { openTeam = TeamToOpen(id: $0) })
+                openApps: { showsApps = true })
         } detail: { route in
             // One screen per route, as the phone's push makes it: a bot's held and chosen chats never carry to another
             // bot on the iPad's detail column (item 1923's review).
@@ -66,10 +65,10 @@ struct HomeShell: View {
             NewTeamSheet(
                 made: { team in
                     showsNewTeam = false
-                    openTeam = TeamToOpen(id: team.id)
+                    // The new group chat opens as a new bot's chat does (item 2277): its empty chat, under its own header.
+                    selection = BotRoute(bot: team.id, thread: nil, find: nil)
                 }, close: { showsNewTeam = false })
         }
-        .sheet(item: $openTeam) { team in TeamSheet(id: team.id, close: { openTeam = nil }) }
         .task { await model.loadAgents() }
         .task { await model.loadTeams() }
         .task(id: model.requestedRun) {
@@ -80,6 +79,7 @@ struct HomeShell: View {
                 showsSettings = false
                 showsNewBot = false
                 showsApps = false
+                // A run of a group chat opens under its team's header (the screen finds the team by the chat).
                 selection = BotRoute(bot: head.run.agentId ?? dotAgentId, thread: head.run.threadId, find: nil)
             } catch {
                 if !Task.isCancelled {
@@ -106,19 +106,13 @@ struct HomeShell: View {
     }
 }
 
-/// A group chat the home opens in a sheet.
-struct TeamToOpen: Identifiable, Hashable {
-    let id: String
-}
-
-/// The bot list, then the owner's group chats.
+/// Dot, the owner's group chats, then the bots.
 struct HomeList: View {
     @Binding var selection: BotRoute?
     let openSettings: () -> Void
     let newBot: () -> Void
     let newTeam: () -> Void
     let openApps: () -> Void
-    let openTeam: (String) -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var query: String = ""
     @State private var searching: Bool = false
@@ -149,10 +143,10 @@ struct HomeList: View {
                             .padding(.horizontal, Space.gutter)
                     }
                     if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        let found: HomeFinds = homeFinds(query, bots: bots, hits: hits.value ?? [], files: files.value ?? [])
+                        let found: HomeFinds = homeFinds(query, bots: bots, groups: model.groups, hits: hits.value ?? [], files: files.value ?? [])
                         HomeResults(
                             finds: scopedFinds(found, scope: scope), seeAll: scope == .all ? cutShort(found) : [], scope: scope, hits: hits, files: files,
-                            bots: bots, open: open, pick: { scope = $0 })
+                            bots: bots, groups: model.groups, open: open, pick: { scope = $0 })
                     } else {
                         list
                     }
@@ -249,13 +243,16 @@ struct HomeList: View {
             .accessibilityElement(children: .combine)
         }
         // The owner's group chats first, under their heading, each with its bots' faces (item 2244): they stood at the
-        // end of a long list of bots, where a team Dot made could not be found.
-        if !model.teams.isEmpty {
+        // end of a long list of bots, where a team Dot made could not be found. A row says where its team stands and
+        // opens its latest chat, as a bot's does (item 2277).
+        if !model.groups.isEmpty {
             sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
-            ForEach(model.teams, id: \.record.id) { team in
-                Button { openTeam(team.record.id) } label: { TeamRowView(team: team) }
+            ForEach(model.groups) { group in
+                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, now: .now) }
                     .buttonStyle(RowPressStyle())
-                    .accessibilityIdentifier("home.team.\(team.record.name)")
+                    .background(selection?.bot == group.id ? Tone.nested : Color.clear)
+                    .id(group.id)
+                    .accessibilityIdentifier("home.team.\(group.team.record.name)")
             }
             if bots.count > 1 { sectionHeader(String(localized: "Bots", comment: "Title of the home: the list of bots")) }
         }
@@ -338,13 +335,19 @@ struct HomeList: View {
 
     // MARK: The bottom
 
-    /// "N unread ⌄": each tap goes to the next bot with something unread.
+    /// The rows with something unread or waiting on the owner, in the home's order: Dot, the group chats, the bots.
+    private var unreadRows: [String] {
+        let waits: (Bot) -> Bool = { bot in !model.mutedBots.contains(bot.id) && (bot.unread > 0 || bot.asks > 0) }
+        return bots.prefix(1).filter(waits).map(\.id) + model.groups.filter { $0.unread > 0 || $0.asks > 0 }.map(\.id) + bots.dropFirst().filter(waits).map(\.id)
+    }
+
+    /// "N unread ⌄": each tap goes to the next bot or group chat with something unread.
     @ViewBuilder private func unreadPill(_ proxy: ScrollViewProxy) -> some View {
-        let unread: [Bot] = bots.filter { !model.mutedBots.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }
+        let unread: [String] = unreadRows
         if !unread.isEmpty {
             Button {
-                let target: Bot = unread[nextUnread % unread.count]
-                withAnimation(motionAnimation(.adjust, reduceMotion: reduceMotion)) { proxy.scrollTo(target.id, anchor: .center) }
+                let target: String = unread[nextUnread % unread.count]
+                withAnimation(motionAnimation(.adjust, reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
                 nextUnread += 1
             } label: {
                 HStack(spacing: Space.xs) {
@@ -527,6 +530,8 @@ struct HomeResults: View {
     let hits: Loadable<[ChatHit]>
     let files: Loadable<[FileHit]>
     let bots: [Bot]
+    /// The owner's group chats: a find in one of their chats opens under its team's header.
+    let groups: [GroupChat]
     let open: (BotRoute) -> Void
     let pick: (SearchScope) -> Void
 
@@ -652,11 +657,12 @@ struct HomeResults: View {
     }
 
     private func owner(of thread: String) -> String {
-        bots.first { bot in bot.chats.contains { $0.summary.id == thread } }?.id ?? dotAgentId
+        bots.first { bot in bot.chats.contains { $0.summary.id == thread } }?.id
+            ?? groups.first { group in group.chats.contains { $0.summary.id == thread } }?.id ?? dotAgentId
     }
 
     private func title(of thread: String) -> String {
-        bots.lazy.flatMap(\.chats).first { $0.summary.id == thread }?.summary.title ?? ""
+        (bots.flatMap(\.chats) + groups.flatMap(\.chats)).first { $0.summary.id == thread }?.summary.title ?? ""
     }
 }
 
@@ -838,38 +844,61 @@ struct NewBotSheet: View {
     }
 }
 
-/// A group chat's row on the home (item 2244): its bots' faces overlapping, its name and who is in it.
+/// A group chat's row on the home (items 2244 and 2277): its bots' faces overlapping, its name, where it stands (what
+/// waits on the owner, its work) or else the last line of its latest chat, or who is in it while it has no chat; the
+/// day or a live mark while it works, and the unread dot.
 struct TeamRowView: View {
-    let team: TeamSummary
+    let group: GroupChat
+    let now: Date
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
-    private var members: [TeamMember] { team.members ?? [] }
+    private var members: [TeamMember] { group.team.members ?? [] }
+    private var state: RowState { groupState(group) }
 
     var body: some View {
-        HStack(spacing: Space.m) {
-            ZStack(alignment: .leading) {
-                if members.isEmpty {
-                    Symbol(name: "person.3", context: .tool).foregroundStyle(Tone.secondary)
-                } else {
-                    ForEach(Array(members.prefix(3).enumerated()), id: \.element.id) { index, member in
-                        BotFace(id: member.id, look: member.look, size: 26)
-                            .offset(x: CGFloat(index) * 16)
+        HStack(alignment: .center, spacing: Space.m) {
+            // Two faces in the square a bot's face takes, so that every row's name starts in one column.
+            TeamFaces(members: members, size: 27, most: 2)
+                .frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Text(group.team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                    Spacer(minLength: Space.xs)
+                    if let latest = group.latest {
+                        RowTrailing(state: state, time: rowTime(latest.summary.updatedAt, now: now))
+                    }
+                }
+                HStack(alignment: .center, spacing: Space.xs) {
+                    RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                    Spacer(minLength: Space.xs)
+                    if group.unread > 0 || group.asks > 0 {
+                        Circle().fill(Tone.action).frame(width: 9, height: 9)
                     }
                 }
             }
-            .frame(width: 58, height: 44, alignment: .leading)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
-                if !members.isEmpty {
-                    Text(members.map(\.name).formatted(.list(type: .and)))
-                        .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(1)
-                }
-            }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, Space.gutter)
-        .frame(minHeight: Metric.rowWithDescription)
+        .frame(minHeight: 72)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(groupLabel(group))
     }
+
+    private var preview: String {
+        if let latest = group.latest, !latest.summary.lastMessage.isEmpty { return latest.summary.lastMessage }
+        return members.map(\.name).formatted(.list(type: .and))
+    }
+}
+
+/// What VoiceOver reads for a group chat: its name, what waits, its last line or who is in it.
+func groupLabel(_ group: GroupChat) -> String {
+    var parts: [String] = [group.team.record.name]
+    if let words = rowStateWords(groupState(group)) { parts.append(words) }
+    if group.unread > 0 { parts.append(String(localized: "Unread", comment: "VoiceOver: a bot has unread chats")) }
+    if let latest = group.latest, !latest.summary.lastMessage.isEmpty {
+        parts.append(latest.summary.lastMessage)
+    } else {
+        parts.append((group.team.members ?? []).map(\.name).formatted(.list(type: .and)))
+    }
+    return parts.filter { !$0.isEmpty }.joined(separator: ", ")
 }

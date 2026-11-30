@@ -13,9 +13,14 @@ const TEAM_FACES = 2;
 /**
  * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest", line: string,
  *   at: number | null, unread: boolean, home: { latest_run_id: string } | null }} BotEntry
- * @typedef {{ id: string, name: string, members: Array<{ id: string, look: object | null }>, line: string,
- *   at: number | null }} TeamEntry
+ * @typedef {{ id: string, name: string, members: Array<{ id: string, look: object | null }>,
+ *   state: "needs" | "working" | "rest", line: string, at: number | null, unread: boolean }} TeamEntry
  */
+
+/** Whether a team leads the chat: it is the group chat's then, not Dot's (item 2256). */
+function ledByTeam(chat) {
+  return chat.team !== null && chat.team !== undefined && chat.team.id === chat.actor_id;
+}
 
 /**
  * The bots' rows (pure): one per agent of `agents` (the `GET /agents` summaries, Dot first, in their order), from the
@@ -31,7 +36,7 @@ const TEAM_FACES = 2;
 export function botEntries(agents, chats, waiting, dotName) {
   return agents.map(({ record, home }) => {
     const own = chats
-      .filter((chat) => (chat.actor_id ?? DOT_ID) === record.id && !(chat.team !== null && chat.team !== undefined && chat.team.id === chat.actor_id))
+      .filter((chat) => (chat.actor_id ?? DOT_ID) === record.id && !ledByTeam(chat))
       .sort((one, other) => other.updated_at - one.updated_at);
     const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
     const working = own.some((chat) => WORKING.has(chat.latest_status));
@@ -51,23 +56,35 @@ export function botEntries(agents, chats, waiting, dotName) {
 }
 
 /**
- * The group chats' rows (pure), from `GET /teams`: each team's name, the faces of its first bots and what it is for or
- * who is in it, with the age of its newest chat.
+ * The group chats' rows (pure), from `GET /teams`: each team's name, the faces of its first bots, and where it stands
+ * as a bot's row says it (item 2277): Needs you or Working… while one of the chats it leads does (`chats`, the list's
+ * rows; `waiting`, the ids of those that wait for the owner), else its newest chat's last words, else what it is for or
+ * who is in it; with the age of its newest chat and whether one of its chats is unread. A team's row said nothing of
+ * its chats: a group chat at work showed nowhere at the head of the sidebar (the owner's report of 2026-11-30).
  * @param {Array<{ record: { id: string, name: string, purpose?: string }, members?: Array<{ id: string, name: string,
  *   look?: object | null }>, latest?: { updated_at: number } | null }>} teams
+ * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
+ *   unread?: boolean, updated_at: number, last_message?: string }>} chats
+ * @param {Set<string>} waiting
  * @returns {TeamEntry[]}
  */
-export function teamEntries(teams) {
+export function teamEntries(teams, chats, waiting) {
   return teams.map(({ record, members, latest }) => {
     const bots = members ?? [];
     const purpose = (record.purpose ?? "").trim();
+    const own = chats.filter((chat) => ledByTeam(chat) && chat.actor_id === record.id).sort((one, other) => other.updated_at - one.updated_at);
+    const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
+    const working = own.some((chat) => WORKING.has(chat.latest_status));
+    const said = (own[0]?.last_message ?? "").trim() || (purpose !== "" ? purpose : bots.map((bot) => bot.name).join(", "));
     return {
       id: record.id,
       name: record.name,
       members: bots.slice(0, TEAM_FACES).map((bot) => ({ id: bot.id, look: bot.look ?? null })),
-      line: purpose !== "" ? purpose : bots.map((bot) => bot.name).join(", "),
-      at: latest?.updated_at ?? null,
+      state: needs ? "needs" : working ? "working" : "rest",
+      line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
+      // The list holds only the newest chats: a team whose chats are all older keeps the age `GET /teams` read.
+      at: own[0]?.updated_at ?? latest?.updated_at ?? null,
+      unread: own.some((chat) => chat.unread === true),
     };
   });
 }
-

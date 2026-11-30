@@ -38,7 +38,7 @@ final class BotsTests: XCTestCase {
     }
 
     func testAChatBelongsToItsAgentAndEveryOtherChatToDot() {
-        let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+        let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         XCTAssertEqual(built.map(\.id), ["dot", "a1", "a2"], "Dot first, then the one that moved last, then one with no chat")
         XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "a campaign's chat is Dot's")
         XCTAssertEqual(built[1].chats.map(\.summary.id), ["t2", "t4"], "the chat that moved last first")
@@ -48,8 +48,46 @@ final class BotsTests: XCTestCase {
         XCTAssertNil(built[2].latest)
     }
 
+    private func team(_ id: String, _ name: String) -> TeamSummary {
+        TeamSummary(
+            record: NamedRecord(id: id, name: name, role: nil),
+            members: [TeamMember(id: "a1", name: "Researcher", look: nil), TeamMember(id: "a2", name: "Writer", look: nil)])
+    }
+
+    /// Item 2277: a chat a team leads wears the team as its actor. It stood among Dot's chats, so a group chat opened
+    /// under Dot's name, Dot said Working for it, and the team's own row said nothing (the owner's report of
+    /// 2026-11-30).
+    func testAChatATeamLeadsIsTheTeamsAndNotDots() {
+        let desk: TeamSummary = team("team-1", "Content team")
+        let idle: TeamSummary = team("team-2", "Growth team")
+        var led: [ThreadRow] = rows
+        led.append(row("g1", actor: "team-1", updated: 500, unread: true, asks: 0, title: "Launch post", last: "Draft ready"))
+        led.append(row("g2", actor: "team-1", updated: 450, unread: false, asks: 2, title: "Newsletter", last: "Which list?"))
+        let built: [Bot] = bots(
+            agents: agents, rows: led, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: ["team-1", "team-2"])
+        XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "Dot keeps its own and the campaign's, not the team's")
+        XCTAssertEqual(built[0].unread, 1, "the team's unread chat is not Dot's")
+        let groups: [GroupChat] = groupChats(teams: [desk, idle], rows: led, gone: [])
+        XCTAssertEqual(groups.map(\.id), ["team-1", "team-2"], "in the teams' own order")
+        XCTAssertEqual(groups[0].chats.map(\.summary.id), ["g1", "g2"], "the chat that moved last first")
+        XCTAssertEqual(groups[0].latest?.summary.id, "g1")
+        XCTAssertEqual(groups[0].unread, 1)
+        XCTAssertEqual(groups[0].asks, 2)
+        XCTAssertNil(groups[1].latest, "a team with no chat yet")
+        XCTAssertEqual(groupChats(teams: [desk], rows: led, gone: ["g1"])[0].chats.map(\.summary.id), ["g2"], "a chat being deleted is gone")
+        // What waits on the owner in any of its chats is the group's state; with none, the strongest of its chats.
+        XCTAssertEqual(groupState(groups[0]), .needsYou)
+        XCTAssertEqual(groupState(groups[1]), .rest)
+        // The other group chats with something unread count in a chat's "‹ N" beside the bots.
+        XCTAssertEqual(unreadGroups(groups, except: nil), 1)
+        XCTAssertEqual(unreadGroups(groups, except: "team-1"), 0)
+        // A group chat's own chats are found by their titles, as a bot's are.
+        XCTAssertEqual(homeFinds("newsletter", bots: built, groups: groups, hits: [], files: []).chats.map(\.summary.id), ["g2"])
+        XCTAssertEqual(homeFinds("newsletter", bots: built, groups: [], hits: [], files: []).chats.map(\.summary.id), [])
+    }
+
     func testPinnedBotsComeFirstInTheirOrderAndDotWithoutARecordKeepsItsChats() {
-        let built: [Bot] = bots(agents: Array(agents.dropFirst()), rows: rows, pinned: ["a2"], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+        let built: [Bot] = bots(agents: Array(agents.dropFirst()), rows: rows, pinned: ["a2"], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         XCTAssertEqual(built.map(\.id), ["dot", "a2", "a1"])
         XCTAssertEqual(built[0].record.name, "Dot")
         XCTAssertEqual(built[0].chats.count, 2)
@@ -58,20 +96,20 @@ final class BotsTests: XCTestCase {
     func testABotWhoseChatsAreOutsideTheListsWindowOpensItsHomeChat() throws {
         let home: ThreadSummary = row("t9", actor: "a2", updated: 5, unread: true, asks: 0, title: "Writer", last: "Draft ready").summary
         let withHome: [AgentSummary] = [agents[0], agents[1], AgentSummary(record: agents[2].record, home: home, load: nil)]
-        let built: [Bot] = bots(agents: withHome, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+        let built: [Bot] = bots(agents: withHome, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         let writer: Bot = try XCTUnwrap(built.first { $0.id == "a2" })
         XCTAssertEqual(writer.latest?.summary.id, "t9", "the daemon's home chat, though the list's newest chats leave it out")
         XCTAssertEqual(writer.unread, 1)
         let again: [Bot] = bots(
             agents: [agents[0], AgentSummary(record: agents[1].record, home: rows[1].summary, load: nil), agents[2]], rows: rows, pinned: [],
-            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         XCTAssertEqual(again.first { $0.id == "a1" }?.chats.map(\.summary.id), ["t2", "t4"], "a home already listed is not added twice")
         let seen: ThreadSummary = row("t9", actor: "a2", updated: 5, unread: false, asks: 0, title: "Writer", last: "Draft ready").summary
         let reread: [Bot] = bots(
             agents: [agents[0], agents[1], AgentSummary(record: agents[2].record, home: seen, load: nil)], rows: rows, pinned: [],
-            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         XCTAssertEqual(reread.first { $0.id == "a2" }?.unread, 0, "the home read again once seen stops counting")
-        let deleted: [Bot] = bots(agents: withHome, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: ["t9"])
+        let deleted: [Bot] = bots(agents: withHome, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: ["t9"], teams: [])
         XCTAssertEqual(deleted.first { $0.id == "a2" }?.chats.count, 0, "item 1965: a home deleted or being deleted is not shown")
     }
 
@@ -92,43 +130,43 @@ final class BotsTests: XCTestCase {
             chat("sent", source: "team", updated: 600, unread: true, asks: 0),
         ]
         let talk: ThreadRow = chat("talk", source: "phone", updated: 100, unread: false, asks: 0)
-        let dot: Bot = bots(agents: [agents[0]], rows: work + [talk], pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])[0]
+        let dot: Bot = bots(agents: [agents[0]], rows: work + [talk], pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])[0]
         XCTAssertEqual(dot.unread, 0, "Dot's own work is no unread conversation")
         XCTAssertEqual(dot.latest?.summary.id, "talk", "a tap opens the owner's own chat, not the newest review")
         XCTAssertEqual(dot.chats.count, 5, "the work stays among Dot's chats")
 
         let asking: Bot = bots(
             agents: [agents[0]], rows: [chat("daily", source: "schedule", updated: 800, unread: true, asks: 1)], pinned: [],
-            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])[0]
+            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])[0]
         XCTAssertEqual(asking.asks, 1, "work that waits on the owner still marks Dot")
         XCTAssertEqual(asking.latest?.summary.id, "daily", "with no conversation, the newest chat opens")
         let read: Bot = bots(
             agents: [agents[0]], rows: [chat("talk", source: "ui", updated: 100, unread: true, asks: 0)], pinned: [],
-            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])[0]
+            fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])[0]
         XCTAssertEqual(read.unread, 1, "an unread conversation still marks Dot")
     }
 
     func testTheUnreadCountLeavesOutTheCurrentBotAndTheMutedOnes() {
-        let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+        let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         XCTAssertEqual(unreadBots(built, except: nil, muted: []), 2)
         XCTAssertEqual(unreadBots(built, except: "a1", muted: []), 1)
         XCTAssertEqual(unreadBots(built, except: nil, muted: ["dot"]), 1)
     }
 
     func testTheSearchFindsBotsChatsAndMessagesEachChatOnce() {
-        let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [])
+        let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         let hits: [ChatHit] = [
             ChatHit(threadId: "t2", seq: 3, kind: "m", ref: "user", snippet: "the [sources] list"),
             ChatHit(threadId: "t1", seq: 1, kind: "m", ref: "user", snippet: "no [sources] today"),
             ChatHit(threadId: "t1", seq: 4, kind: "r", ref: "r-t1", snippet: "[sources] again"),
         ]
-        let found: HomeFinds = homeFinds("sources", bots: built, hits: hits, files: [])
+        let found: HomeFinds = homeFinds("sources", bots: built, groups: [], hits: hits, files: [])
         XCTAssertEqual(found.bots.map(\.id), ["a1"], "the role holds the word")
         XCTAssertEqual(found.chats.map(\.summary.id), ["t2"])
         XCTAssertEqual(found.messages.map(\.threadId), ["t1"], "a chat found by its title is not named again, nor twice")
-        XCTAssertTrue(homeFinds("  ", bots: built, hits: hits, files: []).isEmpty)
-        XCTAssertEqual(homeFinds("writer xyz", bots: built, hits: [], files: []).bots.map(\.id), [], "every word must match")
-        XCTAssertEqual(homeFinds("drafts posts", bots: built, hits: [], files: []).bots.map(\.id), ["a2"])
+        XCTAssertTrue(homeFinds("  ", bots: built, groups: [], hits: hits, files: []).isEmpty)
+        XCTAssertEqual(homeFinds("writer xyz", bots: built, groups: [], hits: [], files: []).bots.map(\.id), [], "every word must match")
+        XCTAssertEqual(homeFinds("drafts posts", bots: built, groups: [], hits: [], files: []).bots.map(\.id), ["a2"])
     }
 
     func testANewBotIsItsNameWhatItDoesAndItsEditedInstructionsAndARenameKeepsEverythingElse() throws {
@@ -210,7 +248,7 @@ final class BotsTests: XCTestCase {
             """
         let summary: AgentSummary = try JSONDecoder().decode(AgentSummary.self, from: Data(json.utf8))
         XCTAssertEqual(summary.load?.reasons, [OverloadReason(kind: "orders", count: 7, limit: 5)])
-        let found: [Bot] = bots(agents: [agents[0], summary], rows: [], pinned: [], fallbackDot: agents[0].record, gone: [])
+        let found: [Bot] = bots(agents: [agents[0], summary], rows: [], pinned: [], fallbackDot: agents[0].record, gone: [], teams: [])
         XCTAssertEqual(found.map(\.overloaded), [false, true])
         let old: AgentSummary = try JSONDecoder().decode(AgentSummary.self, from: Data(json.replacingOccurrences(of: "\"load\":", with: "\"unused\":").utf8))
         XCTAssertNil(old.load)

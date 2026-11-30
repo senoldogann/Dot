@@ -161,11 +161,16 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
    off, as the web's Agents page makes one) or a group chat (a team of the owner's bots, or a ready team, item 2061:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
-   its bots' faces and names, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
-   once, item 2244, and a team's sheet opens as a
+   two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
+   once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
+   bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
+   mark and the unread dot, and opens its latest chat under the team's own header, the pill its bots' faces and its
+   name; Dot's row and Dot's chats no longer carry it. The pill, and Bots and chats in the menu, open the team's bots
+   and its chats, each of which opens in place; the switcher strip holds the team's other chats at work; New chat pushes
+   the team's empty chat. A team with no chat yet, and one just made, opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
-   settings, its first message starting the chat with the team, `team_id`, on the same screen; its bots and earlier chats
-   are under the toolbar's Bots and chats; a team is changed or removed on the Mac), a bot's chat under its
+   settings, its first message starting the chat with the team, `team_id`, on the same screen;
+   a team is changed or removed on the Mac), a bot's chat under its
    own header and menu, with a switcher strip under the header (item 2241) of the bot's other chats that work or wait on
    the owner, each a tap away in place, and, when a chat's newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too), its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping

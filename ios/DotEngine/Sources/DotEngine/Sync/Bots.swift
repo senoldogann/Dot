@@ -1,8 +1,8 @@
 import Foundation
 
 /// A bot of the phone's home (PLAN §27, item 1881): Dot or one of the owner's agents, with the chats it wears. A chat
-/// belongs to the agent whose face it wears (`actor_id`); every other chat (Dot's own, a schedule's, a code review's, a
-/// campaign's, a team's) belongs to Dot.
+/// belongs to the agent whose face it wears (`actor_id`); a chat a team leads is the team's (`GroupChat`, item 2277);
+/// every other chat (Dot's own, a schedule's, a code review's, a campaign's) belongs to Dot.
 public struct Bot: Sendable, Hashable, Identifiable {
     public let record: AgentRecord
     /// Its chats, the one that moved last first.
@@ -42,17 +42,64 @@ let workSources: Set<String> = ["initiative", "schedule", "team", "review"]
 /// Whether a chat is one the owner holds with the bot, not one of Dot's own work (pure).
 public func isConversation(_ chat: ThreadSummary) -> Bool { !workSources.contains(chat.source) }
 
+/// A group chat of the home (item 2277): one of the owner's teams with the chats it leads, the one that moved last
+/// first. A chat a team leads wears the team as its actor (`actor_id` is the team's id). It stood among Dot's chats: a
+/// group chat opened under Dot's name, Dot's row said Working for it, and the team's own row said nothing of it (the
+/// owner's report of 2026-11-30).
+public struct GroupChat: Sendable, Hashable, Identifiable {
+    public let team: TeamSummary
+    public let chats: [ThreadRow]
+    /// How many of its chats the owner has not seen since they ended.
+    public let unread: Int
+    /// How many asks wait on the owner across its chats.
+    public let asks: Int
+
+    public var id: String { team.record.id }
+    /// The chat a tap on the group opens: the one that moved last; `nil` for a team with no chat yet.
+    public var latest: ThreadRow? { chats.first }
+
+    public init(team: TeamSummary, chats: [ThreadRow], unread: Int, asks: Int) {
+        self.team = team
+        self.chats = chats
+        self.unread = unread
+        self.asks = asks
+    }
+}
+
+/// The owner's group chats, in the order of `teams` (`GET /api/teams`), each with the chats of `rows` it leads but
+/// those `gone` names (pure). `rows` holds only the newest chats the list read; a team's older chats are on its page.
+public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String>) -> [GroupChat] {
+    var led: [String: [ThreadRow]] = [:]
+    for row in rows where !gone.contains(row.summary.id) {
+        if let actor = row.summary.actorId { led[actor, default: []].append(row) }
+    }
+    return teams.map { team in
+        let chats: [ThreadRow] = (led[team.record.id] ?? []).sorted { $0.summary.updatedAt > $1.summary.updatedAt }
+        return GroupChat(team: team, chats: chats, unread: chats.filter(\.summary.unread).count, asks: chats.reduce(0) { $0 + $1.asks })
+    }
+}
+
+/// How many group chats other than `current` have something unread or waiting on the owner (pure): counted with the
+/// bots' in a chat's "‹ N".
+public func unreadGroups(_ groups: [GroupChat], except current: String?) -> Int {
+    groups.filter { $0.id != current && ($0.unread > 0 || $0.asks > 0) }.count
+}
+
 /// The bots of the home: Dot first, then the agents, pinned ones first (in the order `pinned` lists them), then the
 /// one that moved last. `agents` is `GET /api/agents` (Dot first); with no Dot among them (not read yet), Dot is drawn
 /// from `fallbackDot` so its chats are never lost. `rows` holds only the newest chats the list read (the daemon's
 /// window); a bot's home chat (`AgentSummary.home`, found however many chats are newer) stands among its chats when the
-/// window left it out, unless `gone` names it.
-public func bots(agents: [AgentSummary], rows: [ThreadRow], pinned: [String], fallbackDot: AgentRecord, gone: Set<String>) -> [Bot] {
+/// window left it out, unless `gone` names it. A chat one of `teams` leads (the ids of the owner's teams) is no bot's:
+/// it stands in its group chat (`groupChats`, item 2277).
+public func bots(
+    agents: [AgentSummary], rows: [ThreadRow], pinned: [String], fallbackDot: AgentRecord, gone: Set<String>, teams: Set<String>
+) -> [Bot] {
     let dotRecord: AgentRecord = agents.first { $0.record.id == dotAgentId }?.record ?? fallbackDot
     let others: [AgentRecord] = agents.map(\.record).filter { $0.id != dotAgentId }
     let known: Set<String> = Set(others.map(\.id))
     var byBot: [String: [ThreadRow]] = [:]
     for row in rows {
+        if let actor = row.summary.actorId, teams.contains(actor) { continue }
         let owner: String = row.summary.actorId.flatMap { known.contains($0) ? $0 : nil } ?? dotAgentId
         byBot[owner, default: []].append(row)
     }
@@ -109,14 +156,15 @@ public struct HomeFinds: Sendable, Equatable {
     public var isEmpty: Bool { bots.isEmpty && chats.isEmpty && messages.isEmpty && files.isEmpty }
 }
 
-public func homeFinds(_ query: String, bots: [Bot], hits: [ChatHit], files: [FileHit]) -> HomeFinds {
+public func homeFinds(_ query: String, bots: [Bot], groups: [GroupChat], hits: [ChatHit], files: [FileHit]) -> HomeFinds {
     let words: [String] = query.split(whereSeparator: \.isWhitespace).map(String.init)
     guard !words.isEmpty else { return HomeFinds(bots: [], chats: [], messages: [], files: []) }
     func holds(_ texts: [String]) -> Bool {
         words.allSatisfy { word in texts.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
     }
     let foundBots: [Bot] = bots.filter { holds([$0.record.name, $0.record.role]) }
-    let foundChats: [ThreadRow] = bots.flatMap(\.chats).filter { holds([$0.summary.title, $0.summary.lastMessage]) }
+    // The group chats' own chats are found by their titles as the bots' are (item 2277).
+    let foundChats: [ThreadRow] = (bots.flatMap(\.chats) + groups.flatMap(\.chats)).filter { holds([$0.summary.title, $0.summary.lastMessage]) }
     let named: Set<String> = Set(foundChats.map(\.summary.id))
     var seen: Set<String> = named
     let messages: [ChatHit] = hits.filter { seen.insert($0.threadId).inserted }

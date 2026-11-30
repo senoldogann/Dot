@@ -44,6 +44,13 @@ public func rowState(_ row: ThreadRow) -> RowState {
     return .rest
 }
 
+/// Where a group chat stands (pure, item 2277): something waits on the owner in any of its chats, else the strongest
+/// state of its chats, as a bot's.
+public func groupState(_ group: GroupChat) -> RowState {
+    if group.asks > 0 { return .needsYou }
+    return group.chats.map(rowState).min { $0.rank < $1.rank } ?? .rest
+}
+
 /// Where a bot stands (pure): something waits on the owner in any of its chats, else the strongest state of its
 /// conversations (`isConversation`: Dot's own work does not make it look busy, item 1912), the newest first on a tie.
 public func botState(_ bot: Bot) -> RowState {
