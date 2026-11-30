@@ -11,7 +11,7 @@ struct ChatDrafts: View {
     @Environment(AppModel.self) private var model: AppModel
 
     var body: some View {
-        let drafts: [DraftRecord] = model.chats[thread]?.view?.drafts ?? []
+        let drafts: [DraftRecord] = model.chat(thread)?.view?.drafts ?? []
         ForEach(drafts, id: \.id) { record in
             DraftCard(record: record)
         }

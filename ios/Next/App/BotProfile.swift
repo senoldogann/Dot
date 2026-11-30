@@ -450,7 +450,7 @@ struct BotComputerRow: View {
 
     private func open() {
         for row in bot.chats {
-            if let facts = liveRunFacts(model.chats[row.summary.id]) {
+            if let facts = liveRunFacts(model.chat(row.summary.id)) {
                 live = LiveCover(follow: LiveFollow(run: facts.run, surface: facts.surface), facts: facts)
                 return
             }

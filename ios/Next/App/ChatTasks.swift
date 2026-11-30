@@ -64,7 +64,7 @@ struct TasksSheet: View {
     /// have been read again for.
     @State private var fresh: TasksView?
 
-    private var tasks: [ChatTaskView] { (fresh ?? model.chats[thread]?.view?.tasks)?.tasks ?? [] }
+    private var tasks: [ChatTaskView] { (fresh ?? model.chat(thread)?.view?.tasks)?.tasks ?? [] }
 
     var body: some View {
         List {

@@ -10,9 +10,18 @@ extension AppModel {
         id: dotAgentId, name: "Dot", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
         pausedAt: nil, refuses: nil)
 
-    /// The home's bots, Dot first, from the agents and the chat list as they stand.
+    /// The home's bots, Dot first, from the agents and the chat list as they stand: built again only when one of those
+    /// changed (item 2239). The inputs are read first in any case, so a screen that reads the bots is drawn again when
+    /// they change.
     var bots: [Bot] {
-        DotEngine.bots(agents: agents, rows: list.rows, pinned: pinnedBots, fallbackDot: Self.fallbackDot, gone: goneChats)
+        let agents: [AgentSummary] = agents
+        let rows: [ThreadRow] = list.rows
+        let pinned: [String] = pinnedBots
+        let gone: Set<String> = goneChats
+        if let memo = botsMemo, memo.agents == agents, memo.rows == rows, memo.pinned == pinned, memo.gone == gone { return memo.bots }
+        let built: [Bot] = DotEngine.bots(agents: agents, rows: rows, pinned: pinned, fallbackDot: Self.fallbackDot, gone: gone)
+        botsMemo = BotsMemo(agents: agents, rows: rows, pinned: pinned, gone: gone, bots: built)
+        return built
     }
 
     /// The bot a chat belongs to.

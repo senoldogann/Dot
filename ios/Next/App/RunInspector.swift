@@ -47,7 +47,7 @@ struct RunInspector: View {
     @AppStorage(PrefKey.chatSections) private var keptSections: String = ""
     @State private var customizing: Bool = false
 
-    private var view: ThreadView? { model.chats[thread]?.view }
+    private var view: ThreadView? { model.chat(thread)?.view }
     private var run: RunRecord? { view.flatMap { DotEngine.ownRuns(of: $0).last } }
     private var macPlace: String { String(localized: "the chat on the web", comment: "Where on the Mac a chat's action is done") }
 
@@ -459,7 +459,7 @@ struct RunInspector: View {
 
     /// The share of the model's context the newest step read.
     private var contextMeter: Double? {
-        guard let run, let events = model.chats[thread]?.runs[run.id]?.events else { return nil }
+        guard let run, let events = model.chat(thread)?.runs[run.id]?.events else { return nil }
         guard let used = events.last(where: { $0.data["input_tokens"]?.int != nil })?.data["input_tokens"]?.int else { return nil }
         guard let window = model.models.flatMap(\.models).first(where: { $0.ref == run.model })?.contextLength, window > 0 else { return nil }
         return min(1, Double(used) / Double(window))
