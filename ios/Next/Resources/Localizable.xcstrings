@@ -10425,6 +10425,17 @@
         }
       }
     },
+    "Main chat": {
+      "comment": "Chat switcher: the chip of the chat that started the helpers (item 2241)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana sohbet"
+          }
+        }
+      }
+    },
     "Main model": {
       "comment": "Bot profile: an agent on the configured main model\nModels: the main model",
       "localizations": {
@@ -18339,6 +18350,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yüzeyler (çerçevesiz)"
+          }
+        }
+      }
+    },
+    "Switch chat": {
+      "comment": "VoiceOver: the strip of chats under a chat's header (item 2241)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet değiştir"
           }
         }
       }

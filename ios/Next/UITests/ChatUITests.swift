@@ -740,6 +740,27 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 3), .completed, "folded, the line says the work again")
     }
 
+    /// Item 2241: a chat whose run has two helpers shows them in the switcher under its header; a chip opens its helper's
+    /// chat in the sheet, whose own switcher goes to the sister helper in place.
+    func testTheSwitcherGoesBetweenAChatsHelpers() {
+        let app: XCUIApplication = launch("n2-chat")
+        let chips: XCUIElementQuery = app.buttons.matching(identifier: "switcher.chip")
+        XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(chips.count, 3, "the main chat and its two helpers")
+        XCTAssertTrue(chips.element(boundBy: 0).isSelected, "the main chat is the one on screen")
+        chips.element(boundBy: 1).tap()
+        let close: XCUIElement = app.buttons["helperChat.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "the helper's chat opens in the sheet")
+        // The chat beneath keeps its own strip: the sheet's chip is the one that can be tapped.
+        let sisters: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "switcher.chip", "Read the calendar"))
+        XCTAssertTrue(sisters.firstMatch.waitForExistence(timeout: 3))
+        guard let sister = sisters.allElementsBoundByIndex.first(where: { $0.isHittable }) else { return XCTFail("the sheet shows the sister helper's chip") }
+        sister.tap()
+        let chosen: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: sister)
+        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 3), .completed, "the sister's chat is shown in the same sheet")
+        XCTAssertTrue(close.exists, "the sheet stays")
+    }
+
     /// Item 1904: a failed run ends in one plain row, "The run failed · <reason>" (with Continue and Retry as text
     /// buttons on it when offered); the finished run's fold says how long it worked, no counts.
     func testAFailedRunIsOnePlainRowAndTheFoldSaysOnlyHowLong() {
