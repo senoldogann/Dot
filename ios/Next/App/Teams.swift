@@ -7,104 +7,88 @@ import SwiftUI
 
 private var teamsOnTheMac: String { String(localized: "Agents › Your teams", comment: "Where on the Mac: where teams are changed") }
 
-/// A group chat: its bots, its chats, and a box that starts a new chat with the team.
+/// A group chat (item 2225): it opens as a chat does, the team's faces over the composer, which takes photos and files
+/// and carries the model chip and the chat's settings; the first message starts the chat on this same screen. The team's
+/// bots and its earlier chats are a tap away in the toolbar.
 struct TeamSheet: View {
     let id: String
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<TeamDetail> = .loading
-    @State private var message: String = ""
-    @State private var sending: Bool = false
-    @State private var problem: SettingsFailure?
+    /// The outbox's key of the chat the first message started.
     @State private var started: String?
 
     var body: some View {
         NavigationStack {
-            SettingsScroll(title: state.value?.record.name ?? String(localized: "Group chat", comment: "Group chat: the title before its team is read")) {
-                if let problem { FailureBanner(failure: problem, macPlace: teamsOnTheMac, retry: nil) }
-                LoadedPage(state: state, macPlace: teamsOnTheMac, retry: { Task { await load() } }) { team in
-                    members(team)
-                    GroupedSection(
-                        header: String(localized: "New chat", comment: "Group chat: the box that starts a new chat with the team"),
-                        footer: String(localized: "Dot leads the team: it hands each bot its part and puts their answers together.", comment: "Group chat: how a team's chat works")
-                    ) {
-                        TextField(String(localized: "Message the team", comment: "Group chat: the placeholder of the new chat's box"), text: $message, axis: .vertical)
-                            .textRole(.body)
-                            .lineLimit(2...8)
-                            .padding(Space.groupedGutter)
-                            .accessibilityIdentifier("team.message")
-                        Button(String(localized: "Send", comment: "Group chat: starts the new chat")) { send() }
-                            .buttonStyle(PrimaryButtonStyle())
-                            .disabled(sending || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            .padding([.horizontal, .bottom], Space.groupedGutter)
-                            .accessibilityIdentifier("team.send")
+            Group {
+                if case .loaded(let team) = state {
+                    if let key = started {
+                        // Named by the daemon: its own id; before that the key. The screen keeps its identity across the swap.
+                        ChatScreen(thread: model.startedChats[key] ?? key, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
+                    } else {
+                        BotNewChat(botId: dotAgentId, team: team, opened: { started = $0 })
                     }
-                    chats(team.chats)
+                } else {
+                    SettingsScroll(title: String(localized: "Group chat", comment: "Group chat: the title before its team is read")) {
+                        LoadedPage(state: state, macPlace: teamsOnTheMac, retry: { Task { await load() } }) { _ in EmptyView() }
+                    }
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close, action: close)
                 }
+                if case .loaded(let team) = state {
+                    ToolbarItem(placement: .primaryAction) {
+                        NavigationLink {
+                            TeamDetailsPage(team: team)
+                        } label: {
+                            Label(String(localized: "Bots and chats", comment: "Group chat: the toolbar button that shows the team's bots and its chats"), systemImage: "person.3")
+                        }
+                        .accessibilityIdentifier("team.details")
+                    }
+                }
             }
             .task { await load() }
-            .refreshable { await load() }
-            .navigationDestination(isPresented: Binding(get: { started != nil }, set: { if !$0 { started = nil } })) {
-                if let key = started {
-                    ChatScreen(thread: model.startedChats[key] ?? key, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
-                }
-            }
-        }
-    }
-
-    private func members(_ team: TeamDetail) -> some View {
-        GroupedSection(header: String(localized: "Bots", comment: "Group chat: the bots of the team"), footer: team.record.purpose.isEmpty ? nil : team.record.purpose) {
-            ForEach(team.members) { agent in
-                HStack(spacing: Space.s) {
-                    BotFace(id: agent.id, look: agent.look, size: 32).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(agent.name).textRole(.body).foregroundStyle(Tone.text)
-                        if !agent.role.isEmpty { Text(agent.role).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2) }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, Space.groupedGutter)
-                .padding(.vertical, Space.s)
-                .frame(minHeight: Metric.rowWithDescription)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-
-    @ViewBuilder private func chats(_ chats: [ThreadSummary]) -> some View {
-        if !chats.isEmpty {
-            GroupedSection(header: String(localized: "Chats", comment: "Group chat: the team's chats"), footer: nil) {
-                ForEach(chats, id: \.id) { chat in
-                    NavigationRow(systemImage: nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage, detail: nil) {
-                        ChatScreen(thread: chat.id, initialPanel: nil, editsFirstQueued: false, find: nil)
-                    }
-                }
-            }
         }
     }
 
     private func load() async {
         state = await model.read { api throws(DaemonRequestError) in try await api.team(id) }
     }
+}
 
-    private func send() {
-        let words: String = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !sending, !words.isEmpty else { return }
-        sending = true
-        Task {
-            if let key = await model.startChat(words, files: [], start: ChatStart(team: id), agent: nil) {
-                problem = nil
-                message = ""
-                started = key
-            } else {
-                problem = .other(String(localized: "The message was not kept. Try sending it again.", comment: "Group chat: the new chat could not be put in the outbox"))
+/// A team's bots, what it is for, and its earlier chats, each of which opens.
+private struct TeamDetailsPage: View {
+    let team: TeamDetail
+
+    var body: some View {
+        SettingsScroll(title: team.record.name) {
+            GroupedSection(header: String(localized: "Bots", comment: "Group chat: the bots of the team"), footer: team.record.purpose.isEmpty ? nil : team.record.purpose) {
+                ForEach(team.members) { agent in
+                    HStack(spacing: Space.s) {
+                        BotFace(id: agent.id, look: agent.look, size: 32).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(agent.name).textRole(.body).foregroundStyle(Tone.text)
+                            if !agent.role.isEmpty { Text(agent.role).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, Space.groupedGutter)
+                    .padding(.vertical, Space.s)
+                    .frame(minHeight: Metric.rowWithDescription)
+                    .accessibilityElement(children: .combine)
+                }
             }
-            sending = false
+            if !team.chats.isEmpty {
+                GroupedSection(header: String(localized: "Chats", comment: "Group chat: the team's chats"), footer: nil) {
+                    ForEach(team.chats, id: \.id) { chat in
+                        NavigationRow(systemImage: nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage, detail: nil) {
+                            ChatScreen(thread: chat.id, initialPanel: nil, editsFirstQueued: false, find: nil)
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -264,11 +264,11 @@ public struct ChatStart: Codable, Sendable, Hashable {
         self.teamId = nil
     }
 
-    /// A new chat with the owner's team `id`, on the daemon's choices.
-    public init(team id: String) {
-        self.choices = .daemons
-        self.planFirst = false
-        self.once = nil
+    /// A new chat with the owner's team `id`, on the choices picked before its first message (item 2225).
+    public init(team id: String, choices: ChatChoices, planFirst: Bool, once: String?) {
+        self.choices = choices
+        self.planFirst = planFirst
+        self.once = once
         self.teamId = id
     }
 

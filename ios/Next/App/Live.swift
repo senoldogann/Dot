@@ -590,6 +590,9 @@ struct ChatRow: View {
 struct BotNewChat: View {
     /// The bot the chat is with (`dotAgentId` for Dot).
     let botId: String
+    /// The owner's team the chat is with (item 2225), Dot leading its bots; `nil` for a chat with the bot alone. A team's
+    /// first message is written on this same screen, with photos, files and the chat's settings like any chat.
+    let team: TeamDetail?
     /// The chat was kept in the outbox under this key.
     let opened: (String) -> Void
     @Environment(AppModel.self) private var model: AppModel
@@ -610,11 +613,14 @@ struct BotNewChat: View {
 
     /// Dot's welcome stands while Dot has no chat at all (item 2185): the list is read and empty.
     private var welcomes: Bool {
-        botId == dotAgentId && model.list.freshness == .live && model.list.ordered.isEmpty && model.pendingChats.isEmpty
+        team == nil && botId == dotAgentId && model.list.freshness == .live && model.list.ordered.isEmpty && model.pendingChats.isEmpty
     }
 
-    /// The agent the chat is with (`nil`: Dot), which also keys the draft.
+    /// The agent the chat is with (`nil`: Dot, who also leads a team).
     private var agent: String? { botId == dotAgentId ? nil : botId }
+
+    /// The draft of this new chat: each bot's own, and each team's.
+    private var draftKey: String { team.map { "\(AppModel.newChatDraft).team.\($0.record.id)" } ?? AppModel.newChatDraft(agent: agent) }
 
     private var starterSuggestions: ComposerSuggestions {
         let catalog = ComposerCatalog(
@@ -640,7 +646,7 @@ struct BotNewChat: View {
                     .padding(.horizontal, Space.gutter)
             }
             Spacer(minLength: 0)
-            if let bot { greeting(bot) }
+            if let team { teamGreeting(team) } else if let bot { greeting(bot) }
             Spacer(minLength: 0)
             if welcomes && connectionsRead && text.isEmpty && attachments.isEmpty {
                 starters
@@ -654,7 +660,7 @@ struct BotNewChat: View {
             }
             ComposerView(
                 text: $text, attachments: $attachments, quote: .constant(nil),
-                placeholder: bot.map { $0.isDot ? String(localized: "Message Dot", comment: "Placeholder of the composer") : askPlaceholder($0.record.name) }
+                placeholder: team != nil ? String(localized: "Message the team", comment: "Group chat: the placeholder of the new chat's box") : bot.map { $0.isDot ? String(localized: "Message Dot", comment: "Placeholder of the composer") : askPlaceholder($0.record.name) }
                     ?? String(localized: "Message Dot", comment: "Placeholder of the composer"),
                 buttons: composerButtons(
                     hasContent: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty, runActive: false, followUp: .queue, editing: false),
@@ -664,9 +670,12 @@ struct BotNewChat: View {
             .padding(.bottom, Space.xs)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A container: its own name for the tests, and the composer's and the greeting's kept (an identifier on a plain
+        // stack is handed down to every element in it, so the composer's field read as "botNewChat").
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("botNewChat")
         .background(Tone.ground)
-        .navigationTitle(botChat == nil ? bot?.record.name ?? "" : "")
+        .navigationTitle(team?.record.name ?? (botChat == nil ? bot?.record.name ?? "" : ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil) } }
         .task { await model.loadModels() }
@@ -678,8 +687,8 @@ struct BotNewChat: View {
         }
         .sheet(isPresented: $showsApps, onDismiss: { Task { google = await model.googleReady() } }) { ConnectAppsSheet(opensDetail: nil) }
         // The new chat keeps its half-written words like a chat does (and holds those a reset left unsent).
-        .onAppear { text = model.draft(of: AppModel.newChatDraft(agent: agent)) }
-        .onChange(of: text) { _, words in model.keep(draft: words, of: AppModel.newChatDraft(agent: agent)) }
+        .onAppear { text = model.draft(of: draftKey) }
+        .onChange(of: text) { _, words in model.keep(draft: words, of: draftKey) }
         .sheet(isPresented: $choosing) {
             ChatSettingsSheet(
                 initial: settings, providers: model.models, defaults: model.chatDefaults, problem: model.modelsProblem,
@@ -704,6 +713,24 @@ struct BotNewChat: View {
                 Text(String(localized: "Ask Dot for anything: a task, a lesson, an errand on the Mac.", comment: "Dot's empty chat (and the component gallery): what to ask Dot"))
                     .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
             }
+        }
+        .padding(.horizontal, Space.gutter)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("newChat.greeting")
+    }
+
+    /// The team's bots' faces side by side, its name and what it is for, centred: Dot hands each bot its part.
+    private func teamGreeting(_ team: TeamDetail) -> some View {
+        VStack(spacing: Space.s) {
+            HStack(spacing: -Space.s) {
+                ForEach(team.members.prefix(5)) { member in BotFace(id: member.id, look: member.look, size: 48) }
+            }
+            Text(team.record.name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
+            Text(team.record.purpose.isEmpty
+                 ? String(localized: "Dot leads the team: it hands each bot its part and puts their answers together.", comment: "Group chat: how a team's chat works")
+                 : team.record.purpose)
+                .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
         }
         .padding(.horizontal, Space.gutter)
         .frame(maxWidth: .infinity)
@@ -738,16 +765,17 @@ struct BotNewChat: View {
         let words: String = typed.isEmpty ? attachmentMessage() : typed
         let ref: String? = effectiveModel(settings.choices, defaultRef: model.chatDefaults?.model)
         let efforts: [String] = model.models.flatMap(\.models).first { $0.ref == ref }?.efforts ?? []
-        let start: ChatStart = ChatStart(
-            choices: settings.choices, planFirst: settings.choices.mode != "chat" && settings.planFirst,
-            once: messageOnce(armed: settings.once, typed: words, efforts: efforts))
+        let planFirst: Bool = settings.choices.mode != "chat" && settings.planFirst
+        let once: String? = messageOnce(armed: settings.once, typed: words, efforts: efforts)
+        let start: ChatStart = team.map { ChatStart(team: $0.record.id, choices: settings.choices, planFirst: planFirst, once: once) }
+            ?? ChatStart(choices: settings.choices, planFirst: planFirst, once: once)
         keepingMessage = true
         Task {
             defer { keepingMessage = false }
             if let key = await model.startChat(words, files: files, start: start, agent: agent) {
                 model.keepSentFiles(key, attachments)
                 notKept = false
-                model.keep(draft: "", of: AppModel.newChatDraft(agent: agent))
+                model.keep(draft: "", of: draftKey)
                 opened(key)
             } else {
                 notKept = true
@@ -787,7 +815,7 @@ struct PushedNewChat: View {
             // it, the chat itself; the screen keeps its identity (the key) across the swap, so nothing is pushed or redrawn.
             ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
         } else {
-            BotNewChat(botId: botId, opened: { started = $0 })
+            BotNewChat(botId: botId, team: nil, opened: { started = $0 })
         }
     }
 }
