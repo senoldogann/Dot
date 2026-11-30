@@ -132,6 +132,51 @@ final class MessageActionsTests: XCTestCase {
         XCTAssertEqual(providerTitle("some_new_one"), "Some New One", "an unknown provider still reads as words")
     }
 
+    func testTheLineOfAFailedRunSaysTheGoalChecksReasonNotTheAnswersHeading() {
+        // The owner's report of 2026-11-30: the line under a run the goal check refused read "The run failed · # Nihai
+        // Kırmızı Takım (Red Team) …" — its answer's raw first heading, never the reason.
+        let result: String =
+            "# Nihai Kırmızı Takım (Red Team) ve Para Kazanma Kanıtları Raporu\n\nBu rapor…"
+            + goalCheckMark + "the goal is still not reached after 4 rounds of further work."
+        XCTAssertEqual(
+            endCause(status: "failed", ending: "goal_check_refused", error: "", result: result),
+            "the goal is still not reached after 4 rounds of further work.",
+            "the check's own note is the reason, its mark off and its lines run together")
+        XCTAssertEqual(
+            endCause(status: "failed", ending: "", error: "", result: result),
+            "the goal is still not reached after 4 rounds of further work.",
+            "an end stored before it carried its reason still finds the check's note")
+        XCTAssertEqual(
+            endCause(status: "failed", ending: "model_refused", error: "The model declined this task.", result: result),
+            "The model declined this task.", "the error that ended the run is the reason, before the check's note")
+        XCTAssertEqual(
+            endCause(status: "failed", ending: "failed", error: "", result: "# Nothing was found\n\nI searched."),
+            "Nothing was found", "a run that failed by its own report says its first line, its heading's # off")
+        XCTAssertEqual(
+            endCause(status: "failed", ending: "unverified", error: "", result: result), "",
+            "a run not verified says it in its title, its note standing under the answer")
+        XCTAssertEqual(
+            endCause(status: "cancelled", ending: "stopped", error: "", result: "Stopped by the owner."), "",
+            "a stopped run has no cause")
+    }
+
+    func testPlainWordsTakesTheMarkdownOffAndLeavesTheWordsThemselves() {
+        XCTAssertEqual(plainWords("## Heading\n\n**bold** and `code`\n> quoted"), "Heading bold and code quoted")
+        XCTAssertEqual(plainWords("  two   spaces  "), "two spaces")
+        // A mark inside a word is the word: a URL's anchor, C#, a Python module (the review of item 2236).
+        XCTAssertEqual(plainWords("see https://example.com/run#section-2"), "see https://example.com/run#section-2")
+        XCTAssertEqual(plainWords("C# script failed"), "C# script failed")
+        XCTAssertEqual(plainWords("wrote __init__.py"), "wrote __init__.py")
+        XCTAssertEqual(plainWords("2 * 3 = 6, a > b"), "2 * 3 = 6, a > b")
+        XCTAssertEqual(plainWords("**bold** and `code`"), "bold and code")
+        XCTAssertEqual(plainWords("-5 degrees\n- a bullet"), "-5 degrees a bullet")
+        // A stop is the daemon's words, like the failing steps: the line says it once, and no answer bubble stands.
+        XCTAssertTrue(harnessWords("The run was stopped."))
+        XCTAssertTrue(harnessWords("Emergency stop: every active run was stopped."))
+        XCTAssertTrue(harnessWords("The daemon was shut down while this run was active."))
+        XCTAssertFalse(harnessWords("# Nihai Kırmızı Takım (Red Team) ve Para Kazanma Kanıtları Raporu"))
+    }
+
     func testTheInspectorsAnswersDecode() throws {
         let costs: RunCosts = try decode(
             RunCosts.self,

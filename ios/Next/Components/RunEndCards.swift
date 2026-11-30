@@ -47,8 +47,11 @@ struct RunEndCard: View {
                 .frame(width: Metric.iconSlot)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
+                // The whole reason stands, wrapped to the width the row has left: a cause cut at four lines hid what
+                // the goal check refused (the owner's report of 2026-11-30).
                 Text([title(offer), line(offer)].compactMap { $0 }.joined(separator: " · "))
-                    .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(4)
+                    .textRole(.footnote).foregroundStyle(Tone.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("end.line")
                 if let failure { Text(failure).textRole(.footnote).foregroundStyle(Tone.failure) }
                 if dynamicTypeSize.isAccessibilitySize { actions(offer) }
