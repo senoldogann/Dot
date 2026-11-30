@@ -169,8 +169,10 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                     for width, scheme in _SHOTS:
                         page: Page = await _open_sidebar(browser, address, width, scheme)
                         button: Locator = page.get_by_role("button", name="Your bots", exact=True)
-                        # No face stands at the top any more, and no phone's rows: one button.
-                        await expect(page.locator(".side-agent-faces, .side-bots, nav.side-links")).to_have_count(0)
+                        # The bots stand at the top as the phone's home lists them (item 2256), Dot first; the menu
+                        # stays beside the search.
+                        await expect(page.locator(".side-agent-faces, nav.side-links")).to_have_count(0)
+                        await expect(page.locator(".side-bots .side-bot-name").first).to_have_text("Dot")
                         await button.click()
                         # A narrow window with a mouse has the menu; a touch screen's sheet is
                         # test_agent_conversation.py's.
@@ -189,11 +191,11 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                         )
                         scout: Locator = items.filter(has_text=re.compile(r"^Scout"))
                         await expect(scout).to_have_attribute("title", "Looks things up")
-                        codes: list[str] = await menu.locator(".side-badge").evaluate_all(
-                            "(badges) => badges.map((badge) => badge.dataset.code)"
+                        # Each entry wears its bot's drawn face (item 2256), not two letters.
+                        actors: list[str] = await menu.locator(".side-badge-face").evaluate_all(
+                            "(faces) => faces.map((face) => face.dataset.actor)"
                         )
-                        # Scout is renamed Scout Two further on, and a later look has its new letters.
-                        assert codes in (["DO", "CW", "SC"], ["DO", "CW", "ST"]), codes
+                        assert actors == ["dot", agents["Competitor Watch"], agents["Scout"]], actors
                         await page.screenshot(
                             path=str(tmp_path / f"agents-{width}-{scheme}.png"), animations="disabled"
                         )

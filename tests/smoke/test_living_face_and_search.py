@@ -176,9 +176,9 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
                     has=page.locator(f"a.side-run[href='#/runs/{build.id}']")
                 )
                 await expect(working.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
-                await expect(working.locator(".side-badge")).to_have_count(0)
                 resting: Locator = sidebar.locator(f"a.side-run[href='#/runs/{garage.id}']")
-                await expect(resting.locator(".side-badge")).to_have_count(1)
+                # At rest it wears the same face, still (item 2256: no letters where the phone draws a face).
+                await expect(resting.locator(".side-badge-face .avatar")).to_have_count(1)
                 await expect(resting.locator("[data-living]")).to_have_count(0)
                 # The sidebar paints its rows again as the runs move: the style is read with a retry.
                 await expect(working.locator(".avatar[data-living]")).to_have_css("animation-name", "face-live")
@@ -242,7 +242,7 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
                 assert (await manager.wait(build.id)).status == "cancelled"
             await expect(bar.locator(".avatar[data-living]")).to_have_count(0)
             row: Locator = page.locator(f"#sidebar a.side-run[href='#/runs/{build.id}']")
-            await expect(row.locator(".side-badge")).to_have_count(1)
+            await expect(row.locator(".side-badge-face .avatar")).to_have_count(1)
             await expect(page.locator("#sidebar [data-living]")).to_have_count(0)
             await page.close()
         finally:

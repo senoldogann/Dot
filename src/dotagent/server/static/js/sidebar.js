@@ -23,9 +23,9 @@ import { isStoppedResult, runFailure, serviceWords } from "./errors.js";
 import { t, tCount } from "./i18n.js";
 import { goTo } from "./hop.js";
 import { icon } from "./icons.js";
-import { actorFace, DOT_ID, keepPhase, liven } from "./actors.js";
+import { actorFace, DOT_ID, keepPhase, liven, rememberLook } from "./actors.js";
 import { onAssistant } from "./assistant.js";
-import { badge, badgeCode } from "./badge.js";
+import { badgeCode } from "./badge.js";
 import { shownOwner } from "./presence.js";
 import { dotName } from "./face.js";
 import { requestCompose } from "./shortcuts.js";
@@ -38,6 +38,8 @@ import { readFolds, writePref } from "./prefs.js";
 import { isUnverified } from "./runoutcome.js";
 import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
+import { botRow, teamRow } from "./sidebots.js";
+import { botEntries, teamEntries } from "./sidebotwords.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onStreamBack, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
@@ -210,6 +212,10 @@ const livingFaces = new Map();
 /** Where a row whose run works wears its badge, the agent's face, living (the owner's ask of 2026-11-27, after Grok's
  * list): it bobs, glances and now and then flips while the run works, and the row goes back to the badge once it rests. */
 function livingBadge(agent, key) {
+  // A group chat at work keeps its bots' faces: the row says Working, and the team has no one face to move.
+  if (teamFaces.has(agent.id)) {
+    return teamMark(agent.id, teamFaces.get(agent.id));
+  }
   for (const [kept, entry] of livingFaces) {
     if (!entry.face.hasAttribute("data-living")) {
       livingFaces.delete(kept);
@@ -227,13 +233,36 @@ function livingBadge(agent, key) {
   return badge;
 }
 
+// The faces of the owner's group chats by the team's id (item 2256): two of its bots', as the bots' section draws them.
+const teamFaces = new Map();
+
+/** A group chat's mark: two of its bots' faces in the square a face takes (`side-team-faces`). */
+function teamMark(id, members) {
+  return el(
+    "span",
+    { class: "side-badge-face side-team-faces", "aria-hidden": "true", dataset: { actor: id, count: String(Math.max(members.length, 1)) } },
+    ...(members.length === 0 ? [actorFace(id, "idle", null)] : members.map((bot) => actorFace(bot.id, "idle", bot.look))),
+  );
+}
+
+/** Where a row at rest wears its agent's face, still (item 2256, the owner's word of 2026-11-30: the rows wore two
+ * letters where the phone draws each bot's face): the look the page remembers for it (`rememberLook`), a team's or an
+ * agent's with none the face of its hue. */
+function stillBadge(agent) {
+  const members = teamFaces.get(agent.id);
+  if (members !== undefined) {
+    return teamMark(agent.id, members);
+  }
+  return el("span", { class: "side-badge-face", "aria-hidden": "true", dataset: { actor: agent.id } }, actorFace(agent.id, "idle", null));
+}
+
 /** A row's first line: the badge and name of its agent (its face, living, while its run works: `liveKey` is then the
  * row's key, else null), and at the right what it says of its run (`right`). */
 function rowTop(agent, right, liveKey) {
   return el(
     "span",
     { class: "side-chat-top" },
-    liveKey !== null ? livingBadge(agent, liveKey) : el("span", { class: "side-badge", "aria-hidden": "true", dataset: { code: agent.code } }),
+    liveKey !== null ? livingBadge(agent, liveKey) : stillBadge(agent),
     el("span", { class: "side-agent" }, agent.name),
     right === null ? null : el("span", { class: "side-chat-meta" }, right),
   );
@@ -716,7 +745,24 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   let agentList = [];
   let facesTicket = 0;
   let agentsNamed = null;
+  let agentsLooked = null;
+  // The group chats' faces as last drawn: none before the first reading, so that a home with no team draws its rows once.
+  let teamsMarked = "[]";
+  // The owner's group chats as `GET /teams` last gave them (item 2256).
+  let teamList = [];
   function paintFaces(found) {
+    // The faces the rows wear follow the looks (item 2256): a look that came or changed draws the rows again.
+    const looked = JSON.stringify(found.map(({ record }) => [record.id, record.look ?? null]));
+    for (const { record } of found) {
+      rememberLook(record.id, record.look ?? null);
+    }
+    if (agentsLooked !== null && looked !== agentsLooked) {
+      keptRows.clear();
+      keptGroups.clear();
+      agentsLooked = looked;
+      paintLists();
+    }
+    agentsLooked = looked;
     // Each row names its agent: a name that came or changed is said in the rows already drawn.
     const named = JSON.stringify([dotName(), ...found.map(({ record }) => [record.id, record.name])]);
     if (named !== agentsNamed) {
@@ -736,6 +782,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       homes.set(record.id, home ?? null);
     }
     markAgents();
+    paintBots();
   }
   /** The chats an agent's runs answered last, as the chats listed hold them: Dot's are those of no agent. */
   function chatsOf(id) {
@@ -779,7 +826,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         const reading = routeTab === "runs" && home !== null && home !== undefined && home.id === routeThreadId;
         return {
           label: name,
-          mark: badge(name),
+          mark: el("span", { class: "side-badge-face", "aria-hidden": "true", dataset: { actor: record.id } }, actorFace(record.id, "idle", record.look ?? null)),
           detail: String(chatsOf(record.id)),
           current: reading || (routeTab === "agents" && record.id === open),
           title: record.role === "" || record.id === DOT_ID ? undefined : record.role,
@@ -799,15 +846,81 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   async function loadFaces() {
     const mine = ++facesTicket;
     let found;
+    // The group chats are read beside the bots and are not needed for them: a list of teams that fails leaves the bots
+    // (as the Agents page reads them apart, views/agents.js), its rows wait for the next reading.
+    const teamsRead = sharedGet("/teams").catch((error) => {
+      console.warn("the teams could not be read for the sidebar", error);
+      return null;
+    });
     try {
       found = await sharedGet("/agents");
     } catch (error) {
       console.warn("the agents could not be read for the sidebar", error);
       return;
     }
+    const read = await teamsRead;
+    const teams = read ?? teamList;
     if (!disposed && mine === facesTicket) {
+      teamList = teams;
+      const marks = JSON.stringify(teamEntries(teams).map((team) => [team.id, team.members]));
+      if (marks !== teamsMarked) {
+        teamFaces.clear();
+        for (const team of teamEntries(teams)) {
+          teamFaces.set(team.id, team.members);
+        }
+        // The rows already drawn wear a team's faces from now on, those of the first paint too; only a chat a team leads
+        // has them to change.
+        if (chats !== null && chats.some((chat) => chat.team !== null && chat.team !== undefined)) {
+          keptRows.clear();
+          keptGroups.clear();
+          paintLists();
+        }
+        teamsMarked = marks;
+      }
       paintFaces(found);
     }
+  }
+
+  // The bots and the group chats at the head of the list (item 2256), as the phone's home lists them: drawn again only
+  // when what they show changed, so that the faces of the bots at work go on moving where they were.
+  const botsNav = el("nav", { class: "side-bots", "aria-label": t("side.agents") });
+  let botsShown = null;
+  function paintBots() {
+    // A search lists what it finds: the bots stand aside while it has words.
+    botsNav.hidden = needle !== "" || selecting || agentList.length === 0;
+    if (botsNav.hidden) {
+      return;
+    }
+    const open = routeTab === "runs" ? ((chats ?? []).find((chat) => chat.id === routeThreadId) ?? null) : null;
+    const openTeam = routeTab === "teams" ? (/^#\/teams\/([A-Za-z0-9_-]+)/.exec(location.hash)?.[1] ?? null) : null;
+    const leadsTeam = open !== null && open.team !== null && open.team !== undefined && open.team.id === open.actor_id;
+    const openBot = open === null || leadsTeam ? null : (open.actor_id ?? DOT_ID);
+    const bots = botEntries(agentList, chats ?? [], new Set(waits.byChat.keys()), dotName());
+    const groups = teamEntries(teamList);
+    const folded = isFolded("bots");
+    const shown = JSON.stringify([bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })), groups, openBot, openTeam ?? (leadsTeam ? open.actor_id : null), folded]);
+    if (shown === botsShown) {
+      return;
+    }
+    botsShown = shown;
+    const label = foldLabel("h3", folded, () => toggleFold("bots"), t("side.agents"));
+    if (folded) {
+      botsNav.replaceChildren(label);
+      return;
+    }
+    const currentTeam = openTeam ?? (leadsTeam ? open.actor_id : null);
+    const [dot, ...others] = bots;
+    const recordOf = (id) => agentList.find(({ record }) => record.id === id);
+    const rowOf = (entry) => {
+      const summary = recordOf(entry.id);
+      return botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
+    };
+    botsNav.replaceChildren(
+      label,
+      ...(dot === undefined ? [] : [rowOf(dot)]),
+      ...groups.map((group) => teamRow(group, ageSlot, group.id === currentTeam, onNavigate)),
+      ...others.map(rowOf),
+    );
   }
   // The agents' button is marked on the pages of the agents, and the foot's tools on theirs.
   function markAgents() {
@@ -847,6 +960,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       mark(node, id === routeThreadId);
     }
     markAgents();
+    paintBots();
     const active = rowNodes.get(routeThreadId);
     if (active !== undefined && routeThreadId !== revealedThreadId) {
       revealedThreadId = routeThreadId;
@@ -1067,6 +1181,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const days = sections.slice(pinnedFirst);
     const pinned = sections.slice(0, pinnedFirst);
     keepChildren(list, days.length === 0 ? [head, ...pinned, activityNav, ...olderNote()] : [...pinned, activityNav, head, ...days, ...olderNote()]);
+    paintBots();
     const labels = new Set(groups.map((group) => group.label));
     for (const label of keptGroups.keys()) {
       if (!labels.has(label)) {
@@ -1234,7 +1349,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // The rows already drawn take a name that came or changed in place: painting the lists again closes a menu a row opened.
   function relabel() {
     const say = (link, agent) => {
-      link.querySelector(".side-badge")?.setAttribute("data-code", agent.code);
       setText(link.querySelector(".side-agent"), agent.name);
     };
     for (const chat of chats ?? []) {
@@ -1629,6 +1743,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       }
       failure = error;
     }
+    // The bots stand over the chats (item 2256): the list is drawn once they are read, so that it does not jump down
+    // under a pointer that was on a row when they came.
+    await agentsRead;
+    if (disposed || mine !== chatsTicket) {
+      return;
+    }
     paintLists();
     locateRoute();
     seeOpenChat();
@@ -1736,12 +1856,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   settledNav.addEventListener("keydown", walkRows);
 
   paintLists();
-  load();
   const agentsRead = loadFaces();
+  load();
 
   // The sidebar is one component, in the window beside the page and as the drawer over it on a phone (item 294): a head
   // with the title, the search row, the list and its dock, and the foot's four tools, the same on both.
-  const body = el("div", { class: "side-body" }, searchFinds.finds, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, bar, list, channelsNav));
+  const body = el("div", { class: "side-body" }, searchFinds.finds, botsNav, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, bar, list, channelsNav));
   // The dock under the list (the sidebar of the reference app): what rests past a week, Settled. It keeps its place while
   // the list scrolls; what waits and what works stand at the top of the list (item 1920).
   const dock = el("div", { class: "side-dock" }, settledNav);
