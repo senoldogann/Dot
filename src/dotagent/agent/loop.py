@@ -629,9 +629,9 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
-    # How many times the run had each call refused, and what a success clears it (item 2245): a refused call is not
-    # retried, and the same one refused a second time ends the run, whatever the run got done in between.
-    refused: dict[str, tuple[int, str]] = field(default_factory=dict)
+    # How many times the run had each call refused, whether the way forward it named was taken, and that tool (item
+    # 2245): a refused call is not retried, and the same one refused a second time ends the run.
+    refused: dict[str, tuple[int, bool, str]] = field(default_factory=dict)
 
 
 class RunOutcome(FrozenModel):
@@ -2515,22 +2515,28 @@ def record_refusals(agent: AgentRun, outcomes: Sequence[ToolOutcome]) -> tuple[T
     """The calls of ``outcomes`` refused a second time, ``agent``'s count of refusals kept up to date (item 2245).
 
     A refused call is not retried, and the same one refused a second time ends the run, whatever the run got done in
-    between — a run that goes round a gate does so with calls that succeed. The one thing that does clear a refusal is
-    the tool the refusal named as its way forward: a scan that says to register the scope and scan again runs once a
-    ``scope_add`` has done it, for that is the same call the tool itself named."""
+    between — a run that goes round a gate does so with calls that succeed. One thing buys one more try: the tool the
+    refusal itself named as its way forward, a ``scope_add`` for a scan that says to register the scope and scan
+    again. It buys that try once and only once, so a ``scope_add`` that registered nothing cannot keep a run going, and
+    the refusal after it ends the run."""
     refused: tuple[ToolOutcome, ...] = tuple(one for one in outcomes if one.result.refused)
     again: tuple[ToolOutcome, ...] = tuple(
-        one for one in refused if agent.refused.get(refused_signature(one.call), (0, ""))[0] >= 1
+        one
+        for one in refused
+        if agent.refused.get(refused_signature(one.call), (0, False, ""))[0] >= 1
+        and not agent.refused.get(refused_signature(one.call), (0, False, ""))[1]
     )
     for one in refused:
         signature: str = refused_signature(one.call)
-        count, clears_on = agent.refused.get(signature, (0, one.result.clears_on))
-        agent.refused[signature] = (count + 1, clears_on or one.result.clears_on)
+        count, cleared, clears_on = agent.refused.get(signature, (0, False, one.result.clears_on))
+        # The try the clear bought is spent by this refusal, whether it is the one it was bought for or not.
+        agent.refused[signature] = (count + 1, False, clears_on or one.result.clears_on)
     done: set[str] = {one.call.name for one in outcomes if not one.result.is_error}
-    if done:
-        for signature, (_, clears_on) in list(agent.refused.items()):
-            if clears_on and clears_on in done:
-                del agent.refused[signature]
+    for signature, (count, cleared, clears_on) in list(agent.refused.items()):
+        # A clear is worth something only on the first refusal it answers: once a call has been refused twice after a
+        # scope_add, another one buys nothing, so alternating the two cannot keep a run going round the gate.
+        if clears_on and clears_on in done and count == 1 and not cleared:
+            agent.refused[signature] = (count, True, clears_on)
     return again
 
 

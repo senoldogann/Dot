@@ -1734,21 +1734,28 @@ def _outcome(name: str, arguments: dict[str, object], result: ToolResult) -> Too
     )
 
 
-def test_a_scan_refused_for_its_scope_runs_again_once_the_scope_is_registered() -> None:
+def test_a_scan_refused_for_its_scope_may_run_once_more_and_a_second_refusal_ends_the_run() -> None:
     """The way forward `security_scan` and `recon` name is the same call again once the scope is registered (item 2245):
-    a `scope_add` that works clears that refusal, while a browser step between a refusal and the same call clears
-    nothing — the shape of the run that went round the gate."""
+    a `scope_add` buys that one try — a browser step buys none, and a second refusal after it ends the run, so a
+    `scope_add` that registered nothing cannot keep a run going round the gate."""
     agent = SimpleNamespace(refused={})
-    scan = _outcome("security_scan", {"target": "www.nettiauto.com"}, refuse("no scope", clears_on="scope_add"))
+    scan = _refused_scan_outcome()
     assert record_refusals(agent, (scan,)) == ()
     assert record_refusals(agent, (_outcome("browser_open", {"url": "https://example.com"}, ok("opened")),)) == ()
     assert record_refusals(agent, (scan,)) == (scan,)
-    scope = _outcome("scope_add", {"hosts": ["www.nettiauto.com"]}, ok("registered"))
     agent.refused.clear()
     assert record_refusals(agent, (scan,)) == ()
+    scope = _outcome("scope_add", {"hosts": ["www.nettiauto.com"]}, ok("registered"))
     assert record_refusals(agent, (scope,)) == ()
-    assert agent.refused == {}
     assert record_refusals(agent, (scan,)) == ()
+    assert record_refusals(agent, (scope,)) == ()
+    again = record_refusals(agent, (scan,))
+    assert again == (scan,)
+
+
+def _refused_scan_outcome() -> ToolOutcome:
+    """A `security_scan` refused for having no scope, as the tool itself says it."""
+    return _outcome("security_scan", {"target": "www.nettiauto.com"}, refuse("no scope", clears_on="scope_add"))
 
 
 async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(
