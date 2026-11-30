@@ -1,0 +1,219 @@
+"""A chat keeps the instructions it began with, and is told what changed in a note (item 2268): the kept prompt is the
+same bytes while only what it lists moves, each note says every difference from the instructions and only when it is
+news, and the rules, a history written anew and differences grown long write the instructions again."""
+
+from pathlib import Path
+
+from dotagent.agent.loop import notes_again
+from dotagent.agent.prompt import (
+    AgentBrief,
+    PromptInputs,
+    PromptSection,
+    build_system_prompt,
+    collect_prompt_inputs,
+    prompt_sections,
+    rules_text,
+)
+from dotagent.agent.prompt_pin import (
+    BACK_NOTE,
+    CHANGES_LEAD,
+    REPIN_CHARS,
+    PinnedPrompt,
+    PromptPin,
+    changes_note,
+    holds_note,
+    note_to_tell,
+    pin_prompt,
+    rules_digest,
+    written_again,
+)
+from dotagent.harness.components import NO_HARNESS
+from dotagent.skills.types import SKILL_TOOL, Skill
+from dotagent.tools.meta import USE_TOOLS_TOOL
+from dotagent.tools.team import MESSAGE_AGENT_TOOL
+
+_TOOLS: list[str] = ["shell", USE_TOOLS_TOOL, SKILL_TOOL, MESSAGE_AGENT_TOOL, "browser_open", "calendar_events"]
+
+
+def _skill(name: str) -> Skill:
+    return Skill(
+        name=name, description=f"How to do {name}.", root=Path(f"/skills/{name}"), body="", source="home", icon=""
+    )
+
+
+def _bot(name: str) -> AgentBrief:
+    return AgentBrief(name=name, role=f"Does {name}.", instructions="", made_by_dot=False, team="")
+
+
+def _inputs(
+    tools: list[str], skills: list[Skill], team: list[AgentBrief], approvals: str = "yolo", today: str = "Monday"
+) -> PromptInputs:
+    inputs: PromptInputs = collect_prompt_inputs(
+        "task", "ui", "aggressive", approvals, "wait", False, False, Path("/tmp/work"), [], 0,
+        tools, skills, 0, None, [], None, team, (), None, "full", NO_HARNESS,
+    )  # fmt: skip
+    return inputs.model_copy(update={"today_text": today})
+
+
+def _pinned(inputs: PromptInputs, version: int, pin: PromptPin | None, tail: str = "") -> PinnedPrompt:
+    return pin_prompt(prompt_sections(inputs), rules_digest(rules_text(inputs), tail), tail, version, pin)
+
+
+def _under(note: str) -> str:
+    """A run's stored note with ``note`` in it, between how it was started and the time of day."""
+    return f"[system note] How this run was started\n- by the user\n\n{note}\n\n[system note] It is now 09:00 EET."
+
+
+def test_a_chats_first_instructions_are_the_prompt_as_it_stands_and_tell_nothing() -> None:
+    inputs: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [_bot("Scout")])
+    first: PinnedPrompt = _pinned(inputs, 0, None)
+    assert first.system == build_system_prompt(inputs)
+    assert (first.reason, first.since, first.changed) == ("first", "", ())
+    assert note_to_tell(first.since, ["Find three leads."]) == ""
+
+
+def test_what_the_instructions_list_changes_and_the_chat_keeps_the_same_bytes_and_is_told_once() -> None:
+    """A skill learned, a bot made, a tool group gone and the day turned between two messages: the second run sends
+    the first's prompt, and one note under its message says every difference."""
+    began: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [_bot("Scout")])
+    first: PinnedPrompt = _pinned(began, 0, None)
+    later: PromptInputs = _inputs(
+        [name for name in _TOOLS if name != "browser_open"],
+        [_skill("invoices"), _skill("timesheets")],
+        [_bot("Scout"), _bot("Editor")],
+        today="Tuesday",
+    )
+    second: PinnedPrompt = _pinned(later, 0, first.pin)
+    assert second.reason == "kept" and second.system == first.system and second.pin == first.pin
+    assert set(second.changed) == {"groups", "skills", "team", "environment"}
+    note: str = note_to_tell(second.since, ["Find three leads."])
+    assert note.startswith(CHANGES_LEAD) and note == second.since
+    assert "Skills:\nNow also:\n- timesheets: How to do timesheets." in note
+    assert "- Editor: Does Editor." in note
+    assert "No longer:\n- browser:" in note
+    assert "- Today: Tuesday" in note and "- Today: Monday" in note
+    # Nothing the two list alike is told again, and no heading stands among the lines.
+    assert "- invoices: How to do invoices." not in note and "- Scout: Does Scout." not in note
+    assert "# " not in note
+    # The next message finds the same state: the note of the second stands in the chat's history and is not written
+    # twice.
+    third: PinnedPrompt = _pinned(later, 0, second.pin)
+    assert (third.system, third.since) == (first.system, note)
+    assert note_to_tell(third.since, ["Find three leads.", _under(note), "And write to the first."]) == ""
+
+
+def test_whether_the_chat_was_told_is_read_from_its_history() -> None:
+    """A note a rewind took out of the chat, or one a run was cut before writing, is written again: nothing beside the
+    chat says it was told. The newest note in it is the one that stands."""
+    began: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [])
+    first: PinnedPrompt = _pinned(began, 0, None)
+    one: str = _pinned(_inputs(_TOOLS, [_skill("invoices"), _skill("timesheets")], []), 0, first.pin).since
+    two: str = _pinned(
+        _inputs(_TOOLS, [_skill("invoices"), _skill("timesheets"), _skill("offers")], []), 0, first.pin
+    ).since
+    # Every note says every difference from the instructions, not from the note before.
+    assert "- timesheets:" in two and "- offers:" in two and two.startswith(one[: len(CHANGES_LEAD)])
+    assert note_to_tell(one, ["Hello."]) == one
+    assert note_to_tell(one, ["Hello.", _under(one)]) == ""
+    # The rewind took the message that held it out: told again.
+    assert note_to_tell(one, ["Hello."]) == one
+    # Another state than the newest note says: told whole, also when the older note begins as this one does.
+    assert note_to_tell(two, ["Hello.", _under(one)]) == two
+    assert note_to_tell(one, ["Hello.", _under(two)]) == one
+    assert holds_note(_under(two), two) and not holds_note(_under(two), one)
+    # Back to what the instructions say: one line says so, once.
+    assert note_to_tell("", ["Hello.", _under(one)]) == BACK_NOTE
+    assert note_to_tell("", ["Hello.", _under(one), _under(BACK_NOTE)]) == ""
+    assert note_to_tell(one, ["Hello.", _under(one), _under(BACK_NOTE)]) == one
+    # A run that sends the instructions of the moment (the owner's Claude plan, a small window) asks with no
+    # difference: a note of the kept ones that stands is said to hold no more, once. In a text that holds a session's
+    # messages in one, the last note is the newest.
+    session: str = f"Hello.\n\n{_under(one)}\n\nNext.\n\n{_under(BACK_NOTE)}"
+    assert note_to_tell("", [session]) == ""
+    assert note_to_tell("", [f"{session}\n\nMore.\n\n{_under(two)}"]) == BACK_NOTE
+    assert note_to_tell(two, [f"{session}\n\nMore.\n\n{_under(two)}"]) == ""
+    # A note at the end of its message (handed again after a compaction, with nothing recalled) is held too.
+    assert note_to_tell(one, ["A summary.", f"[system note] How this run was started\n\n{one}"]) == ""
+
+
+def test_the_rules_are_never_kept() -> None:
+    """Another approval mode, the owner's free mode switched on (the tail) or a history written anew: the instructions
+    are written again as they stand, and nothing of the old ones is sent."""
+    began: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [])
+    first: PinnedPrompt = _pinned(began, 0, None)
+    asked: PromptInputs = _inputs(_TOOLS, [_skill("invoices"), _skill("timesheets")], [], approvals="ask")
+    again: PinnedPrompt = _pinned(asked, 0, first.pin)
+    assert (again.reason, again.since, again.system) == ("rules", "", build_system_prompt(asked))
+    # Which listed parts had moved by then stands beside the reason, for the record.
+    assert "skills" in again.changed
+    free: PinnedPrompt = _pinned(began, 0, first.pin, tail="\n\nFree mode is on.")
+    assert free.reason == "rules" and free.system.endswith("Free mode is on.")
+    rewritten: PinnedPrompt = _pinned(_inputs(_TOOLS, [_skill("timesheets")], []), 1, first.pin)
+    assert (rewritten.reason, rewritten.since) == ("history", "")
+    assert rewritten.pin.version == 1 and "timesheets" in rewritten.system and "invoices" not in rewritten.system
+    # A note of the instructions before, still in the chat's history, is said to hold no more.
+    old: str = _pinned(_inputs(_TOOLS, [_skill("invoices"), _skill("timesheets")], []), 0, first.pin).since
+    assert note_to_tell(again.since, ["Hello.", _under(old)]) == BACK_NOTE
+
+
+def test_differences_grown_long_write_the_instructions_again() -> None:
+    began: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [])
+    first: PinnedPrompt = _pinned(began, 0, None)
+    many: list[Skill] = [_skill(f"skill-{number}-{'x' * 80}") for number in range(60)]
+    grown: PinnedPrompt = _pinned(_inputs(_TOOLS, many, []), 0, first.pin)
+    assert grown.reason == "size" and grown.since == ""
+    assert len(changes_note(["skills"], first.pin.pinned, grown.pin.pinned)) > REPIN_CHARS
+
+
+def test_a_part_that_went_whole_is_named_by_its_heading_once() -> None:
+    sections: list[PromptSection] = [
+        PromptSection(key="calendars", text="# Calendars\n- Read the phone first.", listed=True)
+    ]
+    first: PinnedPrompt = pin_prompt(sections, "digest", "", 0, None)
+    gone: PinnedPrompt = pin_prompt([PromptSection(key="calendars", text="", listed=True)], "digest", "", 0, first.pin)
+    assert gone.since == f"{CHANGES_LEAD}\n\nCalendars:\nNo longer:\n- Read the phone first."
+    assert gone.system == first.system
+
+
+def test_the_same_lines_in_another_order_are_no_change() -> None:
+    sections: list[PromptSection] = [
+        PromptSection(key="rules", text="Do the work.", listed=False),
+        PromptSection(key="skills", text="# Skills\n- a: one\n- b: two", listed=True),
+    ]
+    first: PinnedPrompt = pin_prompt(sections, "digest", "", 0, None)
+    turned: list[PromptSection] = [
+        sections[0],
+        PromptSection(key="skills", text="# Skills\n- b: two\n- a: one", listed=True),
+    ]
+    second: PinnedPrompt = pin_prompt(turned, "digest", "", 0, first.pin)
+    assert (second.since, second.changed, second.system) == ("", (), first.system)
+    # A heading that differs alone is no change either: a note names a part by it and lists none.
+    headed: list[PromptSection] = [
+        sections[0],
+        PromptSection(key="skills", text="# Your skills\n- a: one\n- b: two", listed=True),
+    ]
+    assert pin_prompt(headed, "digest", "", 0, first.pin).changed == ()
+
+
+def test_after_a_compaction_the_differences_are_handed_again_unless_the_note_is_still_there() -> None:
+    """The run sends its chat's kept instructions whatever a summary kept: a note the compaction folded away is handed
+    again with the note of how the run was started and the notes recalled for it; one still in the context is not."""
+    since: str = f"{CHANGES_LEAD}\n\nSkills:\nNow also:\n- timesheets: How to do timesheets."
+    assert notes_again("started", "", since, ["a summary"], "recalled") == f"started\n\n{since}\n\nrecalled"
+    assert notes_again("started", "goal\nstarted", since, ["goal", _under(since)], "") == ""
+    assert notes_again("started", "goal\nstarted", "", ["goal", "started"], "") == ""
+
+
+def test_kept_instructions_that_no_longer_fit_the_window_are_written_again_and_kept() -> None:
+    """A skill listed in the kept instructions is gone and they do not fit the window: the run sends the instructions
+    of the moment, and the chat keeps those, so its next message keeps instructions again."""
+    began: PromptInputs = _inputs(_TOOLS, [_skill("invoices"), _skill("timesheets")], [])
+    first: PinnedPrompt = _pinned(began, 0, None)
+    later: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [])
+    kept: PinnedPrompt = _pinned(later, 0, first.pin)
+    assert kept.reason == "kept" and "timesheets" in kept.system
+    again: PinnedPrompt = written_again(prompt_sections(later), rules_digest(rules_text(later), ""), "", kept)
+    assert (again.reason, again.since, again.changed) == ("window", "", ("skills",))
+    assert again.system == build_system_prompt(later) and "timesheets" not in again.system
+    following: PinnedPrompt = _pinned(later, 0, again.pin)
+    assert (following.reason, following.system, following.since) == ("kept", again.system, "")

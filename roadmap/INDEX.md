@@ -12,6 +12,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2272](2272.md) | done | 2026-11-30 | A run keeps only its newest loop snapshot |
 | [2271](2271.md) | done | 2026-11-30 | A part no bot's words come near goes to a helper at once |
 | [2269](2269.md) | done | 2026-11-30 | The morning brief and an account's watchers are on unless the owner switches them off |
+| [2268](2268.md) | done | 2026-11-30 | A chat keeps the instructions it began with, and is told what changed in a note |
 | [2267](2267.md) | done | 2026-11-30 | Dot's first words speak to the owner |
 | [2266](2266.md) | done | 2026-11-30 | The answer to a message in the app opens with the outcome and stays short |
 | [2264](2264.md) | done | 2026-11-30 | A chat that ended not verified keeps its last words in the web's list |

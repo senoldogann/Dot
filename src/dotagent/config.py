@@ -592,6 +592,9 @@ class AgentConfig(FrozenModel):
     # A run the owner starts in a chat says its first words at once, then the fast model's line of what it looks at
     # first while its own first step has said nothing yet (item 2018, ``agent/first_words.py``).
     first_words: bool
+    # A chat keeps the instructions it began with, and what they list that changed since is told under the message
+    # (item 2268, ``agent/prompt_pin.py``); off, every run's instructions are written from the state of the moment.
+    pinned_instructions: bool
     # The first run of a new chat the owner started asks the fast model for the chat's title (item 2261,
     # ``agent/chat_title.py``).
     chat_titles: bool

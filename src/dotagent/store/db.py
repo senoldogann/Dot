@@ -424,6 +424,9 @@ def _awake(among: AwakeNotes) -> tuple[str, tuple[object, ...]]:
 _RECENT_IMAGE_S: float = 60.0
 # How many free pages one step of ``_return_free_pages`` hands back (4 MB at 4 KB a page).
 _VACUUM_PAGES: int = 1000
+# The keys of the key/value table under which a chat's kept instructions stand (item 2268), each followed by the chat's
+# id.
+PROMPT_PIN_KEY: str = "prompt_pin:"
 # How many rows of stored text a delete reads at a time, to find the screenshots still named (``_named_images``).
 _ROWS_PER_READ: int = 2000
 # The random bytes of a shown page's id. The id is all that serves the page (``GET /pages/<id>``), so it is too
@@ -3095,6 +3098,29 @@ class Store:
         stored: str | None = row["choices"]
         return None if stored is None else ChatChoices.model_validate_json(stored)
 
+    async def prompt_pin(self, thread_id: str) -> tuple[str | None, int]:
+        """What the chat keeps of its instructions, as stored (``None``: nothing yet), and the version of its history
+        now (item 2268): a pin written at another version was written for a history that is gone. The pin is some
+        thousands of characters that only a run's start reads, so it is kept in the key/value table under the chat's
+        id, out of every read of the chats themselves, and goes when its chat does (:meth:`_delete_chats`)."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT history_version, (SELECT value FROM kv WHERE key = ?) AS pin FROM threads WHERE id = ?",
+            (f"{PROMPT_PIN_KEY}{thread_id}", thread_id),
+        )
+        if row is None:
+            raise NotFoundError("thread not found", {"thread_id": thread_id})
+        return row["pin"], int(row["history_version"])
+
+    @_writing
+    async def set_prompt_pin(self, thread_id: str, pin: str) -> None:
+        """Keep ``pin`` as what the chat keeps of its instructions (item 2268); nothing for a chat deleted meanwhile."""
+        await self._db.execute(
+            "INSERT INTO kv(key, value) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM threads WHERE id = ?)"
+            " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (f"{PROMPT_PIN_KEY}{thread_id}", pin, thread_id),
+        )
+        await self._db.commit()
+
     @_writing
     async def set_chat_choices(self, thread_id: str, choices: ChatChoices) -> None:
         """Keep what the owner picked in the chat's composer for its next follow-up (item 199)."""
@@ -3349,6 +3375,11 @@ class Store:
                 " AND NOT EXISTS (SELECT 1 FROM threads WHERE threads.id = thread_taints.thread_id)",
                 delegated,
             )
+        # What a chat that is gone kept of its instructions (item 2268), the chats named and the helpers' alike.
+        await self._db.execute(
+            "DELETE FROM kv WHERE substr(key, 1, ?) = ? AND substr(key, ?) NOT IN (SELECT id FROM threads)",
+            (len(PROMPT_PIN_KEY), PROMPT_PIN_KEY, len(PROMPT_PIN_KEY) + 1),
+        )
         return candidates
 
     async def _refuse_working_chats(self, named: tuple[str, ...], refusal: str) -> None:
