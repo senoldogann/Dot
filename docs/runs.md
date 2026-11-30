@@ -1351,8 +1351,8 @@ step that has no answer yet waits on a helper; while a command of the same step 
 says Working and the helpers keep their own part), with no spinner, and the line over it says what the first helper
 does now; "N helpers keep working in the background" once it was released, and nothing when none work; on a phone
 (item 1383) the capsule's status says the same, and its **N helpers** segment opens a sheet whose first line it is, which also names what each helper does now and has
-**Details** and **Stop**. Calls of `fan_out`, `message_agent` and the work orders
-keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
+**Details** and **Stop**. A call of `message_agent` (item 2263) is released the same way: the agent is not stopped,
+and its reply reaches the chat as a note when it ends. Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
 agent is bound to, as its parent's are, and its prompt holds the agent's instructions. A step it hands to you, or a
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the

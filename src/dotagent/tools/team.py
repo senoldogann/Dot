@@ -165,6 +165,17 @@ def _fence(text: str, nonce: str, run_id: str) -> str:
     return f'<agent_reply nonce="{nonce}" run="{run_id}">\n{safe}\n</agent_reply nonce="{nonce}">'
 
 
+def render_released(agent: AgentRecord, outcome: DelegateOutcome) -> ToolResult:
+    """The tool's result when the owner wrote while the lead waited (item 2263): the agent was not stopped and works on,
+    and its reply reaches this chat as a note when it ends."""
+    run: RunRecord = outcome.run
+    return ok(
+        f"{agent.name} (run {run.id}) is still working on its part. The owner wrote to you while you waited, so the "
+        "wait ended: read their message and go on with it. The agent was not stopped; its reply will reach this chat "
+        "as a note from Dot when it ends: do not message it again for the same part, and do not poll."
+    )
+
+
 def render_reply(agent: AgentRecord, outcome: DelegateOutcome, nonce: str) -> ToolResult:
     """The tool's result: who answered, how the run ended, and the reply, fenced when the run read untrusted content."""
     run: RunRecord = outcome.run
@@ -209,7 +220,13 @@ def _message_agent_tool() -> RegisteredTool:
             members: list[str] = [found.name for found in agents if found.id in team.agents]
             history: list[Message] = await ctx.runtime.store.load_messages(ctx.thread_id, 0)
             opening = group_opening(team, members, agent.name, args.message, group_conversation(history, "Dot"))
-        outcome: DelegateOutcome = await spawner.delegate(ctx.run_id, args.message, mode, None, agent.id, opening)
+        # The owner's message ends the wait as it does a delegate's (item 2263): a team at work kept the lead, and the
+        # owner, waiting on its slowest agent for minutes, with "change of plan" unread until every agent was done.
+        outcome: DelegateOutcome = await spawner.delegate(
+            ctx.run_id, args.message, mode, None, agent.id, opening, detachable=True
+        )
+        if outcome.detached:
+            return render_released(agent, outcome)
         return render_reply(agent, outcome, secrets.token_hex(_NONCE_BYTES))
 
     return make_tool(

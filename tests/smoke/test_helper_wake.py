@@ -241,6 +241,38 @@ async def test_a_message_ends_the_wait_and_the_helpers_report_starts_a_run_in_th
         await _settled(runtime, manager, parent.thread_id)
 
 
+async def test_a_message_ends_the_wait_on_an_agent_of_the_team_and_the_agent_works_on(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2263: the owner's message ends a lead's wait on an agent it messaged as it does a delegate's; the agent is
+    not stopped and its reply reaches the chat when it ends."""
+    roles: _Roles = _Roles(
+        main=[
+            _turn("message_agent", {"agent": "Scout", "message": f"{_HELPER_GOAL} scout"}),
+            _finish("Went on after your message."),
+            _finish("Told."),
+        ],
+        helpers=[_turn("shell", {"command": "sleep 3"}), _finish(_report("scout"))],
+    )
+    async with _session(login_env, roles) as (runtime, manager):
+        await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
+        parent: RunRecord = await _start(manager)
+        (helper,) = await _helpers_of(runtime, parent)
+        manager.steer(parent.id, "Do not wait for it, just say hi.", ())
+        ended: RunRecord = await _ended(manager, parent.id)
+        assert (ended.status, ended.result) == ("done", "Went on after your message.")
+        assert (await runtime.store.get_run(helper.id)).status in WORKING_STATUSES
+        events: list[EventRecord] = await runtime.store.list_events(parent.id, 0, 500)
+        [result] = [
+            str(e.data["text"]) for e in events if e.kind == "tool_result" and e.data["tool"] == "message_agent"
+        ]
+        assert result.startswith(f"Scout (run {helper.id}) is still working on its part.")
+        assert "do not message it again for the same part" in result
+        await _until(lambda: _has_runs(runtime, parent.thread_id, 2), "the run that reads the agent's reply")
+        await _settled(runtime, manager, parent.thread_id)
+        assert "Report of scout: all good." in await _thread_text(runtime, parent.thread_id)
+
+
 async def test_a_message_releases_every_delegate_call_of_the_step_together(login_env: dict[str, str]) -> None:
     roles: _Roles = _Roles(
         main=[

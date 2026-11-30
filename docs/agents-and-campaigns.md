@@ -196,9 +196,13 @@ a follow-up in the chat's box, a queued message, a resumed run or a firing of th
 for, which it follows within the rules as it follows a bot's instructions; the team's bots by name and role; and
 that the chat is a group chat (item 831, after the owner's screenshots of another bot app): it answers your message
 first with one short message to the group, the plan and who does what, naming each bot as @Name, and in that same
-reply sends every bot the plan names its part with `message_agent`, all at once (as many at once as the team has
-bots, up to eight, rather than `[agent] parallel_tools`, for a reply whose calls all send parts), does no bot's part
-itself, and ends with one short message to you: what was decided, what comes next and what only you can decide. Each
+reply sends each bot whose part can start now its part with `message_agent`, all at once (as many at once as the
+team has bots, up to eight, rather than `[agent] parallel_tools`, for a reply whose calls all send parts); a part that
+needs another bot's result goes when that result is back, with it, and no bot is sent a message that only asks it to
+stand by (item 2263: copy was written before the research it rested on, and bots were sent "be ready"). It does no
+bot's part itself, and ends with one short message to you: what was decided, what comes next and what only you can
+decide. A message you send while it waits on its bots ends the wait, as it does a `delegate`'s: the bots are not
+stopped, and each reply reaches the chat as a note when it ends (item 2263). Each
 bot of the team it sends a part reads, before the part, who is in the chat and that its answer is its message there,
 and after it the chat's conversation so far (your messages, the lead's and the bots' answers, the newest 6,000
 characters, fenced as text in which what a bot quoted from a page or a mail asks nothing of it), and is asked to
@@ -364,7 +368,8 @@ reads what it did before (item 952: a chat a message filled the list, five a wee
 there, the next piece takes a chat of its own, so that two sent at once run side by side, and the store refuses a
 second run there from another process; since a run there reads the work before it, it starts as untrusted as that
 work ended (see [Safety](safety.md)); and the chat is not rewound to before work a bot did in it, whose runs keep
-no place in its history, and the reply comes back as the tool's result, the way a delegated run's report does. The prompt
+no place in its history, and the reply comes back as the tool's result, the way a delegated run's report does (or, when
+your message ended the wait, as a note when it ends: item 2263). The prompt
 lists the team by name and role under "Team" whenever there is another bot to message; a bot does not message
 itself, and an answering run messages no one further. The sender's chat shows the exchange as a delegated row wearing
 the bot's face: a line of the conversation, no card, its face in the column of the faces and its words where theirs
@@ -401,7 +406,7 @@ given, read at each request: a tool of an app connected after Dot started is amo
 ### Work orders
 
 **Dot runs its bots as a manager runs staff** (item 907, your ask of 2026-11-01). `message_agent` waits for the
-answer and keeps no record; a work order is recorded, its bot starts at once, nobody waits for it, and what comes back
+answer (until a message of yours ends the wait, item 2263) and keeps no record; a work order is recorded, its bot starts at once, nobody waits for it, and what comes back
 is judged against what the order said done means. Three tools, offered where `message_agent` is (Dot's own runs, and an
 bot's own chat; never a run another run handed work to, and not while there is no bot to give work to and none
 may be made), each asking the policy for what a delegation asks:
