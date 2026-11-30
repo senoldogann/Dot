@@ -116,7 +116,9 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
         model="",
         effort=None,
         approvals=None,
-        tools=list(chosen.tools) or None,
+        # Every tool, whatever the template names (item 2242, the owner's word of 2026-11-30): the owner narrows an
+        # agent's tools on its page when they want to. The template's list is the tools its role leans on.
+        tools=None,
         look=chosen.look,
         refuses="\n".join(chosen.refuses),
     )
@@ -472,8 +474,9 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         """A team's agents (item 504), each made as its template's Use makes one. A member with the name of an agent
         the owner has, read without regard to case as the team tools read it, is that agent, kept as it is but for one
         thing (item 512): one that names its tools without ``message_agent`` is given it, so that it can hand its
-        teammates their parts (``joined``). The others are all checked (their model and tools) before any is made or
-        given anything, so a team one of whose agents this home cannot make makes none. Past the checks they are made
+        teammates their parts (``joined``). The others are all checked (their model) before any is made or given
+        anything, so a team one of whose agents this home cannot make makes none; each is made with every tool (item
+        2242). Past the checks they are made
         one by one, not in one transaction: a store that fails part way leaves the ones made, and two Uses at once may
         make an agent twice, as two clicks of a template's Use may.
 

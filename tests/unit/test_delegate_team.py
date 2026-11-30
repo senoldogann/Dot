@@ -6,7 +6,7 @@ import pytest
 
 from dotagent.core.errors import ToolSteer
 from dotagent.store.models import AgentRecord
-from dotagent.tools.delegate import checked_considered, team_listing
+from dotagent.tools.delegate import checked_considered, close_agents, team_listing
 
 
 def _agent(name: str, role: str) -> AgentRecord:
@@ -44,3 +44,19 @@ def test_the_team_is_listed_a_line_each_by_name_and_role() -> None:
         "- Growth Lead: Plans the launch and runs the calendar.",
     ]
     assert len(listed.splitlines()[2]) <= len("- Writer: ") + 120
+
+
+def test_a_new_agent_is_held_against_the_close_agents_alone() -> None:
+    """Item 2242: create_agent asks for agents_considered only when an agent of the team is close to the new one, by a
+    word of its name (item 950's Growth Strategist beside a Growth Lead) or a third of the role's words; a new job is
+    made at once (the owner's three job bots, refused twice with every agent listed)."""
+    assert close_agents("Growth Strategist", "Sets the growth plan", _TEAM) == [_TEAM[1]]
+    assert close_agents("Fact Finder", "Answers research questions from the web with sources and dates", _TEAM) == [
+        _TEAM[0]
+    ]
+    for name, role in (
+        ("Job Scout FI", "Finds Finnish software jobs that fit Senol and reads what the market asks"),
+        ("CV Tailor", "Writes a tailored CV and cover letter per posting from the master profile"),
+        ("Application Submitter", "Submits ready applications through the employers' forms"),
+    ):
+        assert close_agents(name, role, _TEAM) == [], name
