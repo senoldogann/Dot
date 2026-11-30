@@ -10,7 +10,7 @@ from dotagent.evals import EVAL_SOURCE
 from dotagent.harness.components import NO_HARNESS
 from dotagent.proactive import MENTION_SOURCE, NOTICE_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.server import CLI_SOURCE, UI_SOURCE
+from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
 from dotagent.tools.context import AskMode
 from dotagent.tools.delegate import DELEGATE_SOURCE
 from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
@@ -55,6 +55,18 @@ def test_the_system_prompt_is_the_same_whoever_started_the_run() -> None:
     assert all(note.startswith("[system note] How this run was started") for note in notes)
     assert "started by the user's own message" in notes[0]
     assert "nobody is watching" in notes[1] and "the user's own message" not in notes[1]
+
+
+def test_only_a_run_the_owners_message_started_in_the_app_is_told_how_its_answer_reads() -> None:
+    """Item 2266: the answer to a message in the app opens with the outcome and stays short around what was asked for;
+    the line stands in the run's note, so the system prompt is the same for every run. A helper's report to its parent,
+    a schedule's answer, a review's and a command's keep their own form, and a channel's message its own line."""
+    told: str = started_note(_from(UI_SOURCE, "wait"))
+    assert "Open it with the outcome in one plain sentence" in told
+    assert "A text they asked for (a report, an analysis, a draft, a list, code) follows whole." in told
+    for source in (SCHEDULE_SOURCE, DELEGATE_SOURCE, TEAM_SOURCE, CLI_SOURCE, REVIEW_SOURCE, RESUME_SOURCE, "imessage"):
+        assert "read in the app" not in started_note(_from(source, "wait")), source
+    assert build_system_prompt(_from(UI_SOURCE, "wait")) == build_system_prompt(_from(SCHEDULE_SOURCE, "wait"))
 
 
 def test_a_run_whose_questions_are_left_puts_its_decisions_in_finish_and_one_with_no_finish_in_its_reply() -> None:

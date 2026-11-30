@@ -164,7 +164,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # measured here.
 # Raised by 100 for `wait_until` in the core (item 2262: out of it, the owner's runs slept 61 times and never waited in
 # code), its group's line out of the prompt: 36,913 measured here.
-BUDGET_TOKENS: int = 37_000
+# Raised by 100 for the line under a message sent in the app that says how its answer reads (item 2266: 38 of the
+# owner's 74 answers ran past 2,000 characters): 37,067 measured here; the system prompt is unchanged.
+BUDGET_TOKENS: int = 37_100
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.

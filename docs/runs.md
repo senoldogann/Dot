@@ -87,6 +87,11 @@ the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a fe
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
+A task your message starts in the app is told, in the note under your message, how its answer reads (item 2266): the
+outcome first in one plain sentence, then only what you must know or do next; a text you asked for (a report, an
+analysis, a draft, a list, code) whole; no retelling of the work, which the task's record keeps. A helper's report, a
+schedule's answer and a review keep their own form, and a message on a channel its own
+([Channels](channels.md)).
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
 of the memory, no helper's row (one that asks you something stays, with its card), no *Show the steps* in an answer's
 foot, and the line under the conversation, pressed, opens the chat's panel at Messages instead of the steps; once
