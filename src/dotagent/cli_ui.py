@@ -23,7 +23,7 @@ from dotagent.agent.parking import PERMIT_DECIDER
 from dotagent.agent.plan import StepStatus
 from dotagent.agent.progress import Rung
 from dotagent.agent.questions import QuestionOption, stored_options, takes_several, typed_answer
-from dotagent.agent.resume import CallEnd, CutOff
+from dotagent.agent.resume import CallEnd, HandOff
 from dotagent.config import ServerConfig
 from dotagent.core.errors import RunConflict
 from dotagent.core.jsonutil import dumps_compact
@@ -254,7 +254,7 @@ class ResumedPayload(Payload):
     resumed it on its own, and how each call of the step it was in ended."""
 
     from_run_id: str
-    cut_off: CutOff
+    cut_off: HandOff
     automatic: bool
     calls: list[ResumedCallPayload]
 
@@ -640,11 +640,17 @@ class TerminalUi:
     def _on_resumed(self, resumed: ResumedPayload) -> None:
         who: str = "on its own when the daemon started" if resumed.automatic else "by hand"
         before: str = resumed.from_run_id
-        hows: dict[CutOff, str] = {
+        hows: dict[HandOff, str] = {
             "daemon_restarted": f"the daemon stopped while run {before} worked",
             "daemon_shutdown": f"the daemon was shut down while run {before} worked",
             "process_ended": f"the dotx command that drove run {before} was told to end while it worked",
             "process_died": f"the dotx command that drove run {before} died while it worked",
+            "blocked": f"run {before} was blocked",
+            "failed": f"run {before} failed",
+            "unverified": f"run {before} ended not verified",
+            "unaccepted": f"the goal check did not accept the end of run {before}",
+            "stopped": f"you stopped run {before}",
+            "continued": f"you said to continue run {before}",
         }
         self._line(self._paint(f"  ↺ resumed {who}: {hows[resumed.cut_off]}", "35"))
         ends: dict[CallEnd, str] = {
