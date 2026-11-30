@@ -188,6 +188,40 @@ struct WorkLineView: View {
     }
 }
 
+/// Whether the stream itself draws what the run does now (pure, item 2240): with the steps opened from the live line, the
+/// model's thinking is its live "Thinking" row, a call its row at work, a handoff its helper's row, what the run said it
+/// does next its words, a step that waits for the owner to leave the Mac its row. The line then says none of it again
+/// (two "Thinking" rows, one under the other, the owner's shot of 2026-11-30) and is only the fold back. Queued, typing
+/// and stopping have no row of their own, and an ask is the dock's: the line keeps saying those.
+func streamDrawsTheWork(_ now: WorkNow) -> Bool {
+    switch now {
+    case .thinking, .tool, .handoff, .told, .waitingAway: true
+    case .queued, .typing, .writing, .waitingForYou, .stopping: false
+    }
+}
+
+/// The live line's place while the steps are open and the stream draws what the run does (item 2240): a still "Hide
+/// steps" that folds them back, never the run's work said a second time.
+struct HideStepsLine: View {
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(spacing: Space.xs) {
+                Symbol(name: "chevron.up", context: .status).foregroundStyle(Tone.tertiary).frame(width: Metric.iconSlot)
+                Text(String(localized: "Hide steps", comment: "Work line with the steps open: folds the chat's steps back (item 2240)"))
+                    .textRole(.footnote).lineLimit(1).foregroundStyle(Tone.secondary)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Metric.hit)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(String(localized: "Hides the steps", comment: "VoiceOver hint of an open work-log group"))
+        .accessibilityIdentifier("work.line")
+    }
+}
+
 /// Three dots that rise in turn, the model typing (item 1091); still under Reduce Motion.
 struct TypingDots: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
