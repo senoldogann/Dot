@@ -186,15 +186,13 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                     await expect(rows.locator(".child-engine .helper-engine-words").first).not_to_be_empty()
                     # The task's own step is the two delegates and nothing else: it has stopped for its helpers, and
                     # the capsule says so in its status ("Waiting for 2 helpers", the phone's words), with no spinner
-                    # (the owner's report of 2026-11-27); the line over the composer says what the first one does.
-                    wait: Locator = page.locator(".wait-line")
+                    # (the owner's report of 2026-11-27). The line over the composer that said what the first one does
+                    # is gone (item 2251): the helpers' part of the bar is the way to them.
+                    await expect(page.locator(".wait-line")).to_have_count(0)
                     if width <= 720:
                         status: Locator = page.locator('.dockbar [data-segment="status"]')
                         await expect(status.locator(".dock-long")).to_have_text("Waiting for 2 helpers")
                         await expect(status.locator(".dock-mark")).to_be_hidden()
-                        # A phone does not stack the line over its composer (item 1383): the capsule has a segment
-                        # for the helpers, whose sheet says the same and has the same buttons.
-                        await expect(wait).to_be_hidden()
                         await expect(page.locator('[data-segment="helpers"]')).to_have_attribute(
                             "aria-label", "2 helpers. Waiting for 2 helpers"
                         )
@@ -202,19 +200,13 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                         work: Locator = page.locator(".capsule .capsule-work")
                         await expect(work).to_contain_text("Waiting for 2 helpers")
                         await expect(work.locator(".capsule-mark .icon")).to_have_count(0)
-                        await expect(wait.locator(".wait-line-now")).to_contain_text("Running sleep 300")
-                    # The line is a pane on a ground of its own, in the dock and not in the conversation (item 1347):
-                    # the history goes by under it and shows nothing through it.
-                    pane: dict[str, object] = await wait.evaluate(
-                        "(e) => ({ inDock: !!e.closest('.dock'), inThread: !!e.closest('.run-thread'),"
-                        " ground: getComputedStyle(e).backgroundColor })"
-                    )
-                    assert pane["inDock"] is True and pane["inThread"] is False, pane
-                    assert str(pane["ground"]).startswith("rgb(") and not str(pane["ground"]).startswith("rgba("), pane
+                        await expect(page.locator(".capsule-helpers")).to_have_attribute(
+                            "aria-label", re.compile(r"Waiting for 2 helpers$")
+                        )
                     await page.screenshot(path=str(tmp_path / f"subagents-{index}.png"))
                     if index == 0:
-                        # Details opens the panel at the Lineage (item 2173).
-                        await wait.get_by_role("button", name="Details").click()
+                        # The helpers' part opens the panel at the Lineage (items 2173 and 2251).
+                        await page.locator(".capsule-helpers").click()
                         await expect(page.locator(".inspector")).to_be_visible()
                         await expect(page.locator(".inspector [data-section='lineage']")).to_be_in_viewport()
                         # The Lineage (item 1332): the task that leads, then its subagents that work, each with its age
@@ -238,12 +230,11 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
             browser = await playwright.chromium.launch(headless=True)
             try:
                 page = await _open(browser, address, parent.id, 1280, "light", False)
-                await page.locator(".wait-line").get_by_role("button", name="Stop").click()
+                await page.locator(".dock .btn.send").click()
                 async with asyncio.timeout(WAIT_S):
                     await manager.wait(parent.id)
                     for helper in helpers:
                         await manager.wait(helper.id)
-                await expect(page.locator(".wait-line")).to_be_hidden()
                 await expect(page.locator(".helpers .helpers-state")).to_have_text("2 stopped")
                 await expect(page.locator(".helpers .child-word")).to_have_text(["Stopped", "Stopped"])
                 await expect(page.locator(".helpers")).not_to_have_attribute("data-live", "")

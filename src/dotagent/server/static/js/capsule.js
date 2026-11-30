@@ -23,34 +23,23 @@ import { waitCounts } from "./waitcounts.js";
  * the run's stream for long enough to say so (`reconnecting`).
  * `status` is null for a run that no longer works.
  */
-export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
+export function createCapsule({ onWork, onHelpers, onQueued }) {
   const workMark = el("span", { class: "capsule-mark" });
   const workText = el("span", { class: "capsule-time" });
   const work = el("button", { class: "capsule-part capsule-work", type: "button", onclick: onWork }, workMark, workText);
   const planText = el("span");
   const plan = el("button", { class: "capsule-part capsule-plan", type: "button", hidden: true }, icon("squareCheck"), planText);
   const helpersText = el("span");
-  const helpers = el("button", { class: "capsule-part", type: "button", onclick: onHelpers }, icon("users"), helpersText);
+  const helpers = el("button", { class: "capsule-part capsule-helpers", type: "button", onclick: onHelpers }, icon("users"), helpersText);
   const queuedText = el("span");
   const queued = el("button", { class: "capsule-part capsule-queued", type: "button", onclick: onQueued }, icon("listOrdered"), queuedText);
   // A group, not a live region: its time changes every second, which a screen reader would read out each time.
   const element = el("div", { class: "capsule", role: "group", "aria-label": t("capsule.label"), hidden: true }, work, plan, helpers, queued);
-  // The line over the bar while the run waits for its helpers (item 1331): what the first of them does now, Details
-  // (the Lineage in the side panel) and Stop; the bar's own part says "Waiting for 2 helpers".
-  const waitText = el("span", { class: "wait-line-text" });
-  const waitNow = el("span", { class: "wait-line-now" });
-  const wait = el(
-    "div",
-    { class: "wait-line", hidden: true, role: "group", "aria-label": t("capsule.waitLabel") },
-    el("span", { class: "wait-line-main" }, waitText, waitNow),
-    el("button", { class: "wait-line-button", type: "button", onclick: onHelpers }, t("capsule.details")),
-    el("button", { class: "wait-line-button", type: "button", onclick: onStop }, t("capsule.stop")),
-  );
   let markFor = null;
   // Stop was pressed and the run has not ended yet.
   let halting = false;
 
-  function paint({ status, plan: steps = null, helpers: statuses, helpersNow = [], released = [], waits, queued: waiting, reconnecting }) {
+  function paint({ status, plan: steps = null, helpers: statuses, released = [], waits, queued: waiting, reconnecting }) {
     const working = status !== null;
     if (!working) {
       halting = false;
@@ -60,7 +49,7 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
     setText(planText, total === 0 ? "" : t("capsule.plan", { done: steps.done, total }));
     plan.setAttribute("aria-label", total === 0 ? t("capsule.planLabel") : t("capsule.planDone", { done: steps.done, total }));
     const blocked = status === "blocked";
-    const { live, letGo, waitedFor } = waitCounts(statuses, released);
+    const { letGo, waitedFor } = waitCounts(statuses, released);
     // "Waiting for N helpers" only while the run has stopped for them (`waits`, waitsOnHelpers in waitcounts.js); while it
     // works beside them it says Working, and its helpers keep their own part (the owner's report of 2026-11-27).
     const waitsNow = waits && waitedFor > 0 && status === "running";
@@ -87,16 +76,15 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
               ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany")
               : "",
     );
-    // The line over the bar says what the first helper does now while the run waits on them, with Details and Stop; a
-    // helper the run stopped waiting for (the owner wrote to it, or it asked for no wait: item 1351) works in the
-    // background, which the line says while no helper is waited for.
-    wait.hidden = !working || halting || !(waitsNow || (letGo > 0 && waitedFor === 0));
-    wait.setAttribute("aria-label", t(waitsNow ? "capsule.waitLabel" : "capsule.backgroundLabel"));
-    setText(waitText, live === 0 || waitsNow ? "" : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany"));
-    const first = helpersNow[0];
-    setText(waitNow, first === undefined ? "" : `${first.title}: ${first.words}`);
+    // How the helpers stand, and whether the run waits on them or they work on in the background, in the helpers' part's
+    // name (item 2251): the line that said it over the composer, with the first helper's goal, Details and a second Stop,
+    // is gone (the owner, 2026-11-30: "it looks ugly"); the part opens the Lineage, the composer's send is the Stop.
+    const told = waitsNow ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : letGo > 0 ? tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany") : "";
+    const flock = flockState(statuses);
+    helpers.setAttribute("aria-label", told === "" ? flock : `${flock}. ${told}`);
+    helpers.title = told;
     helpers.hidden = !working || statuses.length === 0;
-    setText(helpersText, flockState(statuses));
+    setText(helpersText, flock);
     queued.hidden = waiting === 0;
     setText(queuedText, waiting === 0 ? "" : t("capsule.queued", { count: waiting }));
     element.hidden = work.hidden && plan.hidden && helpers.hidden && queued.hidden;
@@ -104,7 +92,6 @@ export function createCapsule({ onWork, onHelpers, onQueued, onStop }) {
 
   return {
     element,
-    wait,
     plan,
     paint,
     stopping: () => {

@@ -487,7 +487,8 @@ async def test_a_computers_window_keeps_its_panes_and_draws_no_capsule(
         browser: Browser = await playwright.chromium.launch(channel=sc.runtime.config.browser.channel, headless=True)
         try:
             page: Page = await _page(browser, sc, 1280, 800, "light", phone=False)
-            await expect(page.locator(".wait-line")).to_be_visible()
+            # The line over the composer while the run waits on helpers is gone on every width (item 2251).
+            await expect(page.locator(".wait-line")).to_have_count(0)
             await expect(page.locator(".status-bar")).to_be_visible()
             await expect(page.locator(".dock > .queue")).to_be_visible()
             await expect(page.locator(".dock > .chat-loops")).to_be_visible()
