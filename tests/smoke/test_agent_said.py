@@ -149,7 +149,7 @@ async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Pa
                     await page.goto(f"{address}/#/runs/{run.id}")
                     await expect(said).to_have_attribute("open", "")
                     await expect(message).to_be_visible()
-                    # The agent's name and face are its row's (item 2253): the message is its words alone.
+                    # The agent's name and face are its row's (item 2255): the message is its words alone.
                     await expect(said.locator(".agent-said-head .agent-said-name")).to_have_text("Scout")
                     # Opened, the message is as wide as Dot's own answer, on a phone too.
                     answer_box = await page.locator(".answer").last.bounding_box()

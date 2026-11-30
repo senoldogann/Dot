@@ -372,7 +372,7 @@ start (item 884). While the message is on its way, the conversation shows nothin
 told there, in the line of what it is doing ("Waiting for Scout…"), and the bot's row stands for the part once its run
 starts (item 892, the owner's word; items 668 and 884 had a "Sending to Scout…" line, which stayed in the chat when the
 row's name was not the one the message used). The bot's answer then stands in the conversation as its message, with **Every step**
-folded to one row per bot (item 733; item 2253 gave the web the phone's design): the bot's face in the column of the
+folded to one row per bot (item 733; item 2255 gave the web the phone's design): the bot's face in the column of the
 marks the chat's other lines wear, "Message from Scout" and a chevron at the row's end, so that Dot's own answer keeps
 the conversation; a tap opens it, its words under the row's, cut at 1,200 characters with **Read it all** leading to
 its run's page. Only the
