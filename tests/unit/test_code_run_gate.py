@@ -128,6 +128,8 @@ async def test_a_refused_call_reaches_the_code_with_the_gates_words_and_its_tool
     # The call of the model's that the same gate refuses is refused in the same words.
     direct: ToolOutcome = await scene.call("write_file", path="b")
     assert direct.result.is_error and direct.refused
+    # A call the policy said no to is a refusal, not a failure (item 2245): the step list draws it as Dot's own stop.
+    assert direct.result.refused
     assert lines[1].removeprefix("refused: ") == direct.result.text
 
 

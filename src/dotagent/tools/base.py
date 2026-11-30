@@ -69,8 +69,9 @@ def fail(text: str) -> ToolResult:
 
 
 def refuse(text: str) -> ToolResult:
-    """A call the tool or the policy says no to (item 2245): the model reads it as an error it must not retry, but it is
-    not a failure of the work — the call did not run, and the run ends rather than finding another way to the same."""
+    """A call the tool or the policy says no to (item 2245): the model reads it as an error it must not retry, and it is
+    not a failure of the work — the call did not run. The first refusal is an answer, with the way forward it names; the
+    same call refused a second time ends the run."""
     return ToolResult(text=text, images=(), is_error=True, refused=True)
 
 

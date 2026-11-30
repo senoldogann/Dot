@@ -77,9 +77,10 @@ task's grounds, and a model that still declines says so in one line and does the
 2200, [Autonomy](autonomy.md)). Neither asks anything.
 
 A refusal is an answer of the step (item 2245): the model reads the tool's or the policy's no and the way forward it
-names, and the step list says the call was refused rather than that it failed. The same call refused again ends the run —
-a refused call is neither retried nor gone around. The owner's no to one approval is not that: the run is told so and
-goes on without the step, as above.
+names, and the step list says the call was refused rather than that it failed. The same call refused a second time ends
+the run, whatever the run got done in between — a refused call is neither retried nor gone round, and a run that goes round
+a gate does so with calls that succeed. The owner's no to one approval is not that: the run is told so and goes on without
+the step, as above.
 
 A refusal is not a question, and it stands in yolo and in free mode. This is today's whole list; a change that makes a yolo
 or free run deny something it allowed is a regression too.

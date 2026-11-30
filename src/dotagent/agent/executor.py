@@ -161,8 +161,9 @@ def batch_steps(arguments: JsonObject) -> int:
 
 
 def failed_call(result: ToolResult) -> bool:
-    """Whether ``result`` is a failed call: an error that is not Dot's rule turning the call another way (item 1722)."""
-    return result.is_error and not result.steered
+    """Whether ``result`` is a failed call: an error that is neither Dot's rule turning the call another way (item 1722)
+    nor a call the policy or a tool refused (item 2245), which did not run at all."""
+    return result.is_error and not result.steered and not result.refused
 
 
 def _describe_failure(exc: Exception, tool: RegisteredTool) -> str:
@@ -466,8 +467,9 @@ async def _run_checked(
         if action is not None and action.kind in TAINTING_KINDS and _may_hold_outside_words(exc):
             gate.taint()
         handed_off: bool = isinstance(exc, HandedOff)
-        # A call the policy said no to is a refusal, not a failure (item 2245): the run ends rather than looking for
-        # another way to it. The owner's no to one approval, and a step handed to them, are neither: the run goes on.
+        # A call the policy said no to is a refusal, not a failure (item 2245): the first one is answered with the way
+        # forward it names, and the same call refused a second time ends the run rather than looking for another way to
+        # it. The owner's no to one approval, and a step handed to them, are neither: the run goes on without them.
         no_by_policy: bool = isinstance(exc, PolicyDenied)
         failed: ToolResult = _with_approval_note(
             ok(text) if handed_off else refuse(text) if no_by_policy else fail(text),

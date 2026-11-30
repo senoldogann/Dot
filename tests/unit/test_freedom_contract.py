@@ -1696,12 +1696,12 @@ def test_the_page_names_the_test_and_every_known_ask_and_every_ask_of_the_contra
         assert name in page, f"docs/freedom.md does not say {name}"
 
 
-async def test_a_refused_call_runs_again_once_the_run_has_done_what_the_refusal_asked(
+async def test_a_refused_call_tried_again_beside_what_the_run_got_done_still_ends_it(
     loop_factory: Callable[..., Any],
 ) -> None:
-    """The way forward a refusal names is often the same call again — read the program's page, register it, scan again
-    (item 2245, `security_scan`'s own words) — so what the run got done since clears the refusal: the same call runs
-    again, and the run goes on to finish."""
+    """A run that goes round the gate does so with calls that succeed (item 2245): what the run got done between a
+    refusal and the same call again clears nothing — the second refusal of one call ends the run, so a browser step
+    between them cannot buy the retry."""
     turns: tuple[ScriptedTurn, ...] = (
         _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
         _turn("write_file", path="note.txt", content="hi"),
@@ -1717,9 +1717,9 @@ async def test_a_refused_call_runs_again_once_the_run_has_done_what_the_refusal_
         "scope_add",
         "write_file",
         "scope_add",
-        "finish",
     ]
-    assert "tried again" not in (ended.result or ""), ended.result
+    assert ended.status == "failed" and ended.result is not None
+    assert "neither retried nor gone round" in ended.result
 
 
 async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(

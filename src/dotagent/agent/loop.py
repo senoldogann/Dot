@@ -629,9 +629,9 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
-    # The calls this run had refused since it last got something done (item 2245): a refused call is not retried, and
-    # the same one refused again, with nothing done since, ends the run rather than being gone round.
-    refused: set[str] = field(default_factory=set)
+    # How many times the run had each call refused (item 2245): a refused call is not retried, and the same one refused
+    # a second time ends the run, whatever the run got done in between.
+    refused: dict[str, int] = field(default_factory=dict)
 
 
 class RunOutcome(FrozenModel):
@@ -2497,9 +2497,9 @@ async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, 
 
 
 async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: RunLedger) -> RunOutcome:
-    """The end of a run that tried again a call the policy or a tool had refused, with nothing done since (item 2245):
-    a refused call is neither retried nor gone round, so the run stops here and says what it tried again, instead of
-    finding another tool or another spelling of the same step."""
+    """The end of a run that tried again a call the policy or a tool had refused (item 2245): a refused call is neither
+    retried nor gone round, so the run stops here and says what it tried a second time, whatever it got done in between
+    instead of taking the way forward the refusal named."""
     said: str = " ".join(f"{outcome.call.name}: {outcome.result.text}" for outcome in refused)
     plan: str = plan_lines(await current_plan(agent))
     reasons: str = f"A refused call was tried again, and a refused call is neither retried nor gone round: {said}"
@@ -4105,25 +4105,22 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 None,
             )
             # A refusal is an answer, not a failure (item 2245): the first one carries the way forward the tool names —
-            # read the page, register the program, ask the owner — and the model may take it. The same call refused
-            # again says it did not, and the run ends rather than going round the gate: the shape of the run that tried
-            # one refused call four times and then the browser.
+            # read the page, register the program, ask the owner — and the model may take it, in the same call with the
+            # page it read or another. The same call refused a second time says it did not, whatever the run got done
+            # in between, and the run ends: a run that goes round the gate does so with calls that succeed.
             step_outcomes: tuple[ToolOutcome, ...] = tuple(
                 one for outcome in outcomes for one in (*outcome.nested, outcome)
             )
             refused_now: tuple[ToolOutcome, ...] = tuple(one for one in step_outcomes if one.result.refused)
             if refused_now:
                 again: tuple[ToolOutcome, ...] = tuple(
-                    one for one in refused_now if refused_signature(one.call) in agent.refused
+                    one for one in refused_now if agent.refused.get(refused_signature(one.call), 0) >= 1
                 )
-                if again:
+                for one in refused_now:
+                    signature: str = refused_signature(one.call)
+                    agent.refused[signature] = agent.refused.get(signature, 0) + 1
+                if again and finished is None:
                     return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
-            # What the run got done since a refusal clears it (item 2245): the way forward a tool names is often the
-            # same call again — read the program's page, register it, scan again — and a run that got something done
-            # may take it. A run that only tried the same refused call again got nothing done, and ended above.
-            if any(not one.result.is_error for one in step_outcomes):
-                agent.refused.clear()
-            agent.refused.update(refused_signature(one.call) for one in refused_now)
             arrived: tuple[str, ...] = new_sites(
                 (
                     site

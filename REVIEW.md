@@ -36,8 +36,9 @@ here points at a test that no longer exists.
   (item 2245).
 - `tests/unit/test_freedom_contract.py::test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward` — a
   refusal took the way forward it names away from the model (item 2245).
-- `tests/unit/test_freedom_contract.py::test_a_refused_call_runs_again_once_the_run_has_done_what_the_refusal_asked` — a
-  multi-part task stopped on a pace limit that lifts on its own, or on a refusal the run had already answered (item 2245).
+- `tests/unit/test_freedom_contract.py::test_a_refused_call_tried_again_beside_what_the_run_got_done_still_ends_it` — a
+  multi-part task stopped on what the run got done in between, and a browser step between a refusal and the same call
+  bought the retry (item 2245).
 - `tests/smoke/test_queue.py::test_a_queued_message_sent_now_beside_a_run_of_another_process_is_refused_and_changes_nothing` — Send
   now beside a run a `dotx` command drives put the message first and let the queue's hold go before it was refused
   (item 2106's review).
