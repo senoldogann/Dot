@@ -244,6 +244,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case owner(id: String, text: String, delivery: Delivery?, files: [AttachedFile])
     /// A note of Dot's from another run (a helper's report among them), drawn as Dot's row.
     case note(id: String, text: String)
+    /// What one of the owner's bots answered for its part (item 2250, the web's "Message from <bot>", item 668): its
+    /// final words, under its face and name, in the chat that handed it the part, as the run's helpers' work ended.
+    case agentSaid(id: String, agentId: String, runId: String, text: String)
     /// Dot's words; `writing` while they are still being written (the stream's live words). `endedAt` (epoch seconds)
     /// only on the run's final answer once the run ended: the row then has its footer (copy, reaction, the time).
     case answer(id: String, text: String, writing: Bool, endedAt: Double?)
@@ -282,7 +285,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
 
     public var id: String {
         switch self {
-        case .owner(let id, _, _, _), .note(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
+        case .owner(let id, _, _, _), .note(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
             .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
             id
         case .tool(let entry): entry.id
@@ -336,12 +339,40 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     let helpers: [HelperView] = chat.view?.helpers ?? []
     let shown: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownEvents ?? [], by: \.runId)
     return runs.map { run in
-        BuiltRun(
-            rows: runItems(
-                run, timeline: chat.runs[run.id], writing: streaming ? chat.writing[run.id] : nil, thinking: streaming ? chat.thinking[run.id] : nil,
-                helpers: helpers.filter { $0.parentRunId == run.id }, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context),
-            finished: !run.isActive || hasEnded(chat.runs[run.id]))
+        let own: [HelperView] = helpers.filter { $0.parentRunId == run.id }
+        let rows: [Built] = runItems(
+            run, timeline: chat.runs[run.id], writing: streaming ? chat.writing[run.id] : nil, thinking: streaming ? chat.thinking[run.id] : nil,
+            helpers: own, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context)
+        return BuiltRun(rows: withAgentsSaid(rows, said: agentSaidRows(own, runs: chat.runs)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
     }
+}
+
+/// The answers of the owner's bots among `helpers` (each a helper with an agent), from their runs' `run_finished` as the
+/// chat holds them, at the time each ended (item 2250); a bot whose run has not ended, ended other than done (a stop's or
+/// an error's words are not its message, as on the web) or with no words says nothing. The goal check's note under an answer is the run's inspector's, not the bot's words. Pure.
+func agentSaidRows(_ helpers: [HelperView], runs: [String: RunTimeline]) -> [Built] {
+    helpers.compactMap { helper in
+        guard let agent: String = helper.agentId,
+            let ended: EventRecord = runs[helper.runId]?.events.last(where: { $0.kind == "run_finished" }),
+            ended.data["status"]?.string == "done"
+        else { return nil }
+        let words: String = answerWords((ended.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !words.isEmpty else { return nil }
+        return Built(
+            item: .agentSaid(id: "as:\(helper.runId)", agentId: agent, runId: helper.runId, text: words), category: .note, start: ended.ts,
+            end: ended.ts)
+    }
+}
+
+/// `rows` with each of `said` put at its time: after every row that began before it, so a bot's answer stands where
+/// it came, before the lead's words on it. Pure.
+func withAgentsSaid(_ rows: [Built], said: [Built]) -> [Built] {
+    var merged: [Built] = rows
+    for row in said.sorted(by: { $0.start < $1.start }) {
+        let at: Int = merged.firstIndex { $0.start > row.start } ?? merged.count
+        merged.insert(row, at: at)
+    }
+    return merged
 }
 
 /// The transcript of "Show steps" off (items 1915, 1976 and 2128): the chat told as a conversation, as Grok Bot tells

@@ -1398,6 +1398,8 @@ TR: dict[str, str] = {
     # D2: messages only, Show steps (item 1915).
     "Show steps": "Adımları göster",
     "Hide steps": "Adımları gizle",
+    "A bot": "Bir bot",
+    "Message from %@": "%@ ajanından mesaj",
     "Main chat": "Ana sohbet",
     "Switch chat": "Sohbet değiştir",
     "Each chat's This chat sheet can show or hide them for that chat alone.": "Her sohbetin Bu sohbet sayfası bunları yalnızca o sohbet için gösterebilir ya da gizleyebilir.",
