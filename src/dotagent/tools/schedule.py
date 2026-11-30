@@ -69,7 +69,9 @@ class CreateArgs(ToolArgs):
         description=(
             "The complete task for the future run. It goes on in this chat, with this chat's model, reasoning level, "
             "speed, approvals and goal mode, without anyone watching, so it must say everything it needs: what to do, "
-            "where to look, how to report."
+            "where to look, how to report. With cron the same words run every time: say what to do each time, never "
+            "today's date or what happened today; what changes between runs goes in a file the goal names, which each "
+            "run reads first and brings up to date."
         ),
     )
     cron: str | None = Field(
