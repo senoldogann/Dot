@@ -379,7 +379,7 @@ export function toolRow({ tool, args }) {
   function buildBody() {
     built = true;
     const argsText = JSON.stringify(args, null, 2);
-    // A call the policy or the owner refused (item 2242) is not a tool that failed: its words are what the call was
+    // A call the policy or the owner refused (item 2245) is not a tool that failed: its words are what the call was
     // told, drawn as such and not as the red of an error.
     const refused = result !== null && result.refused === true && !result.ok;
     // replaceChildren writes a null as the word "null": a section that is not there is left out before (item 472).
@@ -408,7 +408,7 @@ export function toolRow({ tool, args }) {
     result = outcome;
     details.classList.remove("running");
     state.replaceChildren(icon(toolIconName(tool)));
-    // A call the policy or the owner refused (item 2242) did not fail at its work: Dot stopped it. Its row keeps the
+    // A call the policy or the owner refused (item 2245) did not fail at its work: Dot stopped it. Its row keeps the
     // quiet of a call that did not run, and its own words say why on the hover.
     const refused = outcome.refused === true && !outcome.ok;
     state.className = `tool-state ${refused ? "refused" : outcome.ok ? "ok" : "bad"}`;

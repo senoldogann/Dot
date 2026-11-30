@@ -55,7 +55,7 @@ class ToolResult(FrozenModel):
     # What the steps of an act call came to, counted (item 1744): ``None`` for every other call.
     tally: StepTally | None = None
     steered: bool = False
-    # A call the tool or the policy said no to (item 2242): the model reads it as an error, but nothing failed at its
+    # A call the tool or the policy said no to (item 2245): the model reads it as an error, but nothing failed at its
     # work — the call did not run, and the run neither retries it nor finds a way around it.
     refused: bool = False
 
@@ -69,7 +69,7 @@ def fail(text: str) -> ToolResult:
 
 
 def refuse(text: str) -> ToolResult:
-    """A call the tool or the policy says no to (item 2242): the model reads it as an error it must not retry, but it is
+    """A call the tool or the policy says no to (item 2245): the model reads it as an error it must not retry, but it is
     not a failure of the work — the call did not run, and the run ends rather than finding another way to the same."""
     return ToolResult(text=text, images=(), is_error=True, refused=True)
 

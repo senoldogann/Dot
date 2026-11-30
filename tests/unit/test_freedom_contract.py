@@ -1700,7 +1700,7 @@ async def test_a_refused_call_runs_again_once_the_run_has_done_what_the_refusal_
     loop_factory: Callable[..., Any],
 ) -> None:
     """The way forward a refusal names is often the same call again — read the program's page, register it, scan again
-    (item 2242, `security_scan`'s own words) — so what the run got done since clears the refusal: the same call runs
+    (item 2245, `security_scan`'s own words) — so what the run got done since clears the refusal: the same call runs
     again, and the run goes on to finish."""
     turns: tuple[ScriptedTurn, ...] = (
         _turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),
@@ -1725,7 +1725,7 @@ async def test_a_refused_call_runs_again_once_the_run_has_done_what_the_refusal_
 async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forward(
     loop_factory: Callable[..., Any],
 ) -> None:
-    """A refusal is an answer of the step (item 2242): the tool's no reaches the model with the way forward it names —
+    """A refusal is an answer of the step (item 2245): the tool's no reaches the model with the way forward it names —
     here, that a host is added from a scope page the run read — the step list is told the call was refused rather than
     failed, and the run goes on to finish."""
     turns: tuple[ScriptedTurn, ...] = (_turn("scope_add", program="Owner Request", hosts=["nettiauto.com"]),)
@@ -1742,7 +1742,7 @@ async def test_a_refused_call_is_an_answer_and_the_run_goes_on_with_its_way_forw
 async def test_a_refused_call_tried_again_ends_the_run_and_the_step_after_it_never_runs(
     loop_factory: Callable[..., Any],
 ) -> None:
-    """The same call refused again says the model did not take the way forward (item 2242): the run ends with the
+    """The same call refused again says the model did not take the way forward (item 2245): the run ends with the
     refusal as its reason, and the step the model had queued after it never runs — instead of one refused call tried
     four times and then gone round with the browser."""
     turns: tuple[ScriptedTurn, ...] = (

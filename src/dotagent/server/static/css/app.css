@@ -6548,7 +6548,7 @@ dialog.modal.versions-dialog {
   color: var(--warn);
 }
 
-/* A call the policy or the owner refused (item 2242) is Dot's own stop, not a tool that failed: its row keeps a quiet
+/* A call the policy or the owner refused (item 2245) is Dot's own stop, not a tool that failed: its row keeps a quiet
    mark and its words are not the red of an error. */
 .tool-state.refused {
   color: var(--warn);

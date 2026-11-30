@@ -1412,7 +1412,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       group.end = Math.max(group.end, record.ts);
       group.longest = Math.max(group.longest, data.seconds);
       if (data.refused === true && !data.ok) {
-        // A call the policy or the owner refused (item 2242) did not fail: it never ran, and the failed counts leave it
+        // A call the policy or the owner refused (item 2245) did not fail: it never ran, and the failed counts leave it
         // out, as they leave out a call a rule steered (item 1722).
         group.refusedCalls += 1;
       } else if (!data.ok) {

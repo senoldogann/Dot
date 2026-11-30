@@ -628,7 +628,7 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
-    # The calls this run had refused since it last got something done (item 2242): a refused call is not retried, and
+    # The calls this run had refused since it last got something done (item 2245): a refused call is not retried, and
     # the same one refused again, with nothing done since, ends the run rather than being gone round.
     refused: set[str] = field(default_factory=set)
 
@@ -2482,7 +2482,7 @@ async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, 
 
 
 async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: RunLedger) -> RunOutcome:
-    """The end of a run that tried again a call the policy or a tool had refused, with nothing done since (item 2242):
+    """The end of a run that tried again a call the policy or a tool had refused, with nothing done since (item 2245):
     a refused call is neither retried nor gone round, so the run stops here and says what it tried again, instead of
     finding another tool or another spelling of the same step."""
     said: str = " ".join(f"{outcome.call.name}: {outcome.result.text}" for outcome in refused)
@@ -2492,7 +2492,7 @@ async def _refused_end(agent: AgentRun, refused: Sequence[ToolOutcome], ledger: 
 
 
 def refused_signature(call: ToolCall) -> str:
-    """What makes a call the same one again (item 2242): its tool and its arguments, whatever their order."""
+    """What makes a call the same one again (item 2245): its tool and its arguments, whatever their order."""
     return f"{call.name}:{json.dumps(call.arguments, sort_keys=True, default=str)}"
 
 
@@ -4089,7 +4089,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 (outcome for outcome in outcomes if outcome.call.name == FINISH_TOOL and not outcome.result.is_error),
                 None,
             )
-            # A refusal is an answer, not a failure (item 2242): the first one carries the way forward the tool names —
+            # A refusal is an answer, not a failure (item 2245): the first one carries the way forward the tool names —
             # read the page, register the program, ask the owner — and the model may take it. The same call refused
             # again says it did not, and the run ends rather than going round the gate: the shape of the run that tried
             # one refused call four times and then the browser.
@@ -4103,7 +4103,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 )
                 if again:
                     return run_end(agent, history, goal, await _refused_end(agent, again, ledger), facts)
-            # What the run got done since a refusal clears it (item 2242): the way forward a tool names is often the
+            # What the run got done since a refusal clears it (item 2245): the way forward a tool names is often the
             # same call again — read the program's page, register it, scan again — and a run that got something done
             # may take it. A run that only tried the same refused call again got nothing done, and ended above.
             if any(not one.result.is_error for one in step_outcomes):

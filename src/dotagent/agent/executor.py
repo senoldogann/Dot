@@ -466,7 +466,7 @@ async def _run_checked(
         if action is not None and action.kind in TAINTING_KINDS and _may_hold_outside_words(exc):
             gate.taint()
         handed_off: bool = isinstance(exc, HandedOff)
-        # A call the policy said no to is a refusal, not a failure (item 2242): the run ends rather than looking for
+        # A call the policy said no to is a refusal, not a failure (item 2245): the run ends rather than looking for
         # another way to it. The owner's no to one approval, and a step handed to them, are neither: the run goes on.
         no_by_policy: bool = isinstance(exc, PolicyDenied)
         failed: ToolResult = _with_approval_note(
@@ -645,7 +645,7 @@ async def _execute_one(
             # Whether the call did its job; ``steered`` marks one Dot's rule turned another way (item 1722), which
             # did not, and which the counts of failed calls leave out (``store/failed.py``).
             "ok": not clipped.is_error,
-            # Whether a tool or the policy refused the call (item 2242): it did not run, and it is not a tool that
+            # Whether a tool or the policy refused the call (item 2245): it did not run, and it is not a tool that
             # failed — the step list draws it as Dot's own stop, not as a red cross. The owner's no to one approval and
             # a step handed to them are neither (docs/freedom.md): the run goes on without them.
             "refused": clipped.refused,
