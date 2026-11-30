@@ -314,8 +314,22 @@ reminder, a resumed run) and, in goal mode, to the goal check.
     runner, a build or a lint, or a test file run by its name, such as `python3 test_calc.py`; `pip install pytest` or
     `echo make` runs no check); a listing of names (`ls`) is not a look;
   - an input or a click on a page: a later read of a page of the same site (a snapshot, its text, a screenshot; the
-    page a click led on to counts, another site's does not), or an act there whose own count of steps (item 1744) says
-    each step was seen to hold;
+    page a click led on to counts, another site's does not), a script there that only reads (below), or an act there
+    whose own count of steps (item 1744) says each step was seen to hold. A script run in the page (`browser_eval`)
+    that only reads is no such act: what it returns is the page as it stands, so it leaves no act open and is the look
+    at the acts before it on its site (item 2275). Whether it only reads is read from its text by a list of what
+    reads, so that anything the list does not name is an act: every call is of a function the script writes itself, of
+    one of its parameters, or by a reading name (`querySelectorAll`, `map`, `getAttribute`, a `fetch` with no method
+    but GET and no body, a wait);
+    it changes only the lists and objects it made itself and assigns only to its own variables; and nothing is called
+    through a computed name. A click, a field or the page's content set, an event, a submit, a way elsewhere, a
+    request that writes, the page's storage written, code given as text and a function of the page's own called are
+    all acts, and so is a script Dot cannot read as code. Of the 250 scripts your runs ran to 2026-11-30, 187 only
+    read by this list and each stood as an unproven act; 7 of the 15 runs that ended not verified in those days would
+    have had no act left open. Not read: a reading name a page gave another meaning, a GET the server acts on, and an
+    alias a script takes pains to hide (a function of the page's handed to the script's own as a parameter and called
+    there). Your rules and the policy still take every script as a step of medium risk,
+    whatever its text;
   - an input on the screen: a later look at the screen, or such an act.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
