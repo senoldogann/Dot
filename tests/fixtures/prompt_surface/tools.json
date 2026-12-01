@@ -973,8 +973,8 @@
         }
       },
       "required": [
-        "code",
-        "title"
+        "title",
+        "code"
       ],
       "type": "object"
     }
@@ -1641,8 +1641,8 @@
         }
       },
       "required": [
-        "answer",
-        "success"
+        "success",
+        "answer"
       ],
       "type": "object"
     }

@@ -118,6 +118,8 @@ class FinishQuestion(FrozenModel):
 
 
 class FinishArgs(ToolArgs):
+    # Before answer (item 2412): a model that wrote a long answer first left success out.
+    success: bool = Field(description="True only if the goal was fully achieved and you verified the result.")
     answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
         description=(
             "Your complete final message, exactly as the user will read it, in the user's language and in markdown. "
@@ -127,7 +129,6 @@ class FinishArgs(ToolArgs):
             "time as plain text before the call."
         )
     )
-    success: bool = Field(description="True only if the goal was fully achieved and you verified the result.")
     needs_from_user: Annotated[str, StringConstraints(strip_whitespace=True)] | None = Field(
         default=None,
         description=(

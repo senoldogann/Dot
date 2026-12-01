@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2412](2412.md) | done | 2026-12-02 | code_run's title and finish's success come before their long field |
 | [2411](2411.md) | done | 2026-12-02 | ask_secret takes one field in fields |
 | [2410](2410.md) | done | 2026-12-02 | A tool's words name the parameter they point to |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
