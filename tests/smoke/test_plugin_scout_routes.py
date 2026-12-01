@@ -215,7 +215,7 @@ async def test_a_proposal_is_listed_installed_and_joins_the_gallery_and_a_skippe
         0.8,
         ["weekly-report"],
     )
-    assert view["last_summary"] == "3 proposed" and view["time"] == "03:30"
+    assert view["last_summary"] == "3 proposed" and view["time"] == "Mon 03:30"
 
     installed: httpx.Response = await client.post("/api/plugin-scout/reports/install")
     assert installed.status_code == 200, installed.text

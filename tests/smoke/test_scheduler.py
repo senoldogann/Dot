@@ -10,7 +10,7 @@ import dataclasses
 import re
 import time
 from collections.abc import AsyncIterator
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -1353,6 +1353,39 @@ async def test_the_plugin_scout_starts_at_its_time_once_never_when_off_and_the_s
     await off._scout_if_due(after)
     assert off._scouting is None and nights == [after]
     release.set()
+
+
+@pytest.mark.parametrize(("configured_time", "interval"), [(None, 7), ("04:20", 1)])
+async def test_plugin_scout_defaults_to_weekly_and_keeps_a_configured_daily_time(
+    runtime: Runtime,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    configured_time: str | None,
+    interval: int,
+) -> None:
+    config_path: Path = tmp_path / "scout.toml"
+    if configured_time is not None:
+        await asyncio.to_thread(config_path.write_text, f'[scout]\ntime = "{configured_time}"\n', encoding="utf-8")
+    config = runtime.config.model_copy(update={"scout": load_config(config_path).scout})
+    given = dataclasses.replace(runtime, config=config)
+    looked: list[float] = []
+
+    async def look(_runtime: Runtime, now: float) -> ScoutState:
+        looked.append(now)
+        return ScoutState(last_run=now)
+
+    monkeypatch.setattr(scout_service, "night", look)
+    scheduler = Scheduler(given, _Starts(given), scout=True)
+    hour, minute = (3, 30) if configured_time is None else (4, 20)
+    first = datetime(2026, 10, 26, hour, minute, tzinfo=given.schedule_zone)
+    scheduler._scouted_from = first.timestamp()
+    next_look = first + timedelta(days=interval)
+    await scheduler._scout_if_due((next_look - timedelta(minutes=1)).timestamp())
+    assert scheduler._scouting is None
+    await scheduler._scout_if_due(next_look.timestamp())
+    assert scheduler._scouting is not None
+    await scheduler._scouting
+    assert looked == [next_look.timestamp()]
 
 
 async def test_a_look_now_under_way_at_the_scouts_time_is_that_nights_look(

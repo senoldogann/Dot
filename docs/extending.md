@@ -87,22 +87,22 @@ skill is text the run's model reads as instructions: the gallery takes repositor
 so what is installed is what was looked at, and a skill acts only through the run's tools, under the same rules and the
 same asks as anything else the run does ([Safety](safety.md)).
 
-### The nightly look: plugins proposed for you
+### Plugins proposed for you
 
-**Proposed for you** (items 710-712) stands at the top of Settings › Plugins: each night, at `[scout] time` (03:30, in
-`[scheduler] timezone`; `"off"` stops it), Dot looks for plugins worth having and for updates of those it installed,
-checks each, and keeps what passes for you. **Nothing is installed by itself**: each proposal waits for your Install (or
-Update) or Skip. **Look now** starts a look at once. The line under the title says when Dot last looked and what it
-found; what its review refused is folded under the cards with the review's reason. A night that saw nothing it went for
-is told to you the same morning (item 1215): when GitHub refuses the saved token (401, expired or revoked) the night
-ends at its first request, says "GitHub refused the token" and tells you to renew it in Settings › Connectors; when
-its looks failed and GitHub answered none of its requests, it tells you so with the night's line; a night GitHub
-answered is not told, though a lead of it failed (a repository renamed or gone fails every night). The
-tell's title is in your language; its text, like that of Dot's other tells, is still English.
+**Proposed for you** (items 710-712) stands at the top of Settings › Plugins. By default Dot checks for new plugins
+and updates on Mondays at 03:30 in `[scheduler] timezone`. Set `[scout] time` to a weekday and time such as
+`"Fri 03:30"` for a different weekly schedule, a time such as `"03:30"` for a daily look, or `"off"` to stop
+scheduled looks. Existing time settings still apply.
+
+Each proposal waits for your Install, Update or Skip. **Look now** starts a look immediately. The line under the
+title shows the last look and its outcome. Proposals the review refused appear under the cards with the reason.
+When GitHub refuses a saved token with a 401, Dot ends the look and asks you to renew the token in Settings ›
+Connectors. Dot also tells you when GitHub answered none of the requests in a look (item 1215). The notification's
+title is localized and its text is in English.
 
 A plugin whose archive GitHub will never hand over under that commit (larger than 100 MB, or an answer 404 or 410
-for it) is counted "unusable" and written to what the look has seen, so that the next night does not download it
-again (item 1304); a timeout, a 429 or a 5xx is a failure of that night, and the plugin is tried again. Each archive
+for it) is counted "unusable" and written to what the look has seen, so that the next look does not download it
+again (item 1304); a timeout, a 429 or a 5xx is a failure of that look, and the plugin is tried again. Each archive
 is downloaded into a folder of its own, so that one refused archive leaves the plugins after it as they were.
 
 **Where it looks**, by how far Dot trusts the source before reading a line: Anthropic's own marketplaces
@@ -149,7 +149,7 @@ work.
    long for the review (more than 8,000 characters, or past 24,000 for a skill or 80,000 for the plugin) is named to it
    as not shown, and is an **unread** finding on the card. The risk is never lower than the scan's: a high finding or an
    unread file makes it at least medium, a refusal high. A review that does not come, or comes without a verdict, leaves
-   the plugin for the next night: nothing is proposed unreviewed.
+   the plugin for the next look: nothing is proposed unreviewed.
 5. **The fit**: how near the plugin's skills are to the goals you gave Dot lately (by meaning with the memory's
    embeddings on, by shared words otherwise), shown as "Fits your work".
 
@@ -167,27 +167,26 @@ proposal, so a Skip or an Install of another tab meanwhile finds none waiting.
 proposal, those looked at longest ago first (at most `updates_per_night`). When the files of its skills changed there,
 the new files are scanned and reviewed as above, and the card says which files change; an update passes the rules a new
 plugin passes, of the tier it was installed from (a repository whose licence changed, that was archived, or a community
-one under 200 stars has none proposed), and one whose review did not come is looked at again the next night. **Update**
+one under 200 stars has none proposed), and one whose review did not come is looked at again the next look. **Update**
 (`?kind=update`) keeps the version it replaces in `<home>/plugins/.previous/<id>`, which Dot does not read as a plugin,
 and is refused when the installed version is no longer the one the update was found against. The plugin's card then
 reads **Updated**, with **Revert** (`POST /api/plugin-gallery/{id}/revert`), which puts the earlier version back and
 moves the updated one to the Trash; only while the version installed is the update Dot took (a plugin removed and
 installed again has none, and Revert answers 409). An update whose plugin is no longer installed at the version it was
 found against (reverted, removed, or installed again at another) can no longer be taken: it is not shown or counted, the
-night's end marks it failed, and the next night looks for one from the version installed.
+scout marks it failed and checks the installed version on its next look.
 
 **The morning brief** says how many proposals wait (only the numbers: a plugin's name is a stranger's words, which the
 brief does not quote). `GET /api/plugin-scout` lists the proposals, the refused ones, the last look and whether one is
 under way; `POST /api/plugin-scout/look` starts one.
 
-**Limits** (`[scout]`): `leads_per_night` (25) plugins and `updates_per_night` (20) updates a night, `minutes` (30) for
+**Limits** (`[scout]`): `leads_per_night` (25) plugins and `updates_per_night` (20) updates per look, `minutes` (30) for
 the whole look, `review_timeout_s` (120) for each review. Without the GitHub token of Settings › Connectors, GitHub
 answers 60 requests an hour: an update looked for takes two, a plugin one, or two when no catalogue pins its commit (a
-look of five took 17 requests and 10 seconds), so a night with many plugins installed can spend them. It reads how many
+look of five took 17 requests and 10 seconds), so a look with many plugins installed can spend them. It reads how many
 are left from each answer and ends when two are, before GitHub refuses one (its summary says "out of GitHub's
-requests"): what it did not reach comes first the next night. With the token, 5,000 an hour. A plugin a catalogue pins
-at a commit already looked at is left out before any request, and of the rest a night takes first those taken longest
-ago, so the plugins one night has no room for come first the next ones. A look runs one at a time. The emergency stop
+requests"): what it did not reach comes first the next look. With the token, 5,000 an hour. A plugin a catalogue pins
+at a commit already looked at is left out before any request, and the scout checks the others in order of oldest look first. A look runs one at a time. The emergency stop
 ends one under way at its next plugin, keeps the next from starting and refuses Look now (409), and a look that was cut
 off stores nothing, so the next one looks at the same plugins again. A look stores what it found over the proposals as
 they are when it ends: an Install, Skip or Revert you made while it looked stays as you made it. One plugin whose files

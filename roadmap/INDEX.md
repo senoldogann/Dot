@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2301](2301.md) | done | 2026-12-01 | Look for plugins weekly by default |
 | [2300](2300.md) | done | 2026-12-01 | Return database pages to the disk automatically |
 | [2299](2299.md) | done | 2026-12-01 | Sweep superseded loop snapshots |
 | [2298](2298.md) | done | 2026-12-01 | A kept step's answer reaches its own task, not another task of the chat |

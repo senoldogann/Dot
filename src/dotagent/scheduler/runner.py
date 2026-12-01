@@ -275,7 +275,7 @@ class Scheduler:
         # The step of the harness (item 391), timed like the reflection.
         self._stepped_from: float = time.time()
         self._stepping: asyncio.Task[None] | None = None
-        # The plugin scout's night (item 711), timed like the reflection.
+        # The plugin scout (item 711) runs at its configured weekly or daily time.
         self._scouted_from: float = time.time()
         self._scouting: asyncio.Task[None] | None = None
         self._store_maintained_from: float = time.time()
@@ -735,11 +735,8 @@ class Scheduler:
         self._maintaining_store = asyncio.create_task(maintain_store(self._runtime.store), name="store-maintenance")
 
     async def _scout_if_due(self, now: float) -> None:
-        """Start the plugin scout's night (item 711) in a task when its daily time has passed since its last night
-        (or the last attempt); never while one is under way (the scheduler's, or a Look now, which then counts as the
-        night's), never with ``[scout] time`` off, and none while the
-        emergency stop is engaged, which also cancels one under way: it stores nothing until its end, so the next
-        night looks at the same plugins again."""
+        """Start a scheduled scout once its next firing is due. A manual look can count as that firing. The
+        emergency stop cancels a scheduled look under way, which stores its findings only at the end."""
         if await _emergency_stop_engaged():
             if self._scouting is not None and not self._scouting.done():
                 self._scouting.cancel()
@@ -747,19 +744,20 @@ class Scheduler:
             return
         if not self._daemon_jobs or (self._scouting is not None and not self._scouting.done()):
             return
-        scout_time: str = self._runtime.config.scout.time
-        if scout_time == REFLECTION_OFF:
+        cron: str | None = self._runtime.config.scout.cron
+        if cron is None:
             return
-        # The cheap check first: a night is not due before its time since the last attempt, whatever the state says.
-        if not reflection_due(scout_time, self._scouted_from, now, self._zone):
+        firing: float | None = next_firing(cron, self._scouted_from, self._zone)
+        if firing is None or firing > now:
             return
         last: ScoutState = await scout_service.load(self._runtime.store)
-        anchor: float = max(self._scouted_from, last.last_run or 0.0)
-        if not reflection_due(scout_time, anchor, now, self._zone):
-            return
+        if last.last_run is not None and last.last_run >= firing:
+            firing = next_firing(cron, last.last_run, self._zone)
+            if firing is None or firing > now:
+                return
         self._scouted_from = now
         if scout_service.running(self._runtime):
-            # A look the owner started (Look now) is under way: it is tonight's, not one to queue behind it.
+            # A look the owner started (Look now) counts as this firing.
             log.info("scout_night_taken_by_look_now")
             return
         self._scouting = asyncio.create_task(self._scout(now), name="plugin-scout")

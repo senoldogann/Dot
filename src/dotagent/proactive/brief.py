@@ -386,10 +386,10 @@ async def _plugins(store: Store) -> Quoted:
     shown: ScoutState = await asyncio.to_thread(retired, state, plugins_dir())
     waiting: list[Candidate] = [candidate for candidate in shown.candidates if is_waiting(candidate, now)]
     if not waiting:
-        return Quoted(lines=("Plugins proposed by Dot's nightly look: none waiting.",), run_ids=())
+        return Quoted(lines=("Plugins proposed by Dot's plugin look: none waiting.",), run_ids=())
     new: int = sum(1 for candidate in waiting if candidate.kind == "new")
     line: str = (
-        f"Plugins proposed by Dot's nightly look, waiting for the owner on Settings › Plugins: {len(waiting)} "
+        f"Plugins proposed by Dot's plugin look, waiting for the owner on Settings › Plugins: {len(waiting)} "
         f"({new} new, {len(waiting) - new} updates)."
     )
     return Quoted(lines=(line,), run_ids=())
