@@ -27,6 +27,7 @@ from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler import SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_SOURCE
 from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule, disable_schedule
+from dotagent.scheduler.recovery import PendingRetry, queue_stored, retries_stored
 from dotagent.scheduler.runner import Scheduler
 from dotagent.store.db import COMMAND_UNREADABLE_STATUS
 from dotagent.store.models import (
@@ -288,3 +289,23 @@ async def test_a_schedule_whose_command_cannot_be_read_reads_switched_off_and_th
         await scheduler.fire_by_hook(broken.id, time.time(), "nightly", "{}")
     assert await runtime.store.schedule_firings(broken.id, SCHEDULE_SOURCE, 5) == []
     assert await runtime.store.schedule_runs(broken.id, SCHEDULE_SOURCE, 5) == []
+
+
+async def test_a_try_that_crashes_before_it_starts_is_dropped_not_tried_at_every_tick(
+    runtime: Runtime, manager: RunManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2380: a try that failed with an error that is no ``DotError`` before its claim stayed due and failed again
+    at every tick, and twenty failed ticks in a row end the scheduler; it is dropped at once now."""
+    record: ScheduleRecord = await _schedule(runtime, "echo once", 30)
+    now: float = time.time()
+    await queue_stored(
+        runtime.store, record.id, PendingRetry(from_run_id="run_gone", why="cut_off", due_at=now, ended_at=now - 5)
+    )
+    scheduler: Scheduler = Scheduler(runtime, manager)
+
+    async def crashes(*args: object) -> object:
+        raise RuntimeError("a bug before the claim")
+
+    monkeypatch.setattr(scheduler, "_history", crashes)
+    await scheduler.tick(now + 1)
+    assert record.id not in (await retries_stored(runtime.store)).pending

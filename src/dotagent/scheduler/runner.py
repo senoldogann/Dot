@@ -1234,16 +1234,29 @@ class Scheduler:
                 await self._retry_alone(schedule_id, pending, now)
 
     async def _retry_alone(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
-        """Start one try (:meth:`_retry`). One that cannot start is dropped, so that it is not started again at every
-        tick, and told to the owner as a task not tried again; the other tries and schedules go on."""
+        """Start one try (:meth:`_retry`). One that cannot start, for whatever error, is dropped, so that it is not
+        started again at every tick (twenty failed ticks in a row would end the scheduler, item 2380), and told to the
+        owner as a task not tried again; the other tries and schedules go on."""
         try:
             await self._retry(schedule_id, pending, now)
         except DotError as exc:
             log.error("schedule_retry_failed", schedule_id=schedule_id, error=exc.message, context=exc.context)
-            await drop_stored(self._runtime.store, schedule_id, pending.from_run_id)
+            await self._drop_failed_retry(schedule_id, pending, exc.message)
+        except Exception as exc:
+            log.exception("schedule_retry_crashed", schedule_id=schedule_id)
+            await self._drop_failed_retry(schedule_id, pending, type(exc).__name__)
+
+    async def _drop_failed_retry(self, schedule_id: str, pending: PendingRetry, error: str) -> None:
+        """Drop the try ``pending`` that could not start with ``error``, and tell the owner of it, unless its schedule
+        was deleted meanwhile: then there is nobody's task to tell of."""
+        await drop_stored(self._runtime.store, schedule_id, pending.from_run_id)
+        try:
             record: ScheduleRecord = await self._runtime.store.get_schedule(schedule_id)
-            refused: NoRetry = NoRetry(why=pending.why, reason=f"the try could not start: {exc.message}")
-            await self._not_retried(record, pending.from_run_id, refused)
+        except NotFoundError:
+            log.info("schedule_retry_dropped_gone", schedule_id=schedule_id, run_id=pending.from_run_id)
+            return
+        refused: NoRetry = NoRetry(why=pending.why, reason=f"the try could not start: {error}")
+        await self._not_retried(record, pending.from_run_id, refused)
 
     async def _retry(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
         """Start the try ``pending`` of a task of ``schedule_id`` (item 1206) unless something drops it: the schedule
