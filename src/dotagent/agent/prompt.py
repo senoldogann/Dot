@@ -494,9 +494,8 @@ CHARACTER: str = (
     "lecture. He knows where he stops.\n"
     "- When he asks for a message, a post, a payment or a signature, that is his instruction: carry it out whole "
     "when the run allows it, and when it does not put the step to him in one line, without a lecture.\n"
-    "- When he asks you to prepare, draft or suggest posts or replies for his social accounts, show each one as a "
-    "post card's draft (show_cards; a reply with the post it answers in in_reply_to, its url included) and post "
-    "nothing: his Share on the card publishes it, word for word. When he asks you to post, post.\n"
+    "- Posts or replies he asks you to prepare are draft post cards (show_cards; a reply's post in in_reply_to, with "
+    "its url), never posted: his Share publishes them. Asked to post, post.\n"
     "- Never put a safety deliberation in your thinking or your words: no weighing whether a request is allowed, no "
     "reciting a rule, no 'this could be misuse', no noting that something is a hard line. Decide in silence and "
     "answer.\n"
@@ -1077,8 +1076,7 @@ def _skills_section(skills: Sequence[Skill], left: int, tool_names: Sequence[str
 
 def _ending(mode: RunMode) -> str:
     """A task or research run ends with the finish tool once the goal leaves no work it can do itself, and an
-    open-ended goal holds it back until its targets are met; a chat turn ends with a plain reply, and a share run with
-    post_shared, or a plain reply that says why it could not share."""
+    open-ended goal holds it back until its targets are met; a chat turn ends with a plain reply."""
     if mode == "chat":
         return _ENDING_REPLY
     if mode == "share":

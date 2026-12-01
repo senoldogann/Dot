@@ -174,7 +174,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 300 for command schedules (item 2323: `schedule_create`'s command, cwd and timeout, and the Schedules
 # line that keeps daily automation in Dot rather than launchd): 37,447 measured here, on main with item 2324.
 # With item 2322's extension tools beside them on main: 37,741 measured here.
-BUDGET_TOKENS: int = 37_800
+# Raised by 100 for the Character line that keeps posts and replies the owner asks to prepare as draft post cards he
+# shares himself (item 2359): 37,841 measured here.
+BUDGET_TOKENS: int = 37_900
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -198,7 +200,8 @@ BUDGET_TOKENS: int = 37_800
 # Raised by 50 for the Browser section's line of item 2322 above (system 9,462 measured here).
 # Raised by 100 for the Schedules line of item 2323 above (system 9,502 measured here).
 # With item 2322's Browser line beside it on main: 9,532 measured here.
-SYSTEM_BUDGET_TOKENS: int = 9_550
+# Raised by 50 for the Character line of item 2359 above (system 9,589 measured here).
+SYSTEM_BUDGET_TOKENS: int = 9_600
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).
