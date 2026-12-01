@@ -30,7 +30,6 @@ async def test_a_run_past_the_most_notes_keeps_none_and_its_held_notes_carry_its
             False,
             None,
             None,
-            None,
         )
         for number in range(MOST_HELD):
             held: HeldNote | None = await hold_note(bus, store, run.id, f"Note {number}.", (), None, None, True)
@@ -65,7 +64,6 @@ async def test_runs_whose_lessons_were_all_decided_take_no_place_on_the_list(tmp
             False,
             None,
             None,
-            None,
         )
         assert await hold_note(bus, store, scheduled.id, "The landlord answers on weekdays.", (), None, None, False)
         # More task runs than the list's runs, each drawing a lesson that auto saved at once, after it.
@@ -83,7 +81,6 @@ async def test_runs_whose_lessons_were_all_decided_take_no_place_on_the_list(tmp
                 None,
                 "ask",
                 False,
-                None,
                 None,
                 None,
             )

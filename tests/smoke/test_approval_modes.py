@@ -144,7 +144,6 @@ async def room(tmp_path: Path) -> AsyncIterator[Room]:
             False,
             None,
             None,
-            None,
         )
         yield Room(store=store, bus=bus, broker=ApprovalBroker(store, bus, WAIT_S), run=run)
     finally:

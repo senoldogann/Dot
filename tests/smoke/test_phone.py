@@ -436,7 +436,6 @@ async def test_the_shell_of_the_web_app_is_served_and_the_service_worker_registe
                 False,
                 None,
                 None,
-                None,
             )
             await page.goto(f"http://{host}:{port}/#/runs/{run.id}")
             await page.wait_for_function(f"() => localStorage.getItem('dot.lastChat') === '/runs/{run.id}'")

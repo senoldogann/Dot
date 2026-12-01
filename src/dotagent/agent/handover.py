@@ -20,7 +20,6 @@ from dotagent.agent.loop import (
     AgentRun,
     HandedNotes,
     PromptFacts,
-    browser_of,
     count_start_notes,
     gather_prompt_facts,
     goal_query,
@@ -46,12 +45,10 @@ from dotagent.secrets import known_secrets
 from dotagent.skills.types import Skill, SkillCatalog
 from dotagent.store.models import AgentRecord, RunRecord
 from dotagent.tools.base import ToolResult
-from dotagent.tools.campaign import CAMPAIGN_TOOLS
 from dotagent.tools.consult import CONSULT_TOOL
 from dotagent.tools.context import OwnerWords, ToolContext
 from dotagent.tools.delegate import DELEGATE_TOOL
 from dotagent.tools.meta import REACT_TOOL, USE_TOOLS_TOOL
-from dotagent.tools.posts import POST_TOOLS
 from dotagent.tools.registry import ToolRegistry
 
 log = get_logger(__name__)
@@ -69,15 +66,9 @@ LOOP_OWN: frozenset[str] = frozenset({USE_TOOLS_TOOL, REACT_TOOL})
 
 def door_tool(name: str, delegated: bool) -> bool:
     """Whether Dot's tool ``name`` is one a program's agent gets, as Dot's own loop gives it (item 1063): any but the
-    loop's own (:data:`LOOP_OWN`) and a campaign's, and for a run another run handed its work to (``delegated``) none
-    of those it may not use (:data:`dotagent.agent.loop.NOT_FOR_DELEGATED_RUNS`: it asks the owner nothing and hands
-    nothing on). A campaign's tools stay Dot's own loop's: whether a session reached the goal is judged by the facts
-    and the plan of its steps (``tools/campaign.py``), which that loop keeps and a program's run does not."""
-    return (
-        name not in LOOP_OWN
-        and name not in CAMPAIGN_TOOLS | POST_TOOLS
-        and not (delegated and name in NOT_FOR_DELEGATED_RUNS)
-    )
+    loop's own (:data:`LOOP_OWN`), and for a run another run handed its work to (``delegated``) none of those it may
+    not use (:data:`dotagent.agent.loop.NOT_FOR_DELEGATED_RUNS`: it asks the owner nothing and hands nothing on)."""
+    return name not in LOOP_OWN and not (delegated and name in NOT_FOR_DELEGATED_RUNS)
 
 
 async def withheld_out(runtime: Runtime, run: RunRecord, tools: ToolRegistry, label: str) -> ToolRegistry:
@@ -166,7 +157,7 @@ async def tool_context(
     facts: RunFacts = new_facts()
     return ToolContext(
         runtime=runtime,
-        browser=await browser_of(runtime, run),
+        browser=runtime.browser,
         run_id=run.id,
         agent_id=run.agent_id,
         thread_id=run.thread_id,

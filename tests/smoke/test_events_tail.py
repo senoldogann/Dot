@@ -75,7 +75,6 @@ async def _run(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     for step in range(_STEPS):
         await runtime.store.add_event(run.id, "assistant", {"step": step, "text": f"Step {step}.", "tool_calls": []})
@@ -128,7 +127,6 @@ async def test_a_tail_of_a_run_with_few_events_is_all_of_them(world: tuple[FastA
         None,
         "yolo",
         False,
-        None,
         None,
         None,
     )

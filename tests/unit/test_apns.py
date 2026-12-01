@@ -14,7 +14,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
-from dotagent.agent.campaign import CAMPAIGN_ENDED_EVENT
 from dotagent.agent.learning_health import LEARNING_STALLED_EVENT
 from dotagent.agent.manager import BACKGROUND_SOURCE
 from dotagent.config import ApnsConfig, AppConfig, load_config, load_default_config
@@ -169,7 +168,7 @@ def test_an_alert_carries_its_title_and_a_fixed_line_and_a_live_activity_a_short
 async def _run(store: Store, source: str, parent: str | None) -> RunRecord:
     thread = await store.create_thread("Find ten leads for the launch", source)
     return await store.create_run(
-        thread.id, "goal", "task", "m:m", parent, source, "medium", "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", "m:m", parent, source, "medium", "standard", None, "ask", False, None, None
     )
 
 
@@ -532,8 +531,8 @@ def _draft_written(run: RunRecord) -> EventRecord:
 async def test_a_phone_that_shows_dot_hears_no_alert_of_a_runs_end_and_every_other_alert_still_goes(
     tmp_path: Path,
 ) -> None:
-    """Item 1420: while a phone's lease holds (the app said it is in the foreground), the end of a run, of a schedule's
-    run and of a campaign, which the app shows itself, are not sent to it as alerts, for the chat it shows and for any
+    """Item 1420: while a phone's lease holds (the app said it is in the foreground), the end of a run and of a
+    schedule's run, which the app shows itself, are not sent to it as alerts, for the chat it shows and for any
     other; an approval, a question, a secret and a hand-off are, and so are a draft, what Dot tells the owner and the
     warnings of Dot itself, which the app shows nowhere; every Live Activity update is told all the same. Another phone,
     and the same phone once the lease ran out or the app said it left, hear all of it. The clock is the test's own."""
@@ -555,12 +554,10 @@ async def test_a_phone_that_shows_dot_hears_no_alert_of_a_runs_end_and_every_oth
         await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 2)
         assert _alerts_to(apple, _DEVICE) == [] and len(_alerts_to(apple, _OTHER_DEVICE)) == 1
         assert apple.posted[-1][0].endswith(_ACTIVITY) and _rows(apple.posted[-1]) == [(run.id, "done")]
-        # So are a schedule's run and a campaign, ended.
+        # So is a schedule's run, ended.
         ended: JsonObject = {"schedule_id": "sch_1", "run_id": run.id, "status": "done", "result": "x"}
         await watch.on_event(_system(SCHEDULE_RUN_ENDED_EVENT, ended), _NOW + 3)
-        campaign: JsonObject = {"campaign_id": "cmp_1", "title": "Leads", "status": "achieved", "note": "x"}
-        await watch.on_event(_event(run.id, CAMPAIGN_ENDED_EVENT, campaign), _NOW + 3)
-        assert _alerts_to(apple, _DEVICE) == [] and len(_alerts_to(apple, _OTHER_DEVICE)) == 3
+        assert _alerts_to(apple, _DEVICE) == [] and len(_alerts_to(apple, _OTHER_DEVICE)) == 2
 
         # What asks something of the owner goes to the phone that shows Dot, whatever it asks.
         for index, severity in enumerate(("low", "medium", "high", "question", "secret", "handoff")):
@@ -627,8 +624,8 @@ async def test_a_watch_that_was_given_no_leases_sends_every_alert(tmp_path: Path
 
 async def test_a_phone_is_told_only_the_kinds_of_push_it_switched_on_each_phone_for_itself(tmp_path: Path) -> None:
     """Item 1421: an approval, a question, a secret and a hand-off, and the failures of Dot's own work, are
-    ``needs_you``; a draft and what Dot tells the owner are ``ready``; the end of a run, of a schedule's run or of a
-    campaign is ``done``. A kind a phone switched off is not sent to it, and the others are; the phone's lock-screen
+    ``needs_you``; a draft and what Dot tells the owner are ``ready``; the end of a run or of a schedule's run is
+    ``done``. A kind a phone switched off is not sent to it, and the others are; the phone's lock-screen
     approval is ``needs_you`` too; the Live Activity is not a kind and follows the run as before."""
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:

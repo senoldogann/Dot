@@ -152,7 +152,7 @@ async def _chat(runtime: Runtime, title: str) -> tuple[ThreadRecord, RunRecord]:
     """A chat with one task that ended."""
     thread: ThreadRecord = await runtime.store.create_thread(title, "test")
     run: RunRecord = await runtime.store.create_run(
-        thread.id, title, "task", OPUS, None, "test", "medium", "standard", None, "yolo", False, None, None, None
+        thread.id, title, "task", OPUS, None, "test", "medium", "standard", None, "yolo", False, None, None
     )
     await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
     return thread, run

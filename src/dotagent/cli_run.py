@@ -12,9 +12,6 @@ from pydantic import ValidationError
 from dotagent.agent.lessons import RunLessons, run_lessons
 from dotagent.agent.manager import RunManager
 from dotagent.agent.proof import ProofSpec, added, checks_of
-from dotagent.cli_campaign import (
-    render_first_session_end,
-)
 from dotagent.cli_commands import (
     ChatCommand,
     Command,
@@ -245,48 +242,23 @@ async def run_here(config: AppConfig, command: RunCommand, goal: str, options: U
         if command.review and command.thread is not None and not await _chat_kept(runtime, command.thread):
             command = in_a_new_chat(command)
         ui: TerminalUi = TerminalUi(RuntimeDesk(runtime), runtime.config.server, options)
-        run: RunRecord = (
-            await follow_run(
-                runtime,
-                manager,
-                ui,
-                lambda: manager.start_campaign(
-                    goal,
-                    command.mode,
-                    command.model,
-                    command.thread,
-                    REVIEW_SOURCE if command.review else CLI_SOURCE,
-                    command.effort,
-                    "standard",
-                    None,
-                    command.approvals,
-                    command.goal_mode,
-                    (),
-                    command.browser,
-                    proof,
-                ),
-            )
-            if command.standing
-            else await execute_run(
-                runtime,
-                manager,
-                ui,
-                goal,
-                command.mode,
-                command.model,
-                command.effort,
-                command.approvals,
-                command.goal_mode,
-                command.thread,
-                REVIEW_SOURCE if command.review else CLI_SOURCE,
-                proof,
-            )
+        run: RunRecord = await execute_run(
+            runtime,
+            manager,
+            ui,
+            goal,
+            command.mode,
+            command.model,
+            command.effort,
+            command.approvals,
+            command.goal_mode,
+            command.thread,
+            REVIEW_SOURCE if command.review else CLI_SOURCE,
+            proof,
         )
         # The answer comes first: the lessons are drawn after the run's end.
         print_result(run)
         ui.show_open_ends(ui.needs_from_user, await runtime.store.list_left_questions(run.id))
-        if run.campaign_id is not None:
-            sys.stderr.write(f"{render_first_session_end(await runtime.store.get_campaign(run.campaign_id))}\n")
         await _show_lessons(runtime, manager, ui, run.id)
     finally:
         await close_here(manager, runtime)

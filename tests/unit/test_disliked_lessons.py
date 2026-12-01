@@ -57,7 +57,7 @@ def test_a_run_that_follows_up_a_dislike_has_its_signal_and_no_other_reaction_gi
 
 async def _run(store: Store, thread_id: str, goal: str) -> RunRecord:
     return await store.create_run(
-        thread_id, goal, "task", "ollama:qwen3", None, "ui", "medium", "standard", None, "ask", False, None, None, None
+        thread_id, goal, "task", "ollama:qwen3", None, "ui", "medium", "standard", None, "ask", False, None, None
     )
 
 

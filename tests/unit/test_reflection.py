@@ -81,7 +81,6 @@ def _run(status: RunStatus, mode: str, parent: str | None, source: str) -> RunRe
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )
@@ -527,7 +526,6 @@ async def test_the_journal_names_the_lessons_that_were_saved_and_not_the_ones_le
                 False,
                 None,
                 None,
-                None,
             )
             await store.finish_run(run.id, "failed", "Could not finish.")
             runs.append(await store.get_run(run.id))
@@ -566,7 +564,6 @@ async def test_a_run_whose_draw_failed_is_asked_again_until_it_failed_the_bound_
                 None,
                 "ask",
                 False,
-                None,
                 None,
                 None,
             )

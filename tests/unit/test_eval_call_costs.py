@@ -48,7 +48,7 @@ def test_a_call_costs_its_side_calls_and_its_share_of_the_step_that_reads_it() -
 async def _run(store: Store, source: str) -> RunRecord:
     thread = await store.create_thread("A chat", "ui")
     run: RunRecord = await store.create_run(
-        thread.id, "goal", "task", "ollama:m", None, source, None, "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", "ollama:m", None, source, None, "standard", None, "ask", False, None, None
     )
     await store.add_event(run.id, "model_call", {"purpose": "step", "input_tokens": 10, "output_tokens": 5})
     await store.add_event(run.id, "tool_call", {"tool": "read_file", "args": {"path": "a"}})

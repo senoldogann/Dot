@@ -180,7 +180,6 @@ async def _stored_the_old_way(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     side: ThreadRecord = await store.create_thread(_SHELVES[0], "delegate")
     delegated: RunRecord = await store.create_run(
@@ -195,7 +194,6 @@ async def _stored_the_old_way(runtime: Runtime) -> RunRecord:
         None,
         "yolo",
         False,
-        None,
         None,
         None,
     )

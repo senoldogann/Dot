@@ -399,10 +399,6 @@ async def test_picks_a_run_cannot_start_with_are_refused_and_nothing_starts(logi
                     {"plan_first": True, "mode": "chat"},
                     "Plan first is for task and research runs: a chat changes nothing",
                 ),
-                "picks with Keep going": (
-                    {"plugins": [SERVER], "standing": True},
-                    "plugins, skills, accounts and Plan first go with a message, not with a campaign (standing)",
-                ),
                 "picks on one of OpenCode's models": (
                     {"plugins": [SERVER], "model": OPENCODE_MODEL},
                     f"{OPENCODE_MODEL} works as OpenCode's own agent, which takes no plugins, skills or Plan first",

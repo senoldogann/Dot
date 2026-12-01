@@ -141,7 +141,7 @@ async def test_what_dot_resumes_on_its_own_is_marked_as_the_run_its_chain_began_
     async def cut(chat: ThreadRecord, source: str, parent: str | None) -> RunRecord:
         made: RunRecord = await store.create_run(
             chat.id, "Check", "task", SCRIPTED_MODEL, parent, source, "medium", "standard", None, "yolo", False,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         await store.finish_run(made.id, "failed", RESULT_RESTARTED)
         return await store.get_run(made.id)

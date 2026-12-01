@@ -632,7 +632,7 @@ async def test_a_chat_its_messages_menus_and_cards_say_what_they_mean(browser: B
 
 async def test_the_sidebar_and_the_pages_beside_it_say_what_they_mean(browser: Browser, served: Served) -> None:
     """The sidebar with its chats and the iMessage chat, its menus, and the pages of Agents (the list, the team and the
-    form that makes one), Campaigns, Schedules (and the dialogs of a schedule and a watcher)."""
+    form that makes one), Schedules (and the dialogs of a schedule and a watcher)."""
     for width in _SIZES:
         page: Page = await _signed_in(browser, served, width)
         reader: _Reader = _Reader(page, width)
@@ -650,7 +650,6 @@ async def test_the_sidebar_and_the_pages_beside_it_say_what_they_mean(browser: B
         await page.locator(".side-list-head").get_by_role("button", name="Select").click()
         await reader.read("The sidebar while chats are chosen")
         await page.keyboard.press("Escape")
-        await reader.go("/campaigns", "Campaigns", "main.page")
         await reader.go("/agents", "Bots", "main.page")
         await reader.opens("The form that makes a bot", page.get_by_role("button", name="New bot").first)
         # New team is under the page's "…" (item 1136).

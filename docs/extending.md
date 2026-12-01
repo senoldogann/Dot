@@ -856,7 +856,7 @@ reason. To use your own, put `dirs =
 ["~/.claude/skills"]` under `[skills]` in your `config.toml`; Dot reads nothing there until you do. An entry may also be
 one skill folder (`~/.claude/skills/<name>`), to take some skills only: `~/.claude/skills` can hold skills written for
 Claude Code's own tools, such as the superpowers bundle or the skills synced from claude.ai. The skills you wrote for
-Claude Code are then the playbook a campaign can work from.
+Claude Code are then the playbook a run can work from.
 
 Dot comes with five skills of its own, for work that has to know this Mac: `excel` (reading and changing a workbook
 with openpyxl, getting the results of its formulas from LibreOffice or Excel, which openpyxl does not compute, and

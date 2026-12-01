@@ -297,7 +297,6 @@ async def test_a_cut_off_run_of_an_agent_goes_on_as_it(runtime: Runtime, manager
         None,
         "yolo",
         False,
-        None,
         agent.id,
         None,
     )

@@ -13,7 +13,7 @@ from dotagent.store.models import EventRecord, ResultStep, RunRecord, RunStatus,
 
 async def _run_with_status(store: Store, thread: ThreadRecord, status: RunStatus) -> RunRecord:
     run: RunRecord = await store.create_run(
-        thread.id, "goal", "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None
     )
     await store.set_run_status(run.id, status)
     return run
@@ -79,7 +79,6 @@ async def test_only_the_runs_of_owners_that_are_gone_are_closed_with_the_approva
                 "ask",
                 False,
                 None,
-                None,
                 owner,
             )
             await store.set_run_status(runs[owner].id, "running")
@@ -120,7 +119,6 @@ async def _working_family(store: Store, owner: str | None) -> tuple[RunRecord, R
         "ask",
         False,
         None,
-        None,
         owner,
     )
     side: ThreadRecord = await store.create_thread("part", "delegate")
@@ -136,7 +134,6 @@ async def _working_family(store: Store, owner: str | None) -> tuple[RunRecord, R
         None,
         "ask",
         False,
-        None,
         None,
         owner,
     )
@@ -266,7 +263,6 @@ async def test_the_steps_of_a_run_are_those_of_its_family_with_the_helpers_steps
                 False,
                 None,
                 None,
-                None,
             )
 
         child: RunRecord = await helper_of(parent)
@@ -307,7 +303,7 @@ async def test_a_run_with_two_questions_stays_blocked_until_both_are_decided(tmp
     try:
         thread: ThreadRecord = await store.create_thread("t", "test")
         run: RunRecord = await store.create_run(
-            thread.id, "goal", "task", "ollama:a", None, "test", "medium", "standard", None, "ask", False, None, None,
+            thread.id, "goal", "task", "ollama:a", None, "test", "medium", "standard", None, "ask", False, None,
             None,
         )  # fmt: skip
         await store.set_run_status(run.id, "blocked")

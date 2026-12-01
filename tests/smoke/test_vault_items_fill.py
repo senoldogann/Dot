@@ -345,7 +345,7 @@ async def _context(runtime: Runtime, approvals: ApprovalMode) -> tuple[ToolConte
     thread: ThreadRecord = await runtime.store.create_thread("vault fill", "test")
     run: RunRecord = await runtime.store.create_run(
         thread.id, "Sign in.", "task", "ollama:none", None, "test", "medium", "standard", None, approvals,
-        False, None, None, None,
+        False, None, None,
     )  # fmt: skip
     gate: RunGate = RunGate(
         runtime.store,

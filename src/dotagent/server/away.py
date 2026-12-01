@@ -3,7 +3,7 @@ One read gathers the store's counts and rows (:func:`read_away`); the pure build
 answer's line and order the runs with the most approvals answered for the owner.
 
 What counts as done while the owner was away (:data:`AWAY_RULE`): the runs of a source Dot starts by itself and nobody
-waits for (the sources of :data:`~dotagent.proactive.UNWATCHED_SOURCES`: a schedule's and a campaign's session, a
+waits for (the sources of :data:`~dotagent.proactive.UNWATCHED_SOURCES`: a schedule's, a
 watcher's, Dot's own initiative, a reply's; and an agent's work and a command that ended in the background), and the
 runs of an agent's own chat under a source that is not the owner's (the sources of a run they start and wait for, in
 the app or with ``dotx run``, a review of theirs, an eval's task, an agent's welcome, and a run resumed after the one
@@ -58,11 +58,9 @@ def answer_line(result: str) -> str:
 
 
 def title_of(unattended: UnattendedRun) -> str:
-    """What names a run of the card: the campaign's title, the schedule's name, the title of the chat for a run another
+    """What names a run of the card: the schedule's name, the title of the chat for a run another
     source started (a reply, an agent's work, a command in the background: their goals are Dot's own notes), else its
     goal's first line (a firing from before item 257 names no schedule)."""
-    if unattended.campaign_title is not None:
-        return unattended.campaign_title
     if unattended.schedule_name is not None:
         return unattended.schedule_name
     if unattended.run.source != SCHEDULE_SOURCE and unattended.thread_title:
@@ -76,7 +74,6 @@ def away_run(unattended: UnattendedRun) -> AwayRun:
         run_id=run.id,
         title=title_of(unattended),
         source=run.source,
-        campaign=run.campaign_id is not None,
         agent_id=run.agent_id,
         status=run.status,
         steps=run.steps,
@@ -87,8 +84,8 @@ def away_run(unattended: UnattendedRun) -> AwayRun:
 
 
 def _counted(counts: list[UnattendedCount], statuses: frozenset[str]) -> int:
-    """The runs of the card (not the campaigns' sessions) that ended with one of ``statuses``."""
-    return sum(count.count for count in counts if not count.campaign and count.status in statuses)
+    """The runs of the card that ended with one of ``statuses``."""
+    return sum(count.count for count in counts if count.status in statuses)
 
 
 def _decisions(counts: list[AutoDecisionCount]) -> AwayDecisions:
@@ -141,7 +138,6 @@ def away_view(
         failed=_counted(counts, frozenset({"failed"})),
         cancelled=_counted(counts, frozenset({"cancelled"})),
         working=_counted(counts, WORKING_STATUSES),
-        campaign_sessions=sum(count.count for count in counts if count.campaign),
         runs=[away_run(run) for run in runs],
         decisions=_decisions(decisions),
         decision_runs=decision_runs(decisions),

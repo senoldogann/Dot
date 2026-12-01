@@ -339,8 +339,8 @@ class Reactions:
             return await self._keep_note(run, message, text)
         if not config.follow_ups or getattr(config, reaction) != "follow_up":
             return _Acted("feedback")
-        if run.parent_run_id is not None or run.campaign_id is not None:
-            # What a delegated run and a campaign's session did is told to the run that asked it, and to the campaign.
+        if run.parent_run_id is not None:
+            # What a delegated run did is told to the run that asked it.
             return _Acted("feedback")
         store: Store = self._runtime.store
         claim = await store.claim_follow_up(run.id, message, reaction, time.time(), config.follow_ups_per_hour)

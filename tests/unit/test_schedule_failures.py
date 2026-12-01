@@ -33,7 +33,6 @@ def test_dotx_stats_counts_what_waits_and_names_the_failing_schedules() -> None:
     stuck: StuckWork = StuckWork(
         schedules={"sch_on": "Morning digest"},
         stale_schedules=1,
-        unplanned_campaigns=0,
         stalled_queues=2,
         held_queues=1,
     )
@@ -47,5 +46,5 @@ def test_dotx_stats_counts_what_waits_and_names_the_failing_schedules() -> None:
     assert lines[1].startswith("    Morning digest: 1 firings failed in a row, the last ")
     assert lines[1].endswith(": failed to start: the model is gone")
     assert lines[2] == "  chat queues held until you resume them: 1"
-    calm: StuckWork = StuckWork(schedules={}, stale_schedules=0, unplanned_campaigns=0, stalled_queues=0, held_queues=0)
+    calm: StuckWork = StuckWork(schedules={}, stale_schedules=0, stalled_queues=0, held_queues=0)
     assert render_stuck(calm, NO_FAILURES) == ["  stuck: 0"]

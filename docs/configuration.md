@@ -80,7 +80,7 @@ any other.
 
 Deleting a chat deletes the screenshot files that only it named, and the daemon thins its copies of the database
 (below). Its runs go with their words, but each leaves one row of numbers in the run ledger (item 1323): where it came
-from, its model and effort, how it ended, its steps, tokens and times, its schedule, agent and campaign, the version of
+from, its model and effort, how it ended, its steps, tokens and times, its schedule and agent, the version of
 the harness it took, its tool calls and how many failed or did not parse, its stalls and compactions, and when it was
 deleted; never its goal or answer. `dotx stats`
 counts those runs beside the others, so that tidying chats does not reset what is measured. The nightly reflection
@@ -103,7 +103,7 @@ compacting keeps aside, so that the chat can be rewound, stay until the chat is 
 how many messages they are and their size, and the screenshots they name stay with them. The database is locked for a
 moment while it compacts, so run it when no run is active.
 
-Deleting a chat (or a campaign with its chats) removes its screenshot files after the delete has committed, asking
+Deleting a chat removes its screenshot files after the delete has committed, asking
 the database about each file's name instead of reading every message and event (and, under the write lock, reads only
 the chat's texts that hold a screenshot's file extension, item 1248), and hands the freed pages back in parts,
 so the other writers go on between them (item 686). A file that cannot be removed is logged and left for `dotx prune`.

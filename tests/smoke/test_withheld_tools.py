@@ -59,7 +59,6 @@ async def test_the_browser_off_no_skill_and_no_helper_withhold_their_tools(runti
         False,
         None,
         None,
-        None,
     )
     offered: frozenset[str] = frozenset(runtime.registry.tools)
     skills = await run_skills(runtime, run)
@@ -82,7 +81,7 @@ async def test_the_phones_tools_are_offered_only_while_dot_next_is_open(runtime:
     # cannot be reached; one started while its request waits on the link is.
     thread = await runtime.store.create_thread("Phone", "ui")
     run: RunRecord = await runtime.store.create_run(
-        thread.id, "Look.", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None,
+        thread.id, "Look.", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "ask", False, None,
         None,
     )  # fmt: skip
     offered: frozenset[str] = frozenset(runtime.registry.tools)

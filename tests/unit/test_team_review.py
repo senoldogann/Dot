@@ -282,7 +282,6 @@ async def test_a_review_proposes_and_the_owner_accepts_or_skips_each_card(store:
             None,
             "ask",
             False,
-            None,
             hunter.id,
             None,
         )
@@ -354,7 +353,6 @@ async def test_accepting_a_retirement_switches_the_routine_off_and_a_stale_one_i
             None,
             "ask",
             False,
-            None,
             bot.id,
             None,
         )

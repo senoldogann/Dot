@@ -15,7 +15,7 @@ from dotagent.tools.team import MESSAGE_AGENT_TOOL
 async def _ended_run(store: Store, agent: AgentRecord, tools: list[str], tokens: int) -> RunRecord:
     thread = await store.create_thread("A run", "ui")
     run: RunRecord = await store.create_run(
-        thread.id, "goal", "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, None, agent.id, None
+        thread.id, "goal", "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, agent.id, None
     )
     for tool in tools:
         await store.add_event(run.id, "tool_call", {"call_id": "c", "tool": tool, "args": {}})
@@ -49,7 +49,6 @@ async def test_the_store_counts_the_tools_of_an_agents_newest_ended_runs_only(tm
             None,
             "ask",
             False,
-            None,
             scout.id,
             None,
         )

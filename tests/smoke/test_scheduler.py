@@ -68,7 +68,6 @@ from dotagent.server.daemon import _dot_needs_awake
 from dotagent.store.db import Store
 from dotagent.store.models import (
     NO_PICKS,
-    CampaignRecord,
     ChatChoices,
     EventRecord,
     HarnessStep,
@@ -245,7 +244,6 @@ async def _chat_run(runtime: Runtime) -> RunRecord:
         None,
         "yolo",
         True,
-        None,
         None,
         None,
     )
@@ -584,7 +582,6 @@ class _StartsAndEnds(RunManager):
             False,
             None,
             None,
-            None,
         )
 
     async def wait(self, run_id: str) -> RunRecord:
@@ -800,7 +797,6 @@ async def test_a_one_time_firing_a_crash_cut_before_its_run_is_due_again_unless_
                 False,
                 None,
                 None,
-                None,
             )
     scheduler: Scheduler = Scheduler(runtime, RunManager(runtime))
     await scheduler.start()
@@ -814,18 +810,14 @@ async def test_a_one_time_firing_a_crash_cut_before_its_run_is_due_again_unless_
 async def test_dotx_stats_counts_what_waits_and_will_not_move_on_by_itself(
     runtime: Runtime, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The code review's O3-O6: a schedule marked running with no run at work, an active campaign with no session
-    planned, a chat whose queued message nothing moves on and one held for the owner are counted; a schedule whose
-    firings fail is named with how many in a row and its error."""
+    """The code review's O3-O6: a schedule marked running with no run at work, a chat whose queued message nothing moves
+    on and one held for the owner are counted; a schedule whose firings fail is named with how many in a row and its
+    error."""
     before: StuckWork = await asyncio.to_thread(collect_stuck, db_path())
     stale: ScheduleRecord = await _schedule(runtime, _cron("Left running", "0 9 * * *"))
     await runtime.store.set_schedule_status(stale.id, "running")
     failing: ScheduleRecord = await _schedule(runtime, _cron("Flaky", "0 10 * * *"))
     await record_firing_failure(runtime.store, failing.id, time.time(), "failed to start: the model is gone")
-    leads: ThreadRecord = await runtime.store.create_thread("Leads", "campaign")
-    campaign: CampaignRecord = await runtime.store.create_campaign(
-        "Leads", "Find fifty leads.", leads.id, f"ollama:{MODEL}", "medium", "standard", None, "ask", (), "own", ()
-    )
     stalled: ThreadRecord = await runtime.store.create_thread("Stalled", "test")
     held: ThreadRecord = await runtime.store.create_thread("Held", "test")
     for thread in (stalled, held):
@@ -850,15 +842,13 @@ async def test_dotx_stats_counts_what_waits_and_will_not_move_on_by_itself(
         assert await cmd_stats(StatsCommand(name="stats", days=1, by="model", run=None)) == 0
         printed: str = capsys.readouterr().out
     finally:
-        assert await runtime.store.stop_active_campaign(campaign.id)
         await runtime.store.delete_threads([stalled.id, held.id])
-    added: tuple[int, int, int, int] = (
+    added: tuple[int, int, int] = (
         after.stale_schedules - before.stale_schedules,
-        after.unplanned_campaigns - before.unplanned_campaigns,
         after.stalled_queues - before.stalled_queues,
         after.held_queues - before.held_queues,
     )
-    assert added == (1, 1, 1, 1)
+    assert added == (1, 1, 1)
     assert "failing schedules: 1" in printed
     assert "    Flaky: 1 firings failed in a row, the last " in printed
     assert "the model is gone" in printed
@@ -1193,17 +1183,17 @@ async def test_a_tick_that_fails_is_tried_again_and_the_loop_goes_on(
 ) -> None:
     listed: list[float] = []
     third: asyncio.Event = asyncio.Event()
-    due_campaigns = runtime.store.due_campaigns
+    due_schedules = runtime.store.due_schedules
 
-    async def fails_once(now: float) -> list[CampaignRecord]:
+    async def fails_once(now: float) -> list[ScheduleRecord]:
         listed.append(now)
         if len(listed) == 3:
             third.set()
         if len(listed) == 1:
             raise StoreError("the database is locked", {})
-        return await due_campaigns(now)
+        return await due_schedules(now)
 
-    monkeypatch.setattr(runtime.store, "due_campaigns", fails_once)
+    monkeypatch.setattr(runtime.store, "due_schedules", fails_once)
     loop: asyncio.Task[None] = await scheduler.start()
     async with asyncio.timeout(10):
         await third.wait()
@@ -1215,18 +1205,18 @@ async def test_a_part_of_the_tick_that_only_tends_to_learning_never_ends_the_loo
     runtime: Runtime, scheduler: Scheduler, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Item 688: a reflection record that cannot be read fails at every tick, and past the bound of failed ticks the
-    loop is still running: only the parts that fire schedules and start sessions end it."""
+    loop is still running: only the parts that fire schedules end it."""
     ticks: list[float] = []
     enough: asyncio.Event = asyncio.Event()
-    due_campaigns = runtime.store.due_campaigns
+    due_schedules = runtime.store.due_schedules
 
-    async def counted(now: float) -> list[CampaignRecord]:
+    async def counted(now: float) -> list[ScheduleRecord]:
         ticks.append(now)
         if len(ticks) == FAILED_TICKS_TO_END + 3:
             enough.set()
-        return await due_campaigns(now)
+        return await due_schedules(now)
 
-    monkeypatch.setattr(runtime.store, "due_campaigns", counted)
+    monkeypatch.setattr(runtime.store, "due_schedules", counted)
     await runtime.store.kv_set(REFLECTION_KEY, "not a reflection")
     try:
         with capture_logs() as logs:
@@ -1251,11 +1241,11 @@ async def test_a_scheduler_whose_ticks_keep_failing_ends_with_their_error(
 ) -> None:
     listed: list[float] = []
 
-    async def always_fails(now: float) -> list[CampaignRecord]:
+    async def always_fails(now: float) -> list[ScheduleRecord]:
         listed.append(now)
         raise StoreError("the database is locked", {})
 
-    monkeypatch.setattr(runtime.store, "due_campaigns", always_fails)
+    monkeypatch.setattr(runtime.store, "due_schedules", always_fails)
     loop: asyncio.Task[None] = await scheduler.start()
     async with asyncio.timeout(30):
         await asyncio.wait({loop})
@@ -1493,7 +1483,7 @@ async def test_firings_that_come_due_behind_a_run_in_their_chat_queue_as_one_and
     thread: ThreadRecord = await store.create_thread("Shared chat", SCHEDULE_SOURCE)
     other: RunRecord = await store.create_run(
         thread.id, "Another schedule's task", "research", f"ollama:{MODEL}", None, SCHEDULE_SOURCE, "medium",
-        "standard", None, "ask", False, None, None, None,
+        "standard", None, "ask", False, None, None,
     )  # fmt: skip
     await store.record_schedule_hand_run(record.id, due - 600, thread.id, other.id)
     assert await store.chat_has_working_run(thread.id)
@@ -1525,7 +1515,7 @@ async def test_a_schedule_that_makes_its_chat_each_time_does_not_wait_for_the_ch
     thread: ThreadRecord = await store.create_thread("Last firing", SCHEDULE_SOURCE)
     working: RunRecord = await store.create_run(
         thread.id, "The owner's message", "research", f"ollama:{MODEL}", None, "ui", "medium",
-        "standard", None, "ask", False, None, None, None,
+        "standard", None, "ask", False, None, None,
     )  # fmt: skip
     await store.record_schedule_hand_run(record.id, due - 600, thread.id, working.id)
     manager: _Starts = _Starts(runtime)

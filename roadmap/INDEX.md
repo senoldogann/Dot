@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2309](2309.md) | done | 2026-12-01 | Campaigns are removed; agents, teams and work orders do that work |
 | [2307](2307.md) | done | 2026-12-01 | Default native push delivery to DotNext |
 | [2302](2302.md) | done | 2026-12-01 | Open the web interface with one language catalogue |
 | [2301](2301.md) | done | 2026-12-01 | Look for plugins weekly by default |

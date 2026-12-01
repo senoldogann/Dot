@@ -23,7 +23,6 @@ from dotagent.policy.types import ApprovalMode
 from dotagent.store.models import (
     DEFAULT_PROOF_TIMEOUT_S,
     MAX_PROOF_CHECKS,
-    BrowserMode,
     MemoryOrder,
 )
 
@@ -99,11 +98,6 @@ _FAMILIES: dict[str, str] = {
     "hooks-add": "dotagent.cli_hooks",
     "hooks-rotate": "dotagent.cli_hooks",
     "hooks-remove": "dotagent.cli_hooks",
-    "campaign-list": "dotagent.cli_campaign",
-    "campaign-show": "dotagent.cli_campaign",
-    "campaign-stop": "dotagent.cli_campaign",
-    "campaign-resume": "dotagent.cli_campaign",
-    "campaign-achieved": "dotagent.cli_campaign",
     "mcp-list": "dotagent.cli_mcp",
     "skills-list": "dotagent.cli_skills",
     "skills-lint": "dotagent.cli_skills_lint",
@@ -175,23 +169,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--auto-approve", dest="approvals", action="store_const", const="auto", help="same as --approvals auto"
     )
     run.add_argument("--goal-mode", action=argparse.BooleanOptionalAction, default=None, help=_GOAL_MODE_HELP)
-    run.add_argument(
-        "--standing",
-        action="store_true",
-        help=(
-            "keep going until done: start a campaign on the goal with this run as its first session; the daemon runs "
-            "the sessions after it until the outcome is verified (a task, without goal mode)"
-        ),
-    )
-    run.add_argument(
-        "--browser",
-        default=None,
-        choices=list(get_args(BrowserMode.__value__)),
-        help=(
-            "with --standing: the Chrome the campaign works in, attach (the one you have open, signed in as you are) "
-            "or own (Dot's own); the default is [browser] mode"
-        ),
-    )
     run.add_argument("--thread", default=None, help="continue an existing conversation thread")
     run.add_argument(
         "--proof",
@@ -199,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="COMMAND",
         help=(
-            "a command that must exit 0 before the run (with --standing, the campaign) is done, such as a test run; "
+            "a command that must exit 0 before the run is done, such as a test run; "
             f"Dot runs it at the finish and sends the run back with its output while it fails (repeat, at most "
             f"{MAX_PROOF_CHECKS})"
         ),
@@ -505,24 +482,6 @@ def build_parser() -> argparse.ArgumentParser:
     hooks_rotate.add_argument("hook_id", help="the id shown by 'dotx hooks list'")
     hooks_remove = hooks_commands.add_parser("remove", help="delete a hook")
     hooks_remove.add_argument("hook_id", help="the id shown by 'dotx hooks list'")
-
-    campaign = commands.add_parser(
-        "campaign", help="goals that Dot keeps working on in sessions until done ('dotx run --standing' starts one)"
-    )
-    campaign_commands = campaign.add_subparsers(dest="campaign_action", required=True)
-    campaign_commands.add_parser("list", help="show every campaign: where it stands and how many sessions it ran")
-    campaign_show = campaign_commands.add_parser("show", help="show a campaign: its targets, sessions and ledger")
-    campaign_show.add_argument("campaign_id", help="the id shown by 'dotx campaign list'")
-    campaign_stop = campaign_commands.add_parser("stop", help="stop a campaign: no session starts after it")
-    campaign_stop.add_argument("campaign_id", help="the id shown by 'dotx campaign list'")
-    campaign_resume = campaign_commands.add_parser(
-        "resume", help="let a stopped or achieved campaign go on: its next session starts now"
-    )
-    campaign_resume.add_argument("campaign_id", help="the id shown by 'dotx campaign list'")
-    campaign_achieved = campaign_commands.add_parser(
-        "achieved", help="mark a campaign achieved on your word, without the goal check"
-    )
-    campaign_achieved.add_argument("campaign_id", help="the id shown by 'dotx campaign list'")
 
     mcp = commands.add_parser("mcp", help="the MCP tool servers that Dot connects to")
     mcp_commands = mcp.add_subparsers(dest="mcp_action", required=True)
@@ -848,7 +807,6 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
     harness_action: object = raw.pop("harness_action", None)
     schedule_action: object = raw.pop("schedule_action", None)
     hooks_action: object = raw.pop("hooks_action", None)
-    campaign_action: object = raw.pop("campaign_action", None)
     mcp_action: object = raw.pop("mcp_action", None)
     skills_action: object = raw.pop("skills_action", None)
     playbooks_action: object = raw.pop("playbooks_action", None)
@@ -876,8 +834,6 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
         raw["name"] = f"schedule-{schedule_action}"
     if raw["name"] == "hooks":
         raw["name"] = f"hooks-{hooks_action}"
-    if raw["name"] == "campaign":
-        raw["name"] = f"campaign-{campaign_action}"
     if raw["name"] == "mcp":
         raw["name"] = f"mcp-{mcp_action}"
     if raw["name"] == "skills":

@@ -1,7 +1,7 @@
 // The pages of the settings and the groups they stand in (items 562, 995, 999 and 1336). The settings page draws the open
 // one; the settings nav in the sidebar (settingsnav.js) and the phone's sheet (views/settings.js) list the groups, and the
 // nav's search reads each page's `words`. A page is one address, `#/settings/<id>`: the pages that were top-level ones
-// of their own (Scheduled tasks, Plugins, Skills, Connectors, Agents, Campaigns, Diagnostics, Open source licences) stand
+// of their own (Scheduled tasks, Plugins, Skills, Connectors, Agents, Diagnostics, Open source licences) stand
 // here too, and their old addresses lead here (main.js MOVED).
 
 import { t } from "./i18n.js";
@@ -20,7 +20,6 @@ export const TABS = [
   { id: "browser", label: t("settingstabs.browser"), icon: "globe", words: t("settingstabs.chromeProfileHeadlessSignIn") },
   { id: "websearch", label: t("settingstabs.webSearch"), icon: "search", words: t("settingstabs.enginesSearxngBrave") },
   { id: "schedules", label: t("settingstabs.scheduledTasks"), icon: "calendar", words: t("settingstabs.schedulesLoopsCronRepeatMorning") },
-  { id: "campaigns", label: t("settingstabs.campaigns"), icon: "target", words: t("settingstabs.goalsSessionsLongRunning") },
   { id: "harness", label: t("settingstabs.selfImprovement"), icon: "sparkles", words: t("settingstabs.harnessLearningLessonsProposals") },
   { id: "connectors", label: t("settingstabs.connectors"), icon: "plug", words: t("settingstabs.connectAppsServicesMcpAccounts") },
   { id: "plugins", label: t("settingstabs.plugins"), icon: "puzzle", words: t("settingstabs.galleryInstallExtensions") },
@@ -60,7 +59,6 @@ export const SETTINGS_GROUPS = [
       { tab: "browser", line: t("settingstabs.dotSOwnChrome") },
       { tab: "websearch", line: t("settingstabs.howDotSearchesTheWeb") },
       { tab: "schedules", line: t("settingstabs.tasksDotStartsByItself"), value: "schedules" },
-      { tab: "campaigns", line: t("settingstabs.goalsDotKeepsWorkingOn") },
       { tab: "harness", line: t("settingstabs.whatDotLearnsFromIts") },
     ],
   },

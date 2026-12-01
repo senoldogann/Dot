@@ -38,7 +38,6 @@ async def _chat(store: Store, title: str) -> ThreadRecord:
         False,
         None,
         None,
-        None,
     )
     await store.finish_run(run.id, "done", "Done.")
     return thread
@@ -198,7 +197,6 @@ async def test_a_chat_is_unread_once_its_latest_run_ends_until_it_is_seen(tmp_pa
             False,
             None,
             None,
-            None,
         )
         assert await _unread(store) == [("Chat", False)]
         await store.finish_run(run.id, "failed", "It broke.")
@@ -275,7 +273,6 @@ async def test_a_chat_lists_its_latest_words_on_one_plain_line_and_whose_face_it
             False,
             None,
             None,
-            None,
         )
         await store.finish_run(answered.id, "done", "## Done\n\nI **renamed** [the file](https://example.test/a).\n")
         with_agent: ThreadRecord = await store.create_thread("With an agent", "test")
@@ -291,7 +288,6 @@ async def test_a_chat_lists_its_latest_words_on_one_plain_line_and_whose_face_it
             None,
             "ask",
             False,
-            None,
             "agt_scout",
             None,
         )

@@ -1,7 +1,6 @@
 """Proof checks in the real loop, gate and store (item 1853): a task run whose owner set a check is sent back while it
 fails, with what it printed, and is done once it passes, asking nothing in yolo; a check the gate refuses ends the run
-failed instead of leaving the decision to a model; a campaign's claim is refused while the campaign's check fails; a
-chat is refused checks.
+failed instead of leaving the decision to a model; a chat is refused checks.
 
 No network and no model service is used: the scripted model plays the runs.
 """
@@ -25,8 +24,7 @@ from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import Message
 from dotagent.runtime import Runtime, close_runtime, open_runtime
-from dotagent.store.models import NO_PICKS, CampaignRecord, EventRecord, ProofCheck, RunRecord
-from dotagent.tools.campaign import CAMPAIGN_ACHIEVED_TOOL, CAMPAIGN_TARGETS_TOOL
+from dotagent.store.models import NO_PICKS, ProofCheck, RunRecord
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.shell import read_login_env
 
@@ -156,33 +154,6 @@ async def test_a_check_the_gate_refuses_ends_the_run_failed_and_leaves_nothing_t
     assert ended.status == "failed", ended.result
     assert "the proof could not run, so the answer is not proven: `sudo -n true`" in ended.result
     assert _ends(looks) == [["not_run"]]
-
-
-async def test_a_campaigns_claim_is_refused_while_its_check_fails(login_env: dict[str, str]) -> None:
-    claim: ScriptedCall = _call(CAMPAIGN_ACHIEVED_TOOL, {"evidence": "done.txt is there."})
-    targets: ScriptedCall = _call(CAMPAIGN_TARGETS_TOOL, {"targets": "done.txt exists", "verification": "test -f"})
-    turns: list[ScriptedTurn] = [_turn(targets), _turn(claim), _finish("Not done yet.")]
-    async with _session(_config(30.0), login_env, turns) as (runtime, manager):
-        opening: RunRecord = await manager.start_campaign(
-            GOAL, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, "standard", None, "yolo", None, (), None, (_DONE,)
-        )
-        assert opening.campaign_id is not None
-        async with asyncio.timeout(_TIME_LIMIT_S):
-            await manager.wait(opening.id)
-        campaign: CampaignRecord = await runtime.store.get_campaign(opening.campaign_id)
-        events: list[EventRecord] = await runtime.store.list_events(opening.id, 0, _MAX_EVENTS)
-    results: list[JsonObject] = [
-        event.data
-        for event in events
-        if event.kind == "tool_result" and event.data.get("tool") == CAMPAIGN_ACHIEVED_TOOL
-    ]
-    nested: list[JsonObject] = [
-        event.data for event in events if event.kind == "tool_call" and event.data.get("via") == "proof"
-    ]
-    assert campaign.status == "active"
-    assert campaign.proofs == (_DONE,)
-    assert len(results) == 1 and "the campaign's proof does not pass" in str(results[0]["text"])
-    assert [call["tool"] for call in nested] == ["shell"]
 
 
 async def test_a_chat_is_refused_checks(login_env: dict[str, str]) -> None:

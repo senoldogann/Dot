@@ -79,7 +79,7 @@ async def _failing_run(runtime: Runtime, when: float, ok: bool) -> RunRecord:
     """A run of the owner's in a chat of its own, ended at ``when``, whose page snapshot failed (or went well)."""
     thread = await runtime.store.create_thread("A chat", "ui")
     run: RunRecord = await runtime.store.create_run(
-        thread.id, "goal", "task", SCRIPTED_MODEL, None, "ui", None, "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", SCRIPTED_MODEL, None, "ui", None, "standard", None, "ask", False, None, None
     )
     text: str = "Opened." if ok else "taking the page snapshot failed: target 7 closed"
     event = await runtime.store.add_event(run.id, "tool_result", {"tool": "browser_open", "ok": ok, "text": text})
@@ -148,7 +148,6 @@ async def test_a_pattern_of_a_week_is_proposed_for_and_tried_half_and_half(login
                     None,
                     "ask",
                     False,
-                    None,
                     None,
                     None,
                 )

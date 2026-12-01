@@ -253,7 +253,6 @@ async def _context(runtime: Runtime, approvals: ApprovalMode) -> tuple[ToolConte
         False,
         None,
         None,
-        None,
     )
     gate: RunGate = RunGate(
         runtime.store,

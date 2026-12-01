@@ -145,7 +145,6 @@ async def test_a_marked_note_is_left_out_of_the_start_and_the_prompt_says_how_ma
             [],
             [],
             0,
-            None,
             [],
             None,
             (),

@@ -1,6 +1,6 @@
 """A chat's revision (item 1686): one integer per thread (``threads.revision``) that moves whenever something a
 phone's view of the chat shows changes (its name, pin, seen mark and choices, its runs' and its helpers' runs' states,
-its queue and the queue's hold and claim, its reactions, its schedules, its campaign, its meetings, its runs' asks and
+its queue and the queue's hold and claim, its reactions, its schedules, its meetings, its runs' asks and
 drafts, and its helpers let go to the background, which ``kv`` holds under :data:`DETACHED_HELPERS_KEY`).
 
 What must hold is that no writer can miss it: the revision is moved by SQLite triggers on the tables of that state, in
@@ -72,6 +72,7 @@ SOURCES: tuple[RevisionSource, ...] = (
     RevisionSource("queue_claims", "SELECT {row}.thread_id", (), ""),
     RevisionSource("reactions", "SELECT {row}.thread_id", (), ""),
     RevisionSource("schedules", "SELECT {row}.thread_id", (), ""),
+    # Written by nothing since item 2309 removed campaigns; its trigger stays with its table until a migration drops it.
     RevisionSource("campaigns", "SELECT {row}.thread_id", ("status", "thread_id", "title", "next_session_at"), ""),
     # Not ``lines`` and ``updated_at``, which each line said in the meeting moves.
     RevisionSource("meetings", "SELECT {row}.thread_id", ("status", "thread_id", "admitted_at", "ended_at"), ""),
@@ -96,7 +97,7 @@ NOT_STATE: dict[str, str] = {
     "correspondents": "who a chat's mail went to, not shown",
     "live_activities": "the phone's Live Activity of a run, not a chat's state",
     "memory_uses": "the notes a run was handed, not shown in the chat",
-    "campaign_entries": "a campaign's journal, its own page",
+    "campaign_entries": "a removed campaign's journal (item 2309), read by nothing",
     "paced_actions": "the pace of a run's actions on a host, not shown",
     "spends": "what a run spent, the spending page",
     "chat_permits": "a chat's 'don't ask again', the rules page",

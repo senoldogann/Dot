@@ -741,9 +741,7 @@ class RunGate:
         The step's policy event is the caller's: a question that expired emitted it before it was asked. With
         ``unkept`` the card is never exact: the yes has the run ask for the step itself (item 483)."""
         digest, matched = kept_send_digest(info)
-        # A campaign's session ends with the card, and its next one is no run a yes reaches: a campaign's send is never
-        # exact, and the session that goes on asks for it (the tenth pre-push review of item 922).
-        exact: bool = matched and not unkept and parking.campaign_id is None
+        exact: bool = matched and not unkept
         shown, said = await _shown(info, decision)
         skipped: ApprovalRecord | None = await self._approvals.skipped(digest, parking)
         if skipped is not None:
@@ -797,7 +795,7 @@ class RunGate:
 
     async def _kept_answer(self, info: ActionInfo, decision: Decision, tainted: bool) -> ApprovalRecord | None:
         """What the owner answered to this step when it was kept for them where this run keeps its steps (items 482 to
-        484: its chat, or its campaign's conversation): a Skip they have not taken back by writing there since refuses
+        484: its chat): a Skip they have not taken back by writing there since refuses
         it at once, with no card; their yes to a kept question,
         unused and in time, lets this question through once, and is returned (None: neither). Only a run that keeps
         steps reads them, and only for a step it would keep: a refusal and a question the run's reading raised never

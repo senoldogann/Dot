@@ -73,12 +73,12 @@ def test_with_no_record_only_an_answer_alone_is_achieved() -> None:
 def test_other_decisions_and_checks_without_a_run_record_point_to_nothing() -> None:
     for decision in ("continue", "blocked", "scheduled"):
         assert record_problem(_verdict(decision, (), False), ("E1",), True) is None
-    # A campaign's or a helper's final check has no run record behind it (cites_record false).
+    # A helper's final check has no run record behind it (cites_record false).
     assert record_problem(_verdict("achieved", (), False), (), False) is None
 
 
-def test_a_campaigns_check_may_cite_the_records_ids_and_need_not() -> None:
-    """The security review of item 2097: a campaign's check lists its session's record; a verdict that cites it is
-    taken, and one that does not is taken too."""
+def test_a_check_not_held_to_the_record_may_cite_its_ids_and_need_not() -> None:
+    """The security review of item 2097: a check whose verdict need not cite the record (``cites_record`` false) may
+    still list one; a verdict that cites it is taken, and one that does not is taken too."""
     assert record_problem(_verdict("achieved", ("E1",), False), ("E1", "E2"), False) is None
     assert record_problem(_verdict("achieved", (), False), ("E1", "E2"), False) is None

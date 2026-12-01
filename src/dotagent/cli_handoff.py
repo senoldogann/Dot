@@ -21,7 +21,6 @@ import httpx
 from pydantic import TypeAdapter, ValidationError
 
 from dotagent.agent.proof import ProofSpec
-from dotagent.cli_campaign import render_first_session_end
 from dotagent.cli_commands import RunCommand
 from dotagent.cli_daemon import probe_daemon, prove_daemon
 from dotagent.cli_ui import TerminalUi, UiOptions, print_result
@@ -34,7 +33,7 @@ from dotagent.core.types import FrozenModel
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE
 from dotagent.server.guard import read_token
 from dotagent.server.links import base_url, health_url
-from dotagent.server.views import CampaignDetail, DecisionRequest, RunDetail, StartRunRequest
+from dotagent.server.views import DecisionRequest, RunDetail, StartRunRequest
 from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord
 
 log = get_logger(__name__)
@@ -97,8 +96,6 @@ def handed_request(command: RunCommand, goal: str) -> StartRunRequest:
             effort=command.effort,
             approvals=command.approvals,
             goal_mode=command.goal_mode,
-            standing=command.standing,
-            browser=command.browser if command.standing else None,
             source=REVIEW_SOURCE if command.review else CLI_SOURCE,
             proof=[ProofSpec(command=line, timeout_s=command.proof_timeout_s) for line in command.proof],
         )
@@ -197,9 +194,6 @@ class DaemonApi:
     async def decide(self, approval_id: str, approve: bool, note: str) -> None:
         decision: DecisionRequest = DecisionRequest(approve=approve, note=note, remember=False, by="cli")
         await self._call("POST", f"/api/approvals/{approval_id}/decision", decision)
-
-    async def campaign(self, campaign_id: str) -> CampaignDetail:
-        return self._read(TypeAdapter(CampaignDetail), await self._call("GET", f"/api/campaigns/{campaign_id}", None))
 
     async def events(self, run_id: str, after: int) -> AsyncIterator[EventRecord]:
         """The events of ``run_id`` and of the runs it delegated to, stored after ``after`` and then live, until the
@@ -310,7 +304,7 @@ async def _start(api: DaemonApi, command: RunCommand, goal: str) -> RunRecord:
 
 async def hand_run(link: DaemonLink, server: ServerConfig, command: RunCommand, goal: str, options: UiOptions) -> int:
     """Start the run of ``command`` on the daemon of ``link``, show its events as they come, then print its answer,
-    what it needs of the user, the questions it left and its campaign, as ``dotx run`` does for a run of its own; 0 when
+    what it needs of the user and the questions it left, as ``dotx run`` does for a run of its own; 0 when
     it ended done. ``server`` is the ``[server]`` the link was found at. The run is the daemon's from its start: Ctrl-C
     asks the daemon to stop it (a second one quits), as do SIGHUP and SIGTERM, after which nothing follows it."""
     async with httpx.AsyncClient(
@@ -361,9 +355,6 @@ async def hand_run(link: DaemonLink, server: ServerConfig, command: RunCommand, 
         ended: RunDetail = await api.detail(run.id)
         print_result(ended.run)
         ui.show_open_ends(ui.needs_from_user, ended.questions)
-        if ended.run.campaign_id is not None:
-            campaign: CampaignDetail = await api.campaign(ended.run.campaign_id)
-            sys.stderr.write(f"{render_first_session_end(campaign.record)}\n")
         if ended.lessons is not None:
             ui.show_lessons(ended.lessons)
     return 0 if ended.run.status == "done" else 1

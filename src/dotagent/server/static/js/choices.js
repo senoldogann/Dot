@@ -115,7 +115,7 @@ function levelBars(level, levels) {
  * them), and `once` (the id of a choice for one message armed as the box opens, or null; item 397).
  * `optionsTitle` is the Options pill's tooltip, `more()` the lines its menu shows after the approvals, `onMode(id)` runs
  * after a mode was chosen, and `onChange()` after any choice was made (`value()` has it then). Goal mode's switch is a
- * row of the Options menu's Execution group (`addExecutionItem`, item 353), and a chat, which has neither, hides it
+ * row of the Options menu's Execution group (item 353), and a chat, which has neither, hides it
  * and Plan first.
  *
  * Returns `pills` (`{ mode, model, reasoning, options }`, the elements), `setMode(id)`, `goalMode` (its picker),
@@ -173,10 +173,6 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     setTitle(optionsPill.element, shown === null ? optionsTitle : `${optionsTitle}: ${approvalLabel(shown)}`);
   }, told(kept.approvals));
   const goalMode = goalModePicker(told(kept.goalMode));
-  const executionItems = [];
-  function addExecutionItem(build) {
-    executionItems.push(build);
-  }
   const executionGroup = el(
     "div",
     { class: "pop-group pop-execution", role: "group", "aria-label": t("choices.howDotWorks") },
@@ -190,7 +186,6 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
       executionGroup.hidden = isChat;
       executionGroup.replaceChildren(
         el("div", { class: "pop-heading" }, t("choices.howDotWorks")),
-        ...executionItems.flatMap((build) => build()),
         goalMode.element,
         frame.picks.planRow(),
       );
@@ -495,7 +490,7 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
   function settingsParts() {
     const isChat = modeId === "chat";
     executionGroup.hidden = isChat;
-    executionGroup.replaceChildren(el("div", { class: "pop-heading" }, t("choices.howDotWorks")), ...executionItems.flatMap((build) => build()), goalMode.element);
+    executionGroup.replaceChildren(el("div", { class: "pop-heading" }, t("choices.howDotWorks")), goalMode.element);
     const info = selectedInfo();
     const levels = levelRows(info);
     const fast = fastRow(info);
@@ -608,7 +603,6 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     pills,
     setMode,
     goalMode,
-    addExecutionItem,
     ready,
     value: () => {
       const boost = onceFor(selectedInfo());

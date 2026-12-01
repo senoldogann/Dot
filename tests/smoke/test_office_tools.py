@@ -61,7 +61,7 @@ async def _run(
     store = runtime.store
     thread = await store.create_thread(goal, "ui")
     run: RunRecord = await store.create_run(
-        thread.id, goal, "task", "m:m", None, "ui", "medium", "standard", None, "ask", False, None, agent.id, None
+        thread.id, goal, "task", "m:m", None, "ui", "medium", "standard", None, "ask", False, agent.id, None
     )
     await store.add_event(run.id, "run_queued", {"tainted": started_tainted})
     await store.append_messages(
@@ -244,7 +244,7 @@ async def test_a_run_finds_the_chats_by_their_titles_and_reads_one_by_its_id(run
     watched = await runtime.store.create_thread("Gistsmith mail · Win a free cruise", WATCHER_SOURCE)
     await runtime.store.create_run(
         watched.id, "Read it", "task", "m:m", None, WATCHER_SOURCE, "medium", "standard", None, "ask", False,
-        None, None, None,
+        None, None,
     )  # fmt: skip
     pruned: ToolResult = await _call(runtime, mine, planner.id, CHATS_TOOL, {"words": "gistsmith"})
     assert pruned.untrusted

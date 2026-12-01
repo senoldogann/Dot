@@ -4059,7 +4059,7 @@ dialog.modal.versions-dialog {
   font-size: var(--text-sm);
 }
 
-/* While you were away (item 466): what schedules and campaigns did, a card over the Today strip, which then takes the
+/* While you were away (item 466): what schedules did, a card over the Today strip, which then takes the
    row under it. */
 .home > .home-away {
   grid-row: 3;
@@ -4828,24 +4828,11 @@ dialog.modal.versions-dialog {
   stroke: none;
 }
 
-/* A composer and the one line under it while Keep going is on (runmodes.js): what the switch does, in a breath. */
+/* A composer and what stands under it (the way back to a bot's conversation): a column. */
 .composer-stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.composer-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-4);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.composer-note .icon {
-  flex: none;
 }
 
 @container composer-bar (max-width: 600px) {

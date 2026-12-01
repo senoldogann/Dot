@@ -2,8 +2,8 @@
 the installation's token, not a phone's key, whatever Host header the phone's request writes (the eye of the vault
 answered a phone's key with a loopback Host before); and a phone's key cannot widen for good what runs may do without
 asking: add a connected app, switch the sandbox or the extra checker off, or add a rule that lets steps through. What
-narrows stays open to it, and so does yolo, the owner's to use from wherever they are: a schedule, a loop, an agent or a
-campaign kept in yolo. The Mac's token does it all. No network and no model service is used."""
+narrows stays open to it, and so does yolo, the owner's to use from wherever they are: a schedule, a loop or an agent
+kept in yolo. The Mac's token does it all. No network and no model service is used."""
 
 import asyncio
 import base64
@@ -190,8 +190,8 @@ async def test_a_phone_key_changes_the_browser_settings_as_the_web_page_does(own
 async def test_a_phone_key_cannot_loosen_the_rules_but_keeps_yolo_in_reach(own_home: Path) -> None:
     """The security review of item 678: a rule that asks deleted, switched off or passed by a move widens what runs do
     as an allow rule does, and a server another agent set up is started by Dot as one added on Connectors is. yolo is
-    not held from a phone: its schedules, agents and campaigns are the owner's to keep from wherever they are."""
-    async with _served(own_home, _untold) as (client, _, runtime):
+    not held from a phone: its schedules and agents are the owner's to keep from wherever they are."""
+    async with _served(own_home, _untold) as (client, _, _):
         key: str = await _phone_key(client)
         phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
         mac: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
@@ -216,8 +216,7 @@ async def test_a_phone_key_cannot_loosen_the_rules_but_keeps_yolo_in_reach(own_h
         ]
         assert [answer.status_code for answer in refused] == [403] * 5, [answer.text for answer in refused]
         # yolo is the owner's to use from wherever they are (the owner's word on item 678): from the phone, a schedule
-        # runs as an agent kept in yolo, one kept in yolo is switched on again, and a campaign and an agent kept in yolo
-        # go on.
+        # runs as an agent kept in yolo, one kept in yolo is switched on again, and an agent kept in yolo goes on.
         agent: httpx.Response = await client.post(
             "/agents",
             json={"name": "Night", "role": "", "instructions": "", "model": "", "effort": None, "approvals": "yolo"},
@@ -237,12 +236,6 @@ async def test_a_phone_key_cannot_loosen_the_rules_but_keeps_yolo_in_reach(own_h
         assert kept.status_code == 201, kept.text
         schedule_id: str = kept.json()["record"]["id"]
         assert (await client.post(f"/schedules/{schedule_id}/enable", headers=phone)).status_code == 200
-        thread = await runtime.store.create_thread("campaign", "test")
-        campaign = await runtime.store.create_campaign(
-            "c", "goal", thread.id, "ollama:x", "medium", "standard", None, "yolo", (), None, ()
-        )
-        assert await runtime.store.stop_active_campaign(campaign.id)
-        assert (await client.post(f"/campaigns/{campaign.id}/resume", headers=phone)).status_code == 200
         assert (await client.post(f"/agents/{agent_id}/pause", headers=phone)).status_code == 200
         assert (await client.post(f"/agents/{agent_id}/resume", headers=phone)).status_code == 200
         # The extra checker is switched off on the Mac alone.
@@ -294,7 +287,6 @@ async def test_a_phone_key_makes_the_loop_of_a_chat_in_yolo(own_home: Path) -> N
             False,
             None,
             None,
-            None,
         )
         made: httpx.Response = await client.post(
             f"/runs/{run.id}/loop", json={"every": "1h", "text": "Check the inbox"}, headers=phone
@@ -321,7 +313,7 @@ async def test_only_a_phones_own_key_registers_its_app_for_apns_and_its_removal_
         assert device.start_token == "cd" * 40 and device.environment == "sandbox"
         thread = await runtime.store.create_thread("Leads", "chat")
         run = await runtime.store.create_run(
-            thread.id, "goal", "task", "m:m", None, "chat", "medium", "standard", None, "ask", False, None, None, None
+            thread.id, "goal", "task", "m:m", None, "chat", "medium", "standard", None, "ask", False, None, None
         )
         # The phone's one Live Activity (item 1093); an activity of one run, from an app before it, is not Dot's.
         activity: dict[str, str] = {"run_id": FLEET_ID, "token": "ef" * 40}

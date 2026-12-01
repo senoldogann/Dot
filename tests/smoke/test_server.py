@@ -707,13 +707,13 @@ async def test_the_browser_mode_is_reported_and_only_switched_when_chrome_is_the
     assert (body["mode"], body["connected"]) == ("own", False)
     assert (body["chrome_running"], body["remote_debugging"], body["port"]) == (False, False, None)
     assert body["inspect_page"] == "chrome://inspect/#remote-debugging"
-    # The session a campaign made for the mode the switch asks for is closed before the main session tries it (item
+    # The session made for the mode the switch asks for is closed before the main session tries it (item
     # 554): its Chrome, if it started one, must not hold the profile the main session starts on.
-    campaigns: BrowserSession = runtime.browsers.session_for("attach")
+    other: BrowserSession = runtime.browsers.session_for("attach")
     refused: httpx.Response = await client.post("/api/browser/mode", json={"mode": "attach"})
     assert refused.status_code == 422, refused.text
     assert "Chrome is not running" in refused.json()["message"]
-    assert runtime.browsers.session_for("attach") is not campaigns
+    assert runtime.browsers.session_for("attach") is not other
     assert (await client.get("/api/browser")).json()["mode"] == "own"
     assert (await client.get("/api/status")).json()["browser_mode"] == "own"
     assert (await client.post("/api/browser/mode", json={"mode": "chrome"})).status_code == 422
@@ -902,7 +902,6 @@ async def _stored_run(runtime: Runtime, parent_run_id: str | None) -> RunRecord:
         None,
         "ask",
         False,
-        None,
         None,
         None,
     )
@@ -1335,7 +1334,6 @@ async def _chat(runtime: Runtime, title: str, runs: int) -> tuple[ThreadRecord, 
                 False,
                 None,
                 None,
-                None,
             )
         )
     return thread, made
@@ -1405,7 +1403,6 @@ async def test_deleting_chats_takes_their_runs_delegations_events_and_approvals_
         None,
         "ask",
         False,
-        None,
         None,
         None,
     )

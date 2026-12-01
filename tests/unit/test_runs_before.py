@@ -13,7 +13,7 @@ from dotagent.store.models import RunRecord, ThreadRecord
 
 async def _run(store: Store, thread: ThreadRecord, goal: str) -> RunRecord:
     return await store.create_run(
-        thread.id, goal, "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, goal, "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None
     )
 
 

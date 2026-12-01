@@ -96,7 +96,7 @@ async def test_a_refused_run_restarts_in_its_chat_on_the_model_the_owner_picked(
         thread = await runtime.store.create_thread("XSS", "ui")
         # A yolo run: it starts again yolo, so it asks nothing new.
         old: RunRecord = await runtime.store.create_run(
-            thread.id, GOAL, "task", MAIN, None, "ui", "high", "standard", None, "yolo", False, None, None, None
+            thread.id, GOAL, "task", MAIN, None, "ui", "high", "standard", None, "yolo", False, None, None
         )
         busy: httpx.Response = await client.post(f"/api/runs/{old.id}/restart", json={"model": SCRIPTED_MODEL})
         assert busy.status_code == 422, busy.text
@@ -104,7 +104,7 @@ async def test_a_refused_run_restarts_in_its_chat_on_the_model_the_owner_picked(
         same: httpx.Response = await client.post(f"/api/runs/{old.id}/restart", json={"model": MAIN})
         assert same.status_code == 422 and "pick another model" in same.json()["message"], same.text
         done = await runtime.store.create_run(
-            thread.id, GOAL, "task", MAIN, None, "ui", None, "standard", None, "ask", False, None, None, None
+            thread.id, GOAL, "task", MAIN, None, "ui", None, "standard", None, "ask", False, None, None
         )
         await runtime.store.finish_run(done.id, "done", "Done.")
         not_refused: httpx.Response = await client.post(f"/api/runs/{done.id}/restart", json={"model": SCRIPTED_MODEL})

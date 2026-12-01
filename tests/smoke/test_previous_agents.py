@@ -125,7 +125,6 @@ async def _ended(runtime: Runtime, thread_id: str, goal: str, parent: str | None
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(run.id, status, "Done.", {"status": status, "result": "Done.", "needs": ""})
     # Each run starts after the one before it: the list orders them by when they started.

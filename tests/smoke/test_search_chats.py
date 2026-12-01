@@ -69,7 +69,7 @@ async def _chat(
     store = runtime.store
     thread = await store.create_thread(title, "ui")
     run: RunRecord = await store.create_run(
-        thread.id, goal, "task", "m:m", None, "ui", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, goal, "task", "m:m", None, "ui", "medium", "standard", None, "ask", False, None, None
     )
     await store.append_messages(thread.id, lines)
     if answer:

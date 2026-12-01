@@ -98,7 +98,6 @@ async def _run(store: Store, source: str, tokens: int) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await store.add_run_tokens(run.id, tokens, 0)
     return run

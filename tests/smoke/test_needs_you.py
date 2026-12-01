@@ -31,7 +31,7 @@ async def test_the_list_of_what_waits_on_the_owner_has_the_shape_the_app_reads_a
 
         thread = await store.create_thread("Plan the launch", "chat")
         run = await store.create_run(
-            thread.id, "Plan", "task", "m:m", None, "chat", "medium", "standard", None, "ask", False, None, None, None
+            thread.id, "Plan", "task", "m:m", None, "chat", "medium", "standard", None, "ask", False, None, None
         )
         options: list[JsonObject] = [
             {"label": "Friday", "description": "Ship it", "recommended": True},

@@ -64,17 +64,15 @@ dated answers of a schedule's earlier runs are:
   each with its chats, runs, failures and share of the week's tokens, so you can stop one that gets nowhere (item 883:
   a hiring CTF took 64 million of 604 million tokens in a week over four chats, and nothing said so; `dotx stats`
   marks the same goals); the newest run of each gives the brief its taint;
-- the campaigns at work, with when the next session is and the last note of the ledger;
 - the schedules that fire today, with their times.
 
-Each line of it that a run or a campaign wrote is quoted, with its secrets masked and cut to 160 characters, and the
+Each line of it that a run wrote is quoted, with its secrets masked and cut to 160 characters, and the
 fence is one nothing in it can close: it is the record of what happened, data for the run to report and not
 instructions. **The brief takes the taint of the runs it quotes** (item 243's rule for a run that reads another's
-words): the run of each question, approval or draft it lists, each failed run it names and the run of each campaign's
-last note are the digest's runs, and the brief starts untrusted when any of them ended untrusted, since a page or a mail
+words): the run of each question, approval or draft it lists, and each failed run it names are the digest's runs, and the brief starts untrusted when any of them ended untrusted, since a page or a mail
 may have said something to a run that read it. It does so for the first brief of its chat and for one that goes on in
-it, which also takes the chat's last run. The names of the schedules and the titles of the campaigns come with no run's
-taint: a campaign's title is the owner's, and a schedule's name is the owner's or a run's that asked first when it had
+it, which also takes the chat's last run. The names of the schedules come with no run's taint: a
+schedule's name is the owner's or a run's that asked first when it had
 read outside content (saving a schedule asks then). The newest 200 runs are read for the failed ones; a Mac that ran
 more since the last brief says in the title of that part that it lists the failures among them only.
 
@@ -105,7 +103,7 @@ to follow up on what is open and offer the next step. Scheduled tasks › Evenin
 switch (`GET` and `PUT /api/checkin`, `{enabled, time, days}`; off at 18:00 every day until you switch it on). On, Dot
 writes it at that time as a schedule of its own, which only reads (`research`; its notice is always), in one chat
 for all check-ins, named "Evening check-in". Its run reads Dot's record of itself in a fence, as the brief's does
-(what waits for you, the objectives and work orders, the runs that failed, the campaigns at work), and one part of its
+(what waits for you, the objectives and work orders, the runs that failed), and one part of its
 own: the runs of your day that ended done since the last check-in (or the last twelve hours), the newest twelve, by
 their goals and the first line of their answers, whose taint the run takes. It writes, in the language you write to
 Dot in, what got done, what still waits for you, how your objectives and work orders stand, what failed, and last the
@@ -238,7 +236,7 @@ run works there, and starts marked when that chat's last run read outside conten
 one chat, *Looking for work to do for you*, which each look continues, starting marked when the look before read
 outside content; item 952), which reads what it remembers of you, the record the morning brief reads (what waits for you, the
 runs
-that failed since the last look, the campaigns at work), the titles of your newest chats and the list (a thing let go with why, so that it is not listed again in
+that failed since the last look), the titles of your newest chats and the list (a thing let go with why, so that it is not listed again in
 other words; why is quoted only when the run that wrote it read nothing third parties can author, else it says so), and puts at most three things on it: none you said not to do, which it searches its memory for first. That run is a research run: it writes nothing but its list, its notes and Dot's memory, as any
 research run may. The look runs on `look_model` when it is set ("" is `[models] main`, item 910; Settings › Models
 chooses it as the Own work model while the daemon runs, and the card names it, item 916): it judges what is

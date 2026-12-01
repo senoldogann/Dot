@@ -157,7 +157,7 @@ class ToolContext:
     something lasting reads it when it runs, as the run may have read such content after the context was made."""
 
     runtime: "Runtime"
-    # The browser session this run works in: the daemon's, or the one of the mode its campaign asked for.
+    # The browser session this run works in: the daemon's.
     # Named for the type checker, so importing a tool does not load the desktop frameworks.
     browser: "BrowserSession"
     run_id: str

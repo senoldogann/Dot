@@ -28,7 +28,6 @@ async def _chat(
         None,
         "ask",
         False,
-        None,
         agent_id,
         None,
     )
@@ -80,7 +79,6 @@ async def test_a_bound_chat_stays_the_home_though_dots_run_comes_last_in_it(tmp_
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )

@@ -23,7 +23,6 @@ _RUN: RunRecord = RunRecord(
     once=None,
     approvals="yolo",
     goal_mode=True,
-    campaign_id=None,
     agent_id=None,
     rewindable=False,
 )

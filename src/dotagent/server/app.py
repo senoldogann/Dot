@@ -63,7 +63,6 @@ from dotagent.server.routes_accounts import accounts_router
 from dotagent.server.routes_agents import agents_router
 from dotagent.server.routes_assistant import assistant_router
 from dotagent.server.routes_browser import browser_router
-from dotagent.server.routes_campaigns import campaigns_router
 from dotagent.server.routes_channels import channels_router
 from dotagent.server.routes_code_review import code_review_router
 from dotagent.server.routes_connections import connections_router
@@ -233,7 +232,6 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(schedules_router(ctx))
     app.include_router(proactive_router(ctx))
     app.include_router(code_review_router(ctx))
-    app.include_router(campaigns_router(ctx))
     app.include_router(harness_router(ctx))
     app.include_router(agents_router(ctx))
     app.include_router(teams_router(ctx))

@@ -99,7 +99,6 @@ async def _context(runtime: Runtime, approvals: ApprovalMode) -> ToolContext:
         False,
         None,
         None,
-        None,
     )
     return ToolContext(
         runtime=runtime,

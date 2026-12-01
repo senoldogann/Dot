@@ -228,7 +228,6 @@ def _run(
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )

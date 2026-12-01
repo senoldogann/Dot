@@ -46,7 +46,6 @@ async def test_the_phone_reads_the_drafts_that_wait_for_the_owner_newest_first(o
             False,
             None,
             None,
-            None,
         )
         first: DraftRecord = await _draft(store, run.id, "Weekly report")
         sent: DraftRecord = await _draft(store, run.id, "Sent one")

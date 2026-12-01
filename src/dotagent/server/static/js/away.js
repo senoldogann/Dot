@@ -1,4 +1,4 @@
-// While you were away (items 466 and 1424): what Dot did on its own (your schedules and campaigns, its replies, its
+// While you were away (items 466 and 1424): what Dot did on its own (your schedules, its replies, its
 // agents' work, the commands that ended in the background) since you last marked it read, on any of your devices
 // (item 1356: Dot keeps the moment, `GET` and `POST /away/read`), a card over the Home's Today strip, read from
 // `GET /away` and kept fresh by the lifecycle stream. The first visit from any device marks the moment and shows

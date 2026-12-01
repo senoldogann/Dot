@@ -18,7 +18,7 @@ from dotagent.store.models import RunRecord
 
 async def _ended_run(store: Store, thread_id: str, goal: str) -> RunRecord:
     run: RunRecord = await store.create_run(
-        thread_id, goal, "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None, None
+        thread_id, goal, "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
     )
     await store.add_event(run.id, "run_started", {})
     await store.add_event(run.id, "tool_result", {"tool": "shell", "ok": True, "text": "ok"})
@@ -51,7 +51,6 @@ async def test_only_the_events_of_runs_that_ended_before_the_moment_are_deleted_
             False,
             None,
             None,
-            None,
         )
         await store.add_event(working.id, "run_started", {})
         assert await store.events_of_runs_ended_before(cut) == (1, 2)
@@ -69,7 +68,7 @@ async def test_only_the_events_of_runs_that_ended_before_the_moment_are_deleted_
 async def _run_ending(store: Store, thread_id: str, events: list[tuple[str, JsonObject]]) -> RunRecord:
     """A run that ended with these events, in this order."""
     run: RunRecord = await store.create_run(
-        thread_id, "goal", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None, None
+        thread_id, "goal", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
     )
     for kind, data in events:
         await store.add_event(run.id, kind, data)
@@ -205,7 +204,7 @@ async def test_the_search_for_the_first_event_of_a_time_is_not_led_astray_by_the
     try:
         thread = await store.create_thread("t", "test")
         lost: RunRecord = await store.create_run(
-            thread.id, "lost", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None, None
+            thread.id, "lost", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
         )
         other: RunRecord = await _run_ending(store, thread.id, [])
         # The lost run's last event is old, and the events of the other run follow it in time and in ids.

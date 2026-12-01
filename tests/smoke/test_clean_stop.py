@@ -171,7 +171,6 @@ async def test_a_call_cut_after_another_of_its_step_ended_is_said_to_have_starte
                 False,
                 None,
                 None,
-                None,
             )
             await store.set_run_steps(run.id, 1)
             await store.add_event(run.id, "assistant", {"step": 1})

@@ -62,7 +62,7 @@ async def room(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator
         thread: ThreadRecord = await store.create_thread("opencode", "test")
         run: RunRecord = await store.create_run(
             thread.id, GOAL, "task", "opencode:big-pickle", None, "test", "medium", "standard", None, "yolo", False,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         yield Room(store=store, bus=EventBus(store), run=run)
     finally:

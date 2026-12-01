@@ -42,7 +42,7 @@ async def test_a_stuck_run_is_told_with_its_page_and_an_ended_one_is_not() -> No
             thread = await runtime.store.create_thread("Deploy", "ui")
             run: RunRecord = await runtime.store.create_run(
                 thread.id, "Build the site and deploy it", "task", "ollama:none", None, "ui", "medium", "standard",
-                None, "yolo", False, None, None, None,
+                None, "yolo", False, None, None,
             )  # fmt: skip
             await runtime.store.set_run_status(run.id, "running")
             context: ServerContext = ServerContext(

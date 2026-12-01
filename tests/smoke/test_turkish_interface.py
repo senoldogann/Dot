@@ -44,7 +44,6 @@ _TABS: dict[str, str] = {
     "browser": "Tarayıcı",
     "websearch": "Web araması",
     "schedules": "Zamanlanmış görevler",
-    "campaigns": "Kampanyalar",
     "harness": "Kendini geliştirme",
     "connectors": "Bağlayıcılar",
     "plugins": "Eklentiler",

@@ -81,7 +81,7 @@ async def _home(
     )
     thread = await store.create_thread("t", "test")
     run = await store.create_run(
-        thread.id, GOAL, "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None, None
+        thread.id, GOAL, "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
     )
     if habits is not None:
         version = await create_version(store, config.harness, habits, "habits", "owner", "", ())

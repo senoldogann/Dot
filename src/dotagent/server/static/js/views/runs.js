@@ -25,7 +25,7 @@ import { HOME_DAY, settingValue } from "../appearance/settings.js";
 import { buildAway } from "../away.js";
 import { buildPresence, shownOwner } from "../presence.js";
 import { providerLabel, providerOf } from "../providers.js";
-import { KEPT_APPROVALS, KEPT_GOAL_MODE, standingPicker } from "../runmodes.js";
+import { KEPT_APPROVALS, KEPT_GOAL_MODE } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
 import { onCompose } from "../shortcuts.js";
 import { setStageGlass } from "../stage.js";
@@ -42,12 +42,12 @@ import { t } from "../i18n.js";
 const MAX_GOAL_PX = 320;
 
 // The home's choices are this browser's: a reasoning level (per model), fast mode, an approval mode and goal mode are
-// kept until changed again. The mode, the model, the agent, Keep going and a choice for one message are the new chat's
-// own (item 397): kept as they are made, with its draft (composer.js), and put away with it once a message goes, so
+// kept until changed again. The mode, the model, the agent and a choice for one message are the new chat's own (item
+// 397): kept as they are made, with its draft (composer.js), and put away with it once a message goes, so
 // that a new chat left for another page shows them again; a new chat starts on Auto (item 495), the daemon's default
-// model, Dot, Keep going off and no choice for one message.
+// model, Dot and no choice for one message.
 const HOME_CHOICES_KEY = "dot.home.choices";
-const FRESH_CHOICES = { mode: AUTO_MODE.id, model: "", agent: "", standing: false, once: null };
+const FRESH_CHOICES = { mode: AUTO_MODE.id, model: "", agent: "", once: null };
 
 /** The new chat's own choices as last kept, or `FRESH_CHOICES` when none are kept or what is kept is not theirs. */
 function readHomeChoices() {
@@ -56,29 +56,23 @@ function readHomeChoices() {
     return FRESH_CHOICES;
   }
   try {
-    const { mode: kept, model, agent, standing, once } = JSON.parse(stored);
+    // A `standing` kept before item 2309 removed campaigns (Keep going) is dropped.
+    const { mode: kept, model, agent, once } = JSON.parse(stored);
     // Task was a new chat's mode before Auto (item 495), which settles a task unless the words ask only to look.
     const mode = kept === "task" ? AUTO_MODE.id : kept;
     if (
       MESSAGE_MODES.some((option) => option.id === mode) &&
       typeof model === "string" &&
       typeof agent === "string" &&
-      typeof standing === "boolean" &&
       (once === null || ONE_MESSAGE.some((choice) => choice.id === once))
     ) {
-      return { mode, model, agent, standing, once };
+      return { mode, model, agent, once };
     }
   } catch (error) {
     console.warn("the new chat's choices could not be read and are dropped", error);
   }
   removePref(HOME_CHOICES_KEY);
   return FRESH_CHOICES;
-}
-
-/** Whether a message of the mode `id` carries its goal out, as a campaign does: a task, and Auto, whose campaign is a
- * task (item 495). */
-function actsOnGoal(id) {
-  return id === "task" || id === AUTO_MODE.id;
 }
 
 /** Keep the new chat's own choices, or put them away when they are a new chat's first ones. */
@@ -162,22 +156,13 @@ function buildComposer(ctx, listener) {
     // HOME_KEPT keeps what it keeps as it is chosen; the new chat's own choices are kept here.
     onChange: keepChoices,
   });
-  // A campaign checks its outcome itself, so goal mode does not apply to one; the switch only shows for a task. It is a
-  // row of the Options menu's Execution group (item 353).
-  const standing = standingPicker((on) => {
-    choices.goalMode.setAvailable(!on);
-    keepChoices();
-  });
-  choices.addExecutionItem(() => [standing.element]);
-  // Only a task of Dot's keeps going, and goal mode waits while it does; a campaign sent on Auto is a task (item 495).
+  // Goal mode has no switch for a chat.
   function modePicked(id) {
-    standing.setAvailable(actsOnGoal(id) && agentId === "");
-    choices.goalMode.setAvailable(id !== "chat" && !standing.value());
+    choices.goalMode.setAvailable(id !== "chat");
     goal.focus();
   }
   // The agent the run is for (item 86): Dot, or one the owner made, with its still face and name on the pill and the
-  // agents with their roles in its menu (item 115); the pill only shows once an agent exists. A campaign is Dot's own
-  // work, so Keep going hides while an agent is picked.
+  // agents with their roles in its menu (item 115); the pill only shows once an agent exists.
   const agentPill = composerPill({ id: "agent", caption: t("views.runs.agent"), value: "Dot", icon: actorFace(DOT_ID, "idle", null) });
   agentPill.element.title = t("views.runs.theAgentThisTaskIs");
   agentPill.element.hidden = true;
@@ -196,7 +181,6 @@ function buildComposer(ctx, listener) {
     rephrase();
     agentPill.setValue(chosen === null ? "Dot" : chosen.name, "");
     agentPill.setIcon(chosen === null ? actorFace(DOT_ID, "idle", null) : actorFace(chosen.id, "idle", chosen.look));
-    standing.setAvailable(chosen === null && actsOnGoal(choices.value().mode));
     agentMenu.repaint();
     paintConversation();
   }
@@ -210,13 +194,8 @@ function buildComposer(ctx, listener) {
   function keepChoices() {
     const chosen = choices.value();
     const agent = listed ? agentId : start.agent;
-    keepHomeChoices({ mode: chosen.mode, model: chosen.model ?? "", agent, standing: standing.value(), once: choices.armed() });
+    keepHomeChoices({ mode: chosen.mode, model: chosen.model ?? "", agent, once: choices.armed() });
   }
-  // Keep going as the new chat left it, where a task of Dot's may keep going; its agent once the agents are listed.
-  if (start.standing && actsOnGoal(start.mode) && start.agent === "") {
-    standing.set(true);
-  }
-  standing.setAvailable(actsOnGoal(start.mode) && start.agent === "");
   const agentMenu = anchoredPopover({
     anchor: agentPill.element,
     frame: frame.element,
@@ -323,7 +302,7 @@ function buildComposer(ctx, listener) {
         const where =
           unsent !== null && unsent.text === text
             ? unsent.where
-            : loop !== null || standing.value()
+            : loop !== null
               ? { threadId: null, working: null }
               : whereTo(agentId === "" ? [] : await api.get("/agents"), agentId === "" ? DOT_ID : agentId);
         unsent = { text, where };
@@ -347,8 +326,7 @@ function buildComposer(ctx, listener) {
           speed: chosen.speed,
           once: chosen.once,
           approvals: sentApprovals ?? chosen.approvals,
-          goal_mode: standing.value() ? null : chosen.goal_mode,
-          standing: standing.value(),
+          goal_mode: chosen.goal_mode,
           thread_id: where.threadId,
           attachments: attachments.ids(),
           ...owner,
@@ -381,8 +359,7 @@ function buildComposer(ctx, listener) {
   frame.options.append(pills.mode, agentPill.element, pills.model, pills.reasoning, pills.options);
   const stopStatus = onChange(choices.sync);
   return {
-    // Keep going's line sits under the frame, not in it.
-    element: el("div", { class: "composer-stack" }, frame.element, standing.note, conversationRow),
+    element: el("div", { class: "composer-stack" }, frame.element, conversationRow),
     focus: () => goal.focus(),
     // Put `text` in the box as if typed (a starter of the welcome, item 2184): the draft keeps it and the box fits it.
     fill: (text) => {
@@ -561,7 +538,7 @@ export function mount(root, ctx) {
   // On a phone a new chat's bar is a chat's (item 1123): its way back a pane of glass, and no ground under it.
   setStageGlass();
   // A new chat is the greeting and the composer alone, until Settings › General asks for the day: the now line over the
-  // composer, and under it what schedules and campaigns did while the owner was away (item 466) over the Today strip.
+  // composer, and under it what schedules did while the owner was away (item 466) over the Today strip.
   const day = settingValue(HOME_DAY) === "shown";
   const presence = buildPresence({ day });
   let first = null;

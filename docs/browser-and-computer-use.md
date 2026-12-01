@@ -84,8 +84,7 @@ Dot works with are the ones of your Chrome, so nothing is copied and nothing goe
   a new tab that carries the same note, and a chat that held no tab is told nothing. Settings › Browser reads how Chrome stands every 3 seconds while it is open:
   connected, waiting for Allow, Chrome closed, remote debugging off, or Chrome restarted, each with what to do. A
   schedule that fires with nobody there waits `attach_timeout_s` for the click and then fails; for the five minutes
-  after an Allow nobody clicked, a call of a run nobody watches (a schedule's or a watcher's, a campaign's sessions
-  and their helpers) fails at once, saying so, instead of waiting again (item 699: a schedule's run had waited a
+  after an Allow nobody clicked, a call of a run nobody watches (a schedule's or a watcher's, and their helpers) fails at once, saying so, instead of waiting again (item 699: a schedule's run had waited a
   minute at each of nine calls). A run you started still waits for your click, and a switch made in Settings asks at
   once.
 - A tab that Dot opens is opened in a window of its own, made behind the window you work in, also when Chrome is the
@@ -110,10 +109,10 @@ The mode can also switch without a restart: Settings › Browser in the web UI, 
 `{"mode": "own"}` or `{"mode": "attach"}`. The live switch runs the same one-blank-tab proof; it is refused with 409
 while runs are active, and a failed proof leaves the session in the Chrome it had (422). When your Chrome is closed,
 the live switch opens it first, as a click on its icon does, and waits up to 30 seconds for it to start and 10 more for
-it to listen; with remote debugging off, the switch then says how to turn it on (item 261). A session a campaign had
-made for the mode that is switched to (`browser = "own"` or `"attach"` on the campaign) is closed first, so that its
-Chrome does not keep the profile the switched session starts on (item 554). While the switch is under
-way, Settings says what it waits for, and after a failed one it shows how Chrome stands. Runs, campaigns and
+it to listen; with remote debugging off, the switch then says how to turn it on (item 261). A session made for the mode
+that is switched to (signing in, clearing a profile or importing into one in Dot's own Chrome) is closed first, so that
+its Chrome does not keep the profile the switched session starts on (item 554). While the switch is under
+way, Settings says what it waits for, and after a failed one it shows how Chrome stands. Runs and
 `dotx browser attach` never open Chrome; `dotx browser attach` and `dotx browser detach` only write the mode, which the
 service takes up on its next start. The same tab's switch "Bring
 Chrome to the front while working" is `POST /api/browser/raise` with `{"raise_window": true}` or `false`: it takes

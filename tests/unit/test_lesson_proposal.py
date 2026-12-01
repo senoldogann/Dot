@@ -61,7 +61,6 @@ async def _home(
         False,
         None,
         None,
-        None,
     )
     await store.finish_run(run.id, "done", "Done.")
     try:

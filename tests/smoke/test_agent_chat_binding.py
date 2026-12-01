@@ -173,27 +173,6 @@ async def test_a_message_from_the_chat_list_takes_the_agents_bounds(
     await _ended(manager, later.json()["id"])
 
 
-async def test_a_campaign_started_in_an_agents_chat_is_dots(served: tuple[RunManager, httpx.AsyncClient]) -> None:
-    manager, client = served
-    made = await client.post("/api/agents", json=_AGENT)
-    assert made.status_code == 201, made.text
-    agent_id: str = made.json()["id"]
-    first = await client.post("/api/runs", json={"goal": "Find two sources", "agent_id": agent_id})
-    assert first.status_code == 201, first.text
-    run = first.json()
-    await _ended(manager, run["id"])
-
-    # Keep going, sent from the API in the agent's chat: a campaign is one owner's from its opening session, so that
-    # session is Dot's, not the chat's agent's.
-    standing = await client.post(
-        "/api/runs", json={"goal": "Watch the sources daily", "standing": True, "thread_id": run["thread_id"]}
-    )
-    assert standing.status_code == 201, standing.text
-    opening = standing.json()
-    assert opening["agent_id"] is None, "a campaign is Dot's own, whatever chat its opening session is in"
-    await _ended(manager, opening["id"])
-
-
 async def test_dots_chat_stays_dots(served: tuple[RunManager, httpx.AsyncClient]) -> None:
     manager, client = served
     made = await client.post("/api/runs", json={"goal": "A question for Dot"})

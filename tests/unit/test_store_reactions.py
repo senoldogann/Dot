@@ -31,7 +31,6 @@ async def _run(store: Store, thread_id: str) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
 
 

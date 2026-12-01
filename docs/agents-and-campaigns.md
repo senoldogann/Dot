@@ -1,4 +1,4 @@
-# Bots and campaigns
+# Bots
 
 ## Bots
 
@@ -42,7 +42,7 @@ binds to it (`threads.agent_id`), staying its own whichever run comes last in it
 that bot alone — or, for a bot the owner chatted with before that binding existed, the newest chat of yours with
 it, whose latest run is the bot's (the daemon names it, `home`
 in `GET /api/agents` and `GET /api/agents/{id}`, not one a routine, a watcher, Dot's initiative, a lead's work order
-or the bots' work among themselves started, nor a team's or a campaign's), its row in the
+or the bots' work among themselves started, nor a team's), its row in the
 bots' menu of the sidebar opens that chat, and its page's box goes on in it
 (item 898): to the run at work while there is one, queued or steered as Settings › General › Messages says, and the
 chat opens. Under the box, **Open your chat with Scout** leads back into it. **New chat** in the page's "…" is the one
@@ -98,7 +98,7 @@ teams**, with their count, are the Teams tab (items 509, 610 and 1136). Your bot
 room for, two to four, and one on a phone: the face, the name over the role, each on one line ("Made by Dot" and
 "Paused" go under a name too long to share its line, item 782), and under them the title of the bot's newest chat
 (the chat's own, as you may have renamed it) with how long ago it began, or that it has none. Your teams are wider
-cards, two across at most, each as wide as two of the bots' columns. Dot's card names Dot's newest chat of its own (item 633): one that is not a bot's, a campaign's or a team's,
+cards, two across at most, each as wide as two of the bots' columns. Dot's card names Dot's newest chat of its own (item 633): one that is not a bot's or a team's,
 which their own cards name. How long ago keeps up with the clock while the page stays open, and the list is read again
 when a run starts or ends. The card is the way to the bot's page, and says "Paused" and "Made by Dot" as the page
 does; Dot's opens the chats.
@@ -190,7 +190,7 @@ chat with it (422) until you give it a bot.
 
 A chat with a team works as the team. A message from the team's page starts a run of Dot's, with Dot's tools, approvals
 and policy, in a new chat that names the team (`POST /api/runs` with `team_id`, which goes with a new chat alone: not
-with a thread, a bot or a campaign), and every run of that chat is told at the head of its prompt, whoever starts it,
+with a thread or a bot), and every run of that chat is told at the head of its prompt, whoever starts it,
 a follow-up in the chat's box, a queued message, a resumed run or a firing of the chat's loop: that it leads the team
 "Content team", the bots working together, and that every message in the chat is for the team; what you made the team
 for, which it follows within the rules as it follows a bot's instructions; the team's bots by name and role; and
@@ -227,7 +227,7 @@ your bots in order; 422 for an id that is not one of your bots, one named twice,
 (the same, whole), `DELETE /api/teams/{id}` (204), and 404 for a team that is not there. `GET /api/agents` gives each
 bot the title of the chat of its newest run (`latest_title`), and Dot the latest run of its newest chat (item 633); a
 chat of `GET /api/threads` and the run of `GET /api/runs/{id}` name the team they are with (`team`: its id, name and
-bots; the chat's `actor_id` is the team's id, which no bot's or campaign's is).
+bots; the chat's `actor_id` is the team's id, which no bot's is).
 
 **Never does** (item 875), in the editor, is what the bot never does, a line each: the edges of its job ("Work
 inbound leads", "Send a message itself"). Knowing what a bot will not do is what makes it safe to leave running, so
@@ -403,8 +403,7 @@ change of it had the provider read the run's whole history again uncached). The 
 changed nor deleted; `tools` names the tools the bot may use, or is empty with `every_tool: true` for all of them, and
 a request with neither is refused, so a tool list that did not load never lifts a bot's bounds; the editor's Save
 waits for the list, and a level the form cannot show is kept as saved), `GET /api/tools` (the names a bot may be
-given, read at each request: a tool of an app connected after Dot started is among them, item 689), and `POST /api/runs` with `agent_id` (not with
-`standing`: a campaign is Dot's own, and the two together are refused with a 422).
+given, read at each request: a tool of an app connected after Dot started is among them, item 689), and `POST /api/runs` with `agent_id`.
 
 ### Work orders
 
@@ -519,109 +518,8 @@ that is not there), `POST /api/team-review/run` (202; 409 while one is under way
 /api/team-review/proposals/{id}/accept` or `/skip` (409 for a card decided already or that no longer fits, 404 for one
 that is not there).
 
-## Campaigns
+## Goals that go on for days
 
-```bash
-dotx run --standing "Collect 50 leads of Berlin design studios with a name and an e-mail address into ~/leads.csv"
-dotx campaign list
-dotx campaign show ID
-dotx campaign stop|resume|achieved ID
-```
-
-A campaign is a task that Dot keeps working on until its outcome is verified or you stop it. Switch on **Keep going** in
-the **How Dot works** group of the message box's Chat settings (it is there for a task of Dot's), or pass `--standing` to `dotx
-run`. The run you start is its first session, in your conversation; the daemon runs the sessions after it, each a run in
-one thread of the campaign's, named after it (item 952; a thread each before it), each starting as untrusted as
-the session before ended, through restarts and days. A campaign whose first session cannot start is not kept.
-
-- **Targets.** The first session records the campaign's targets and how a session verifies them (`campaign_targets`). A
-  session that wants to end while the campaign has no targets is sent back once to record them; targets a later session
-  replaces stay in the ledger.
-- **The ledger and the brief.** Each session writes what it did, with numbers and evidence, in the campaign's ledger
-  (`campaign_note`: progress, setback, strategy, question or note). The next session opens with a brief instead of a
-  conversation: the goal, the targets, the paths of the files you attached to the goal, what you wrote in the campaign's
-  conversation since it started, the newest strategy and progress, the last 12 entries of the ledger, the questions left
-  for you and what became of them, the steps kept for you (below) and what became of them, and how the last session
-  ended. The prompt of a session says to write its progress there, not in the notes of the memory, and what you tell it
-  while it works too. The targets, the ledger and the plan of the next session shape every session after, so writing
-  them carries the `persistence` flag, as saving a memory note does: once a session has read untrusted content, the
-  policy asks first.
-- **The next session** starts `campaign_gap_minutes` (60) after the last one ended, unless a session planned it with
-  `campaign_schedule` (a moment, after which a rhythm goes on, or a cron rhythm). A session that ended needing you, with
-  questions it left for you and none answered yet, or while a step kept for you in the campaign is still unanswered,
-  whatever the session said it needs, is followed after `campaign_wait_hours` (24) instead; your answer, or your skip,
-  starts the next session right away, and its brief carries it (while the session that asked works in the daemon, your
-  answer goes to it). With `[policy] unanswered = "park"` a session keeps for you, as any run does (item 484,
-  [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)), a step handed to you or a question for
-  your yes that nobody answered: it is the campaign's, kept once for all its sessions, in its conversation; I did it and
-  Allow once reach the session while it works, or the campaign's session at work then, which found the step waiting, and
-  otherwise, as Skip does, bring the next session forward with no run of their own, its brief saying what you answered
-  ("allowed by the owner once: do it when you reach it, exactly as it was, once"), so that a later session may do an
-  allowed step once, and none tries a skipped one again until you write in the campaign's conversation or to a session
-  at work. After `campaign_patience_sessions` (3) sessions in a row without a progress entry, the brief opens the next
-  session with a change of route: it lists the strategies written since the newest progress, which are refused
-  (`campaign_note` does not take one of them again while the campaign is stuck), and asks for another channel (a site's
-  API, a command or a skill instead of its pages), another source or another approach, written as a new strategy entry
-  first. All four live in `[agent]`.
-- **Only a verified outcome ends it.** A campaign can carry proof checks (item 1853): commands that must exit 0, set by
-you as it starts (`dotx run --standing --proof CMD`, `proof` with `standing` of `POST /api/runs`) or by a session with
-`add_proof`, which writes to the campaign (with the `persistence` flag, as `campaign_targets`) and never takes one
-away. `campaign_achieved` runs every one first, as `shell` calls of the session through its gate (their events carry
-`via: proof`), before the typed judge and the goal checker: one that fails refuses the claim with what it printed, and
-the campaign goes on; one that cannot run refuses it and tells the session to write a setback and ask you. Then
-`campaign_achieved` asks the goal checker (the review model) whether the targets
-are reached, from the targets and how they are verified, the progress in the ledger, the session's plan with the
-evidence of its steps, what the session's own calls measured and the session's evidence. Refused, the call fails with
-the checker's reason and the session goes on (one the checker finds out of reach asks you how to go on); accepted (the
-checker finds the targets reached, also when it sees a better result in reach, its `improve`, item 1946), the
-campaign is achieved and you are told (the notifications under the web UI and the phone's pushes), as you are when the
-emergency stop, `campaign_max_sessions` or `campaign_failed_sessions` (item 724) stops it.
-- **Only you stop it.** Campaigns, in the sidebar, lists them, and a row has buttons for what you can do to its campaign
-  without opening it: Stop while it is active, Mark achieved until it is achieved, and Delete once it is not active and
-  none of its sessions works; each asks first. A campaign's page shows its targets, the questions and the steps kept for
-  you waiting (item 484), its ledger and its sessions, with Stop (which also stops a session working then), Go on, Mark
-  achieved and Delete. The emergency stop (its button, or the pointer in the top-left corner during a desktop step)
-  stops the campaign of the session it ends, and while the stop is engaged no session starts. `dotx campaign` changes
-  the campaign without the daemon, so a session working then goes on until it ends (Stop on its run page ends it).
-  `campaign_max_sessions` (0: no limit) stops a campaign after that many sessions; Go on gives it one more.
-  `campaign_failed_sessions` (3; 0: never) stops one whose last sessions failed that many times in a row, with a note
-  in its ledger that says so and you told (item 724): one was tried again every `campaign_gap_minutes` for ever, its
-  page saying when its next session was. A claim of a session still working after your Stop leaves the campaign
-  stopped: `campaign_achieved` achieves only an active campaign (item 724), while your own Mark achieved still does.
-  The other way holds too (item 1046): a Stop, or a stop of the rules above, that comes after the campaign was
-  achieved leaves it achieved with its evidence, and a next session planned late (by a session's
-  `campaign_schedule`, or after a session's end) is not put on a campaign that was stopped or achieved meanwhile.
-- **Deleting one** (`DELETE /api/campaigns/{id}`) deletes its ledger and the thread of its sessions after the first,
-  with all they hold, as deleting those chats would. The conversation it started in stays a chat, with the first
-  session as a run of that chat, and the questions its runs left for you expire, as no session reads the answers any
-  more. It is refused while the campaign is active, so stop it first, and while a run works in one of its chats.
-- **Posts, judged before they are answered.** With `TYPESAFE_API_KEY` saved, a session also has three tools on
-  TypeSafe's typed judgments for a campaign on X or another feed. `rank_posts` asks three yes/no questions about every
-  post it could answer, in one request (on the account's topic; written by a person, not a bot, a brand or spam; worth a
-  reply that adds something) and combines them with weights the ledger holds: the first ranking writes them as a note
-  with equal values, and a `campaign_note` entry with the numbers `w_topic`, `w_person` and `w_reply` changes them
-  without asking TypeSafe again; every ranking's scores are kept in the session's timeline (`posts_ranked`).
-  `pick_draft` asks one choice over two to ten drafts of a reply. `check_draft` asks whether a draft is off topic,
-  repeats one of the account's earlier posts or breaks a rule the goal names, and refuses it when one of those reaches
-  `[judge] draft_check_threshold` (0.5, provisional until it is set on a labeled sample of your own feed). None of them
-  posts; the model keeps the decision.
-
-**The browser of a campaign.** A campaign works in the Chrome `[browser] mode` names, as every other run does, unless
-you start it with `--browser own` or `--browser attach` (or `browser` in the API, which goes with `standing` only),
-which pins that campaign to that Chrome. One that names none reads the mode again at each session, so a switch in
-Settings › Browser reaches its next session, a campaign at work too (item 579). A campaign that asks for your Chrome is
-refused at its start while that Chrome is closed or does not allow the connection (`dotx browser attach` sets it up),
-so its sessions do not fail one after the other. The brief of every session says which Chrome it works in, and so do
-`dotx campaign show` and the campaign's page.
-
-Every session runs with the model, reasoning level and approval mode the campaign started with, and without goal mode:
-the campaign's own check takes its place, so starting one with goal mode on is refused. A run's limits
-(`run_max_minutes`, `run_max_tokens`) apply to each session. Sessions run only while the daemon runs; one the daemon cut
-off is not resumed as a run: the next session starts once the daemon is back (after `campaign_gap_minutes` when the
-daemon died while it worked, so that a session that brings it down does not run again and again), and its brief says the
-last one was cut off. A session whose `dotx` command died (the first one, from `dotx run --standing` with no daemon
-running; with one, the daemon drives that session too, item 1203) is closed by the daemon within half a minute, and the next one starts `campaign_gap_minutes` after that. A session whose end could not
-plan the next leaves the campaign planned again by the scheduler 10 minutes after it ended, `campaign_gap_minutes`
-later (item 1104). The threads of the sessions
-after the first are not in the chat list; the campaign's page links them. What you write in the campaign's conversation,
-and your answers to their questions, are instructions of the sessions after it.
+A goal Dot keeps working on across days is a bot's (its routines), a team's work order or a schedule's; Dot has no
+campaigns (item 2309). `POST /api/runs` takes `standing` only as `false`, which older apps send, and refuses `true`
+with a 422.

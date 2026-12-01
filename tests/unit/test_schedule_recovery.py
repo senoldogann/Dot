@@ -83,7 +83,6 @@ def _run(run_id: str, thread_id: str, created_at: float) -> RunRecord:
             "once": None,
             "approvals": "yolo",
             "goal_mode": False,
-            "campaign_id": None,
             "agent_id": None,
             "rewindable": True,
         }

@@ -72,7 +72,6 @@ async def _run(store: Store, thread_id: str, goal: str, source: str) -> RunRecor
         False,
         None,
         None,
-        None,
     )
 
 

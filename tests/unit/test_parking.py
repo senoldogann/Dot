@@ -37,19 +37,15 @@ def _policy(unanswered: Literal["refuse", "park"]) -> PolicyConfig:
 
 def test_a_run_keeps_its_hand_offs_where_park_is_set_in_every_mode() -> None:
     """Whatever its approval mode: a yolo run asks a payment too (item 2140), and keeps it as any run does."""
-    assert parking_for(_policy("park"), False, "thr-1", None, "sch-1") == Parking(
+    assert parking_for(_policy("park"), False, "thr-1", "sch-1") == Parking(
         thread_id="thr-1", campaign_id=None, schedule_id="sch-1", keep_s=7200.0
     )
-    # A session of a campaign keeps them in the campaign's conversation, shared by its sessions (item 484).
-    assert parking_for(_policy("park"), False, "thr-c", "cmp-1", None) == Parking(
-        thread_id="thr-c", campaign_id="cmp-1", schedule_id=None, keep_s=7200.0
-    )
-    assert parking_for(_policy("refuse"), False, "thr-1", None, "sch-1") is None
+    assert parking_for(_policy("refuse"), False, "thr-1", "sch-1") is None
 
 
 def test_an_eval_keeps_nothing() -> None:
     """A delegated run keeps where the run that delegated it does (item 485), which the manager passes down."""
-    assert parking_for(_policy("park"), True, "thr-1", None, None) is None
+    assert parking_for(_policy("park"), True, "thr-1", None) is None
 
 
 def test_the_fingerprint_is_the_step_as_its_card_showed_it() -> None:

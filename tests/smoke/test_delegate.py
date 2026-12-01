@@ -106,7 +106,6 @@ async def _stored_run(runtime: Runtime, mode: RunMode, parent_run_id: str | None
         False,
         None,
         None,
-        None,
     )
 
 
@@ -216,7 +215,6 @@ async def test_an_agents_work_goes_on_in_its_one_chat_unless_that_chat_is_at_wor
         None,
         "ask",
         False,
-        None,
         agent.id,
         None,
     )
@@ -239,7 +237,6 @@ async def test_an_agents_work_goes_on_in_its_one_chat_unless_that_chat_is_at_wor
         None,
         "ask",
         False,
-        None,
         agent.id,
         None,
     )
@@ -256,7 +253,6 @@ async def test_an_agents_work_goes_on_in_its_one_chat_unless_that_chat_is_at_wor
         None,
         "ask",
         False,
-        None,
         agent.id,
         None,
     )
@@ -289,16 +285,16 @@ async def test_an_agents_chat_takes_one_run_at_a_time_and_is_not_rewound_past_it
     chat: ThreadRecord = await store.create_thread("Desk", "team")
     parent: RunRecord = await _stored_run(runtime, "task", None, "ui")
     asked: RunRecord = await store.create_run(
-        chat.id, "Tell Desk", "task", MODEL_REF, None, "ui", "medium", "standard", None, "ask", False, None, None, "a"
+        chat.id, "Tell Desk", "task", MODEL_REF, None, "ui", "medium", "standard", None, "ask", False, None, "a"
     )
     await store.finish_run(asked.id, "done", "Done.")
     work: RunRecord = await store.create_run(
-        chat.id, "Work", "task", MODEL_REF, parent.id, "team", "medium", "standard", None, "ask", False, None, None, "a"
+        chat.id, "Work", "task", MODEL_REF, parent.id, "team", "medium", "standard", None, "ask", False, None, "a"
     )
     # Another process's piece of work for the same agent is refused while that one works.
     with pytest.raises(RunConflict) as refused:
         await store.create_run(
-            chat.id, "More", "task", MODEL_REF, parent.id, "team", "medium", "standard", None, "ask", False, None,
+            chat.id, "More", "task", MODEL_REF, parent.id, "team", "medium", "standard", None, "ask", False,
             None, "b",
         )  # fmt: skip
     assert refused.value.context["run_ids"] == [work.id]
@@ -317,13 +313,13 @@ async def test_an_agents_chat_keeps_the_mark_of_work_deleted_with_the_chat_that_
     sender: RunRecord = await _stored_run(runtime, "task", None, "ui")
     chat: ThreadRecord = await store.create_thread("Desk", "team")
     work: RunRecord = await store.create_run(
-        chat.id, "Work", "task", MODEL_REF, sender.id, "team", "medium", "standard", None, "ask", False, None, None, "a"
+        chat.id, "Work", "task", MODEL_REF, sender.id, "team", "medium", "standard", None, "ask", False, None, "a"
     )
     await store.add_event(work.id, "tool_result", {"tool": "web_fetch", "ok": True, "tainted": True})
     await store.finish_run(work.id, "done", "Done.")
     other: RunRecord = await _stored_run(runtime, "task", None, "ui")
     kept: RunRecord = await store.create_run(
-        chat.id, "More", "task", MODEL_REF, other.id, "team", "medium", "standard", None, "ask", False, None, None, "a"
+        chat.id, "More", "task", MODEL_REF, other.id, "team", "medium", "standard", None, "ask", False, None, "a"
     )
     await store.finish_run(kept.id, "done", "Done.")
     assert not await store.thread_tainted(chat.id)

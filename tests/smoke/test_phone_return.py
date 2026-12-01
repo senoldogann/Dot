@@ -382,7 +382,6 @@ async def _at_work(runtime: Runtime, manager: RunManager) -> tuple[RunRecord, li
             False,
             None,
             None,
-            None,
         )
         await runtime.store.finish_run(earlier.id, "done", "Done.")
         earlier_chats.append(thread.id)

@@ -120,7 +120,6 @@ async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[Runtime, Run
             False,
             None,
             None,
-            None,
         )
         await runtime.store.finish_run(saver.id, "done", "Noted.")
         report: MemoryRecord = (await save_memory(runtime.memory, REPORT, [], saver.id, None, None, False)).record

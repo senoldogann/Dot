@@ -326,7 +326,6 @@ async def _ended_run(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
     return run
@@ -352,7 +351,6 @@ async def test_the_screenshots_section_folds_away_from_its_title_and_stays_folde
         None,
         "yolo",
         False,
-        None,
         None,
         None,
     )

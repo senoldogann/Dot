@@ -91,7 +91,7 @@ def test_supervised_asks_before_every_change_and_lets_reads_through(kind: Action
     [("meta", "ask"), ("delegate", "ask"), ("memory_write", "allow"), ("notes_write", "allow")],
 )
 def test_supervised_asks_before_what_shapes_later_runs_but_a_runs_own_notes(kind: ActionKind, verdict: str) -> None:
-    # A lasting teammate or a campaign's targets, ledger and next session shape every later run (``persistence``), as
+    # A lasting teammate or a proof check shape every later run or step (``persistence``), as
     # a run's notes and memory notes do, which are its own to keep, as in a research run.
     action: ActionInfo = _action(kind, "low", ("persistence",))
     allowed: Decision = decide(action, "task", False, "aggressive", [], None)

@@ -72,12 +72,7 @@ from dotagent.store.models import (
     AwayRule,
     Behavior,
     BotLoadRow,
-    BrowserMode,
     BudgetSpent,
-    CampaignEntry,
-    CampaignEntryKind,
-    CampaignRecord,
-    CampaignStatus,
     ChatChoices,
     ChatHit,
     ChatMessage,
@@ -116,7 +111,6 @@ from dotagent.store.models import (
     ObjectiveRecord,
     ObjectiveStatus,
     ObjectiveWorkflow,
-    ProofCheck,
     ProposedChange,
     PushSubscription,
     QueuedMessage,
@@ -186,6 +180,10 @@ from dotagent.tools.team import TEAM_SOURCE
 # How many help texts one SELECT asks for by text (SQLite binds up to 32,766 values a statement).
 _HELP_VECTORS_ASKED: int = 500
 
+# ``campaigns``, ``campaign_entries``, ``runs.campaign_id`` and ``approvals.scope_campaign_id`` are written by nothing
+# since item 2309 removed campaigns, and read by nothing but the kept steps' queries, which match
+# ``scope_campaign_id`` to the None ``dotagent.agent.approvals`` passes; they stay until a migration drops them, as a
+# store may still hold rows.
 _SCHEMA: str = """
 CREATE TABLE IF NOT EXISTS threads (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, source TEXT NOT NULL,
@@ -667,7 +665,6 @@ def _summary(row: aiosqlite.Row) -> ThreadSummary:
         last_role="assistant" if answer != "" else "user",
         loop_cron=row["loop_cron"],
         loop_next_at=row["loop_next_at"],
-        campaign_id=row["campaign_id"],
         team=None
         if row["team_id"] is None
         else ChatTeam(
@@ -708,22 +705,18 @@ def _away_where(rule: AwayRule) -> tuple[str, tuple[str, ...]]:
     )
 
 
-# What names a run of that list: the schedule of its chat, its campaign, and its chat's own title (for the runs that no
-# schedule or campaign started).
+# What names a run of that list: the schedule of its chat, and its chat's own title (for the runs that no schedule
+# started).
 _UNATTENDED_JOINS: str = (
     "LEFT JOIN threads ON threads.id = runs.thread_id LEFT JOIN schedules ON schedules.id = threads.schedule_id"
-    " LEFT JOIN campaigns ON campaigns.id = runs.campaign_id"
 )
-_UNATTENDED_NAMES: str = (
-    "schedules.name AS schedule_name, campaigns.title AS campaign_title, threads.title AS thread_title"
-)
+_UNATTENDED_NAMES: str = "schedules.name AS schedule_name, threads.title AS thread_title"
 
 
 def _unattended(row: aiosqlite.Row) -> UnattendedRun:
     return UnattendedRun(
         run=_run(row),
         schedule_name=row["schedule_name"],
-        campaign_title=row["campaign_title"],
         thread_title=row["thread_title"],
     )
 
@@ -758,7 +751,6 @@ def _run(row: aiosqlite.Row) -> RunRecord:
         once=row["once"],
         approvals=row["approvals"],
         goal_mode=bool(row["goal_mode"]),
-        campaign_id=row["campaign_id"],
         agent_id=row["agent_id"],
         rewindable=row["history_version"] is not None and row["history_seq"] is not None,
         harness_version=row["harness_version"],
@@ -940,47 +932,6 @@ def _look_of(row: aiosqlite.Row) -> AgentLook | None:
     return AgentLook(shape=row["shape"], expression=row["expression"], colour=row["colour"])
 
 
-def _campaign(row: aiosqlite.Row) -> CampaignRecord:
-    return CampaignRecord.model_validate(
-        {
-            "id": row["id"],
-            "title": row["title"],
-            "goal": row["goal"],
-            "targets": row["targets"],
-            "verification": row["verification"],
-            "status": row["status"],
-            "thread_id": row["thread_id"],
-            "model": row["model"],
-            "effort": row["effort"],
-            "speed": row["speed"],
-            "once": row["once"],
-            "approvals": row["approvals"],
-            "files": parse_json_value(row["files"], "campaign files"),
-            "cron": row["cron"],
-            "next_session_at": row["next_session_at"],
-            "created_at": row["created_at"],
-            "updated_at": row["updated_at"],
-            "evidence": row["evidence"],
-            "browser": row["browser"],
-            "proofs": parse_json_value(row["proofs"], "campaign proofs"),
-        }
-    )
-
-
-def _campaign_entry(row: aiosqlite.Row) -> CampaignEntry:
-    return CampaignEntry.model_validate(
-        {
-            "id": row["id"],
-            "campaign_id": row["campaign_id"],
-            "run_id": row["run_id"],
-            "ts": row["ts"],
-            "kind": row["kind"],
-            "text": row["text"],
-            "numbers": parse_json_object(row["numbers"], "campaign entry numbers"),
-        }
-    )
-
-
 def _flags_of(data: JsonObject) -> list[str]:
     """The flags the ``flags`` list of an event or of an approval's step names; none when it has no such list."""
     flags: object = data.get("flags")
@@ -1020,7 +971,6 @@ def _approval(row: aiosqlite.Row) -> ApprovalRecord:
         permit_until=row["permit_until"],
         used_at=row["used_at"],
         scope_thread_id=row["scope_thread_id"],
-        scope_campaign_id=row["scope_campaign_id"],
     )
 
 
@@ -1424,9 +1374,9 @@ _FOLLOW_UP_WINDOW_S: float = 3600.0
 HARNESS_ADOPTED_KEY: str = "harness.adopted"
 
 # Columns of ``runs`` added after the first version, with the definition that gives the rows of an older database the
-# value those runs had in effect: no reasoning level kept, ``ask``, no goal mode, no campaign, no owner (a run of a
-# process of before owners, which a daemon that starts takes for gone, as it took every run then), the standard speed,
-# no choice for one message (item 251).
+# value those runs had in effect: no reasoning level kept, ``ask``, no goal mode, no campaign (``campaign_id``, written
+# by nothing since item 2309 removed campaigns), no owner (a run of a process of before owners, which a daemon that
+# starts takes for gone, as it took every run then), the standard speed, no choice for one message (item 251).
 _ADDED_RUN_COLUMNS: tuple[tuple[str, str], ...] = (
     ("effort", "TEXT"),
     ("approvals", "TEXT NOT NULL DEFAULT 'ask'"),
@@ -1525,8 +1475,9 @@ _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
 )
 
 
-# Columns of ``campaigns`` added later: NULL means the daemon's browser, which is where an older campaign's sessions
-# ran; they ran at the standard speed too, and without a choice for one message.
+# Columns of ``campaigns`` added later (the table is read by nothing since item 2309, which removed campaigns): NULL
+# means the daemon's browser, which is where an older campaign's sessions ran; they ran at the standard speed too, and
+# without a choice for one message.
 _ADDED_CAMPAIGN_COLUMNS: tuple[tuple[str, str], ...] = (
     ("browser", "TEXT"),
     ("speed", "TEXT NOT NULL DEFAULT 'standard'"),
@@ -1591,7 +1542,8 @@ _ADDED_AGENT_COLUMNS: tuple[tuple[str, str], ...] = (
 )
 # Columns of ``approvals`` added later: a step kept for the owner (item 482) has the fingerprint of its action and when
 # it lapses, the owner's yes to a kept ask (item 483) until when it holds and when it was spent, and the conversation
-# and the campaign it belongs to (item 484); NULL for every other question, as for all of them before.
+# and the campaign it belonged to (item 484, written by nothing since item 2309); NULL for every other question, as for
+# all of them before.
 _ADDED_APPROVAL_COLUMNS: tuple[tuple[str, str], ...] = (
     ("digest", "TEXT"),
     ("kept_until", "REAL"),
@@ -1690,7 +1642,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     await connection.execute("CREATE INDEX IF NOT EXISTS threads_agent ON threads(agent_id, updated_at)")
     # The lanes of a chat (item 1984), which its tasks at work are counted over and which go with it when it is deleted.
     await connection.execute("CREATE INDEX IF NOT EXISTS threads_lane ON threads(lane_of)")
-    # The campaign whose conversation a chat is, which the list of chats marks (item 705).
+    # The campaign whose conversation a chat was (item 705); read by nothing since item 2309, kept with its table.
     await connection.execute("CREATE INDEX IF NOT EXISTS campaigns_thread ON campaigns(thread_id, created_at)")
     await connection.execute("CREATE INDEX IF NOT EXISTS approvals_status ON approvals(status, created_at)")
     # The steps kept for the owner: the same one once in a chat, and the ones whose time is over (item 482).
@@ -2072,7 +2024,6 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place,"
         "  COUNT(*) OVER (PARTITION BY thread_id) AS run_count"
         " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
-        " AND (campaign_id IS NULL OR thread_id IN (SELECT thread_id FROM campaigns))"
         " AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
         # A lane of a chat (item 1984) is a task of that chat, not a chat of its own.
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL))"
@@ -2080,15 +2031,13 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         "  t.pinned_at, r.run_count, r.id AS latest_run_id, r.status AS latest_status, r.mode AS latest_mode,"
         "  r.created_at AS latest_created_at, latest.end_reason AS latest_end_reason,"
         "  r.finished_at IS NOT NULL AND (t.seen_at IS NULL OR r.finished_at > t.seen_at) AS unread,"
-        "  COALESCE(latest.agent_id, latest.campaign_id, team.id) AS actor_id,"
+        "  COALESCE(latest.agent_id, team.id) AS actor_id,"
         "  team.id AS team_id, team.name AS team_name, team.agents AS team_agents,"
         "  t.agent_id AS bound_agent,"
         "  substr(latest.goal, 1, ?) AS latest_goal, substr(latest.result, 1, ?) AS latest_result,"
         f"  (SELECT s.cron FROM schedules AS s WHERE {_CHAT_LOOP}"
         "   ORDER BY s.next_run_at IS NULL, s.next_run_at LIMIT 1) AS loop_cron,"
-        f"  (SELECT MIN(s.next_run_at) FROM schedules AS s WHERE {_CHAT_LOOP}) AS loop_next_at,"
-        "  (SELECT c.id FROM campaigns AS c WHERE c.thread_id = t.id ORDER BY c.created_at DESC LIMIT 1)"
-        "   AS campaign_id"
+        f"  (SELECT MIN(s.next_run_at) FROM schedules AS s WHERE {_CHAT_LOOP}) AS loop_next_at"
         " FROM threads AS t JOIN ranked AS r ON r.thread_id = t.id AND r.place = 1"
         " JOIN runs AS latest ON latest.id = r.id LEFT JOIN teams AS team ON team.id = t.team_id"
         f"{where} ORDER BY {order}"
@@ -3148,11 +3097,10 @@ class Store:
     ) -> list[ThreadSummary]:
         """The chats, the pinned ones first (the last pinned first, so they are listed however old), then the latest
         activity first: every thread with a run a person started on it, with the latest of those runs. Threads holding
-        only delegated runs are left out, and so is the thread of a campaign's sessions after the first, which go on in
-        one of the campaign's (item 952): the campaign's page lists it, and the campaign's conversation stays a chat.
-        The runs a rewind took out of their chat (item 282) are not counted. Each chat says its loop (item 580), the
-        schedules that make none of their own going on in their chat when ``same_chat`` (``[scheduler] same_chat``),
-        and the team it is with (item 610); with ``team_id``, only the chats with that team are listed."""
+        only delegated runs are left out. The runs a rewind took out of their chat (item 282) are not counted. Each chat
+        says its loop (item 580), the schedules that make none of their own going on in their chat when ``same_chat``
+        (``[scheduler] same_chat``), and the team it is with (item 610); with ``team_id``, only the chats with that team
+        are listed."""
         rows: list[aiosqlite.Row] = await self._all(
             _thread_summaries_sql("", "t.pinned_at IS NULL, t.pinned_at DESC, updated_at DESC LIMIT ?"),
             (
@@ -3173,9 +3121,8 @@ class Store:
         """Each agent's home chat (item 1233), by its id: the chat that is the agent's own — a message the owner sends
         in it goes to that agent (:meth:`bind_thread_agent`) — and for an agent with none yet, the chat of the latest
         activity among those whose latest run is the agent's, that a source of ``sources`` started (the owner's: not a
-        schedule's, a watcher's or the agents' work among themselves) and that is with no team and is no campaign's,
-        however many chats are newer; with ``agent_id``, that agent's alone. A chat is as ``list_thread_summaries``
-        makes it."""
+        schedule's, a watcher's or the agents' work among themselves) and that is with no team, however many chats are
+        newer; with ``agent_id``, that agent's alone. A chat is as ``list_thread_summaries`` makes it."""
         named: tuple[str, ...] = tuple(sources)
         if not named:
             return {}
@@ -3200,21 +3147,19 @@ class Store:
         homes: dict[str, ThreadSummary] = {}
         for row in await rows(
             " WHERE t.agent_id IS NOT NULL AND (? IS NULL OR t.agent_id = ?) AND t.source IN"
-            f" ({marks}) AND t.team_id IS NULL AND latest.campaign_id IS NULL"
-            " AND NOT EXISTS (SELECT 1 FROM campaigns AS home_c WHERE home_c.thread_id = t.id)"
+            f" ({marks}) AND t.team_id IS NULL"
         ):
             homes.setdefault(row["bound_agent"], _summary(row))
         for row in await rows(
             f" WHERE t.agent_id IS NULL AND latest.agent_id IS NOT NULL AND (? IS NULL OR latest.agent_id = ?)"
-            f" AND t.source IN ({marks}) AND t.team_id IS NULL AND latest.campaign_id IS NULL"
-            " AND NOT EXISTS (SELECT 1 FROM campaigns AS home_c WHERE home_c.thread_id = t.id)"
+            f" AND t.source IN ({marks}) AND t.team_id IS NULL"
         ):
             homes.setdefault(row["actor_id"], _summary(row))
         return homes
 
     async def dot_home_chat(self, sources: Sequence[str], same_chat: bool) -> ThreadSummary | None:
         """Dot's home chat (item 1245), as :meth:`agent_home_chats` names an agent's: the chat of the latest activity
-        among those whose latest run is Dot's (no agent's, no campaign's), that a source of ``sources`` started and
+        among those whose latest run is Dot's (no agent's), that a source of ``sources`` started and
         that is with no team, however many chats are newer; ``None`` before the owner had one with Dot."""
         named: tuple[str, ...] = tuple(sources)
         if not named:
@@ -3223,8 +3168,7 @@ class Store:
         row: aiosqlite.Row | None = await self._one(
             _thread_summaries_sql(
                 f" WHERE latest.agent_id IS NULL AND t.agent_id IS NULL AND t.source IN ({marks})"
-                " AND t.team_id IS NULL AND latest.campaign_id IS NULL"
-                " AND NOT EXISTS (SELECT 1 FROM campaigns AS home_c WHERE home_c.thread_id = t.id)",
+                " AND t.team_id IS NULL",
                 "updated_at DESC LIMIT 1",
             ),
             (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat), *named),
@@ -3308,10 +3252,10 @@ class Store:
         # The numbers of every run that goes, before its events do, into the ledger of item 1323 (no text of it).
         await self._db.execute(
             f"{doomed} INSERT OR IGNORE INTO run_ledger(id, source, model, effort, status, end_reason, created_at,"
-            " finished_at, steps, input_tokens, output_tokens, parent_run_id, agent_id, campaign_id, schedule_id,"
+            " finished_at, steps, input_tokens, output_tokens, parent_run_id, agent_id, schedule_id,"
             " harness_version, tool_calls, tool_errors, invalid_arguments, stalls, compactions, deleted_at)"
             " SELECT r.id, r.source, r.model, r.effort, r.status, r.end_reason, r.created_at, r.finished_at, r.steps,"
-            " r.input_tokens, r.output_tokens, r.parent_run_id, r.agent_id, r.campaign_id, t.schedule_id,"
+            " r.input_tokens, r.output_tokens, r.parent_run_id, r.agent_id, t.schedule_id,"
             " r.harness_version,"
             " (SELECT COUNT(*) FROM events AS e WHERE e.run_id = r.id AND e.kind = 'tool_call'),"
             " (SELECT COUNT(*) FROM events AS e WHERE e.run_id = r.id AND e.kind = 'tool_result'"
@@ -4083,7 +4027,6 @@ class Store:
         once: OneMessage | None,
         approvals: ApprovalMode,
         goal_mode: bool,
-        campaign_id: str | None,
         agent_id: str | None,
         owner: str | None,
         follows_reaction: ReactionName | None = None,
@@ -4112,7 +4055,6 @@ class Store:
             once=once,
             approvals=approvals,
             goal_mode=goal_mode,
-            campaign_id=campaign_id,
             agent_id=agent_id,
             rewindable=parent_run_id is None,
             follows_reaction=follows_reaction,
@@ -4149,8 +4091,8 @@ class Store:
         async with self._db.execute(
             "INSERT INTO runs(id, thread_id, goal, mode, model, status, created_at, finished_at, result, steps,"
             " input_tokens, output_tokens, parent_run_id, source, effort, speed, once, approvals, goal_mode,"
-            " campaign_id, agent_id, owner, follows_reaction, hops, history_version, history_seq) SELECT ?, ?, ?, ?, ?,"
-            f" ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {place}{refusal} RETURNING id",
+            " agent_id, owner, follows_reaction, hops, history_version, history_seq) SELECT ?, ?, ?, ?, ?,"
+            f" ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {place}{refusal} RETURNING id",
             (
                 record.id,
                 record.thread_id,
@@ -4171,7 +4113,6 @@ class Store:
                 record.once,
                 record.approvals,
                 int(record.goal_mode),
-                record.campaign_id,
                 record.agent_id,
                 owner,
                 record.follows_reaction,
@@ -4372,7 +4313,7 @@ class Store:
     async def unattended_runs(self, rule: AwayRule, since: float, limit: int) -> list[UnattendedRun]:
         """The newest ``limit`` runs of ``rule`` (:class:`AwayRule`: what Dot started by itself, and what ran in an
         agent's own chat without the owner's start) that are no helper's and ended at or after ``since``, or work; with
-        the schedule's name, the campaign's title and the chat's title."""
+        the schedule's name and the chat's title."""
         where, marks = _away_where(rule)
         rows = await self._all(
             f"SELECT runs.*, {_UNATTENDED_NAMES} FROM runs {_UNATTENDED_JOINS}"
@@ -4382,17 +4323,13 @@ class Store:
         return [_unattended(row) for row in rows]
 
     async def unattended_counts(self, rule: AwayRule, since: float) -> list[UnattendedCount]:
-        """How many of those runs (:meth:`unattended_runs`, all of them) ended so or work, by status, the sessions of
-        campaigns apart."""
+        """How many of those runs (:meth:`unattended_runs`, all of them) ended so or work, by status."""
         where, marks = _away_where(rule)
         rows = await self._all(
-            "SELECT runs.status AS status, runs.campaign_id IS NOT NULL AS campaign, COUNT(*) AS count FROM runs"
-            f" WHERE {where} GROUP BY runs.status, campaign",
+            f"SELECT runs.status AS status, COUNT(*) AS count FROM runs WHERE {where} GROUP BY runs.status",
             (*marks, since),
         )
-        return [
-            UnattendedCount(status=row["status"], campaign=bool(row["campaign"]), count=row["count"]) for row in rows
-        ]
+        return [UnattendedCount(status=row["status"], count=row["count"]) for row in rows]
 
     async def auto_decision_counts(self, rule: AwayRule, since: float) -> list[AutoDecisionCount]:
         """The approvals the review model and yolo decided at or after ``since`` in those runs (:meth:`unattended_runs`)
@@ -5376,8 +5313,8 @@ class Store:
     async def _insert_approval(self, record: ApprovalRecord) -> None:
         await self._db.execute(
             "INSERT INTO approvals(id, run_id, created_at, decided_at, status, tool, summary, severity, args, "
-            "decided_by, note, digest, kept_until, permit_until, used_at, scope_thread_id, scope_campaign_id)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "decided_by, note, digest, kept_until, permit_until, used_at, scope_thread_id)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 record.run_id,
@@ -5395,7 +5332,6 @@ class Store:
                 record.permit_until,
                 record.used_at,
                 record.scope_thread_id,
-                record.scope_campaign_id,
             ),
         )
         await self._db.commit()
@@ -5420,7 +5356,6 @@ class Store:
             permit_until=None,
             used_at=None,
             scope_thread_id=None,
-            scope_campaign_id=None,
         )
         await self._insert_approval(record)
         return record
@@ -5447,7 +5382,6 @@ class Store:
             permit_until=None,
             used_at=None,
             scope_thread_id=None,
-            scope_campaign_id=None,
         )
         await self._insert_approval(record)
         return record
@@ -5466,8 +5400,9 @@ class Store:
     ) -> ApprovalRecord:
         """Store a step a run kept for the owner when nobody answered its question in time (item 482): ``left`` until
         the owner answers it, skips it or it lapses at ``kept_until``; ``digest`` is the fingerprint of its action, None
-        for one whose card shows less than all of it; it belongs to the conversation ``scope_thread_id`` and the
-        campaign ``scope_campaign_id`` (item 484)."""
+        for one whose card shows less than all of it; it belongs to the conversation ``scope_thread_id``.
+        ``scope_campaign_id`` is what ``dotagent.agent.approvals`` passes from ``Parking.campaign_id``, None since item
+        2309 removed campaigns, and is not written: the column stays NULL, as the reads of the kept steps expect."""
         record: ApprovalRecord = ApprovalRecord(
             id=new_id("apr"),
             run_id=run_id,
@@ -5485,7 +5420,6 @@ class Store:
             permit_until=None,
             used_at=None,
             scope_thread_id=scope_thread_id,
-            scope_campaign_id=scope_campaign_id,
         )
         await self._insert_approval(record)
         return record
@@ -5577,7 +5511,7 @@ class Store:
             " AND NOT EXISTS (SELECT 1 FROM runs AS o WHERE o.thread_id = a.scope_thread_id"
             f" AND o.created_at > a.decided_at AND o.source IN ({marks}))"
             " AND NOT EXISTS (SELECT 1 FROM events AS e JOIN runs AS s ON s.id = e.run_id"
-            " WHERE (s.thread_id = a.scope_thread_id OR s.campaign_id = a.scope_campaign_id) AND e.kind = 'steer'"
+            " WHERE s.thread_id = a.scope_thread_id AND e.kind = 'steer'"
             " AND e.ts > a.decided_at AND COALESCE(json_type(e.data, '$.vouches'), '') != 'false')"
             " ORDER BY a.decided_at DESC LIMIT 1",
             (digest, thread_id, campaign_id, *owners, *owners),
@@ -5623,7 +5557,6 @@ class Store:
             permit_until=None,
             used_at=None,
             scope_thread_id=None,
-            scope_campaign_id=None,
         )
         await self._insert_approval(record)
         return record
@@ -8587,203 +8520,6 @@ class Store:
         await self._db.execute("DELETE FROM schedules WHERE id = ?", (schedule_id,))
         await self._db.commit()
 
-    # ----- campaigns -------------------------------------------------------------------------
-
-    @_writing
-    async def create_campaign(
-        self,
-        title: str,
-        goal: str,
-        thread_id: str,
-        model: str,
-        effort: Effort,
-        speed: Speed,
-        once: OneMessage | None,
-        approvals: ApprovalMode,
-        files: Sequence[str],
-        browser: BrowserMode | None,
-        proofs: Sequence[ProofCheck],
-    ) -> CampaignRecord:
-        """Store a new campaign: active, without targets, with no session planned yet, on the Chrome ``browser``
-        names (``None``: the daemon's browser mode), its claim held to the checks ``proofs`` (item 1853)."""
-        now: float = time.time()
-        record: CampaignRecord = CampaignRecord(
-            id=new_id("cmp"),
-            title=title,
-            goal=goal,
-            targets="",
-            verification="",
-            status="active",
-            thread_id=thread_id,
-            model=model,
-            effort=effort,
-            speed=speed,
-            once=once,
-            approvals=approvals,
-            files=tuple(files),
-            cron=None,
-            next_session_at=None,
-            created_at=now,
-            updated_at=now,
-            evidence="",
-            browser=browser,
-            proofs=tuple(proofs),
-        )
-        await self._db.execute(
-            "INSERT INTO campaigns(id, title, goal, targets, verification, status, thread_id, model, effort, speed,"
-            " once, approvals, files, cron, next_session_at, created_at, updated_at, evidence, browser, proofs)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                record.id,
-                record.title,
-                record.goal,
-                record.targets,
-                record.verification,
-                record.status,
-                record.thread_id,
-                record.model,
-                record.effort,
-                record.speed,
-                record.once,
-                record.approvals,
-                dumps_compact(list(record.files)),
-                record.cron,
-                record.next_session_at,
-                record.created_at,
-                record.updated_at,
-                record.evidence,
-                record.browser,
-                dumps_compact([proof.model_dump(mode="json") for proof in record.proofs]),
-            ),
-        )
-        await self._db.commit()
-        return record
-
-    async def get_campaign(self, campaign_id: str) -> CampaignRecord:
-        row: aiosqlite.Row | None = await self._one("SELECT * FROM campaigns WHERE id = ?", (campaign_id,))
-        if row is None:
-            raise NotFoundError("campaign not found", {"campaign_id": campaign_id})
-        return _campaign(row)
-
-    async def list_campaigns(self) -> list[CampaignRecord]:
-        """Every campaign: the active ones first, each part the newest first."""
-        rows = await self._all("SELECT * FROM campaigns ORDER BY status = 'active' DESC, created_at DESC", ())
-        return [_campaign(row) for row in rows]
-
-    @_writing
-    async def _update_campaign(self, campaign_id: str, assignments: str, params: Sequence[object]) -> None:
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            f"UPDATE campaigns SET {assignments}, updated_at = ? WHERE id = ?", (*params, time.time(), campaign_id)
-        )
-        await self._db.commit()
-        if cursor.rowcount == 0:
-            raise NotFoundError("campaign not found", {"campaign_id": campaign_id})
-
-    async def set_campaign_targets(self, campaign_id: str, targets: str, verification: str) -> None:
-        await self._update_campaign(campaign_id, "targets = ?, verification = ?", (targets, verification))
-
-    async def add_campaign_proof(self, campaign_id: str, proof: ProofCheck) -> None:
-        """Add ``proof`` at the end of the campaign's proof checks (item 1853), which are only ever added to."""
-        await self._update_campaign(
-            campaign_id,
-            "proofs = json_insert(proofs, '$[#]', json(?))",
-            (dumps_compact(proof.model_dump(mode="json")),),
-        )
-
-    async def _update_campaign_in(
-        self, campaign_id: str, assignments: str, params: Sequence[object], statuses: Sequence[CampaignStatus]
-    ) -> bool:
-        """Change a campaign only while its status is one of ``statuses`` (item 1046): whether it changed. A campaign
-        that is not there is an error; one whose status moved meanwhile (the owner stopped it, a session achieved it) is
-        left as it is."""
-        if await self._campaign_rows_in(campaign_id, assignments, params, statuses) > 0:
-            return True
-        await self.get_campaign(campaign_id)
-        return False
-
-    @_writing
-    async def _campaign_rows_in(
-        self, campaign_id: str, assignments: str, params: Sequence[object], statuses: Sequence[CampaignStatus]
-    ) -> int:
-        """The write of :meth:`_update_campaign_in`, under the write lock as every write is: its commit, made beside
-        another writer's unit, ended that unit half way (the code review of 2026-11-19, item 1236). How many rows it
-        changed."""
-        marks: str = ", ".join("?" * len(statuses))
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            f"UPDATE campaigns SET {assignments}, updated_at = ? WHERE id = ? AND status IN ({marks})",
-            (*params, time.time(), campaign_id, *statuses),
-        )
-        await self._db.commit()
-        return cursor.rowcount
-
-    async def plan_campaign_sessions(self, campaign_id: str, cron: str, next_session_at: float) -> bool:
-        """Give an active campaign's sessions the rhythm ``cron``, with the next one at ``next_session_at``; whether
-        it was active."""
-        return await self._update_campaign_in(
-            campaign_id, "cron = ?, next_session_at = ?", (cron, next_session_at), ("active",)
-        )
-
-    async def set_next_session(self, campaign_id: str, next_session_at: float | None) -> bool:
-        """Plan the next session of an active campaign; whether it was active (item 1046: a late plan never puts a
-        session on a campaign that was stopped or achieved meanwhile)."""
-        return await self._update_campaign_in(campaign_id, "next_session_at = ?", (next_session_at,), ("active",))
-
-    async def stop_active_campaign(self, campaign_id: str) -> bool:
-        """Stop a campaign that is active: no session follows, and it has no evidence. Whether it was active (item
-        1046): a campaign achieved meanwhile keeps its outcome and its evidence."""
-        return await self._update_campaign_in(
-            campaign_id, "status = 'stopped', next_session_at = NULL, evidence = ''", (), ("active",)
-        )
-
-    async def reactivate_campaign(self, campaign_id: str, next_session_at: float | None) -> bool:
-        """Let a stopped or achieved campaign go on, its next session at ``next_session_at``, its evidence dropped;
-        whether it was not active already."""
-        return await self._update_campaign_in(
-            campaign_id,
-            "status = 'active', next_session_at = ?, evidence = ''",
-            (next_session_at,),
-            ("stopped", "achieved"),
-        )
-
-    async def achieve_campaign(self, campaign_id: str, evidence: str, only_active: bool = False) -> bool:
-        """The campaign's outcome is verified: no session follows. With ``only_active`` a campaign that is no longer
-        active (the owner stopped it while its session made the claim) is left as it is (item 724): whether it was
-        achieved."""
-        if not only_active:
-            await self._update_campaign(
-                campaign_id, "status = 'achieved', evidence = ?, next_session_at = NULL", (evidence,)
-            )
-            return True
-        if await self._achieve_active_campaign(campaign_id, evidence):
-            return True
-        # A campaign that is not there is an error, as for the other guarded updates (the pre-push review of 1236).
-        await self.get_campaign(campaign_id)
-        return False
-
-    @_writing
-    async def _achieve_active_campaign(self, campaign_id: str, evidence: str) -> bool:
-        """The write of :meth:`achieve_campaign` for a campaign that must still be active, under the write lock
-        (item 1236)."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE campaigns SET status = 'achieved', evidence = ?, next_session_at = NULL, updated_at = ?"
-            " WHERE id = ? AND status = 'active'",
-            (evidence, time.time(), campaign_id),
-        )
-        await self._db.commit()
-        return cursor.rowcount > 0
-
-    async def due_campaigns(self, now: float) -> list[CampaignRecord]:
-        """The active campaigns whose next session is due at ``now`` and none of whose sessions is still working (in
-        any process), the longest due first."""
-        working: tuple[RunStatus, ...] = tuple(sorted(OCCUPIED_STATUSES))
-        rows = await self._all(
-            "SELECT * FROM campaigns WHERE status = 'active' AND next_session_at IS NOT NULL AND next_session_at <= ?"
-            " AND NOT EXISTS (SELECT 1 FROM runs WHERE runs.campaign_id = campaigns.id"
-            f" AND runs.status IN ({','.join('?' * len(working))})) ORDER BY next_session_at",
-            (now, *working),
-        )
-        return [_campaign(row) for row in rows]
-
     # ---------------------------------------------------------------------------------------------------- agents
 
     @_writing
@@ -9097,17 +8833,15 @@ class Store:
     async def latest_dot_run(self) -> RunRecord | None:
         """The latest run of Dot's newest chat (item 633), the one the Agents page names on Dot's card; ``None`` before
         Dot had one. The chats and their latest runs are those :meth:`list_thread_summaries` lists (no delegated run,
-        none a rewind took out, no campaign session after the first), and a chat is Dot's as that list says whose a
-        chat is, by its latest run: not an agent's, not a campaign's, not one with a team, which their own cards
-        name."""
+        none a rewind took out), and a chat is Dot's as that list says whose a chat is, by its latest run: not an
+        agent's, not one with a team, which their own cards name."""
         row: aiosqlite.Row | None = await self._one(
             "WITH ranked AS ("
-            " SELECT id, thread_id, agent_id, campaign_id, created_at,"
+            " SELECT id, thread_id, agent_id, created_at,"
             "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place"
-            " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
-            " AND (campaign_id IS NULL OR thread_id IN (SELECT thread_id FROM campaigns)))"
+            " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL)"
             " SELECT runs.* FROM ranked JOIN runs ON runs.id = ranked.id JOIN threads ON threads.id = ranked.thread_id"
-            " WHERE ranked.place = 1 AND ranked.agent_id IS NULL AND ranked.campaign_id IS NULL"
+            " WHERE ranked.place = 1 AND ranked.agent_id IS NULL"
             " AND threads.team_id IS NULL ORDER BY ranked.created_at DESC, runs.rowid DESC LIMIT 1",
             (),
         )
@@ -9238,100 +8972,6 @@ class Store:
         await self._db.commit()
 
     @_writing
-    async def delete_campaign(self, campaign_id: str) -> None:
-        """Delete a campaign and its ledger; its sessions stay as runs of their threads, no longer the campaign's: a run
-        that named a campaign that is gone would 404 on its page and keep its chat's queue refused (item 553)."""
-        await self._db.execute("DELETE FROM campaign_entries WHERE campaign_id = ?", (campaign_id,))
-        await self._db.execute("UPDATE runs SET campaign_id = NULL WHERE campaign_id = ?", (campaign_id,))
-        await self._db.execute("DELETE FROM campaigns WHERE id = ?", (campaign_id,))
-        await self._db.commit()
-
-    async def delete_campaign_with_sessions(self, campaign_id: str) -> None:
-        """Delete a campaign that is not active, on the owner's word, in one transaction: its ledger, and the threads of
-        its sessions after the first with everything they hold, as :meth:`delete_threads` deletes chats. The campaign's
-        conversation stays a chat: its runs are no longer the campaign's, and the questions they left for the owner
-        expire, as no session reads their answers any more. ``RunConflict`` while the campaign is active or a run of any
-        process works in its conversation or in the thread of one of its sessions; the checks are made in the
-        transaction of the deletes, which holds the write lock from its start. The screenshot files of the chats go once
-        it has committed and the lock is let go (item 686)."""
-        candidates: set[str] = await self._delete_campaign_once(campaign_id)
-        await self._release_images(candidates)
-        await self._return_free_pages()
-
-    @_writing
-    async def _delete_campaign_once(self, campaign_id: str) -> set[str]:
-        """The transaction of :meth:`delete_campaign_with_sessions`: the screenshot files its chats named, once it is
-        committed."""
-        await self._db.execute("BEGIN IMMEDIATE")
-        campaign: CampaignRecord = await self.get_campaign(campaign_id)
-        if campaign.status == "active":
-            raise RunConflict("an active campaign cannot be deleted: stop it first", {"campaign_id": campaign.id})
-        rows: list[aiosqlite.Row] = await self._all(
-            "SELECT DISTINCT thread_id FROM runs WHERE campaign_id = ? AND thread_id != ? ORDER BY thread_id",
-            (campaign.id, campaign.thread_id),
-        )
-        sessions: tuple[str, ...] = tuple(str(row["thread_id"]) for row in rows)
-        await self._refuse_working_chats(
-            (campaign.thread_id, *sessions), "a campaign cannot be deleted while a run works in one of its chats"
-        )
-        candidates: set[str] = await self._delete_chats(sessions) if sessions else set()
-        await self._db.execute(
-            _family_of("SELECT id FROM runs WHERE campaign_id = ?")
-            + " UPDATE approvals SET status = 'expired', decided_at = ?, decided_by = 'system', note = ?"
-            " WHERE status = 'left' AND run_id IN (SELECT id FROM family)",
-            (campaign.id, time.time(), "the campaign was deleted"),
-        )
-        await self._db.execute("UPDATE runs SET campaign_id = NULL WHERE campaign_id = ?", (campaign.id,))
-        await self._db.execute("DELETE FROM campaign_entries WHERE campaign_id = ?", (campaign.id,))
-        await self._db.execute("DELETE FROM campaigns WHERE id = ?", (campaign.id,))
-        await self._db.commit()
-        return candidates
-
-    @_writing
-    async def add_campaign_entry(
-        self, campaign_id: str, run_id: str | None, kind: CampaignEntryKind, text: str, numbers: dict[str, float]
-    ) -> CampaignEntry:
-        entry: CampaignEntry = CampaignEntry(
-            id=new_id("cme"),
-            campaign_id=campaign_id,
-            run_id=run_id,
-            ts=time.time(),
-            kind=kind,
-            text=text,
-            numbers=numbers,
-        )
-        measured: JsonObject = {name: value for name, value in entry.numbers.items()}
-        await self._db.execute(
-            "INSERT INTO campaign_entries(id, campaign_id, run_id, ts, kind, text, numbers) VALUES(?, ?, ?, ?, ?, ?, "
-            "?)",
-            (entry.id, entry.campaign_id, entry.run_id, entry.ts, entry.kind, entry.text, dumps_compact(measured)),
-        )
-        await self._db.commit()
-        return entry
-
-    async def campaign_entries(self, campaign_id: str, limit: int) -> list[CampaignEntry]:
-        """The newest ``limit`` entries of the campaign's ledger, oldest first."""
-        rows = await self._all(
-            "SELECT * FROM campaign_entries WHERE campaign_id = ? ORDER BY ts DESC, rowid DESC LIMIT ?",
-            (campaign_id, limit),
-        )
-        return [_campaign_entry(row) for row in reversed(rows)]
-
-    async def campaign_entries_of_kind(self, campaign_id: str, kind: CampaignEntryKind) -> list[CampaignEntry]:
-        """Every entry of one kind in the campaign's ledger, oldest first."""
-        rows = await self._all(
-            "SELECT * FROM campaign_entries WHERE campaign_id = ? AND kind = ? ORDER BY ts, rowid", (campaign_id, kind)
-        )
-        return [_campaign_entry(row) for row in rows]
-
-    async def latest_campaign_entry(self, campaign_id: str, kind: CampaignEntryKind) -> CampaignEntry | None:
-        row = await self._one(
-            "SELECT * FROM campaign_entries WHERE campaign_id = ? AND kind = ? ORDER BY ts DESC, rowid DESC LIMIT 1",
-            (campaign_id, kind),
-        )
-        return None if row is None else _campaign_entry(row)
-
-    @_writing
     async def record_paced_action(self, host: str, pace: PaceClass, ts: float, run_id: str) -> None:
         """Count a public or social action of ``run_id`` on ``host`` (:mod:`dotagent.policy.pace`)."""
         await self._db.execute(
@@ -9362,31 +9002,6 @@ class Store:
         )
         return [float(row["ts"]) for row in rows]
 
-    async def campaign_sessions(self, campaign_id: str) -> list[RunRecord]:
-        """The sessions of the campaign, oldest first."""
-        rows = await self._all("SELECT * FROM runs WHERE campaign_id = ? ORDER BY created_at", (campaign_id,))
-        return [_run(row) for row in rows]
-
-    async def campaign_questions(self, campaign_id: str, tool: str, limit: int) -> list[ApprovalRecord]:
-        """The newest ``limit`` questions that the campaign's sessions asked the owner with ``tool``, whatever became of
-        them, oldest first."""
-        rows = await self._all(
-            "SELECT approvals.* FROM approvals JOIN runs ON runs.id = approvals.run_id"
-            " WHERE runs.campaign_id = ? AND approvals.tool = ? ORDER BY approvals.created_at DESC LIMIT ?",
-            (campaign_id, tool, limit),
-        )
-        return [_approval(row) for row in reversed(rows)]
-
-    async def campaign_kept(self, campaign_id: str, limit: int) -> list[ApprovalRecord]:
-        """The newest ``limit`` steps that the campaign's sessions kept for the owner (item 484), whatever became of
-        them, oldest first."""
-        rows = await self._all(
-            "SELECT * FROM approvals WHERE scope_campaign_id = ? AND kept_until IS NOT NULL"
-            " ORDER BY created_at DESC LIMIT ?",
-            (campaign_id, limit),
-        )
-        return [_approval(row) for row in reversed(rows)]
-
     async def run_approvals(self, run_id: str) -> list[ApprovalRecord]:
         """Every approval and question of ``run_id``, whatever became of it, oldest first."""
         rows = await self._all("SELECT * FROM approvals WHERE run_id = ? ORDER BY created_at, rowid", (run_id,))
@@ -9398,12 +9013,3 @@ class Store:
             "SELECT * FROM approvals WHERE run_id = ? AND tool = ? ORDER BY created_at", (run_id, tool)
         )
         return [_approval(row) for row in rows]
-
-    async def campaign_tokens(self, campaign_id: str) -> int:
-        """The tokens (input and output) of the campaign's sessions and of the runs they delegated to."""
-        row = await self._one(
-            "SELECT COALESCE(SUM(input_tokens + output_tokens), 0) AS n FROM runs WHERE campaign_id = ?"
-            " OR parent_run_id IN (SELECT id FROM runs WHERE campaign_id = ?)",
-            (campaign_id, campaign_id),
-        )
-        return 0 if row is None else int(row["n"])

@@ -1,8 +1,7 @@
-"""Activity end to end (item 47): a run waiting for an answer, a run working and a session of a campaign in flight,
-read as ``GET /activity`` and shown in the sidebar's sections, and what ended on the home's Today strip (item 364: the
-Activity page is gone), in a headless Chrome at a wide and at a phone width, in light and in dark. The runs are played
-by the scripted model, each from a script of its own matched on its goal, so runs at work at once never take each
-other's turns."""
+"""Activity end to end (item 47): a run waiting for an answer, and a run working with a helper in flight, read as ``GET
+/activity`` and shown in the sidebar's sections, and what ended on the home's Today strip (item 364: the Activity page
+is gone), in a headless Chrome at a wide and at a phone width, in light and in dark. The runs are played by the scripted
+model, each from a script of its own matched on its goal, so runs at work at once never take each other's turns."""
 
 import asyncio
 import time
@@ -26,7 +25,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
-from dotagent.store.models import ApprovalRecord, CampaignRecord, EventRecord, RunRecord, ThreadRecord
+from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord
 from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -182,18 +181,14 @@ async def _pending_question(runtime: Runtime, run_id: str) -> ApprovalRecord:
     raise AssertionError(f"run {run_id} asked nothing in {_STEP_WAIT_S} s")
 
 
-async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wide_and_on_a_phone(
+async def test_the_sections_show_what_waits_and_what_works_wide_and_on_a_phone(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
-    thread: ThreadRecord = await runtime.store.create_thread("Leads campaign", "test")
-    campaign: CampaignRecord = await runtime.store.create_campaign(
-        "Find leads", "Find ten leads", thread.id, SCRIPTED_MODEL, "medium", "standard", None, "yolo", (), "own", ()
-    )
     gate: Path = tmp_path / "work-gate"
     waiting: str = f"while [ ! -f '{gate}' ]; do sleep 0.2; done"
     MODEL.scripts.clear()
     MODEL.for_goal("Pick a colour", [_turn(ASK_USER_TOOL, {"question": "Which colour?", "wait": True}), _FINISH])
-    for goal in ("Count to twelve", "Scan the catalogue", "Find ten leads"):
+    for goal in ("Count to twelve", "Scan the catalogue"):
         MODEL.for_goal(goal, [_turn("shell", {"command": waiting, "timeout_s": _GATE_WAIT_S}), _FINISH, _FINISH])
     asking: RunRecord = await manager.start(
         "Pick a colour", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "ask", False, ()
@@ -207,8 +202,6 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
     delegation = asyncio.create_task(manager.delegate(working.id, "Scan the catalogue", "task", None, None))
     delegated: RunRecord = await _child_of(runtime, working.id)
     await _first_tool_call(runtime, delegated.id)
-    session: RunRecord = await manager.start_session(campaign.id)
-    await _first_tool_call(runtime, session.id)
 
     view: httpx.Response = await client.get("/api/activity")
     assert view.status_code == 200, view.text
@@ -217,9 +210,8 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
         ("question", asking.id, "Which colour?")
     ]
     assert sorted((row["kind"], row["run_id"]) for row in activity["working"]) == sorted(
-        [("run", working.id), ("delegated", delegated.id), ("campaign", session.id)]
+        [("run", working.id), ("delegated", delegated.id)]
     )
-    assert next(row for row in activity["working"] if row["kind"] == "campaign")["title"] == "Find leads"
     child = next(row for row in activity["working"] if row["kind"] == "delegated")
     assert child["parent_run_id"] == working.id and child["steps"] >= 1
     # The chat its work came from at the top (item 1074), which the lists keep it under once its parent ends.
@@ -229,7 +221,7 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
     assert activity["recent"] == []
     count: httpx.Response = await client.get("/api/activity/count")
     assert count.status_code == 200, count.text
-    assert count.json() == {"waiting": 1, "working": 3, "state": "waiting"}
+    assert count.json() == {"waiting": 1, "working": 2, "state": "waiting"}
 
     host: str = client.base_url.host
     port: int | None = client.base_url.port
@@ -253,33 +245,17 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
                     # What waits stands first, as its chat's row (item 836), under Needs you, its last line saying
                     # so; then Working with the count of what works, at the top of the list (DotNext's sections).
                     await expect(sidebar.locator("[data-section=waiting] > .side-label")).to_have_text("Needs you")
-                    await expect(sidebar.locator("[data-section=working] > .side-label")).to_have_text("Working 2")
+                    await expect(sidebar.locator("[data-section=working] > .side-label")).to_have_text("Working 1")
                     waiting_rows: Locator = sidebar.locator("[data-section=waiting] .side-chat > a.side-run")
                     await expect(waiting_rows).to_have_count(1)
                     await expect(waiting_rows.locator(".side-chat-waits")).to_have_text("Needs you")
-                    # Working holds the chat at work (item 202), and the campaign's session, which works in a thread
-                    # of its own that is not among the chats: drawn as a chat's row is, with the mark of its campaign
-                    # in its first line (item 705). At work, it wears its agent's living face in its badge's place
-                    # (item 2031).
-                    await expect(sidebar.locator("[data-section=working] .side-chat")).to_have_count(2)
-                    session_row = sidebar.locator("[data-section=working] .side-chat > a.side-run").filter(
-                        has_text="Find leads"
-                    )
-                    await expect(session_row).to_have_count(1)
-                    await expect(session_row.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
-                    await expect(session_row.locator(".side-badge")).to_have_count(0)
-                    await expect(session_row.locator(".side-campaign")).to_have_count(1)
-                    await expect(session_row.locator(".side-chat-meta .side-live")).to_have_count(1)
-                    # A screen reader hears what it is once; with no menu, the row keeps its clock under the pointer.
-                    session_label: str = await session_row.get_attribute("aria-label") or ""
-                    assert session_label.count("a session of the campaign") == 1, session_label
-                    await session_row.hover()
-                    await expect(session_row.locator(".side-chat-meta")).to_be_visible()
+                    # Working holds the chat at work (item 202); at work, it wears its agent's living face in its
+                    # badge's place (item 2031).
+                    await expect(sidebar.locator("[data-section=working] .side-chat")).to_have_count(1)
                     # The chat's row says its run waits on the helper at work, in its last line and in place of
                     # the helpers' count (item 2010), and nothing hangs under it: the row's name says it too.
-                    working_row = sidebar.locator("[data-section=working] .side-chat > .side-run").filter(
-                        has_not_text="Find leads"
-                    )
+                    working_row = sidebar.locator("[data-section=working] .side-chat > .side-run")
+                    await expect(working_row.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
                     await expect(working_row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
                     await expect(working_row.locator(".side-helpers")).to_have_count(0)
                     await expect(sidebar.locator("[data-section=working] .side-children")).to_have_count(0)
@@ -314,13 +290,13 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
         MODEL.script = ScriptedProvider(_PROVIDER, [_FINISH] * 8)
         await manager.decide(question.id, True, "test", "blue")
         async with asyncio.timeout(_RUN_WAIT_S):
-            for run_id in (asking.id, working.id, delegated.id, session.id):
+            for run_id in (asking.id, working.id, delegated.id):
                 ended: RunRecord = await manager.wait(run_id)
                 assert ended.status == "done", ended
             assert (await delegation).run.status == "done"
     after = (await client.get("/api/activity")).json()
     assert after["waiting"] == [] and after["working"] == []
-    assert sorted(row["run_id"] for row in after["recent"]) == sorted([asking.id, working.id, delegated.id, session.id])
+    assert sorted(row["run_id"] for row in after["recent"]) == sorted([asking.id, working.id, delegated.id])
     # A run that ended carries its minutes and its tokens (item 58); the live rows above carried neither.
     assert all(row["minutes"] > 0 and row["tokens"] >= 0 for row in after["recent"])
     assert all(row["minutes"] is None and row["tokens"] is None for row in activity["waiting"] + activity["working"])
@@ -352,16 +328,15 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
                 await expect(card).to_contain_text("Steps")
                 await expect(card).to_contain_text("Usage in")
                 await page.screenshot(path=str(tmp_path / f"run-cost-{width}-{scheme}.png"))
-                # What ended, on the home's Today strip: two runs, and the third of the four (the delegated run stands
-                # under its parent) a press away.
+                # What ended, on the home's Today strip: the two runs (the delegated run stands under its parent), with
+                # no press needed for more.
                 await page.goto(f"http://{host}:{port}/#/runs")
                 ended = page.locator(".home-today [data-section=recent]")
-                # Its title counts what it shows: the three runs, not the delegated one it leaves out.
-                await expect(ended.locator(".home-today-count")).to_have_text("3")
+                # Its title counts what it shows: the two runs, not the delegated one it leaves out.
+                await expect(ended.locator(".home-today-count")).to_have_text("2")
                 rows = ended.locator(".activity-row:not(.home-today-more)")
                 await expect(rows).to_have_count(2)
-                await ended.locator(".home-today-more").click()
-                await expect(rows).to_have_count(3)
+                await expect(ended.locator(".home-today-more")).to_have_count(0)
                 await expect(rows.first).to_contain_text("usage")
                 await page.close()
         finally:

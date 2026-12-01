@@ -33,7 +33,7 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   queued starts its run when the one at work ends, stop or no stop. Dot answers it, once for each message, that
   it is stopped, that nothing was started, and that the banner at the top of any page of Dot has the button that
   releases it; then you send the message again (item 611, [Safety](safety.md#safety)). It is the same check that holds
-  schedules, campaigns and watchers, and a run that was being started as the file appeared ends as an emergency stop.
+  schedules and watchers, and a run that was being started as the file appeared ends as an emergency stop.
   `/stop` and its words still stop the run at work, pairing and its code still work, and what Dot tells you about a
   run that ended (the stop's own end among it) still comes.
 - When a run of that chat ends, its answer is sent back in the same conversation, **marked with a zero-width space** at

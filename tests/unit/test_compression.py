@@ -144,7 +144,7 @@ async def test_an_answer_of_the_api_comes_back_gzipped_and_is_still_json(
     title: str = "the shelves of every room, sorted and labelled " * 40
     thread: ThreadRecord = await context.runtime.store.create_thread(title, "test")
     await context.runtime.store.create_run(
-        thread.id, title, "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, title, "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None
     )
     status, headers, body = await _whole_answer(app, "/api/threads")
     assert status == 200

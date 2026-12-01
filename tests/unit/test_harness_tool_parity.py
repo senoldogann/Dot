@@ -14,18 +14,11 @@ from dotagent.runtime import _tool_groups
 from dotagent.store.models import RunMode
 from dotagent.tools.registry import ToolRegistry, build_registry, tools_for_mode
 
-# The loop's own and a campaign's, which neither program's agent gets; the plan's tools are both programs' since items
+# The loop's own, which neither program's agent gets; the plan's tools are both programs' since items
 # 1693 and 1695.
 _LOOP_ONLY: dict[str, str] = {
     "use_tools": "the loop's tool groups; Claude Code looks tools up with its own search, OpenCode lists them all",
     "react": "a reaction is on a message of the owner's in Dot's own chat",
-    "campaign_achieved": "a campaign is judged by the facts and plan only Dot's own loop keeps",
-    "campaign_note": "a campaign's",
-    "campaign_schedule": "a campaign's",
-    "campaign_targets": "a campaign's",
-    "check_draft": "a campaign's post",
-    "pick_draft": "a campaign's post",
-    "rank_posts": "a campaign's post",
 }
 # Besides those, what OpenCode's agent does with its own tools; finish is its since item 1695.
 _OPENCODE_ALSO_WITHOUT: dict[str, str] = {

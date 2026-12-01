@@ -638,10 +638,9 @@ earlier runs.
   Your stop, the emergency stop, a run's limit of minutes or tokens, its own report of failure and a lasting error (a
   key, credits, a message the model's safeguards flagged, which the same model declines again: item 1761) are not
   tried again. Your own chats are not either: only tasks of a schedule are.
-- The scheduler goes on past a failure: the schedules, the campaigns, the nightly reflection and the harness's step are
-  each looked at on their own at every tick, one that fails (the store, a campaign's start) is logged, and the next tick
-  tries again. Only 20 ticks in a row in which the part that fires schedules or the part that starts a campaign's
-  sessions failed (five minutes at the default `tick_s`) end the scheduler, and the daemon with it, with an error, so
+- The scheduler goes on past a failure: the schedules, the nightly reflection and the harness's step are each looked at
+  on their own at every tick, one that fails (the store) is logged, and the next tick tries again. Only 20 ticks in a
+  row in which the part that fires schedules failed (five minutes at the default `tick_s`) end the scheduler, and the daemon with it, with an error, so
   that schedules never stop firing unseen; the service that `dotx service install` sets up starts it again. The other
   parts (the reflection, the harness's step, the record of how learning fares) are logged at every tick they fail, by
   name, and never end it: a record of them that cannot be read does not restart the daemon and mark every long run
@@ -693,7 +692,7 @@ earlier runs.
   the run's page still show. A run started with **Run now** is told at every level, whatever it found, as are a question, an approval, a
   draft and the schedule's switch-off; a schedule deleted while its run works tells that run's end at the level it had.
 - A schedule runs as Dot or as one of your bots (item 462): **Bot** in its form, Dot by default. Its runs carry the
-  bot, as a chat with it does (see [Bots and campaigns](agents-and-campaigns.md)): its instructions, its tools only,
+  bot, as a chat with it does (see [Bots](agents-and-campaigns.md)): its instructions, its tools only,
   its face on the row and an "As <name>" chip under its Details. Its model, reasoning level and approvals are the schedule's own where it
   chose them, else the bot's, else the configured ones: a yolo schedule of a bot that asks runs yolo, and one left
   on Default takes the bot's mode, which the form's Default names ("Default (the bot's: …)") and the row's Details

@@ -152,7 +152,7 @@ def browser_router(ctx: ServerContext) -> APIRouter:
         if active:
             raise RunConflict("the browser cannot be switched while tasks are active", {"active_runs": active})
 
-        # A session a campaign made for the mode the main one is going to is closed first (item 554): the main session
+        # A session made for the mode the main one is going to is closed first (item 554): the main session
         # works in it now, and the other would keep its Chrome on the same profile.
         async def take() -> None:
             await ctx.runtime.browsers.retire_other(request.mode)

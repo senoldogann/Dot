@@ -1,6 +1,6 @@
 """The browser sessions of the daemon: the one the configuration names, which ``dotx browser attach`` moves between
-Dot's own Chrome and the Chrome the user has open, and one for the other mode made on first use, so that a campaign can
-work in the user's Chrome while the runs started by hand keep Dot's own, or the other way round.
+Dot's own Chrome and the Chrome the user has open, and one for the other mode made on first use (signing in, clearing a
+profile and importing into one reach Dot's own Chrome while the runs work in the user's).
 
 A session in a mode starts or connects with the first call that needs it; the pool only makes the objects. Closing the
 pool closes every session.
@@ -105,8 +105,8 @@ class BrowserPool:
         return frozenset(pids)
 
     async def set_debug_port(self, port: int) -> None:
-        """The port Dot's own Chrome takes DevTools connections on (item 265), for every session: the own Chrome of a
-        campaign takes it as well. Every session is checked before any changes, so a session that refuses the port
+        """The port Dot's own Chrome takes DevTools connections on (item 265), for every session: the other session's
+        own Chrome takes it as well. Every session is checked before any changes, so a session that refuses the port
         leaves all of them as they were."""
         sessions: tuple[BrowserSession, ...] = (self.main, *self._others.values())
         for session in sessions:
