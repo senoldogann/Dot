@@ -1252,7 +1252,13 @@ application refuses leaves the draft "Not sent" with what the application said, 
 `send` answers whether it sent, and an answer of false (no account to send from) is a refusal too: the script ends in
 the error "Mail did not send the message" (item 558). A message to several people is handed over one recipient at a
 time, and one that fails partway leaves the draft "Not sent" with the names of those it had reached, which you take off
-the recipients before you send it again, or they get it twice. A second press, here or on another screen, finds the
+the recipients before you send it again, or they get it twice. When Apple Mail crashed or quit while it was making
+the email (`osascript` error -609 or -600 at a statement before the send, which its error names), nothing went out:
+Dot starts Mail, waits until it answers (up to 30 seconds), and tries the same send once more (item 2331); a failure of
+that second try is what the card says, with what Dot did ("Dot started it again and tried once more, which failed
+too"). Mail gone at the send itself is never tried again, as the email may have left: the card says to look in Mail's
+Sent mailbox first. A draft in your Gmail or Outlook (`mail_draft`, item 2047) does not go through Mail at all: Send
+sends it through the account. A Mail draft names no sending account, so Dot does not move it to one. A second press, here or on another screen, finds the
 draft taken (409). A draft the daemon was handing over when it stopped is marked "Not sent" at its next
 start, as whether it went out is not known: look in Mail's Sent mailbox or the conversation in Messages before you send
 it again. Drafts are kept in the `drafts` table and go with their chat, or with the events of their run when those age

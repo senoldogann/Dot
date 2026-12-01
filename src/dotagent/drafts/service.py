@@ -8,6 +8,7 @@ sends it through the account; its Discard deletes it from the mailbox. Without a
 
 import asyncio
 import re
+import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
@@ -27,9 +28,9 @@ from dotagent.core.errors import (
     SignInError,
 )
 from dotagent.core.logs import get_logger
-from dotagent.core.types import FrozenModel
+from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.desktop.script import run_osascript
-from dotagent.drafts.scripts import SCRIPTS, send_calls
+from dotagent.drafts.scripts import MAIL_ANSWERS, SCRIPTS, WAKE_MAIL, MailRetry, mail_retry, send_calls
 from dotagent.events import EventBus
 from dotagent.oauth.accounts import Accounts
 from dotagent.oauth.tokens import Account
@@ -61,6 +62,12 @@ _MAILBOX_LOCKS: dict[str, asyncio.Lock] = {}
 # ``locked()`` alone cannot say that nobody waits.
 _MAILBOX_USERS: dict[str, int] = {}
 _DECIDED: frozenset[str] = frozenset({"sent", "discarded"})
+# Mail started again after it went while sending (item 2331): how long it has to answer, how long each question may
+# take, and the wait between them, which doubles up to its most. The send is tried again once it answers.
+_MAIL_WAKE_S: float = 30.0
+_MAIL_PROBE_S: float = 5.0
+_MAIL_FIRST_WAIT_S: float = 1.0
+_MAIL_MOST_WAIT_S: float = 4.0
 
 
 PROVIDER_NAMES: dict[str, str] = {"google": "Gmail", "microsoft": "Outlook"}
@@ -175,15 +182,92 @@ async def create_draft(
     return record
 
 
+def _stderr_of(failure: DesktopError) -> str:
+    said: object = failure.context.get("stderr")
+    return said if isinstance(said, str) else ""
+
+
+def _mail_said(failure: DesktopError) -> JsonObject:
+    """``failure``'s context with what Mail said under a name of its own: the words of the error that carries it already
+    hold them, and the card would show them twice."""
+    kept: JsonObject = {key: value for key, value in failure.context.items() if key != "stderr"}
+    return {**kept, "mail_said": _stderr_of(failure)}
+
+
+async def _wake_mail(draft_id: str) -> None:
+    """Start Mail again and wait until it answers, the wait between questions doubling; raises the last error when it
+    does not answer within :data:`_MAIL_WAKE_S`."""
+    deadline: float = time.monotonic() + _MAIL_WAKE_S
+    wait_s: float = _MAIL_FIRST_WAIT_S
+    attempt: int = 0
+    while True:
+        attempt += 1
+        try:
+            await run_osascript("AppleScript", WAKE_MAIL, (), (), _MAIL_PROBE_S)
+            await run_osascript("AppleScript", MAIL_ANSWERS, (), (), _MAIL_PROBE_S)
+            return
+        except DesktopError as failure:
+            log.warning(
+                "mail_not_answering",
+                draft_id=draft_id,
+                attempt=attempt,
+                error=failure.message,
+                stderr=_stderr_of(failure),
+            )
+            if time.monotonic() + wait_s > deadline:
+                raise DesktopError(
+                    f"Apple Mail did not start again within {_MAIL_WAKE_S:g} s: {failure.message}",
+                    {**failure.context, "attempts": attempt},
+                ) from failure
+        await asyncio.sleep(wait_s)
+        wait_s = min(wait_s * 2, _MAIL_MOST_WAIT_S)
+
+
+async def _send_mail(draft_id: str, arguments: tuple[str, ...], timeout_s: float) -> None:
+    """Hand an email to Mail. When Mail had gone (it crashed or quit) before it was asked to send, which is when nothing
+    can have left, it is started again and the same send is tried once more (item 2331); a send that may have gone is
+    never tried again. Raises the last error, in words the owner reads on the card."""
+    try:
+        await run_osascript("AppleScript", SCRIPTS["mail"], arguments, (), timeout_s)
+        return
+    except DesktopError as failure:
+        retry: MailRetry = mail_retry(_stderr_of(failure))
+        if retry == "final":
+            raise
+        if retry == "unknown":
+            raise DesktopError(
+                "Apple Mail crashed or quit while it sent this email, so whether it went out is not known: look in "
+                f"Mail's Sent mailbox before you send it again (Mail said: {_stderr_of(failure)})",
+                _mail_said(failure),
+            ) from failure
+        first: DesktopError = failure
+    log.warning("mail_send_retry", draft_id=draft_id, attempt=1, error=first.message, stderr=_stderr_of(first))
+    try:
+        await _wake_mail(draft_id)
+        await run_osascript("AppleScript", SCRIPTS["mail"], arguments, (), timeout_s)
+    except DesktopError as again:
+        log.warning("mail_send_retry_failed", draft_id=draft_id, attempt=2, error=again.message)
+        said: str = _stderr_of(again)
+        raise DesktopError(
+            "Apple Mail crashed or quit before it sent this email, so nothing went out; Dot started it again and tried "
+            f"once more, which failed too: {again.message}"
+            + (f" ({said})" if said else "")
+            + ". Open Mail, check that it works (a full disk stops it), then press Send again",
+            {**_mail_said(again), "first_error": first.message, "first_stderr": _stderr_of(first)},
+        ) from again
+
+
 async def _send_through_application(claimed: DraftRecord, timeout_s: float) -> str | None:
     """Hand ``claimed`` to Mail or Messages; why it failed, None when it went."""
     # The recipients of a message the application took before one failed: a retry would send them the message again.
     reached: list[str] = []
     try:
         for arguments in send_calls(claimed):
+            if claimed.channel == "mail":
+                await _send_mail(claimed.id, arguments, timeout_s)
+                continue
             await run_osascript("AppleScript", SCRIPTS[claimed.channel], arguments, (), timeout_s)
-            if claimed.channel == "message":
-                reached.append(arguments[1])
+            reached.append(arguments[1])
     except DesktopError as failure:
         said: object = failure.context.get("stderr")
         error: str = f"{failure.message}: {said}" if isinstance(said, str) and said else failure.message
