@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2349](2349.md) | done | 2026-12-01 | The address's key is kept before the page's words load |
 | [2348](2348.md) | done | 2026-12-01 | A bot's and a group chat's sidebar button has its own name |
 | [2336](2336.md) | done | 2026-12-01 | The loop mark test reads the row once |
 | [2332](2332.md) | done | 2026-12-01 | An answer to a question shows once |
