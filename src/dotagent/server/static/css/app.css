@@ -135,9 +135,15 @@
   --radius-control: 8px;
   --radius: 12px;
   --radius-lg: 16px;
-  /* A message's bubble: a box of 10 px whose corners stay as round for one line and many; where two of yours follow
-     each other the corners that meet are joined (4 px). */
-  --radius-bubble: 10px;
+  /* A card and a group of rows, as the phone rounds them (DotNext's Radius.section, item 2314): told from the page by
+     their tone and this corner, with no ring. */
+  --radius-section: 24px;
+  /* A search field's ground: a card's surface in light, as the phone's search capsule of its card tone on its grey ground; the
+     fill step in dark, where the surface is the sidebar's own tone. */
+  --search-fill: light-dark(var(--surface), var(--surface-2));
+  /* A message's bubble: the phone's corner of 20 px (DotNext's Radius.bubble, item 2315), as round for one line and
+     many; where two of yours follow each other the corners that meet are joined (4 px). */
+  --radius-bubble: 20px;
   --radius-joined: 4px;
   --pad-bubble: 8px 12px;
   /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
@@ -159,11 +165,13 @@
   --touch-target: var(--control-h);
   /* The stroke of an icon (item 1205): 1.75, and 1.5 in a menu, where the icons sit beside small words. */
   --icon-stroke: 1.75;
-  /* A box of the pages, a card or a settings' group: no frame of its own, and a hairline ring of a pixel round its
-     surface (item 1324) rather than a shadow under it: only what floats over the page (a menu, a dialog, a sheet) casts
-     a shadow. The contrast setting draws the frame again (themes.css). */
+  /* A box of the pages, a card or a settings' group: no frame, no ring and no shadow, as the phone draws its cards
+     (DotNext's `Palette`: "no surface has a stroke"): it stands off the page by its tone alone, the page a step under
+     it in light and a step below it in dark (themes.css, appearance/tokens.js `groupedRoles`). Only what floats over
+     the page (a menu, a dialog, a sheet) casts a shadow. The contrast setting and the High contrast theme draw the
+     frame again (themes.css). */
   --box-border: transparent;
-  --box-shadow: 0 0 0 1px var(--border);
+  --box-shadow: none;
   /* A button's frame (item 1325): the strong hairline, as an outline button. Its fill is a tint of the ink over
      whatever it stands on, so that it is a step from every ground by itself (the pre-push reviews: a fill of the
      second surface vanished on the boxes, the notes and the sidebar of that ground). */
@@ -269,10 +277,11 @@
     --leading-sm: calc(20px * var(--type-scale));
     --text-ui: calc(16px * var(--type-scale));
     --leading-ui: calc(22px * var(--type-scale));
-    /* A message's text (item 1057): iOS's body size, on the line --answer-leading-ratio below gives it. */
+    /* A message's text (item 1057): iOS's body size on the phone's body line (DotNext's body role, 16 on 23), the
+       line --answer-leading-ratio below gives it too. */
     --text-md: calc(16px * var(--type-scale));
-    --leading-md: calc(22px * var(--type-scale));
-    --answer-leading-ratio: 1.4;
+    --leading-md: calc(23px * var(--type-scale));
+    --answer-leading-ratio: calc(23 / 16);
     /* An answer's first heading and its inline code as a phone draws them at its message's 16 px: 19 on 26, and 15. */
     --answer-heading: calc(var(--answer-size) * 19 / 16);
     --answer-heading-leading: calc(var(--answer-heading) * 26 / 19);
@@ -1694,12 +1703,12 @@ input[type="radio"] {
 
 /* ---------- cards and badges ---------- */
 
-/* A card is a box of the page (item 837; flat with a hairline since item 79): a surface with no frame and a soft
-   shadow under it (`--box-border`, `--box-shadow`); the contrast setting frames it again. */
+/* A card is a box of the page (item 837): a surface with no frame and no ring, told from the page by its tone and the
+   phone's corner of a section (item 2314, `--radius-section`); the contrast setting frames it again (`--box-border`). */
 .card {
   background: var(--surface);
   border: 1px solid var(--box-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-section);
   box-shadow: var(--box-shadow);
 }
 
@@ -1785,11 +1794,12 @@ input[type="radio"] {
   }
 
   :is(.settings-pane .card:not(.fold), .connect-section, .agent-editor) > .card-head {
-    padding: 0 16px 8px;
+    /* A section's header as the phone sets it (item 2314): the secondary ink a weight up, a breath in from the card. */
+    padding: 0 var(--space-2) var(--space-2);
     border-bottom: 0;
-    color: var(--muted);
+    color: var(--text-2);
     font-size: var(--text-sm);
-    font-weight: var(--weight-text);
+    font-weight: var(--weight-label);
   }
 
   :is(.settings-pane .card:not(.fold), .connect-section, .agent-editor) > .card-head > .fold-toggle {
@@ -1797,8 +1807,8 @@ input[type="radio"] {
   }
 
   :is(.settings-pane .card:not(.fold), .connect-section, .agent-editor) > .card-head + * {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border: 1px solid var(--box-border);
+    border-radius: var(--radius-section);
     background: var(--surface);
     box-shadow: none;
   }
@@ -8151,8 +8161,8 @@ summary::-webkit-details-marker {
   margin: var(--space-2) 0 var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
-  /* A soft fill of its own (`--msg-agent`, which the answers wore until item 854), not a boxed card. */
-  background: var(--msg-agent);
+  /* A soft fill of its own (the fill step, as the phone's nested fill), not a boxed card. */
+  background: var(--surface-2);
   color: var(--text-2);
   font-size: var(--text-sm);
 }
@@ -8247,7 +8257,7 @@ summary::-webkit-details-marker {
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--msg-agent);
+  background: var(--surface-2);
   font-size: var(--text-sm);
 }
 

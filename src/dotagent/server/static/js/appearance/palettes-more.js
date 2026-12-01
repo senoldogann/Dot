@@ -61,7 +61,7 @@ export const MORE_PALETTES = {
   // Grok's greys as OpenMausBot sampled them from the app (item 870): layers of neutral grey, the ink at three
   // strengths, a white action, and colour only for what needs the owner.
   graphite: {
-    light: roles("#ffffff #f7f7f7 #f2f2f2 #e9e9eb #e3e3e3 #cfcfcf #0d0d0d #5c5c5c #0d0d0d #2c2c2c #ffffff #eef2fb #f0f0f0 #0d0d0d #d92d20 #b42318 #fdecea #c27803 #8a5200 #fdf3e1"),
+    light: roles("#f2f2f2 #ececec #ffffff #e9e9eb #e3e3e3 #cfcfcf #0d0d0d #5c5c5c #0d0d0d #2c2c2c #ffffff #eef2fb #f0f0f0 #0d0d0d #d92d20 #b42318 #fdecea #c27803 #8a5200 #fdf3e1"),
     dark: roles("#121212 #0e0e0e #1f1f1f #2c2c2e #2a2a2a #3a3a3c #f5f5f5 #a3a3a3 #f5f5f5 #e0e0e0 #0e0e0e #1c2433 #2c2c2e #f5f5f5 #ff5c5c #ff8a8a #2e1414 #f5a524 #ffc266 #2e2210"),
   },
   contrast: {

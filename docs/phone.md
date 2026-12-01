@@ -385,8 +385,8 @@ A list row (Scheduled tasks, agents, notes) is its face or switch, its title and
 what else it says (chips, text, times) under them across the row's whole width; a card's head with a line beside its
 name puts the line under the name (item 436). The conversation keeps a chat's rhythm (item 401):
 a turn after a turn keeps 8 px and the rows of what a run did 4, what you wrote sits in a box that holds its words in 8 px above and
-below and 12 at the sides and is rounded 10 px, one of a line and a longer one alike, as on a Mac (items 1101, 1205 and
-1324; what Dot says stands in a quiet bubble of its own, item 2122, which item 1335 had taken away; on the phone Settings › Appearance › Dot's messages › Plain draws it with no bubble at the column's full width, item 2283), a step's head is 32 px tall with a call's row 34 px from the next and no empty line under it (item 438), so a
+below and 12 at the sides and is rounded 20 px, one of a line and a longer one alike, as the iPhone app draws it (items 1101, 1205,
+1324 and 2315; what Dot says stands in a quiet bubble of its own, item 2122, which item 1335 had taken away; on the phone Settings › Appearance › Dot's messages › Plain draws it with no bubble at the column's full width, item 2283), a step's head is 32 px tall with a call's row 34 px from the next and no empty line under it (item 438), so a
 phone shows more of what the run did without shrinking the prose. A chat is one screen (item 352): the bar
 and the composer stay where they are and only the conversation scrolls, so a scroll, its bounce at either end and the
 keyboard move nothing else. The conversation is that one scroller and it is as wide as the screen (item 1349): the page's

@@ -64,7 +64,7 @@ extension Palette {
         }
     }
 
-    /// Neutral, light. Moved in lightness from the web's colour: ground, nested.
+    /// Neutral, light. Moved in lightness from the web's colour: none.
     static let neutralLight: Palette = Palette(
         ground: RGB(hex: 0xF3F3F3), card: RGB(hex: 0xFFFFFF), nested: RGB(hex: 0xEBEBEC),
         sheet: RGB(hex: 0xF3F3F3), glassFallback: RGB(hex: 0xFAFAFA),
@@ -100,7 +100,7 @@ extension Palette {
         warn: RGB(hex: 0xFBBF24), warnFill: RGB(hex: 0x2A210A), failure: RGB(hex: 0xFA7272),
         live: RGB(hex: 0x5AB0F0), separatorOpacity: 0.14)
 
-    /// Paper, light. Moved in lightness from the web's colour: ground, nested.
+    /// Paper, light. Moved in lightness from the web's colour: none.
     static let paperLight: Palette = Palette(
         ground: RGB(hex: 0xF3F2EE), card: RGB(hex: 0xFFFEFB), nested: RGB(hex: 0xEBEAE3),
         sheet: RGB(hex: 0xF3F2EE), glassFallback: RGB(hex: 0xFAF9F6),

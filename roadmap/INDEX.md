@@ -7,6 +7,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2317](2317.md) | done | 2026-12-01 | The phone says when a run's model was replaced |
+| [2315](2315.md) | done | 2026-12-01 | Chat bubbles as the phone draws them |
+| [2314](2314.md) | done | 2026-12-01 | Cards, settings groups and search fields take the phone's section shape |
+| [2313](2313.md) | done | 2026-12-01 | The web's light surfaces are grouped as the phone groups them |
 | [2312](2312.md) | done | 2026-12-01 | The queue's count is written only when it changes |
 | [2311](2311.md) | done | 2026-12-01 | A goal check whose model answers without the verdict's tool goes on to the next model |
 | [2309](2309.md) | done | 2026-12-01 | Campaigns are removed; agents, teams and work orders do that work |

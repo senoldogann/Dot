@@ -12,7 +12,7 @@
 
 import { PALETTES } from "./appearance/palettes.js";
 import { MORE_PALETTES, MORE_THEMES } from "./appearance/palettes-more.js";
-import { THEME_TOKENS, lookTokens, paletteTokens, pairedTokens } from "./appearance/tokens.js";
+import { THEME_TOKENS, lookTokens, pairedTokens, webPaletteTokens } from "./appearance/tokens.js";
 import { readPref, removePref, writePref } from "./prefs.js";
 import { t } from "./i18n.js";
 
@@ -37,7 +37,7 @@ function palette(id, label, hint) {
     const roles = ALL_PALETTES[id][scheme];
     return { canvas: roles.canvas, accent: roles.accent, action: roles.messageAction };
   };
-  const tokens = (scheme) => paletteTokens(ALL_PALETTES[id][scheme]);
+  const tokens = (scheme) => webPaletteTokens(ALL_PALETTES[id][scheme]);
   return { id, label, hint, look: false, own: false, schemes: BOTH, foldSteps: true, inspector: false, tokens, orb };
 }
 

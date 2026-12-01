@@ -123,25 +123,33 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
 - **Colour** (`css/themes.css`, the neutral look; the other looks keep their palettes and take the shape below). Dark:
   the page `--bg` is true black, the raised surfaces (`--surface`, `--sidebar`: a card, a popover, the composer's
   ground) `#111111`, `--surface-2` and `--surface-3` the steps a hover and a selected row take; borders are white at
-  8%. Light: `--bg` zinc-25, `--sidebar` zinc-50, `--surface` white; borders are black at 9%. Text tiers `--text`,
+  8%. Light is grouped as DotNext groups it (item 2313): `--surface` white, the page `--bg` a step under it (`#f3f3f3`,
+  an OKLCH lightness of 0.035 lower), `--sidebar` a hair under the page, `--surface-2` (the fill: a hover, your
+  message) a step under the page; borders are black at 9%. A palette theme is grouped the same way by
+  `appearance/tokens.js` (`groupedRoles`: only the lightness moves, only where the palette is short of a step). Text tiers `--text`,
   `--text-2`, `--muted`, `--faint` are zinc and all read at 4.5:1 on every surface. One accent, a calm blue: `--accent`
   fills the primary button, the switch and the focus ring (white on it), `--accent-strong` is the blue that reads as
   text (links, an active label), `--accent-weak` its tint. `--ok`, `--warn`, `--bad` are emerald, amber and red, each
   with a `-weak` tint; colour is for what waits, what failed and what is on, never for decoration. A user's message
-  sits on `--msg-me` (one surface step off the page: lighter than it in dark, a shade darker in light), Dot's answers on
-  the page. The amber `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that
-  reads on it (the page's own ink is light in dark); nothing generic takes either.
+  sits on `--msg-me` (the fill step: lighter than the page in dark, a shade darker in light), Dot's answers on
+  `--msg-agent` (the card tone), both at `--radius-bubble` 20 px, as the phone draws them (item 2315). The amber
+  `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that reads on it (the
+  page's own ink is light in dark); nothing generic takes either.
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
-  `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-xs`; their values are in `css/app.css`).
+  `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
+  are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line
+  between their rows; a group's header is the second ink a weight up; a search field is round on `--search-fill`.
   What is fully round takes `--radius-pill`, and its rules are the only list of that: no doc or comment keeps one.
-  The same on a phone. A box is drawn by a hairline ring (`--box-shadow`), not a shadow; only what floats (a menu, a
+  The same on a phone. A box has no ring and no shadow (`--box-shadow: none`, item 2313): its tone sets it off the page,
+  as the phone's cards; the contrast setting and the High contrast theme frame it again. Only what floats (a menu, a
   dialog, a sheet, the panel of questions that takes the composer's place, a picture in flight: `--shadow-composer`) has one,
   and in dark it is a ring. The composer itself is a box of the page's: a hairline for its edge, no shadow.
 - **Type**: the system face (`-apple-system`, Inter after it). Sizes `--text-3xs` 10, `--text-2xs` 11 (metadata: an age,
   a count), `--text-xs` 12, `--text-sm` 13, `--text-ui` and `--text-md` 14, `--text-lg` 16, `--text-xl` 18,
   `--text-2xl` 24, each with its `--leading-*`; weights `--weight-text` 400, `--weight-label` 500, `--weight-title` 600.
   A phone has a scale of its own, a step or two above the Mac's (the touch-screen block of `css/app.css`):
-  `--text-ui` and `--text-md` are 16 (the body: a field smaller than that zooms iOS), and no text is drawn under 13 px
+  `--text-ui` and `--text-md` are 16 on 23 (DotNext's body; a field smaller than that zooms iOS), and no text is drawn
+  under 13 px
   there, the two metadata sizes included. The shapes and colours are the Mac's, and what is tapped takes `--touch-target`.
 - **Controls**: height `--control-h` 32 px (`--control-h-sm` 28, `--control-h-lg` 36) on a Mac; on a phone what is tapped
   takes `--touch-target` (36 px) and an icon button a ring that makes the 44 a finger hits. Buttons: `.btn` (a hairline

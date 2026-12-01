@@ -48,6 +48,9 @@ const LEAST_QUIET = 3 + HEADROOM;
 const DARK_LUMINANCE = 0.179;
 // One step between two of Dot's surfaces in OKLCH lightness, about the steps of its own looks in dark.
 const SURFACE_STEP = 0.035;
+// The phone's steps in light (ios/Next/scripts/theme_palettes.mjs): the page under its cards, a fill under the page.
+const PAGE_STEP = 0.035;
+const NESTED_STEP = 0.025;
 // Success has no role in the palettes; its standard is emerald.
 const SUCCESS = {
   light: { signal: "#10b981", ink: "#047857" },
@@ -228,4 +231,43 @@ export function pairedTokens(light, dark) {
   return Object.fromEntries(
     THEME_TOKENS.map((token) => [token, `light-dark(${lightTokens[token]}, ${darkTokens[token]})`]),
   );
+}
+
+// `colour`, moved down to the OKLCH lightness `ceiling` where it is lighter than that; its hue and chroma kept.
+function noLighterThan(colour, ceiling) {
+  const oklch = rgbToOklch(colour);
+  return oklch.L <= ceiling ? colour : oklchToRgb({ ...oklch, L: Math.max(0, ceiling) });
+}
+
+/**
+ * A palette's roles with its light surfaces grouped as the phone groups them (DotNext's `Palette`, made by
+ * ios/Next/scripts/theme_palettes.mjs): the card the lighter of the palette's surface and canvas, the page a step under
+ * the card and the hover fill a step under the page, so that a card stands off its page by its tone alone and needs no
+ * ring; the sidebar is never lighter than the page. Only the lightness moves, and only where the palette is short of a
+ * step; a dark palette is returned as it is (its cards already lie a step above its page).
+ */
+function groupedRoles(roles) {
+  const canvas = rgbOf(roles, "canvas");
+  if (luminance(canvas) < DARK_LUMINANCE) {
+    return roles;
+  }
+  const surface = rgbOf(roles, "surface");
+  const card = luminance(surface) >= luminance(canvas) ? surface : canvas;
+  const page = noLighterThan(canvas, rgbToOklch(card).L - PAGE_STEP);
+  const pageLightness = rgbToOklch(page).L;
+  return {
+    ...roles,
+    canvas: toHex(page),
+    surface: toHex(card),
+    sidebar: toHex(noLighterThan(rgbOf(roles, "sidebar"), pageLightness)),
+    accentSurface: toHex(noLighterThan(rgbOf(roles, "accentSurface"), pageLightness - NESTED_STEP)),
+  };
+}
+
+/**
+ * The tokens the web draws one of Dot's own palettes with for one scheme: its roles grouped (`groupedRoles`), then
+ * `paletteTokens`. One's own themes keep the very colours the owner picked (`paletteTokens` alone).
+ */
+export function webPaletteTokens(roles) {
+  return paletteTokens(groupedRoles(roles));
 }
