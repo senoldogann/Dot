@@ -307,6 +307,8 @@
                     200,
                     #"{"window":"24h","since":\#(now - 86400),"until":\#(now),"runs":14,"rows":[{"stage":"model","name":"claude_code:sonnet · step","n":212,"p50":4.2,"p95":11.8,"p99":19.0,"max":31.5,"over_3s":140},{"stage":"tool","name":"shell","n":88,"p50":0.4,"p95":2.1,"p99":6.0,"max":9.8,"over_3s":3}]}"#
                 )
+            case ("GET", "/api/diagnostics/daily"):
+                return (200, dailyFixture(now: now))
             case ("GET", "/api/licences"):
                 return (
                     200,
@@ -476,6 +478,34 @@
 
         private func status(engaged: Bool) -> String {
             #"{"version":"0.2.0","uptime_s":93600,"active_runs":["run_a","run_b"],"pending_approvals":1,"scheduler_running":\#(!engaged),"failsafe_engaged":\#(engaged),"approvals":"yolo","goal_mode":true,"models":\#(modelsConfig),"resume":{"resume":"safe","resume_within_s":3600}}"#
+        }
+
+        /// Day by day on the Speed page (item 2305): 14 days that end today, each with the numbers the page shows, the
+        /// first four not counted (no `runs` row), today's counted so far.
+        private func dailyFixture(now: Double) -> String {
+            let calendar: Calendar = Calendar(identifier: .gregorian)
+            let today: Date = Date(timeIntervalSince1970: now)
+            let format: DateFormatter = DateFormatter()
+            format.calendar = calendar
+            format.locale = Locale(identifier: "en_US_POSIX")
+            format.dateFormat = "yyyy-MM-dd"
+            let days: [String] = (0..<14).reversed().map { back in format.string(from: calendar.date(byAdding: .day, value: -back, to: today)!) }
+            var rows: [String] = []
+            for (index, day) in days.enumerated() where index >= 4 {
+                let wave: Double = sin(Double(index))
+                let values: [(String, String, Double, Int)] = [
+                    ("runs", "", 40 + 10 * wave, 40), ("first_text_p50", "", 3.2 - 0.12 * Double(index) + 0.3 * wave, 30),
+                    ("first_token_p50", "", 2.1 + 0.3 * wave, 900), ("run_done_p50", "", 95 + 20 * wave, 30),
+                    ("gap_daemon_p95", "", 0.22 + 0.03 * wave, 1000), ("daemon_ready_max", "", 6.5 + wave, 1),
+                    ("achieved_share", "", 0.62 + 0.015 * Double(index), 40), ("ending", "stopped", Double(Int(4 + 3 * wave)), 4),
+                    ("retries", "", Double(Int(2 + 2 * wave)), 2), ("steers", "", Double(Int(5 + 3 * wave)), 5),
+                    ("questions", "", Double(Int(9 + 5 * wave)), 9), ("stalls", "", Double(Int(5 + 4 * wave)), 5),
+                    ("tool_errors", "", 180 + 40 * wave, 5000), ("tokens_per_done", "", 3_900_000 - 90_000 * Double(index), 30),
+                    ("cache_share", "", 0.88 + 0.01 * wave, 3000),
+                ]
+                rows += values.map { name, dim, value, n in #"{"day":"\#(day)","name":"\#(name)","dim":"\#(dim)","value":\#(value),"n":\#(n)}"# }
+            }
+            return #"{"days":[\#(days.map { "\"\($0)\"" }.joined(separator: ","))],"today":"\#(days.last!)","rows":[\#(rows.joined(separator: ","))]}"#
         }
 
         /// The skills and connected apps of other agents (item 2212): one skill to add, one Dot reads already, a server

@@ -23,6 +23,17 @@
         }
       }
     },
+    "%@ M": {
+      "comment": "Speed › Day by day: millions; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ milyon"
+          }
+        }
+      }
+    },
     "%@ MB": {
       "comment": "Maintenance › Performance: megabytes",
       "localizations": {
@@ -254,6 +265,17 @@
         }
       }
     },
+    "%@ k": {
+      "comment": "Speed › Day by day: thousands; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bin"
+          }
+        }
+      }
+    },
     "%@ late": {
       "comment": "Work order: how late it is; the argument is a span such as 2 h",
       "localizations": {
@@ -261,6 +283,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ gecikti"
+          }
+        }
+      }
+    },
+    "%@ less than yesterday": {
+      "comment": "Speed › Day by day: the argument is how much less",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünden %@ az"
+          }
+        }
+      }
+    },
+    "%@ min": {
+      "comment": "Speed › Day by day: minutes; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dk"
+          }
+        }
+      }
+    },
+    "%@ more than yesterday": {
+      "comment": "Speed › Day by day: the argument is how much more",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünden %@ fazla"
           }
         }
       }
@@ -349,6 +404,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekibi şu an %@ inceliyor. Sıklığı burada seçersen bu bot yönetici olur."
+          }
+        }
+      }
+    },
+    "%@ s": {
+      "comment": "Speed › Day by day: seconds; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sn"
           }
         }
       }
@@ -994,6 +1060,35 @@
         }
       }
     },
+    "%lld points": {
+      "comment": "Speed › Day by day: percentage points; the argument is how many",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld point"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld points"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld puan"
+          }
+        }
+      }
+    },
     "%lld pt": {
       "comment": "Appearance: the body text's size in points",
       "localizations": {
@@ -1589,6 +1684,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir sohbet zamanlaması Mac'inde düzenlenir."
+          }
+        }
+      }
+    },
+    "A chat task, from your message to its end": {
+      "comment": "Speed › Day by day: how long a chat's task took, median",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sohbet görevi, mesajından sonuna kadar"
           }
         }
       }
@@ -4068,6 +4174,17 @@
         }
       }
     },
+    "Cheaper": {
+      "comment": "Speed › Day by day: the group of how much model use a task takes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha ucuz"
+          }
+        }
+      }
+    },
     "Check": {
       "comment": "Browser: checks that Chrome can read sign-ins",
       "localizations": {
@@ -5220,6 +5337,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gün"
+          }
+        }
+      }
+    },
+    "Day by day": {
+      "comment": "Speed: each day's numbers of the last 14 days (item 2305)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gün gün"
           }
         }
       }
@@ -6788,6 +6916,17 @@
         }
       }
     },
+    "Dot's own wait between two steps (the slowest 1 in 20)": {
+      "comment": "Speed › Day by day: Dot's gap between steps, 95th percentile",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un iki adım arasındaki kendi beklemesi (en yavaş 20'de 1)"
+          }
+        }
+      }
+    },
     "Dot's own work": {
       "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews\nModels section: the model that decides Dot's own work",
       "localizations": {
@@ -6839,6 +6978,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un ayarı"
+          }
+        }
+      }
+    },
+    "Dot's start, until it answers": {
+      "comment": "Speed › Day by day: the longest start of the day",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un açılıp yanıt vermesine kadar"
           }
         }
       }
@@ -7653,6 +7803,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hızlı model"
+          }
+        }
+      }
+    },
+    "Faster": {
+      "comment": "Speed › Day by day: the group of how fast Dot answers",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha hızlı"
           }
         }
       }
@@ -10803,6 +10964,17 @@
         }
       }
     },
+    "Messages you sent again (Retry)": {
+      "comment": "Speed › Day by day: retries",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden gönderdiğin mesajlar (Yeniden dene)"
+          }
+        }
+      }
+    },
     "Messages, labels, and headings scale with this size.": {
       "comment": "Appearance: under the preview sentence",
       "localizations": {
@@ -10887,6 +11059,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Model adı"
+          }
+        }
+      }
+    },
+    "Model use per finished task": {
+      "comment": "Speed › Day by day: tokens per finished task",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmiş görev başına model kullanımı"
           }
         }
       }
@@ -11965,6 +12148,17 @@
         }
       }
     },
+    "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": {
+      "comment": "Speed › Day by day: before the first night",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda."
+          }
+        }
+      }
+    },
     "No work orders yet": {
       "comment": "Work orders: empty",
       "localizations": {
@@ -12636,6 +12830,17 @@
         }
       }
     },
+    "Nothing yet today": {
+      "comment": "Speed › Day by day: no sample today",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün henüz yok"
+          }
+        }
+      }
+    },
     "Notifications": {
       "comment": "Component gallery (debug builds): a heading or sample text\nSettings row",
       "localizations": {
@@ -13061,6 +13266,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir kez, %@"
+          }
+        }
+      }
+    },
+    "One bar a day for the last %lld days; today's, on the right, is counted so far.": {
+      "comment": "Speed › Day by day: footnote; the argument is how many days",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son %lld günün her biri için bir çubuk; sağdaki bugünün, şimdiye kadar sayılanı."
           }
         }
       }
@@ -14636,6 +14852,17 @@
         }
       }
     },
+    "Questions tasks left you": {
+      "comment": "Speed › Day by day: questions tasks asked the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin sana bıraktığı sorular"
+          }
+        }
+      }
+    },
     "Queue": {
       "comment": "Follow-up setting: queued after the run",
       "localizations": {
@@ -16011,6 +16238,17 @@
         }
       }
     },
+    "Same as yesterday": {
+      "comment": "Speed › Day by day: no change since yesterday",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünküyle aynı"
+          }
+        }
+      }
+    },
     "Save": {
       "comment": "Browser: saves Chrome's developer port\nBrowser: saves the page appearance\nEdit sheet toolbar: keeps the edits\nWeb search: saves the key",
       "localizations": {
@@ -17265,6 +17503,17 @@
         }
       }
     },
+    "Share the model reused from its earlier reading": {
+      "comment": "Speed › Day by day: the share of a step's input the provider's cache served",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelin önceki okumasından yeniden kullandığı pay"
+          }
+        }
+      }
+    },
     "Share with all bots": {
       "comment": "Skills: make this bot's skill available to all",
       "localizations": {
@@ -17752,6 +18001,28 @@
         }
       }
     },
+    "Smarter": {
+      "comment": "Speed › Day by day: the group of how well tasks end",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha akıllı"
+          }
+        }
+      }
+    },
+    "Smoother": {
+      "comment": "Speed › Day by day: the group of stalls and failed steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha akıcı"
+          }
+        }
+      }
+    },
     "Snapshots": {
       "comment": "Settings: capturing a Mac window for a message (item 2213)",
       "localizations": {
@@ -18090,6 +18361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu türden adımlar bu sohbette sormadan yapılır"
+          }
+        }
+      }
+    },
+    "Steps that failed": {
+      "comment": "Speed › Day by day: the share of tool calls that failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısız olan adımlar"
           }
         }
       }
@@ -18801,6 +19083,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevler şu modda başlar"
+          }
+        }
+      }
+    },
+    "Tasks the check found done": {
+      "comment": "Speed › Day by day: the share of goal checks that said achieved",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrolün bitti dediği görevler"
+          }
+        }
+      }
+    },
+    "Tasks you stopped": {
+      "comment": "Speed › Day by day: tasks the owner stopped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdurduğun görevler"
           }
         }
       }
@@ -20180,6 +20484,28 @@
         }
       }
     },
+    "Times a task went round in circles": {
+      "comment": "Speed › Day by day: the watchdog's warnings",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görevin yerinde saydığı anlar"
+          }
+        }
+      }
+    },
+    "Times you stepped in while a task worked": {
+      "comment": "Speed › Day by day: the owner's messages to a task at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev çalışırken araya girdiğin anlar"
+          }
+        }
+      }
+    },
     "Timestamps": {
       "comment": "General section: how clocks read",
       "localizations": {
@@ -20737,6 +21063,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okunmamış"
+          }
+        }
+      }
+    },
+    "Until a model writes its first word": {
+      "comment": "Speed › Day by day: a model's first token, median",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir modelin ilk kelimesine kadar"
+          }
+        }
+      }
+    },
+    "Until you see Dot's first words": {
+      "comment": "Speed › Day by day: from a message to the first words of the task's own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un ilk sözlerini görene kadar"
           }
         }
       }

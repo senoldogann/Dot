@@ -67,5 +67,10 @@ extension DaemonAPI {
         try await get("/api/diagnostics/speed", query: [URLQueryItem(name: "window", value: window)])
     }
 
+    /// `GET /api/diagnostics/daily` (item 2305): the daily numbers of the last `days` days, today's read now.
+    public func daily(days: Int) async throws(DaemonRequestError) -> DailyView {
+        try await get("/api/diagnostics/daily", query: [URLQueryItem(name: "days", value: String(days))])
+    }
+
     public func licences() async throws(DaemonRequestError) -> LicencesView { try await get("/api/licences", query: []) }
 }

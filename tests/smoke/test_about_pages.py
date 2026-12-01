@@ -13,8 +13,10 @@ import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -29,6 +31,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.daily import DailyMetric, local_day
 from dotagent.tools.shell import read_login_env
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -373,6 +376,64 @@ async def test_the_speed_page_shows_each_stage_of_the_runs_with_its_percentiles(
                         "1 run in the last 7 days. Times are in seconds."
                     )
                     # Nothing on the page is wider than the window: a table scrolls in its own box.
+                    wide: bool = await page.evaluate(
+                        "() => document.documentElement.scrollWidth > document.documentElement.clientWidth"
+                    )
+                    assert not wide, width
+                    await page.close()
+            finally:
+                await browser.close()
+
+
+async def test_the_speed_page_shows_each_days_numbers_with_today_and_the_change(login_env: dict[str, str]) -> None:
+    """Item 2305: Day by day reads the numbers the daemon kept (item 2304) and today's as its events say so far: a line
+    a number in four groups, today's value, its change since yesterday in words and in the good or bad colour, and a bar
+    a day, wide and light and on a phone in the dark; the API refuses more days than it keeps."""
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+            zone: ZoneInfo = runtime.schedule_zone
+            today: date = local_day(time.time(), zone)
+            yesterday: str = (today - timedelta(days=1)).isoformat()
+            await runtime.store.put_day_metrics(
+                yesterday,
+                [
+                    DailyMetric(day=yesterday, name="runs", dim="", value=6, n=6),
+                    DailyMetric(day=yesterday, name="ending", dim="stopped", value=3, n=3),
+                    DailyMetric(day=yesterday, name="first_token_p50", dim="", value=2.4, n=40),
+                    DailyMetric(day=yesterday, name="achieved_share", dim="", value=0.5, n=10),
+                ],
+            )
+            async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as client:
+                view = (await client.get("/api/diagnostics/daily", params={"days": 14})).json()
+                assert len(view["days"]) == 14 and view["days"][-1] == view["today"] == today.isoformat()
+                assert {"day": yesterday, "name": "ending", "dim": "stopped", "value": 3.0, "n": 3} in view["rows"]
+                assert {(row["day"], row["name"]) for row in view["rows"]} >= {(today.isoformat(), "runs")}
+                assert (await client.get("/api/diagnostics/daily", params={"days": 61})).status_code == 422
+            host, port = "127.0.0.1", int(address.rpartition(":")[2])
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                for width, scheme in _SHOTS:
+                    page: Page = await browser.new_page(
+                        viewport={"width": width, "height": 900}, color_scheme=scheme, reduced_motion="reduce"
+                    )
+                    await page.goto(ui_url(host, port, TOKEN))
+                    await page.goto(f"{address}/#/settings/speed")
+                    await page.get_by_role("button", name="Day by day").click()
+                    groups: Locator = page.locator("section.daily-group")
+                    await expect(groups.locator(".card-head")).to_have_text(
+                        ["Faster", "Smarter", "Smoother", "Cheaper"]
+                    )
+                    stopped: Locator = page.locator('.daily-line[data-line="stopped"]')
+                    await expect(stopped.locator(".daily-label")).to_have_text("Tasks you stopped")
+                    await expect(stopped.locator(".daily-value")).to_have_text("0")
+                    change: Locator = stopped.locator(".daily-change")
+                    await expect(change).to_have_text("3 less than yesterday")
+                    await expect(change).to_have_class(re.compile(r"\bgood\b"))
+                    await expect(stopped.locator("rect.daily-bar")).to_have_count(14)
+                    # No step today: today's first token is not there, and yesterday's is not set against nothing.
+                    token: Locator = page.locator('.daily-line[data-line="firstToken"]')
+                    await expect(token.locator(".daily-value")).to_have_text("–")
+                    await expect(token.locator(".daily-change")).to_have_text("Nothing yet today")
                     wide: bool = await page.evaluate(
                         "() => document.documentElement.scrollWidth > document.documentElement.clientWidth"
                     )

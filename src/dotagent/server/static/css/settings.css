@@ -5919,3 +5919,74 @@
 .speed-table td.speed-slow {
   color: var(--bad);
 }
+
+/* Day by day (item 2305): a line a number, its words and today's value with the change on the left, a bar a day on the
+   right; today's bar in the accent, a day with nothing a short mark. On a phone the bars go under the words. */
+.daily-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.daily-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+
+.daily-text {
+  min-width: 0;
+}
+
+.daily-label {
+  color: var(--text-2);
+}
+
+.daily-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2, 8px);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-value {
+  font-size: var(--text-lg, 17px);
+}
+
+.daily-change {
+  color: var(--muted);
+  font-size: var(--text-sm, 13px);
+}
+
+.daily-change.good {
+  color: var(--ok);
+}
+
+.daily-change.bad {
+  color: var(--bad);
+}
+
+.daily-bars {
+  flex: none;
+}
+
+.daily-bar {
+  fill: var(--border-strong);
+}
+
+.daily-bar.today {
+  fill: var(--accent);
+}
+
+.daily-bar.empty {
+  fill: var(--border);
+}
+
+@media (max-width: 520px) {
+  .daily-line {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
