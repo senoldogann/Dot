@@ -3,7 +3,7 @@ data, and times of day."""
 
 import re
 import unicodedata
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import datetime
 
 from pydantic import JsonValue
@@ -413,13 +413,20 @@ def redact_json(value: JsonValue, known: Sequence[str] = ()) -> JsonValue:
     """Mask secrets inside every string of a JSON value, ``known`` (the secrets Dot holds) word for word too
     (:func:`redact_known`), and the whole string of a field whose name names a secret (``{"password": "hunter2"}``),
     however it looks."""
+    return redact_json_by(value, lambda text: redact_known(text, known))
+
+
+def redact_json_by(value: JsonValue, mask: Callable[[str], str]) -> JsonValue:
+    """:func:`redact_json` with each string masked by ``mask`` in place of :func:`redact_known`: a caller that masks the
+    same strings again and again (a run's loop state, item 2320) gives one that recalls what it masked. The whole string
+    of a field whose name names a secret is masked as :func:`redact_json` masks it."""
     if isinstance(value, str):
-        return redact_known(value, known)
+        return mask(value)
     if isinstance(value, list):
-        return [redact_json(item, known) for item in value]
+        return [redact_json_by(item, mask) for item in value]
     if isinstance(value, dict):
         return {
-            key: _mask_whole(item) if _secret_field(key, item) else redact_json(item, known)
+            key: _mask_whole(item) if _secret_field(key, item) else redact_json_by(item, mask)
             for key, item in value.items()
         }
     return value
