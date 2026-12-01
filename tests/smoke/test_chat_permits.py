@@ -273,7 +273,7 @@ async def test_a_permit_never_answers_money_nor_a_step_of_dots_own_initiative(
     paying: asyncio.Task[Authorization] = asyncio.create_task(_gate(runtime, run, chat).authorize_recorded(payment))
     handed = await _card(_Local(runtime), set())
     assert handed["severity"] == "handoff"
-    await runtime.approvals.resolve(str(handed["id"]), False, "test", "")
+    await runtime.approvals.resolve(str(handed["id"]), False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(_WAIT_S):
             await paying
@@ -282,7 +282,7 @@ async def test_a_permit_never_answers_money_nor_a_step_of_dots_own_initiative(
     )
     asked = await _card(_Local(runtime), {str(handed["id"])})
     assert asked["tool"] == "apple_script"
-    await runtime.approvals.resolve(str(asked["id"]), False, "test", "")
+    await runtime.approvals.resolve(str(asked["id"]), False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(_WAIT_S):
             await own

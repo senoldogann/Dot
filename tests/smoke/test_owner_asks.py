@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from payment_proofs import OwnersFace
 
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization
@@ -22,7 +23,7 @@ from dotagent.agent.gate import RunGate, SiteLocks
 from dotagent.agent.manager import BACKGROUND_SOURCE, RunManager
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig, SpendCap, load_config
-from dotagent.core.errors import ApprovalRejected, HandedOff
+from dotagent.core.errors import ApprovalRejected, HandedOff, PaymentNotProven
 from dotagent.core.paths import ensure_layout
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
@@ -106,6 +107,8 @@ class Room:
     bus: EventBus
     broker: ApprovalBroker
     run: RunRecord
+    # The owner's Face ID, which a payment's yes carries (item 2339).
+    face: OwnersFace
 
 
 @pytest_asyncio.fixture
@@ -129,7 +132,10 @@ async def room(tmp_path: Path) -> AsyncIterator[Room]:
             None,
             None,
         )
-        yield Room(store=store, bus=bus, broker=ApprovalBroker(store, bus, WAIT_S), run=run)
+        broker: ApprovalBroker = ApprovalBroker(store, bus, WAIT_S)
+        face: OwnersFace = OwnersFace(tmp_path)
+        face.wire(broker)
+        yield Room(store=store, bus=bus, broker=broker, run=run, face=face)
     finally:
         await store.close()
 
@@ -179,7 +185,7 @@ async def test_in_yolo_the_owners_chat_hands_a_payment_to_them(room: Room) -> No
     question: ApprovalRecord = await _pending(room.store)
     # Money is handed to the owner, as in every mode that asks: stricter than a question, it stands.
     assert (question.tool, question.severity) == (PAYMENT.tool, "handoff")
-    await room.broker.resolve(question.id, True, "test", "")
+    await room.broker.resolve(question.id, True, "test", "", None)
     # The owner's yes to a hand-off is that they paid themselves: the run is told so and does not pay.
     with pytest.raises(HandedOff):
         async with asyncio.timeout(WAIT_S):
@@ -191,7 +197,7 @@ async def test_a_rule_that_allows_a_payment_does_not_answer_and_the_owners_no_re
     gate: RunGate = _gate(room, "yolo", owners_chat=True)
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(PAYMENT))
     question: ApprovalRecord = await _pending(room.store)
-    await room.broker.resolve(question.id, False, "test", "not this one")
+    await room.broker.resolve(question.id, False, "test", "not this one", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await asked
@@ -222,7 +228,7 @@ async def _handed_to_the_owner(room: Room, gate: RunGate) -> None:
                 event = await events.queue.get()
     assert (question.tool, question.severity) == (PAYMENT.tool, "handoff")
     assert event.data["approval_id"] == question.id
-    await room.broker.resolve(question.id, False, "test", "")
+    await room.broker.resolve(question.id, False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await asked
@@ -267,7 +273,7 @@ async def test_a_schedules_run_in_the_owners_chat_sends_unjudged_and_hands_a_pay
     paid: asyncio.Task[Authorization] = asyncio.create_task(paying.authorize_recorded(PAYMENT))
     handed: ApprovalRecord = await _pending(room.store)
     assert handed.severity == "handoff"
-    await room.broker.resolve(handed.id, False, "test", "")
+    await room.broker.resolve(handed.id, False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await paid
@@ -297,7 +303,13 @@ async def test_a_payment_within_its_pre_approved_cap_asks_the_owner_as_the_other
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(step))
     question: ApprovalRecord = await _pending(room.store)
     assert question.severity != "handoff" and PAYMENT_REASON in question.summary, question
-    await room.broker.resolve(question.id, True, "test", "")
+    # Item 2339: in yolo, and in free mode too, a yes without the owner's own proof (Face ID, a passkey) is refused,
+    # and the card stays open for the one that has it.
+    room.broker.switch_free(True)
+    with pytest.raises(PaymentNotProven):
+        await room.broker.resolve(question.id, True, "test", "", None)
+    assert (await room.store.get_approval(question.id)).status == "pending" and not asked.done()
+    await room.broker.resolve(question.id, True, "test", "", room.face.proof(question.id))
     async with asyncio.timeout(WAIT_S):
         done: Authorization = await asked
     assert done.decision.answered_by == "user"

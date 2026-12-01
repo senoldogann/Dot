@@ -2,14 +2,17 @@
 
 import asyncio
 import time
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from dotagent.agent.declined import OWNER_DECIDERS
 from dotagent.agent.parking import KEPT_HERE, KEPT_OVERALL, Parking
-from dotagent.core.errors import RunConflict
+from dotagent.core.errors import PaymentNotProven, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.events import EventBus
+from dotagent.payments.keys import is_payment
+from dotagent.payments.proof import PaymentProof
 from dotagent.store.db import Store
 from dotagent.store.models import ApprovalRecord
 
@@ -19,6 +22,12 @@ log = get_logger(__name__)
 QUESTION_LEFT_EVENT: str = "question_left"
 # Who decides a question that nobody answered before its deadline.
 TIMEOUT_DECIDER: str = "timeout"
+# Whether a proof answers a payment's card (``dotagent.payments.keys.proves`` over the keys the owner registered).
+type PaymentProven = Callable[[ApprovalRecord, PaymentProof], Awaitable[bool]]
+_UNPROVEN: str = (
+    "a payment is approved only with your own proof: Face ID in Dot Next, or a passkey in the web UI; a tap, a click, "
+    "a key or a token alone never approves one"
+)
 
 
 class ApprovalOutcome(FrozenModel):
@@ -62,6 +71,13 @@ class ApprovalBroker:
         self._free: bool = False
         self._waiting: dict[str, asyncio.Future[ApprovalOutcome]] = {}
         self._run_of: dict[str, str] = {}
+        # How a payment's proof is judged (item 2339); ``None`` until the runtime sets it, and then no payment is
+        # approved at all.
+        self._proven: PaymentProven | None = None
+
+    def prove_payments_with(self, proven: PaymentProven) -> None:
+        """Judge the proof of a payment's yes with ``proven`` from now on (item 2339)."""
+        self._proven = proven
 
     @property
     def free(self) -> bool:
@@ -246,10 +262,25 @@ class ApprovalBroker:
             )
         return lapsed
 
-    async def grant(self, record: ApprovalRecord, decided_by: str, note: str, permit_until: float) -> ApprovalRecord:
+    async def _proven_if_paid(self, record: ApprovalRecord, decided_by: str, proof: PaymentProof | None) -> None:
+        """Raise :class:`PaymentNotProven` for a yes to the payment card ``record`` that ``proof`` does not prove (item
+        2339); nothing for any other card."""
+        if not is_payment(record):
+            return
+        if proof is not None and self._proven is not None and await self._proven(record, proof):
+            log.info("payment_yes_proven", approval_id=record.id, kind=proof.kind)
+            return
+        log.warning("payment_yes_unproven", approval_id=record.id, decided_by=decided_by, proof=proof is not None)
+        raise PaymentNotProven(_UNPROVEN, {"approval_id": record.id})
+
+    async def grant(
+        self, record: ApprovalRecord, decided_by: str, note: str, permit_until: float, proof: PaymentProof | None
+    ) -> ApprovalRecord:
         """Store the owner's yes to an ask kept for them (item 483), holding until ``permit_until`` and unused, and tell
         no page yet: they are told once the yes reached the conversation (:meth:`announce`), or it is taken back
-        (:meth:`reopen`). Raises when the step was decided meanwhile."""
+        (:meth:`reopen`). Raises when the step was decided meanwhile, and for a payment's yes without its proof (item
+        2339)."""
+        await self._proven_if_paid(record, decided_by, proof)
         granted: ApprovalRecord = await self._store.grant_permit(record.id, decided_by, note, permit_until)
         if (granted.status, granted.decided_by, granted.permit_until) != ("approved", decided_by, permit_until):
             raise RunConflict("approval was decided meanwhile", {"approval_id": record.id, "status": granted.status})
@@ -281,13 +312,21 @@ class ApprovalBroker:
             digest, parking.thread_id, parking.campaign_id, tuple(sorted(OWNER_DECIDERS))
         )
 
-    async def resolve(self, approval_id: str, approve: bool, decided_by: str, note: str) -> ApprovalRecord:
+    async def resolve(
+        self, approval_id: str, approve: bool, decided_by: str, note: str, proof: PaymentProof | None
+    ) -> ApprovalRecord:
         """Record a decision. Raises if the approval does not exist or was already decided. A question a run left has
         no waiter, so its ``approval_decided`` is sent here; one a run of another process waits for is taken from the
-        store by that process (:meth:`take_stored_decisions`)."""
+        store by that process (:meth:`take_stored_decisions`).
+
+        A yes to a payment (item 2339, the owner's yes of 2026-12-01) is taken only with ``proof`` the owner's body
+        gave, judged here, under every route that decides and in every mode: a :class:`PaymentNotProven` otherwise,
+        and the card stays open. A no needs none."""
         record: ApprovalRecord = await self._store.get_approval(approval_id)
         if record.status not in ("pending", "left"):
             raise RunConflict("approval is not open", {"approval_id": approval_id, "status": record.status})
+        if approve:
+            await self._proven_if_paid(record, decided_by, proof)
         status: Literal["approved", "denied"] = "approved" if approve else "denied"
         decided: ApprovalRecord = await self._store.decide_approval(approval_id, status, decided_by, note)
         if (decided.status, decided.decided_by, decided.note) != (status, decided_by, note):

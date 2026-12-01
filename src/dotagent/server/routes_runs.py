@@ -802,15 +802,15 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 {"approval_id": approval_id},
             )
         if not (request.approve and request.remember):
-            return await ctx.manager.decide(approval_id, request.approve, request.by, request.note)
+            return await ctx.manager.decide(approval_id, request.approve, request.by, request.note, request.proof)
         record: ApprovalRecord = await store.get_approval(approval_id)
         found: tuple[str, str] | None = await _rememberable(record)
         if found is None:
             # A run that no longer works here (the daemon started again while its card stood): the yes is stored, for
             # this step alone.
-            return await ctx.manager.decide(approval_id, True, request.by, request.note)
+            return await ctx.manager.decide(approval_id, True, request.by, request.note, request.proof)
         chat, kind = found
-        decided: ApprovalRecord = await ctx.manager.decide(approval_id, True, request.by, request.note)
+        decided: ApprovalRecord = await ctx.manager.decide(approval_id, True, request.by, request.note, request.proof)
         # Kept once the yes is stored, so that no step goes on a yes that was not (the pre-push review of item 866).
         if decided.status == "approved":
             await store.add_chat_permit(chat, kind, approval_id)
@@ -849,7 +849,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         # was answered otherwise meanwhile (two tabs, its deadline). All or none, in one write (item 2040).
         saved: list[HeldSecret] = await asyncio.to_thread(save_secrets, run.thread_id, answers)
         try:
-            answered: ApprovalRecord = await ctx.runtime.approvals.resolve(approval_id, True, UI_SOURCE, "")
+            answered: ApprovalRecord = await ctx.runtime.approvals.resolve(approval_id, True, UI_SOURCE, "", None)
         except Exception:
             # Whatever kept the card from being answered (another answer, a run deleted meanwhile), the secrets are
             # not left held for the chat (the review of 2026-11-01).

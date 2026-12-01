@@ -349,7 +349,7 @@ async def test_a_chats_view_holds_the_questions_its_runs_left_until_they_are_ans
     question = await served.runtime.approvals.leave(root.id, "ask_user", "Which plan?", "question", question_args)
     secret = await served.runtime.approvals.leave(root.id, "ask_secret", "The code Stripe sent", "secret", secret_args)
     answered = await served.runtime.approvals.leave(root.id, "ask_user", "Which day?", "question", {})
-    await served.runtime.approvals.resolve(answered.id, True, "ui", "Monday")
+    await served.runtime.approvals.resolve(answered.id, True, "ui", "Monday", None)
     await store.finish_run(root.id, "done", "ok")
 
     view: dict[str, object] = (await served.http.get(f"/api/threads/{chat.id}/view")).json()
@@ -360,7 +360,7 @@ async def test_a_chats_view_holds_the_questions_its_runs_left_until_they_are_ans
     (row,) = [one for one in listed["threads"] if one["summary"]["id"] == chat.id]  # type: ignore[attr-defined]
     assert row["asks"] == 2
 
-    await served.runtime.approvals.resolve(question.id, False, "ui", "")
+    await served.runtime.approvals.resolve(question.id, False, "ui", "", None)
     view = (await served.http.get(f"/api/threads/{chat.id}/view")).json()
     assert [one["id"] for one in view["asks"]] == [secret.id]  # type: ignore[attr-defined, index]
 

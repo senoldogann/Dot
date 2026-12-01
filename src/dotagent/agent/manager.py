@@ -185,6 +185,7 @@ from dotagent.memory.service import REFLECTION_SOURCE, SavedMemory
 from dotagent.memory.supersede import Replacing
 from dotagent.notify.owner import tell_owner
 from dotagent.opencode.run import run_in_opencode
+from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
 from dotagent.proactive import INITIATIVE_SOURCE, NOTICE_SOURCE, REPLY_SOURCE, UNWATCHED_SOURCES, WATCHER_SOURCE
 from dotagent.proactive.text import one_line
@@ -3386,7 +3387,9 @@ class RunManager:
         # A chat whose runs are gone (pruned with age) starts its queue all the same, with no run to follow.
         await self._drain(thread_id, await self._newest_run_id(thread_id))
 
-    async def decide(self, approval_id: str, approve: bool, source: str, note: str) -> ApprovalRecord:
+    async def decide(
+        self, approval_id: str, approve: bool, source: str, note: str, proof: PaymentProof | None
+    ) -> ApprovalRecord:
         """Record the user's decision on an approval or a question (``ApprovalBroker.resolve``); ``source`` is where it
         was made (``ui``, ``cli``).
 
@@ -3401,14 +3404,14 @@ class RunManager:
         async with self._answering:
             record: ApprovalRecord = await self._runtime.store.get_approval(approval_id)
             if record.status != "left":
-                return await self._runtime.approvals.resolve(approval_id, approve, source, note)
+                return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
             if record.kept_until is not None:
-                return await self._decide_kept(record, approve, source, note)
+                return await self._decide_kept(record, approve, source, note, proof)
             if approve and note.strip() == "":
                 raise InvalidValueError("the answer to the question is empty", {"approval_id": approval_id})
             if approve:
                 await self._carry_on(record, source, note)
-            return await self._runtime.approvals.resolve(approval_id, approve, source, note)
+            return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
 
     async def resumable(self, run: RunRecord) -> bool:
         """Whether ``run`` can be resumed: see :func:`dotagent.agent.resume.can_resume`."""
@@ -3837,7 +3840,9 @@ class RunManager:
                 "the thread went on after the run to resume", {"run_id": run_id, "newest_run_id": newest_run_id}
             )
 
-    async def _decide_kept(self, record: ApprovalRecord, approve: bool, source: str, note: str) -> ApprovalRecord:
+    async def _decide_kept(
+        self, record: ApprovalRecord, approve: bool, source: str, note: str, proof: PaymentProof | None
+    ) -> ApprovalRecord:
         """The owner's answer to a step a run kept for them (items 482, 483). "I did it" carries the work on in the
         step's chat (:meth:`_carry_kept`), delivered before the step is decided, so one that cannot be delivered leaves
         it open. "Allow once" stores the yes first, unused and told to no page, so that the step the run does again
@@ -3847,21 +3852,21 @@ class RunManager:
         if record.kept_until is not None and record.kept_until <= now:
             await self._runtime.approvals.lapse(record)
             raise RunConflict("this step was kept for you too long and has lapsed", {"approval_id": record.id})
-        return await self._answer_kept(record, approve, source, note, now)
+        return await self._answer_kept(record, approve, source, note, now, proof)
 
     async def _answer_kept(
-        self, record: ApprovalRecord, approve: bool, source: str, note: str, now: float
+        self, record: ApprovalRecord, approve: bool, source: str, note: str, now: float, proof: PaymentProof | None
     ) -> ApprovalRecord:
         """Decide a kept step as :meth:`_decide_kept` says, at ``now``."""
         if not approve:
-            return await self._runtime.approvals.resolve(record.id, False, source, note)
+            return await self._runtime.approvals.resolve(record.id, False, source, note, None)
         if record.severity == "handoff" or is_kept_send(record.args):
             # A send of a chat of Dot's own initiative (item 922): no yes is stored for any run of the chat to find. The
             # run it reaches may do the step exactly as its card showed it, once; any other asks the owner again.
             await self._carry_kept(record, source, note)
-            return await self._runtime.approvals.resolve(record.id, True, source, note)
+            return await self._runtime.approvals.resolve(record.id, True, source, note, proof)
         hours: float = self._runtime.config.policy.permit_hours
-        granted: ApprovalRecord = await self._runtime.approvals.grant(record, source, note, now + hours * 3600.0)
+        granted: ApprovalRecord = await self._runtime.approvals.grant(record, source, note, now + hours * 3600.0, proof)
         delivered: bool = False
         try:
             await self._carry_kept(record, source, note)

@@ -50,7 +50,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Dot uses the camera to attach photos, videos and scanned pages, and to read your Mac’s pairing code.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Dot asks for Face ID before free mode, in which no task asks you anything, is switched on from this iPhone, and before this iPhone is handed over to a task.</string>
+	<string>Dot asks for Face ID before free mode, in which no task asks you anything, is switched on from this iPhone, before this iPhone is handed over to a task, and before a payment is approved.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Dot looks at where this iPhone is, while Dot Next is open, when you ask it to or a task you gave it needs your location.</string>
 	<key>NSMicrophoneUsageDescription</key>

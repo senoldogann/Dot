@@ -145,3 +145,70 @@ struct PhoneHandoverSection: View {
         }
     }
 }
+
+// MARK: Passkeys that approve payments (item 2339)
+
+/// This Mac's page: the web UI's passkeys that wait for this phone, each confirmed with Face ID. A passkey made with
+/// the Mac's token answers no payment until a phone confirms it, so a task that reads that token makes none that does.
+struct PaymentPasskeysSection: View {
+    @Environment(AppModel.self) private var model: AppModel
+    @State private var keys: PaymentKeysView?
+    @State private var problem: SettingsFailure?
+    @State private var faceProblem: String?
+    @State private var busy: Bool = false
+
+    var body: some View {
+        Group {
+            if let keys, !keys.passkeys.isEmpty {
+                GroupedSection(
+                    header: String(localized: "Passkeys for payments", comment: "This Mac section: the web UI's passkeys that approve payments"),
+                    footer: String(
+                        localized: "A passkey approves payments in the web UI once you confirm it here with Face ID. Confirm only one you made yourself.",
+                        comment: "This Mac: footer under the passkeys")
+                ) {
+                    ForEach(keys.passkeys) { passkey in
+                        if passkey.confirmedBy == nil {
+                            Button { Task { await confirm(passkey) } } label: {
+                                ListRow(
+                                    systemImage: "person.badge.key", title: passkey.label,
+                                    description: String(localized: "Confirm with Face ID (\(passkey.origin))", comment: "This Mac: a passkey that waits for this phone"),
+                                    accessory: .none)
+                            }
+                            .buttonStyle(RowPressStyle())
+                            .disabled(busy)
+                        } else {
+                            ListRow(
+                                systemImage: "checkmark.seal", title: passkey.label,
+                                description: String(localized: "Approves payments", comment: "This Mac: a confirmed passkey"), accessory: .none)
+                        }
+                    }
+                }
+                if let faceProblem { Text(faceProblem).font(.footnote).foregroundStyle(Tone.secondary) }
+                if let problem { FailureBanner(failure: problem, macPlace: "", retry: nil) }
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        if case .loaded(let found) = await model.read({ api throws(DaemonRequestError) in try await api.paymentKeys() }) { keys = found }
+    }
+
+    private func confirm(_ passkey: PaymentPasskey) async {
+        busy = true
+        defer { busy = false }
+        let signature: String
+        do throws(PaymentFaceError) {
+            signature = try PaymentFace.sign(
+                passkeyMessage(passkey: passkey.id),
+                reason: String(localized: "Let this passkey approve payments in the web UI.", comment: "Face ID prompt: why confirming a passkey asks"))
+        } catch {
+            faceProblem = String(localized: "Face ID is needed to confirm it; the passcode is not taken here.", comment: "This Mac: Face ID failed or is off")
+            return
+        }
+        switch await model.write({ api throws(DaemonRequestError) in try await api.confirmPasskey(passkey.id, signature: signature) }) {
+        case .success: await load()
+        case .failure(let box): problem = box.failure
+        }
+    }
+}

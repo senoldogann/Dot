@@ -392,7 +392,9 @@ class RuntimeDesk:
         return await self._runtime.store.get_approval(approval_id)
 
     async def resolve(self, approval_id: str, approve: bool, note: str) -> None:
-        await self._runtime.approvals.resolve(approval_id, approve, CLI_DECIDER, note)
+        # A payment's yes needs the owner's own proof (item 2339), which the terminal cannot give: it is refused, and
+        # the card stays open for Dot Next or the web UI.
+        await self._runtime.approvals.resolve(approval_id, approve, CLI_DECIDER, note, None)
 
 
 class TerminalUi:

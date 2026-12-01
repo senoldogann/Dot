@@ -150,6 +150,7 @@ struct MacPage: View {
             }
             if let awakeProblem { FailureBanner(failure: awakeProblem, macPlace: String(localized: "Settings › Phone", comment: "Where on the Mac: the Phone page"), retry: nil) }
             PhoneHandoverSection()
+            PaymentPasskeysSection()
             GroupedSection(
                 header: String(localized: "This phone's key", comment: "This Mac section: the phone's own key"),
                 footer: String(

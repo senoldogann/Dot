@@ -4,4 +4,4 @@
 "NSCalendarsFullAccessUsageDescription" = "Dot, siz istediğinizde ya da verdiğiniz bir iş gerektirdiğinde takvimlerinizi okur ve onlara etkinlik ekler.";
 "NSRemindersFullAccessUsageDescription" = "Dot, siz istediğinizde ya da verdiğiniz bir iş gerektirdiğinde Anımsatıcılar’a anımsatıcı ekler.";
 "NSLocationWhenInUseUsageDescription" = "Dot, Dot Next açıkken, siz istediğinizde ya da verdiğiniz bir iş konumunuzu gerektirdiğinde bu iPhone’un nerede olduğuna bakar.";
-"NSFaceIDUsageDescription" = "Dot, hiçbir görevin size bir şey sormadığı serbest mod bu iPhone’dan açılmadan önce ve bu iPhone bir göreve teslim edilmeden önce Face ID ister.";
+"NSFaceIDUsageDescription" = "Dot, hiçbir görevin size bir şey sormadığı serbest mod bu iPhone’dan açılmadan önce bu iPhone bir göreve teslim edilmeden önce ve bir ödeme onaylanmadan önce Face ID ister.";

@@ -870,6 +870,14 @@ that hands the phone over unasked) and Take back (`DELETE /api/phone/lease`). On
 the rule: 403 for the Mac's token. While a task holds this phone, every write made with its key but
 `/api/phone/lease` is refused with 403 (item 2338): Take back first.
 
+### A payment's yes (item 2339)
+
+Dot Next keeps a Secure Enclave key that iOS uses only after Face ID (`PaymentFace`), and registers its public key at
+each start (`POST /api/phone/payment-key`, the phone's own key only). Allow on a payment's card asks Face ID, signs
+`dot-payment:<id>` and sends the yes at once with the proof (`proof` of `POST /api/approvals/{id}/decision`), never
+through the outbox; a cancelled Face ID sends nothing. This Mac's page lists the web UI's passkeys that wait for a phone,
+each confirmed with Face ID (`POST /api/payments/passkeys/{id}/confirm`). See [Safety](safety.md).
+
 ### Dot's asks to the phone (item 2051)
 
 A run reads the calendars of the owner's iPhone, adds an event or a reminder there, and asks where the phone is, with

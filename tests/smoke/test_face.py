@@ -218,7 +218,7 @@ async def test_the_face_tells_the_state_through_a_runs_life_and_wears_the_name(
                 await expect(face).to_have_attribute("data-state", "waiting")
                 assert await _favicon_state(page) == "waiting"
                 assert await page.evaluate(_ICON_LOADS) > 0, "the tab's icon does not load under the page's policy"
-                await manager.decide(question.id, True, "test", "blue")
+                await manager.decide(question.id, True, "test", "blue", None)
                 await expect(face).to_have_attribute("data-state", "working")
                 await _favicon_becomes(page, "working")
                 await page.screenshot(path=str(tmp_path / "working-1280-light.png"))
@@ -257,7 +257,7 @@ async def test_the_face_tells_the_state_through_a_runs_life_and_wears_the_name(
                 await browser.close()
     finally:
         if (await runtime.store.get_approval(question.id)).status == "pending":
-            await manager.decide(question.id, True, "test", "blue")
+            await manager.decide(question.id, True, "test", "blue", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended

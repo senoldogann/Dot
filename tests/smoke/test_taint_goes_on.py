@@ -135,7 +135,7 @@ async def test_the_run_that_tells_of_a_command_that_ended_starts_as_tainted_as_t
             asked: ApprovalRecord | None = await _asked_or_ended(runtime, told.id)
             assert asked is not None, "the note of the run that tells of the command was saved without asking"
             assert (asked.tool, TAINT_REASON in asked.summary) == ("memory_save", True)
-            await manager.decide(asked.id, False, UI_SOURCE, "")
+            await manager.decide(asked.id, False, UI_SOURCE, "", None)
             assert (await _ended(manager, told.id)).status == "done"
             # The events say so: the read tainted the first run, and the run that tells started tainted.
             assert ("terminal_open", True) in await _results(runtime, first.id)
@@ -161,7 +161,7 @@ async def test_the_note_that_tells_a_run_of_the_end_of_its_command_clears_no_tai
             asked: ApprovalRecord | None = await _asked_or_ended(runtime, run.id)
             assert asked is not None, "the note was saved without asking after the note of the end of the command"
             assert (asked.tool, TAINT_REASON in asked.summary) == ("memory_save", True)
-            await manager.decide(asked.id, False, UI_SOURCE, "")
+            await manager.decide(asked.id, False, UI_SOURCE, "", None)
             assert (await _ended(manager, run.id)).status == "done"
             told: list[str] = [
                 message.content
@@ -190,5 +190,5 @@ async def test_a_run_cut_off_after_it_read_a_terminal_is_resumed_tainted(login_e
             asked: ApprovalRecord | None = await _asked_or_ended(runtime, resumed.id)
             assert asked is not None, "the note of the resumed run was saved without asking"
             assert (asked.tool, TAINT_REASON in asked.summary) == ("memory_save", True)
-            await manager.decide(asked.id, False, UI_SOURCE, "")
+            await manager.decide(asked.id, False, UI_SOURCE, "", None)
             assert (await _ended(manager, resumed.id)).status == "done"

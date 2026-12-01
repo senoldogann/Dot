@@ -225,10 +225,10 @@ async def test_allow_once_begins_a_new_count_and_stop_does_not(manager: RunManag
     with pytest.raises(HopLimitReached):
         await manager._keep_to_the_hop_limit(over, "Hand it on")
     [card] = await _cards(manager, base)
-    await manager.decide(card.id, True, "ui", "stop it, please")
+    await manager.decide(card.id, True, "ui", "stop it, please", None)
     assert (await store.get_run(base.id)).hops == _LIMIT, "anything but Allow once leaves the count"
     with pytest.raises(HopLimitReached):
         await manager._keep_to_the_hop_limit(over, "Hand it on again")
     [again] = await _cards(manager, base)
-    await manager.decide(again.id, True, "ui", HOP_CARD_ALLOW)
+    await manager.decide(again.id, True, "ui", HOP_CARD_ALLOW, None)
     assert (await store.get_run(base.id)).hops == 0, "Allow once: the run's next hand-off counts from the owner's word"

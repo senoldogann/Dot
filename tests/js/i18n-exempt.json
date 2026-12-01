@@ -194,5 +194,6 @@
   "tool_errors": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
   "tokens_per_done": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
   "cache_share": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
-  "daily-change ${said.tone}": "a class name, not shown"
+  "daily-change ${said.tone}": "a class name, not shown",
+  "dot-payments": "the WebAuthn user name of Dot's payment passkeys, which the browser keeps, not a line shown by Dot"
 }

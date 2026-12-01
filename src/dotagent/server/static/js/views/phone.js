@@ -9,6 +9,7 @@
 // item 1197).
 
 import { api, blobUrl, holdsPhoneKey, unreachable } from "../api.js";
+import { addPasskey, passkeysWork } from "../paymentproof.js";
 import { copyText, duration, el } from "../dom.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, inlineLoading, loadingPanel, segmented, setCard, setRow, setSection, switchRowSetting } from "../panels.js";
@@ -139,6 +140,57 @@ function handoverSection(lease, reload) {
     lead: t("views.phone.handoverLead"),
     body: setCard(rule, holder),
   });
+}
+
+/**
+ * The card of the passkeys that approve payments (item 2339, `GET /api/payments/keys`): each with whether a paired
+ * iPhone confirmed it, Remove, and Add a passkey of this device; `reload` draws it again after.
+ */
+function paymentsSection(keys, reload) {
+  const rows = keys.passkeys.map((key) =>
+    setRow({
+      title: key.label,
+      lead: key.confirmed_by !== null ? t("views.phone.passkeyConfirmed") : t("views.phone.passkeyWaiting"),
+      control: el(
+        "button",
+        {
+          class: "btn sm",
+          type: "button",
+          onclick: () =>
+            attempt(async () => {
+              await api.del(`/payments/passkeys/${encodeURIComponent(key.id)}`);
+              await reload();
+            }),
+        },
+        t("views.phone.remove"),
+      ),
+    }),
+  );
+  const add = passkeysWork()
+    ? el(
+        "button",
+        {
+          class: "btn sm",
+          type: "button",
+          onclick: () =>
+            attempt(async () => {
+              await addPasskey(navigator.platform || t("views.phone.thisBrowser"));
+              toast("ok", t("views.phone.passkeyAdded"));
+              await reload();
+            }),
+        },
+        t("views.phone.addPasskey"),
+      )
+    : null;
+  const empty = setRow({ title: t("views.phone.noPasskeys"), lead: passkeysWork() ? "" : t("views.phone.passkeysNotHere") });
+  const section = setSection({
+    title: t("views.phone.payments"),
+    lead: t("views.phone.paymentsLead"),
+    actions: add,
+    body: setCard(...(rows.length > 0 ? rows : [empty])),
+  });
+  section.dataset.payments = String(keys.passkeys.length);
+  return section;
 }
 
 /** A step's mark: a tick once it is done, else its number; the step to do now stands out in the accent. */
@@ -590,9 +642,12 @@ export function mount(root, ctx) {
   const sections = el("div", { class: "set-sections" }, iphoneSlot, reachSlot, setupSlot, signIn, paired);
 
   async function loadIphone() {
-    const [view, lease] = await Promise.all([api.get("/iphone"), api.get("/phone/lease")]);
+    const [view, lease, keys] = await Promise.all([api.get("/iphone"), api.get("/phone/lease"), api.get("/payments/keys")]);
     if (!disposed) {
-      iphoneSlot.replaceChildren(...(view.enabled ? [iphoneSection(view), handoverSection(lease, loadIphone)] : []));
+      iphoneSlot.replaceChildren(
+        ...(view.enabled ? [iphoneSection(view), handoverSection(lease, loadIphone)] : []),
+        paymentsSection(keys, loadIphone),
+      );
     }
   }
 

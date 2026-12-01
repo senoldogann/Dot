@@ -12,6 +12,7 @@ from typing import Literal
 
 import pytest
 import pytest_asyncio
+from payment_proofs import OwnersFace
 
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.gate import REVIEWER_DECIDER, YOLO_DECIDER, RunGate, SiteLocks
@@ -114,6 +115,8 @@ class Room:
     bus: EventBus
     broker: ApprovalBroker
     run: RunRecord
+    # The owner's Face ID, which a payment's yes carries (item 2339).
+    face: OwnersFace
 
 
 @dataclass(frozen=True)
@@ -145,7 +148,10 @@ async def room(tmp_path: Path) -> AsyncIterator[Room]:
             None,
             None,
         )
-        yield Room(store=store, bus=bus, broker=ApprovalBroker(store, bus, WAIT_S), run=run)
+        broker: ApprovalBroker = ApprovalBroker(store, bus, WAIT_S)
+        face: OwnersFace = OwnersFace(tmp_path)
+        face.wire(broker)
+        yield Room(store=store, bus=bus, broker=broker, run=run, face=face)
     finally:
         await store.close()
 
@@ -207,7 +213,7 @@ async def test_ask_mode_waits_for_the_user(room: Room) -> None:
     question: Question = await _ask(room, _gate(room, "task", "cautious", "ask", _nobody), WRITE)
     assert question.record.tool == "write_file"
     assert not question.answer.done()
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", None)
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     assert "approval_auto" not in await _kinds(room)
 
@@ -217,14 +223,14 @@ async def test_a_yes_with_a_note_waits_until_the_run_read_the_note(room: Room) -
     run is told the note, and the same step done again exactly so goes through once without asking."""
     gate: RunGate = _gate(room, "task", "cautious", "ask", _nobody)
     question: Question = await _ask(room, gate, WRITE)
-    await room.broker.resolve(question.record.id, True, UI_SOURCE, "send nothing")
+    await room.broker.resolve(question.record.id, True, UI_SOURCE, "send nothing", None)
     with pytest.raises(ApprovalRejected, match="their note comes first: “send nothing”"):
         await asyncio.wait_for(question.answer, WAIT_S)
     assert await asyncio.wait_for(gate.authorize(WRITE), WAIT_S) == ""
     assert await room.store.list_approvals("pending", 10) == []
     # Once: the same step after that is asked again.
     again: Question = await _ask(room, gate, WRITE)
-    await room.broker.resolve(again.record.id, False, UI_SOURCE, "")
+    await room.broker.resolve(again.record.id, False, UI_SOURCE, "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(again.answer, WAIT_S)
 
@@ -234,12 +240,12 @@ async def test_a_yes_with_a_note_is_let_go_once_the_run_read_outside_content(roo
     same step asks the owner again."""
     gate: RunGate = _gate(room, "task", "cautious", "ask", _nobody)
     question: Question = await _ask(room, gate, WRITE)
-    await room.broker.resolve(question.record.id, True, UI_SOURCE, "send nothing")
+    await room.broker.resolve(question.record.id, True, UI_SOURCE, "send nothing", None)
     with pytest.raises(ApprovalNoted):
         await asyncio.wait_for(question.answer, WAIT_S)
     gate.taint()
     again: Question = await _ask(room, gate, WRITE)
-    await room.broker.resolve(again.record.id, False, UI_SOURCE, "")
+    await room.broker.resolve(again.record.id, False, UI_SOURCE, "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(again.answer, WAIT_S)
 
@@ -267,7 +273,7 @@ async def test_yolo_also_waives_the_question_that_untrusted_content_raises(room:
     assert await asyncio.wait_for(asking.authorize(SCHEDULE), WAIT_S) == ""
     asking.taint()
     question: Question = await _ask(room, asking, SCHEDULE)
-    await room.broker.resolve(question.record.id, False, "user", "")
+    await room.broker.resolve(question.record.id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(question.answer, WAIT_S)
     checked: list[ReviewRequest] = []
@@ -295,7 +301,7 @@ async def test_a_yolo_run_asks_nothing_but_a_payment_and_the_record_says_what_it
     paying: Question = await _ask(room, gate, PAYMENT)
     assert paying.record.severity == "handoff"
     assert paying.record.summary.startswith(f"{PAYMENT.summary} — financial actions are handed to the user")
-    await room.broker.resolve(paying.record.id, False, "user", "")
+    await room.broker.resolve(paying.record.id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(paying.answer, WAIT_S)
     waived: list[ApprovalRecord] = [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER]
@@ -315,7 +321,7 @@ async def test_in_yolo_a_payment_that_reads_a_secret_is_still_handed_to_the_owne
     assert question.record.severity == "handoff"
     assert "handed to the user" in question.record.summary
     assert "every mode but yolo refuses this (secret_access)" in question.record.summary
-    await room.broker.resolve(question.record.id, False, "user", "")
+    await room.broker.resolve(question.record.id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(question.answer, WAIT_S)
     assert [record for record in await _decided(room) if record.decided_by == YOLO_DECIDER] == []
@@ -330,7 +336,7 @@ async def test_a_no_is_not_asked_again_in_the_run_until_the_owner_writes(room: R
     action asks as before."""
     gate: RunGate = _gate(room, "task", "cautious", "ask", _nobody)
     first: Question = await _ask(room, gate, COMMAND)
-    await room.broker.resolve(first.record.id, False, UI_SOURCE, "not that")
+    await room.broker.resolve(first.record.id, False, UI_SOURCE, "not that", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(first.answer, WAIT_S)
     asked: int = len(await room.store.list_approvals(None, 50))
@@ -344,12 +350,12 @@ async def test_a_no_is_not_asked_again_in_the_run_until_the_owner_writes(room: R
     assert (await _kinds(room)).count("policy") == weighed + 1
     assert (await room.store.get_run(room.run.id)).status != "blocked"
     other: Question = await _ask(room, gate, COMMAND.model_copy(update={"summary": "npm ci", "target": "npm ci"}))
-    await room.broker.resolve(other.record.id, True, UI_SOURCE, "")
+    await room.broker.resolve(other.record.id, True, UI_SOURCE, "", None)
     assert await asyncio.wait_for(other.answer, WAIT_S) == ""
     # The owner writes: the same action is theirs to answer again.
     gate.add_instruction("use the lock file this time")
     reopened: Question = await _ask(room, gate, COMMAND)
-    await room.broker.resolve(reopened.record.id, True, UI_SOURCE, "")
+    await room.broker.resolve(reopened.record.id, True, UI_SOURCE, "", None)
     assert await asyncio.wait_for(reopened.answer, WAIT_S) == ""
 
 
@@ -377,7 +383,7 @@ async def test_only_the_owners_no_is_kept(room: Room) -> None:
     harness: RunGate = _gate(room, "task", "cautious", "ask", _nobody)
     for _ in range(2):
         refused: Question = await _ask(room, harness, COMMAND)
-        await room.broker.resolve(refused.record.id, False, "eval", "nobody is there")
+        await room.broker.resolve(refused.record.id, False, "eval", "nobody is there", None)
         with pytest.raises(ApprovalRejected):
             await asyncio.wait_for(refused.answer, WAIT_S)
     reviewed: list[ReviewRequest] = []
@@ -398,7 +404,7 @@ async def test_in_auto_the_review_model_is_not_asked_about_what_the_owner_refuse
 
     gate: RunGate = _gate(room, "task", "cautious", "auto", passing_then_allowing)
     first: Question = await _ask(room, gate, COMMAND)
-    await room.broker.resolve(first.record.id, False, UI_SOURCE, "not that")
+    await room.broker.resolve(first.record.id, False, UI_SOURCE, "not that", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(first.answer, WAIT_S)
     with pytest.raises(ApprovalRejected, match="declined this exact action"):
@@ -410,7 +416,7 @@ async def test_a_no_given_in_another_mode_does_not_carry_into_yolo(room: Room) -
     """Yolo asks nothing (item 443), and a no given to a run that asked stays with that run's gate."""
     asking: RunGate = _gate(room, "task", "cautious", "ask", _nobody)
     first: Question = await _ask(room, asking, COMMAND)
-    await room.broker.resolve(first.record.id, False, UI_SOURCE, "not that")
+    await room.broker.resolve(first.record.id, False, UI_SOURCE, "not that", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(first.answer, WAIT_S)
     yolo: RunGate = _gate(room, "task", "cautious", "yolo", _nobody)
@@ -424,14 +430,14 @@ async def test_no_rule_of_the_user_lets_a_message_go_without_their_yes(room: Roo
     allowing: RunGate = _gate(room, "task", "aggressive", "ask", _nobody)
     question: Question = await _ask(room, allowing, MESSAGE)
     assert "whatever your rules say" in question.record.summary
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", None)
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     # A rule that hands the message to the user is stricter, and it holds where the modes ask, the earlier rule that
     # allows mail still there: a hand-off decides wherever it stands (item 481).
     await room.store.add_rule("handoff", "apple_script", "reply", "Replies are mine")
     handed: Question = await _ask(room, _gate(room, "task", "aggressive", "ask", _nobody), MESSAGE)
     assert handed.record.severity == "handoff" and handed.record.summary.endswith("Replies are mine")
-    await room.broker.resolve(handed.record.id, True, "user", "sent it myself")
+    await room.broker.resolve(handed.record.id, True, "user", "sent it myself", None)
     with pytest.raises(HandedOff):
         await asyncio.wait_for(handed.answer, WAIT_S)
     # A yolo run asks nothing, the owner's own hand-off among them (item 443).
@@ -442,7 +448,7 @@ async def test_a_hand_off_rule_of_the_user_stops_a_run_that_asks_and_is_waived_i
     await room.store.add_rule("handoff", "schedule_create", "", "Schedules are mine")
     asked: Question = await _ask(room, _gate(room, "task", "aggressive", "ask", _nobody), SCHEDULE)
     assert asked.record.summary == f"{SCHEDULE.summary} — Schedules are mine"
-    await room.broker.resolve(asked.record.id, True, "user", "saved it myself")
+    await room.broker.resolve(asked.record.id, True, "user", "saved it myself", None)
     with pytest.raises(HandedOff):
         await asyncio.wait_for(asked.answer, WAIT_S)
     # A yolo run asks nothing (item 443): the rule's hand-off is recorded with the step and the step goes on.
@@ -471,13 +477,13 @@ async def test_a_payment_under_its_pre_approved_caps_is_a_question_and_counts_ag
     question: Question = await _ask(room, gate, PAID)
     assert question.record.severity == "high"
     assert "12.00 EUR on shop.example is within its pre-approved caps" in question.record.summary
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", room.face.proof(question.record.id))
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     assert await room.store.spent_since("shop.example", 0.0) == 12.0
     # The second purchase would take the day over 30: the money hand-off holds again.
     over: Question = await _ask(room, gate, PAID.model_copy(update={"amount": Amount(value=19.0, currency="EUR")}))
     assert over.record.severity == "handoff"
-    await room.broker.resolve(over.record.id, True, "user", "paid it myself")
+    await room.broker.resolve(over.record.id, True, "user", "paid it myself", None)
     with pytest.raises(HandedOff):
         await asyncio.wait_for(over.answer, WAIT_S)
     # A yolo run asks the owner every payment (item 2140): the caps are a limit, never an answer. One within them is
@@ -500,13 +506,13 @@ async def test_a_payment_under_its_pre_approved_caps_is_a_question_and_counts_ag
     assert within.record.severity == "high"
     assert PAYMENT_REASON in within.record.summary
     assert "5.00 EUR on shop.example is within its pre-approved caps" in within.record.summary
-    await room.broker.resolve(within.record.id, True, "user", "")
+    await room.broker.resolve(within.record.id, True, "user", "", room.face.proof(within.record.id))
     assert await asyncio.wait_for(within.answer, WAIT_S) == ""
     assert await room.store.spent_since("shop.example", 0.0) == 17.0
     # A payment past the caps is handed to the owner in yolo too: Dot never makes it, and nothing counts.
     over_caps: Question = await _ask(room, yolo, PAID.model_copy(update={"amount": Amount(value=40.0, currency="EUR")}))
     assert over_caps.record.severity == "handoff"
-    await room.broker.resolve(over_caps.record.id, False, "user", "")
+    await room.broker.resolve(over_caps.record.id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(over_caps.answer, WAIT_S)
     assert await room.store.spent_since("shop.example", 0.0) == 17.0
@@ -533,13 +539,13 @@ async def test_a_capped_payment_that_also_posts_asks_and_still_counts_against_th
     sharing: ActionInfo = PAID.model_copy(update={"flags": ("financial", "public_post")})
     question: Question = await _ask(room, gate, sharing)
     assert "Dot asks before a message or a post in your name" in question.record.summary
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", room.face.proof(question.record.id))
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     assert await room.store.spent_since("shop.example", 0.0) == 12.0
     # 12 of the day's 30 are spent: 19 more would go over, so the money hand-off holds.
     over: Question = await _ask(room, gate, sharing.model_copy(update={"amount": Amount(value=19.0, currency="EUR")}))
     assert over.record.severity == "handoff"
-    await room.broker.resolve(over.record.id, False, "user", "")
+    await room.broker.resolve(over.record.id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(over.answer, WAIT_S)
     assert await room.store.spent_since("shop.example", 0.0) == 12.0
@@ -571,7 +577,7 @@ async def test_a_second_payment_on_the_site_waits_for_the_first_and_counts_what_
         second.authorize(PAID.model_copy(update={"amount": Amount(value=19.0, currency="EUR")}))
     )
     async with room.bus.subscribe(room.run.id) as events, asyncio.timeout(WAIT_S):
-        await room.broker.resolve(asked.record.id, True, "user", "")
+        await room.broker.resolve(asked.record.id, True, "user", "", room.face.proof(asked.record.id))
         event: EventRecord = await events.queue.get()
         while event.kind != "approval_requested":
             event = await events.queue.get()
@@ -580,7 +586,7 @@ async def test_a_second_payment_on_the_site_waits_for_the_first_and_counts_what_
     assert isinstance(approval_id, str)
     # 12 of the day's 30 are spent: 19 more would go over, so the money hand-off holds for the second.
     assert (await room.store.get_approval(approval_id)).severity == "handoff"
-    await room.broker.resolve(approval_id, False, "user", "")
+    await room.broker.resolve(approval_id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(later, WAIT_S)
     assert await room.store.spent_since("shop.example", 0.0) == 12.0
@@ -661,7 +667,7 @@ async def test_auto_mode_passes_what_the_review_model_cannot_tell_to_the_user(ro
     question: Question = await _ask(room, _gate(room, "task", "cautious", "auto", _answering("escalate", asked)), WRITE)
     assert "passed this on to you" in question.record.summary
     assert "the review model says escalate" in question.record.summary
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", None)
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     assert len(asked) == 1
 
@@ -669,7 +675,7 @@ async def test_auto_mode_passes_what_the_review_model_cannot_tell_to_the_user(ro
 async def test_auto_mode_never_asks_the_review_model_about_money(room: Room) -> None:
     question: Question = await _ask(room, _gate(room, "task", "aggressive", "auto", _nobody), PAYMENT)
     assert question.record.severity == "handoff"
-    await room.broker.resolve(question.record.id, False, "user", "not now")
+    await room.broker.resolve(question.record.id, False, "user", "not now", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(question.answer, WAIT_S)
 
@@ -695,10 +701,10 @@ async def test_a_change_of_dots_own_files_asks_the_user_and_goes_ahead_when_allo
         assert CHANGES_DOT in question.record.summary
         assert "only the user lets a run change Dot's own files" in question.record.summary
         assert question.record.severity == "high"
-        await room.broker.resolve(question.record.id, True, "user", "")
+        await room.broker.resolve(question.record.id, True, "user", "", None)
         assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     declined: Question = await _ask(room, _gate(room, "task", "aggressive", "auto", _nobody), OWN_FILE)
-    await room.broker.resolve(declined.record.id, False, "user", "not that file")
+    await room.broker.resolve(declined.record.id, False, "user", "not that file", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(declined.answer, WAIT_S)
 
@@ -706,7 +712,7 @@ async def test_a_change_of_dots_own_files_asks_the_user_and_goes_ahead_when_allo
 async def test_an_allow_rule_of_the_user_does_not_answer_for_dots_own_files(room: Room) -> None:
     await room.store.add_rule("allow", "edit_file", "", "Edits are fine")
     question: Question = await _ask(room, _gate(room, "task", "aggressive", "ask", _nobody), OWN_FILE)
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", None)
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
 
 
@@ -724,10 +730,10 @@ async def test_supervised_waits_for_the_user_before_a_change_the_preset_lets_thr
     question: Question = await _ask(room, _gate(room, "task", "aggressive", "supervised", _nobody), WRITE)
     assert question.record.tool == "write_file"
     assert "Supervised asks before every change" in question.record.summary
-    await room.broker.resolve(question.record.id, True, "user", "")
+    await room.broker.resolve(question.record.id, True, "user", "", None)
     assert await asyncio.wait_for(question.answer, WAIT_S) == ""
     command: Question = await _ask(room, _gate(room, "task", "aggressive", "supervised", _nobody), COMMAND)
-    await room.broker.resolve(command.record.id, False, "user", "")
+    await room.broker.resolve(command.record.id, False, "user", "", None)
     with pytest.raises(ApprovalRejected):
         await asyncio.wait_for(command.answer, WAIT_S)
 

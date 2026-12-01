@@ -228,7 +228,7 @@ async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_ag
             open_row = _row(page, asking.id)
             await expect(_asked(page)).to_be_visible()
             # Decided (denied: the file is not written), the helper finishes, and its row, never touched, folds again.
-            await manager.decide(approval.id, False, "test", "")
+            await manager.decide(approval.id, False, "test", "", None)
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await asking_task).run.status == "done"
             await expect(open_row).to_have_js_property("open", False)

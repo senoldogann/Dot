@@ -417,6 +417,7 @@ final class AppModel {
             }
         }
         Task { await engine.supervisor.start() }
+        Task { await Self.registerPaymentFace(api) }
         adoptShares(engine)
         let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
         self.asks = asks
@@ -699,8 +700,59 @@ extension AppModel {
     /// Answers an ask through the outbox (an answer says the same twice, plan §11) and remembers that this phone
     /// answered it, for the transcript's "by you on this phone".
     func decide(_ ask: Ask, approve: Bool, note: String, remember: Bool, thread: String) {
+        if approve && ask.isPayment {
+            approvePayment(ask)
+            return
+        }
         answeredHere.insert(ask.id)
         perform(.decision(approval: ask.id, run: ask.runId, thread: thread, approve: approve, note: note, remember: remember))
+    }
+
+    /// A payment's yes (item 2339): Face ID signs the card's own message with this phone's Secure Enclave key, and the
+    /// yes goes at once with it, never through the outbox. Cancelled Face ID sends nothing and leaves the card as it is.
+    func approvePayment(_ ask: Ask) {
+        guard let engine else { return }
+        let signature: String
+        do throws(PaymentFaceError) {
+            signature = try PaymentFace.sign(
+                paymentMessage(approval: ask.id), reason: String(localized: "Approve this payment.", comment: "Face ID prompt: why a payment asks"))
+        } catch {
+            if case .unavailable(let why) = error { askPhases[ask.id] = .refused(why) }
+            return
+        }
+        askPhases[ask.id] = .submitting
+        answeredHere.insert(ask.id)
+        Task {
+            do throws(DaemonRequestError) {
+                _ = try await engine.api.approvePayment(
+                    approval: ask.id, proof: PaymentProofBody(phone: phoneId(ofKey: engine.api.key) ?? "", signature: signature))
+            } catch {
+                if error.statusCode == 409 || error.statusCode == 404 {
+                    askPhases[ask.id] = .answeredElsewhere
+                } else if let code = error.statusCode {
+                    askPhases[ask.id] = .refused("HTTP \(code)")
+                } else {
+                    askPhases[ask.id] = .retry(String(describing: error))
+                }
+            }
+        }
+    }
+
+    /// Registers this phone's Face ID key with the daemon (item 2339), at each start; a phone with no Secure Enclave
+    /// registers none, and approves payments nowhere but in the web UI.
+    nonisolated static func registerPaymentFace(_ api: DaemonAPI) async {
+        let key: String
+        do throws(PaymentFaceError) {
+            key = try PaymentFace.publicKey()
+        } catch {
+            PaymentFace.log.warning("no Face ID key error=\(String(describing: error), privacy: .public)")
+            return
+        }
+        do throws(DaemonRequestError) {
+            _ = try await api.setPaymentKey(publicKey: key)
+        } catch {
+            PaymentFace.log.warning("Face ID key not registered error=\(String(describing: error), privacy: .public)")
+        }
     }
 
     /// Gives a secret at once (never through the outbox's file: a secret is kept nowhere on the phone).

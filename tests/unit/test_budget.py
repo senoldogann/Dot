@@ -145,7 +145,7 @@ async def test_past_its_cap_a_run_waits_in_free_mode_and_continue_lets_as_many_a
     (card,) = await _pending(store, [run.id])
     assert (card.tool, card.severity, card.args["more_words"]) == (BUDGET_TOOL, BUDGET_SEVERITY, "100M")
     assert (await store.get_run(run.id)).status == "blocked"
-    await broker.resolve(card.id, True, "owner", "")
+    await broker.resolve(card.id, True, "owner", "", None)
     assert await held is None
     assert budget.allowed == {f"run:{run.id}": 100_000_000}
     assert not cancel.is_set()
@@ -153,7 +153,7 @@ async def test_past_its_cap_a_run_waits_in_free_mode_and_continue_lets_as_many_a
     await store.add_run_tokens(run.id, 100_000_000, 0)
     again: asyncio.Task[str | None] = asyncio.create_task(keep_to_budget(budget, store, broker, run.id, cancel))
     (second,) = await _pending(store, [run.id])
-    await broker.resolve(second.id, False, "owner", "")
+    await broker.resolve(second.id, False, "owner", "", None)
     stopped: str | None = await again
     assert stopped is not None and stopped.startswith("Not run: the owner stopped this task at its budget")
     assert cancel.is_set()
@@ -174,7 +174,7 @@ async def test_two_runs_past_the_same_days_cap_get_one_card_and_a_stop_holds_for
     cards: list[ApprovalRecord] = await _pending(store, [first.id, second.id])
     await asyncio.sleep(0.1)
     assert len(cards) == 1
-    await broker.resolve(cards[0].id, False, "owner", "")
+    await broker.resolve(cards[0].id, False, "owner", "", None)
     results: list[str | None] = list(await asyncio.gather(*held))
     assert all(result is not None for result in results)
     assert all(cancel.is_set() for cancel in cancels)

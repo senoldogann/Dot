@@ -1917,6 +1917,17 @@
         }
       }
     },
+    "A passkey approves payments in the web UI once you confirm it here with Face ID. Confirm only one you made yourself.": {
+      "comment": "This Mac: footer under the passkeys",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir passkey, burada Face ID ile onayladığınızda web arayüzünde ödemeleri onaylar. Yalnız kendi yaptığınızı onaylayın."
+          }
+        }
+      }
+    },
     "A row with no glyph": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -3046,6 +3057,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld eylemi onayla"
+          }
+        }
+      }
+    },
+    "Approve this payment.": {
+      "comment": "Face ID prompt: why a payment asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ödemeyi onaylayın."
+          }
+        }
+      }
+    },
+    "Approves payments": {
+      "comment": "This Mac: a confirmed passkey",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeleri onaylar"
           }
         }
       }
@@ -4878,6 +4911,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grubu yapılandır"
+          }
+        }
+      }
+    },
+    "Confirm with Face ID (%@)": {
+      "comment": "This Mac: a passkey that waits for this phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile onaylayın (%@)"
           }
         }
       }
@@ -7999,6 +8043,17 @@
         }
       }
     },
+    "Face ID is needed to confirm it; the passcode is not taken here.": {
+      "comment": "This Mac: Face ID failed or is off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onaylamak için Face ID gerekir; burada parola kabul edilmez."
+          }
+        }
+      }
+    },
     "Fact": {
       "comment": "Memory: a note of what is so for the owner (kind fact)",
       "localizations": {
@@ -10655,6 +10710,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevler bu iPhone'u şarjdayken ve kimse kullanmıyorken sormadan alsın."
+          }
+        }
+      }
+    },
+    "Let this passkey approve payments in the web UI.": {
+      "comment": "Face ID prompt: why confirming a passkey asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu passkey web arayüzünde ödemeleri onaylasın."
           }
         }
       }
@@ -14611,6 +14677,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kâğıt"
+          }
+        }
+      }
+    },
+    "Passkeys for payments": {
+      "comment": "This Mac section: the web UI's passkeys that approve payments",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeler için passkey'ler"
           }
         }
       }

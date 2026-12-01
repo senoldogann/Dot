@@ -296,6 +296,26 @@ amount, the money hand-off holds in every mode, `yolo` and free mode too: Dot ne
 plain numbers compared with the number on the page, whatever its currency, so list sites that bill in one currency.
 Empty by default.
 
+**Your yes to a payment is your body's, not a tap's** (item 2339, your word of 2026-12-01). The daemon takes a yes to a
+payment's card only with a proof that you gave it yourself, judged in `ApprovalBroker` under every route that decides
+(the pages, Dot Next, a kept step's "Allow once", the terminal) and in every mode, yolo and free mode included:
+
+- in Dot Next, Face ID signs the card's own message (`dot-payment:<id>`) with the phone's Secure Enclave key, which iOS
+  uses only after Face ID or Touch ID, with no passcode to fall back on, and which never leaves the phone; the phone
+  registered its public key with its own key (`POST /api/phone/payment-key`);
+- in the web UI, a passkey of the device (WebAuthn, ES256, user verification required: Touch ID, Face ID, the device's
+  PIN) signs the card's own challenge. A passkey is added in Settings › Phone (`POST /api/payments/passkeys`) and
+  answers nothing until a paired iPhone confirms it after Face ID (`POST /api/payments/passkeys/{id}/confirm`), so one a
+  task made with the installation's token approves nothing. Passkeys need a secure page with a name: Dot at its
+  Tailscale name or at `localhost`, not at an address of numbers.
+
+A yes without a proof that holds is refused (403) and the card stays open; a no needs none, and so does a hand-off's
+yes, which says you paid yourself. No click in Dot's window, no tap WebDriverAgent makes, no "don't ask again", no
+phone's key and no token answers a payment: this also closes what a yolo run could click in Dot's own window before.
+The terminal of a `dotx` command cannot give a proof, so a payment is approved in Dot Next or the web UI. The keys are
+kept in `payment_keys.json` of Dot's home, which the agent neither reads nor writes; removing a phone removes its key
+and the passkeys it confirmed.
+
 **Decision order**, strictest first:
 
 1. *Auto-review* denies actions that read secrets or send data out (`secret_access`, `exfiltration`), whatever else is

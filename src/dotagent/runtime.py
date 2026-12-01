@@ -50,6 +50,7 @@ from dotagent.core.paths import (
     mcp_sign_ins_dir,
     meetings_profile_dir,
     opencode_dir,
+    payment_keys_path,
     phones_path,
     pid_path,
     playbooks_dir,
@@ -91,6 +92,7 @@ from dotagent.notify.money import MoneyTeller
 from dotagent.notify.push import PushKeys, read_or_create_keys
 from dotagent.oauth.accounts import Accounts
 from dotagent.oauth.keychain import Keychain, keychain_file
+from dotagent.payments.keys import PaymentKeys, payment_proven
 from dotagent.phone.asks import PhoneLink
 from dotagent.phone.desk import PhoneDesk
 from dotagent.phone.devicectl import XcrunDevicectl, run_command
@@ -419,6 +421,8 @@ def _guarded_files(config: AppConfig) -> tuple[Path, ...]:
         env_lock_path(env_file_path()),
         token_path(),
         phones_path(),
+        # What proves a payment's yes (item 2339): a key written there would answer payments.
+        payment_keys_path(),
         hooks_path(),
         hooks_path().with_name(f"{hooks_path().name}.lock"),
         vapid_path(),
@@ -682,6 +686,8 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         router.on_money_pause(MoneyTeller(bus))
         approvals: ApprovalBroker = ApprovalBroker(store, bus, config.policy.approval_timeout_s)
         approvals.switch_free(config.policy.free)
+        # A payment's yes needs the owner's own proof (item 2339), judged by the keys they registered.
+        approvals.prove_payments_with(partial(payment_proven, PaymentKeys(payment_keys_path())))
         assistant: Assistant = Assistant(config.assistant, await asyncio.to_thread(mac_first_name))
         roles: ModelRoles = ModelRoles(config.models, config.initiative.look_model, learning_of(config.harness))
         prices: PriceList = open_price_list()

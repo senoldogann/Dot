@@ -1586,7 +1586,7 @@ async def test_a_yolo_or_free_run_asks_about_the_payment_alone(
     ]
     assert len(waived) == 1 and "post in your name" in waived[0].note, waived
     # The owner says no: the run goes on without paying.
-    await loop.runtime.approvals.resolve(payment.id, False, "test", "")
+    await loop.runtime.approvals.resolve(payment.id, False, "test", "", None)
     async with asyncio.timeout(WAIT_S * 4):
         ended: RunRecord = await loop.manager.wait(run.id)
     assert ended.status == "done"
@@ -1668,7 +1668,7 @@ async def test_outside_free_mode_a_run_in_an_asking_mode_still_waits_for_its_que
     run: RunRecord = await _start(loop, "ask")
     question: ApprovalRecord = await _pending(loop)
     assert (question.run_id, question.tool) == (run.id, "ask_user")
-    await loop.runtime.approvals.resolve(question.id, True, "test", "the first")
+    await loop.runtime.approvals.resolve(question.id, True, "test", "the first", None)
     async with asyncio.timeout(WAIT_S * 4):
         ended: RunRecord = await loop.manager.wait(run.id)
     assert ended.status == "done"

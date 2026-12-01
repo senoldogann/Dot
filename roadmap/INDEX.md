@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2339](2339.md) | done | 2026-12-01 | A payment's yes needs the owner's body: Face ID in Dot Next, a confirmed passkey in the web UI |
 | [2338](2338.md) | done | 2026-12-01 | The guard refuses every write made with the key of the phone a task holds |
 | [2337](2337.md) | done | 2026-12-01 | The sandbox keeps a run's processes off WebDriverAgent's ports on the owner's iPhone |
 | [2336](2336.md) | done | 2026-12-01 | The loop mark test reads the row once |

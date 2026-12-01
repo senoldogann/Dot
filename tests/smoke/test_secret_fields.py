@@ -335,7 +335,7 @@ async def test_a_yolo_run_hands_a_card_field_to_the_owner_whatever_its_batch_was
                 break
             await asyncio.sleep(_POLL_S)
     assert [(record.severity, record.args["flags"]) for record in waiting] == [("handoff", ["financial"])]
-    await ctx.runtime.approvals.resolve(waiting[0].id, False, "test", "")
+    await ctx.runtime.approvals.resolve(waiting[0].id, False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(_ANSWER_WITHIN_S):
             await typed

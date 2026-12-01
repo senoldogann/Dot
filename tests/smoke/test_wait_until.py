@@ -124,7 +124,7 @@ async def _waits(
             (question,) = await runtime.store.list_approvals("pending", 5)
             assert (question.tool, question.severity) == ("shell", "handoff"), question
             assert question.summary.startswith("Wait until test -f built/out.txt succeeds")
-            await manager.decide(question.id, False, "ui", "")
+            await manager.decide(question.id, False, "ui", "", None)
         writing: asyncio.Task[None] | None = (
             asyncio.create_task(_write_later(runtime.workspace / writes)) if writes is not None else None
         )

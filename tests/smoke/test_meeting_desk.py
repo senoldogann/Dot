@@ -162,7 +162,7 @@ async def _answer(room: Room, approve: bool) -> ApprovalRecord:
             record for record in await room.store.list_approvals("pending", 10) if record.run_id == room.run.id
         ]
         if pending:
-            await room.broker.resolve(pending[0].id, approve, "owner", "")
+            await room.broker.resolve(pending[0].id, approve, "owner", "", None)
             return pending[0]
         await asyncio.sleep(0.1)
     raise AssertionError("no question came")

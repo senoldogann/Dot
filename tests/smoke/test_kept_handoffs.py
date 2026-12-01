@@ -212,7 +212,7 @@ async def test_a_hand_off_nobody_answers_is_kept_and_i_did_it_carries_the_work_o
 
         # The run that kept them ended tainted: the run that goes on from it starts so.
         await runtime.bus.emit(run.id, "tool_result", {"tool": "web_fetch", "text": "", "tainted": True}, True)
-        done: ApprovalRecord = await manager.decide(kept_first.id, True, UI_SOURCE, " Filed by hand. ")
+        done: ApprovalRecord = await manager.decide(kept_first.id, True, UI_SOURCE, " Filed by hand. ", None)
         assert (done.status, done.decided_by) == ("approved", UI_SOURCE)
         runs: list[RunRecord] = await _runs_of(runtime, run.thread_id)
         assert [found.id for found in runs[:1]] == [run.id] and len(runs) == 2
@@ -230,7 +230,7 @@ async def test_a_hand_off_nobody_answers_is_kept_and_i_did_it_carries_the_work_o
         kept_third: ApprovalRecord = next(
             record for record in await _approvals(runtime, follow.id) if record.status == "left"
         )
-        await manager.decide(kept_third.id, True, UI_SOURCE, "")
+        await manager.decide(kept_third.id, True, UI_SOURCE, "", None)
         model.release.set()
         assert (await _ended(manager, follow.id)).status == "done"
         told: str = f"{GOAL}\n\n{handed_back_text(kept_first.id, 'Filed by hand.')}"
@@ -243,7 +243,7 @@ async def test_a_hand_off_nobody_answers_is_kept_and_i_did_it_carries_the_work_o
         assert not (runtime.workspace / "invoice-3.txt").exists()
 
         # Skip starts nothing; a step past its time is refused and lapses, and the sweep closes those due.
-        skipped: ApprovalRecord = await manager.decide(kept_second.id, False, UI_SOURCE, "")
+        skipped: ApprovalRecord = await manager.decide(kept_second.id, False, UI_SOURCE, "", None)
         assert skipped.status == "denied"
         late, due = [
             await runtime.store.create_kept_approval(
@@ -252,7 +252,7 @@ async def test_a_hand_off_nobody_answers_is_kept_and_i_did_it_carries_the_work_o
             for digest in ("late", "due")
         ]
         with pytest.raises(RunConflict):
-            await manager.decide(late.id, True, UI_SOURCE, "")
+            await manager.decide(late.id, True, UI_SOURCE, "", None)
         assert (await runtime.store.get_approval(late.id)).status == "expired"
         assert await manager.lapse_kept(time.time()) == 1
         assert (await runtime.store.get_approval(due.id)).status == "expired"
@@ -284,7 +284,7 @@ async def test_the_run_that_goes_on_from_a_kept_step_is_of_the_agent_that_kept_i
         )
         await _ended(manager, run.id)
         kept: ApprovalRecord = next(record for record in await _approvals(runtime, run.id) if record.status == "left")
-        await manager.decide(kept.id, True, UI_SOURCE, "")
+        await manager.decide(kept.id, True, UI_SOURCE, "", None)
         follow: RunRecord = (await runtime.store.list_runs(1, run.thread_id))[0]
         assert (follow.id != run.id, follow.agent_id) == (True, clerk.id)
         assert (await _ended(manager, follow.id)).status == "done"
@@ -343,12 +343,12 @@ async def test_a_question_nobody_answers_is_kept_and_allow_once_lets_that_step_t
             None,
         )
         with pytest.raises(RunConflict):
-            await manager.decide(kept.id, True, UI_SOURCE, "Go ahead.")
+            await manager.decide(kept.id, True, UI_SOURCE, "Go ahead.", None)
         back: ApprovalRecord = await runtime.store.get_approval(kept.id)
         assert (back.status, back.decided_by, back.permit_until) == ("left", None, None)
         await runtime.store.set_run_status(other.id, "done")
 
-        allowed: ApprovalRecord = await manager.decide(kept.id, True, UI_SOURCE, "Go ahead.")
+        allowed: ApprovalRecord = await manager.decide(kept.id, True, UI_SOURCE, "Go ahead.", None)
         assert (allowed.status, allowed.used_at) == ("approved", None) and allowed.permit_until is not None
         assert allowed.permit_until > time.time() + 23 * 3600
         follow: RunRecord = (await runtime.store.list_runs(1, run.thread_id))[0]
@@ -369,7 +369,7 @@ async def test_a_question_nobody_answers_is_kept_and_allow_once_lets_that_step_t
         ]
 
         # Skipped, the step is refused at once in this chat, with no card...
-        await manager.decide(again[2].id, False, UI_SOURCE, "")
+        await manager.decide(again[2].id, False, UI_SOURCE, "", None)
         firing: RunRecord = await manager.start(
             GOAL, "task", SCRIPTED_MODEL, run.thread_id, SCHEDULE_SOURCE, None, None, "standard", None, "ask", False, ()
         )
@@ -407,7 +407,7 @@ async def test_what_the_policy_decides_now_beats_a_yes_given_earlier(login_env: 
         run: RunRecord = await _start(manager, SCHEDULE_SOURCE, "ask")
         await _ended(manager, run.id)
         kept: ApprovalRecord = next(record for record in await _approvals(runtime, run.id) if record.status == "left")
-        await manager.decide(kept.id, True, UI_SOURCE, "")
+        await manager.decide(kept.id, True, UI_SOURCE, "", None)
         follow: RunRecord = (await runtime.store.list_runs(1, run.thread_id))[0]
         async with asyncio.timeout(_TIME_LIMIT_S):
             await model.entered.wait()
@@ -448,7 +448,7 @@ async def test_a_step_a_delegated_run_kept_is_answered_to_the_run_that_delegated
             record for record in await _approvals(runtime, children[0].id) if record.status == "left"
         ]
         assert [record.scope_thread_id for record in kept] == [root.thread_id]
-        await manager.decide(kept[0].id, True, UI_SOURCE, "")
+        await manager.decide(kept[0].id, True, UI_SOURCE, "", None)
         follow: RunRecord = (await runtime.store.list_runs(1, root.thread_id))[0]
         assert follow.id != root.id and follow.goal == GOAL
         assert (await _ended(manager, follow.id)).status == "done"
