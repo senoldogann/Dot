@@ -51,6 +51,11 @@ answered, a message or a share sent, free mode or the rule switched from it is r
 iPhone for a task", whatever screen of the phone it came from. Reads are served, and so is `/api/phone/lease`, where
 you take the phone back. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
 (item 2344): which of them a task drives is not known for sure. The Mac and the web UI on a computer answer as before.
+So a task's question to Dot Next (its calendars, reminders or location) fails at once while the phone is held,
+saying so, rather than waiting out its time for an answer the daemon would refuse; one the phone took before the
+hold began ends saying the same, as whether it was done is not known (item 2370). Dot Next's own setup calls
+(its push token, the Live Activity's start token, its push settings) are refused too while the phone is held; the
+push token is sent again each time Dot Next comes to the front.
 
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
 page, Settings › Phone on the Mac, or the App Intent "Take My iPhone Back from Dot" from Siri, the Action button or a

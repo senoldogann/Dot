@@ -776,6 +776,9 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         browsers.main.tell_extensions_missed(partial(show_notification, "An extension of Dot's browser did not load"))
         if config.phone.enabled:
             browsers.refuse_extensions(PHONE_ON_REFUSAL)
+        if runtime.phone is not None:
+            # The daemon refuses a held phone's answers (item 2338): an ask to it fails at once, saying so (item 2370).
+            runtime.phone_link.hold_with(runtime.phone.handover.leased_phone)
         cleanup.pop_all()
     return runtime
 
