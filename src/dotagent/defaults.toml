@@ -1385,12 +1385,12 @@ merge = "ask"
 [apns]
 # Dot's iPhone app (docs/phone.md, item 997): the APNs key from Apple Developer › Keys that Dot signs the app's pushes
 # with (the .p8 file, kept outside Dot's home; empty: the app gets no pushes), Apple's ids of the key and of the team,
-# and the app's bundle id. The Live Activity of a task at work and the alerts of the web app's Web Push reach the app
-# through it; an alert carries its title alone, since Apple reads what APNs carries.
+# and the app's bundle id. It delivers task alerts and Live Activities to DotNext by default. To use the older app,
+# set topic to "dev.dotagent.phone". An alert carries a fixed title and line, since Apple reads what APNs carries.
 key_path = ""
 key_id = ""
 team_id = ""
-topic = "dev.dotagent.phone"
+topic = "dev.dotagent.phone.next"
 
 [notify]
 # The push services a phone's web push subscription may name (item 1311): Dot posts a signed message that carries up to
