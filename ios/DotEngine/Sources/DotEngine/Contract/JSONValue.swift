@@ -1,7 +1,7 @@
 import Foundation
 
-/// Moved from the old app (`ios/Dot/Core/JSONValue.swift`). Any JSON value, for the `data` of an event, whose shape depends on its kind. Keys are kept as the daemon writes
-/// them: none of this is decoded with a key strategy.
+/// Any JSON value, for the `data` of an event whose shape depends on its kind. Keys are kept as the daemon writes
+/// them, without a decoding key strategy.
 public enum JSONValue: Codable, Sendable, Hashable {
     case null
     case bool(Bool)

@@ -2,7 +2,7 @@ import Foundation
 
 // Voice dictation on the composer's microphone: Apple's Speech framework, on this phone only (no audio leaves it). These are
 // its rules, pure: what each permission and the recognizer allow, the words of each way it can fail, and how the words
-// heard join what the owner had already typed. `VoiceInput` (Data/) does the listening. Moved from the old app (`ios/Dot/Core/DictationRules.swift`) with its words in the catalog.
+// heard join what the owner had already typed. `VoiceInput` (Data/) does the listening.
 
 /// A permission as dictation needs to know it.
 enum PermissionState: Equatable, Sendable {

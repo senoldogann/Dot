@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2308](2308.md) | done | 2026-12-01 | The old iPhone app is gone; DotNext is the phone app |
 | [2302](2302.md) | done | 2026-12-01 | Open the web interface with one language catalogue |
 | [2298](2298.md) | done | 2026-12-01 | A kept step's answer reaches its own task, not another task of the chat |
 | [2292](2292.md) | done | 2026-12-01 | A call of the old key that fails after a new key is saved does not pause the model or say its money is spent |

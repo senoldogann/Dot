@@ -3,8 +3,7 @@ import XCTest
 
 @testable import DotEngine
 
-/// The outbox MOVED from the old app (plan §11) with its tests (`ios/DotTests/OutboxTests.swift`, item 1371), on the new
-/// contract's fake daemon and a hand-moved clock: in order, once each, whatever was lost on the way.
+/// Outbox ordering and idempotency against a fake daemon and a manually advanced clock.
 final class OutboxTests: XCTestCase {
     private var folder: URL!
     private var daemon: FakeDaemon!

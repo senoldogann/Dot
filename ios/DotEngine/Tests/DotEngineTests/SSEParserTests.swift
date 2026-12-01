@@ -3,7 +3,6 @@ import XCTest
 
 @testable import DotEngine
 
-/// Moved from the old app (`ios/DotTests/SSETests.swift`) with the parser.
 final class SSEParserTests: XCTestCase {
     private let stream: String = ": opening\n\nid: 4\nevent: tool_call\ndata: {\"a\":1}\n\n: keepalive\n\nid: 5\nevent: assistant\ndata: one\ndata: two\n\n"
 

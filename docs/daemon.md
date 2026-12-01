@@ -1984,7 +1984,7 @@ updating itself, with those tools in its Resources, signed too, is a release's, 
 [Releasing](development.md#releasing)). The
 icons come from Dot's mark: `uv run python desktop/icons/render.py` draws the favicon, the app icon (the white eyes on
 the macOS tile of black, item 1081), the three menu bar icons (their hairline wider, so the ball holds on a dark bar),
-the web app's icons and its maskable one (the eyes inside the circle a phone may cut it to), the iPhone app's icon, and `npm run icons` makes the bundle's
+the web app's icons and its maskable one (the eyes inside the circle a phone may cut it to), and `npm run icons` makes the bundle's
 set from the app icon. The manifest names only PNGs, the 180 px touch icon among them (item 661): iOS 26 opens what is
 added to the Home Screen as a web app and takes its icon from the manifest, where an SVG of any size outranked every
 picture and was not drawn, so an iPhone added Dot with the letter D. A phone that had Dot on its Home Screen keeps the

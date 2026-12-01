@@ -1593,8 +1593,6 @@ export const TR_VIEWS = {
   "views.system.openDotAppAtLogin": "Girişte Dot.app'i aç",
   "views.system.openDotAppAtLoginHint": "Dot.app her girişte menü çubuğunda, penceresi gizli olarak açılır: sizi bekleyenlerin sayısı, menüsü ve ⇧⌘Space, Dot'u önce açmadan hazır olur.",
   "views.system.notifications": "Bildirimler",
-  "views.system.theDotAppTellsYou": "Dot uygulaması, bir görev bittiğinde ya da Dot'un size ihtiyacı olduğunda sizi bilgilendirir ve çalışan görevi kilit ekranında ve Dynamic Island'da gösterir. Bunları iPhone'un Ayarlar › Dot › Bildirimler bölümünden açıp kapatın.",
-  "views.system.openIphoneSettings": "iPhone Ayarları'nı aç",
   "views.system.tellMeEvenWhenI": "Baktığım sırada bile haber ver",
   "views.system.onAnIphoneOrAn": "iPhone ya da iPad'de bildirimler, Ana Ekrana eklenen Dot'a gelir: Safari'de Paylaş › Ana Ekrana Ekle, Dot'u oradan açın ve bunu açın. O zaman bir görev bittiğinde ya da Dot'un size ihtiyacı olduğunda, Dot kapalıyken de haber verilir.",
   "views.system.thisBrowserCannotShowNotifications": "Bu tarayıcı bildirim gösteremiyor.",

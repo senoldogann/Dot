@@ -1592,8 +1592,6 @@ export const EN_VIEWS = {
   "views.system.openDotAppAtLogin": "Open Dot.app at login",
   "views.system.openDotAppAtLoginHint": "Dot.app opens in the menu bar at every login, its window hidden: the count of what waits for you, its menu and ⇧⌘Space are there without opening Dot first.",
   "views.system.notifications": "Notifications",
-  "views.system.theDotAppTellsYou": "The Dot app tells you when a task ends or Dot needs you, and shows the task at work on the lock screen and in the Dynamic Island. Switch them in the iPhone's Settings › Dot › Notifications.",
-  "views.system.openIphoneSettings": "Open iPhone Settings",
   "views.system.tellMeEvenWhenI": "Tell me even when I am looking",
   "views.system.onAnIphoneOrAn": "On an iPhone or an iPad, notifications come to Dot added to the Home Screen: in Safari, Share › Add to Home Screen, open Dot from there and switch this on. You are then told when a task ends or Dot needs you, also when Dot is closed.",
   "views.system.thisBrowserCannotShowNotifications": "This browser cannot show notifications.",

@@ -42,8 +42,6 @@ let token = null;
 // The key the data cache was claimed for (item 1520): the cache answers only while the page holds that key, so a key that
 // is only being tried (an address that brought one, main.js) is never answered with the chats of the key before it.
 let cacheToken = null;
-// How a phone's own key starts (server/phones.py, item 670).
-const PHONE_KEY_PREFIX = "phone.";
 let authLostHandler = null;
 let proving = null;
 let notShownToldAt = 0;
@@ -101,35 +99,6 @@ export function setToken(value, keep = true) {
     // Same as above: the page keeps working with the in-memory token.
   }
   keepCacheFor(value);
-}
-
-/**
- * Tell Dot's iPhone app the phone's own key once the daemon has proven it (item 997): the app keeps it in its Keychain
- * and registers with it for the lock screen's pushes. Only the app's web view has the `dot` handler, and the app takes
- * the message from the daemon's own page alone; the installation's token is never passed on.
- */
-export function tellPhoneApp() {
-  const handler = phoneApp();
-  if (handler === undefined || token === null || !token.startsWith(PHONE_KEY_PREFIX)) {
-    return;
-  }
-  handler.postMessage({ type: "paired", key: token });
-}
-
-/** The `dot` message handler of Dot's iPhone app, or undefined in a browser (item 997). */
-function phoneApp() {
-  return /** @type {{webkit?: {messageHandlers?: {dot?: {postMessage(message: object): void}}}}} */ (window).webkit?.messageHandlers?.dot;
-}
-
-/** Whether the page is Dot's iPhone app's (item 1005): its web view names it in the user agent, and its notifications
- * are the app's own (APNs), not the browser's. */
-export function inPhoneApp() {
-  return navigator.userAgent.includes("DotPhone/") && phoneApp() !== undefined;
-}
-
-/** Open the app's page of the iPhone's Settings, where its notifications are switched (item 1005). */
-export function openPhoneAppSettings() {
-  phoneApp()?.postMessage({ type: "openSettings" });
 }
 
 export function clearToken() {
@@ -306,10 +275,6 @@ export const AGENTS_CHANGED_EVENT = "dot:agents-changed";
 // A request that changes an agent: one of /agents (a new one, an import, a change, its look, a pause, a delete), or an
 // agent made from a template or a ready team.
 const AGENT_CHANGE = /^\/(agents(\/|$|\?)|agent-templates\/[^/]+\/use$|agent-teams\/[^/]+\/use$)/;
-
-/** A request that starts a run of the owner's, or queues a message or resumes a queue that may start one at once (item
- * 1096); one that started none after all opens a card the daemon ends a minute later. */
-const RUN_START = /^\/(runs|runs\/[^/]+\/(resume|loop)|threads\/[^/]+\/queue(\/resume)?)$/;
 
 // How long a read of a list waits for the daemon when the phone holds a copy of it: past this the copy answers and the
 // daemon's own answer, when it comes, replaces it (`FRESH_EVENT`), so that a slow link never keeps the first frame waiting.
@@ -639,11 +604,6 @@ async function ask(method, path, body, signal, outcome) {
   // Chats deleted may take an agent's conversation with them (item 1233): its face and its page name the one now.
   if (method !== "GET" && (AGENT_CHANGE.test(path) || (method === "DELETE" && path === "/threads"))) {
     window.dispatchEvent(new CustomEvent(AGENTS_CHANGED_EVENT));
-  }
-  if (method === "POST" && RUN_START.test(path)) {
-    // Dot's iPhone app opens the lock screen's card itself, while it is in front: one the daemon started would come
-    // with a notification (item 1096). The daemon fills it, and ends it when no run is left.
-    phoneApp()?.postMessage({ type: "working" });
   }
   const text = await response.text();
   if (text === "") {
