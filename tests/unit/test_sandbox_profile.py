@@ -20,6 +20,7 @@ from dotagent.phone.ports import DEFAULT_PHONE_PORTS, phone_ports
 from dotagent.policy.paths import expand_protected
 from dotagent.policy.sandbox import (
     CLIPBOARD_SERVICES,
+    COREDEVICE_SERVICES,
     HANDING_PROGRAMS,
     HANDING_SERVICES,
     NO_SEAL,
@@ -342,6 +343,35 @@ def test_macos_refuses_a_command_of_a_run_the_socket_that_forwards_an_iphones_po
         [*words, sys.executable, "-c", _CONNECT_USBMUXD], capture_output=True, text=True, check=False
     )
     assert inside.stdout.strip() == str(errno.EPERM), inside
+
+
+LOOK_UP_A_SERVICE: Path = Path(__file__).resolve().parents[1] / "fixtures" / "look_up_a_service.py"
+
+
+@pytest.mark.macos
+def test_macos_refuses_a_command_of_a_run_the_services_that_launch_an_app_on_an_iphone(tmp_path: Path) -> None:
+    """Item 2364 (the independent review of the branch): CoreDevice launches an app on an iPhone over its tunnel without
+    usbmuxd, WebDriverAgent on a port of the command's choosing; its services are refused. The look-up asks them
+    nothing."""
+    home: Path = Path(os.path.realpath(tmp_path)) / "home"
+    home.mkdir()
+    words: tuple[str, ...] = build_sandbox(
+        (home / "token",), (home / "token",), (home / "skills",), home / "agents", phone_ports=DEFAULT_PHONE_PORTS
+    ).commands
+    found: list[str] = []
+    for service in COREDEVICE_SERVICES:
+        outside: subprocess.CompletedProcess[str] = subprocess.run(
+            [sys.executable, str(LOOK_UP_A_SERVICE), service], capture_output=True, text=True, check=False
+        )
+        if outside.stdout.strip() != "0":
+            continue
+        found.append(service)
+        inside: subprocess.CompletedProcess[str] = subprocess.run(
+            [*words, sys.executable, str(LOOK_UP_A_SERVICE), service], capture_output=True, text=True, check=False
+        )
+        assert (inside.returncode, inside.stdout.strip()) == (0, "1100"), (service, inside)
+    if not found:
+        pytest.skip("no CoreDevice service is registered on this Mac")
 
 
 def test_dots_own_code_names_the_app_the_daemon_starts_with_and_the_folder_it_is_built_in(

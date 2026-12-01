@@ -100,6 +100,16 @@ CLIPBOARD_SERVICES: tuple[str, ...] = ("com.apple.pasteboard.1",)
 # The socket of usbmuxd, which forwards ports of the iPhones on a cable or Wi-Fi sync (item 2364), as the sandbox
 # matches it: its resolved path (``/var/run`` is a link to ``/private/var/run``).
 USBMUXD_SOCKET: str = "/private/var/run/usbmuxd"
+# The services of CoreDevice, through which ``devicectl`` launches an app on an iPhone over its tunnel without usbmuxd
+# (iOS 17 on): WebDriverAgent among them, on a port of the command's choosing (item 2364, the independent review of the
+# branch). Refused, ``devicectl list devices`` times out waiting for CoreDeviceService (measured on this Mac).
+COREDEVICE_SERVICES: tuple[str, ...] = (
+    "com.apple.remoted",
+    "com.apple.remoted.control",
+    "com.apple.remoted.coredevice",
+    "com.apple.CoreDevice.CoreDeviceService",
+    "com.apple.CoreDevice.remotepairingd",
+)
 
 
 class Sandbox(FrozenModel):
@@ -178,6 +188,7 @@ def sandbox_profile(
         # to every user), WebDriverAgent's among them, past the ports above (item 2364, the deep review of 2026-12-01).
         # The rule names the socket's resolved path: the sandbox matches it, not ``/var/run``, which is a link.
         rules.append(f'(deny network-outbound (remote unix-socket (path-literal "{USBMUXD_SOCKET}")))')
+        rules.append(f"(deny mach-lookup {_filters('global-name', COREDEVICE_SERVICES)})")
     return "\n".join(rules)
 
 
