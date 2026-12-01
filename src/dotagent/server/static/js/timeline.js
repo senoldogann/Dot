@@ -39,6 +39,17 @@ const FINISH_TOOL = "finish";
 // The calls whose row shows only once they are refused: the answer stands for a finish, and the badge on your message
 // for a reaction of Dot's (item 664).
 const QUIET_TOOLS = new Set([FINISH_TOOL, "react"]);
+// The reasons `agent/loop.py` `_cannot_answer` moves a run to a standby model for, by the key that says each (item 2317).
+/** @type {Record<string, import("./i18n.js").WordKey>} */
+const SWITCH_REASONS = {
+  "quota exhausted": "timeline.switchQuota",
+  "out of credits": "timeline.switchCredits",
+  "usage window spent": "timeline.switchWindow",
+  "rate limited": "timeline.switchRate",
+  "its replies stayed empty": "timeline.switchEmpty",
+  "its service's content filter stopped the reply": "timeline.switchFilter",
+  "it declined the task": "timeline.switchDeclined",
+};
 const VERDICT_TEXT = { ask: t("timeline.verdictAsk"), handoff: t("timeline.verdictHandoff"), deny: t("timeline.verdictDeny") };
 // The ways a model turn ends that need no word of their own.
 const ORDINARY_ENDS = new Set(["stop", "tool_calls", ""]);
@@ -1910,12 +1921,15 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       note(scope, record.ts, "alert", t("timeline.sideFailed", { model: record.data.model }), "bad", String(record.data.error));
     },
 
-    // The run's model could not answer (`reason`: a spent quota or rate, a refused or missing key, a refused access),
-    // so the run goes on with a standby model ([models] standby) from this step on; the chip of the run, or the header
-    // of a delegated run, names the new model.
+    // The run's model could not answer (`reason`, as `agent/loop.py` `_cannot_answer` names it: a spent quota, credits,
+    // usage window or rate, empty or filtered replies, a refusal), so the run goes on with a standby model ([models]
+    // standby) from this step on; the chip of the run, or the header of a delegated run, names the new model. The
+    // reason is said in the page's language (item 2317); one the page does not know is said as the daemon wrote it.
     model_switched(scope, record) {
       const data = record.data;
-      note(scope, record.ts, "refresh", t("timeline.modelSwitched", { from: data.from, reason: data.reason, to: data.to }), "warn");
+      const reasonKey = SWITCH_REASONS[data.reason];
+      const reason = reasonKey === undefined ? data.reason : t(reasonKey);
+      note(scope, record.ts, "refresh", t("timeline.modelSwitched", { from: data.from, reason, to: data.to }), "warn");
       if (scope.runId === rootRunId) {
         onRunStatus({ status: "running", model: data.to, endedAt: null });
         return;
