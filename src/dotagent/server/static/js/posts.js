@@ -117,6 +117,32 @@ export function settledLink(url, platform) {
   return /^\/[A-Za-z0-9_]{1,15}\/status\/\d+$/.test(parsed.pathname) && parsed.search === "" && parsed.hash === "" ? href : null;
 }
 
+/**
+ * The address a share's word that it was published may give, for the account `handle` it went out as: `settledLink`'s,
+ * and for Mastodon, whose posts are on the account's own instance, a plain https address on the instance `handle`
+ * names (`user@instance`) at that user's post page (`/@user/<id>`, no query or fragment), as the daemon accepts it
+ * (`posts/shares.py` `permalink_problem`); `null` for anything else, which leaves the draft as it is.
+ * @param {string} url
+ * @param {string} platform
+ * @param {string | null} handle
+ */
+export function publishedLink(url, platform, handle) {
+  if (platform !== "mastodon") {
+    return settledLink(url, platform);
+  }
+  const [user = "", instance = "", ...rest] = (handle ?? "").trim().replace(/^@/, "").split("@");
+  const href = productLink(url);
+  if (href === null || rest.length > 0 || !/^[A-Za-z0-9_]{1,30}$/.test(user) || !/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(instance)) {
+    return null;
+  }
+  const parsed = new URL(href);
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const domain = instance.toLowerCase();
+  const onInstance = host === domain || host.endsWith(`.${domain}`);
+  const page = new RegExp(`^/@${user}/\\d+/?$`, "i").test(parsed.pathname);
+  return onInstance && page && parsed.search === "" && parsed.hash === "" && parsed.port === "" ? href : null;
+}
+
 /** "@handle", or nothing for an account with none. @param {Author} author */
 export function handleText(author) {
   return author.handle === "" ? "" : `@${author.handle}`;

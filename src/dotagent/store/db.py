@@ -5146,18 +5146,19 @@ class Store:
     ) -> list[EventRecord]:
         """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events,
         those of their ``cards_kind`` events that hold a chart, a products card or a social post (``post``, and an
-        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws, and their ``settled_kind`` events, what
-        became of a post card's Share (item 2358). A card event of tables or choices alone is left out by the query
-        itself, so its rows (up to 40 by 8 cells) are never read."""
+        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws, and the newest of their ``settled_kind``
+        events for each post card, what last became of its Share (item 2358). A card event of tables or choices alone
+        is left out by the query itself, so its rows (up to 40 by 8 cells) are never read."""
         if not run_ids:
             return []
         marks: str = ", ".join("?" for _ in run_ids)
         rows = await self._all(
-            f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind IN (?, ?) OR (kind = ? AND EXISTS ("
+            f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind = ? OR (kind = ? AND EXISTS ("
             "SELECT 1 FROM json_each(events.data, '$.cards') WHERE CASE WHEN json_each.type = 'object' "
             "THEN json_extract(json_each.value, '$.kind') END IN ('chart', 'products', 'post', 'post_draft')"
-            "))) ORDER BY id",
-            (*run_ids, page_kind, settled_kind, cards_kind),
+            f")) OR id IN (SELECT MAX(id) FROM events WHERE run_id IN ({marks}) AND kind = ? GROUP BY run_id, "
+            "json_extract(data, '$.cards_event_id'), json_extract(data, '$.card_index'))) ORDER BY id",
+            (*run_ids, page_kind, cards_kind, *run_ids, settled_kind),
         )
         return [_event(row) for row in rows]
 

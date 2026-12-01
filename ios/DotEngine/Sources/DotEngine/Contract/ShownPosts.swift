@@ -167,29 +167,32 @@ public struct ShownPosts: Sendable, Equatable {
         default: read = nil
         }
         guard let read, read.state == .draft else { return read }
-        return read.with(share: share(of: settled, event: event, index: read.id, platform: read.platform))
+        return read.with(
+            share: share(of: settled, event: event, index: read.id, platform: read.platform, handle: read.author.handle))
     }
 
     /// What the `post_draft_settled` events among `events` (in their order) last said of the share of the card `index` of
     /// the `cards_shown` event `event`: `nil` for nothing, or a draft again. A word the card cannot draw is passed over,
     /// as the web passes it: an unknown status, or one published without its words or at an address that is not its
-    /// platform's post page.
-    public static func share(of events: [EventRecord], event: Int, index: Int, platform: String) -> Share? {
+    /// platform's post page (for Mastodon, the post page on the instance of the account the share went out as, its
+    /// `handle`, else the card's own `handle`).
+    public static func share(of events: [EventRecord], event: Int, index: Int, platform: String, handle: String) -> Share? {
         var found: Share?
         for record in events where record.kind == "post_draft_settled" {
             guard record.data["cards_event_id"]?.int == event, record.data["card_index"]?.int == index,
-                let said: Share = settledShare(record.data, platform: platform)
+                let said: Share = settledShare(record.data, platform: platform, handle: handle)
             else { continue }
             found = said.status == .draft ? nil : said
         }
         return found
     }
 
-    private static func settledShare(_ data: [String: JSONValue], platform: String) -> Share? {
+    private static func settledShare(_ data: [String: JSONValue], platform: String, handle: String) -> Share? {
         guard let status: ShareStatus = data["status"]?.string.flatMap(ShareStatus.init(rawValue:)) else { return nil }
         let words: String? = data["text"]?.string.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         let address: String? = data["url"]?.string
-        let link: URL? = address.flatMap { settledLink($0, platform: platform) }
+        let account: String? = nonEmpty(data["handle"]?.string) ?? nonEmpty(handle)
+        let link: URL? = address.flatMap { publishedLink($0, platform: platform, handle: account) }
         if status == .published, words == nil || link == nil { return nil }
         return Share(
             status: status, shareId: nonEmpty(data["share_id"]?.string), url: status == .published ? link : nil,
@@ -278,6 +281,29 @@ public func settledLink(_ address: String, platform: String) -> URL? {
     let path: String = url.path(percentEncoded: true)
     let fits: Bool = path.wholeMatch(of: /\/[A-Za-z0-9_]{1,15}\/status\/\d+/) != nil
     return fits && url.query(percentEncoded: true) == nil && url.fragment(percentEncoded: true) == nil ? url : nil
+}
+
+/// The address a share's word that it was published may give, for the account `handle` it went out as, as the web's
+/// `publishedLink` reads it: `settledLink`'s, and for Mastodon, whose posts are on the account's own instance, a plain
+/// https address on the instance `handle` names (`user@instance`) at that user's post page (`/@user/<id>`, no query or
+/// fragment), as the daemon accepts it (`posts/shares.py` `permalink_problem`); `nil` for anything else (pure).
+public func publishedLink(_ address: String, platform: String, handle: String?) -> URL? {
+    guard platform == "mastodon" else { return settledLink(address, platform: platform) }
+    let bare: String = String((handle ?? "").trimmingCharacters(in: .whitespaces).trimmingPrefix("@"))
+    let parts: [Substring] = bare.split(separator: "@", omittingEmptySubsequences: false)
+    guard parts.count == 2, parts[0].wholeMatch(of: /[A-Za-z0-9_]{1,30}/) != nil,
+        parts[1].wholeMatch(of: /[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/) != nil,
+        let url: URL = productLink(address), var host: String = url.host(percentEncoded: false)?.lowercased(), url.port == nil,
+        url.query(percentEncoded: true) == nil, url.fragment(percentEncoded: true) == nil
+    else { return nil }
+    if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
+    let instance: String = parts[1].lowercased()
+    guard host == instance || host.hasSuffix("." + instance) else { return nil }
+    let user: String = parts[0].lowercased()
+    let path: String = url.path(percentEncoded: true).lowercased()
+    let steps: [Substring] = path.split(separator: "/")
+    guard steps.count == 2, steps[0] == "@" + user, steps[1].wholeMatch(of: /\d+/) != nil else { return nil }
+    return url
 }
 
 /// The account's own page on its platform, for a share that may have been posted ("Open profile"), as the web's

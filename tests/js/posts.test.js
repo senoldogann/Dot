@@ -13,6 +13,7 @@ import {
   postLink,
   postOf,
   profileLink,
+  publishedLink,
   settledLink,
   shareBlock,
 } from "../../src/dotagent/server/static/js/posts.js";
@@ -149,4 +150,25 @@ test("a share that may have been posted opens the account's own page on its plat
   for (const [platform, handle] of [["x", null], ["x", ""], ["x", "a/b"], ["x", "a@b.c"], ["mastodon", "owner"], ["mastodon", "a@b@c.d"], ["pinterest", "owner"]]) {
     assert.equal(profileLink(platform ?? "", handle ?? null), null, `${platform} ${handle}`);
   }
+});
+
+test("a published Mastodon post opens on the instance the account's handle names, at that user's post page", () => {
+  const handle = "owner@Mastodon.Social";
+  assert.equal(publishedLink("https://mastodon.social/@owner/113", "mastodon", handle), "https://mastodon.social/@owner/113");
+  assert.equal(publishedLink("https://mastodon.social/@Owner/113/", "mastodon", "@owner@mastodon.social"), "https://mastodon.social/@Owner/113/");
+  for (const [url, owner] of [
+    ["https://evil.example/@owner/113", handle],
+    ["https://mastodon.social.evil.example/@owner/113", handle],
+    ["https://mastodon.social/@someone/113", handle],
+    ["https://mastodon.social/@owner/113?x=1", handle],
+    ["https://mastodon.social/@owner/113#a", handle],
+    ["http://mastodon.social/@owner/113", handle],
+    ["https://mastodon.social/@owner/113", "owner"],
+    ["https://mastodon.social/@owner/113", null],
+  ]) {
+    assert.equal(publishedLink(url, "mastodon", owner), null, `${url} ${owner}`);
+  }
+  // The other platforms keep their own rule (`settledLink`), whatever the handle.
+  assert.equal(publishedLink("https://x.com/owner_x/status/9", "x", "owner_x"), "https://x.com/owner_x/status/9");
+  assert.equal(publishedLink("https://x.com/owner_x/status/9?ref=1", "x", "owner_x"), null);
 });

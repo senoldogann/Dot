@@ -16,7 +16,7 @@ import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { openMenu } from "./menu.js";
 import { PAGE_ANSWER_EVENT } from "./pageframe.js";
-import { handleText, outcomeOfShare, platformName, postLink, postOf, profileLink, settledLink, shareBlock } from "./posts.js";
+import { handleText, outcomeOfShare, platformName, postLink, postOf, profileLink, publishedLink, shareBlock } from "./posts.js";
 import { attempt, toast } from "./ui.js";
 
 /** @typedef {import("./posts.js").Author} Author */
@@ -187,7 +187,8 @@ export function postCard(card, place) {
     openMenu({
       label: t("posts.more"),
       items: [{ label: t("posts.useDraft"), icon: "pencil", run: () => useDraft(text) }],
-      at: { x: box.right - 220, y: box.bottom + 4 },
+      // Under the button, from its left edge: openMenu keeps the menu inside the window, at a phone's width too.
+      at: { x: box.left, y: box.bottom + 4 },
       back: button,
       button,
     });
@@ -318,7 +319,7 @@ export function postCard(card, place) {
       tools,
       text,
     );
-    const href = shown.state !== "posted" ? null : published ? settledLink(shown.url ?? "", shown.platform) : postLink(shown.url, shown.platform);
+    const href = shown.state !== "posted" ? null : published ? publishedLink(shown.url ?? "", shown.platform, outcome?.handle ?? post.author?.handle ?? null) : postLink(shown.url, shown.platform);
     const foot = cancelled
       ? []
       : drafting
@@ -352,7 +353,7 @@ export function postCard(card, place) {
       return;
     }
     // A post said to be published at an address that is not its platform's post page leaves the card as it is.
-    if (next.status === "published" && settledLink(next.url ?? "", post.platform) === null) {
+    if (next.status === "published" && publishedLink(next.url ?? "", post.platform, next.handle ?? post.author?.handle ?? null) === null) {
       return;
     }
     outcome = next.status === "draft" ? null : next;

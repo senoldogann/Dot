@@ -91,6 +91,35 @@ final class PostShareTests: XCTestCase {
         }
     }
 
+    /// A Mastodon post is on its account's own instance: a published word turns the card to Posted at a post page on the
+    /// instance the share's handle names, and nowhere else.
+    func testAPublishedMastodonShareIsPostedOnItsAccountsInstance() throws {
+        let toot: JSONValue = .object([
+            "kind": .string("post"), "platform": .string("mastodon"), "state": .string("draft"), "text": .string("Ship it."), "media": .array([]),
+        ])
+        let row: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array([toot])])
+        func posted(_ url: String, handle: String) -> ShownPosts.Share? {
+            let word: EventRecord = event(
+                20, "post_draft_settled",
+                [
+                    "cards_event_id": .int(11), "card_index": .int(0), "status": .string("published"), "share_id": .string("shr_1"),
+                    "handle": .string(handle), "url": .string(url), "error": .null, "due_at": .null, "text": .string("Ship it."),
+                ])
+            return ShownPosts.rows(of: row, settled: [word]).first?.posts.first?.share
+        }
+        let share: ShownPosts.Share = try XCTUnwrap(posted("https://mastodon.social/@owner/113", handle: "owner@Mastodon.Social"))
+        XCTAssertEqual(share.status, .published)
+        XCTAssertEqual(share.url?.absoluteString, "https://mastodon.social/@owner/113")
+        for url in [
+            "https://evil.example/@owner/113", "https://mastodon.social.evil.example/@owner/113", "https://mastodon.social/@someone/113",
+            "https://mastodon.social/@owner/113?x=1", "http://mastodon.social/@owner/113",
+        ] {
+            XCTAssertNil(posted(url, handle: "owner@mastodon.social"), url)
+        }
+        XCTAssertNil(posted("https://mastodon.social/@owner/113", handle: "owner"), "a handle with no instance names none")
+        XCTAssertEqual(publishedLink("https://x.com/owner_x/status/9", platform: "x", handle: "owner_x")?.absoluteString, "https://x.com/owner_x/status/9")
+    }
+
     /// Hidden or direction-changing characters (but line breaks and what joins an emoji), Instagram, pictures and an
     /// earlier Dot's draft have Share off; the profile a share that may have been posted opens is the account's own page.
     func testShareIsOffWhereTheDaemonWouldRefuseTheDraft() {
