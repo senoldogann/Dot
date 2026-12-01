@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
+| [2359](2359.md) | done | 2026-12-01 | Prepared posts are drafts to share, and a Social Media bot drafts them daily |
 | [2357](2357.md) | done | 2026-12-01 | Post cards on Facebook, Threads, Bluesky, Mastodon and Instagram |
 | [2356](2356.md) | daemon side done | 2026-12-01 | A post card's Share publishes it, on any platform, through a share run that cannot change its words |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |

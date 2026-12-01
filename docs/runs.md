@@ -1153,7 +1153,9 @@ at your profile") when one of its steps was classified as a public post, else `f
 Every change is a `post_draft_settled` event on the card's run (`cards_event_id`, `card_index`, `status` — `draft`,
 `queued`, `sharing`, `published` with the words and `url`, `failed`, `unknown` or `cancelled` for a discarded card —,
 `url`, `error`, `due_at`, `share_id`), on the lifecycle stream as it happens and replayed after the run's end when the
-chat is opened later. A chat's shares go with it.
+chat is opened later. A chat's shares go with it. Asked to prepare, draft or suggest posts or replies, a run shows
+them as post cards' drafts (a reply with the post it answers in `in_reply_to`) and posts nothing; asked to post, it
+posts (item 2359).
 
 `web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the
