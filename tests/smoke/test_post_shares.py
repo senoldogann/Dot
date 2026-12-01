@@ -6,6 +6,7 @@ not the owner's post. Chrome is a stand-in that opens nothing and shows the card
 
 import asyncio
 import time
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -14,18 +15,22 @@ import pytest
 from dotagent.agent.manager import RunManager
 from dotagent.browser.types import PageView, TextView
 from dotagent.config import AppConfig, load_default_config
+from dotagent.core.types import JsonObject
 from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
+from dotagent.policy.types import ActionInfo
 from dotagent.posts.service import PostShares
 from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.store.models import EventRecord, PostShareRecord, RunRecord
+from dotagent.tools.base import PreparedCall, ToolResult, ok
 from dotagent.tools.cards import CARDS_EVENT, SHOW_CARDS_TOOL
+from dotagent.tools.context import ToolContext
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.registry import tools_for_mode
 from dotagent.tools.share import POST_SHARED_TOOL, SHARE_CLICK_TOOL, SHARE_COMPOSE_TOOL
@@ -63,6 +68,9 @@ def _turns() -> list[ScriptedTurn]:
         ),
         # The share run: compose (the stored words, in X's compose address), a wrong address, then the post's own.
         ScriptedTurn(text="", calls=(ScriptedCall(tool=SHARE_COMPOSE_TOOL, arguments={}),)),
+        # Post, then Post again: the second public press of one share run is refused.
+        ScriptedTurn(text="", calls=(ScriptedCall(tool=SHARE_CLICK_TOOL, arguments={"ref": "e1"}),)),
+        ScriptedTurn(text="", calls=(ScriptedCall(tool=SHARE_CLICK_TOOL, arguments={"ref": "e1"}),)),
         ScriptedTurn(
             text="", calls=(ScriptedCall(tool=POST_SHARED_TOOL, arguments={"url": "https://x.com/someone/status/1"}),)
         ),
@@ -80,7 +88,9 @@ def _config() -> AppConfig:
                     "accounts": config.posts.accounts.model_copy(update={"x": "owner"}),
                 }
             ),
-            "policy": config.policy.model_copy(update={"approvals": "yolo"}),
+            # The share run starts as tainted as the drafting run; a press of Post is put to no review model here,
+            # which would take the scripted turns, as the owner's yolo with the check off does.
+            "policy": config.policy.model_copy(update={"approvals": "yolo", "yolo_taint_check": False}),
         }
     )
 
@@ -128,6 +138,20 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
             async def end_of_run(thread_id: str, keep_s: float) -> None:
                 return None
 
+            pressed: list[str] = []
+
+            async def act(raw: JsonObject, ctx: ToolContext) -> PreparedCall:
+                async def run(context: ToolContext) -> ToolResult:
+                    pressed.append(str(raw))
+                    return ok("Clicked Post.")
+
+                action: ActionInfo = ActionInfo(
+                    tool="browser_act", kind="browser_click", risk="medium", summary="Click Post", target=page["url"],
+                    flags=("public_post",),
+                )  # fmt: skip
+                return PreparedCall(action=action, run=run)
+
+            runtime.registry.tools["browser_act"] = replace(runtime.registry.tools["browser_act"], prepare=act)
             monkeypatch.setattr(runtime.browser, "open_url", open_url)
             monkeypatch.setattr(runtime.browser, "current_url", lambda thread_id: page["url"] or None)
             monkeypatch.setattr(runtime.browser, "read_text", read_text)
@@ -195,6 +219,13 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
                     # The words went in X's compose address, as stored; the model wrote none of them.
                     assert opened[0].startswith("https://x.com/intent/post?text=Dot%20shares%20post%20cards%20now.")
                     assert opened[-1] == POST_URL
+                    assert len(pressed) == 1, pressed
+                    clicks: list[EventRecord] = [
+                        event
+                        for event in await runtime.store.list_events(share_run.id, 0, 500)
+                        if event.kind == "tool_result" and event.data.get("tool") == SHARE_CLICK_TOOL
+                    ]
+                    assert [event.data.get("ok") for event in clicks] == [True, False], clicks
 
                     cancelled: httpx.Response = await http.post(f"/api/post-shares/{queued.id}/cancel", headers=headers)
                     assert cancelled.status_code == 200, cancelled.text

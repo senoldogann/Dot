@@ -151,7 +151,16 @@ def _click_tool() -> RegisteredTool:
                 "this page's composer was filled with other words than the post's: open it again with share_compose",
                 {"share_id": share.id},
             )
-        return await _through(_ACT_TOOL, {"steps": [{"action": "click", "ref": args.ref}]}, ctx)
+        clicked: PreparedCall = await _through(_ACT_TOOL, {"steps": [{"action": "click", "ref": args.ref}]}, ctx)
+        # One press, at most one publication: a second public action (a Post again, a repost, a reply elsewhere) in
+        # the same share run is refused, so neither a retry nor a page's words can post the card twice.
+        if "public_post" in clicked.action.flags and await ctx.runtime.store.run_flagged(ctx.run_id, "public_post"):
+            raise ToolInputError(
+                "this share run has already pressed a public action once: find the post and call post_shared with "
+                "its address, or end and say what happened",
+                {"share_id": share.id},
+            )
+        return clicked
 
     return _wrapped(
         SHARE_CLICK_TOOL,
