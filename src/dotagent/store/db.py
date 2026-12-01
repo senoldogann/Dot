@@ -6781,13 +6781,15 @@ class Store:
         """Keep a chat's queue from starting its next message until :meth:`release_queue`. ``reason`` is ``owner``
         (the owner resumes it), ``crash`` (the run that goes on from a cut-off releases it when that run ends
         done) or ``tasks`` (its chat has as many tasks at work as it may, item 2012: one ending releases it). A queue
-        already held keeps the reason it has."""
+        already held keeps the reason it has, but for one held for a free task that the owner's hold comes to: the end
+        of another task must not let go what now waits for the owner (a run of the task failed or was stopped)."""
         if reason not in ("owner", "crash", "tasks"):
             raise InvalidValueError(
                 "a queue is held for the owner, for a crash or for a free task of its chat", {"reason": reason}
             )
         await self._db.execute(
-            "INSERT OR IGNORE INTO queue_holds(thread_id, held_at, reason) VALUES(?, ?, ?)",
+            "INSERT INTO queue_holds(thread_id, held_at, reason) VALUES(?, ?, ?) ON CONFLICT(thread_id) DO UPDATE"
+            " SET reason = excluded.reason WHERE excluded.reason = 'owner' AND queue_holds.reason = 'tasks'",
             (thread_id, time.time(), reason),
         )
         await self._db.commit()
