@@ -212,6 +212,18 @@ async def _page(browser: Browser, address: str, width: int, scheme: Literal["lig
     return page
 
 
+# The boxes of the looping row's mark and words, read in one look at the page (item 2336): the row is drawn again as
+# the loop's answers come, so two reads could each meet another copy of it.
+_LOOP_ROW_BOXES: str = """() => {
+    const row = [...document.querySelectorAll('aside .side-run')].find((node) => node.querySelector('.side-loop'));
+    const box = (node) => {
+        const rect = node.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    };
+    return { badge: box(row.querySelector('.side-loop')), words: box(row.querySelector('.side-chat-words')) };
+}"""
+
+
 @pytest.mark.browser
 async def test_slash_loop_shows_the_loop_over_the_composer_and_its_stop_ends_it(tmp_path: Path) -> None:
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, 6))
@@ -341,9 +353,12 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                 await expect(mark).to_have_attribute("title", re.compile(r"^Loops every 30 minutes, next (\w{3} )?\d"))
                 # A small line icon on the row's last line, before its last words, standing still (item 1327).
                 await expect(looping.locator(".side-chat-last .side-loop")).to_have_count(1)
-                badge = await mark.bounding_box()
-                words = await looping.locator(".side-chat-words").bounding_box()
-                assert badge is not None and words is not None
+                # The mark and the words are read in one look at the page: the row is drawn again as the loop's runs
+                # end, and two reads could each meet another copy of it, one already gone (a box of nothing).
+                boxes: dict[str, dict[str, float]] = await page.evaluate(_LOOP_ROW_BOXES)
+                badge: dict[str, float] = boxes["badge"]
+                words: dict[str, float] = boxes["words"]
+                assert badge["width"] > 0 and words["width"] > 0, boxes
                 assert badge["x"] + badge["width"] <= words["x"] + 1, (badge, words)
                 assert abs((badge["y"] + badge["height"] / 2) - (words["y"] + words["height"] / 2)) <= 2, (badge, words)
                 still: list[str] = await mark.evaluate(
