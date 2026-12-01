@@ -53,6 +53,41 @@ public func runSurface(_ events: [EventRecord]) -> RunSurface? {
     return nil
 }
 
+/// A run of a chat the phone can show live (item 2288): the chat's own run or one of its helpers' (a sub-agent, a team's
+/// bot), while it works and drives its browser or the Mac's desktop.
+public struct LiveCandidate: Sendable, Equatable {
+    public let run: String
+    public let surface: RunSurface
+    /// The helper's title, `nil` for the chat's own run.
+    public let helper: String?
+
+    public init(run: String, surface: RunSurface, helper: String?) {
+        self.run = run
+        self.surface = surface
+        self.helper = helper
+    }
+}
+
+/// The runs of a chat the phone can show live (item 2288), the chat's own run first, then its helpers at work, newest
+/// first. A run counts by the newest step of its own that used a surface (`runSurface` of its `events`, when the chat
+/// holds them), else, for a helper, by the step it is at now (`HelperView.step`), which the chat's view always carries.
+public func liveCandidates(
+    own: RunRecord?, ownEvents: [EventRecord], helpers: [HelperView], events: (String) -> [EventRecord]
+) -> [LiveCandidate] {
+    var found: [LiveCandidate] = []
+    if let own, own.isActive, let surface: RunSurface = runSurface(ownEvents) {
+        found.append(LiveCandidate(run: own.id, surface: surface, helper: nil))
+    }
+    let working: Set<String> = ["queued", "running", "blocked", "ending"]
+    for helper in helpers.sorted(by: { $0.startedAt > $1.startedAt }) where working.contains(helper.status) {
+        let surface: RunSurface? = runSurface(events(helper.runId)) ?? helper.step.flatMap { step in
+            step.tool.hasPrefix("browser_") ? .browser : step.tool.hasPrefix("desktop_") ? .desktop : nil
+        }
+        if let surface { found.append(LiveCandidate(run: helper.runId, surface: surface, helper: helper.title)) }
+    }
+    return found
+}
+
 /// Whether the owner holds a run (takeover until handback), and whether the hold began on a screen (from the phone or
 /// the page: input goes to the page) rather than on the Mac.
 public enum RunHold: Sendable, Equatable {

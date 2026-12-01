@@ -1218,6 +1218,7 @@ export const TR_APP = {
   "settingsnav.aPhoneReachesDot": "Bir telefon Dot'a ulaşır",
   // settingstabs.js
   "settingstabs.general": "Genel",
+  "settingstabs.notesAboutYouToCheck": "Sizinle ilgili {count} not kontrol bekliyor",
   "settingstabs.nameNotificationsVoiceMessagesLang": "ad bildirimler ses mesajlar dil gönder tuş isim",
   "settingstabs.appearance": "Görünüm",
   "settingstabs.themeColourDarkLightFont": "tema renk koyu açık yazı tipi boyut yoğunluk karşıtlık",

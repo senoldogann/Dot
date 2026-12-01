@@ -284,3 +284,54 @@ public func botHandoffs(botId: String, team: TeamView) -> BotHandoffs {
     let newestFirst: [TeamMessage] = team.messages.sorted { $0.ts > $1.ts }
     return BotHandoffs(received: newestFirst.filter { $0.toId == botId }, sent: newestFirst.filter { $0.fromId == botId })
 }
+
+/// Whose work a profile's Work group and its pages hold (item 2289): one bot's, or a group chat's, whose work is that of
+/// its bots together (a team has no orders of its own: Dot hands them to its bots in the team's chats).
+public enum WorkScope: Sendable, Hashable {
+    case bot(String)
+    /// The ids of a team's bots, in its order.
+    case group([String])
+
+    /// Whether the rows of its pages name the bot each is for: Dot's hold every bot's, a group's several.
+    public var namesBots: Bool {
+        switch self {
+        case .bot(let id): id == dotAgentId
+        case .group: true
+        }
+    }
+
+    /// The work orders it holds: a bot's (`botOrders`), or those handed to any bot of the group.
+    public func orders(_ orders: [WorkOrderView]) -> [WorkOrderView] {
+        switch self {
+        case .bot(let id): return botOrders(botId: id, orders: orders)
+        case .group(let ids):
+            let members: Set<String> = Set(ids)
+            return orders.filter { members.contains($0.order.agentId) }
+        }
+    }
+
+    /// The objectives its orders serve (every one for Dot's, which keeps them).
+    public func objectives(orders: [WorkOrderView], objectives: [ObjectiveRecord]) -> [ObjectiveRecord] {
+        switch self {
+        case .bot(let id): return botObjectives(botId: id, orders: orders, objectives: objectives)
+        case .group:
+            let served: Set<String> = Set(self.orders(orders).compactMap { $0.order.objectiveId })
+            return objectives.filter { served.contains($0.id) }
+        }
+    }
+
+    /// The day's messages it holds, newest first: a bot's to it and from it; for a group, those to any of its bots
+    /// (from Dot, its lead, from another of them or from a bot outside), then those its bots sent outside it, so that a
+    /// message between two of its bots is listed once.
+    public func handoffs(_ team: TeamView) -> BotHandoffs {
+        switch self {
+        case .bot(let id): return botHandoffs(botId: id, team: team)
+        case .group(let ids):
+            let members: Set<String> = Set(ids)
+            let newestFirst: [TeamMessage] = team.messages.sorted { $0.ts > $1.ts }
+            return BotHandoffs(
+                received: newestFirst.filter { members.contains($0.toId) },
+                sent: newestFirst.filter { members.contains($0.fromId) && !members.contains($0.toId) })
+        }
+    }
+}

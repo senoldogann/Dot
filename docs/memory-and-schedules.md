@@ -5,7 +5,8 @@
 Dot keeps short notes between runs: facts about you, your machine and how you like things done. `memory_save`,
 `memory_search` and `memory_forget` are tools of the bot (`memory_save` and `memory_update` name the longest note,
 `[memory] max_chars`, 600, in their description: item 1690); you manage the same notes with `dotx memory` and in the web
-UI, where Settings › Memory (items 373 and 566) is the box that adds a note at its head (its tags beside it, one fact
+UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows about you** (item 2297, below), then the
+box that adds a note (its tags beside it, one fact
 per note, **Remember** or ⌘Enter; on a phone the tags have a line of their own and **Remember** stands at the right of
 the line under them, and a touch screen is not offered the key, item 576), then **Notes** with how many there are, a
 choice of All, Lessons, Preferences and From outside content (each reads the 2,000 newest notes, not only the ones
@@ -16,8 +17,7 @@ two of its tags and how many more, its badges (pinned, merged, a run's wish that
 saved while a run read outside content) and its age; a press on its words or its arrow opens it whole, with every tag
 (labels the height of their words, on a phone too: item 576), who saved it and when and how often it was used, and
 **Open all** opens every note until one is folded again (item 937: 301 notes made the page eleven screens long on the
-owner's phone); its pin, edit and delete are under its "…"; then what Dot knows about you with your own
-lines, then how learning fares; a note's actions show when the pointer is on its row (always on a touch screen);
+owner's phone); its pin, edit and delete are under its "…"; then how learning fares; a note's actions show when the pointer is on its row (always on a touch screen);
 forgetting, correcting or adding a note keeps the notes read and the list where it was, and a correction open on another
 note stays open (item 204). In a run's conversation, a note the run saves, corrects (`memory_update`) or forgets leaves
 a quiet line where it happened, what changed and the first words of the note: "Saved to memory", "Updated memory" or
@@ -169,8 +169,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
 - What Dot knows about you opens the memory part of every prompt: a short section the nightly reflection keeps (your
   language, hours, the tools and sites you use by their names, the ways you ask, the limits you set), rewritten each
-  night from its previous version, your notes and the day's runs. The Memory page shows it first; the lines you write
-  under it are yours, kept as they are, marked "(you said)" in the prompt, never rewritten, and the reflection never
+  night from its previous version, your notes and the day's runs. The Memory page shows it first (**Tell Dot something
+  about you**, one line each, adds yours); the lines you write under it are yours, kept as they are, marked "(you said)" in the prompt, never rewritten, and the reflection never
   contradicts them (`GET`/`PUT /api/memories/owner`). A save of your lines changes only your lines, and the
   reflection's rewrite changes only its own, each from the lines as they stand at that write: saving yours while the
   reflection is writing does not put yours back to what the night started with, and does not put the reflection's new
@@ -358,7 +358,15 @@ dotx memory reindex      # embed every note again, for example after changing [m
   from such a run, and the reflection's journal that names it, carry the mark too; a lesson you save yourself does
   not. The same words saved again leave a note's mark as it was, and the
   tags of a run that read outside content are not added to a note that is not marked (item 979). Your own rewrite of a note, on the Memory page, takes
-  the mark off: you vouch for its text. A note that holds an API key or one of the
+  the mark off: you vouch for its text. So does **Right** under **Notes about you** (item 2297): What Dot knows about
+  you, at the head of the Memory page on the Mac and on the phone, lists after its lines the notes about you (kind
+  `profile`, then `fact`, each the one changed last first; at most 100; `GET /api/memories/about-you`), each with
+  **Edit** and **Forget**, and one saved while reading outside content says "Saved from a page Dot read — is it
+  right?" with **Right**, which does in one tap what saving it unchanged does (`POST /api/memories/{id}/vouch`): the
+  mark comes off, the note is your correction, changed now, so runs are handed it again at their start and while they
+  work, and its words, tags and vector stay. The page sends the note's `updated_at` as it showed it, and a note changed
+  since is refused (409), so words you did not read are never vouched for. Settings › Memory's row counts these notes
+  while any waits (`to_check` of `GET /api/memories`). A note that holds an API key or one of the
   keys Dot holds is refused, and the model is told to record where the key lives, not the key; a password that a login
   filled into a page is masked in a note, never a reason to refuse it (see [Safety](safety.md#safety)); the notes you
   write yourself are not refused.

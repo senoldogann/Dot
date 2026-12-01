@@ -106,18 +106,6 @@ def push_group(kind: str) -> PushGroup | None:
     return _GROUP_OF.get(kind)
 
 
-# The pushes whose subject the iPhone app shows itself while it is open: the end of a run and of a schedule's run.
-# While the app says it shows Dot (item 1420) these are not sent to it as alerts. Every other push is: what
-# asks something of the owner, a draft, what Dot tells the owner, and the warnings of Dot itself (a schedule that did
-# not run or was switched off, learning that stopped, a restart), which the app shows nowhere.
-QUIET_WHILE_SHOWN: frozenset[str] = frozenset({"run_finished", SCHEDULE_RUN_ENDED_EVENT})
-
-
-def quiet_while_shown(kind: str) -> bool:
-    """Whether the alert of an event of ``kind`` is held back from a phone whose app shows Dot (item 1420)."""
-    return kind in QUIET_WHILE_SHOWN
-
-
 class PushError(DotError):
     """A push service refused or could not be reached."""
 

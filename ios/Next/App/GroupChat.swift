@@ -81,9 +81,9 @@ struct GroupChatScreen: View {
     private var header: BotChat {
         BotChat(
             record: model.bots.first?.record ?? AppModel.fallbackDot, team: group.team,
-            unreadOthers: unreadBots(model.bots, except: nil, muted: model.mutedBots) + unreadGroups(model.groups, except: group.id), drawsBack: drawsBack,
+            unreadOthers: unreadBots(model.bots, except: nil, muted: model.mutedBots) + unreadGroups(model.groups, except: group.id, muted: model.mutedBots), drawsBack: drawsBack,
             back: { back() }, openProfile: { showsDetails = true },
-            // A team is renamed, shared and removed on the Mac (PLAN §26): the menu shows none of those for it.
+            // A team is renamed in its profile's Edit (item 2289), and shared and removed on the Mac: the menu shows none of those.
             menu: { action in if case .newChat = action { composing = true } })
     }
 }
@@ -117,12 +117,13 @@ struct TeamNewChat: View {
     }
 }
 
-/// A new chat with a team, pushed from its group chat's menu as a bot's is (`PushedNewChat`): the team's empty chat
-/// until the first message, then, in the same screen, the chat that message starts.
+/// A new chat with a team, pushed from its group chat's menu or its profile as a bot's is (`PushedNewChat`): the team's
+/// empty chat until the first message, then, in the same screen, the chat that message starts.
 struct PushedTeamChat: View {
     let team: String
-    /// The group chat's header of the chat it is pushed from (a destination does not inherit it).
-    let header: BotChat
+    /// The group chat's header of the chat it is pushed from (a destination does not inherit it); `nil` from a profile
+    /// opened outside its group chat (Settings › Agents).
+    let header: BotChat?
     @Environment(AppModel.self) private var model: AppModel
     /// The outbox's key of the chat the first message started.
     @State private var started: String?
@@ -130,7 +131,7 @@ struct PushedTeamChat: View {
     var body: some View {
         screen
             // New chat in the menu of a chat started here is a fresh empty one, here.
-            .environment(\.botChat, header.with(menu: { action in if case .newChat = action { started = nil } else { header.menu(action) } }))
+            .environment(\.botChat, header.map { header in header.with(menu: { action in if case .newChat = action { started = nil } else { header.menu(action) } }) })
     }
 
     @ViewBuilder private var screen: some View {
@@ -143,8 +144,9 @@ struct PushedTeamChat: View {
     }
 }
 
-/// A team's bots and chats, read from the Mac, pushed from its group chat's pill; a chat of it opens in the screen
-/// beneath (`open`).
+/// A group chat's profile (`GroupProfile`), the team read from the Mac, pushed from its group chat's pill or from Settings ›
+/// Agents; a chat of it opens in the screen beneath (`open`). Read again when a run starts or ends, as its chats' states
+/// and its Computer row follow them.
 struct TeamProfile: View {
     let id: String
     let open: (String) -> Void
@@ -154,17 +156,20 @@ struct TeamProfile: View {
     var body: some View {
         Group {
             if case .loaded(let team) = state {
-                TeamDetailsPage(team: team, open: open)
+                GroupProfile(team: team, open: open, reload: { await load() })
             } else {
                 SettingsScroll(title: String(localized: "Group chat", comment: "Group chat: the title before its team is read")) {
                     LoadedPage(state: state, macPlace: teamsOnTheMac, retry: { Task { await load() } }) { _ in EmptyView() }
                 }
             }
         }
-        .task { await load() }
+        .task(id: model.heard) { await load() }
     }
 
     private func load() async {
-        state = await model.read { api throws(DaemonRequestError) in try await api.team(id) }
+        let read: Loadable<TeamDetail> = await model.read { api throws(DaemonRequestError) in try await api.team(id) }
+        // A newer event cancelled this read: its failure as "unreachable" is no news, and the newer read follows.
+        guard !Task.isCancelled else { return }
+        state = read
     }
 }

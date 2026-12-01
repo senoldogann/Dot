@@ -437,3 +437,34 @@ async def test_a_note_is_folded_to_its_first_lines_and_opens_alone_or_with_all(
     finally:
         await page.close()
         await runtime.store.delete_memory(note.id)
+
+
+async def test_what_dot_knows_about_you_leads_and_a_note_saved_from_a_page_is_said_to_be_right(
+    browser: Browser, address: str, runtime: Runtime
+) -> None:
+    """Item 2297: every note about the owner had been saved by a task that had read a page, so tasks were not handed
+    them, and the one way to vouch for one was to open it and save it unchanged. What Dot knows about you leads the
+    page with the notes about you; one saved from a page asks whether it is right, Right says so in one tap, and the
+    count on Memory's row goes."""
+    profile = await runtime.store.add_memory("The user studies in Oulu.", ("user",), "run_1", None, None, True)
+    await runtime.store.set_memory_kind(profile.id, "profile", "run")
+    fact = await runtime.store.add_memory("The user's site runs on Vercel.", ("site",), "run_1", None, None, False)
+    await runtime.store.set_memory_kind(fact.id, "fact", "run")
+    page: Page = await _open(browser, address, 1280)
+    try:
+        about: Locator = page.locator("[data-about-you]")
+        await expect(about).to_be_visible()
+        leads: bool = await page.locator(".set-sections > *").first.evaluate("(node) => 'aboutYou' in node.dataset")
+        assert leads, "What Dot knows about you is not the first section"
+        await expect(about.locator("[data-about]")).to_have_count(2)
+        asking: Locator = about.locator(f'[data-about="{profile.id}"]')
+        await expect(asking.locator(".about-check")).to_have_text("Saved from a page Dot read — is it right?")
+        await expect(about.locator(f'[data-about="{fact.id}"] .about-check')).to_have_count(0)
+        await expect(page.locator(".snav-value .memory-to-check")).to_have_text("1")
+        await asking.get_by_role("button", name="Right", exact=True).click()
+        await expect(page.locator(".toast.ok", has_text="Tasks are handed this note again.")).to_be_visible()
+        await expect(asking.locator(".about-check")).to_have_count(0)
+        await expect(page.locator(".snav-value .memory-to-check")).to_have_count(0)
+        assert not (await runtime.store.get_memory(profile.id)).tainted
+    finally:
+        await page.close()

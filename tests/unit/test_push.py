@@ -32,7 +32,6 @@ from dotagent.notify.push import (
     push_event,
     push_group,
     push_message,
-    quiet_while_shown,
     read_or_create_keys,
     task_notice,
 )
@@ -602,5 +601,3 @@ def test_every_kind_of_push_is_told_as_one_of_three_kinds_the_owner_switches() -
     # The events of a run's work that are no push have no group.
     for kind in ("run_started", "tool_call", "approval_decided", "live_activity_registered"):
         assert push_group(kind) is None
-    # The alerts the lease of item 1420 holds back are all of the kind that finished.
-    assert all(push_group(kind) == "done" for kind in PUSH_KINDS if quiet_while_shown(kind))

@@ -5909,6 +5909,16 @@ dialog.modal.versions-dialog {
   text-wrap: pretty;
 }
 
+/* Dot's messages chosen plain (item 2283, Settings > Appearance): its words on the chat's own ground, as wide as the
+   text column, with no fill, corner or padding of a bubble; the owner's bubble stays as it is. */
+:root[data-dot-messages="plain"] :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
+  width: auto;
+  /* The first line stands level with the face beside it, as it did in the bubble. */
+  padding: var(--space-1) 0 0;
+  border-radius: 0;
+  background: none;
+}
+
 /* In Dot's bubble its code and its tables' heads are a tint of the words' ink, so that they keep their box on its
    fill (the same as in yours). */
 .answer > .prose :is(code, .code-block, th),
@@ -12272,7 +12282,8 @@ span.sent-picture {
   gap: 12px;
 }
 
-.template-card {
+.template-card,
+.catalogue-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -12421,7 +12432,8 @@ span.sent-picture {
   gap: 8px;
 }
 
-.template-card > .btn {
+.template-card > .btn,
+.catalogue-card > .btn {
   margin-top: auto;
   align-self: flex-start;
 }
@@ -12504,7 +12516,8 @@ span.sent-picture {
     gap: var(--space-2);
   }
 
-  .template-card {
+  .template-card,
+  .catalogue-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -12517,25 +12530,30 @@ span.sent-picture {
     padding: var(--space-3);
   }
 
-  .template-card > .template-head {
+  .template-card > .template-head,
+  .catalogue-card > .template-head {
     grid-area: head;
   }
 
-  .template-card > .template-facts {
+  .template-card > .template-facts,
+  .catalogue-card > .template-facts {
     grid-area: facts;
   }
 
-  .template-card > .template-tools {
+  .template-card > .template-tools,
+  .catalogue-card > .template-tools {
     grid-area: tools;
   }
 
-  .template-card > .template-refuses {
+  .template-card > .template-refuses,
+  .catalogue-card > .template-refuses {
     grid-area: refuses;
   }
 
   /* A card that offers its schedule has a row for the tick (item 464), which is tapped: a 40 px row, as the other
      rows a finger uses; a card that offers none keeps no empty row. */
-  .template-card:has(> .template-also) {
+  .template-card:has(> .template-also),
+  .catalogue-card:has(> .template-also) {
     grid-template-areas:
       "head use"
       "facts facts"
@@ -12544,7 +12562,8 @@ span.sent-picture {
       "refuses refuses";
   }
 
-  .template-card > .template-also {
+  .template-card > .template-also,
+  .catalogue-card > .template-also {
     grid-area: also;
     min-height: 40px;
   }
@@ -12556,7 +12575,8 @@ span.sent-picture {
     padding-block: var(--space-2);
   }
 
-  .template-card > .btn.template-use {
+  .template-card > .btn.template-use,
+  .catalogue-card > .btn.template-use {
     grid-area: use;
     height: 44px;
     margin-top: 0;
@@ -12570,6 +12590,91 @@ span.sent-picture {
   .template-use .use-short {
     display: inline;
   }
+}
+
+/* The ready-made bots in groups (item 2286): Dot's own under a head, then a fold per category of the catalogue, each
+   with its count; a search over all of them above. A catalogue card is a template's, its source a fact under the rest. */
+.catalogue-search {
+  max-width: 420px;
+}
+
+.template-group-head {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  color: var(--text-2);
+}
+
+.catalogue-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.catalogue-group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  font-weight: var(--weight-label);
+  cursor: pointer;
+  list-style: none;
+}
+
+.catalogue-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The fold's chevron points right while it is closed and down once open. */
+.catalogue-group > summary > .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--motion-quick) var(--ease);
+}
+
+.catalogue-group[open] > summary > .icon {
+  transform: rotate(90deg);
+}
+
+.catalogue-group[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.template-source a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* What an import read (item 2287), above the new bot's fields: where from, what it needs, and that nothing runs yet. */
+.agent-draft-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.agent-draft-note > .icon {
+  flex: none;
+  margin-top: var(--space-half);
+}
+
+.agent-draft-note p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-draft-note p + p {
+  margin-top: var(--space-1);
+}
+
+/* Where a bot's instructions came from, on its page (items 2286 and 2287): the address in full, wrapped. */
+.agent-source {
+  overflow-wrap: anywhere;
+}
+
+.agent-source a {
+  color: inherit;
 }
 
 /* A team (item 504): a card as a template's, the faces and names of its agents under its name and what it does, and

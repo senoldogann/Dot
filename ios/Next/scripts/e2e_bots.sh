@@ -5,7 +5,8 @@
 # Nothing touches the owner's Dot; no model is called. The test's shots land in <derived data>/bots.xcresult.
 #
 # The daemon is seeded with an agent, Scribe, that has work (``--seed-work``): the profile's Work group reads its orders,
-# objectives and hand-offs, and the profile's menu pauses it.
+# objectives and hand-offs, and the profile's menu pauses it; and with Scribe's group chat Writers, whose profile is
+# read beside Scribe's and whose Edit changes what it is for.
 #
 # Usage: ios/Next/scripts/e2e_bots.sh <simulator udid> <derived data folder> [<test, as DotNextUITests/BotsLiveUITests/testX>]
 set -eu
@@ -74,6 +75,13 @@ case "$only" in
         'any(r["goal"] == "Plan the launch" for r in d)'
     curl -fsS -H "$main" "$base/api/runs?limit=40" | check "the template's bot had its first meeting" \
         'sum(1 for r in d if r["source"] == "welcome") >= 1'
+    ;;
+esac
+# The group chat's Edit, on the phone, said again what Writers is for (item 2289).
+case "$only" in
+*/BotsLiveUITests | *testABotsProfileAndAGroupChats*)
+    curl -fsS -H "$main" "$base/api/teams" | check "the group's Edit kept its new purpose on the Mac" \
+        'any(t["record"]["name"] == "Writers" and t["record"]["purpose"] == "Writes what goes out each week and the launch" for t in d)'
     ;;
 esac
 # The profile's menu paused Scribe, the agent the daemon was seeded with.

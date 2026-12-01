@@ -33,12 +33,15 @@ from dotagent.memory.lifecycle import (
     unpin_memory,
 )
 from dotagent.memory.service import (
+    AboutOwner,
     MemoryHit,
     MemoryIndex,
     OwnerSection,
     SavedMemory,
+    about_owner,
     drop_proposed_change,
     forget_memory,
+    notes_to_check,
     owner_section,
     recall,
     recent_scores,
@@ -46,6 +49,7 @@ from dotagent.memory.service import (
     save_memory,
     take_proposed_change,
     update_memory_note,
+    vouch_memory_note,
 )
 from dotagent.memory.service import (
     set_owner_lines as write_owner_lines,
@@ -106,6 +110,7 @@ from dotagent.server.views import (
     TrashView,
     UnmergeView,
     UsageQuery,
+    VouchRequest,
 )
 from dotagent.store.db import Store
 from dotagent.store.models import (
@@ -308,6 +313,7 @@ def memories_router(ctx: ServerContext) -> APIRouter:
             rested=dated,
             scores=await index.store.memory_scores(ids, 0.0),
             agents={agent.id: agent.name for agent in await index.store.list_agents()},
+            to_check=await notes_to_check(index.store),
         )
 
     @router.get("/memories/proposals")
@@ -378,6 +384,12 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         reflection wrote since the page was read, and the next reflection keeps the owner's."""
         return await write_owner_lines(index.store, tuple(request.lines), time.time())
 
+    @router.get("/memories/about-you")
+    async def get_about_owner() -> AboutOwner:
+        """The notes about the owner (item 2297; kind ``profile``, then ``fact``, each the one changed last first),
+        shown under the owner section, and how many of them wait for the owner to say they are right."""
+        return await about_owner(index.store)
+
     @router.get("/memories/learning")
     async def learning_health() -> LearningHealthView:
         """How Dot's learning fares: when the reflection, the lessons and the skills last went well, their failures in
@@ -415,7 +427,7 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         await ctx.manager.dismiss_held_note(run_id, index)
         return await waiting_proposals(ctx.runtime.store, time.time())
 
-    # After the routes above: "owner", "learning", "search", "proposed" and "waiting" are not ids.
+    # After the routes above: "owner", "about-you", "learning", "search", "proposed" and "waiting" are not ids.
     @router.get("/memories/{memory_id}")
     async def get_memory(memory_id: str) -> MemoryRecord:
         return await index.store.get_memory(memory_id)
@@ -428,6 +440,12 @@ def memories_router(ctx: ServerContext) -> APIRouter:
     @router.patch("/memories/{memory_id}")
     async def edit_memory(memory_id: str, request: MemoryRequest) -> MemoryRecord:
         return await update_memory_note(index, memory_id, request.content, request.tags)
+
+    @router.post("/memories/{memory_id}/vouch")
+    async def vouch_memory(memory_id: str, request: VouchRequest) -> MemoryRecord:
+        """The owner says the note is right as it stands (item 2297): saved unchanged in one tap, so a note saved
+        while reading outside content is handed to runs again (409 when it changed since the page showed it)."""
+        return await vouch_memory_note(index, memory_id, request.updated_at)
 
     @router.post("/memories/{memory_id}/proposal/take")
     async def take_proposal(memory_id: str, request: ProposalRequest) -> MemoryRecord:

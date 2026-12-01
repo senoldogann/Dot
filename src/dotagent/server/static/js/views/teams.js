@@ -1,8 +1,10 @@
 // A team's page (item 610, #/teams/<id>): the team's agents' faces over its name and what it is for, a box for a message
-// to the team, and its chats. A message starts a run of Dot's in a chat with the team, and every run of that chat is told
-// that Dot leads the team: it hands each agent the part its role fits (`message_agent`) and puts their answers together.
-// The bar's Edit changes the team's name, purpose and agents; Remove takes the team away and nothing else: its agents and
-// its chats stay. A team with no agent left says so and takes no message.
+// to the team, then the sections of an agent's page in its order (item 2289, the one profile the phone gives a bot and a
+// group chat): its work (its agents' orders, objectives and hand-offs together), the schedules of its chats, and its
+// chats. A message starts a run of Dot's in a chat with the team, and every run of that chat is told that Dot leads the
+// team: it hands each agent the part its role fits (`message_agent`) and puts their answers together. The bar's Edit
+// changes the team's name, purpose and agents; Remove takes the team away and nothing else: its agents and its chats
+// stay. A team with no agent left says so and takes no message.
 
 import { actorFace, rememberLook, setActorState, teamDuo, teamFaces } from "../actors.js";
 import { api } from "../api.js";
@@ -15,7 +17,8 @@ import { setStageTitle, setStageTools } from "../stage.js";
 import { onLifecycle, onStreamBack } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
-import { homeSection, startComposer } from "./agents.js";
+import { agentScheduleRow, homeSection, startComposer, workSection } from "./agents.js";
+import { workCounts } from "../botwork.js";
 import { WORKING_STATES } from "../runstates.js";
 import { t, tCount } from "../i18n.js";
 
@@ -166,13 +169,24 @@ function mountPage(root, ctx, teamId) {
     }
   }
 
-  // The team as the daemon has it now; null when the page went or a later load overtook this one. A team that is not
-  // there says so, and a failure takes the place of the page with a way to try again.
+  // The team as the daemon has it now, with the schedules of its chats and what its agents are handed and pass on; null
+  // when the page went or a later load overtook this one. A team that is not there says so, and a failure takes the
+  // place of the page with a way to try again; a list of work that cannot be read says so in the Work section alone.
   async function load() {
     const mine = ++ticket;
     try {
-      const detail = await api.get(`/teams/${teamId}`);
-      return disposed || mine !== ticket ? null : detail;
+      const [detail, schedules, work] = await Promise.all([
+        api.get(`/teams/${teamId}`),
+        api.get("/schedules"),
+        Promise.all([api.get("/work-orders"), api.get("/objectives"), api.get("/team")]).then(
+          (lists) => ({ lists, error: null }),
+          (error) => ({ lists: null, error }),
+        ),
+      ]);
+      const chats = new Set(detail.chats.map((chat) => chat.id));
+      const scope = { team: detail.members.map((member) => member.id) };
+      const counts = work.lists === null ? { error: work.error } : workCounts(scope, work.lists[0], work.lists[1], work.lists[2]);
+      return disposed || mine !== ticket ? null : { ...detail, schedules: schedules.filter((view) => chats.has(view.record.thread_id)), work: counts };
     } catch (error) {
       if (!disposed && mine === ticket) {
         page.replaceChildren(error.status === 404 ? gone() : errorPanel(error, () => attempt(reload)));
@@ -201,9 +215,27 @@ function mountPage(root, ctx, teamId) {
     sections.querySelector(`[data-section="${key}"] .home-today-title`)?.focus();
   }
 
+  /** Switch one of its chats' schedules on or off, then show the lists as the daemon has them. */
+  async function switchSchedule(record) {
+    await api.post(`/schedules/${record.id}/${record.enabled ? "disable" : "enable"}`, null);
+    toast("ok", record.enabled ? t("views.agents.nameIsSwitchedOff", { name: record.name }) : t("views.agents.nameIsSwitchedOn", { name: record.name }));
+    await refresh();
+  }
+
   function paintLists(detail) {
     shownDetail = detail;
-    sections.replaceChildren(...[homeSection("chats", t("views.teams.chats"), detail.chats.map(chatRow), folds, toggleFold)].filter((part) => part !== null));
+    const parts = [
+      workSection(`#/teams/${detail.record.id}`, detail.work, () => attempt(reload)),
+      homeSection(
+        "schedules",
+        t("views.agents.schedules"),
+        detail.schedules.map((view) => agentScheduleRow(view, (record) => attempt(() => switchSchedule(record)))),
+        folds,
+        toggleFold,
+      ),
+      homeSection("chats", t("views.teams.chats"), detail.chats.map(chatRow), folds, toggleFold),
+    ];
+    sections.replaceChildren(...parts.filter((part) => part !== null));
     sections.hidden = sections.childElementCount === 0;
     if (top.parentNode !== page) {
       page.replaceChildren(top, sections);

@@ -28,10 +28,13 @@ public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
     /// Whose face the row wears: the agent's id for an agent's run, a delegated run's own; `nil` for Dot's
     /// own.
     public let actorId: String?
+    /// The chat the row's run works in, or the chat a due schedule fires into (item 2289); `nil` for a row of no chat
+    /// and from a daemon older than it.
+    public let threadId: String?
 
     public init(
         id: String, section: String, kind: String, title: String, detail: String, since: Double, href: String, runId: String?, status: String,
-        minutes: Double?, tokens: Int?, steps: Int?, parentRunId: String?, rootThreadId: String?, actorId: String?
+        minutes: Double?, tokens: Int?, steps: Int?, parentRunId: String?, rootThreadId: String?, actorId: String?, threadId: String?
     ) {
         self.id = id
         self.section = section
@@ -48,6 +51,7 @@ public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
         self.parentRunId = parentRunId
         self.rootThreadId = rootThreadId
         self.actorId = actorId
+        self.threadId = threadId
     }
 
     enum CodingKeys: String, CodingKey {
@@ -56,6 +60,7 @@ public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
         case parentRunId = "parent_run_id"
         case rootThreadId = "root_thread_id"
         case actorId = "actor_id"
+        case threadId = "thread_id"
     }
 }
 
@@ -106,11 +111,14 @@ public struct AwayRun: Codable, Sendable, Hashable, Identifiable {
     public let finishedAt: Double?
     /// The first line of its answer, its secrets masked.
     public let answer: String
+    /// The chat the run worked in (item 2289); `nil` from a daemon older than it.
+    public let threadId: String?
 
     public var id: String { runId }
 
     public init(
-        runId: String, title: String, source: String, agentId: String?, status: String, createdAt: Double, finishedAt: Double?, answer: String
+        runId: String, title: String, source: String, agentId: String?, status: String, createdAt: Double, finishedAt: Double?, answer: String,
+        threadId: String?
     ) {
         self.runId = runId
         self.title = title
@@ -120,12 +128,14 @@ public struct AwayRun: Codable, Sendable, Hashable, Identifiable {
         self.createdAt = createdAt
         self.finishedAt = finishedAt
         self.answer = answer
+        self.threadId = threadId
     }
 
     enum CodingKeys: String, CodingKey {
         case title, source, status, answer
         case runId = "run_id"
         case agentId = "agent_id"
+        case threadId = "thread_id"
         case createdAt = "created_at"
         case finishedAt = "finished_at"
     }

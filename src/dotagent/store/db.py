@@ -922,6 +922,7 @@ def _agent(row: aiosqlite.Row) -> AgentRecord:
         look=_look_of(row),
         paused_at=row["paused_at"],
         refuses=row["refuses"],
+        source=row["source"],
     )
 
 
@@ -1539,6 +1540,8 @@ _ADDED_AGENT_COLUMNS: tuple[tuple[str, str], ...] = (
     ("paused_at", "REAL"),
     # What the agent never does, one line each (item 875); empty for none, as for every agent before.
     ("refuses", "TEXT NOT NULL DEFAULT ''"),
+    # Where its instructions came from (item 2286): a template's or an import's address; empty for the owner's own.
+    ("source", "TEXT NOT NULL DEFAULT ''"),
 )
 # Columns of ``approvals`` added later: a step kept for the owner (item 482) has the fingerprint of its action and when
 # it lapses, the owner's yes to a kept ask (item 483) until when it holds and when it was spent, and the conversation
@@ -7142,6 +7145,48 @@ class Store:
         )
         return [_memory(row) for row in rows]
 
+    async def memories_of_kinds(self, kinds: Sequence[MemoryKind], limit: int) -> list[MemoryRecord]:
+        """The notes of ``kinds`` that may still be handed (none merged into another or replaced by a newer one), in
+        the order of ``kinds`` and, within a kind, the one changed last first; at most ``limit``."""
+        marks: str = ",".join("?" * len(kinds))
+        order: str = " ".join(f"WHEN ? THEN {rank}" for rank in range(len(kinds)))
+        rows = await self._all(
+            f"SELECT * FROM memories WHERE kind IN ({marks}) AND merged_into IS NULL AND replaced_by IS NULL"
+            f" ORDER BY CASE kind {order} END, updated_at DESC LIMIT ?",
+            (*kinds, *kinds, limit),
+        )
+        return [_memory(row) for row in rows]
+
+    async def count_tainted_of_kinds(self, kinds: Sequence[MemoryKind]) -> int:
+        """How many of the notes :meth:`memories_of_kinds` lists were saved while reading outside content."""
+        marks: str = ",".join("?" * len(kinds))
+        row = await self._one(
+            f"SELECT COUNT(*) AS n FROM memories WHERE tainted = 1 AND kind IN ({marks})"
+            " AND merged_into IS NULL AND replaced_by IS NULL",
+            tuple(kinds),
+        )
+        return 0 if row is None else int(row["n"])
+
+    @_writing
+    async def vouch_memory(self, memory_id: str, seen_at: float) -> MemoryRecord:
+        """The owner says note ``memory_id`` is right as it stands: what :meth:`update_memory_vouched` does with the
+        note's own words and tags, in one statement. The mark of having been saved while reading outside content comes
+        off and the note is the owner's correction, changed now, so that a run is handed it again, at its start and
+        while it works (item 384); its words, tags and vector stay. ``seen_at`` is the ``updated_at`` the owner was
+        shown: a note changed since is a conflict, so that words no one read are never vouched for."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE memories SET tainted = 0, edited_by = ?, updated_at = ? WHERE id = ? AND updated_at = ?",
+            (OWNER_EDIT, time.time(), memory_id, seen_at),
+        )
+        await self._db.commit()
+        if cursor.rowcount == 0:
+            await self.get_memory(memory_id)
+            raise RunConflict(
+                "the note changed since it was shown; read it again before saying it is right",
+                {"memory_id": memory_id, "seen_at": seen_at},
+            )
+        return await self.get_memory(memory_id)
+
     @_writing
     async def tell_untold_kind(self, memory_id: str, kind: MemoryKind, by: KindBy) -> bool:
         """Record ``kind`` as told by ``by`` on the note ``memory_id`` while it has none; whether it was recorded (a
@@ -8535,10 +8580,11 @@ class Store:
         made_by: str | None,
         look: AgentLook | None,
         refuses: str = "",
+        source: str = "",
     ) -> AgentRecord:
         """Store a new agent (item 86); ``made_by`` is the run that made it (item 99), ``None`` for the owner; ``look``
         is its character (item 102), ``None`` for the fallback of its id's hue; ``refuses`` what it never does, a line
-        each (item 875)."""
+        each (item 875); ``source`` the address its instructions came from (item 2286), empty for the owner's own."""
         now: float = time.time()
         record: AgentRecord = AgentRecord(
             id=new_id("agt"),
@@ -8555,10 +8601,12 @@ class Store:
             look=look,
             paused_at=None,
             refuses=refuses,
+            source=source,
         )
         await self._db.execute(
             "INSERT INTO agents(id, name, role, instructions, model, effort, approvals, tools, created_at, updated_at,"
-            " made_by, shape, expression, colour, refuses) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " made_by, shape, expression, colour, refuses, source)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 record.name,
@@ -8575,6 +8623,7 @@ class Store:
                 None if look is None else look.expression,
                 None if look is None else look.colour,
                 refuses,
+                source,
             ),
         )
         await self._db.commit()

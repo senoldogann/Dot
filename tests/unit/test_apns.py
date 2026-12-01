@@ -58,7 +58,6 @@ from dotagent.notify.apns_watch import (
     ApnsWatch,
     follows_live,
 )
-from dotagent.notify.leases import PhoneLeases
 from dotagent.notify.live_now import LiveNow, tool_now
 from dotagent.notify.live_start import keep_live_start_token, live_start_token_of
 from dotagent.notify.owner import OWNER_TOLD_EVENT
@@ -528,46 +527,34 @@ def _draft_written(run: RunRecord) -> EventRecord:
     return _event(run.id, DRAFT_CREATED_EVENT, draft.model_dump(mode="json"))
 
 
-async def test_a_phone_that_shows_dot_hears_no_alert_of_a_runs_end_and_every_other_alert_still_goes(
-    tmp_path: Path,
-) -> None:
-    """Item 1420: while a phone's lease holds (the app said it is in the foreground), the end of a run and of a
-    schedule's run, which the app shows itself, are not sent to it as alerts, for the chat it shows and for any
-    other; an approval, a question, a secret and a hand-off are, and so are a draft, what Dot tells the owner and the
-    warnings of Dot itself, which the app shows nowhere; every Live Activity update is told all the same. Another phone,
-    and the same phone once the lease ran out or the app said it left, hear all of it. The clock is the test's own."""
+async def test_every_alert_goes_to_every_phone_and_the_live_activity_is_told_all_the_same(tmp_path: Path) -> None:
+    """The end of a run and of a schedule's run, what asks something of the owner (an approval, a
+    question, a secret, a hand-off), a draft, what Dot tells the owner and the warnings of Dot itself are each sent to
+    every phone with a device; the Live Activity of a phone is told on top."""
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
-        clock: list[float] = [_NOW]
-        leases = PhoneLeases(lambda: clock[0])
         apple = _Apple({})
-        watch = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), leases)
+        watch: ApnsWatch = await _watch(store, apple)
         await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
         await store.set_apns_device("p2", _OTHER_DEVICE, None, "sandbox", _NOW)
         await store.set_live_activity(FLEET_ID, "p1", _ACTIVITY, _NOW)
         run: RunRecord = await _run(store, "chat", None)
-        leases.renew("p1", "foreground", run.thread_id, None)
 
-        # The end of the run is told to the phone that does not show Dot, and not to the one that does; its Live
-        # Activity is told all the same.
         await watch.on_event(_event(run.id, "run_started", {}), _NOW + 1)
         await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 2)
-        assert _alerts_to(apple, _DEVICE) == [] and len(_alerts_to(apple, _OTHER_DEVICE)) == 1
+        assert len(_alerts_to(apple, _DEVICE)) == 1 and len(_alerts_to(apple, _OTHER_DEVICE)) == 1
         assert apple.posted[-1][0].endswith(_ACTIVITY) and _rows(apple.posted[-1]) == [(run.id, "done")]
-        # So is a schedule's run, ended.
         ended: JsonObject = {"schedule_id": "sch_1", "run_id": run.id, "status": "done", "result": "x"}
         await watch.on_event(_system(SCHEDULE_RUN_ENDED_EVENT, ended), _NOW + 3)
-        assert _alerts_to(apple, _DEVICE) == [] and len(_alerts_to(apple, _OTHER_DEVICE)) == 2
+        assert len(_alerts_to(apple, _DEVICE)) == 2 and len(_alerts_to(apple, _OTHER_DEVICE)) == 2
 
-        # What asks something of the owner goes to the phone that shows Dot, whatever it asks.
         for index, severity in enumerate(("low", "medium", "high", "question", "secret", "handoff")):
             asked: JsonObject = {"approval_id": f"apr_{index}", "severity": severity, "summary": "x", "args": {}}
             await watch.on_event(_event(run.id, "approval_requested", asked), _NOW + 5)
-            assert len(_alerts_to(apple, _DEVICE)) == index + 1
+            assert len(_alerts_to(apple, _DEVICE)) == 2 + index + 1
         left: JsonObject = {"approval_id": "apr_9", "severity": "question"}
         await watch.on_event(_event(run.id, QUESTION_LEFT_EVENT, left), _NOW + 6)
-        assert len(_alerts_to(apple, _DEVICE)) == 7
-        # A draft written for the owner, what Dot tells them on its own and the warnings of Dot itself go too.
+        assert len(_alerts_to(apple, _DEVICE)) == 2 + 7
         await watch.on_event(_draft_written(run), _NOW + 6)
         told: JsonObject = {
             "title": "Your rent is due",
@@ -583,41 +570,8 @@ async def test_a_phone_that_shows_dot_hears_no_alert_of_a_runs_end_and_every_oth
         await watch.on_event(_system(SCHEDULE_STOPPED_EVENT, stopped), _NOW + 6)
         await watch.on_event(_system(LEARNING_STALLED_EVENT, {"reason": "no model"}), _NOW + 6)
         await watch.on_event(_system(DAEMON_RESTARTED_EVENT, {"runs_cut_off": 0}), _NOW + 6)
-        heard: int = len(_alerts_to(apple, _DEVICE))
-        assert heard == 7 + 6
-
-        # The chat on screen is another one: the phone still shows Dot, and the end of a run stays quiet.
-        leases.renew("p1", "foreground", "thr_another_chat", None)
-        await watch.on_event(_event(run.id, "run_finished", {"status": "failed", "result": "x"}), _NOW + 7)
-        assert len(_alerts_to(apple, _DEVICE)) == heard
-
-        # The lease holds its 45 seconds from the last time the app said it, not a moment more.
-        await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 44.9)
-        assert len(_alerts_to(apple, _DEVICE)) == heard
-        await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 45.0)
-        assert len(_alerts_to(apple, _DEVICE)) == heard + 1
-
-        # The app says it left: the alert goes at once, though the time it named has not passed.
-        leases.renew("p1", "foreground", None, 90.0)
-        await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 46)
-        assert len(_alerts_to(apple, _DEVICE)) == heard + 1
-        leases.renew("p1", "background", None, None)
-        await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 47)
-        assert len(_alerts_to(apple, _DEVICE)) == heard + 2
-    finally:
-        await store.close()
-
-
-async def test_a_watch_that_was_given_no_leases_sends_every_alert(tmp_path: Path) -> None:
-    """Item 1420: a daemon that keeps no lease (a test's, an older server) sends the app every alert it did before."""
-    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
-    try:
-        apple = _Apple({})
-        watch = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple))
-        await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
-        run: RunRecord = await _run(store, "chat", None)
-        await watch.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW)
-        assert len(_alerts_to(apple, _DEVICE)) == 1
+        assert len(_alerts_to(apple, _DEVICE)) == 2 + 7 + 6
+        assert len(_alerts_to(apple, _OTHER_DEVICE)) == 2 + 7 + 6
     finally:
         await store.close()
 
@@ -722,7 +676,7 @@ async def test_an_alert_sets_the_badge_to_how_many_things_wait_on_the_owner_and_
             return waiting[0]
 
         apple = _Apple({})
-        watch = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), None, count)
+        watch = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), count)
         await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
         await store.set_apns_device("p2", _OTHER_DEVICE, None, "sandbox", _NOW)
         await store.set_live_activity(FLEET_ID, "p1", _ACTIVITY, _NOW)
@@ -748,7 +702,7 @@ async def test_an_alert_sets_the_badge_to_how_many_things_wait_on_the_owner_and_
         async def cannot() -> int:
             raise ApnsError("the count failed", {})
 
-        broken = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), None, cannot)
+        broken = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), cannot)
         before: int = len(_alerts_to(apple, _DEVICE))
         await broken.on_event(_event(run.id, "run_finished", {"status": "failed", "result": "x"}), _NOW + 2)
         assert len(_alerts_to(apple, _DEVICE)) == before + 1 and "badge" not in _alerts_to(apple, _DEVICE)[-1]["aps"]  # type: ignore[operator]  # a JSON payload read back
@@ -761,7 +715,7 @@ async def test_an_alert_sets_the_badge_to_how_many_things_wait_on_the_owner_and_
         async def unreadable() -> int:
             return len(Options.model_validate({"options": "not a list"}).options)
 
-        unread = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), None, unreadable)
+        unread = ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), unreadable)
         await unread.on_event(_event(run.id, "run_finished", {"status": "done", "result": "x"}), _NOW + 2.5)
         assert len(_alerts_to(apple, _DEVICE)) == before + 2 and "badge" not in _alerts_to(apple, _DEVICE)[-1]["aps"]  # type: ignore[operator]  # a JSON payload read back
         # A watch given no count sets none.
@@ -841,8 +795,8 @@ def test_the_start_of_a_live_activity_is_the_payload_apple_asks_for_with_a_fixed
     assert {BACKGROUND_SOURCE} == START_AT_ONCE
 
 
-async def _watch(store: Store, apple: _Apple, leases: PhoneLeases | None = None) -> ApnsWatch:
-    return ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple), leases)
+async def _watch(store: Store, apple: _Apple) -> ApnsWatch:
+    return ApnsWatch(store, ApnsSender(_CONFIG, ec.generate_private_key(ec.SECP256R1()), apple))
 
 
 def _starts(apple: _Apple) -> list[tuple[str, dict[str, str], JsonObject]]:
@@ -892,18 +846,16 @@ async def test_a_run_of_dots_own_starts_the_live_activity_on_a_phone_that_shows_
         await store.close()
 
 
-async def test_a_run_the_owner_started_starts_one_only_after_thirty_seconds_and_never_where_the_phone_shows_dot(
+async def test_a_run_the_owner_started_starts_one_only_after_thirty_seconds_and_never_where_one_shows_already(
     tmp_path: Path,
 ) -> None:
-    """Item 1425: the owner's own run waits until it has worked :data:`START_AFTER_S`; a phone in the foreground (its
-    lease, item 1420), one that shows an activity, one that gave no token and a run that is no row of the activity (a
-    schedule's, which nobody follows) are sent no start."""
+    """Item 1425: the owner's own run waits until it has worked :data:`START_AFTER_S`; a phone that
+    shows an activity, one that gave no token and a run that is no row of the activity (a schedule's, which nobody
+    follows) are sent no start."""
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
-        clock: list[float] = [_NOW]
-        leases = PhoneLeases(lambda: clock[0])
         apple = _Apple({})
-        watch: ApnsWatch = await _watch(store, apple, leases)
+        watch: ApnsWatch = await _watch(store, apple)
         await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
         await store.set_apns_device("p2", _OTHER_DEVICE, None, "sandbox", _NOW)
         await store.set_apns_device("p3", "34" * 32, None, "sandbox", _NOW)
@@ -913,16 +865,10 @@ async def test_a_run_the_owner_started_starts_one_only_after_thirty_seconds_and_
         run: RunRecord = await _run(store, "ui", None)
         began: float = run.created_at
         await store.set_live_activity(FLEET_ID, "p2", _ACTIVITY, began)
-        clock[0] = began
-        leases.renew("p1", "foreground", None, 90.0)
         await watch.on_event(_event(run.id, "run_started", {}), began)
         await watch.flush(began + START_AFTER_S - 1)
         assert _starts(apple) == []
-        # Thirty seconds of work, but the phone is in the foreground: no start.
-        await watch.flush(began + START_AFTER_S + 6)
-        assert _starts(apple) == []
-        # The app leaves: the next look starts it, on p1 alone (p2 shows one, p3 has no token).
-        leases.renew("p1", "background", None, None)
+        # Thirty seconds of work: the next look starts it, on p1 alone (p2 shows one, p3 has no token).
         await watch.flush(began + START_AFTER_S + 12)
         [(url, _, _)] = _starts(apple)
         assert url.endswith(_START)

@@ -67,6 +67,7 @@ def _approval_row(approval: ApprovalRecord, run: RunRecord, kind: str, detail: s
         steps=None,
         parent_run_id=None,
         actor_id=None,
+        thread_id=run.thread_id,
     )
 
 
@@ -110,6 +111,7 @@ async def _run_row(
         parent_run_id=run.parent_run_id,
         actor_id=_actor_of(run),
         root_thread_id=await _root_thread(store, run),
+        thread_id=run.thread_id,
     )
 
 
@@ -160,6 +162,7 @@ def _due_schedule_row(schedule: ScheduleRecord, due: float) -> ActivityRow:
         steps=None,
         parent_run_id=None,
         actor_id=schedule.id,
+        thread_id=schedule.thread_id,
     )
 
 

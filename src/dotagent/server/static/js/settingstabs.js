@@ -4,6 +4,7 @@
 // of their own (Scheduled tasks, Plugins, Skills, Connectors, Agents, Diagnostics, Open source licences) stand
 // here too, and their old addresses lead here (main.js MOVED).
 
+import { el } from "./dom.js";
 import { t } from "./i18n.js";
 
 export const DEFAULT_TAB = "general";
@@ -121,4 +122,17 @@ export function matchesSearch(tab, line, query) {
     .split(/\s+/)
     .filter((word) => word !== "")
     .every((word) => found.some((candidate) => candidate.startsWith(word)));
+}
+
+/**
+ * What the Memory row shows at its right (item 2297): `kept` (how many notes Dot keeps, or nothing) and, while notes about
+ * you saved from a page wait for you to say whether they are right, a badge with how many. `page` is `GET /api/memories`.
+ */
+export function memoryValueNodes(page, kept) {
+  if (page.to_check === 0) {
+    return kept === "" ? [] : [kept];
+  }
+  const words = t("settingstabs.notesAboutYouToCheck", { count: page.to_check });
+  const badge = el("span", { class: "badge b-warn memory-to-check", title: words, "aria-label": words }, String(page.to_check));
+  return kept === "" ? [badge] : [kept, " ", badge];
 }

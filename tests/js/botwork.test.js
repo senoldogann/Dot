@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DOT_ID, agentHandoffs, agentObjectives, agentOrders, orderOpen, overloadLines } from "../../src/dotagent/server/static/js/botwork.js";
+import { DOT_ID, agentHandoffs, agentObjectives, agentOrders, orderOpen, overloadLines, teamHandoffs, teamObjectives, teamOrders } from "../../src/dotagent/server/static/js/botwork.js";
 
 const orders = [
   { order: { id: "o1", agent_id: "scout", objective_id: "goal-a", status: "working" } },
@@ -51,4 +51,20 @@ test("an overloaded bot's reasons become catalogue lines; none, an old daemon's 
   assert.deepEqual(overloadLines({ reasons: [] }), []);
   assert.deepEqual(overloadLines(null), []);
   assert.deepEqual(overloadLines(undefined), []);
+});
+
+test("a team's work is its agents' together, and a message between two of them is listed once (item 2289)", () => {
+  assert.deepEqual(teamOrders(["scout", "writer"], orders).map((view) => view.order.id), ["o1", "o2", "o3"]);
+  assert.deepEqual(teamOrders(["writer"], orders).map((view) => view.order.id), ["o2"]);
+  assert.deepEqual(teamObjectives(["writer"], orders, objectives).map((o) => o.id), ["goal-b"]);
+  assert.deepEqual(teamOrders(["nobody"], orders), []);
+  const messages = [
+    { ts: 1, from_id: "dot", to_id: "scout" },
+    { ts: 3, from_id: "scout", to_id: "writer" },
+    { ts: 2, from_id: "writer", to_id: "editor" },
+    { ts: 4, from_id: "editor", to_id: "dot" },
+  ];
+  const { received, sent } = teamHandoffs(["scout", "writer"], messages);
+  assert.deepEqual(received.map((m) => m.ts), [3, 1]);
+  assert.deepEqual(sent.map((m) => m.ts), [2]);
 });

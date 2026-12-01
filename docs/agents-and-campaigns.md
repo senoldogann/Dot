@@ -103,7 +103,8 @@ which their own cards name. How long ago keeps up with the clock while the page 
 when a run starts or ends. The card is the way to the bot's page, and says "Paused" and "Made by Dot" as the page
 does; Dot's opens the chats.
 
-A bot can start from a template (item 315). **Single bots** shows fourteen: Sales Outbound, Talent Scout, Paid
+A bot can start from a template (item 315). **Single bots** shows Dot's own fourteen under **Dot's own**: Sales
+Outbound, Talent Scout, Paid
 Media, Expense Manager, Product Performance, Bug Reproduction, Account Health, Chief of Staff, Reviewer, Research Desk,
 Competitor Watch, Release QA, Copy Editor and Design Critic, each with
 its face, its role, what it needs of the Mac and
@@ -116,8 +117,8 @@ instructions, each after its question, under "What the owner told you when makin
 password is asked for when it is needed). Paid Media, Expense Manager and Design Critic ask nothing and make
 the bot in one click. Every template names the tools its role leans on (item 425), and its card counts them under
 **Actions** (a 40 px row to tap on a phone) and lists the names a click below it, a tool this home does not have (its
-group off in the configuration, or its app not here) struck through with the reason; the bot it makes, alone or in a
-ready team, has every tool all the same (item 2242, your word of 2026-11-30: every bot has all of Dot's rights until
+group off in the configuration, or its app not here) struck through with the reason; the bot one of Dot's own makes,
+alone or in a ready team, has every tool all the same (a catalogue bot has only the actions its card lists, below; item 2242, your word of 2026-11-30: every bot has all of Dot's rights until
 you narrow them on its page). Every template's instructions also say that what
 leaves the Mac for a person is a draft for you to send (`draft_message`, see [Drafts](runs.md#drafts)). Sales Outbound,
 Talent Scout, Paid Media, Product Performance, Research Desk, Competitor Watch, Release QA and Design Critic name the
@@ -148,6 +149,55 @@ The API: `GET /api/agent-templates` (each with `cron` and `task`, empty for one 
 `questions`), `POST /api/agent-templates/{id}/use` (with `answers`, in the questions' order, 500 characters each), `GET /api/agents/{id}/export` and `POST /api/agents/import` (422 for Dot, for a secret,
 and for a file that is not a bot's or names tools not here); a template's routine is `POST /api/schedules` with
 `"enabled": false`.
+
+Under Dot's own, **From open collections** (item 2286) holds 53 more, from two collections of profiles people wrote for
+xAI's Grok Bot and shared under an open licence: 33 of Cobus Greyling's
+[grok-bot-templates](https://github.com/cobusgreyling/grok-bot-templates) (MIT; ids `gbt-…`) and 20 of mergisi's
+[awesome-grokbot](https://github.com/mergisi/awesome-grokbot) (CC0 1.0; ids `agb-…`), each read at a pinned commit by
+`scripts/build_template_catalogue.py` into `src/dotagent/agent/template_catalogue.json`, whose notice is
+`LICENSE-template-catalogue.txt` beside it. Left out: the jobs Dot ships a template of its own for (by id or name), the
+ones about Grok Bot itself (its template foundry, installer, fleet router, memory gardener, share sanitizer, roster
+coach and team coach), and awesome-grokbot's bots that grok-bot-templates has too (27 by id, 8 under another name),
+whose instructions are the shorter. Grok Bot's own marketplace is not among them: its terms ask each creator's
+permission to copy a bot's configuration. The catalogue stands in a fold per category (Productivity, Sales, Marketing,
+Customer support, Operations, Product, Engineering, Research, Personal), closed, whose cards are drawn when it is first
+opened; the search above both lists looks in each bot's name, role, category and source, shows a fold's count of what
+it found, and says when nothing matches. A catalogue card is a template's card with **Source**: its collection, author
+and licence, and **See the original**, the file at its commit. Its instructions are the profile's in Dot's words: a
+grok-bot-templates bot's from its `template.yaml` (its job, voice, sources, how it works, what it delivers, what it asks
+first, what it does without data and its first task), with Dot's rule that what leaves the Mac is a draft; an
+awesome-grokbot bot's from its `PROFILE.md`, without the title. What only Grok Bot has (its shared cloud computer,
+`/workspace`, Plugins, its autonomy levels, Share as Template) is said in Dot's words or left out. Its edges (what it
+never does, and never without approval) are its **Never does**. It asks no questions at Use: its first run asks what it
+lacks, as its profile says. Nine suggest a routine, their profile's cadence, added switched off as above. Its words are
+a third party's, so **Use template** makes its bot with the actions its card lists and no more, unlike Dot's own (item
+2242): the files, notes, plans and drafts every template names; the web's tools when its words read the web; Dot's
+Chrome for Slack, X, LinkedIn and Reddit; `mail_search`, `mail_read` and `mail_draft` for Gmail and `calendar_events`
+for Google Calendar (the accounts signed in to Dot); never the shell, a terminal, AppleScript or the desktop. A service
+Dot reaches as a connector (GitHub, Notion, Google Drive and Docs, Search Console, Stripe) names no action: its card's
+**Needs** says it, and a run of the bot uses it when you pick that connector for a message. You give the bot more on its
+page. The bot keeps where its words came from (`source`, the file's address). The API: `GET
+/api/agent-templates/catalogue` (each with its `category` and its `source`: collection, repo, path, commit, author,
+licence and url), and `POST /api/agent-templates/{id}/use` takes a catalogue id too. The phone's **Start from a
+template** shows the same groups with a search, and a catalogue bot's page says where it comes from and the actions it
+starts with.
+
+**Import from text or a link** (item 2287), under the "…" of the Bots page beside **Import a bot**, reads a bot someone
+shared that is not in the catalogue: paste its profile (a `PROFILE.md`, Markdown with its `---` front matter, a
+`template.yaml` of grok-bot-templates' form, or plain instructions), or give the address of its file. Dot reads it as the
+catalogue's are read (the same words and actions) and opens the new bot's form filled with it, saying where it came from,
+what it needs and that nothing is made or runs until **Create**; nothing is made before. The form's actions are the ones
+its words lean on, ticked, never every action; **All actions** gives it every one, your choice. A name it lacks is yours
+to give. An address is read on the Mac by the web tools' client: http or https alone, a file's page on GitHub
+(`github.com/<owner>/<repo>/blob/…`) read as its raw file, public addresses only (unless `[web] allow_private_hosts` is
+on), every redirect checked as the first request, the web tools' time limit, and 400 KB at most. A web page (HTML), an
+error answer, a file too long, an address with a password, and text that holds what looks like a key, a token or a
+password are refused in the dialog with why. The bot keeps the address as its `source`, which its page shows under its
+role as **Instructions from**; one made from pasted text keeps none. The API: `POST /api/agent-templates/import` with
+`text` or `url`, one of them, answers the draft (`name`, `role`, `instructions`, `refuses`, `tools`, `needs`, `source`);
+`POST /api/agents` takes its `source`. The phone's "+" has **Import from text or a link** too: the text or the address,
+**Read it**, and the new bot's form filled, with where it came from, what it needs, and its actions, which **Give it
+every action** lifts.
 
 **Teams** (item 504) shows four teams, each a few templates whose bots work side by side: the Content team (Research
 Desk, Copy Editor), the Engineering team (Bug Reproduction, Reviewer, Release QA), the Growth team (Competitor Watch,

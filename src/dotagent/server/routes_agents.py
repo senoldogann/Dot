@@ -13,6 +13,15 @@ from dotagent.agent.loop import AGENT_CORE_TOOLS
 from dotagent.agent.playbooks import PlaybookEntry, list_playbooks, release_playbooks
 from dotagent.agent.team_load import LOAD_WINDOW_S, BotLoad, bot_load
 from dotagent.agent.team_review import REVIEW_PERIODS, TeamReviewState
+from dotagent.agent.template_catalogue import catalogue, find_any_template
+from dotagent.agent.template_profile import (
+    MOST_PROFILE_CHARS,
+    BotDraft,
+    CatalogueTemplate,
+    draft_of_text,
+    profile_address,
+    readable_type,
+)
 from dotagent.agent.templates import (
     TEAMS,
     TEMPLATES,
@@ -25,7 +34,7 @@ from dotagent.agent.templates import (
     with_answers,
 )
 from dotagent.agent.welcome import WELCOME_SOURCE, welcome_goal
-from dotagent.core.errors import ConfigError, DotError, InvalidValueError, RunConflict
+from dotagent.core.errors import ConfigError, DotError, InvalidValueError, RunConflict, WebError
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import playbooks_dir
 from dotagent.llm.router import ModelRef, parse_model_ref
@@ -49,6 +58,7 @@ from dotagent.server.views import (
     TeamReviewView,
     TeamUse,
     TeamView,
+    TemplateImport,
     TemplateUse,
     WorkOrderView,
 )
@@ -71,6 +81,8 @@ from dotagent.store.models import (
     WorkOrderRecord,
 )
 from dotagent.tools.team import MESSAGE_AGENT_TOOL, find_agent
+from dotagent.web.text import decode_body
+from dotagent.web.types import FetchedDocument
 
 log = get_logger(__name__)
 
@@ -91,6 +103,8 @@ _USAGE_ENOUGH: int = 3
 _ALWAYS_KEPT: frozenset[str] = frozenset({*AGENT_CORE_TOOLS, MESSAGE_AGENT_TOOL})
 # How many of its newest lessons an agent's page shows.
 _PAGE_LESSONS: int = 100
+# The most an import reads of a profile's file (item 2287): the longest text a profile may be, in UTF-8 at its widest.
+_PROFILE_BYTES: int = MOST_PROFILE_CHARS * 4
 # What Dot's page says it learned: nothing here, since Dot's lessons and skills are the Memory and Skills pages.
 _NOTHING_LEARNED: AgentLearning = AgentLearning(lessons=[], scores={}, skills=())
 
@@ -108,7 +122,11 @@ def _checked(request: AgentRequest, known: frozenset[str]) -> AgentRequest:
 
 
 def _template_request(chosen: AgentTemplate) -> AgentRequest:
-    """What a template's Use asks for: a copy of it, which the owner then changes as any agent."""
+    """What a template's Use asks for: a copy of it, which the owner then changes as any agent. One of Dot's own is made
+    with every tool, whatever it names (item 2242, the owner's word of 2026-11-30: the owner narrows an agent's tools on
+    its page when they want to; the template's list is the tools its role leans on). One of the catalogue is
+    third-party words (item 2286): it is made with the tools it names and no more, and keeps where it came from."""
+    source: str = chosen.source.url if isinstance(chosen, CatalogueTemplate) else ""
     return AgentRequest(
         name=chosen.name,
         role=chosen.role,
@@ -116,11 +134,10 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
         model="",
         effort=None,
         approvals=None,
-        # Every tool, whatever the template names (item 2242, the owner's word of 2026-11-30): the owner narrows an
-        # agent's tools on its page when they want to. The template's list is the tools its role leans on.
-        tools=None,
+        tools=None if source == "" else list(chosen.tools),
         look=chosen.look,
         refuses="\n".join(chosen.refuses),
+        source=source,
     )
 
 
@@ -408,6 +425,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             None,
             checked.look,
             checked.refuses or "",
+            checked.source,
         )
 
     @router.post("/agents/instructions")
@@ -453,11 +471,50 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         """The agents to start from (item 315), in the gallery's order."""
         return list(TEMPLATES)
 
+    @router.get("/agent-templates/catalogue")
+    async def template_catalogue() -> list[CatalogueTemplate]:
+        """The ready-made bots of the catalogue (item 2286): templates of open collections, each with its category and
+        its source, in the gallery's order; Dot's own come first, from ``/agent-templates``."""
+        return list(catalogue())
+
+    @router.post("/agent-templates/import")
+    async def import_template(request: TemplateImport) -> BotDraft:
+        """A draft of a bot from a profile the owner pasted or the address of one (item 2287): a ``template.yaml``, a
+        profile in Markdown or plain instructions, read as the catalogue's are. Nothing is made: the owner reads the
+        draft in the new bot's form, changes it and saves it, and its tools are the ones its words lean on, never every
+        tool. An address is read by the web tools' client: public addresses only, every redirect checked as the first
+        request, the time the web tools have and a size limit; a web page is refused (its raw file is read)."""
+        known_now: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
+        if request.url.strip() == "":
+            return draft_of_text(request.text, "", known_now)
+        address: str = profile_address(request.url)
+        try:
+            document: FetchedDocument = await ctx.runtime.web.get(address, _PROFILE_BYTES)
+            if document.status >= 400:
+                raise InvalidValueError(
+                    f"the address answered HTTP {document.status}", {"url": address, "status": document.status}
+                )
+            if not readable_type(document.media_type):
+                raise InvalidValueError(
+                    "the address is a web page, not a profile's file: give the address of its raw file, or paste its "
+                    "text",
+                    {"url": document.url, "media_type": document.media_type},
+                )
+            if document.truncated:
+                raise InvalidValueError(
+                    "the file is too long to be a bot's profile", {"url": document.url, "limit": _PROFILE_BYTES}
+                )
+            text: str = decode_body(document.body, document.charset)
+        except WebError as exc:
+            # An address refused by the address rules, or one that could not be reached: the owner's to change.
+            raise InvalidValueError(f"the address could not be read: {exc.message}", exc.context) from exc
+        return draft_of_text(text, document.url, known_now)
+
     @router.post("/agent-templates/{template_id}/use", status_code=201)
     async def use_template(template_id: str, use: TemplateUse | None = None) -> AgentRecord:
-        """An agent made from a template: a copy, which the owner then changes as any agent, with what the owner
-        answered its questions in its instructions (item 876)."""
-        chosen: AgentTemplate = find_template(template_id)
+        """An agent made from a template, Dot's own or the catalogue's: a copy, which the owner then changes as any
+        agent, with what the owner answered its questions in its instructions (item 876)."""
+        chosen: AgentTemplate = find_any_template(template_id)
         request: AgentRequest = _template_request(chosen)
         if use is not None and any(answer.strip() for answer in use.answers):
             known_now: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)

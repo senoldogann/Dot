@@ -1,0 +1,28 @@
+The templates of template_catalogue.json whose source is "Grok Bot Templates" (ids starting gbt-) are adapted from
+Cobus Greyling's grok-bot-templates (https://github.com/cobusgreyling/grok-bot-templates), at commit
+4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5, under its licence below. Those whose source is "Awesome Grok Bot" (ids
+starting agb-) are adapted from mergisi's awesome-grokbot (https://github.com/mergisi/awesome-grokbot), at commit
+6210f2034c5737d1be100e227c8d308d9757ecf4, which its authors dedicated to the public domain under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/). Each entry names its own file, commit, author and licence.
+
+MIT License
+
+Copyright (c) 2026 Cobus Greyling
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

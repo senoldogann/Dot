@@ -46,7 +46,7 @@ final class SettingsWordsTests: XCTestCase {
                 record: ScheduleRecord(
                     id: "s", name: "Brief", cron: "0 8 * * *", runAt: nil, goal: "g", mode: "task", enabled: enabled, lastRunAt: now.timeIntervalSince1970 - 3600,
                     nextRunAt: now.timeIntervalSince1970 + 3600, lastStatus: status, options: ScheduleOptions(model: nil, effort: nil, approvals: nil, goalMode: nil, timezone: nil, watch: nil),
-                    runsFailedInRow: failed),
+                    runsFailedInRow: failed, threadId: nil),
                 when: "Every day at 08:00", nextLocal: nil, lastLocal: nil, runAtInput: nil, zone: "Europe/Helsinki", agent: nil)
         }
         let app: Bundle = Bundle(for: AppBundleAnchor.self)

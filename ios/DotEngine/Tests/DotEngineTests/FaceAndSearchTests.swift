@@ -75,7 +75,7 @@ final class FaceAndSearchTests: XCTestCase {
         XCTAssertTrue(scopedFinds(found, scope: .bots).isEmpty, "no bot holds the words")
         // The group chats found by their names go with the bots (item 2277): a few under All, every one under Bots.
         let teams: [GroupChat] = (1...4).map { number in
-            GroupChat(team: TeamSummary(record: NamedRecord(id: "team-\(number)", name: "Tax desk \(number)", role: nil), members: nil), chats: [], unread: 0, asks: 0)
+            GroupChat(team: TeamSummary(record: NamedRecord(id: "team-\(number)", name: "Tax desk \(number)", role: nil, purpose: nil), members: nil), chats: [], unread: 0, asks: 0)
         }
         let grouped: HomeFinds = HomeFinds(bots: [], groups: teams, chats: [], messages: [], files: [])
         XCTAssertEqual(scopedFinds(grouped, scope: .all).groups.count, searchAllShown)

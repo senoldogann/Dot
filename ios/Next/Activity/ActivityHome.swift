@@ -18,21 +18,22 @@ struct ActivityActions {
 /// The tab's wrapper: a stack holding the whole screen (to be removed with the tab bar, PLAN §27).
 struct ActivityTab: View {
     var body: some View {
-        NavigationStack { ActivityScreen(agent: nil) }
+        NavigationStack { ActivityScreen(scope: .all) }
     }
 }
 
-/// Activity as a screen of its own, pushed in any navigation stack. `agent` `nil` shows all of Dot's (Dot's profile);
-/// an agent's id shows only that agent's runs and rows (its profile), without what belongs to Dot as a whole (the
-/// drafts, the proposals, the brief, the check-in, its own initiative, the watchers).
+/// Activity as a screen of its own, pushed in any navigation stack. `.all` shows all of Dot's (the tab, Dot's profile);
+/// an agent's scope only that agent's runs and rows (its profile), and a group chat's the runs of its team's chats (its
+/// profile, item 2289), each without what belongs to Dot as a whole (the drafts, the proposals, the brief, the check-in,
+/// its own initiative, the watchers).
 struct ActivityScreen: View {
-    let agent: String?
+    let scope: ActivityScope
     @Environment(AppModel.self) private var model: AppModel
     @State private var openedChat: String?
     @State private var toast: ToastMessage?
 
     var body: some View {
-        ActivityHome(agent: agent, actions: actions)
+        ActivityHome(scope: scope, actions: actions)
             .navigationDestination(item: $openedChat) { thread in ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil) }
             // A failure's Diagnose opens This Mac here too (`FailureBanner`).
             .navigationDestination(for: SettingsPage.self) { page in
@@ -127,8 +128,7 @@ private struct ActivityWake: Equatable {
 }
 
 struct ActivityHome: View {
-    /// `nil`: all of Dot's; an agent's id: only its own work.
-    let agent: String?
+    let scope: ActivityScope
     let actions: ActivityActions
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
@@ -178,18 +178,18 @@ struct ActivityHome: View {
 
     @ViewBuilder private var content: some View {
         if case .loaded(let whole?) = picture.away {
-            let away: AwayView = agent.map { scoped(whole, to: $0) } ?? whole
+            let away: AwayView = scope.scoped(whole)
             if !awayLine(away).isEmpty {
-                AwayCard(view: away, showsAll: $showsAllAway, open: { actions.openRun($0, nil) }, markRead: agent == nil ? { await markRead(whole) } : nil)
+                AwayCard(view: away, showsAll: $showsAllAway, open: { actions.openRun($0, nil) }, markRead: scope == .all ? { await markRead(whole) } : nil)
             }
         }
-        if agent == nil {
+        if scope == .all {
             if let drafts = picture.drafts.value, !drafts.isEmpty { readySection(drafts) }
             if let harness = picture.harness.value, !harness.proposals.isEmpty { proposalsSection(harness) }
             SkillPluginProposalsSection(wake: model.heard, say: actions.say)
         }
-        if let whole = picture.activity.value { activitySections(agent.map { scoped(whole, to: $0) } ?? whole) }
-        if agent == nil {
+        if let whole = picture.activity.value { activitySections(scope.scoped(whole)) }
+        if scope == .all {
             comesToYouSection
             watchSection
         }
@@ -351,7 +351,7 @@ struct ActivityHome: View {
     }
 
     private func load() async {
-        if agent != nil {
+        if scope != .all {
             async let activity = model.read { api throws(DaemonRequestError) in try await api.activity() }
             async let away = readAwayUnmarked()
             var fresh: ActivityPicture = picture

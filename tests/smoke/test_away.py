@@ -161,6 +161,8 @@ async def test_the_digest_counts_what_schedules_did_and_what_was_decided_in_thei
     assert set(rows) == {built.id, broken.id}
     assert (rows[built.id]["title"], rows[broken.id]["title"]) == ("nightly build", "backup")
     assert str(rows[built.id]["answer"]).startswith("The build passed; pushed with")
+    # Each run's chat (item 2289): a group chat's profile counts the runs of its team's chats by it.
+    assert (rows[built.id]["thread_id"], rows[broken.id]["thread_id"]) == (nightly.id, broken.thread_id)
     for absent in (_SECRET, _SUMMARY_MARK, _ARGS_MARK):
         assert absent not in shown.text, absent
     # The moment is kept within the week.

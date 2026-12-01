@@ -1,7 +1,6 @@
 // The rules of the page's data cache (item 1520): what a phone keeps of the chats it has read so that Dot opens with them
 // drawn when the link is bad or gone. Pure, so that they run under Node without a page: datacache.js only keeps the
-// records these rules shape, in IndexedDB. The native iPhone app keeps the same things in files (`ios/README.md`, "On a
-// bad link"); the numbers are the same, the layout is this page's own.
+// records these rules shape, in IndexedDB.
 
 /** The IndexedDB database the page keeps its data in. */
 export const CACHE_NAME = "dot-cache";

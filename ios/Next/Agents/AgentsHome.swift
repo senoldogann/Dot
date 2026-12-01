@@ -7,10 +7,15 @@ import SwiftUI
 
 private var agentsMacPlace: String { String(localized: "Agents", comment: "Where on the Mac: the Agents page") }
 
-/// The agents, Dot first, each with its role; one opens its page.
+/// The agents, Dot first, each with its face (item 2285: as the home and the web's sidebar draw it) and its role; one
+/// opens its page. Under them the group chats, each a team's bots' faces, its name and its purpose; one opens the team's
+/// page, whose chats open from it.
 struct AgentsHome: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<[AgentListItem]> = .loading
+    @State private var teams: [TeamSummary] = []
+    /// A chat a team's page opened.
+    @State private var chat: String?
 
     var body: some View {
         SettingsScroll(title: String(localized: "Agents", comment: "Title of the agents list")) {
@@ -21,22 +26,89 @@ struct AgentsHome: View {
                 ) {
                     ForEach(agents) { item in
                         if item.id == "dot" {
-                            ListRow(systemImage: "circle.circle", title: item.record.name, description: String(localized: "Leads every task", comment: "Agents: Dot's line"), accessory: .none)
-                        } else {
-                            NavigationRow(systemImage: item.record.pausedAt == nil ? "person.crop.circle" : "pause.circle", title: item.record.name, description: agentLine(item.record), detail: nil) {
-                                AgentProfilePage(id: item.id)
+                            FaceRow(title: item.record.name, description: String(localized: "Leads every task", comment: "Agents: Dot's line"), chevron: false) {
+                                DotFace(size: agentFaceSize)
                             }
+                        } else {
+                            NavigationLink {
+                                AgentProfilePage(id: item.id)
+                            } label: {
+                                FaceRow(title: item.record.name, description: agentLine(item.record), chevron: true) {
+                                    BotFace(id: item.id, look: item.record.look, size: agentFaceSize)
+                                        .opacity(item.record.pausedAt == nil ? 1 : 0.5)
+                                }
+                            }
+                            .buttonStyle(RowPressStyle())
+                        }
+                    }
+                }
+                if !teams.isEmpty {
+                    GroupedSection(
+                        header: String(localized: "Group chats", comment: "Home: the group chats' section"),
+                        footer: String(localized: "A group chat is a team of bots that Dot leads. Teams are made on your Mac.", comment: "Agents: what a group chat is")
+                    ) {
+                        ForEach(teams, id: \.record.id) { team in
+                            NavigationLink {
+                                TeamProfile(id: team.record.id) { thread in chat = thread }
+                            } label: {
+                                FaceRow(title: team.record.name, description: teamLine(team), chevron: true) {
+                                    TeamFaces(members: team.members ?? [], size: agentFaceSize * 0.8, most: 2)
+                                }
+                            }
+                            .buttonStyle(RowPressStyle())
+                            .accessibilityIdentifier("agents.team.\(team.record.name)")
                         }
                     }
                 }
             }
         }
+        .navigationDestination(item: $chat) { thread in ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil) }
         .task { await load() }
         .refreshable { await load() }
     }
 
     private func load() async {
         state = await model.read { api throws(DaemonRequestError) in try await api.agentList() }
+        teams = (await model.read { api throws(DaemonRequestError) in try await api.teams() }).value ?? []
+    }
+}
+
+/// A team's purpose (the daemon's `purpose`), else the names of its bots.
+private func teamLine(_ team: TeamSummary) -> String {
+    if let purpose = team.record.purpose, !purpose.isEmpty { return purpose }
+    return (team.members ?? []).map(\.name).joined(separator: ", ")
+}
+
+/// The size of a face on the agents page (item 2285).
+private let agentFaceSize: CGFloat = 32
+
+/// A row of a bot or a group chat (item 2285): its face in a 32 pt slot, its name over its line, a chevron when it opens
+/// a page; the list row's heights and gutters. VoiceOver reads the name and the line.
+private struct FaceRow<Face: View>: View {
+    let title: String
+    let description: String
+    let chevron: Bool
+    @ViewBuilder let face: () -> Face
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            // A group chat's two faces start where a bot's face does and run past its slot to the right.
+            face().frame(width: agentFaceSize, height: agentFaceSize, alignment: .leading).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(title).textRole(.body).foregroundStyle(Tone.text)
+                if !description.isEmpty {
+                    Text(description).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2)
+                }
+            }
+            Spacer(minLength: Space.s)
+            if chevron { Symbol(name: "chevron.right", context: .chevron).foregroundStyle(Tone.glyph) }
+        }
+        .padding(.horizontal, Space.groupedGutter)
+        .padding(.vertical, Space.s)
+        .frame(minHeight: Metric.rowWithDescription)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(description.isEmpty ? title : "\(title), \(description)")
     }
 }
 

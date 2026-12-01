@@ -30,7 +30,12 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
-  code reviews and iMessage stand as sections of the same look; and at the foot four small buttons: Settings, Connect
+  code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
+  2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
+  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
+  while an unread chat stands behind it; a
+  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
+  foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
   page, then All bots and New bot. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
@@ -60,6 +65,15 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   The queue's sheet over the box is on the box's own ground, a row of it with an up and a down arrow (32 px, 44 on a phone;
   no drag, item 1348); the line over it that says the work's state is a quiet pill.
 
+- **One profile for a bot and a team** (item 2289; the owner's report of 2026-12-01: a bot's profile and a group chat's
+  had no standard). A bot's page (`agents.js`) and a team's page (`teams.js`) are laid out alike: the header (the face,
+  a team's overlapping faces, the name, one line, a team's bots as chips), the box, then Work (open orders, active
+  objectives and today's hand-offs, each a link to its page: `#/agents/<id>/<kind>`, `#/teams/<id>/<kind>`; one
+  `workSection` draws both), the schedules (a bot's own, a team's chats'; one `agentScheduleRow`), then what is one's own
+  (a bot's lessons and skills, a team's chats). The iPhone app holds the same order in `ProfileLayout`
+  (`ios/Next/App/Profile.swift`, [Phone](phone.md)) with the sections a phone adds (Library and Computer, Configure,
+  Notifications).
+
 Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows.py`, `test_activity.py`,
 `test_side_agents.py` (the bots' menu), `test_chat_menu.py`, `test_connect_apps.py`, `test_phone_layout.py`,
 `test_phone_back.py`, `test_desktop_lights.py` and `test_composer.py`.
@@ -71,7 +85,8 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model. |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | A bot's work | `agentwork.js` | A bot's work orders, objectives or hand-offs, scoped to it (`botwork.js`) as the phone's bot profile scopes them (item 2035). |
-| One team | `teams.js` | A team's bots, its name and purpose, and a box to message it. |
+| One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): its work, the schedules of its chats (by their `thread_id`) and its chats. |
+| A team's work | `teamwork.js` | A team's work orders, objectives or hand-offs: its bots' together, a message between two of them listed once (`botwork.js` `teamOrders`, `teamObjectives`, `teamHandoffs`, as the phone's group chat profile). |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
@@ -80,7 +95,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Skills | `skills.js` | Learned and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
-| Memory | `memory.js` | Notes, semantic and word search, and the lessons handed to runs. |
+| Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, semantic and word search, and the lessons handed to runs. |
 | Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
 | Self-repair | `repair.js` | The problems Dot found in its own record and the Claude Code sessions that fixed them. |
 | Providers | `keys.js` | The model providers and the judge's service. |
@@ -166,7 +181,8 @@ take their own row in the bar. See [On a bad link: the web app](phone.md).
 
 The run page is drawn as a developer tool draws a thread, plain and professional, the same language on a Mac and on a
 phone: what you wrote is a raised, rounded box, and a routine's message (item 2021) a compact "Routine" row on that
-surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122); the steps of a turn are one
+surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122), or plain on the chat's ground when Settings ›
+Appearance › Dot's messages says Plain (item 2283, `data-dot-messages`); the steps of a turn are one
 quiet line each. The modules of the conversation and the panel, and what each holds:
 
 | Module | What it draws |

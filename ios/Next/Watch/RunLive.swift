@@ -54,24 +54,41 @@ struct LiveRunFacts: Equatable {
     let workCall: HelperStep?
     /// The words between calls: thinking, writing.
     let workWords: String?
+    /// The helper's title when the run followed is a helper's (item 2288), `nil` for the chat's own run.
+    let helper: String?
+    /// Every run of the chat that can be followed now, the chat's own first: the full screen switches between them.
+    let choices: [LiveCandidate]
 }
 
-/// The facts of the chat's newest run of its own that used a browser or the desktop, while it works.
+/// The facts of the run of the chat to follow live while it works and uses a browser or the desktop (item 2288): the
+/// one `chosen`, else the chat's own run, else its newest helper at work (a sub-agent, a team's bot).
 @MainActor
-func liveRunFacts(_ chat: ChatProjection?) -> LiveRunFacts? {
-    guard let chat, let run = chat.view?.runs.last(where: { $0.parentRunId == nil && $0.isActive }) else { return nil }
-    let events: [EventRecord] = chat.runs[run.id]?.events ?? []
-    guard let surface: RunSurface = runSurface(events) else { return nil }
+func liveRunFacts(_ chat: ChatProjection?, chosen: String?) -> LiveRunFacts? {
+    guard let chat, let view = chat.view else { return nil }
+    let own: RunRecord? = view.runs.last(where: { $0.parentRunId == nil && $0.isActive })
+    let found: [LiveCandidate] = liveCandidates(
+        own: own, ownEvents: own.flatMap { chat.runs[$0.id]?.events } ?? [], helpers: view.helpers,
+        events: { chat.runs[$0]?.events ?? [] })
+    guard let pick: LiveCandidate = found.first(where: { $0.run == chosen }) ?? found.first else { return nil }
+    let events: [EventRecord] = chat.runs[pick.run]?.events ?? []
     var words: String?
     var call: HelperStep?
-    switch activity(of: chat, run: run.id) {
-    case .thinking: words = String(localized: "Thinking", comment: "Capsule: the run's model is thinking")
-    case .writing: words = String(localized: "Writing", comment: "Capsule: the run's model is writing its words")
-    case .tool(let step): call = step
-    case nil: words = nil
+    if pick.helper == nil {
+        switch activity(of: chat, run: pick.run) {
+        case .thinking: words = String(localized: "Thinking", comment: "Capsule: the run's model is thinking")
+        case .writing: words = String(localized: "Writing", comment: "Capsule: the run's model is writing its words")
+        case .tool(let step): call = step
+        case nil: words = nil
+        }
+    } else {
+        call = view.helpers.first(where: { $0.runId == pick.run })?.step
+    }
+    let action: LiveAction? = liveAction(events) ?? call.flatMap { step in
+        step.tool.hasPrefix("browser_") || step.tool.hasPrefix("desktop_") ? LiveAction(call: step) : nil
     }
     return LiveRunFacts(
-        run: run.id, surface: surface, active: true, hold: runHold(events), action: liveAction(events), workCall: call, workWords: words)
+        run: pick.run, surface: pick.surface, active: true, hold: runHold(events), action: action, workCall: call, workWords: words,
+        helper: pick.helper, choices: found)
 }
 
 /// Adds the live follow to a chat: the floating mini player, the header's Watch live, and the full screen.
@@ -83,6 +100,8 @@ struct LiveFollowModifier: ViewModifier {
     @State private var follow: LiveFollow?
     @State private var facts: LiveRunFacts?
     @State private var fullScreen: Bool = false
+    /// The run the owner picked in the full screen's menu, while it can still be followed (item 2288).
+    @State private var chosen: String?
     @AppStorage("liveMiniCollapsed") private var collapsed: Bool = false
     @AppStorage("liveMiniLeading") private var leading: Bool = false
     @State private var drag: CGSize = .zero
@@ -90,7 +109,7 @@ struct LiveFollowModifier: ViewModifier {
     func body(content: Content) -> some View {
         // Only with a daemon to read the picture from: a chat drawn from a fixture (no daemon) shows no player that would
         // wait forever.
-        let current: LiveRunFacts? = model.settingsAPI == nil ? nil : liveRunFacts(model.chat(thread))
+        let current: LiveRunFacts? = model.settingsAPI == nil ? nil : liveRunFacts(model.chat(thread), chosen: chosen)
         return content
             .overlay(alignment: leading ? .topLeading : .topTrailing) {
                 if let follow, current != nil, !fullScreen {
@@ -115,7 +134,7 @@ struct LiveFollowModifier: ViewModifier {
             }
             .fullScreenCover(isPresented: $fullScreen) {
                 if let follow {
-                    RunLiveScreen(follow: follow, facts: facts, close: { fullScreen = false })
+                    RunLiveScreen(follow: follow, facts: facts, menu: switchMenu(current, following: follow.run), close: { fullScreen = false })
                 }
             }
             .onChange(of: current, initial: true) { _, now in adopt(now) }
@@ -134,7 +153,9 @@ struct LiveFollowModifier: ViewModifier {
             facts = now
         } else if let last = facts, last.active {
             // Ended: the full screen, if open, keeps its last frame and offers nothing to take over.
-            facts = LiveRunFacts(run: last.run, surface: last.surface, active: false, hold: .free, action: nil, workCall: nil, workWords: nil)
+            facts = LiveRunFacts(
+                run: last.run, surface: last.surface, active: false, hold: .free, action: nil, workCall: nil, workWords: nil,
+                helper: last.helper, choices: [])
         }
         if let now, follow?.run != now.run || follow?.surface != now.surface {
             follow?.stop()
@@ -148,6 +169,17 @@ struct LiveFollowModifier: ViewModifier {
             // The run ended: the picture goes with it (the full screen keeps its last frame and says so).
             follow?.stop()
             follow = nil
+        }
+    }
+
+    /// The full screen's menu (item 2288): each run of the chat that can be followed now, the one followed checked; none
+    /// while there is only one.
+    private func switchMenu(_ current: LiveRunFacts?, following: String) -> [LiveMenuItem] {
+        guard let choices = current?.choices, choices.count > 1 else { return [] }
+        return choices.map { choice in
+            LiveMenuItem(
+                id: choice.run, title: choice.helper ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"),
+                chosen: choice.run == following, action: { chosen = choice.run })
         }
     }
 
@@ -320,6 +352,8 @@ struct LiveMiniPill: View {
 struct RunLiveScreen: View {
     let follow: LiveFollow
     let facts: LiveRunFacts?
+    /// The runs of the chat to switch to (item 2288), empty when there is one.
+    let menu: [LiveMenuItem]
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var typing: Bool = false
@@ -332,7 +366,8 @@ struct RunLiveScreen: View {
     }
 
     private var title: String {
-        follow.surface == .browser
+        if let helper = facts?.helper { return helper }
+        return follow.surface == .browser
             ? String(localized: "Dot's browser", comment: "Live viewer title: the run's browser")
             : model.macName ?? String(localized: "Your Mac", comment: "Watch: title when the Mac's name is not known")
     }
@@ -346,7 +381,7 @@ struct RunLiveScreen: View {
     var body: some View {
         LiveViewer(
             title: title, state: follow.state, status: status, connecting: connecting, retry: retry, picture: follow.picture,
-            pictureSize: follow.pictureSize, control: follow.control.controlling ? follow.control : nil, fitToken: fitToken, menu: [], close: close
+            pictureSize: follow.pictureSize, control: follow.control.controlling ? follow.control : nil, fitToken: fitToken, menu: menu, close: close
         ) {
             foot
         }

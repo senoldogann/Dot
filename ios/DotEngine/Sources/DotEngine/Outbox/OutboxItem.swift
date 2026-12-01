@@ -9,8 +9,7 @@ public enum SendingKind: String, Codable, Sendable, Equatable {
     case queue
 }
 
-/// What the owner did that the daemon has not yet heard, kept on disk until it has. Moved from the old app
-/// (`ios/Dot/Core/OutboxItem.swift`) with the steer, the new chat and the chat's own changes added.
+/// What the owner did that the daemon has not yet heard, kept on disk until it has.
 public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
     public enum Action: Codable, Sendable, Equatable {
         /// A message for a chat (`POST /threads/{id}/queue`): starts a run when none works, queued behind one that does.

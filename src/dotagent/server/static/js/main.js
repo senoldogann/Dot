@@ -2,7 +2,7 @@
 
 import { isAway, onAway } from "./infront.js";
 import { loadLooks } from "./actors.js";
-import { ApiError, clearToken, forgetImages, hasToken, loadToken, onAuthLost, pairWithCode, setToken, tellPhoneApp, unreachable } from "./api.js";
+import { ApiError, clearToken, forgetImages, hasToken, loadToken, onAuthLost, pairWithCode, setToken, unreachable } from "./api.js";
 import { lineOf } from "./linewords.js";
 import { noteRefused } from "./linkfacts.js";
 import { followSharedAppearance } from "./sharedappearance.js";
@@ -112,8 +112,17 @@ const ROUTES = [
     parent: (params) => `/agents/${params[0]}`,
   },
   { tab: "agents", layout: "page", title: t("main.handoffs"), pattern: /^\/team$/, load: () => import("./views/team.js"), parent: () => "/agents" },
-  // A team of the owner's (item 610): its agents' faces, a box for a message to it and its chats.
+  // A team of the owner's (item 610): its agents' faces, a box for a message to it, its work, routines and chats.
   { tab: "agents", layout: "page", title: t("main.team"), pattern: /^\/teams\/([A-Za-z0-9_-]+)$/, load: () => import("./views/teams.js"), parent: () => "/agents" },
+  // A team's work, page by page, as an agent's is (item 2289).
+  {
+    tab: "agents",
+    layout: "page",
+    title: t("views.agentwork.work"),
+    pattern: /^\/teams\/([A-Za-z0-9_-]+)\/(orders|objectives|handoffs)$/,
+    load: () => import("./views/teamwork.js"),
+    parent: (params) => `/teams/${params[0]}`,
+  },
   // The Mac's screen, live (item 1264).
   { tab: "watch", layout: "watch", title: t("main.watch"), pattern: /^\/watch$/, load: () => import("./views/watch.js"), parent: () => null },
   {
@@ -869,7 +878,6 @@ async function connect() {
   if (snapshot.outdated && reloadForBuild(snapshot.status.pages)) {
     return;
   }
-  tellPhoneApp();
   void tellShellLanguage();
   beginSession();
 }

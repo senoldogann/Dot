@@ -1286,7 +1286,8 @@ most), so every browser has them; a file put there by hand shows after a reload,
 gallery with the reason, and a colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
-(Comfortable, 768 px, the default; Wide, 1152 px; Full); **Density**, how close the rows, cards and lists sit
+(Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
+Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); and two switches that follow the theme picked for light until you set them yourself: fold the
 steps (on in all but Paper) and the side panel (off in all). **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces
@@ -1975,7 +1976,7 @@ updating itself, with those tools in its Resources, signed too, is a release's, 
 [Releasing](development.md#releasing)). The
 icons come from Dot's mark: `uv run python desktop/icons/render.py` draws the favicon, the app icon (the white eyes on
 the macOS tile of black, item 1081), the three menu bar icons (their hairline wider, so the ball holds on a dark bar),
-the web app's icons and its maskable one (the eyes inside the circle a phone may cut it to), the iPhone app's icon, and `npm run icons` makes the bundle's
+the web app's icons and its maskable one (the eyes inside the circle a phone may cut it to), and `npm run icons` makes the bundle's
 set from the app icon. The manifest names only PNGs, the 180 px touch icon among them (item 661): iOS 26 opens what is
 added to the Home Screen as a web app and takes its icon from the manifest, where an SVG of any size outranked every
 picture and was not drawn, so an iPhone added Dot with the letter D. A phone that had Dot on its Home Screen keeps the

@@ -20,6 +20,64 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2287: import a bot from a pasted profile or the address of its file.
+    "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz.",
+    "From the text you pasted": "Yapıştırdığın metinden",
+    "Give it every action": "Ona her eylemi ver",
+    "Import from text or a link": "Metinden ya da bağlantıdan içe aktar",
+    "Imported": "İçe aktarılan",
+    "It gets every action, as a bot you write does.": "Senin yazdığın bir bot gibi her eylemi alır.",
+    "It needs: %@": "İhtiyaç duyduğu: %@",
+    "It starts with only the actions its job leans on: %@.": "Yalnızca işinin dayandığı eylemlerle başlar: %@.",
+    "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.": "Sözleri başkasına ait: oku, istediğini değiştir. Oluştur'a basana kadar hiçbir şey oluşturulmaz ve çalışmaz.",
+    "Or the address of its file": "Ya da dosyasının adresi",
+    "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.": "Bir botun profilini (bir PROFILE.md, --- başlıklı Markdown) ya da düz talimatlarını yapıştır.",
+    "Profile or instructions": "Profil ya da talimatlar",
+    "Read it": "Oku",
+    # Item 2286: the catalogue of ready-made bots, by category, with a search.
+    "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar.",
+    "By %@, %@": "%1$@, %2$@ lisansı",
+    "Customer support": "Müşteri desteği",
+    "Dot's own": "Dot'un kendi botları",
+    "Engineering": "Yazılım",
+    "Its words are someone else's, so it starts with only these actions: %@. Give it more on the Mac.": "Sözleri başkasına ait; bu yüzden yalnızca şu eylemlerle başlar: %@. Fazlasını Mac'ten verirsin.",
+    "Marketing": "Pazarlama",
+    "No ready-made bot matches “%@”.": "“%@” ile eşleşen hazır bot yok.",
+    "Operations": "Operasyon",
+    "Personal": "Kişisel",
+    "Product": "Ürün",
+    "Sales": "Satış",
+    "Search the ready-made bots": "Hazır botlarda ara",
+    "Where it comes from": "Nereden geliyor",
+    # Item 2297: the notes about the owner, each one saved from a page said to be right in one tap.
+    "Notes about you": "Seninle ilgili notlar",
+    "What tasks saved about who you are, newest first. A note saved from a page Dot read is not handed to tasks until you say it is right.": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez.",
+    "No notes about you yet. Dot saves them as it learns who you are.": "Henüz seninle ilgili not yok. Dot kim olduğunu öğrendikçe kaydeder.",
+    "About you": "Hakkında",
+    "Fact": "Bilgi",
+    "Saved from a page Dot read — is it right?": "Dot'un okuduğu bir sayfadan kaydedildi — doğru mu?",
+    "Right": "Doğru",
+    "Tasks are handed this note again.": "Bu not görevlere yeniden veriliyor.",
+    "%lld to check": "%lld kontrol bekliyor",
+    # Items 2282 and 2283: the themes of the web on the phone (the web's Turkish names), and Dot's messages in a bubble or plain.
+    "Theme": "Tema",
+    "Neutral": "Nötr",
+    "Paper": "Kâğıt",
+    "Clean": "Temiz",
+    "Rose": "Gül",
+    "Grove": "Koru",
+    "Ocean": "Okyanus",
+    "Ember": "Kor",
+    "Iris": "Süsen",
+    "Midnight": "Gece yarısı",
+    "Sepia": "Sepya",
+    "Forest": "Orman",
+    "Graphite": "Grafit",
+    "High contrast": "Yüksek karşıtlık",
+    "Dot's messages": "Dot'un mesajları",
+    "In a bubble": "Balonda",
+    "Plain": "Sade",
+    "Plain puts Dot's words on the page at the full width, with no bubble.": "Sade, Dot'un sözlerini balonsuz, sayfanın tam genişliğinde gösterir.",
     # Item 2225: a team's chat opens as a chat does.
     "Bots and chats": "Botlar ve sohbetler",
     # Item 2222: the live line of a desktop step that waits for the owner to step away from the Mac.
@@ -53,7 +111,7 @@ TR: dict[str, str] = {
     # Items 2211-2214: the owner's lines, skills of other agents, the night's time, Snapshots, Speed and licences.
     "What Dot knows about you": "Dot'un senin hakkında bildikleri",
     "Dot rewrites its lines each night from your notes and its work. Your lines are kept as you write them and win over Dot's.": "Dot kendi satırlarını her gece notlarından ve işinden yeniden yazar. Senin satırların yazdığın gibi kalır ve Dot'unkilerden önce gelir.",
-    "Add a line about you": "Hakkında bir satır ekle",
+    "Tell Dot something about you": "Dot'a kendinden bahset",
     "A line about you": "Hakkında bir satır",
     "One fact, like: I work from Oulu": "Tek bir bilgi, örneğin: Oulu'dan çalışıyorum",
     "Up to 300 characters.": "En fazla 300 karakter.",
@@ -745,7 +803,6 @@ TR: dict[str, str] = {
     'Discard': 'Vazgeç',
     'Discard your changes?': 'Değişikliklerinden vazgeçilsin mi?',
     'Done or failed': 'Bitti ya da başarısız oldu',
-    'Dot Next gets notifications once it replaces the old Dot app on this iPhone; until then the old app keeps them. These switches are kept on your Mac for this phone.': "Dot Next bildirimleri bu iPhone'daki eski Dot uygulamasının yerini aldığında alır; o zamana kadar bildirimler eski uygulamada kalır. Bu anahtarlar Mac'inde bu telefon için saklanır.",
     'Dot Next may not use the camera': 'Dot Next kamerayı kullanamıyor',
     'Dot Next version': 'Dot Next sürümü',
     'Dot answered with an error (HTTP %lld). Look at Dot on the Mac.': "Dot bir hatayla yanıt verdi (HTTP %lld). Mac'teki Dot'a bak.",
@@ -1709,6 +1766,7 @@ TR.update(
         "Forget this note?": "Bu not unutulsun mu?",
         "Ask Dot for a big job and it hands parts to them. New agents are made on your Mac.": "Dot'a büyük bir iş ver, parçalarını onlara dağıtsın. Yeni ajanlar Mac'inde oluşturulur.",
         "Leads every task": "Her görevi yönetir",
+        "A group chat is a team of bots that Dot leads. Teams are made on your Mac.": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur.",
         "No role yet": "Henüz rolü yok",
         "Agent": "Ajan",
         "Paused: its schedules start nothing by themselves.": "Duraklatıldı: zamanlamaları kendiliğinden hiçbir şey başlatmaz.",
@@ -2510,3 +2568,23 @@ TR.update(
         "Reset to default": "Varsayılana dön",
     }
 )
+# Item 2289: bots and group chats share one profile.
+TR.update(
+    {
+        "A group chat's routines are made in its chats: ask Dot for one there.": "Bir grup sohbetinin rutinleri sohbetlerinde yapılır: orada Dot'tan bir tane iste.",
+        "Add a bot": "Bot ekle",
+        "Configure the group": "Grubu yapılandır",
+        "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": "Bu grubun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar.",
+        "Dot leads them in the group's chats and hands each the part its role fits.": "Dot grubun sohbetlerinde onları yönetir ve her birine rolüne uyan parçayı verir.",
+        "Dot names them in this order. Drag one to move it; a bot taken out stays yours.": "Dot onları bu sırayla anar. Yerini değiştirmek için birini sürükle; çıkarılan bot senin kalır.",
+        "Dot's model": "Dot'un modeli",
+        "Edit group": "Grubu düzenle",
+        "Group chat · %lld bots": "Grup sohbeti · %lld bot",
+        "No bot is left in this group: Edit to put one in.": "Bu grupta hiç bot kalmadı: birini eklemek için Düzenle'ye dokun.",
+        "The objectives of the work Dot hands this group's bots show here.": "Dot'un bu grubun botlarına verdiği işlerin hedefleri burada görünür.",
+        "What is it for?": "Ne için?",
+        "What its chats did": "Sohbetleri ne yaptı",
+        "When a bot of this group and another one message each other, it shows here for the day.": "Bu grubun bir botu ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür.",
+    }
+)
+EN_PLURALS.update({"Group chat · %lld bots": ("Group chat · %lld bot", "Group chat · %lld bots")})

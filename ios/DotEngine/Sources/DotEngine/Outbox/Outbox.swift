@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// The owner's doings that the daemon has not yet heard, sent when the link allows, in the order they were made, each
-/// exactly once. Moved from the old app (`ios/Dot/Data/Outbox.swift`, item 1371) with its rules:
+/// exactly once.
 ///
 /// - It lives on disk (`outbox.json` under the engine's `v2/` folder, written atomically at every change, the photos of a
 ///   message beside it), so a message typed in a lift and an app killed before the link came back lose nothing.

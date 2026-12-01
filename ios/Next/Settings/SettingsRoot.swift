@@ -15,6 +15,9 @@ struct SettingsSheet: View {
     /// Why the owner's name could not be read (the card then says "You").
     @State private var ownerProblem: SettingsFailure?
     @State private var connectApps: ConnectAppsOpening
+    /// How many notes about the owner wait for them to say whether they are right (item 2297), shown on Memory's row;
+    /// 0 until read, and while the read fails (the Memory page says why).
+    @State private var toCheck: Int = 0
 
     let start: SettingsStart
     let close: () -> Void
@@ -43,8 +46,16 @@ struct SettingsSheet: View {
         }
         .task { failsafe = await model.read { api throws(DaemonRequestError) in try await api.failsafe() } }
         .task { await readOwner() }
+        .task { await readToCheck() }
+        .onChange(of: path) { if path.isEmpty { Task { await readToCheck() } } }
         .sheet(isPresented: Binding(get: { connectApps != .closed }, set: { if !$0 { connectApps = .closed } })) {
             ConnectAppsSheet(opensDetail: connectApps.detail)
+        }
+    }
+
+    private func readToCheck() async {
+        if case .loaded(let page) = await model.read({ api throws(DaemonRequestError) in try await api.memories(limit: 1, offset: 0, order: .changed) }) {
+            toCheck = page.toCheck ?? 0
         }
     }
 
@@ -85,7 +96,10 @@ struct SettingsSheet: View {
                 PageRow(page: .rules, systemImage: "lock.shield", title: String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), description: String(localized: "Approval mode and rules", comment: "Settings: the line under Permissions"), detail: nil)
                 PageRow(page: .mac, systemImage: "desktopcomputer", title: String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), description: nil, detail: transportWord(model.transport))
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
-                PageRow(page: .memory, systemImage: "brain", title: String(localized: "Memory", comment: "Settings row"), description: nil, detail: nil)
+                PageRow(
+                    page: .memory, systemImage: "brain", title: String(localized: "Memory", comment: "Settings row"), description: nil,
+                    detail: toCheck == 0 ? nil : String(localized: "\(toCheck) to check", comment: "Settings: notes about the owner saved from a page that wait for them (item 2297)"))
+                    .accessibilityIdentifier("settings.memory")
                 NavigationRow(systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"),
                               description: nil, detail: nil) { LearnedSkillsPage() }
                 NavigationRow(systemImage: "puzzlepiece", title: String(localized: "Installed plugins", comment: "Settings: installed plugins and their versions"),
@@ -277,7 +291,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "general", String(localized: "General", comment: "Settings row"), "", "language timestamps clock follow-up queue steer confirmations voice dictation",
             String(localized: "language timestamps clock queue steer confirmations voice dictation", comment: "Settings search synonyms of General (space separated)"), .general),
         entry(
-            "appearance", String(localized: "Appearance", comment: "Settings row"), "", "theme dark light mode text size font tool calls zen streaming reading width",
+            "appearance", String(localized: "Appearance", comment: "Settings row"), "", "theme dark light mode text size font tool calls zen streaming reading width color palette bubble plain messages",
             String(localized: "theme dark light mode text size font tool calls zen streaming", comment: "Settings search synonyms of Appearance (space separated)"), .appearance),
         entry(
             "chat", String(localized: "Chat", comment: "Settings row: chat preferences"), "", "haptics vibration reactions follow ups",

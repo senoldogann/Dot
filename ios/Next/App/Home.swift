@@ -248,7 +248,7 @@ struct HomeList: View {
         if !model.groups.isEmpty {
             sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
             ForEach(model.groups) { group in
-                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, now: .now) }
+                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: model.mutedBots.contains(group.id), now: .now) }
                     .buttonStyle(RowPressStyle())
                     .background(selection?.bot == group.id ? Tone.nested : Color.clear)
                     .id(group.id)
@@ -338,7 +338,7 @@ struct HomeList: View {
     /// The rows with something unread or waiting on the owner, in the home's order: Dot, the group chats, the bots.
     private var unreadRows: [String] {
         let waits: (Bot) -> Bool = { bot in !model.mutedBots.contains(bot.id) && (bot.unread > 0 || bot.asks > 0) }
-        return bots.prefix(1).filter(waits).map(\.id) + model.groups.filter { $0.unread > 0 || $0.asks > 0 }.map(\.id) + bots.dropFirst().filter(waits).map(\.id)
+        return bots.prefix(1).filter(waits).map(\.id) + model.groups.filter { !model.mutedBots.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.map(\.id) + bots.dropFirst().filter(waits).map(\.id)
     }
 
     /// "N unread ⌄": each tap goes to the next bot or group chat with something unread.
@@ -541,7 +541,7 @@ struct HomeResults: View {
             if !finds.groups.isEmpty {
                 section(String(localized: "Group chats", comment: "Home: the header of the owner's teams"), more: finds.bots.isEmpty ? .bots : nil) {
                     ForEach(finds.groups) { group in
-                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, now: .now) }
+                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: false, now: .now) }
                             .buttonStyle(RowPressStyle())
                     }
                 }
@@ -705,6 +705,9 @@ struct NewBotSheet: View {
     @State private var lacking: Bool = false
     @State private var written: Bool = false
     @State private var problem: SettingsFailure?
+    /// What an import read (item 2287), filling the fields; its actions are the bot's unless the owner gives it every one.
+    @State private var draft: BotDraft?
+    @State private var everyAction: Bool = false
     @FocusState private var nameFocused: Bool
     @FocusState private var instructionsFocused: Bool
 
@@ -738,6 +741,41 @@ struct NewBotSheet: View {
                             description: nil, detail: nil
                         ) { BotTemplatesPage(made: made) }
                         .accessibilityIdentifier("newBot.templates")
+                        NavigationRow(
+                            systemImage: "square.and.arrow.down",
+                            title: String(localized: "Import from text or a link", comment: "New bot: reads a shared profile into the form (item 2287)"),
+                            description: nil, detail: nil
+                        ) { ImportBotPage { read in fill(read) } }
+                        .accessibilityIdentifier("newBot.import")
+                    }
+                    if let draft {
+                        GroupedSection(
+                            header: String(localized: "Imported", comment: "New bot: the section of what an import read"),
+                            footer: String(
+                                localized: "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.",
+                                comment: "New bot: what an imported draft is (item 2287)")
+                        ) {
+                            ListRow(
+                                systemImage: "doc.text",
+                                title: draft.source.isEmpty
+                                    ? String(localized: "From the text you pasted", comment: "New bot: an import of pasted text") : draft.source,
+                                description: String(localized: "It needs: \(draft.needs)", comment: "New bot: what an imported bot needs; the argument is that"),
+                                accessory: .none)
+                        }
+                        GroupedSection(
+                            header: String(localized: "Actions", comment: "New bot: the actions an imported bot may use"),
+                            footer: everyAction
+                                ? String(localized: "It gets every action, as a bot you write does.", comment: "New bot: an imported bot given every action")
+                                : String(
+                                    localized: "It starts with only the actions its job leans on: \(draft.tools.joined(separator: ", ")).",
+                                    comment: "New bot: an imported bot's actions; the argument is their list")
+                        ) {
+                            ToggleRow(
+                                systemImage: "bolt",
+                                title: String(localized: "Give it every action", comment: "New bot: lifts an imported bot's bounds"),
+                                description: nil, isOn: $everyAction)
+                            .accessibilityIdentifier("newBot.everyAction")
+                        }
                     }
                     GroupedSection(header: String(localized: "Name", comment: "Rename alert: the field of the chat's new name"), footer: nil) {
                         TextField(String(localized: "Researcher, Editor, Trader…", comment: "New bot: example names in the name field"), text: $name)
@@ -826,13 +864,30 @@ struct NewBotSheet: View {
             return
         }
         making = true
+        let request: AgentRequest? =
+            draft.map { read in
+                AgentRequest.drafted(
+                    name: name, does: does, instructions: instructions, refuses: read.refuses, tools: everyAction ? nil : read.tools, source: read.source)
+            } ?? AgentRequest.newBot(name: name, does: does, instructions: instructions)
         Task {
-            switch await model.createBot(name: name, does: does, instructions: instructions) {
+            switch await model.createBot(request) {
             case .success(let record): made(record)
             case .failure(let box): problem = box.failure
             }
             making = false
         }
+    }
+
+    /// The fields as an import read them (item 2287), its actions the bot's until the owner gives it every one.
+    private func fill(_ read: BotDraft) {
+        draft = read
+        everyAction = false
+        name = read.name
+        does = read.role
+        instructions = read.instructions
+        written = false
+        lacking = false
+        problem = nil
     }
 
     private func write() {
@@ -858,6 +913,8 @@ struct NewBotSheet: View {
 /// day or a live mark while it works, and the unread dot.
 struct TeamRowView: View {
     let group: GroupChat
+    /// Its profile's Notifications switched off (item 2289): no unread dot, and the bell crossed out, as a bot's row.
+    let muted: Bool
     let now: Date
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
@@ -872,6 +929,7 @@ struct TeamRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(group.team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                    if muted { Image(systemName: "bell.slash").font(.system(.caption2, weight: .semibold)).foregroundStyle(Tone.tertiary) }
                     Spacer(minLength: Space.xs)
                     if let latest = group.latest {
                         RowTrailing(state: state, time: rowTime(latest.summary.updatedAt, now: now))
@@ -880,7 +938,7 @@ struct TeamRowView: View {
                 HStack(alignment: .center, spacing: Space.xs) {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
-                    if group.unread > 0 || group.asks > 0 {
+                    if group.unread > 0 || group.asks > 0, !muted {
                         Circle().fill(Tone.action).frame(width: 9, height: 9)
                     }
                 }

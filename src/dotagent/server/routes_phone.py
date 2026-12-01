@@ -21,7 +21,6 @@ from dotagent.core.paths import config_path
 from dotagent.events import SYSTEM_RUN_ID
 from dotagent.notify.apns import FLEET_ID
 from dotagent.notify.apns_watch import LIVE_REGISTERED_EVENT
-from dotagent.notify.leases import ActivityLease, lease_seconds
 from dotagent.notify.live_start import forget_live_start_token, keep_live_start_token
 from dotagent.notify.settings import PushSettings, forget_push_settings, keep_push_settings, push_settings_of
 from dotagent.server.context import ServerContext
@@ -30,8 +29,6 @@ from dotagent.server.pairing import PairingCode, Redeemed, new_code, redeem, sho
 from dotagent.server.phone_metrics import forget_reports
 from dotagent.server.phones import MAX_PHONES, PairedPhones, is_phone_id
 from dotagent.server.views import (
-    ActivityLeaseView,
-    ActivityRequest,
     ApnsRegistration,
     AwakeRequest,
     LiveActivityRegistration,
@@ -209,7 +206,6 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
             raise NotFoundError("that phone is not paired", {})
         await ctx.runtime.store.delete_apns_device(phone_id)
         await ctx.runtime.store.delete_phone_push_subscriptions(phone_id)
-        ctx.leases.forget(phone_id)
         await forget_push_settings(ctx.runtime.store, phone_id)
         await forget_live_start_token(ctx.runtime.store, phone_id)
         await forget_reports(ctx.runtime.store, phone_id)
@@ -267,26 +263,6 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         off); no start is sent to the phone until it gives one again."""
         await forget_live_start_token(ctx.runtime.store, asking_phone(http))
         return Response(status_code=204)
-
-    @router.post("/phone/activity")
-    async def phone_activity(request: ActivityRequest, http: Request) -> ActivityLeaseView:
-        """The app says it is in the foreground, and which chat it shows (item 1420), or that it left it. While the
-        lease lives the daemon does not send the phone the alert of the end of a run or of a schedule's run, which
-        the app shows itself; every other alert is sent whatever the lease says (an approval, a
-        question, a secret, a hand-off, a draft, what Dot tells the owner, its own warnings), and so is every Live
-        Activity update. The app says it again every 25 seconds; a lease it does not renew ends by itself. Only a
-        phone's own key asks it."""
-        phone_id: str = asking_phone(http)
-        lease: ActivityLease | None = ctx.leases.renew(phone_id, request.state, request.chat, request.ttl_s)
-        # The phone may have been removed while this request was on its way: its lease must not outlive it.
-        if all(phone.id != phone_id for phone in phones.listed()):
-            ctx.leases.forget(phone_id)
-            raise NotFoundError("that phone is not paired", {})
-        if lease is None:
-            return ActivityLeaseView(state="background", chat=None, ttl_s=0.0, expires_at=None)
-        return ActivityLeaseView(
-            state="foreground", chat=lease.chat, ttl_s=lease_seconds(request.ttl_s), expires_at=lease.expires_at
-        )
 
     @router.get("/phone/push-settings")
     async def read_push_settings(http: Request) -> PushSettings:

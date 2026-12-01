@@ -1,8 +1,9 @@
 import DotEngine
 import SwiftUI
 
-// A bot's profile (PLAN §27, item 1884): its face, name and role; its chats, routines, library, model, activity,
-// instructions and notifications. Dot's profile also holds the Mac: This Mac and Watch the Mac.
+// A bot's profile (PLAN §27, items 1884 and 2289): the one profile layout (`ProfileLayout`, as a group chat's) with the
+// bot's face, name and role; its notices; its library and computer; its work; its routines, manager review, model and
+// activity; its notifications and its chats. Dot's profile also holds the Mac (This Mac), an agent's its instructions.
 
 struct BotProfile: View {
     let botId: String
@@ -13,19 +14,14 @@ struct BotProfile: View {
     /// The bot's header, handed on to the pages pushed from here (a destination does not inherit it).
     @Environment(\.botChat) private var botChat: BotChat?
     @State private var schedules: Loadable<[ScheduleView]> = .loading
-    @State private var deletingChat: ThreadRow?
-    @State private var library: String?
     @State private var composing: Bool = false
     @State private var editing: Bool = false
     @State private var showsInstructions: Bool = false
-    @State private var orders: Loadable<[WorkOrderView]> = .loading
-    @State private var objectives: Loadable<[ObjectiveRecord]> = .loading
-    @State private var handoffs: Loadable<BotHandoffs> = .loading
+    @State private var work: ProfileWork?
     @State private var pausing: Bool = false
     /// The manager review's settings (item 2068), for its row's detail; `nil` until read or when the read failed.
     @State private var review: TeamReviewView?
     @State private var problem: SettingsFailure?
-    @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
 
     private var bot: Bot? { model.bots.first { $0.id == botId } }
 
@@ -33,69 +29,20 @@ struct BotProfile: View {
         SettingsScroll(title: "") {
             if let bot {
                 if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Agents", comment: "Where on the Mac: the Agents page"), retry: nil) }
-                header(bot)
-                if bot.record.pausedAt != nil {
-                    Notice(tone: .warn, message: String(localized: "Paused: its routines start nothing by themselves.", comment: "Bot profile: a paused bot"), dismiss: nil)
-                        .accessibilityIdentifier("profile.paused")
-                }
-                if bot.overloaded {
-                    Notice(
-                        tone: .info,
-                        message: String(localized: "Overloaded: \(overloadWords(bot.load))", comment: "Bot profile: a bot that carries too much; the argument is why"),
-                        dismiss: nil
-                    )
-                    .accessibilityIdentifier("profile.overloaded")
-                }
-                GroupedSection(header: nil, footer: nil) {
-                    if let latest = bot.latest {
-                        Button { library = latest.summary.id } label: {
-                            ListRow(systemImage: "folder", title: String(localized: "Library", comment: "Bot chat menu: the files and pages this bot made"), description: nil, accessory: .chevron)
-                        }
-                        .buttonStyle(RowPressStyle())
-                        .accessibilityIdentifier("profile.library")
-                    }
-                    BotComputerRow(bot: bot)
-                }
-                BotWorkSection(botId: bot.id, orders: orders, objectives: objectives, handoffs: handoffs)
-                GroupedSection(header: String(localized: "Configure the bot", comment: "Bot profile: the section of what the bot does and runs on"), footer: nil) {
-                    NavigationRow(
-                        systemImage: "clock", title: String(localized: "Routines", comment: "Bot profile: the bot's scheduled tasks"), description: nil,
-                        detail: routinesWords(bot)
-                    ) { SchedulesPage(editsFirst: false, scope: bot.isDot ? .dot : .agent(bot.id)) }
-                    .accessibilityIdentifier("profile.routines")
-                    NavigationRow(
-                        systemImage: "person.3", title: String(localized: "Manager review", comment: "Bot profile: the manager's review of the team"), description: nil,
-                        detail: review.map { reviewRowWords($0, botId: bot.id, names: Dictionary(model.bots.map { ($0.id, $0.record.name) }, uniquingKeysWith: { first, _ in first })) }
-                    ) { TeamReviewPage(botId: bot.id) }
-                    .accessibilityIdentifier("profile.review")
-                    modelRow(bot)
-                    NavigationRow(
-                        systemImage: "clock.arrow.circlepath", title: String(localized: "Activity", comment: "Tab bar: what Dot did while the owner was away"),
-                        description: bot.isDot ? nil : String(localized: "What \(bot.record.name) did", comment: "Bot profile: the Activity row of an agent; the argument is its name"),
-                        detail: nil
-                    ) { ActivityScreen(agent: bot.isDot ? nil : bot.id) }
-                    .accessibilityIdentifier("profile.activity")
-                }
-                GroupedSection(
-                    header: nil,
-                    footer: String(localized: "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.", comment: "Bot profile: what the Notifications switch does")
-                ) {
-                    ToggleRow(
-                        systemImage: nil, title: String(localized: "Notifications", comment: "Settings row"), description: nil,
-                        isOn: Binding(get: { !model.mutedBots.contains(bot.id) }, set: { _ in model.toggleMute(bot.id) }))
-                    .accessibilityIdentifier("profile.notifications")
-                }
-                chats(bot)
-                if bot.isDot {
-                    GroupedSection(header: String(localized: "Your Mac", comment: "Dot's profile: the section of the Mac"), footer: nil) {
-                        NavigationRow(
-                            systemImage: "desktopcomputer", title: String(localized: "This Mac", comment: "Settings row: the paired Mac"), description: nil,
-                            detail: transportWord(model.transport)
-                        ) { MacPage() }
-                    }
-                } else if !bot.record.instructions.isEmpty {
-                    instructions(bot)
-                }
+                ProfileLayout(
+                    name: bot.record.name, line: bot.record.role.isEmpty ? nil : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
+                    chats: bot.chats.map(\.summary), work: work ?? .loading(.bot(bot.id)),
+                    configureTitle: String(localized: "Configure the bot", comment: "Bot profile: the section of what the bot does and runs on"),
+                    muteKey: bot.id,
+                    notificationsFooter: String(
+                        localized: "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
+                        comment: "Bot profile: what the Notifications switch does"),
+                    newChat: { composing = true }, open: open,
+                    face: { LivingBotFace(id: bot.id, look: bot.record.look, size: profileFaceSize, alive: botState(bot).isLive) },
+                    notices: { notices(bot) },
+                    configure: { configure(bot) },
+                    allChats: { BotChatsPage(scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), open: open).environment(\.botChat, botChat) },
+                    more: { more(bot) })
             }
         }
         .navigationDestination(for: SettingsPage.self) { page in SettingsDestination(page: page, start: SettingsStart(path: [], query: "", editsFirstSchedule: false, triesRaise: false, connectApps: .closed)) }
@@ -120,101 +67,75 @@ struct BotProfile: View {
             }
         }
         .task { await loadSchedules() }
-        .task { await loadWork() }
+        .task { work = await readProfileWork(model, scope: .bot(botId)) }
         // Read again on each return from the review's page, whose choice its detail shows.
         .onAppear { Task { await loadReview() } }
         .refreshable {
             problem = nil
             await model.loadAgents()
             await loadSchedules()
-            await loadWork()
+            work = await readProfileWork(model, scope: .bot(botId))
             await loadReview()
-        }
-        .sheet(item: Binding(get: { library.map(LibraryChat.init) }, set: { library = $0?.id })) { chat in
-            RunInspector(thread: chat.id, close: { library = nil })
         }
         .navigationDestination(isPresented: $composing) { PushedNewChat(botId: botId, header: botChat) }
         .navigationDestination(isPresented: $editing) { BotEditPage(botId: botId) }
-        .confirmationDialog(
-            String(localized: "Delete this chat with everything it holds?", comment: "Confirmation of deleting a chat"),
-            isPresented: Binding(get: { deletingChat != nil }, set: { if !$0 { deletingChat = nil } }), titleVisibility: .visible
-        ) {
-            Button(String(localized: "Delete", comment: "Confirmation button that deletes a chat"), role: .destructive) {
-                if let row = deletingChat { model.perform(.delete(thread: row.summary.id)) }
-                deletingChat = nil
-            }
-        }
     }
 
     // MARK: Parts
 
-    private func header(_ bot: Bot) -> some View {
-        VStack(spacing: Space.s) {
-            LivingBotFace(id: bot.id, look: bot.record.look, size: 96, alive: botState(bot).isLive)
-            Text(bot.record.name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
-            if !bot.record.role.isEmpty {
-                Text(shownRole(bot.record)).textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
-            }
-            if !bot.isDot {
-                Button(String(localized: "Edit", comment: "Bot profile: opens the bot's edit page")) { editing = true }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .padding(.top, Space.xs)
-                    .accessibilityIdentifier("profile.edit")
-            }
+    @ViewBuilder private func notices(_ bot: Bot) -> some View {
+        if bot.record.pausedAt != nil {
+            Notice(tone: .warn, message: String(localized: "Paused: its routines start nothing by themselves.", comment: "Bot profile: a paused bot"), dismiss: nil)
+                .accessibilityIdentifier("profile.paused")
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.s)
+        if bot.overloaded {
+            Notice(
+                tone: .info,
+                message: String(localized: "Overloaded: \(overloadWords(bot.load))", comment: "Bot profile: a bot that carries too much; the argument is why"),
+                dismiss: nil
+            )
+            .accessibilityIdentifier("profile.overloaded")
+        }
+    }
+
+    @ViewBuilder private func configure(_ bot: Bot) -> some View {
+        NavigationRow(
+            systemImage: "clock", title: String(localized: "Routines", comment: "Bot profile: the bot's scheduled tasks"), description: nil,
+            detail: routinesWords(bot)
+        ) { SchedulesPage(editsFirst: false, scope: bot.isDot ? .dot : .agent(bot.id)) }
+        .accessibilityIdentifier("profile.routines")
+        NavigationRow(
+            systemImage: "person.3", title: String(localized: "Manager review", comment: "Bot profile: the manager's review of the team"), description: nil,
+            detail: review.map { reviewRowWords($0, botId: bot.id, names: Dictionary(model.bots.map { ($0.id, $0.record.name) }, uniquingKeysWith: { first, _ in first })) }
+        ) { TeamReviewPage(botId: bot.id) }
+        .accessibilityIdentifier("profile.review")
+        modelRow(bot)
+        NavigationRow(
+            systemImage: "clock.arrow.circlepath", title: String(localized: "Activity", comment: "Tab bar: what Dot did while the owner was away"),
+            description: bot.isDot ? nil : String(localized: "What \(bot.record.name) did", comment: "Bot profile: the Activity row of an agent; the argument is its name"),
+            detail: nil
+        ) { ActivityScreen(scope: bot.isDot ? .all : .agent(bot.id)) }
+        .accessibilityIdentifier("profile.activity")
+    }
+
+    @ViewBuilder private func more(_ bot: Bot) -> some View {
+        if bot.isDot {
+            GroupedSection(header: String(localized: "Your Mac", comment: "Dot's profile: the section of the Mac"), footer: nil) {
+                NavigationRow(
+                    systemImage: "desktopcomputer", title: String(localized: "This Mac", comment: "Settings row: the paired Mac"), description: nil,
+                    detail: transportWord(model.transport)
+                ) { MacPage() }
+            }
+        } else if !bot.record.instructions.isEmpty {
+            instructions(bot)
+        }
     }
 
     /// "2 on": how many of the bot's routines are switched on.
     private func routinesWords(_ bot: Bot) -> String? {
         guard let all = schedules.value else { return nil }
         let own: [ScheduleView] = all.filter { ($0.agent?.id ?? dotAgentId) == bot.id }
-        let on: Int = own.filter { $0.record.enabled }.count
-        return String(localized: "\(on) on", comment: "Bot profile: how many of its routines are switched on")
-    }
-
-    @ViewBuilder private func chats(_ bot: Bot) -> some View {
-        GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
-            Button { composing = true } label: {
-                ListRow(systemImage: "plus.bubble", title: String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), description: nil, accessory: .none)
-            }
-            .buttonStyle(RowPressStyle())
-            .accessibilityIdentifier("profile.newChat")
-            if bot.chats.isEmpty {
-                ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
-            }
-            // The newest three here; every chat, with Pinned, search and Select (pin or delete several), on its own page.
-            ForEach(bot.chats.prefix(3), id: \.summary.id) { row in
-                Button { open(row.summary.id) } label: {
-                    ListRow(
-                        systemImage: row.summary.pinnedAt != nil ? "pin" : nil, title: row.summary.title,
-                        description: row.summary.lastMessage.isEmpty ? nil : row.summary.lastMessage,
-                        accessory: .detail(rowTime(row.summary.updatedAt, now: .now)))
-                }
-                .buttonStyle(RowPressStyle())
-                .accessibilityIdentifier("profile.chat")
-                .contextMenu {
-                    Button(
-                        row.summary.pinnedAt != nil
-                            ? String(localized: "Unpin", comment: "Swipe and context action on a pinned chat")
-                            : String(localized: "Pin", comment: "Swipe and context action: keeps a chat at the top"),
-                        systemImage: row.summary.pinnedAt != nil ? "pin.slash" : "pin"
-                    ) { model.perform(.pin(thread: row.summary.id, pinned: row.summary.pinnedAt == nil)) }
-                    Button(String(localized: "Delete…", comment: "Context menu of a chat: asks before deleting"), systemImage: "trash", role: .destructive) {
-                        // Deletes at once when the owner turned the confirmation off (Settings › General › Confirmations).
-                        if confirmDelete { deletingChat = row } else { model.perform(.delete(thread: row.summary.id)) }
-                    }
-                }
-            }
-            if !bot.chats.isEmpty {
-                NavigationRow(
-                    systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),
-                    description: nil, detail: nil
-                ) { BotChatsPage(scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), open: open).environment(\.botChat, botChat) }
-                .accessibilityIdentifier("profile.allChats")
-            }
-        }
+        return routinesOnWords(own)
     }
 
     @ViewBuilder private func modelRow(_ bot: Bot) -> some View {
@@ -254,23 +175,12 @@ struct BotProfile: View {
         schedules = await model.read { api throws(DaemonRequestError) in try await api.schedules() }
     }
 
-    /// The three reads of the Work group, together and each its own (a route that fails leaves the others' counts).
-    private func loadWork() async {
-        async let read: Loadable<[WorkOrderView]> = readOrders(model)
-        async let objectivesRead: Loadable<[ObjectiveRecord]> = readObjectives(model)
-        async let team: Loadable<TeamView> = readTeam(model)
-        let all: Loadable<[WorkOrderView]> = await read
-        orders = all.map { botOrders(botId: botId, orders: $0) }
-        objectives = await objectivesRead.and(all).map { botObjectives(botId: botId, orders: $0.1, objectives: $0.0) }
-        handoffs = await team.map { botHandoffs(botId: botId, team: $0) }
-    }
-
-    /// Pauses the bot or lets it go on (`POST /api/agents/{id}/pause|resume`), then reads the agents again; a refusal is said at the top.
     /// The review's settings, for its row; a read that fails leaves the row without its detail, and its page says why.
     private func loadReview() async {
         if case .loaded(let view) = await model.read({ api throws(DaemonRequestError) in try await api.teamReview() }) { review = view }
     }
 
+    /// Pauses the bot or lets it go on (`POST /api/agents/{id}/pause|resume`), then reads the agents again; a refusal is said at the top.
     private func setPaused(_ bot: Bot, _ paused: Bool) {
         guard !pausing else { return }
         Task {
@@ -292,7 +202,7 @@ struct BotProfile: View {
     private func changeModel(_ record: AgentRecord, to ref: String) async -> SettingsFailure? {
         let request: AgentRequest = AgentRequest(
             name: record.name, role: record.role, instructions: record.instructions, model: ref, effort: record.effort, approvals: record.approvals,
-            tools: record.tools, look: record.look, refuses: record.refuses)
+            tools: record.tools, look: record.look, refuses: record.refuses, source: nil)
         switch await model.write({ api throws(DaemonRequestError) in try await api.updateAgent(record.id, request) }) {
         case .success:
             await model.loadAgents()
@@ -410,55 +320,6 @@ struct BotChatsPage: View {
     }
 }
 
-/// A chat whose library is open.
-private struct LibraryChat: Identifiable {
-    let id: String
-}
-
-// MARK: Computer
-
-/// Whether a bot has a run at work (queued, running or ending): a chat that only waits on the owner is not at work.
-func botIsWorking(_ bot: Bot) -> Bool {
-    bot.chats.contains { ["queued", "running", "ending"].contains($0.summary.latestStatus) }
-}
-
-/// The profile's Computer row (item 1963): "Working" while a run of the bot works, else "Idle". A tap opens what it does
-/// on the Mac: the live picture of the run's browser or desktop with Take over, when one of the bot's chats is following a run
-/// that uses them, else the Mac's own screen.
-struct BotComputerRow: View {
-    let bot: Bot
-    @Environment(AppModel.self) private var model: AppModel
-    @State private var live: LiveCover?
-    @State private var watching: Bool = false
-
-    var body: some View {
-        Button(action: open) {
-            ListRow(
-                systemImage: "desktopcomputer", title: String(localized: "Computer", comment: "Bot profile: what the bot does on the Mac"), description: nil,
-                accessory: .detailAndChevron(
-                    botIsWorking(bot)
-                        ? String(localized: "Working", comment: "Bot profile: the bot has a run at work")
-                        : String(localized: "Idle", comment: "Bot profile: the bot has no run at work")))
-        }
-        .buttonStyle(RowPressStyle())
-        .accessibilityIdentifier("profile.computer")
-        .fullScreenCover(isPresented: $watching) { WatchMacScreen(close: { watching = false }) }
-        .fullScreenCover(item: $live) { cover in
-            LiveCoverScreen(follow: cover.follow, facts: cover.facts, close: { live = nil })
-        }
-    }
-
-    private func open() {
-        for row in bot.chats {
-            if let facts = liveRunFacts(model.chat(row.summary.id)) {
-                live = LiveCover(follow: LiveFollow(run: facts.run, surface: facts.surface), facts: facts)
-                return
-            }
-        }
-        watching = true
-    }
-}
-
 /// A run's live picture opened from the profile.
 struct LiveCover: Identifiable {
     let follow: LiveFollow
@@ -474,7 +335,7 @@ struct LiveCoverScreen: View {
     @Environment(AppModel.self) private var model: AppModel
 
     var body: some View {
-        RunLiveScreen(follow: follow, facts: facts, close: close)
+        RunLiveScreen(follow: follow, facts: facts, menu: [], close: close)
             .onAppear { if let api = model.settingsAPI { follow.start(api: api) } }
             .onDisappear { follow.stop() }
     }
@@ -543,7 +404,7 @@ struct BotEditPage: View {
         let record: AgentRecord = bot.record
         let request: AgentRequest = AgentRequest(
             name: String(trimmed.prefix(AgentRequest.nameLimit)), role: record.role, instructions: record.instructions, model: record.model, effort: record.effort,
-            approvals: record.approvals, tools: record.tools, look: look, refuses: record.refuses)
+            approvals: record.approvals, tools: record.tools, look: look, refuses: record.refuses, source: nil)
         switch await model.write({ api throws(DaemonRequestError) in try await api.updateAgent(record.id, request) }) {
         case .success:
             await model.loadAgents()
