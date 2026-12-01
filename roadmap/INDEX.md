@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2351](2351.md) | done | 2026-12-01 | The post cards test scrolls up past the drafts' row |
 | [2350](2350.md) | done | 2026-12-01 | The small-window scaffold test leaves the prompt's new tools their room |
 | [2349](2349.md) | done | 2026-12-01 | The address's key is kept before the page's words load |
 | [2348](2348.md) | done | 2026-12-01 | A bot's and a group chat's sidebar button has its own name |
