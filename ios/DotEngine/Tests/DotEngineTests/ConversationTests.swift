@@ -183,6 +183,26 @@ final class ConversationTests: XCTestCase {
         }
     }
 
+    /// A run whose model could not answer says so where Dot switched (item 2317), in the conversation and in every way of
+    /// showing the work: the model chosen, the one now used and why. Before, the phone said nothing, and the chat named
+    /// the model chosen while another did the work (the owner's shot of 2026-12-01).
+    func testAModelSwitchStandsWhereDotSwitched() {
+        let switched: EventRecord = event(
+            11, "model_switched",
+            ["from": .string("openai:gpt-6.2-sol"), "to": .string("anthropic:claude-sonnet-5-5"), "reason": .string("quota exhausted"), "step": .int(1)])
+        let expected: TranscriptItem = .modelSwitched(
+            id: "ms:11", from: "openai:gpt-6.2-sol", to: "anthropic:claude-sonnet-5-5", reason: "quota exhausted")
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Looking.", []), switched,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Done.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(conversation(of: live, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "a:10", expected.id, "r:run_a"])
+        for mode in ToolCallMode.allCases {
+            let items: [TranscriptItem] = transcript(of: live, pending: [], mode: mode, streaming: true, context: .none)
+            XCTAssertEqual(items.filter { if case .modelSwitched = $0 { true } else { false } }, [expected], "\(mode)")
+        }
+    }
+
     /// A `show_cards` products card (item 2123) stands where it was shown, after a chart of the same event, live and
     /// from the view's shown events after a cold open; an item with a link that is not https, a bad currency or a
     /// foreign image name is left out or loses the name, and the others are numbered again.

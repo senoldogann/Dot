@@ -197,7 +197,7 @@ after the nudges (item 1889, the owner's word of 2026-11-25), or when it decline
 another family only, above). A refused key or access and a missing key end the run on its own model, saying why, and a
 run that needs you asks you first. On a spent credit, a limit or a technical block the run goes on from the same step, with the tools
 that step had, on the first standby model that can take it over, the model is told, and the timeline shows the switch,
-which the model chip follows. The run's reasoning level becomes the nearest one the new model offers, the lower of two as near, the cheaper: one rule (`choose_effort` in `llm/traits.py`) for a call, a standby model and a schedule's firing (item 1307). A run takes each
+which the model chip follows. The phone shows it as a note of Dot's at the step (item 2317), and the web and the phone both give the reason in the app's language. The run's reasoning level becomes the nearest one the new model offers, the lower of two as near, the cheaper: one rule (`choose_effort` in `llm/traits.py`) for a call, a standby model and a schedule's firing (item 1307). A run takes each
 model once at most, in the order of the list, and never goes back to one it left. The goal check of a goal-mode run (and
 a campaign's claim of its outcome) goes down the same list when the review model cannot answer for the same reasons
 (item 1354), or because its server is down (item 2273: on 2026-11-30 three finished runs ended failed for a check
