@@ -1614,6 +1614,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         place(scope, reportNote(text), record.ts);
         return;
       }
+      // An answer to a question the run left (item 2332): the question's own line shows it, so it is not drawn twice.
+      if (record.data.question_id !== undefined) {
+        return;
+      }
       // Dot's words that you did a step kept for you (item 482) are no message of yours.
       if (record.data.vouches === false) {
         note(scope, record.ts, "hand", clip(text, 400), "");

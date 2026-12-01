@@ -225,6 +225,29 @@ final class ConversationTests: XCTestCase {
         XCTAssertTrue(items.contains(.helperReport(id: "n:11", text: "Most directories now show Gistsmith live.")), "\(items.map(\.id))")
     }
 
+    /// The answer to a question the run left (item 2332) is drawn once, on the question's line, not again as the owner's
+    /// message: its steer names the question.
+    func testAnAnswerToAQuestionIsNotDrawnAgainAsTheOwnersMessage() {
+        let answered: EventRecord = event(
+            11, "steer", ["text": .string("Answer to your question “Submit?”: Yes, send"), "question_id": .string("apr_q")])
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Asking.", []), answered,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Sent.")]),
+        ], pageEvents: nil)
+        let ids: [String] = conversation(of: live, pending: [], streaming: true, context: .none).map(\.id)
+        XCTAssertFalse(ids.contains("s:11") || ids.contains("n:11"), "\(ids)")
+        // An unwatched run's answer vouches for nothing, and is not drawn either.
+        let unwatched: EventRecord = event(
+            11, "steer",
+            ["text": .string("Answer to your question “Submit?”: Yes, send"), "question_id": .string("apr_q"), "vouches": .bool(false)])
+        let quiet: ChatProjection = chat(status: "done", [
+            step(10, "Asking.", []), unwatched,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Sent.")]),
+        ], pageEvents: nil)
+        let quietIds: [String] = conversation(of: quiet, pending: [], streaming: true, context: .none).map(\.id)
+        XCTAssertFalse(quietIds.contains("s:11") || quietIds.contains("n:11"), "\(quietIds)")
+    }
+
     /// A `show_cards` products card (item 2123) stands where it was shown, after a chart of the same event, live and
     /// from the view's shown events after a cold open; an item with a link that is not https, a bad currency or a
     /// foreign image name is left out or loses the name, and the others are numbered again.

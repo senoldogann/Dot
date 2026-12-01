@@ -450,6 +450,7 @@ def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> Us
         question_id=question.id,
         vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
         said=_answer_said(answer),
+        answers_question=True,
     )
 
 

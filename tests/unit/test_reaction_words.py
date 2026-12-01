@@ -228,6 +228,55 @@ def test_the_steer_event_of_a_note_that_carries_the_owners_own_words_on_names_th
     }
 
 
+def test_the_steer_event_of_an_answer_names_its_question() -> None:
+    """An answer to a question a run left names the question (item 2332): its line shows the answer, and the page
+    draws no second message of the owner's for it."""
+    answer: UserInput = UserInput(
+        text="Answer to your question “Submit for review?”: Yes, send",
+        files=(),
+        question_id="apr_q",
+        vouches=True,
+        said="Yes, send",
+        answers_question=True,
+    )
+    assert steer_event(answer, False) == {
+        "text": "Answer to your question “Submit for review?”: Yes, send",
+        "files": [],
+        "question_id": "apr_q",
+    }
+    # The answer to a question of a run nobody watches vouches for nothing (item 508), as kept steps' answers do: it
+    # names its question all the same.
+    unwatched: UserInput = UserInput(
+        text="Answer to your question “Submit for review?”: Yes, send",
+        files=(),
+        question_id="apr_q",
+        vouches=False,
+        said="Yes, send",
+        answers_question=True,
+    )
+    assert steer_event(unwatched, True) == {
+        "text": "Answer to your question “Submit for review?”: Yes, send",
+        "files": [],
+        "question_id": "apr_q",
+        "vouches": False,
+        "tainted": True,
+    }
+    # A kept step's note names its question too (item 482), and stays Dot's words on the page: no question_id.
+    kept: UserInput = UserInput(
+        text="[system note] The owner did the step you kept for them: Sent it.",
+        files=(),
+        question_id="apr_k",
+        vouches=False,
+        said="Sent it.",
+    )
+    assert steer_event(kept, True) == {
+        "text": "[system note] The owner did the step you kept for them: Sent it.",
+        "files": [],
+        "vouches": False,
+        "tainted": True,
+    }
+
+
 @pytest.mark.parametrize("reaction", [reaction.name for reaction in REACTIONS if reaction.name != "remember"])
 def test_every_reaction_that_can_start_a_follow_up_has_the_words_of_the_owner(reaction: ReactionName) -> None:
     assert follow_up_goal(reaction, True).startswith(f"My reaction {SYMBOLS[reaction]} to your answer above: ")

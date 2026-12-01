@@ -632,6 +632,8 @@ private func runItems(
             }
         case "steer":
             guard let text: String = event.data["text"]?.string, !text.isEmpty else { continue }
+            // An answer to a question the run left (item 2332): the question's own line shows it, once.
+            if event.data["question_id"]?.string != nil { continue }
             // A helper's report read by the run at work (item 2329) folds as the one that starts a run does.
             if event.data["source"]?.string == "helper_report" {
                 items.append(Built(item: .helperReport(id: "n:\(event.id)", text: helperReportWords(text)), category: .note, start: event.ts, end: event.ts))

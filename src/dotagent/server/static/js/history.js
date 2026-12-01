@@ -266,6 +266,10 @@ function drawFlow(past, flow, asked, events, reactions) {
       if (event.data.reaction !== undefined) {
         continue;
       }
+      // An answer to a question the run left (item 2332): the question's own line shows it, so it is not drawn twice.
+      if (event.data.question_id !== undefined) {
+        continue;
+      }
       batch = null;
       // Dot's words that you did a step kept for you (item 482) are no message of yours; the queued follow-up of a
       // reaction that you sent on with Steer is (item 586): its note holds your words, and they stand as your message.
