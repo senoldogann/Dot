@@ -36,8 +36,8 @@ public struct KeychainError: Error, CustomStringConvertible, Equatable {
 }
 
 /// Keeps the phone's key in the Keychain: a generic password, service `dev.dotagent.phone.next`, account `phone-key`.
-/// Moved from the old app's `PhoneKeyStore`; no access group is named, so the Keychain uses the first entry of DotNext's
-/// `keychain-access-groups` entitlement (`<team>.dev.dotagent.phone.next`), never the old app's. Readable after the first
+/// No access group is named, so the Keychain uses the first entry of DotNext's
+/// `keychain-access-groups` entitlement (`<team>.dev.dotagent.phone.next`). Readable after the first
 /// unlock, never leaves this device.
 public struct PhoneKeyStore: Sendable {
     private static let service: String = "dev.dotagent.phone.next"

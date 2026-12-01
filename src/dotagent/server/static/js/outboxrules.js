@@ -1,6 +1,6 @@
 // The rules of the outbox (item 1523): what the phone did with no link is kept and sent once, in order, when the link comes
-// back. Pure, so that they run under Node without a page: outbox.js keeps the entries in IndexedDB and does the asking. They
-// are the iPhone app's own (`ios/README.md`, "The outbox"): an entry goes with the key the daemon starts a message once by
+// back. Pure, so that they run under Node without a page: outbox.js keeps the entries in IndexedDB and does the asking.
+// An entry goes with the key the daemon starts a message once by
 // (`server/sending.py`: a key is kept a day, a repeat is answered with what the first made, 409 while the first is under
 // way), so an answer that was lost after the daemon took it, a page killed while it sent and a link that came back twice
 // send it once.
