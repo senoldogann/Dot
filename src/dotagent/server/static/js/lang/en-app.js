@@ -387,6 +387,7 @@ export const EN_APP = {
   "computer.workingElsewhere": "Working elsewhere",
   "computer.thisTaskWasStartedFrom": "This task was started from Terminal, whose browser is not shown here.",
   "computer.thePageOfDotS": "The page of Dot's browser",
+  "computer.iphone": "iPhone · {app}",
   "computer.zoom": "Zoom",
   "computer.zoomIntoDotSComputer": "Zoom into Dot's computer",
   "computer.holdTheTaskAndUse": "Hold the task and use its page from this screen: your taps, scrolls and keys go to it",

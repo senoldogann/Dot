@@ -860,6 +860,15 @@ the app's own `open_min`, `dot_in_mb`, `dot_out_mb`, `requests`, `reconnects` (t
 Errors: 403 for the Mac's token (a record is a phone's own; one phone never reads another's); 404 for a phone removed
 while its `POST` was on its way. Removing a phone drops its record.
 
+### Handing the iPhone over (item 2334)
+
+When a task asks to use this iPhone (its screen, over WebDriverAgent: [Dot and your iPhone](phone-control.md)), Dot
+Next shows the question as a sheet when it comes to the front (`GET /api/phone/lease`): the task's chat, how long, and
+whether it read outside content. Allow asks Face ID, biometrics only, before `POST /api/phone/lease/{id}`
+`{"allow": true}`; Deny sends `false`. This Mac's page has the rule (`PUT /api/phone/take`, Face ID before a rule
+that hands the phone over unasked) and Take back (`DELETE /api/phone/lease`). Only a paired phone's key answers or sets
+the rule: 403 for the Mac's token.
+
 ### Dot's asks to the phone (item 2051)
 
 A run reads the calendars of the owner's iPhone, adds an event or a reminder there, and asks where the phone is, with
@@ -1305,7 +1314,8 @@ An **alert** (`alert_payload`):
   nothing of what they are. It is left out when the daemon cannot count: an alert is not held back for its badge. Set the
   badge again from `count` whenever the app reads the list, since an answer given on the Mac sends no alert that would
   lower it.
-- `title` is one of: "Dot asks for approval", "Dot has a question", "Dot needs your help" (a hand-off, item 1423), "A task
+- `title` is one of: "Dot asks for approval", "Dot asks to use your iPhone" (a task asks to hold the phone, item 2334),
+  "Dot has a question", "Dot needs your help" (a hand-off, item 1423), "A task
   is done", "A task failed", "A task is blocked", "Dot is waiting for you" (a run that ended waiting on you, item 2070, or failed having said what it needs), "Dot drafted an email",
   "Dot drafted a message", "A schedule did not run", "A schedule was switched off", "Dot's learning has stopped", "Dot
   restarted after an unexpected stop" and, for a message Dot wrote to you, "Dot has a message for you" (never its own

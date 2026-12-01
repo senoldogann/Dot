@@ -94,6 +94,13 @@ from dotagent.oauth.keychain import Keychain, keychain_file
 from dotagent.phone.asks import PhoneLink
 from dotagent.phone.desk import PhoneDesk
 from dotagent.phone.devicectl import XcrunDevicectl, run_command
+from dotagent.phone.handover import (
+    PHONE_GIVEN_BACK_EVENT,
+    PHONE_TAKE_ASKED_EVENT,
+    PhoneHandover,
+    take_asked_data,
+)
+from dotagent.phone.types import LeaseEnd, TakeAsk
 from dotagent.phone.wda import WdaClient
 from dotagent.plugins.catalog import PluginShelf, load_plugins, plugin_roots
 from dotagent.plugins.types import PluginCatalog
@@ -363,8 +370,16 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
     return (*core, build_desktop_tools(), (build_apple_tool(),), build_safari_tools())
 
 
-def _phone(config: AppConfig) -> PhoneDesk | None:
-    """The owner's iPhone, reached over WebDriverAgent, while ``[phone] enabled``."""
+def _phone(config: AppConfig, bus: EventBus) -> PhoneDesk | None:
+    """The owner's iPhone, reached over WebDriverAgent, while ``[phone] enabled``: a question of the handover goes on
+    the run's events (which push it to the owner's phone), and so does the end of a hold."""
+
+    async def announce(ask: TakeAsk) -> None:
+        await bus.emit(ask.run_id, PHONE_TAKE_ASKED_EVENT, take_asked_data(ask), True)
+
+    async def ended(run_id: str, why: LeaseEnd) -> None:
+        await bus.emit(run_id, PHONE_GIVEN_BACK_EVENT, {"why": why}, True)
+
     if not config.phone.enabled:
         return None
     return PhoneDesk(
@@ -372,6 +387,9 @@ def _phone(config: AppConfig) -> PhoneDesk | None:
         WdaClient(config.phone.wda_urls, config.phone.request_timeout_s),
         XcrunDevicectl(run_command),
         time.monotonic,
+        PhoneHandover(time.monotonic, announce, ended),
+        tuple(config.server.reach),
+        asyncio.sleep,
     )
 
 
@@ -719,7 +737,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             undo_dir=undo_dir(),
             notify=show_notification,
             peers=peers,
-            phone=_phone(config),
+            phone=_phone(config, bus),
             phone_link=PhoneLink(time.monotonic),
             transcriber=Transcriber(voice_dir()),
             prices=prices,

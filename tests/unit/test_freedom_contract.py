@@ -345,6 +345,15 @@ class _Terminals:
         return SimpleNamespace(id=session, command="python3", pending_line="", awaiting_secret=False)
 
 
+class _Phone:
+    """The iPhone's desk, which has read no screen yet: a step is classified by its own words (item 2334)."""
+
+    config: Any = CONFIG.phone
+
+    def seen(self, run_id: str) -> None:
+        return None
+
+
 @dataclass(frozen=True)
 class World:
     """Where the table's calls happen: a workspace of their own, Dot's own folder, and the owner's real home folder only
@@ -368,6 +377,7 @@ class World:
             vault=_Missing("vault"),
             vault_items=_Items(),
             desktop=_Desk(),
+            phone=_Phone(),
             safari=_safari(),
             terminals=_Terminals(),
             store=SimpleNamespace(get_schedule=_schedule),
@@ -660,6 +670,13 @@ ROWS: tuple[Row, ...] = (
     _row("code: run Python", "code_run", {"code": "print(1 + 1)", "title": "Add two numbers"}),
     # --- the iPhone, a site's own face, and a security scan
     _row("phone: status", "phone_status", {}),
+    # The iPhone's screen (item 2334): reads, a tap, a line break that may send a message, an app opened. The handover
+    # of the phone is the desk's, before a call runs, and no part of the gate's decision.
+    _row("phone: read the screen", "phone_snapshot", {}),
+    _row("phone: a screenshot", "phone_screenshot", {}),
+    _row("phone: a tap", "phone_act", {"steps": [{"action": "tap", "x": 100, "y": 200}]}),
+    _row("phone: a line typed and sent", "phone_act", {"steps": [{"action": "type", "text": "On my way\n"}]}),
+    _row("phone: open an app", "phone_act", {"steps": [{"action": "open_app", "bundle": "com.apple.mobilenotes"}]}),
     # The Dot Next app's calendars, reminders and location (item 2051): the gate decides before the ask goes.
     _row("phone: calendar events", "phone_calendar_events", {"start": "2026-11-28", "end": "2026-11-29"}),
     _row("phone: add an event", "phone_calendar_add", {"title": "Dentist", "start": "2026-11-28T14:00"}),

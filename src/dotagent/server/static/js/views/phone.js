@@ -97,6 +97,50 @@ function iphoneSection(view) {
   });
 }
 
+const TAKE_RULES = {
+  ask: t("views.phone.takeAsk"),
+  idle_then_ask: t("views.phone.takeIdleThenAsk"),
+  idle_only: t("views.phone.takeIdleOnly"),
+};
+
+/**
+ * The card of the iPhone's handover (item 2334, `GET /api/phone/lease`): the owner's `[phone] take`, which only Dot
+ * Next changes, and who holds the phone or asks for it, with Take back; `reload` draws it again after.
+ */
+function handoverSection(lease, reload) {
+  const rule = setRow({ title: TAKE_RULES[lease.take], lead: t("views.phone.takeChangeOnPhone") });
+  let lead = t("views.phone.nobodyHoldsIt");
+  if (lease.held !== null) {
+    lead = t("views.phone.heldByATask", { left: lasted(lease.held.left_s) });
+  } else if (lease.asked !== null) {
+    lead = t("views.phone.askedForTheIphone", { minutes: lease.asked.minutes });
+  }
+  const back =
+    lease.held === null && lease.asked === null
+      ? null
+      : el(
+          "button",
+          {
+            class: "btn sm",
+            type: "button",
+            onclick: () =>
+              attempt(async () => {
+                await api.del("/phone/lease");
+                toast("ok", t("views.phone.takenBack"));
+                await reload();
+              }),
+          },
+          t("views.phone.takeBack"),
+        );
+  const holder = setRow({ title: "iPhone", lead, control: back });
+  holder.dataset.phoneLease = lease.held !== null ? "held" : lease.asked !== null ? "asked" : "free";
+  return setSection({
+    title: t("views.phone.handover"),
+    lead: t("views.phone.handoverLead"),
+    body: setCard(rule, holder),
+  });
+}
+
 /** A step's mark: a tick once it is done, else its number; the step to do now stands out in the accent. */
 function mark(number, done) {
   return el("span", { class: "phone-mark", "aria-hidden": "true" }, done ? icon("check") : String(number));
@@ -546,9 +590,9 @@ export function mount(root, ctx) {
   const sections = el("div", { class: "set-sections" }, iphoneSlot, reachSlot, setupSlot, signIn, paired);
 
   async function loadIphone() {
-    const view = await api.get("/iphone");
+    const [view, lease] = await Promise.all([api.get("/iphone"), api.get("/phone/lease")]);
     if (!disposed) {
-      iphoneSlot.replaceChildren(...(view.enabled ? [iphoneSection(view)] : []));
+      iphoneSlot.replaceChildren(...(view.enabled ? [iphoneSection(view), handoverSection(lease, loadIphone)] : []));
     }
   }
 

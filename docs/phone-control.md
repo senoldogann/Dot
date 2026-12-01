@@ -1,17 +1,102 @@
 # Dot and your iPhone
 
-With `[phone] enabled = true` Dot keeps a link to your iPhone. The phone runs WebDriverAgent, an XCUITest runner app
-(`[phone] runner_bundle`), whose server on port 8100 Dot reaches at the first of `[phone] wda_urls` that answers (for
-example the Tailscale address, then the home network's). A run has one tool for it, `phone_status` in the group `phone`:
-a fresh look at whether the phone answers and whether it is locked, with the address that answered. The prompt names the
-phone to a run that has the tool, never its state: a sentence that changed each time the phone locked made the provider
-read the whole prompt again at full price (item 1217), so a run asks `phone_status` when it needs to know.
+With `[phone] enabled = true` Dot keeps a link to your iPhone and can use it as it uses the Mac: read its screen, tap,
+type, swipe and open apps (item 2334; the rules and why are in [roadmap item 2333](../roadmap/2333.md)). The phone runs
+WebDriverAgent, an XCUITest runner app (`[phone] runner_bundle`), whose server on port 8100 Dot reaches at the first of
+`[phone] wda_urls` that answers (for example the Tailscale address, then the home network's).
 
-Dot neither reads the phone's screen nor acts on it yet. The tools that read the screen and tap, type and open apps come
-once every rule the Mac's desktop keeps holds on the phone too: a password manager's screen never read, Dot's own app
-and web UI never touched, and a tap, a key or a line break that sends a message, pays or posts asked for as on the Mac.
-`phone_status` says only what Dot knows of the link, never anything the phone shows, so it marks no run as one that
-read outside content.
+A run has four tools for it, in the group `phone`:
+
+- `phone_status`: whether the phone answers and whether it is locked, with the address that answered. It says only what
+  Dot knows of the link, never anything the phone shows, so it marks no run as one that read outside content. The
+  prompt names the phone to a run that has the tool, never its state: a sentence that changed each time the phone
+  locked made the provider read the whole prompt again at full price (item 1217).
+- `phone_snapshot`: the screen as a list of elements, each with a ref (`p1`, `p2`…), its kind, words, value and place.
+- `phone_screenshot`: a picture of the screen, scaled so that a point of it is a point `phone_act` takes.
+- `phone_act`: steps in order, `tap` (a ref, or x and y), `type` (a line break is Return), `swipe` (through the middle
+  of the screen), `home` and `open_app` (a bundle id). Each step is judged again against the live screen right before
+  it is sent; a step whose element is no longer the one the run read is not sent, and the result says, step by step,
+  what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
+
+What the phone's screen shows is content others wrote: it is fenced and marks the run as one that read outside content.
+Typed text is counted in an approval card, never shown.
+
+## Handing the phone over
+
+A run reads or drives the phone only while it holds it, since the phone may be in your hand. Its first screen call takes
+it as `[phone] take` says, your own setting, which only Dot Next changes (after Face ID; the Mac's Settings › Phone
+shows it):
+
+- `ask` (the default): you get a notification, "Dot asks to use your iPhone". Dot Next opens on the question: the
+  task's chat, how long (`lease_minutes`, 10 by default, at most 30), and whether the task read web pages or messages
+  others wrote. **Allow** asks Face ID, with no passcode to fall back on, and only then answers; **Deny** answers no.
+  The call waits `take_wait_s` (120 s) and its wait is not counted against the tool's time. Deny, or no answer, ends
+  the call in Dot's words, and that task does not ask again.
+- `idle_then_ask`: "Allow while charging and idle". A run takes the phone unasked while it is on its charger,
+  unlocked, and its screen has not changed for `idle_s` (120 s, two reads compared inside the daemon and never shown to
+  a run); otherwise it asks. A phone on its charger that you are only reading counts as idle.
+- `idle_only`: taken only then, never asked; a task that finds it busy is told so at once.
+
+Only a paired phone's own key answers the question or changes the rule (`POST /api/phone/lease/{id}`, `PUT
+/api/phone/take`): the Mac's token, which a run on the Mac could read, cannot hand the phone over. One task holds the
+phone at a time, and a task that asks while another holds it, or waits for its answer, is told at once that it is busy;
+a helper asks for itself. `GET /api/phone/lease` says who holds it and which question waits.
+
+The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
+page, or Settings › Phone on the Mac; `DELETE /api/phone/lease`), and when you take it: before each call and each frame
+of the live view Dot looks at the app in front, and another app than the one it left there (you switched apps, a call
+came in) or a locked phone ends the hold. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
+same app is not seen; the next step is judged on the live screen, so a screen you moved stops the batch.
+
+A locked phone can be neither read nor driven: WebDriverAgent cannot enter a passcode. After you Allow (Face ID has just
+unlocked the phone) Dot goes past the lock screen with a swipe up; a phone still locked ends the call with "unlock it,
+then Dot can go on".
+
+## What is never done, in any mode
+
+These are refusals of the phone tools themselves, in yolo and free mode too:
+
+- **Password managers, Wallet and authenticators** (Passwords, 1Password, Bitwarden, LastPass, Dashlane, Keeper, Proton
+  Pass, Enpass, NordPass, Google's and Microsoft's Authenticator, Authy), and screens whose title is Settings'
+  Passwords or Passkeys, Wallet & Apple Pay, or an account's Payment & Shipping: never read, never opened, never cast.
+  An app is known by the bundle id iOS gives before a word of its screen is read.
+- **Dot Next, and Dot's web UI in a browser** (a page whose title is Dot's or whose address is a host of `[server]
+  reach`), and anything that names Dot Next (its row in a share sheet, its notification): never read, never driven.
+  Its approval cards, the free mode switch and the pairing are there, and Dot Next answers a card without Face ID.
+- **Shortcuts and Settings**: never driven. An automation built in Shortcuts runs later with nobody holding the phone;
+  Settings can silence Dot's notifications, switch off Tailscale or UI testing. Change them yourself.
+
+On the Mac, Dot's own window and System Settings ask in every mode but yolo; the phone is stricter.
+
+## What asks
+
+As on the Mac, by the policy's own words, and yolo and free mode ask nothing but a payment:
+
+- a tap on Send or on a key of the keyboard that sends (Return, send, go, gönder, lähetä…, or a key whose name cannot be
+  read), and a line break typed in any app but Notes, Pages, Word and Reminders: a message sent for you;
+- any tap in Phone or FaceTime, and a tap on an element that names a call: a message sent for you;
+- typing into a secure field, or with a secure field on the screen and no known field: a credential;
+- a tap on Post, Delete or Follow;
+- a tap on Pay or Buy, and every step in a money app (PayPal, Revolut, Venmo, Wise, Cash App, Klarna, MobilePay, the
+  banks', an app whose name says bank, pankki or banka): a payment, which waits for your yes in every mode. Apple Pay and
+  an App Store purchase need the side button and Face ID, which Dot cannot give.
+
+## Watching it
+
+While a task holds the phone, its live view (Dot's computer in the side panel on the Mac and on another device, the
+run's stream `GET /api/runs/{id}/screencast`) shows the phone's screen, about two pictures a second, under "iPhone ·
+<app>". No frame of a password manager or of Dot's own app is sent, and a frame whose app changed while it was taken is
+dropped and ends the hold. The phone itself shows what Dot does.
+
+## Away from home
+
+The phone is reached over Tailscale (its VPN On Demand on), and the question reaches you by push wherever you are. If
+WebDriverAgent stops away from home, Dot cannot start it again until the phone is on the Mac's network or cable (below).
+
+**WebDriverAgent has no password and listens on every network of the phone.** Whoever reaches its port can drive the
+phone: a program on your Mac (a run's own shell included, which Dot's rules do not bind; the sandbox rule that would is
+awaiting your approval, roadmap item 2333's O1), and anyone on the same Wi-Fi as the phone, in a café or a hotel. Run
+WebDriverAgent only on networks you trust until it checks a token (phase 3).
 
 ## Keeping it reachable
 

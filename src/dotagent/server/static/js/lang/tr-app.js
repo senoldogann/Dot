@@ -388,6 +388,7 @@ export const TR_APP = {
   "computer.workingElsewhere": "Başka yerde çalışıyor",
   "computer.thisTaskWasStartedFrom": "Bu görev Terminal'den başlatıldı; tarayıcısı burada gösterilmez.",
   "computer.thePageOfDotS": "Dot'un tarayıcısının sayfası",
+  "computer.iphone": "iPhone · {app}",
   "computer.zoom": "Yakınlaştır",
   "computer.zoomIntoDotSComputer": "Dot'un bilgisayarına yakınlaş",
   "computer.holdTheTaskAndUse": "Görevi durdurun ve sayfasını bu ekrandan kullanın: dokunuşlarınız, kaydırmalarınız ve tuşlarınız ona gider",

@@ -40,9 +40,16 @@ def own_home_of(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 async def served(home: Path) -> AsyncIterator[tuple[httpx.AsyncClient, int, Runtime]]:
     """A daemon on ``home`` that a reverse proxy presents as ``TAILNET_NAME``: a client of its API (``/api``), its port
     and its runtime."""
+    async with served_with(home, "") as found:
+        yield found
+
+
+@asynccontextmanager
+async def served_with(home: Path, more: str) -> AsyncIterator[tuple[httpx.AsyncClient, int, Runtime]]:
+    """:func:`served` with ``more`` TOML added to its config (a table of its own)."""
     await asyncio.to_thread(
         (home / "config.toml").write_text,
-        f'[browser]\nheadless = true\n\n[server]\nreach = ["{TAILNET_NAME}"]\n',
+        f'[browser]\nheadless = true\n\n[server]\nreach = ["{TAILNET_NAME}"]\n\n{more}',
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))

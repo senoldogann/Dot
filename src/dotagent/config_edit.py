@@ -55,6 +55,7 @@ type ConfigTable = Literal[
     "judge",
     "memory",
     "models",
+    "phone",
     "policy",
     "reactions",
     "recon",
@@ -108,6 +109,7 @@ type InitiativeSetting = Literal["look_model"]
 type JudgeSetting = Literal["provider"]
 type MemorySetting = Literal["embed_enabled"]
 type ModelsSetting = Literal["main", "fast", "review", "vision", "standby", "check_other_family", "instructions_writer"]
+type PhoneSetting = Literal["take"]
 type PolicySetting = Literal["free"]
 type ReconSetting = Literal["runs_add_scopes"]
 type ReactionsSetting = Literal["follow_ups", "good", "love", "wrong", "again", "explain", "hold"]
@@ -129,6 +131,7 @@ type SettingKey = (
     | JudgeSetting
     | MemorySetting
     | ModelsSetting
+    | PhoneSetting
     | PolicySetting
     | ReactionsSetting
     | ReconSetting
