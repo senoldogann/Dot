@@ -163,7 +163,7 @@ gallery's list, and one you remove there installs again from it, at the same com
 (a plugin is its repository and its folder there; a skipped update: not that commit). An Install under way holds the
 proposal, so a Skip or an Install of another tab meanwhile finds none waiting.
 
-**Updates**: each night Dot also looks at the newest commit of the plugins it installed from the gallery or from a
+**Updates**: at each look Dot also looks at the newest commit of the plugins it installed from the gallery or from a
 proposal, those looked at longest ago first (at most `updates_per_night`). When the files of its skills changed there,
 the new files are scanned and reviewed as above, and the card says which files change; an update passes the rules a new
 plugin passes, of the tier it was installed from (a repository whose licence changed, that was archived, or a community
