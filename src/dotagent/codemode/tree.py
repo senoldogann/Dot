@@ -23,8 +23,9 @@ _FILE: int = 0o644
 def _opened_to_empty(parent: int, name: str) -> int:
     """The descriptor of the folder ``name`` in the folder ``parent`` (a descriptor), given back this user's rights to
     read and change it first: the code may have taken them away from a folder it made, which could then be neither
-    listed nor emptied (item 2373). The rights are set on the name itself, never through a link, and a link or a file
-    at the name is an :class:`OSError` as it is opened."""
+    listed nor emptied (item 2373). The rights are set on the name itself, never through a link (macOS's ``lchmodat``;
+    Linux has none, and Dot runs on macOS alone), and a link or a file at the name is an :class:`OSError` as it is
+    opened."""
     os.chmod(name, _FOLDER, dir_fd=parent, follow_symlinks=False)
     return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
 
