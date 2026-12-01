@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2317](2317.md) | done | 2026-12-01 | The phone says when a run's model was replaced |
 | [2308](2308.md) | done | 2026-12-01 | The old iPhone app is gone; DotNext is the phone app |
 | [2307](2307.md) | done | 2026-12-01 | Default native push delivery to DotNext |
 | [2302](2302.md) | done | 2026-12-01 | Open the web interface with one language catalogue |

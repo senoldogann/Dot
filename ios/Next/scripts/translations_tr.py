@@ -20,6 +20,16 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2317: a run whose model could not answer says so where Dot switched.
+    "%@ cannot answer (%@); Dot goes on with %@": "%1$@ yanıt veremiyor (%2$@); Dot %3$@ ile devam ediyor",
+    "%@ cannot answer; Dot goes on with %@": "%1$@ yanıt veremiyor; Dot %2$@ ile devam ediyor",
+    "it declined the task": "görevi reddetti",
+    "its credits are spent": "kredisi bitti",
+    "its quota is used up": "kotası doldu",
+    "its replies stayed empty": "yanıtları boş kaldı",
+    "its service's content filter stopped the reply": "servisinin içerik filtresi yanıtı durdurdu",
+    "the plan's usage window is spent": "planın kullanım penceresi doldu",
+    "too many requests": "çok fazla istek",
     # Item 2287: import a bot from a pasted profile or the address of its file.
     "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz.",
     "From the text you pasted": "Yapıştırdığın metinden",
