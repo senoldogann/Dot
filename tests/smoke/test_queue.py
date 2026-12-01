@@ -231,6 +231,15 @@ async def _changes(runtime: Runtime) -> AsyncIterator[asyncio.Queue[EventRecord]
         yield feed.queue
 
 
+_A_RUN: re.Pattern[str] = re.compile(r"/api/runs/run_[a-z0-9_]+$")
+
+
+async def _late(route: Route) -> None:
+    """Answer a run's read two seconds late."""
+    await asyncio.sleep(2)
+    await route.continue_()
+
+
 async def _started(changes: asyncio.Queue[EventRecord], runtime: Runtime, run: RunRecord) -> RunRecord:
     """The run the chat of ``run`` started from its queue after it."""
     async with asyncio.timeout(WAIT_S):
@@ -966,11 +975,15 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                     # With no run at work, Send now starts a message at once; Resume lets the whole queue go on.
                     await expect(rows.nth(0).get_by_role("button", name="Send now")).to_be_enabled()
                     await _shot(page, tmp_path / f"queue-paused-{width}-{scheme}.png")
+                    # The next run's page reads its run late, as a slow runner's does: the run after it, started
+                    # meanwhile, still moves the page on (the page of a run the queue starts is the chat's newest).
+                    await page.route(_A_RUN, _late)
                     await queue.get_by_role("button", name="Resume").click()
                     third: RunRecord = await _started(changes, runtime, second)
                     assert third.goal == SHORT_SUMMARY
                     await expect(page).to_have_url(f"{address}/#/runs/{third.id}")
                     await model.release()
+                    await page.unroute(_A_RUN, _late)
                     assert (await _ended(manager, third.id)).status == "done"
                     fourth: RunRecord = await _started(changes, runtime, third)
                     assert fourth.goal == FILE

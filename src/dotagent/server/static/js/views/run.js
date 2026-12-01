@@ -292,7 +292,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         attempt(async () => {
           const next = await api.post(`/runs/${runId}/resume`, null);
           toast("ok", t("resume.continuing"));
-          goOn(`/runs/${next.id}`);
+          goOnAtNewest(next.id);
         }),
     },
     icon("arrowRight"),
@@ -303,7 +303,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const resumeWords = el("span", { class: "grow" });
   const resumeLine = el("div", { class: "note resume-line restart-note", hidden: true }, icon("bolt"), resumeWords, resumeButton);
   // Restart on…, for a run whose model declined its task (item 1889): the owner picks the model; Dot moves to none.
-  const refusedLine = restartLine({ onStarted: (next) => goOn(`/runs/${next.id}`) });
+  const refusedLine = restartLine({ onStarted: (next) => goOnAtNewest(next.id) });
   // A delegated run (item 82) names its parent in the bar as a breadcrumb, the parent's goal a link before its own, and
   // has a pill where the composer would be: the model, how long it took, whether its parent still works, the way back.
   // The pill is in the dock, so it stays at the window's foot as the conversation scrolls (item 244).
@@ -800,7 +800,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     if (lastAnswered && !active) {
       const [newest] = await api.get(`/runs?thread_id=${encodeURIComponent(run.thread_id)}&limit=1`);
       if (newest !== undefined && newest.id !== runId) {
-        goOn(`/runs/${newest.id}`);
+        goOnAtNewest(newest.id);
         return;
       }
     }
@@ -874,7 +874,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     onSteered: (text) => holdMessage(text),
     onStarted: (startedRunId, afterRunId) => {
       if (afterRunId === runId) {
-        goOn(`/runs/${startedRunId}`);
+        goOnAtNewest(startedRunId);
       }
     },
     onEdit: () => {
@@ -1319,7 +1319,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           }
           frame.clear();
           if (next !== null) {
-            goOn(`/runs/${next}`);
+            goOnAtNewest(next);
           } else {
             pending?.node.remove();
           }
@@ -1370,7 +1370,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         const next = await deliver(message, files, other);
         frame.clear();
         if (next !== null) {
-          goOn(`/runs/${next}`);
+          goOnAtNewest(next);
         }
       });
     } finally {
@@ -1544,7 +1544,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         const next = await api.post("/runs", { ...body, key: keys.of("run", body) });
         keys.sent();
         choices.sent();
-        goOn(`/runs/${next.id}`);
+        goOnAtNewest(next.id);
       } catch (error) {
         keepDraft(cut.back_to ?? NEW_CHAT_DRAFT, { text: cut.text, files: cut.files });
         if (cut.back_to === null) {
@@ -2001,6 +2001,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     ctx.goOnAt(target);
   }
 
+  // The chat goes on at a run of its own it just started, which is its newest: the next page is told so (`shownKey`),
+  // so that a run the queue starts after it before that page has read the chat (a run that ends in a second) moves it
+  // on as well, instead of leaving it on a run that looks opened from the sidebar.
+  function goOnAtNewest(nextRunId) {
+    if (!signal.aborted) {
+      sessionStorage.setItem(shownKey, nextRunId);
+    }
+    goOn(`/runs/${nextRunId}`);
+  }
+
   // A message sent to this chat from another screen (a phone, another window) starts its next run there, which this
   // page did not know of until it was opened again (item 451). A page that shows the chat's newest run goes on at the
   // newer one, as the screen it was sent from does: when a run of the chat is queued, and once the lifecycle stream is
@@ -2038,7 +2048,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         return;
       }
       moveDraft(runId, newest.id);
-      goOn(`/runs/${newest.id}`);
+      goOnAtNewest(newest.id);
       return;
     }
     newestKnown = newest.id;
