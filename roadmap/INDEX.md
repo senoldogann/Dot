@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2292](2292.md) | done | 2026-12-01 | A call of the old key that fails after a new key is saved does not pause the model or say its money is spent |
 | [2291](2291.md) | done | 2026-12-01 | A task that fails keeps its queue for the owner, even when the queue waited for a free task |
+| [2290](2290.md) | done | 2026-12-01 | A helper's chat on the phone shows and sends the model the helper ran on |
 | [2287](2287.md) | done | 2026-12-01 | Import a bot from a pasted profile or the address of its file |
 | [2286](2286.md) | done | 2026-12-01 | Ready-made bots from two open collections, by category, with a search |
 | [2280](2280.md) | done | 2026-12-01 | The answers to a run's questions reach the run that goes on with its task, not the queue behind it |
