@@ -97,6 +97,9 @@ HANDING_SERVICES: tuple[str, ...] = (
 # the clipboard (item 534). Measured on macOS 26: ``pbpaste`` prints nothing and an AppleScript's ``the clipboard``
 # fails with -4960 under a profile that refuses it; ``bootstrap_look_up`` answers 1100 where it answers 0 outside.
 CLIPBOARD_SERVICES: tuple[str, ...] = ("com.apple.pasteboard.1",)
+# The socket of usbmuxd, which forwards ports of the iPhones on a cable or Wi-Fi sync (item 2364), as the sandbox
+# matches it: its resolved path (``/var/run`` is a link to ``/private/var/run``).
+USBMUXD_SOCKET: str = "/private/var/run/usbmuxd"
 
 
 class Sandbox(FrozenModel):
@@ -171,6 +174,10 @@ def sandbox_profile(
     if phone_ports:
         denied: str = " ".join(f'(remote tcp "*:{port}")' for port in sorted(set(phone_ports)))
         rules.append(f"(deny network-outbound {denied})")
+        # usbmuxd forwards a port of an iPhone on a cable or Wi-Fi sync to any process that asks it (the socket is open
+        # to every user), WebDriverAgent's among them, past the ports above (item 2364, the deep review of 2026-12-01).
+        # The rule names the socket's resolved path: the sandbox matches it, not ``/var/run``, which is a link.
+        rules.append(f'(deny network-outbound (remote unix-socket (path-literal "{USBMUXD_SOCKET}")))')
     return "\n".join(rules)
 
 

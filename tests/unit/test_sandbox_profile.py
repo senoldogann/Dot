@@ -3,6 +3,7 @@ it whatever path, link or letter case the process uses, and keeps it from having
 program it starts but the service that would run what the program hands it (item 418); and its switch (item 262): off,
 a process starts without it, and on, only once its profiles start."""
 
+import errno
 import os
 import subprocess
 import sys
@@ -24,6 +25,7 @@ from dotagent.policy.sandbox import (
     NO_SEAL,
     SANDBOX_EXEC,
     UNSANDBOXED,
+    USBMUXD_SOCKET,
     Sandbox,
     Seal,
     SwitchedSandbox,
@@ -305,6 +307,41 @@ def test_macos_refuses_a_command_of_a_run_the_clipboards_service(tmp_path: Path)
         [*words, sys.executable, str(LOOK_UP_THE_CLIPBOARD)], capture_output=True, text=True, check=False
     )
     assert (inside.returncode, inside.stdout.strip()) == (0, "1100"), inside
+
+
+_CONNECT_USBMUXD: str = (
+    "import socket\n"
+    "s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\n"
+    "try:\n"
+    "    s.connect('/var/run/usbmuxd')\n"
+    "    print('connected')\n"
+    "except OSError as exc:\n"
+    "    print(exc.errno)\n"
+    "finally:\n"
+    "    s.close()\n"
+)
+
+
+@pytest.mark.macos
+def test_macos_refuses_a_command_of_a_run_the_socket_that_forwards_an_iphones_ports(tmp_path: Path) -> None:
+    """Item 2364 (the deep review of 2026-12-01): usbmuxd forwards a port of an iPhone on a cable or Wi-Fi sync, so a
+    command that reached its socket would reach WebDriverAgent past the refused ports. Its socket is refused by its
+    resolved path, as the sandbox matches it. Connecting sends nothing to the phone."""
+    if not Path(USBMUXD_SOCKET).exists():
+        pytest.skip("no usbmuxd socket on this Mac")
+    home: Path = Path(os.path.realpath(tmp_path)) / "home"
+    home.mkdir()
+    words: tuple[str, ...] = build_sandbox(
+        (home / "token",), (home / "token",), (home / "skills",), home / "agents", phone_ports=DEFAULT_PHONE_PORTS
+    ).commands
+    outside: subprocess.CompletedProcess[str] = subprocess.run(
+        [sys.executable, "-c", _CONNECT_USBMUXD], capture_output=True, text=True, check=False
+    )
+    assert outside.stdout.strip() == "connected", outside
+    inside: subprocess.CompletedProcess[str] = subprocess.run(
+        [*words, sys.executable, "-c", _CONNECT_USBMUXD], capture_output=True, text=True, check=False
+    )
+    assert inside.stdout.strip() == str(errno.EPERM), inside
 
 
 def test_dots_own_code_names_the_app_the_daemon_starts_with_and_the_folder_it_is_built_in(
