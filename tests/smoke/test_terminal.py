@@ -256,6 +256,36 @@ async def test_a_command_in_the_background_runs_unread_and_its_end_alone_is_told
         await terminals.aclose()
 
 
+async def test_the_reaper_keeps_running_after_a_terminal_watcher_fails(runtime: Runtime) -> None:
+    class FailingWatcher(_Watcher):
+        def __init__(self) -> None:
+            super().__init__()
+            self.failed: asyncio.Event = asyncio.Event()
+            self.reaped: asyncio.Event = asyncio.Event()
+
+        async def sessions_changed(self, thread_id: str) -> None:
+            await super().sessions_changed(thread_id)
+            if thread_id == "first" and self.changed.count(thread_id) == 2:
+                self.failed.set()
+                raise RuntimeError("could not publish the first close")
+            if thread_id == "second" and self.changed.count(thread_id) == 2:
+                self.reaped.set()
+
+    terminals: Terminals = Terminals(3, 0.5, runtime.shell_env)
+    watcher: FailingWatcher = FailingWatcher()
+    terminals.watch(watcher)
+    try:
+        with capture_logs() as logs:
+            await terminals.open("first", "sleep 30", (), workspace_dir(), False, "run_test")
+            await asyncio.wait_for(watcher.failed.wait(), 10)
+            await terminals.open("second", "sleep 30", (), workspace_dir(), False, "run_test")
+            await asyncio.wait_for(watcher.reaped.wait(), 10)
+        assert any(entry["event"] == "terminal_idle_reap_failed" for entry in logs)
+        assert terminals.sessions("second") == []
+    finally:
+        await terminals.aclose()
+
+
 async def test_the_end_of_a_command_in_the_background_is_taken_once(runtime: Runtime) -> None:
     """Item 437: the end of a command in the background is handed out once, to the run at work that is told in a note or
     to the run started to tell it, with how long the command ran; a command still running, a session that is no command

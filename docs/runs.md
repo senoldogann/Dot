@@ -1150,7 +1150,8 @@ other than Ctrl-C, Ctrl-U) leaves a line Dot cannot tell, and running it asks; o
 in another directory, so later lines are judged from the home folder. A chat keeps at most `[shell] terminal_sessions`
 sessions whose program runs (3; 0 removes the tools); one whose program ended does not count, and stays to be read, its
 exit status with it, until a read or `terminal_close` closes it (item 1990). Each is closed after `terminal_idle_s`
-without use (30 minutes) and all of them when the daemon stops; the end of a run closes none, so a server it started stays up for the next message.
+without use (30 minutes) and all of them when the daemon stops; the end of a run closes none, so a server it started
+stays up for the next message. Dot logs an error from an idle cleanup round and continues checking for idle sessions.
 
 **A helper can hand off its pull request checks (items 1953 and 2046).** Once the PR is pushed and open, the helper
 calls `terminal_open` with `background: true` and a single `gh pr checks <number or GitHub PR URL> --watch` command.
