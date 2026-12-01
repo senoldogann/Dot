@@ -22,7 +22,9 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   follow-up: **Auto** for the mode (the message's words settle it, as in the composer), the approvals of `[policy]
   approvals`, the default model. Open the chat in Dot and change the choices of its composer (its Chat settings), and the next message of the
   channel starts with what you chose.
-- `/stop` stops the run at work in the chat, as Stop on its page does, and so do the plain words **stop**, **dur** and
+- `/stop` stops every task at work in the chat, a task that runs beside another in it too, as the chat's Stop on its
+  page does (item 2384; the approvals, questions and answers of such a task reach the channel as the chat's own do),
+  and so do the plain words **stop**, **dur** and
   **durdur** (item 611: the owner writes in English and in Turkish). A message that is only one of them, in any case,
   with a closing dot or exclamation mark at most, is a stop: `Stop`, `DUR`, `durdur.`. It is never queued behind the run
   it is meant to stop, it is read in any case (the window of a step that sends, below, does not hold it back), and it
