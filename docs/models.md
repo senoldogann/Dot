@@ -33,7 +33,7 @@ with the current worker after a standby switch.
 - **Automatic** (`check_other_family = ""`, the default) picks the model per run from the owner's own models: the
   review model, the standby models, then the task models (`security`, `quick`, `deep`, `writing`, `code`), the first
   whose family is known, differs from the worker's, whose provider answers review questions (not Zen's free
-  models) and has its key, or is the owner's Claude plan. When it cannot answer for a while (a spent quota, a rate limit, a refused key, or, since item 2273, a server that is down: an HTTP 5xx, a connection that failed, no answer in time), the next model of another
+  models) and has its key, or is the owner's Claude plan. When it cannot answer for a while (a spent quota, a rate limit, a refused key, or, since item 2273, a server that is down: an HTTP 5xx, a connection that failed, no answer in time; or, since item 2311, an answer that called no verdict tool at all, after its own retry), the next model of another
   family is asked, then the usual goal check's models (the review model, then the standby ones), so a run is still
   checked. When none of the owner's models is of another family, or the worker's family is unknown, the run gets the
   usual goal check and a helper reports unchecked; Settings says so under the switch, on the web and on the phone,

@@ -28,7 +28,13 @@ from collections.abc import Callable, Collection, Sequence
 from dotagent.agent.helpers import keyed_providers
 from dotagent.agent.review import GoalChecker, GoalRequest, GoalVerdict, goal_checker_for
 from dotagent.config import ProvidersConfig
-from dotagent.core.errors import ConfigError, DotError, ProviderHttpError, ProviderTransportError
+from dotagent.core.errors import (
+    ConfigError,
+    DotError,
+    ProviderHttpError,
+    ProviderProtocolError,
+    ProviderTransportError,
+)
 from dotagent.core.logs import get_logger
 from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
 from dotagent.llm.roles import OTHER_FAMILY_AUTO, ModelRoles
@@ -46,16 +52,23 @@ def _label(model: str) -> str:
 
 
 _SERVER_ERRORS: int = 500
+# How the review model's answer that called no tool is said (`agent/review.py`, the typed answer's reader).
+_NO_TOOL_CALL: str = "the review model did not call "
 
 
 def cannot_answer_reason(error: Exception) -> str | None:
     """Why the model whose check raised ``error`` cannot give it for now, which says nothing of the run it was asked
     about: what :func:`dotagent.llm.router.unavailable_reason` names (a quota, a rate, credits, a key), a server that
-    answered an HTTP 5xx, or one that could not be reached or did not answer in time (item 2273). ``None`` for any other
-    error, an answer that is no verdict among them."""
+    answered an HTTP 5xx, or one that could not be reached or did not answer in time (item 2273), or a model that
+    answered without calling the verdict's tool at all, after its own retry (item 2311: Gemma wrote the verdict as JSON
+    text, and four runs ended "not verified" with Claude next in line). ``None`` for any other error: a verdict that was
+    called but holds no decision, or one the run's record does not back, is that model's answer and is not shopped
+    around."""
     spent: str | None = unavailable_reason(error)
     if spent is not None:
         return spent
+    if isinstance(error, ProviderProtocolError) and error.message.startswith(_NO_TOOL_CALL):
+        return "answered without the verdict's tool"
     if isinstance(error, ProviderHttpError) and error.status >= _SERVER_ERRORS:
         return f"server error {error.status}"
     if isinstance(error, ProviderTransportError):
