@@ -18,7 +18,7 @@ from dotagent.store.models import RunRecord, ThreadRecord
 
 async def _run(store: Store, thread: ThreadRecord, source: str, parent: str | None = None) -> RunRecord:
     return await store.create_run(
-        thread.id, f"goal of {source}", "task", "m:m", parent, source, "medium", "standard", None, "yolo", False, None,
+        thread.id, f"goal of {source}", "task", "m:m", parent, source, "medium", "standard", None, "yolo", False,
         thread.agent_id, None,
     )  # fmt: skip
 
@@ -75,7 +75,7 @@ async def test_the_card_lists_what_dot_did_on_its_own_and_never_what_the_owner_s
             await _ended(store, run)
         view: AwayView = await read_away(store, since, time.time() + 1)
         assert {run.run_id for run in view.runs} == {run.id for run in listed.values()}
-        assert view.done == 7 and view.failed == 0 and view.working == 0 and view.campaign_sessions == 0
+        assert view.done == 7 and view.failed == 0 and view.working == 0
         by_source: dict[str, str] = {run.source: run.title for run in view.runs}
         # A run of a schedule is named by it; any other by its chat, and an agent's by the chat it is with.
         assert by_source["schedule"] == "nightly build"
@@ -163,7 +163,7 @@ async def test_a_run_that_works_counts_as_working_and_one_that_ended_before_the_
         await store.close()
 
 
-async def test_the_decisions_and_the_drafts_of_the_new_runs_and_their_helpers_are_counted_and_a_session_stays_a_session(
+async def test_the_decisions_and_the_drafts_of_the_new_runs_and_their_helpers_are_counted(
     tmp_path: Path,
 ) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
@@ -179,23 +179,19 @@ async def test_the_decisions_and_the_drafts_of_the_new_runs_and_their_helpers_ar
         await store.add_draft(helper.id, "mail", ["a@example.com"], [], "Hi", "x", None)
         await store.add_draft(mine.id, "mail", ["b@example.com"], [], "Mine", "x", None)
         goal_chat: ThreadRecord = await store.create_thread("Ship 2.0", "ui")
-        campaign = await store.create_campaign(
-            "Ship 2.0", "Ship it.", goal_chat.id, "m:m", "high", "standard", None, "yolo", [], "own", ()
-        )
         session: RunRecord = await store.create_run(
             goal_chat.id, "Ship it.", "task", "m:m", None, "schedule", "high", "standard", None, "yolo", False,
-            campaign.id, None, None,
+            None, None,
         )  # fmt: skip
         for run in (reply, helper, mine, session):
             await _ended(store, run)
         view: AwayView = await read_away(store, since, time.time() + 1)
         assert {run.run_id for run in view.runs} == {reply.id, session.id}
-        assert view.campaign_sessions == 1 and view.done == 1
+        assert view.done == 2
         # The reply's yolo decision and its helper's reviewer decision; not the owner's own run's.
         assert (view.decisions.yolo_approved, view.decisions.reviewer_approved) == (1, 1)
         assert [(run.run_id, run.yolo, run.reviewer) for run in view.decision_runs] == [(reply.id, 1, 1)]
         assert view.drafts == 1
-        assert next(run for run in view.runs if run.run_id == session.id).campaign
     finally:
         await store.close()
 

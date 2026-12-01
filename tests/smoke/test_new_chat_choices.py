@@ -1,5 +1,5 @@
 """A new chat keeps its choices with its draft (item 397): the mode, the model with its reasoning level, a choice for
-one message, the agent and Keep going picked in the home's box, with the words typed there, are in the box again when
+one message and the agent picked in the home's box, with the words typed there, are in the box again when
 the owner comes back to a new chat from another page, and a new chat after a message went starts afresh. A real server
 whose provider is scripted; the one run that goes finishes at its first step."""
 
@@ -158,12 +158,6 @@ async def _pick(page: Page, pill: str, menu: str, option: str) -> None:
     await close_settings(page)
 
 
-async def _keep_going(page: Page) -> Locator:
-    """Keep going's switch, in the Options menu opened (its Execution group)."""
-    await open_for(page, page, "options")
-    return _menu(page, "Options").get_by_role("switch", name="Keep going until done")
-
-
 async def _away_and_back(page: Page, address: str) -> None:
     """To another page, and back to the home."""
     await page.goto(f"{address}/#/agents")
@@ -213,21 +207,14 @@ async def test_a_new_chat_keeps_its_choices_until_its_message_goes(
             await page.goto(ui_url("127.0.0.1", int(served.rpartition(":")[2]), TOKEN))
             await expect(_pill(page, "agent")).to_be_visible()
 
-            # A task that keeps going, on the model with levels at High: all there again after a walk elsewhere.
+            # The model with levels at High: there again after a walk elsewhere.
             await _pick(page, "model", "Model", "deep")
             await _pick(page, "reasoning", "Reasoning", "High")
-            keep_going: Locator = await _keep_going(page)
-            await keep_going.click()
-            await expect(keep_going).to_have_attribute("aria-checked", "true")
-            await page.keyboard.press("Escape")
             await _away_and_back(page, served)
-            # A new chat is on Auto (item 495), whose campaign is a task: no mode pill.
+            # A new chat is on Auto (item 495): no mode pill.
             await expect(_pill(page, "mode")).to_be_hidden()
             await expect(_pill(page, "model")).to_contain_text("deep")
             await expect(_pill(page, "reasoning")).to_contain_text("High")
-            await expect(await _keep_going(page)).to_have_attribute("aria-checked", "true")
-            await expect(page.locator(".composer-stack > .composer-note")).to_be_visible()
-            await page.keyboard.press("Escape")
 
             # Research for an agent, named with its command, Ultrathink for this message, and words typed: there
             # again too.
@@ -271,7 +258,6 @@ async def test_a_new_chat_keeps_its_choices_until_its_message_goes(
             await expect(_pill(page, "model")).to_contain_text("scripted")
             await expect(_pill(page, "agent")).to_contain_text("Dot")
             await expect(_pill(page, "reasoning")).to_be_hidden()
-            await expect(await _keep_going(page)).to_have_attribute("aria-checked", "false")
             stored: str | None = await page.evaluate(f"() => localStorage.getItem('{_CHOICES_KEY}')")
             assert errors == []
         finally:

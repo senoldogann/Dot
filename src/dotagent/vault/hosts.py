@@ -1,11 +1,15 @@
 """Which pages a login may be filled on (item 493), as a password manager's autofill decides it: a page whose host is a
-host of one of the login's websites, or a host under it, on the port the website names (its scheme's own when it names
-none), over https; plain http only on this Mac itself. A page of any other site never gets the login, whatever the
-model was told by the page it read."""
+host of one of the login's websites, a host under it, or a sign-in host of the same domain by the Public Suffix List
+(item 2318: App Store Connect's login fills on ``idmsa.apple.com``, where Apple signs in; two sites of GitHub Pages are
+two domains, and a blog of wordpress.com is no sign-in host), on the port the website names (its scheme's own when it
+names none), over https; plain http only on this Mac itself. A page of any other domain never gets the login, whatever
+the model was told by the page it read."""
 
 import contextlib
 from dataclasses import dataclass
 from urllib.parse import SplitResult, urlsplit
+
+from dotagent.vault.suffixes import registrable_domain
 
 # The hosts a page may be served from over plain http: this Mac's own, where nothing travels.
 _LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -106,9 +110,9 @@ def same_site(first: str, second: str) -> bool:
 
 
 def fills_on(url: str, websites: tuple[str, ...]) -> bool:
-    """Whether a login of ``websites`` may be filled on the page at ``url``: its host is one of theirs or under one, on
-    the port the website names (the page's scheme's own when it names none), over https, or over http on this Mac
-    itself."""
+    """Whether a login of ``websites`` may be filled on the page at ``url``: its host is one of theirs, under one, or a
+    sign-in host (:func:`signs_in`) of the same domain as one (:func:`same_domain`), on the port the website names (the
+    page's scheme's own when it names none), over https, or over http on this Mac itself."""
     parts: SplitResult | None = _split(url)
     if parts is None:
         return False
@@ -125,9 +129,36 @@ def fills_on(url: str, websites: tuple[str, ...]) -> bool:
     port: int = own if named is None else named
     # A host under a website's counts only under one that names a site of its own ("github.com", not "com").
     return any(
-        (host == site or ("." in site and host.endswith(f".{site}"))) and port == (own if wanted is None else wanted)
+        (host == site or ("." in site and host.endswith(f".{site}")) or (signs_in(host) and same_domain(host, site)))
+        and port == (own if wanted is None else wanted)
         for site, wanted in _sites(websites)
     )
+
+
+# The first labels of the hosts a site signs in on (item 2318): a page of another host of a login's domain gets the
+# login only on one of these. The Public Suffix List misses domains that host anyone's pages (wordpress.com,
+# substack.com, zendesk.com, sites.google.com on google.com): ``evil.wordpress.com`` is of one domain with
+# ``login.wordpress.com``, and these are names a platform keeps for itself (``id``, ``secure`` or ``identity`` may be a
+# stranger's on a smaller one, so they are not here).
+SIGN_IN_LABELS: frozenset[str] = frozenset(
+    {"idmsa", "appleid", "account", "accounts", "login", "signin", "sign-in", "auth", "sso"}
+)
+
+
+def signs_in(host: str) -> bool:
+    """Whether ``host`` is a sign-in host: one label of :data:`SIGN_IN_LABELS` right before its registrable domain
+    (``idmsa.apple.com``, ``accounts.google.com``); not ``sites.google.com``, ``evil.wordpress.com``, nor a name under
+    a stranger's (``login.evil.my.salesforce.com``), whose owner may name its hosts as it likes."""
+    label, _, rest = host.partition(".")
+    return label in SIGN_IN_LABELS and rest != "" and rest == registrable_domain(host)
+
+
+def same_domain(first: str, second: str) -> bool:
+    """Whether two hosts belong to one domain by the Public Suffix List (item 2318): ``idmsa.apple.com`` and
+    ``appstoreconnect.apple.com`` do, ``alice.github.io`` and ``bob.github.io`` do not (GitHub Pages is a suffix there),
+    and an address or a public suffix belongs to none."""
+    domain: str | None = registrable_domain(first)
+    return domain is not None and domain == registrable_domain(second)
 
 
 def website_problem(website: str) -> str | None:
@@ -222,12 +253,11 @@ def _home(host: str, port: int | None) -> str:
 
 def elsewhere_advice(url: str, websites: tuple[str, ...], source_name: str) -> str:
     """What a run does when a login of ``websites`` (kept in ``source_name``) was not filled on the page at ``url``
-    (item 1208): it goes to the login's own site, the one address the login is known for, and fills there. A site that
-    signs in on another host (App Store Connect on ``account.apple.com``) brings it back to such a page: it does not
-    fill there and tells the owner the host it was sent to, which the login does not name. Whether a login should name
-    that host too is the owner's: no list of the suffixes names are sold under is read here, so two hosts that end
-    alike (``co.uk``, ``github.io``) say nothing of one owner, and a page that names itself a sign-in is what a phishing
-    page does too. What fills is :func:`fills_on` alone; these words only send the run to a page where it may."""
+    (item 1208): it goes to the login's own site, the one address the login is known for, and fills there. A host of
+    the login's domain fills already (item 2318); a site that signs in on another domain brings the run back to such a
+    page: it does not fill there and tells the owner the host it was sent to, which the login does not name. Whether a
+    login should name that host too is the owner's: a page that names itself a sign-in is what a phishing page does
+    too. What fills is :func:`fills_on` alone; these words only send the run to a page where it may."""
     sites: tuple[tuple[str, int | None], ...] = _sites(websites)
     if not sites:
         return f"The login names no website: tell the owner to add the site's address to it in {source_name}."

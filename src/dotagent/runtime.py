@@ -110,7 +110,6 @@ from dotagent.terminal.session import Terminals
 from dotagent.tools.appearance import build_appearance_tools
 from dotagent.tools.base import RegisteredTool
 from dotagent.tools.browser import build_browser_tools
-from dotagent.tools.campaign import build_campaign_tools
 from dotagent.tools.cards import build_cards_tool
 from dotagent.tools.codes import build_code_tools
 from dotagent.tools.coding_work import build_coding_work_tool
@@ -135,7 +134,6 @@ from dotagent.tools.pages import build_page_tools
 from dotagent.tools.phone import build_phone_tools
 from dotagent.tools.phone_app import build_phone_app_tools
 from dotagent.tools.pipeline import build_pipeline_tools
-from dotagent.tools.posts import build_post_tools
 from dotagent.tools.proof import build_proof_tool
 from dotagent.tools.recall import build_recall_tools
 from dotagent.tools.recon import build_recon_tool
@@ -304,8 +302,8 @@ class Runtime:
 
 def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[RegisteredTool, ...], ...]:
     """The tools of this installation: the terminal tools only exist when a chat may open a terminal session, the
-    code_fetch tool only when [policy] code_sources names an application, judge_items and the post tools of a campaign
-    only when TypeSafe's key is saved (``judge_items``), the Mac desktop tools only when the desktop is enabled."""
+    code_fetch tool only when [policy] code_sources names an application, judge_items only when TypeSafe's key is saved
+    (``judge_items``), the Mac desktop tools only when the desktop is enabled."""
     core: tuple[tuple[RegisteredTool, ...], ...] = (
         build_file_tools(),
         (build_shell_tool(),),
@@ -325,7 +323,6 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         # Drafts in the owner's own Gmail or Outlook (item 2047), in the accounts group with the tools that read them.
         (build_mail_draft_tool(),),
         build_schedule_tools(),
-        build_campaign_tools(),
         (build_proof_tool(),),
         build_delegate_tools(),
         build_team_tools(),
@@ -348,7 +345,7 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_video_tools(),
         *((build_terminal_tools(),) if config.shell.terminal_sessions > 0 else ()),
         *((build_code_tools(),) if config.policy.code_sources else ()),
-        *(((build_judge_items_tool(),), build_post_tools()) if judge_items else ()),
+        *(((build_judge_items_tool(),),) if judge_items else ()),
         # The phone tool exists only while the owner has [phone] on (docs/phone-control.md).
         *((build_phone_tools(),) if config.phone.enabled else ()),
         # The Dot Next app's calendars, reminders and location (item 2051): a run has them while Dot Next is

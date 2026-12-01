@@ -70,8 +70,6 @@ from dotagent.store.models import (
     ApprovalStatus,
     Behavior,
     BrowserMode,
-    CampaignEntry,
-    CampaignRecord,
     ChatChoices,
     ChatMode,
     ChatTeam,
@@ -467,8 +465,8 @@ class StartRunRequest(FrozenModel):
     ``ultrathink`` asks the model for its Max level, ``ultracode`` for its Extra high level and tells the run to split
     its independent parts across delegated runs, while the chat keeps ``effort``. ``plugins``, ``skills`` and
     ``plan_first`` are what the owner picked in the composer for this message (item 318, :func:`picks_of`).
-    ``standing`` ("Keep going until done") starts a campaign on the goal instead, with this run as its opening session:
-    a task, without goal mode and without picks (see ``RunManager.start_campaign``). ``loop``, a rhythm (``30m``,
+    ``standing`` is accepted as false alone: it started a campaign, which item 2309 removed, and older apps still send
+    it as false. ``loop``, a rhythm (``30m``,
     ``2h``), makes the goal a loop of the run's chat too, as ``/loop`` in a new chat's box does (item 400).
     ``team_id`` opens a new chat with one of the owner's teams (item 610): a run of Dot's that leads the team, and the
     chat's later messages, sent to its ``thread_id``, are told the team too."""
@@ -484,22 +482,19 @@ class StartRunRequest(FrozenModel):
     approvals: ApprovalMode | None = None
     goal_mode: bool | None = None
     standing: bool = False
-    # The Chrome a campaign works in; None follows [browser] mode. Only with standing.
-    browser: BrowserMode | None = None
-    # The agent the run belongs to (item 86); None for Dot. Not with standing.
+    # The agent the run belongs to (item 86); None for Dot.
     agent_id: str | None = None
-    # The team a new chat is with (item 610); None for any other message. Not with standing, an agent or a thread: a
-    # chat that has begun goes on in its thread, which knows its team.
+    # The team a new chat is with (item 610); None for any other message. Not with an agent or a thread: a chat that
+    # has begun goes on in its thread, which knows its team.
     team_id: str | None = None
     attachments: list[str] = Field(default_factory=list, max_length=MAX_ATTACHMENTS)
     plugins: list[PickedName] = Field(default_factory=list, max_length=MAX_PICKED_PLUGINS)
     skills: list[PickedName] = Field(default_factory=list, max_length=MAX_PICKED_SKILLS)
     accounts: list[PickedName] = Field(default_factory=list, max_length=MAX_PICKED_ACCOUNTS)
     plan_first: bool = False
-    # How often the goal is asked again in the run's chat (LoopRequest.every); None for no loop. Not with standing.
+    # How often the goal is asked again in the run's chat (LoopRequest.every); None for no loop.
     loop: str | None = Field(default=None, min_length=2, max_length=8)
-    # Commands that must exit 0 before the run (with standing, the campaign) is done (item 1853). Not with an agent, a
-    # team or a loop.
+    # Commands that must exit 0 before the run is done (item 1853). Not with an agent, a team or a loop.
     proof: list[ProofSpec] = Field(default_factory=list, max_length=MAX_PROOF_CHECKS)
     # The run the owner's Retry sent this message again for (item 2303): kept as the new run's ``retried`` event, so
     # that the daily numbers count retries. None for any other message.
@@ -512,24 +507,19 @@ class StartRunRequest(FrozenModel):
     source: Literal["ui", "cli", "review"] = "ui"
 
     @model_validator(mode="after")
-    def _fits_standing(self) -> Self:
-        if self.standing and self.agent_id is not None:
-            raise ValueError("a campaign (standing) is Dot's own: it cannot be started for an agent")
-        if self.team_id is not None and (self.standing or self.agent_id is not None or self.thread_id is not None):
+    def _fits_together(self) -> Self:
+        if self.standing:
             raise ValueError(
-                "a team's chat begins with team_id alone: not with an agent, a campaign (standing) or a thread; a "
-                "chat that has begun goes on in its thread, which knows its team"
+                "campaigns were removed (item 2309): standing is accepted only as false; agents, teams and work "
+                "orders do that work"
             )
-        if self.standing and (self.plugins or self.skills or self.accounts or self.plan_first):
+        if self.team_id is not None and (self.agent_id is not None or self.thread_id is not None):
             raise ValueError(
-                "plugins, skills, accounts and Plan first go with a message, not with a campaign (standing)"
+                "a team's chat begins with team_id alone: not with an agent or a thread; a chat that has begun goes "
+                "on in its thread, which knows its team"
             )
-        if self.standing and self.loop is not None:
-            raise ValueError("a loop asks again in a chat; a campaign (standing) goes on by itself")
-        if self.browser is not None and not self.standing:
-            raise ValueError("browser chooses the Chrome of a campaign: it goes with standing only")
         if self.proof and (self.agent_id is not None or self.team_id is not None or self.loop is not None):
-            raise ValueError("proof checks hold a run of Dot's or a campaign: not an agent's, a team's or a loop")
+            raise ValueError("proof checks hold a run of Dot's: not an agent's, a team's or a loop")
         return self
 
 
@@ -1554,23 +1544,13 @@ class AgentDetail(FrozenModel):
     load: BotLoad | None = None
 
 
-class CampaignChip(FrozenModel):
-    """The campaign a run is a session of, as the run's page names it; ``session`` is the run's number among the
-    campaign's sessions."""
-
-    id: str
-    title: str
-    session: int
-
-
 class RunDetail(FrozenModel):
     """A run as its page shows it. ``resumable`` is true when the run was cut off (by the daemon, or by the end of its
     ``dotx`` command) and a new run can go on from where it stopped (see ``agent.resume``); ``lessons`` is what became
     of the lessons drawn from the run once it ended, ``None`` when none were (see ``agent.lessons``); ``questions`` are
-    the questions the run left for the user that are still open, oldest first; ``campaign`` is the campaign the run is a
-    session of, ``None`` for any other run; ``held`` is true while the user has taken the run's browser over
-    (``POST /runs/{id}/takeover``); ``agent`` is the agent the run belongs to (item 86), ``None`` for Dot;
-    ``holding`` is true while the owner holds the run with a hold reaction and it waits for their next message
+    the questions the run left for the user that are still open, oldest first; ``held`` is true while the user has taken
+    the run's browser over (``POST /runs/{id}/takeover``); ``agent`` is the agent the run belongs to (item 86), ``None``
+    for Dot; ``holding`` is true while the owner holds the run with a hold reaction and it waits for their next message
     (item 586); ``keep_going`` is true for a run in goal mode whose goal asks it to keep going until it is done, which
     its goal check is told (item 132). ``active`` is true while the daemon drives the run; ``elsewhere`` while another
     process that lives drives it at work (a ``dotx`` command): its page follows it and its Stop asks that process to
@@ -1578,8 +1558,7 @@ class RunDetail(FrozenModel):
     starts with (item 199), ``None`` for a chat that has none of its own yet. ``title`` is the title of the run's chat,
     which the Details of the run's panel show (items 295 and 1101). ``cut_off`` is how the run was cut off
     (``agent.resume.cut_off_by``), which the line that offers to resume it names (item 299); ``None`` for a run that
-    ended otherwise or works.
-    ``team`` is the team the run's chat is with (item 610), ``None`` for any other chat."""
+    ended otherwise or works. ``team`` is the team the run's chat is with (item 610), ``None`` for any other chat."""
 
     run: RunRecord
     title: str
@@ -1593,7 +1572,6 @@ class RunDetail(FrozenModel):
     disliked: Disliked | None = None
     questions: list[ApprovalRecord]
     agent: AgentRecord | None
-    campaign: CampaignChip | None
     # What the run did by its record, not by its model (item 1746), as the run's Changes tab shows it.
     account: RunAccount
     held: bool
@@ -1711,33 +1689,6 @@ class RewindView(FrozenModel):
     files: list[AttachedFile]
     reverted: list[FileEdit]
     left: list[FileEdit]
-
-
-class CampaignSummary(FrozenModel):
-    """A campaign as the list of campaigns shows it: how many sessions it ran, the session working now (``None`` when
-    none is), when the next one starts, in this Mac's time zone (``None`` when none is planned), and the newest
-    ``progress`` entry of its ledger (``None`` before the first)."""
-
-    record: CampaignRecord
-    sessions: int
-    working: str | None
-    next_local: str | None
-    progress: CampaignEntry | None
-
-
-class CampaignDetail(FrozenModel):
-    """A campaign as its page shows it: its sessions, oldest first; the session working now and when the next one
-    starts, as its summary says them; the newest entries of its ledger, oldest first; the questions its sessions asked
-    the owner and the steps they kept for them (item 484), and what became of them, oldest first; and the tokens its
-    sessions and the runs they delegated to used."""
-
-    record: CampaignRecord
-    sessions: list[RunRecord]
-    working: str | None
-    next_local: str | None
-    entries: list[CampaignEntry]
-    questions: list[ApprovalRecord]
-    tokens: int
 
 
 class MemoryPage(FrozenModel):
@@ -2598,13 +2549,13 @@ class StatusView(FrozenModel):
 
 
 # The sections: what waits for the user, what works now, what ended today, what was learned today (item 72: the
-# journal and the lessons) and what is due later today (schedules, a campaign's next session).
+# journal and the lessons) and what is due later today (schedules).
 ActivitySection = Literal["waiting", "working", "recent", "learned", "due"]
-# What a row of the Activity list is: a run of its own, a run delegated by another, a session of a campaign (or the
-# next one due), an approval or a question a run waits for, a run the user holds (``takeover``), a schedule due, the
-# reflection that ran today, a lesson or the journal note written today.
+# What a row of the Activity list is: a run of its own, a run delegated by another, an approval or a question a run
+# waits for, a run the user holds (``takeover``), a schedule due, the reflection that ran today, a lesson or the journal
+# note written today.
 ActivityKind = Literal[
-    "run", "delegated", "campaign", "approval", "question", "takeover", "schedule", "reflection", "lesson", "journal"
+    "run", "delegated", "approval", "question", "takeover", "schedule", "reflection", "lesson", "journal"
 ]
 
 
@@ -2615,7 +2566,7 @@ class ActivityRow(FrozenModel):
     wall time and its ``tokens`` (input and output together); every other row has ``None`` for both. A row for a run
     carries its ``steps`` and, for a delegated run, the ``parent_run_id`` of the run that delegated it, so the lists
     can nest it under its parent; the other rows have ``None`` for both. ``actor_id`` names the actor whose face the
-    row wears (actors.js): the delegated run's own id, the campaign's, the schedule's; ``None`` for Dot's own."""
+    row wears (actors.js): the delegated run's own id, the schedule's; ``None`` for Dot's own."""
 
     id: str
     section: ActivitySection
@@ -2636,7 +2587,7 @@ class ActivityRow(FrozenModel):
     # lead's turn that gave it, and stands under that chat, which works while it does. None for any other row.
     root_thread_id: str | None = None
     # The chat the row's run works in, or the chat a due schedule fires into (item 2289): a group chat's profile shows
-    # the activity of its team's chats by it. None for a row of no chat (a lesson, a campaign's session, a run of none).
+    # the activity of its team's chats by it. None for a row of no chat (a lesson, a run of none).
     thread_id: str | None = None
 
 
@@ -2694,15 +2645,14 @@ class ActivityCount(FrozenModel):
 
 
 class AwayRun(FrozenModel):
-    """A run "while you were away" lists (items 466 and 1424): what names it (the campaign, the schedule, the chat, else
-    the first line of its goal), the source that started it (``schedule``, ``reply``, ``team``, ``background``, or any
-    other of an agent's own chat that is not the owner's), its agent, how it ended or that it works, its steps, and the
-    first line of its answer with its secrets masked."""
+    """A run "while you were away" lists (items 466 and 1424): what names it (the schedule, the chat, else the first
+    line of its goal), the source that started it (``schedule``, ``reply``, ``team``, ``background``, or any other of an
+    agent's own chat that is not the owner's), its agent, how it ended or that it works, its steps, and the first line
+    of its answer with its secrets masked."""
 
     run_id: str
     title: str
     source: str
-    campaign: bool
     agent_id: str | None
     status: RunStatus
     steps: int
@@ -2737,7 +2687,7 @@ class AwayDecisionRun(FrozenModel):
 class AwayView(FrozenModel):
     """What Dot did on its own between ``since`` and ``until`` (items 466 and 1424): how many of those runs (a
     schedule's, a reply's, an agent's work, a command in the background, a run nobody started in an agent's chat) ended
-    done, failed or stopped, how many work and how many were sessions of campaigns; the newest of those runs; the
+    done, failed or stopped and how many work; the newest of those runs; the
     approvals answered for the owner in them and the runs with the most; and the drafts they wrote that wait for the
     owner. It carries no summary nor the arguments of an approval."""
 
@@ -2747,7 +2697,6 @@ class AwayView(FrozenModel):
     failed: int
     cancelled: int
     working: int
-    campaign_sessions: int
     runs: list[AwayRun]
     decisions: AwayDecisions
     decision_runs: list[AwayDecisionRun]

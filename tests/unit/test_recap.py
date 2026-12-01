@@ -39,7 +39,6 @@ def _run(steps: int, status: RunStatus) -> RunRecord:
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )
@@ -67,7 +66,6 @@ def _approval(status: ApprovalStatus, summary: str) -> ApprovalRecord:
         permit_until=None,
         used_at=None,
         scope_thread_id=None,
-        scope_campaign_id=None,
     )
 
 

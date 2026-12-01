@@ -176,7 +176,6 @@ async def _stored_run(store: Store, thread_id: str, goal: str) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await store.append_messages(thread_id, [user_message(goal, ()), assistant_message("Done.", None, ())])
     await store.set_run_status(run.id, "done")

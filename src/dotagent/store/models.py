@@ -18,7 +18,7 @@ RunStatus = Literal["queued", "running", "done", "blocked", "failed", "cancelled
 # The states a run moves between while it works; only an end (``Store.end_run``) leaves them (item 1103).
 WorkingStatus = Literal["queued", "running", "blocked"]
 # A run whose end is decided but not stored yet (``ending``) is one of them: whatever asks whether a run works on a
-# chat, a campaign or a restart reads it as at work, so a new run does not start beside it, a chat is not deleted under
+# chat or a restart reads it as at work, so a new run does not start beside it, a chat is not deleted under
 # it, and a restart closes it as a run left at work. Its own name keeps a page from showing it running, and nothing
 # moves it back to running (phases.py).
 WORKING_STATUSES: frozenset[RunStatus] = frozenset({"queued", "running", "blocked", "ending"})
@@ -39,7 +39,7 @@ ChatLineRole = Literal["user", "assistant"]
 MemoryUseHow = Literal["start", "search", "live", "site", "failure"]
 # ``pending``: a run waits for the answer; ``left``: a question a run left for the user and went on without (answering
 # it carries the work on in its thread; it stays until it is answered, and expires when its chat is rewound to before
-# its run, when its campaign is deleted, or when the time a kept step has runs out: ``kept_until``).
+# its run, or when the time a kept step has runs out: ``kept_until``).
 ApprovalStatus = Literal["pending", "left", "approved", "denied", "expired"]
 # The application a draft goes out with (item 314): ``mail`` an email by Mail, ``message`` an iMessage by Messages.
 DraftChannel = Literal["mail", "message"]
@@ -87,11 +87,6 @@ Behavior = Literal["allow", "preapproved", "ask", "handoff"]
 # How the end of a schedule's run is told (item 461): every end, only a first failure or an end that needs the owner,
 # or nothing.
 NotifyLevel = Literal["always", "problems", "never"]
-# ``active``: its sessions go on; ``achieved``: the goal checker accepted its evidence, or the owner said so;
-# ``stopped``: the owner stopped it (also with the emergency stop of desktop control, which ends its session), or it ran
-# the sessions ``[agent] campaign_max_sessions`` allows.
-CampaignStatus = Literal["active", "achieved", "stopped"]
-CampaignEntryKind = Literal["progress", "setback", "note", "strategy", "question"]
 # The reactions the owner can put on a message of Dot's (item 586), by what each means: 👍 good, ❤️ love it, 👎 not right
 # (``wrong``), 🔁 do it again, 📌 remember this, ❓ explain, ✋ hold on.
 ReactionName = Literal["good", "love", "wrong", "again", "remember", "explain", "hold"]
@@ -168,14 +163,13 @@ class ThreadSummary(FrozenModel):
     sidebar counts a working chat's time from it). ``pinned_at`` is when the owner pinned the chat, ``None`` for one not
     pinned (item 130). ``unread`` is true when the latest run ended after the owner last saw the chat, or ended and the
     owner marked the chat unread (item 131). ``actor_id`` names whose face the chat wears (item 277): the agent of the
-    latest run, else the campaign that run is a session of, else the team the chat is with (``team``, item 610);
+    latest run, else the team the chat is with (``team``, item 610);
     ``None`` for a chat with Dot, which wears a creature of its own. ``last_message`` is the chat's latest words on one
     plain line: the answer of the latest run once it ended with one, else the message that started it; ``last_role``
     says whose they are. ``loop_cron`` is the rhythm of the chat's loop (item 580): of the switched-on repeating
     schedule whose runs go on in the chat (``/loop``, or one a run of it made) that fires next, ``None`` for a chat
-    with no such schedule; ``loop_next_at`` is when it fires next. ``campaign_id`` is the campaign whose conversation
-    the chat is (the sidebar marks it, as it marks a loop), ``None`` for any other chat. Threads that only hold
-    delegated runs are not chats and are never listed."""
+    with no such schedule; ``loop_next_at`` is when it fires next. Threads that only hold delegated runs are not chats
+    and are never listed."""
 
     id: str
     title: str
@@ -195,7 +189,6 @@ class ThreadSummary(FrozenModel):
     loop_cron: str | None
     loop_next_at: float | None
     team: ChatTeam | None
-    campaign_id: str | None = None
     # Why the newest run ended as the store keeps it (``end_reason``, item 2096: the pages say "Not verified" for
     # ``unverified``, not "Failed"); ``None`` while it works or when no reason was kept.
     latest_end_reason: str | None = None
@@ -251,15 +244,15 @@ class RunRecord(FrozenModel):
     ``speed`` is ``fast`` when it was started in fast mode (item 223), which its steps on a model with fast mode use;
     ``once`` is the choice for one message it was started with (item 251; ``effort`` is then the level that choice
     asks for); ``approvals`` and ``goal_mode`` are the approval mode and the goal mode it ran with (runs stored before
-    they were kept hold ``standard``, ``None``, ``ask`` and ``False``, which is how those runs behaved). ``campaign_id``
-    is the campaign the run is a session of, ``None`` for any other run. ``agent_id`` is the agent the run belongs to
-    (item 86), ``None`` for Dot. ``rewindable`` says whether its chat can be rewound to before its first message (item
-    282): Dot kept where that message went in the chat's history, which it does not for a delegated run, nor did for
-    runs from before. ``harness_version`` is the version of the harness the run took as it started (item 389), ``None``
-    when Dot's own text alone was in use and for a run that has not started or is from before; it is how the runs that
-    had a version are told from the others (item 588). ``follows_reaction`` is the reaction of the owner's that the run
-    follows up (item 844), ``None`` for any other run: the conversation draws no message of the owner's for it, its
-    goal being Dot's words for the reaction, which stands as a chip on the message reacted to."""
+    they were kept hold ``standard``, ``None``, ``ask`` and ``False``, which is how those runs behaved). ``agent_id`` is
+    the agent the run belongs to (item 86), ``None`` for Dot. ``rewindable`` says whether its chat can be rewound to
+    before its first message (item 282): Dot kept where that message went in the chat's history, which it does not for a
+    delegated run, nor did for runs from before. ``harness_version`` is the version of the harness the run took as it
+    started (item 389), ``None`` when Dot's own text alone was in use and for a run that has not started or is from
+    before; it is how the runs that had a version are told from the others (item 588). ``follows_reaction`` is the
+    reaction of the owner's that the run follows up (item 844), ``None`` for any other run: the conversation draws no
+    message of the owner's for it, its goal being Dot's words for the reaction, which stands as a chip on the message
+    reacted to."""
 
     id: str
     thread_id: str
@@ -280,7 +273,6 @@ class RunRecord(FrozenModel):
     once: OneMessage | None
     approvals: ApprovalMode
     goal_mode: bool
-    campaign_id: str | None
     agent_id: str | None
     rewindable: bool
     harness_version: str | None = None
@@ -521,8 +513,7 @@ class ApprovalRecord(FrozenModel):
     owner (item 482) also has ``digest``, the fingerprint of its action that keeps it once in its chat, and
     ``kept_until``, when it lapses; both are None for any other. The owner's yes to a kept ask (item 483) holds until
     ``permit_until`` and is spent at ``used_at``, the first time the run does the step; None for any other. A kept step
-    belongs to the conversation ``scope_thread_id`` and, for the sessions of a campaign, to ``scope_campaign_id``
-    (item 484), where it is kept once and its answer holds."""
+    belongs to the conversation ``scope_thread_id``, where it is kept once and its answer holds."""
 
     id: str
     run_id: str
@@ -540,7 +531,6 @@ class ApprovalRecord(FrozenModel):
     permit_until: float | None
     used_at: float | None
     scope_thread_id: str | None
-    scope_campaign_id: str | None
 
 
 class TodoRecord(FrozenModel):
@@ -1122,13 +1112,12 @@ class AwayRule(FrozenModel):
 
 
 class UnattendedRun(FrozenModel):
-    """A run that "while you were away" lists (items 466 and 1424), with the name of the schedule whose chat it went in,
-    the title of the campaign it was a session of and the title of its chat; a firing from before item 257 names no
+    """A run that "while you were away" lists (items 466 and 1424), with the name of the schedule whose chat it went in
+    and the title of its chat; a firing from before item 257 names no
     schedule."""
 
     run: RunRecord
     schedule_name: str | None
-    campaign_title: str | None
     thread_title: str | None
 
 
@@ -1136,7 +1125,6 @@ class UnattendedCount(FrozenModel):
     """How many of the runs "while you were away" lists ended with ``status``, or work (items 466 and 1424)."""
 
     status: RunStatus
-    campaign: bool
     count: int
 
 
@@ -1153,53 +1141,19 @@ class AutoDecisionCount(FrozenModel):
 type ProofBy = Literal["owner", "run"]
 ProofCommand = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 # The longest a proof check may run, in seconds; the limit of one the owner gives none for (an external contract of
-# ``dotx run --proof`` and the API); and how many a run or a campaign may carry, as each runs at every finish.
+# ``dotx run --proof`` and the API); and how many a run may carry, as each runs at every finish.
 MAX_PROOF_TIMEOUT_S: int = 3600
 DEFAULT_PROOF_TIMEOUT_S: int = 300
 MAX_PROOF_CHECKS: int = 5
 
 
 class ProofCheck(FrozenModel):
-    """A proof check a run or a campaign carries (item 1853): a command line that has to exit 0 within ``timeout_s``
+    """A proof check a run carries (item 1853): a command line that has to exit 0 within ``timeout_s``
     seconds before it is done, and who set it (``dotagent.agent.proof``)."""
 
     command: ProofCommand
     timeout_s: int = Field(ge=1, le=MAX_PROOF_TIMEOUT_S)
     by: ProofBy
-
-
-class CampaignRecord(FrozenModel):
-    """A goal that Dot works on in sessions, through restarts and days, until its outcome is verified or the owner
-    stops it. ``thread_id`` is the owner's conversation it was started in. ``targets`` and ``verification`` are what
-    its sessions recorded with ``campaign_targets`` (empty until then). ``cron`` repeats its sessions;
-    ``next_session_at`` is when the next one starts, ``None`` while none is planned. ``model``, ``effort``, ``speed``,
-    ``once`` and ``approvals`` are the settings of the run that opened it, which every session keeps. ``files`` are the
-    paths of the files the owner attached to its goal. ``evidence`` is what the accepted claim of the outcome said,
-    empty while the campaign is not achieved. ``browser`` is the Chrome its sessions work in: Dot's own (``own``) or the
-    one the owner has open (``attach``); ``None`` for a campaign started without one (item 579) or from before the
-    choice, whose sessions use the daemon's of the moment."""
-
-    id: str
-    title: str
-    goal: str
-    targets: str
-    verification: str
-    status: CampaignStatus
-    thread_id: str
-    model: str
-    effort: Effort
-    speed: Speed
-    once: OneMessage | None
-    approvals: ApprovalMode
-    files: tuple[str, ...]
-    cron: str | None
-    next_session_at: float | None
-    created_at: float
-    updated_at: float
-    evidence: str
-    browser: BrowserMode | None
-    # The proof checks its claim is held to (item 1853), only added to; none for a campaign from before.
-    proofs: tuple[ProofCheck, ...] = ()
 
 
 type ApnsEnvironment = Literal["sandbox", "production"]
@@ -1236,19 +1190,6 @@ class PushSubscription(FrozenModel):
     auth: str
     created_at: float
     phone_id: str | None = None
-
-
-class CampaignEntry(FrozenModel):
-    """One entry of a campaign's ledger, written by a session with ``campaign_note`` (``run_id`` is that session) or by
-    the harness (``None``). ``numbers`` maps a measure to its value, such as ``{"leads": 12}``."""
-
-    id: str
-    campaign_id: str
-    run_id: str | None
-    ts: float
-    kind: CampaignEntryKind
-    text: str
-    numbers: dict[str, float]
 
 
 type HarnessState = Literal["candidate", "probed", "adopted", "retired"]

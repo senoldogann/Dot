@@ -161,7 +161,6 @@ async def test_the_box_is_refused_on_a_card_that_may_not_hold(
         False,
         None,
         None,
-        None,
     )
     payment: ApprovalRecord = await runtime.store.create_approval(
         run.id, "browser_act", "click 'Pay now'", "high", {"kind": "browser_click", "flags": ["financial"]}
@@ -251,7 +250,7 @@ async def test_a_permit_never_answers_money_nor_a_step_of_dots_own_initiative(
     runtime, _, _ = served
     chat: str = (await runtime.store.create_thread("Pay and mail", "ui")).id
     run: RunRecord = await runtime.store.create_run(
-        chat, "Pay", "task", "ollama:none", None, "ui", "medium", "standard", None, "yolo", False, None, None, None
+        chat, "Pay", "task", "ollama:none", None, "ui", "medium", "standard", None, "yolo", False, None, None
     )
     payment = ActionInfo(
         tool="browser_act",

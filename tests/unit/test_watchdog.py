@@ -26,7 +26,7 @@ _HOUR_S: float = 3600.0
 async def _run(store: Store, goal: str) -> RunRecord:
     thread = await store.create_thread(goal, "ui")
     return await store.create_run(
-        thread.id, goal, "task", "ollama:none", None, "ui", "medium", "standard", None, "yolo", False, None, None, None
+        thread.id, goal, "task", "ollama:none", None, "ui", "medium", "standard", None, "yolo", False, None, None
     )
 
 

@@ -107,7 +107,7 @@ async def _priced_run(runtime: Runtime) -> RunRecord:
     thread = await store.create_thread("Write the weekly report", "ui")
     run: RunRecord = await store.create_run(
         thread.id, "Write the weekly report", "task", "anthropic:claude-sonnet-5-5", None, "ui", None, "standard",
-        None, "ask", False, None, None, None,
+        None, "ask", False, None, None,
     )  # fmt: skip
     for used_in, used_out, cached, model in (
         (120_000, 3_000, 40_000, "anthropic:claude-sonnet-5-5"),

@@ -452,7 +452,6 @@ def test_a_run_took_the_easy_way_when_a_call_of_its_tool_for_its_skill_ran() -> 
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )
@@ -486,7 +485,6 @@ def test_the_tokens_of_a_run_are_its_own_and_those_of_the_runs_it_delegated_to()
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )
@@ -517,8 +515,8 @@ def test_asking_for_a_task_that_does_not_exist_names_the_known_ones() -> None:
 
 
 def test_an_eval_run_works_in_dots_own_chrome_whatever_the_owners_browser_mode() -> None:
-    """A measurement never touches the owner's Chrome (item 579): with campaigns following the browser mode, the mode
-    itself is Dot's own in an eval, headless, for a campaign task as for any other."""
+    """A measurement never touches the owner's Chrome (item 579): the browser mode itself is Dot's own in an eval,
+    headless, for every task."""
     default: AppConfig = load_default_config()
     owner: AppConfig = default.model_copy(update={"browser": default.browser.model_copy(update={"mode": "attach"})})
     measured: AppConfig = eval_config(owner)

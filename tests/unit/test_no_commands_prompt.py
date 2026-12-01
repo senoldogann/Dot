@@ -29,7 +29,6 @@ def _prompt(tools: list[str], style: PromptStyle) -> str:
             tools,
             [],
             0,
-            None,
             [],
             None,
             (),

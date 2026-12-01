@@ -275,7 +275,7 @@ async def test_a_phone_has_one_way_back_at_the_top_left(runtime: Runtime, tmp_pa
                     planning: ThreadRecord = await runtime.store.create_thread("Plan the trip", "ui")
                     asker: RunRecord = await runtime.store.create_run(
                         planning.id, "Plan the trip", "chat", SCRIPTED_MODEL, None, "ui", "medium", "standard",
-                        None, "yolo", False, None, None, None,
+                        None, "yolo", False, None, None,
                     )  # fmt: skip
                     child: RunRecord = await manager.start(
                         "Check the fares",

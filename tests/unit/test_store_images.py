@@ -65,7 +65,6 @@ async def test_deleting_a_thread_removes_its_screenshots_but_keeps_shared_ones(t
             False,
             None,
             None,
-            None,
         )
         await store.add_event(run.id, "tool_result", {"images": await store.save_images([from_event])})
         await store.finish_run(run.id, "done", "Done.")
@@ -185,7 +184,6 @@ async def test_a_chat_whose_delete_is_refused_keeps_its_screenshots(tmp_path: Pa
             False,
             None,
             None,
-            None,
         )
         await store.add_event(run.id, "tool_result", {"images": await store.save_images([_image(b"of its run")])})
         _age(images, 7200)
@@ -282,7 +280,6 @@ async def test_a_file_an_event_past_the_first_part_names_is_kept_and_a_failed_re
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )

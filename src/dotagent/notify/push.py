@@ -1,7 +1,7 @@
 """Web push to the owner's phone (item 52): the VAPID key pair the daemon signs with, the message an event turns into,
 the send to a subscription's push service, and the watcher that sends every subscription what the web UI's desktop
 notifications say: an approval or a question a run asked or left, a draft written for the owner to send, the end of a
-run, a campaign that ended by itself, a firing a schedule missed, a start of the daemon after the one before it did not
+run, a firing a schedule missed, a start of the daemon after the one before it did not
 end cleanly, and what Dot tells the owner on its own: the morning brief and the watchers (``notify/owner.py``). The
 subscriptions come
 from the web UI (``POST /api/push/subscriptions``, which refuses keys that cannot encrypt a message) and live in the
@@ -20,7 +20,6 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from py_vapid import Vapid, b64urlencode
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
-from dotagent.agent.campaign import CAMPAIGN_ENDED_EVENT, CampaignEnded
 from dotagent.agent.learning_health import LEARNING_STALLED_EVENT, LearningStalled
 from dotagent.core.errors import DotError
 from dotagent.core.types import FrozenModel
@@ -95,10 +94,8 @@ _GROUP_OF: dict[str, PushGroup] = {
     # them on its own (the morning brief, what a watcher found).
     DRAFT_CREATED_EVENT: "ready",
     OWNER_TOLD_EVENT: "ready",
-    # Something finished or failed: a run, a schedule's run (told at its schedule's level, ``scheduler.notices``) and
-    # a campaign.
+    # Something finished or failed: a run and a schedule's run (told at its schedule's level, ``scheduler.notices``).
     "run_finished": "done",
-    CAMPAIGN_ENDED_EVENT: "done",
     SCHEDULE_RUN_ENDED_EVENT: "done",
 }
 PUSH_KINDS: frozenset[str] = frozenset(_GROUP_OF)
@@ -208,14 +205,14 @@ def task_notice(title: str, run_id: str, state: PushState) -> PushMessage:
 
 def _told_by_its_schedule(run: RunRecord) -> bool:
     """Whether the end of ``run`` is its schedule's to tell (item 461): a run a schedule started, at its time or by
-    hand, and not a campaign's session, which carries the same source."""
-    return run.source == SCHEDULE_SOURCE and run.campaign_id is None
+    hand."""
+    return run.source == SCHEDULE_SOURCE
 
 
 def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
     """The message an event of a run is worth, or ``None``: an approval or a question asked or left; a draft written
     for the owner to send (item 314); a successful, failed, blocked or waiting (item 2070) end of a run with no parent,
-    apart from a scheduled run, which its schedule tells at its notice level; or the end of a campaign."""
+    apart from a scheduled run, which its schedule tells at its notice level."""
     if event.kind in _ASKED_KINDS:
         severity: object = event.data.get("severity")
         title: str = _ASKING_TITLE.get(str(severity), "Dot asks for approval")
@@ -253,15 +250,6 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
         if status == "failed":
             return task_notice(_FINISHED_TITLE["failed"], run.id, "failed")
         return None
-    if event.kind == CAMPAIGN_ENDED_EVENT:
-        ended: CampaignEnded = CampaignEnded.model_validate(event.data)
-        achieved: bool = ended.status == "achieved"
-        return PushMessage(
-            title="A campaign is achieved" if achieved else "A campaign stopped",
-            body=_shorten(f"{ended.title}: {ended.note}"),
-            route=f"#/campaigns/{ended.campaign_id}",
-            state="done" if achieved else "idle",
-        )
     return None
 
 

@@ -170,7 +170,6 @@ async def _chat(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
     return run

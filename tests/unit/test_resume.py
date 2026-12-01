@@ -71,7 +71,6 @@ def _run(status: RunStatus, result: str, source: str, parent_run_id: str | None)
         once=None,
         approvals="yolo",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )
@@ -107,9 +106,8 @@ def test_only_the_newest_run_of_a_thread_that_the_daemon_cut_off_can_be_resumed(
     assert can_resume(RESTARTED, "run_1")
     assert can_resume(SHUT_DOWN, "run_1")
     # A blocked run, one that failed and one the owner stopped after a step (item 2278) can be resumed too. The thread
-    # went on after it, or another run started it: those cannot. A campaign session keeps its own follow-up. A
-    # scheduled firing can be resumed by hand when it was cut off, and a blocked, failed or stopped firing cannot; the
-    # daemon does not resume either.
+    # went on after it, or another run started it: those cannot. A scheduled firing can be resumed by hand when it was
+    # cut off, and a blocked, failed or stopped firing cannot; the daemon does not resume either.
     blocked: RunRecord = _run("blocked", "", UI_SOURCE, None)
     failed: RunRecord = _run("failed", "the report was not written", UI_SOURCE, None)
     assert handoff_of(blocked) == "blocked" and can_resume(blocked, "run_1")
@@ -131,10 +129,8 @@ def test_only_the_newest_run_of_a_thread_that_the_daemon_cut_off_can_be_resumed(
     assert handoff_of(emergency) == "stopped" and can_resume(emergency, "run_1")
     # It is no cut-off, and the daemon takes up cut-offs alone.
     assert cut_off_by(emergency) is None
-    campaign: RunRecord = _run("failed", "no", UI_SOURCE, None).model_copy(update={"campaign_id": "cmp_1"})
     scheduled_failed: RunRecord = _run("failed", "no", SCHEDULE_SOURCE, None)
     scheduled_cut: RunRecord = _run("failed", RESULT_RESTARTED, SCHEDULE_SOURCE, None)
-    assert handoff_of(campaign) is None and not can_resume(campaign, "run_1")
     assert handoff_of(scheduled_failed) is None and not can_resume(scheduled_failed, "run_1")
     assert handoff_of(scheduled_cut) == "daemon_restarted" and can_resume(scheduled_cut, "run_1")
     assert not resumes_on_start(scheduled_cut, "run_1", [])

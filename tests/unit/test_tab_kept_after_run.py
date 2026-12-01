@@ -35,7 +35,6 @@ def _run(parent_run_id: str | None, source: str) -> RunRecord:
         once=None,
         approvals="yolo",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )

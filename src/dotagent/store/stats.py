@@ -1395,10 +1395,6 @@ _STALE_SCHEDULES_SQL: str = (
     "SELECT COUNT(*) FROM schedules s WHERE s.last_status IN ('starting', 'running') AND NOT EXISTS"
     f" (SELECT 1 FROM runs r WHERE r.thread_id = s.thread_id AND r.status IN ({_AT_WORK}))"
 )
-_UNPLANNED_CAMPAIGNS_SQL: str = (
-    "SELECT COUNT(*) FROM campaigns c WHERE c.status = 'active' AND c.next_session_at IS NULL AND NOT EXISTS"
-    f" (SELECT 1 FROM runs r WHERE r.campaign_id = c.id AND r.status IN ({_AT_WORK}))"
-)
 _STALLED_QUEUES_SQL: str = (
     "SELECT COUNT(DISTINCT q.thread_id) FROM queued_messages q"
     " WHERE NOT EXISTS (SELECT 1 FROM queue_holds h WHERE h.thread_id = q.thread_id)"
@@ -1412,13 +1408,11 @@ _HELD_QUEUES_SQL: str = (
 class StuckWork(FrozenModel):
     """What waits and will not move on by itself (the code review's O3-O6), as the store has it: the switched-on
     schedules by id with their names (for the failures of :mod:`dotagent.scheduler.failures`), the schedules marked as
-    starting or running a run with no run of theirs at work, the active campaigns with no session planned and none at
-    work, the chats whose queue holds messages with no run at work and no hold, which nothing moves on, and the chats
-    whose queue waits for the owner to resume it."""
+    starting or running a run with no run of theirs at work, the chats whose queue holds messages with no run at work
+    and no hold, which nothing moves on, and the chats whose queue waits for the owner to resume it."""
 
     schedules: dict[str, str]
     stale_schedules: int
-    unplanned_campaigns: int
     stalled_queues: int
     held_queues: int
 
@@ -1523,7 +1517,6 @@ def collect_stuck(database: Path) -> StuckWork:
             return StuckWork(
                 schedules={str(row[0]): str(row[1]) for row in connection.execute(_SWITCHED_ON_SCHEDULES_SQL)},
                 stale_schedules=_count_of(connection, _STALE_SCHEDULES_SQL),
-                unplanned_campaigns=_count_of(connection, _UNPLANNED_CAMPAIGNS_SQL),
                 stalled_queues=_count_of(connection, _STALLED_QUEUES_SQL),
                 held_queues=_count_of(connection, _HELD_QUEUES_SQL),
             )

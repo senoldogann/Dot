@@ -567,7 +567,7 @@ class Initiative:
     async def _look(self, state: InitiativeState, now: float) -> None:
         store: Store = self._runtime.store
         since: float = state.looked_at if state.looked_at is not None else now - _FIRST_LOOK_S
-        parts: list[Quoted] = await record_parts(store, since, self._runtime.schedule_zone)
+        parts: list[Quoted] = await record_parts(store, since)
         lines: list[str] = [
             BRIEF_OPEN,
             *(line for part in parts for line in part.lines),

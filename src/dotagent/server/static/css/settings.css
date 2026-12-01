@@ -119,10 +119,11 @@
   line-height: var(--leading-sm);
 }
 
-/* A card of rows: a hairline round it and a hairline between its rows, and no shadow. */
+/* A card of rows, as the phone groups a section (item 2314): its surface on the page's grey with the section's corner,
+   no ring and no line between its rows, which their room tells apart; the contrast setting draws both lines again. */
 .set-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-section);
   background: var(--surface);
 }
 
@@ -139,7 +140,7 @@
 
 .set-row + .set-row,
 .set-card > :not([hidden]) ~ :not([hidden]) {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--box-border);
 }
 
 /* A control too wide for the room beside the text (a choice of four, a select on a phone) goes under it. */
@@ -219,8 +220,8 @@
   }
 
   .settings-pane .card:not(.fold) > .card-head + * {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border: 1px solid var(--box-border);
+    border-radius: var(--radius-section);
     background: var(--surface);
     box-shadow: none;
   }
@@ -1375,12 +1376,13 @@
   gap: 24px;
 }
 
+/* A group's header as the phone sets a section's (item 2314): the secondary ink a weight up, a breath in from the card. */
 .settings-group-title {
   margin: 0 0 8px;
-  padding-inline: 16px;
-  color: var(--muted);
+  padding-inline: var(--space-2);
+  color: var(--text-2);
   font-size: var(--text-sm);
-  font-weight: var(--weight-text);
+  font-weight: var(--weight-label);
   line-height: var(--leading-sm);
 }
 
@@ -1398,7 +1400,7 @@
 }
 
 .settings-row + .settings-row {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--box-border);
 }
 
 @media (hover: hover) {
@@ -4181,7 +4183,7 @@
   }
 }
 
-/* A list row that has words and buttons (Campaigns, Schedules, notes) is, on a phone, a head and what hangs under it
+/* A list row that has words and buttons (Schedules, notes) is, on a phone, a head and what hangs under it
    (item 436): the lead (a face or a switch), the title and the buttons on the first line, and the chips, text and
    times under them across the row's whole width, where the lead took a column and the buttons a line of their own.
    Every other row (a face with a line at its side, a chevron, a size, a tile's way) keeps the wrapping row it was. */
@@ -5461,10 +5463,11 @@
   align-items: center;
   gap: var(--space-2);
   margin: var(--space-2) var(--space-1) var(--space-3);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: 0 var(--space-3);
+  /* The phone's search capsule (item 2314): its fill, round, no frame. */
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--search-fill);
   color: var(--muted);
 }
 
@@ -5622,13 +5625,13 @@
 /* ---------- one card, one row (item 1338) ---------- */
 
 /* The cards and rows the tabs draw by hand (a `.card`, a `.card-pad`, a `.setting`) take the look of the shared ones above:
-   a hairline round the card, rows of 12 px over 16 px parted by hairlines, the title and the muted line at the left and the
-   control at the right, centred on both lines. */
+   a section's corner and no ring (item 2314), rows of 12 px over 16 px told apart by their room, the title and the muted
+   line at the left and the control at the right, centred on both lines. */
 .settings-pane .card:not(.fold),
 .settings-pane .card.fold,
 .settings-group > .card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-section);
   box-shadow: none;
 }
 
@@ -5647,7 +5650,7 @@
 
 .settings-pane .card-pad.stack > .setting + .setting,
 .settings-pane .card-pad > .setting + .setting {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--box-border);
 }
 
 .settings-pane .setting {

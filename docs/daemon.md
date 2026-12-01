@@ -27,16 +27,14 @@ Working… there. The section folds. Under them it lists your chats (the convers
 above the days, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
 app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
 group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier
-weight, on one line cut by an ellipsis; and a last line that holds the marks of its loop and its campaign, the team it is
+weight, on one line cut by an ellipsis; and a last line that holds the mark of its loop, the team it is
 with, what it delegated and its last words (the answer of its latest run in plain words, or your message after "You:" while
 the run works; for a run its model's service stopped or that ended for a fault of Dot's, a few words of what stopped it (item 1981: "Stopped: Dot ran into a problem"); "Stopped" for a run you stopped, item 1980) and the dot of an unread chat; a chat at work or one that waits for you says so there instead (below). A chat is
 the team's when it leads it, else the agent's of its latest run, else Dot's. The mark of a chat's loop (item 580) is a small
 line icon of two arrows: a chat that asks again by itself, with a loop of `/loop` or a schedule a run of it made that goes
 on in it, wears it, and its tooltip and the row's name for a screen reader say how often and when next ("Loops every 30
 minutes, next 15:30", "Loops on Mon, Wed and Fri at 18:30, next Fri 18:30": a rhythm of days and times in words too, item
-590, days together by their short names, item 592); stopped, the loop takes its mark with it. A campaign's conversation wears
-another mark (item 705), a small target, so that a chat a schedule asks again and one a campaign drives are told apart;
-deleted, the campaign takes its mark with it. Neither mark glows or moves.
+590, days together by their short names, item 592); stopped, the loop takes its mark with it. The mark neither glows nor moves.
 Each chat stands once (item 202), in the iPhone app's sections (item 1920): **Pinned** first, then **Needs you** (what
 waits for you), **Working** (what works), then the days, all in the list that scrolls. While its latest run works or waits
 for you, a chat leaves its day for Needs you or Working, and goes back once the run ends; a pinned chat stays under Pinned,
@@ -51,15 +49,14 @@ A chat whose run waits on its helpers says **Waiting for 2 helpers…** in its l
 the work line does, and a chat at rest with something still working for it (a helper let go, a command in the background,
 its loop) says **Waiting · ** and the first of them, quiet (item 2010, as the iPhone app's rows do; read from `GET
 /api/threads/view` beside the list, so a phone with no link shows what the list alone tells). Nothing hangs under the
-row: a click on it opens the chat, whose conversation and Lineage hold those runs. What works lists too what is no
-chat's: the session of a campaign (which works in a thread of its own). A run another run delegated stands under the
+row: a click on it opens the chat, whose conversation and Lineage hold those runs. A run another run delegated stands under the
 chat its work came from, never as a row of its own, also once the run that delegated it has ended (item 1074: a work
 order's try outlives the lead's turn that gave it): that chat stands at work while it works, and the home's Today strip
 lists no such run either. A chat that waits for you (item 836) stands under Needs you as its own row with its menu: its
 last line says **Needs you** in the text's ink and the label's weight, its age stands at its right, and its name for a
 screen reader names each thing that waits (without the policy's reason for asking, item 1979) and how it waits. A chat
 that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
-listed chat's (a run whose chat is not listed, a session of a campaign) is a row of the same shape: its agent's face and
+listed chat's (a run whose chat is not listed) is a row of the same shape: its agent's face and
 name, what waits and **Needs you**. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
 list's order as the search finds them. **Select** stands on the line of the days' first label. **Settled** stands in the
 dock under the list that keeps its place while the list scrolls (item 1327): the chats that rest past a week, which stood
@@ -89,8 +86,8 @@ one conversation, as each agent is. The agents' menu lists Dot and your agents, 
 has, to its conversation (item 1245 for Dot: its home chat, the owner's newest with Dot, else the home, which a message from the home
 does not go on in since item 1350; item 1233 for an agent:
 its home chat, where a message to it goes on, the chat bound to it ever after; its page while it has none), and under them
-**All agents** (the page of every agent and team), **New agent** and **Campaigns** (Settings › Campaigns since item 1336). Until item
-1328 Dot and the agents stood as faces under the search, and Campaigns and Schedules as icons in the head (item 855); there is
+**All agents** (the page of every agent and team) and **New agent**. Until item
+1328 Dot and the agents stood as faces under the search, and Schedules as an icon in the head (item 855); there is
 no **Routines** icon now: its page is **Scheduled tasks** (item 1337), a row of Settings under Bots (`#/settings/schedules`; a
 Mac's nav and a phone's sheet), and the links to it in the Agents page, the teach toast and the notifications lead there. An agent made, changed or
 deleted on a page shows in the menu at once, and one a run made once that run ends. In the foot stand four small icon buttons
@@ -143,12 +140,11 @@ while nobody watches, a scheduled one too, leaves its chat unread.
 
 Over the home's **Today** strip, when a new chat shows the day (below), **While you were away** (item 466, `GET
 /api/away?since=`) says what Dot did on its own since you last marked it read, on any of your devices (item 1424: until
-then it told of your schedules and campaigns alone): how many tasks ended done, failed or stopped, how many work and how
-many were campaign sessions; their newest runs, two then **Show N more**, each with the name of its campaign, its
-schedule or its chat, how it ended, when, and the first line of its answer with its secrets masked; the approvals the
+then it told of your schedules alone): how many tasks ended done, failed or stopped and how many work; their newest
+runs, two then **Show N more**, each with the name of its schedule or its chat, how it ended, when, and the first line of its answer with its secrets masked; the approvals the
 review model answered for you and those `yolo` let through without asking in those runs and their helpers, by who and
 how many were denied, with the runs that had the most, two then **Show N more** too; and the drafts they wrote that wait
-for you. The tasks are those of every source Dot starts by itself and nobody watches (a schedule or a campaign, a watcher's run,
+for you. The tasks are those of every source Dot starts by itself and nobody watches (a schedule, a watcher's run,
 the work Dot does on its own initiative, a reply to a mail), an agent's work (`team`, which a run sent, unless a run of
 yours is above it: you wait for that run, and for the work in it) and a command that ended in the background
 (`background`), whatever chat they ran in, and what ran in an agent's own chat under any other source that is
@@ -163,11 +159,11 @@ out the past, the mark never moves back nor past now, and the server reads a wee
 A run started with **Run now** is one of them.
 
 Above the chats stand, while they have rows, what waits for you (the approvals and questions runs wait for, those
-left or kept for you, and a run whose browser you took over) and what works (the runs going on, a session of a
-campaign, and a run delegated by another; a schedule about to fire is no work yet, and stands under the home's **Due
-today**, item 608), each a chat's row under a label, **Needs you** and **Working N** (items 836 and 2102); a row opens the run. A run at work that is no chat's latest run, a later session
-of a campaign among them, is drawn as a chat is (item 705): its agent's face and name over what it is, and the live mark
-where its age would stand and **Working…** in its last line; a session wears the campaign's target in its last line. They are `GET
+left or kept for you, and a run whose browser you took over) and what works (the runs going on, and a run delegated
+by another; a schedule about to fire is no work yet, and stands under the home's **Due
+today**, item 608), each a chat's row under a label, **Needs you** and **Working N** (items 836 and 2102); a row opens the run. A run at work that is no chat's latest run is drawn as a
+chat is (item 705): its agent's face and name over what it is, and the live mark where its age would stand and
+**Working…** in its last line. They are `GET
 /api/activity`, which carries the runs that ended today too, for the home's **Today** strip; the Activity page that
 showed it all is gone (item 364), and its address leads to the home. A run that ended shows how long
 it took and what it cost in tokens. The rows of what waits and what works, and the strip, follow the lifecycle
@@ -251,8 +247,7 @@ face, its greeting and the composer alone until Settings › General › Chat �
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and
 then While you were away is not even read); the sidebar still lists the chats that wait and work. With it on, under
 the composer, the **Today** strip
-lists it: what waits for you, what works, what is due later today (the schedules that fire and the campaigns whose next
-session starts), what was learned today (the lessons and the day's journal) and what ended, each row opening what it is
+lists it: what waits for you, what works, what is due later today (the schedules that fire), what was learned today (the lessons and the day's journal) and what ended, each row opening what it is
 about; two rows a section (a run without the runs it delegated), then **Show N more**, which shows the section's others
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
@@ -586,7 +581,7 @@ A run opens as a conversation under the bar's breadcrumb: the agent's badge and 
 the warning's while it waits for you, the bad's once it failed (the face is not drawn in the bar; it was a breath, an amber
 ring, a tick and red). The panel button sits on the
 right; the run's facts (its state,
-agent, model, approval mode, goal mode, campaign, work, time, mode, start and id) are under More on the side panel,
+agent, model, approval mode, goal mode, work, time, mode, start and id) are under More on the side panel,
 closed the first time (items 452 and 544). Your goal is the
 first message, on the raised surface of your messages (items 832 and 1324). What you write reads there as markdown, as an
 answer does: its headings, lists (nested as far as their items are indented, with a block of code or a quote under an
@@ -839,8 +834,8 @@ task**, where its **Send now** stops the run and starts it in its place (item 21
 it into the run instead, see [How a run works](runs.md#how-a-run-works)), unless
 Settings › General › Messages has it steer the run now, **Add to task**; the send, its tooltip, its name to a screen
 reader and the box's placeholder say which. A message that starts the chat's next run (the run before it ended) is in the chat the moment it is sent (item 1999, as the iPhone app does it): its words leave the box, its bubble stands under the conversation with a quiet **Pending** at its right edge, and under it the agent's typing dots say **Starting…** until the page of the new run is open; a send Dot refuses takes the bubble away and gives the words back to the box. The run's choices (its model, reasoning and options) shown from the
-button beside the "+" stand at the right, by the microphone and the send, on every page. Where one way alone is open (a held run, a campaign's
-session, a run a Terminal command drives) the send names that way. A message queued waits above the box: a sheet whose head (Queued
+button beside the "+" stand at the right, by the microphone and the send, on every page. Where one way alone is open (a held run, a run a
+Terminal command drives) the send names that way. A message queued waits above the box: a sheet whose head (Queued
 and the count) folds it, with a row per message: an up and a down arrow that move it a place (32 px with a pointer, 44 px on a phone,
 disabled at the ends of the queue, each a button a key presses too; there is no drag, item 1348, which on a phone took
 the swipe that scrolls the chat), its text on one line (all of it in the tooltip), a pencil that edits it in the box (the send says Save; Escape or Cancel
@@ -890,8 +885,7 @@ in the background is never queued (see [Runs and tools](runs.md#tools)). A messa
 once, as the screen it was sent from does: when the run is queued, once the page's stream is back after a break, and as
 a phone's page that the browser loads again opens; what was typed there and not sent goes with it. A page of an earlier
 run of the chat (opened from the sidebar's Activity, a link or its address) stays where it is, and so does a page while
-a question its run left is open on it, until none is (item 451). In a campaign's chat the message steers the
-session. The box holds the home's choices too, in its Chat settings (item 2015): the mode (Auto, which a chat keeps for its next messages, each settled by its own words), the model with its reasoning, and the approvals and goal mode of the chat, and a follow-up or a queued message starts its run with them on the same thread, for the same agent. The chat keeps them (item 199): those its first run started with, then each one chosen in the box, at once and
+a question its run left is open on it, until none is (item 451). The box holds the home's choices too, in its Chat settings (item 2015): the mode (Auto, which a chat keeps for its next messages, each settled by its own words), the model with its reasoning, and the approvals and goal mode of the chat, and a follow-up or a queued message starts its run with them on the same thread, for the same agent. The chat keeps them (item 199): those its first run started with, then each one chosen in the box, at once and
 for every browser, so a reload, a restart of the daemon or a run moved to a standby model leaves them as they are (a
 chat from before has the open run's until its next run starts; a Task kept before Auto, item 495, reads as Auto, which
 settles a task unless a message's words ask only to look). They are not kept in the browser as the home's are, and
@@ -911,7 +905,7 @@ Settings › Models, which the timeline notes too; **Change the chat size** unde
 model (item 396). It reads the run's `scaffold` and `assistant` events and asks the model nothing. A run the daemon cut
 off offers **Continue** on a line above the box. The run's facts stand under More on the side panel (items 452
 and 544), closed the first time and as the browser last left it after: the status, the agent of a chat with one, the
-model and its reasoning level, the approval mode, goal mode when it is on, the campaign of a session, the tool calls
+model and its reasoning level, the approval mode, goal mode when it is on, the tool calls
 (with the failed ones), the tokens (of every model call of the run: its steps and its side calls, such as compactions,
 reviews and the goal check), the compactions once there is one, the duration, and the run's mode, its start and its id
 (with a copy button); its other sections hold the files the chat changed (Changes), the
@@ -955,7 +949,7 @@ in the head of the run opens it (the choice is kept in the browser); open, it si
 is a drawer below that, and on a phone a sheet that rises from the foot (item 296). The run's head is the top bar
 itself: the breadcrumb on the left, the panel button on the right; the bar is solid with a hairline under it once the
 page has scrolled (item 1329), so nothing scrolls under a blur, the panel stays in place under it, and the box stays at the bottom. Every other page names
-itself in the same bar (Agents, Campaigns, Settings) and opens with one line of description. A run's page, live or over, opens at
+itself in the same bar (Agents, Settings) and opens with one line of description. A run's page, live or over, opens at
 its end, where its next words come or its newest message stands, and stays there as the earlier turns fill in above (items
 403 and 440). What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
 whole at its foot; an older turn reads its work only as the reader scrolls up to it (item 708). The six runs opened
@@ -1009,7 +1003,7 @@ background while a run works (`[browser] raise_window`, off by default, items 97
 behind, the app you were in gets the focus back right after Chrome starts and after a page opens a tab of its own, and
 switching tabs does not raise the window; Settings › Browser has the switch "Bring Chrome to the front while working"
 for the other way round. **Take over** holds the run at its next tool call, brings its tab to the front either way, in
-the Chrome the run works in (a campaign's session, in the campaign's), and the pill reads "You have control" (when the
+the Chrome the run works in, and the pill reads "You have control" (when the
 tab cannot be brought up, the run is not held): the Chrome window is on your Mac, so sign in, pass a CAPTCHA or do a
 step yourself; **Return control** lets the run go on, and the result of the tool call that waited tells the model how
 long you had the browser and that the page may have changed, so it takes a snapshot first, which shows `[hidden]` for
@@ -1025,7 +1019,7 @@ you.
 Your taps, scrolls and keys reach the page as fractions of its picture, which the page's own size turns into points, so
 Chrome's zoom and the scaling of the picture do not move them; they wait a moment for a step that was under way and land
 only while the run is held, so input sent before **Return control** never comes after it. The picture and the input come
-from the browser the run works in, a campaign's Chrome too. The `takeover` event then says `by: "screen"` and whether
+from the browser the run works in. The `takeover` event then says `by: "screen"` and whether
 the request came by a name of `[server] reach` rather than this Mac's own address (`via_reach_name`, a hint, never a
 decision), and the `handback` event counts the clicks and scrolls and says whether anything was typed, never what, a
 batch still being done included. Neither **Return control** nor the run's end waits on the page (item 479): the hold
@@ -1097,7 +1091,7 @@ search of the settings (item 1336: `/` takes the focus while the settings are op
 first match; it reads each page's name, its line and its words), then the settings' groups of rows (item 999, the phone's
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **General**, **Appearance**, **Rules**, **Memory**, **Vault** and **Snapshots**; under **Agents**
-Bots, Models, Browser, Web search, **Scheduled tasks** (item 1337: what was the Schedules page), Campaigns and
+Bots, Models, Browser, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
 Self-improvement; under **Connections** Connectors, Plugins, Skills, AI services, Phone, Channels and Hooks; under
 **Maintenance** System, Self-repair, Diagnostics and Speed; under **About** Open source licences. A row is a small mark and its
 name, with what it holds at its right (how many notes Dot keeps, how many items the vault holds, how many schedules are
@@ -1113,8 +1107,7 @@ under it at the full width, and the bar names the page alone. The addresses are 
 opens AI services); the pages that were top-level ones are rows of it now, and their old addresses lead to them with what they
 carry: Memory, Rules and System (`#/memory`, `#/rules`, `#/system`), the page that was called Customize (`#/customize/plugins`, `/skills`,
 `/connectors`, and a plugin's or a service's page under them) and `#/connect` to Plugins, Skills and Connectors,
-`#/agents` (not an agent's own page, `#/agents/<id>`, which is its conversation) and `#/campaigns/<id>` to Agents and
-Campaigns, `#/diagnostics` and `#/licences` to Diagnostics and Open source licences, and `#/schedules` to Scheduled
+`#/agents` (not an agent's own page, `#/agents/<id>`, which is its conversation) to Agents, `#/diagnostics` and `#/licences` to Diagnostics and Open source licences, and `#/schedules` to Scheduled
 tasks. **Snapshots** (item 405) is the window captured into
 the box by both Command keys pressed together: see below.
 
@@ -1268,7 +1261,7 @@ item 371) shows the notices that come with the pages (the fonts, the icons, and 
 whose copyright Dot keeps), the Python packages installed beside the daemon with the licence each one's metadata names
 and a search, and the tools Dot uses (Google Chrome, Ollama, Node.js, Tailscale, OpenCode), each with where it is on
 this Mac or that it is not, looked for on the PATH of the owner's shell (`GET /api/licences`).
-Both pages, like the other pages under another (an agent's, a team's or a campaign's page, Handoffs, a service's page), have
+Both pages, like the other pages under another (an agent's or a team's page, Handoffs, a service's page), have
 their link back at their top in a wide window, with the sidebar beside them too (item 380): the sidebar names the list
 they are under, not the page itself. On a phone the table of processes scrolls sideways in its box, its edge fading
 while more lies to the right.
@@ -1341,9 +1334,9 @@ metadata (10/14 and 11/14, `--text-3xs` and `--text-2xs`: an age, a count, a sho
 line-height (12/16 badges and chips, 13/18 meta and hints, 14/20 the interface, 14/22 prose and the composer, 16/24
 section titles, 18/26 page titles, 24/30 the greeting), three weights (400 text, 500 labels and names, 600 titles), tabular numerals throughout; a unit
 test refuses any size, weight, line-height or family in the sheets that is not one of these tokens. Surfaces: a box of the
-pages (a card, a settings' group, a tile) has no frame of its own, a surface on a 12 px corner (the same on a phone: one
-design language, item 1324) drawn by a hairline ring of the border colour (`--box-shadow`) rather than a shadow, and the
-contrast setting frames it again; a box within a box is a soft fill; a card holds 16 px of room (the compact density
+pages (a card, a settings' group, a tile) has no frame of its own: in light a white card on the grey page, a step apart
+as the phone groups them (item 2313), on a 24 px corner (`--radius-section`, the phone's, item 2314) with no line around
+it and none between its rows, and the High contrast theme and the contrast setting draw the line again; a box within a box is a soft fill; a card holds 16 px of room (the compact density
 keeps 12); only what floats casts a shadow (menus, dialogs, sheets and the panel of questions that takes the composer's place; the composer itself is a hairline box and casts none; a menu's rows are 28 px tall and its
 icons of a 1.5 stroke against the interface's 1.75); the radii are a 0.5 rem scale, one token for each kind of box
 (`--radius-*` in `app.css`), and what is fully round takes `--radius-pill`, which is the one place that says what that is;
@@ -1354,10 +1347,10 @@ chat's name and last line in the sidebar are cut with an ellipsis where they run
 last word (`text-wrap: pretty`); section labels are sentence case; the facts of a row are spans a gap apart rather than one dotted
 string; an empty page or list stands a mark in a 36 px rounded square, a title and one line that says what brings something there,
 in the middle of its place (item 407); a chat is drawn as a messaging app draws one (item 832): your messages on one raised
-surface (`--msg-me`, one step off the page: lighter in dark, a shade darker in light, item 1324) on a 10 px corner with 8 by 12 px
+surface (`--msg-me`, one step off the page: lighter in dark, a shade darker in light, item 1324) on a 20 px corner (`--radius-bubble`, the phone's, item 2315) with 8 by 12 px
 of room, two of yours in a row on a touch screen joined at a 4 px corner, and what Dot and its agents say, the
-answer and the lines along the way, in a quiet bubble of their own beside the face (`--msg-agent`, the same corner and
-room as yours, as wide as its words up to the column; a quiet note on the way, which reads as a note in a log, keeps no
+answer and the lines along the way, in a quiet bubble of their own beside the face (`--msg-agent`, the card tone since
+item 2315, the same corner and room as yours, as wide as its words up to the column; a quiet note on the way, which reads as a note in a log, keeps no
 fill), on every width and in the iPhone app alike (item 2122, the owner's ask of 2026-11-28; items 854 and 1335 had
 these words on no fill before); the steps, the cards and the pages stand outside a bubble; a message a routine sent (a schedule's, a watcher's or a hook's
 run, item 2021) is the one box you did not write: one compact row on the same surface, a pill closed, with the
@@ -1383,7 +1376,7 @@ labels on the interface line and hints on the small one, the composer's menus (a
 no ground at rest, a tint under the pointer) that open a panel above them, the providers'
 marks served from `static/icons/providers/` with their licences, table rows 40 px with their content on the middle;
 `#/controls` shows every control on one page for checking a look. Faces: every actor is a character (below); an agent
-wears the look you choose, Dot its own (Settings › General), and an actor without one (a delegated run, a campaign, a
+wears the look you choose, Dot its own (Settings › General), and an actor without one (a delegated run, a
 schedule) the shape and colour its id's hue gives it, one of eight, so it keeps its face in the sidebar, the lists, the
 rows of a chat and the bar of its own page. Characters: the animated faces (`static/js/character/`) are a port of bloub
 (github.com/jeremy-prt/bloub, MIT, Jérémy Perret) to plain ES modules, one filled shape with two eyes that are holes in
@@ -1431,12 +1424,10 @@ light on the way in; a screenshot tour (`tests/smoke/test_tour.py`) photographs 
 While you are elsewhere, the tab title counts the approvals that wait: `(2) Chat · Dot`. Settings › General ›
 Notifications adds desktop notifications (off until you switch them on; the browser asks for its permission on that
 click): Dot says when it asks for an approval, a question or your help, and when it leaves you a question that a run
-could not wait for (a `yolo`, scheduled or campaign run goes on without the answer). Task end notices say when the
+could not wait for (a `yolo` or scheduled run goes on without the answer). Task end notices say when the
 task succeeded, failed or the goal check found it blocked. A stopped task and sub-run ends stay quiet. Task notices
 use fixed copy and open the chat for details. A schedule's run is told at its own notification level, as described
-in [Memory and schedules](memory-and-schedules.md). Dot also tells when a campaign ends by itself
-(achieved, or stopped by the emergency stop, by `campaign_max_sessions` or by `campaign_failed_sessions`, item 724);
-when a schedule misses a firing that nobody saw (overdue, or its run could not start; told once while the reason stays
+in [Memory and schedules](memory-and-schedules.md). Dot also tells when a schedule misses a firing that nobody saw (overdue, or its run could not start; told once while the reason stays
 the same, and not at its level "never"); when a repeating schedule is switched off because its runs failed so many times
 in a row (item 458, once); and when Dot has something to tell you on its own: the first line of the morning brief (item
 570) and what a watcher tells (item 571; see [Dot comes to you](proactive.md)). It says nothing while you are looking at
@@ -1686,7 +1677,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /runs/{id}/chat-context`                                                   | the tool calls of the chat's turns before the run that succeeded, for the side panel's context (item 650) |
 | `POST /teach`, `GET\|DELETE /teach/{thread_id}`, `POST /teach/{thread_id}/stop`, `/draft`, `/save`, `GET /teach/{thread_id}/screencast` | a task the owner shows Dot once: start the recording of the chat's tab, the steps as they come, stop it, the review model's draft of the skill, the saving of it (`{"skill": …}`), the discarding, and the tab's frames while it goes on (item 423) |
 | `POST /runs/{id}/loop` (`{"every": "30m", "text": …}`)                         | a loop of the run's chat (item 281): a schedule of the chat, returned |
-| `GET\|POST\|PUT /threads/{id}/queue`, `POST /threads/{id}/queue/resume`         | a chat's queue (`held`, `messages`); queue a message (`text` and the choices of `POST /runs`; 409 for a chat with no run yet, a campaign's, or the thread of a delegated run); reorder it (`{"ids": […]}`, each once); resume a held one, also in a chat with no run left |
+| `GET\|POST\|PUT /threads/{id}/queue`, `POST /threads/{id}/queue/resume`         | a chat's queue (`held`, `messages`); queue a message (`text` and the choices of `POST /runs`; 409 for a chat with no run yet or the thread of a delegated run); reorder it (`{"ids": […]}`, each once); resume a held one, also in a chat with no run left |
 | `PATCH\|DELETE /queue/{id}` (`{"text": …}`), `POST /queue/{id}/steer`            | edit or take out a queued message, its files too when `attachments` names them (item 376; left out, they stay); send it to the run at work now (409 with none); 409 while its run is starting; each answers with the queue, each message's `files` named |
 | `POST /queue/{id}/now`                                                            | start a queued message as its chat's next run now (item 2106): the run at work there stops and the message starts in its place, the rest of the queue after it; with none at work it starts at once, a stop's or a crash's hold let go, also in a chat with no run left; 409 for a run a `dotx` command drives or one still starting; answers with the queue |
 | `POST /attachments` (`{"name", "media_type", "data_b64"}`)                      | keep a file for a message; `POST /runs` and `steer` name it in `attachments` |

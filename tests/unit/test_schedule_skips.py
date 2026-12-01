@@ -109,7 +109,7 @@ async def test_a_task_started_by_hand_ends_the_count_and_a_count_beside_a_status
         thread: ThreadRecord = await store.create_thread("Report", "scheduler")
         run: RunRecord = await store.create_run(
             thread.id, "Write it.", "task", "ollama:a", None, "scheduler", "medium", "standard", None, "ask", False,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         await store.record_schedule_hand_run(record.id, time.time(), thread.id, run.id)
         started: ScheduleRecord = await store.get_schedule(record.id)

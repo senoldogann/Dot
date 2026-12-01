@@ -89,7 +89,7 @@ async def _skipped(runtime: Runtime, name: str, times: int) -> tuple[ThreadRecor
     for a busy chat."""
     thread: ThreadRecord = await runtime.store.create_thread(name, "test")
     run: RunRecord = await runtime.store.create_run(
-        thread.id, name, "task", OPUS, None, "test", "medium", "standard", None, "yolo", False, None, None, None
+        thread.id, name, "task", OPUS, None, "test", "medium", "standard", None, "yolo", False, None, None
     )
     await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
     soon: float = time.time() + 600

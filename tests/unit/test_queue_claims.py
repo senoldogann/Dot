@@ -73,7 +73,6 @@ async def test_a_claim_waits_for_a_held_queue_and_for_the_run_at_work_on_the_cha
             "ask",
             False,
             None,
-            None,
             "owner-b",
         )
         assert await store.claim_queued(thread.id, "owner-a") is None
@@ -168,7 +167,6 @@ async def test_a_claimed_message_whose_run_its_gone_process_made_leaves_the_queu
             None,
             "ask",
             False,
-            None,
             None,
             "gone",
         )

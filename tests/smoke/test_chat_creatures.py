@@ -122,7 +122,6 @@ async def _ended_chat(
         None,
         "ask",
         False,
-        None,
         agent_id,
         None,
     )

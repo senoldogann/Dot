@@ -1,8 +1,7 @@
 """``add_proof`` (item 1853): a run adds a check that has to exit 0 before it counts as done.
 
-A task run adds it to its own checks; a session of a campaign adds it to the campaign's, which every later session's
-claim is held to, so that write carries the ``persistence`` flag as ``campaign_targets`` does. Adding runs nothing:
-Dot runs the checks at the run's finish (and at a campaign's claim) as ``shell`` calls of the run, through the gate.
+A task run adds it to its own checks, a write that carries the ``persistence`` flag. Adding runs nothing: Dot runs the
+checks at the run's finish as ``shell`` calls of the run, through the gate.
 Checks are only added: no tool changes or removes one, so a run cannot soften what it is held to.
 """
 
@@ -23,7 +22,6 @@ from dotagent.store.models import (
     DEFAULT_PROOF_TIMEOUT_S,
     MAX_PROOF_CHECKS,
     MAX_PROOF_TIMEOUT_S,
-    CampaignRecord,
     ProofCheck,
     ProofCommand,
     RunRecord,
@@ -50,26 +48,9 @@ class AddProofArgs(ToolArgs):
     )
 
 
-# What a check holds the run or, in a campaign's session, every later session to: written as a lasting note is, so once
-# the run has read untrusted content the policy asks first (the context does not say whether the run is a session).
+# What a check holds the run to: written as a lasting note is, so once the run has read untrusted content the policy
+# asks first.
 _HOLDS_LATER_WORK: tuple[Flag, ...] = ("persistence",)
-
-
-async def _add_to_campaign(campaign: CampaignRecord, check: ProofCheck, ctx: ToolContext) -> ToolResult:
-    try:
-        fresh: tuple[ProofCheck, ...] = added(campaign.proofs, (check,))
-    except ValueError as exc:
-        return fail(f"{exc}. A check cannot be removed; claim with the ones set.")
-    if not fresh:
-        return ok(f"The campaign already has this check: {check.command}")
-    await ctx.runtime.store.add_campaign_proof(campaign.id, check)
-    await ctx.runtime.store.add_campaign_entry(
-        campaign.id, ctx.run_id, "note", f"A proof check was added: {check.command} (limit {check.timeout_s} s)", {}
-    )
-    return ok(
-        f"Added to the campaign's proof: `{check.command}`. Every claim of its outcome runs it first, and is refused "
-        "unless it exits 0."
-    )
 
 
 async def _add_to_run(check: ProofCheck, ctx: ToolContext) -> ToolResult:
@@ -97,8 +78,6 @@ def build_proof_tool() -> RegisteredTool:
         too_long: str | None = limit_refused((check,), ctx.runtime.config.shell.max_timeout_s)
         if too_long is not None:
             return fail(f"Not added: {too_long}.")
-        if record.campaign_id is not None:
-            return await _add_to_campaign(await ctx.runtime.store.get_campaign(record.campaign_id), check, ctx)
         return await _add_to_run(check, ctx)
 
     def classify(args: AddProofArgs, ctx: ToolContext) -> ActionInfo:
@@ -114,8 +93,8 @@ def build_proof_tool() -> RegisteredTool:
     return make_tool(
         name=ADD_PROOF_TOOL,
         description=(
-            "Add a proof check: a command that must exit 0 before the run (or, in a campaign's session, the campaign) "
-            "counts as done, such as the tests of what you changed. Dot runs every check when you finish with success "
+            "Add a proof check: a command that must exit 0 before the run counts as done, such as the tests of what "
+            "you changed. Dot runs every check when you finish with success "
             f"and sends you back with the output of one that fails. At most {MAX_PROOF_CHECKS}; a check cannot be "
             "changed or removed. Add one when the owner names a check that must pass, or when the goal has a "
             "command that proves it."

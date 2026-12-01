@@ -119,7 +119,7 @@ async def _run_in(store: Store, status: RunStatus, number: int) -> RunRecord:
     """A run in ``status``, in a chat of its own (a chat has one run at work at a time)."""
     thread: ThreadRecord = await store.create_thread(f"chat {number}", "test")
     run: RunRecord = await store.create_run(
-        thread.id, "goal", "task", "ollama:a", None, "test", "medium", "standard", None, "ask", False, None, None, "o"
+        thread.id, "goal", "task", "ollama:a", None, "test", "medium", "standard", None, "ask", False, None, "o"
     )
     if status != "queued":
         await store.set_run_status(run.id, status)

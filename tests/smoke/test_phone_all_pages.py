@@ -3,7 +3,7 @@ text of a card's head is written across another's, and a list row spends its wid
 the line of its title. WebKit as the owner's iPhone, at 320, 360, 390 and 430 px, light and dark, over a served daemon
 with something to show on each page.
 
-The measures are the faults of the owner's own screens (Campaigns, Schedules and Customize, 2026-10-20), taken from
+The measures are the faults of the owner's own screens (Schedules and Customize, 2026-10-20), taken from
 the page as it is drawn: a box wider than the window, a box of no width whose words spill out of it, a card's head whose
 name the line beside it squeezed away, a row whose face or switch took a column and whose buttons then stood on a line
 of their own. No network and no model service is used."""
@@ -30,7 +30,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
-from dotagent.store.models import ThreadRecord, VaultRecord
+from dotagent.store.models import VaultRecord
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
 
@@ -38,8 +38,6 @@ TOKEN: str = "phone-pages-test-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _WIDTHS: tuple[int, ...] = (320, 360, 390, 430)
 _SCHEMES: tuple[Literal["light", "dark"], ...] = ("light", "dark")
-_CAMPAIGN_GOAL: str = "Collect 50 leads into leads.csv and keep a count of the ones that answered"
-_CAMPAIGN_TITLE: str = "Find leads for the studio and write what each one answered"
 _SCHEDULE_GOAL: str = "Read the inbox in the morning and list what needs an answer"
 _TEAM_PURPOSE: str = "Reads what the studio's clients wrote, finds what each of them asked for and drafts the answers"
 
@@ -197,13 +195,9 @@ async def _vault(runtime: Runtime) -> None:
 
 
 async def _fill(runtime: Runtime, port: int) -> str:
-    """Something to show: a campaign with a long title and goal, a schedule with options of its own, and a team of eight
+    """Something to show: a schedule with options of its own, and a team of eight
     agents with long names and roles (item 610), and some of the vault's items; the team's id."""
     await _vault(runtime)
-    thread: ThreadRecord = await runtime.store.create_thread(_CAMPAIGN_TITLE, "test")
-    await runtime.store.create_campaign(
-        _CAMPAIGN_TITLE, _CAMPAIGN_GOAL, thread.id, SCRIPTED_MODEL, "medium", "standard", None, "ask", (), "own", ()
-    )
     async with httpx.AsyncClient(
         base_url=f"http://127.0.0.1:{port}",
         headers={"Authorization": f"Bearer {TOKEN}"},
@@ -263,10 +257,9 @@ async def _page(browser: Browser, port: int, width: int, scheme: Literal["light"
     return page
 
 
-# The pages with something on them that this daemon has: the owner's three that were broken, and the ones that share
+# The pages with something on them that this daemon has: the owner's ones that were broken, and the ones that share
 # their heads and rows.
 _ROUTES: tuple[str, ...] = (
-    "/campaigns",
     "/schedules",
     "/customize/plugins",
     "/customize/connectors",
@@ -278,7 +271,7 @@ _ROUTES: tuple[str, ...] = (
     "/diagnostics",
 )
 # The pages whose looks at a phone's widths are kept as pictures for reading by eye.
-_SHOWN: tuple[str, ...] = ("/campaigns", "/schedules", "/customize/plugins", "/customize/connectors", "/agents")
+_SHOWN: tuple[str, ...] = ("/schedules", "/customize/plugins", "/customize/connectors", "/agents")
 
 
 # Pages looked at side by side: each waits its 900 ms on its own, so three at once take a third of the time of one by

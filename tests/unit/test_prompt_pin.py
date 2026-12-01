@@ -50,7 +50,7 @@ def _inputs(
 ) -> PromptInputs:
     inputs: PromptInputs = collect_prompt_inputs(
         "task", "ui", "aggressive", approvals, "wait", False, False, Path("/tmp/work"), [], 0,
-        tools, skills, 0, None, [], None, team, (), None, "full", NO_HARNESS,
+        tools, skills, 0, [], None, team, (), None, "full", NO_HARNESS,
     )  # fmt: skip
     return inputs.model_copy(update={"today_text": today})
 

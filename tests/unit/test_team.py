@@ -68,7 +68,6 @@ def _prompt_for(agent: AgentBrief | None, tool_names: list[str], team: tuple[Age
             tool_names,
             [],
             0,
-            None,
             [],
             agent,
             team,
@@ -168,7 +167,6 @@ def _run(status: str, result: str) -> RunRecord:
         once=None,
         approvals="yolo",
         goal_mode=False,
-        campaign_id=None,
         agent_id="agt_1",
         rewindable=False,
     )

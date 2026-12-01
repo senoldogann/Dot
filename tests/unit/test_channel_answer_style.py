@@ -23,7 +23,6 @@ def _prompt(source: str) -> str:
         [],
         [],
         0,
-        None,
         [],
         None,
         (),

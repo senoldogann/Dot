@@ -333,7 +333,6 @@ async def _store_turn(store: Store, thread_id: str, said: tuple[str, str]) -> Ru
         False,
         None,
         None,
-        None,
     )
     await store.append_messages(thread_id, [user_message(said[0], ()), assistant_message(said[1], None, ())])
     await store.set_run_status(run.id, "done")
@@ -381,7 +380,6 @@ async def test_a_rewind_across_a_compaction_reads_the_history_kept_aside_and_is_
         False,
         None,
         None,
-        None,
     )
     await store.append_messages(thread.id, [user_message("four", ()), assistant_message("a4", None, ())])
     await store.replace_messages(thread.id, [user_message("one to four, in short", ())])
@@ -417,7 +415,6 @@ async def test_a_rewind_across_a_compaction_reads_the_history_kept_aside_and_is_
         False,
         None,
         None,
-        None,
     )
     assert not helper.rewindable
     await store.set_run_status(helper.id, "done")
@@ -443,7 +440,6 @@ async def test_a_rewind_across_a_compaction_reads_the_history_kept_aside_and_is_
         None,
         "ask",
         False,
-        None,
         None,
         None,
     )

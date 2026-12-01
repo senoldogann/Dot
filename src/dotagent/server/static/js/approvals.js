@@ -24,17 +24,12 @@ const STATUS_LABEL = { approved: t("approvals.approved"), denied: t("approvals.d
 // The note the daemon gives a step nobody answered in time (agent/approvals.py): the settled line says it in its words.
 const EXPIRED_NOTES = new Set(["no decision before the deadline", "kept past its time"]);
 // What becomes of the answer to a question a run left (`leftNote` of a card): it carries the work on in the run's
-// conversation, or, for a session of a campaign, reaches the session while it works and the next session after that.
+// conversation.
 export const LEFT_IN_RUN = t("approvals.theTaskWentOnWithout");
-export const LEFT_IN_CAMPAIGN = t("approvals.theSessionWentOnWithout");
 // What a step kept for the owner (item 482) says: nobody answered it in time, so the run went on without it.
 const KEPT_NOTE = t("approvals.nobodyAnsweredInTimeSo");
 // What a question kept for the owner's yes (item 483) says: Allow once lets the run do this exact step once.
 const KEPT_ASK_NOTE = t("approvals.nobodyAnsweredInTimeSo2");
-// The same for a step a session of a campaign kept (item 484): the answer reaches the session while it works, and the
-// campaign's next session after that.
-const KEPT_IN_CAMPAIGN = t("approvals.nobodyAnsweredInTimeSo4");
-const KEPT_ASK_IN_CAMPAIGN = t("approvals.nobodyAnsweredInTimeSo5");
 
 /** The common shape of an approval, from a stored record. */
 export function fromRecord(record) {
@@ -48,8 +43,6 @@ export function fromRecord(record) {
     status: record.status,
     note: record.note,
     keptUntil: record.kept_until ?? null,
-    // The campaign a kept step belongs to (item 484), a session's helper's too (item 485).
-    scopeCampaignId: record.scope_campaign_id ?? null,
   };
 }
 
@@ -65,7 +58,6 @@ export function fromEvent(runId, data) {
     status: "pending",
     note: "",
     keptUntil: null,
-    scopeCampaignId: null,
   };
 }
 
@@ -354,15 +346,15 @@ function targetBlock(target, label, name) {
 }
 
 /** What a kept step's card says of it: what I did it does, and until when the step waits. */
-function keptNote(handoff, keptUntil, inCampaign) {
-  const said = inCampaign ? (handoff ? KEPT_IN_CAMPAIGN : KEPT_ASK_IN_CAMPAIGN) : handoff ? KEPT_NOTE : KEPT_ASK_NOTE;
+function keptNote(handoff, keptUntil) {
+  const said = handoff ? KEPT_NOTE : KEPT_ASK_NOTE;
   return t("approvals.saidItWaitsUntilDatetime", { said, dateTime: dateTime(keptUntil) });
 }
 
 /**
  * A card for one approval. `onSettled(decided)` runs once the daemon answered a decision: `decided` is the decided
  * record when it took the decision, null when it refused it (made already, or not possible now). `leftNote` says what
- * becomes of the answer to a question the run left (LEFT_IN_RUN or LEFT_IN_CAMPAIGN). `chat` is the chat the card stands in
+ * becomes of the answer to a question the run left (LEFT_IN_RUN). `chat` is the chat the card stands in
  * (its thread), which an answer made with no link is kept under, in order with the rest of what was done in it (item 1523);
  * a card with none keeps it under its run. `onUseHere`, where the card
  * stands beside the run's view, is offered on the hand-off of a browser step: use the page from this screen (item 475).
@@ -601,7 +593,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
         text === "" ? null : el("div", { class: service === null ? "approval-text" : "approval-text muted" }, text),
         why === null ? null : el("div", { class: "small muted approval-why" }, why),
         several ? el("div", { class: "small muted" }, t("approvals.chooseOneOrMoreThen")) : null,
-        isLeft ? el("div", { class: "small muted" }, isKept ? keptNote(isHandoff, approval.keptUntil, approval.scopeCampaignId !== null || leftNote === LEFT_IN_CAMPAIGN) : leftNote) : null,
+        isLeft ? el("div", { class: "small muted" }, isKept ? keptNote(isHandoff, approval.keptUntil) : leftNote) : null,
         // A chip is left out only when the words are the step's own, the command cut out of them, never a reason's.
         isQuestion ? options : isBudget ? null : targetBlocks(approval.args),
         isQuestion || isHandoff || isBudget ? null : foldedDetails(chipsOf(approval.args, words?.cut ? text : ""), approval.severity, policyWords),

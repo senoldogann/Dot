@@ -85,7 +85,6 @@ async def _start(store: Store, thread: ThreadRecord, goal: str, owner: str | Non
         "ask",
         False,
         None,
-        None,
         owner,
     )
 

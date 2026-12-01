@@ -12,7 +12,7 @@ _RUN: RunRecord = RunRecord(
     id="run-1", thread_id="thread-1", goal="Write the memo.", mode="task", model="claude_code:sonnet", status="done",
     created_at=1.0, finished_at=2.0, result="Done.", steps=2, input_tokens=90_000, output_tokens=400,
     parent_run_id=None, source="eval", effort=None, speed="standard", once=None, approvals="ask", goal_mode=False,
-    campaign_id=None, agent_id=None, rewindable=False,
+    agent_id=None, rewindable=False,
 )  # fmt: skip
 
 

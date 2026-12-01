@@ -1,11 +1,10 @@
-"""Proof checks (item 1853): commands that have to exit 0 before a task run or a campaign counts as done.
+"""Proof checks (item 1853): commands that have to exit 0 before a task run counts as done.
 
 A check is a command line with a time limit, set by the owner (``proof`` of ``POST /api/runs``, ``dotx run --proof``)
-or by a run (``add_proof``). A run's checks are its ``proof`` events, a campaign's its ``proofs`` column; both are only
-added to, never changed or removed, so a run cannot soften what it is held to. Dot runs them as ``shell`` calls of the
-run itself, through the same gate, sandbox and events as a call of the model's: the loop at a finish with success,
-``campaign_achieved`` before it judges a claim. Everything here is pure except :func:`run_checks`, which reads the
-store.
+or by a run (``add_proof``). A run's checks are its ``proof`` events, only added to, never changed or removed, so a run
+cannot soften what it is held to. Dot runs them as ``shell`` calls of the run itself, through the same gate, sandbox
+and events as a call of the model's, at a finish with success. Everything here is pure except :func:`run_checks`, which
+reads the store.
 """
 
 from collections.abc import Sequence
@@ -187,21 +186,6 @@ def not_run_text(outcomes: Sequence[ProofOutcome]) -> str:
 def with_proof_note(answer: str, text: str) -> str:
     """The answer a run ended with, followed by what its proof came to, under the goal check's mark."""
     return f"{answer}{GOAL_CHECK_MARK}{text}"
-
-
-def claim_refusal(outcomes: Sequence[ProofOutcome]) -> str:
-    """What ``campaign_achieved`` answers when the campaign's checks do not pass: those that failed with their output,
-    or, when one could not run, to write a setback and ask the owner."""
-    if never_ran(outcomes):
-        return (
-            f"Not accepted: {not_run_text(outcomes)} Write it in the ledger (setback), ask the owner with ask_user how "
-            "the check can run, and finish saying so in needs_from_user: the next session waits for their answer."
-        )
-    lines: str = "\n".join(_line(outcome) for outcome in unproven(outcomes))
-    return (
-        "Not accepted: the campaign's proof does not pass. These checks must exit 0, and did not:\n"
-        f"{lines}\nThe campaign goes on: fix what they show, then claim again."
-    )
 
 
 # The programs whose turns end without Dot's loop (the Claude plan's ``claude``, OpenCode): a run on one of them is not

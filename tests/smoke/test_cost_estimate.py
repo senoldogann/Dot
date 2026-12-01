@@ -102,7 +102,7 @@ async def test_the_list_is_fetched_with_its_etag_kept_and_a_failure_tried_three_
 async def _run(store: Store, model: str, parent: str | None) -> RunRecord:
     thread = await store.create_thread("Cost", "ui")
     return await store.create_run(
-        thread.id, "Cost", "task", model, parent, "ui", None, "standard", None, "ask", False, None, None, None
+        thread.id, "Cost", "task", model, parent, "ui", None, "standard", None, "ask", False, None, None
     )
 
 

@@ -236,10 +236,10 @@ def cut_off_by(run: RunRecord) -> CutOff | None:
 def handoff_of(run: RunRecord) -> HandOff | None:
     """Why a new run on ``run``'s thread is handed its goal, its last step and its plan: it was cut off, it is blocked,
     it failed, or the owner stopped it after it had taken a step (item 2278). ``None`` for a run that ended done, one
-    stopped before its first step, or a session of a campaign (the campaign's next session carries that). A scheduled
+    stopped before its first step, or a delegated run. A scheduled
     run is handed off only when it was cut off, so it can be resumed by hand; a blocked, failed or stopped firing is
     the schedule's own next session, not this note."""
-    if run.parent_run_id is not None or run.campaign_id is not None:
+    if run.parent_run_id is not None:
         return None
     cut: CutOff | None = cut_off_by(run)
     if cut is not None:
@@ -322,8 +322,8 @@ def can_resume(run: RunRecord, newest_run_id: str | None) -> bool:
     """Whether ``run`` may be resumed: it was cut off (any source, a schedule's firing included), or it is blocked,
     failed or was stopped by the owner after a step, and is not a scheduled run (:func:`handoff_of`), no other run
     started it, and it is the newest run still in its thread (``newest_run_id``, ``None`` once a rewind took them all
-    out), so nothing went on after it there. A session of a campaign is never resumed. The daemon resumes none of
-    these on its own but a cut-off (:func:`resumes_on_start`): a run the owner stopped goes on only when they say."""
+    out), so nothing went on after it there. The daemon resumes none of these on its own but a cut-off
+    (:func:`resumes_on_start`): a run the owner stopped goes on only when they say."""
     return run.id == newest_run_id and handoff_of(run) is not None
 
 

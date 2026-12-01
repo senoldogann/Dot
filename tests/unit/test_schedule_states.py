@@ -45,7 +45,7 @@ async def test_running_is_said_only_while_the_run_works(tmp_path: Path) -> None:
         thread: ThreadRecord = await store.create_thread("Digest", "scheduler")
         run: RunRecord = await store.create_run(
             thread.id, "Digest.", "task", "ollama:a", None, "scheduler", "medium", "standard", None, "ask", False,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         assert await store.mark_schedule_running(schedule.id, run.id)
         # The run ends, and its watch writes the outcome before a late "running".

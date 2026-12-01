@@ -140,7 +140,7 @@ async def test_the_watchers_are_named_in_the_language_the_owner_writes_in() -> N
             thread = await runtime.store.create_thread(goal, UI_SOURCE)
             await runtime.store.create_run(
                 thread.id, goal, "task", SCRIPTED_MODEL, None, UI_SOURCE, "medium", "standard", None, "ask", False,
-                None, None, None,
+                None, None,
             )  # fmt: skip
         assert await owner_language(runtime) == "tr"
         accounts.signed.append(_ADA)

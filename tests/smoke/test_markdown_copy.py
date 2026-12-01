@@ -160,7 +160,6 @@ async def _turn(runtime: Runtime, thread: ThreadRecord, goal: str, answer: str) 
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(run.id, "done", answer, {"status": "done", "result": answer, "needs": ""})
     return run

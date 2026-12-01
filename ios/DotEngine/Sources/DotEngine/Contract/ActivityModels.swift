@@ -10,7 +10,7 @@ public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
     public let id: String
     /// `waiting`, `working`, `recent`, `learned` or `due`.
     public let section: String
-    /// `run`, `delegated`, `campaign`, `approval`, `question`, `takeover`, `schedule`, `reflection`, `lesson`, `journal`.
+    /// `run`, `delegated`, `approval`, `question`, `takeover`, `schedule`, `reflection`, `lesson`, `journal`.
     public let kind: String
     public let title: String
     public let detail: String
@@ -25,8 +25,8 @@ public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
     public let parentRunId: String?
     /// The chat of the run at the top of a delegated run's chain (item 1074); `nil` for any other row.
     public let rootThreadId: String?
-    /// Whose face the row wears: the agent's id for an agent's run, the campaign's for a session, a delegated run's own;
-    /// `nil` for Dot's own.
+    /// Whose face the row wears: the agent's id for an agent's run, a delegated run's own; `nil` for Dot's
+    /// own.
     public let actorId: String?
     /// The chat the row's run works in, or the chat a due schedule fires into (item 2289); `nil` for a row of no chat
     /// and from a daemon older than it.
@@ -104,8 +104,6 @@ public struct AwayRun: Codable, Sendable, Hashable, Identifiable {
     public let runId: String
     public let title: String
     public let source: String
-    /// Whether it is a session of a campaign.
-    public let campaign: Bool
     /// The agent the run belongs to; `nil` for Dot's own.
     public let agentId: String?
     public let status: String
@@ -119,13 +117,12 @@ public struct AwayRun: Codable, Sendable, Hashable, Identifiable {
     public var id: String { runId }
 
     public init(
-        runId: String, title: String, source: String, campaign: Bool, agentId: String?, status: String, createdAt: Double, finishedAt: Double?, answer: String,
+        runId: String, title: String, source: String, agentId: String?, status: String, createdAt: Double, finishedAt: Double?, answer: String,
         threadId: String?
     ) {
         self.runId = runId
         self.title = title
         self.source = source
-        self.campaign = campaign
         self.agentId = agentId
         self.status = status
         self.createdAt = createdAt
@@ -135,7 +132,7 @@ public struct AwayRun: Codable, Sendable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case title, source, campaign, status, answer
+        case title, source, status, answer
         case runId = "run_id"
         case agentId = "agent_id"
         case threadId = "thread_id"
@@ -198,14 +195,13 @@ public struct AwayView: Codable, Sendable, Hashable {
     public let failed: Int
     public let cancelled: Int
     public let working: Int
-    public let campaignSessions: Int
     public let runs: [AwayRun]
     public let decisions: AwayDecisions
     public let decisionRuns: [AwayDecisionRun]
     public let drafts: Int
 
     public init(
-        since: Double, until: Double, done: Int, failed: Int, cancelled: Int, working: Int, campaignSessions: Int, runs: [AwayRun], decisions: AwayDecisions,
+        since: Double, until: Double, done: Int, failed: Int, cancelled: Int, working: Int, runs: [AwayRun], decisions: AwayDecisions,
         decisionRuns: [AwayDecisionRun], drafts: Int
     ) {
         self.since = since
@@ -214,7 +210,6 @@ public struct AwayView: Codable, Sendable, Hashable {
         self.failed = failed
         self.cancelled = cancelled
         self.working = working
-        self.campaignSessions = campaignSessions
         self.runs = runs
         self.decisions = decisions
         self.decisionRuns = decisionRuns
@@ -223,7 +218,6 @@ public struct AwayView: Codable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case since, until, done, failed, cancelled, working, runs, decisions, drafts
-        case campaignSessions = "campaign_sessions"
         case decisionRuns = "decision_runs"
     }
 }

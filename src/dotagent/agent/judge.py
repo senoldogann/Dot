@@ -4,7 +4,7 @@
 - whether a click on a browser control whose label no pattern of the policy knows publishes, sends, pays or deletes
   (:meth:`Judge.judge_click`): a probability at or above ``public_action_threshold`` gives the click the reason a
   pattern would have given it, so the policy treats it as a click on "Post" or "Delete";
-- whether a campaign's claim of its targets holds, and whether a run's answer in goal mode reaches its goal
+- whether a run's answer in goal mode reaches its goal
   (:meth:`Judge.judge_claim`): below ``target_threshold`` the claim is refused before the goal checker is asked;
 - what the page after a browser action shows (:meth:`Judge.judge_page`), when the action named what it expected to
   see: whether it shows that, and whether it is a login wall, a CAPTCHA or an error page, so the next turn starts from
@@ -159,7 +159,7 @@ class ClickJudgment(FrozenModel):
 
 
 class ClaimJudgment(FrozenModel):
-    """The probability that a campaign's claim holds, ``None`` when the judge is switched off or unavailable, and the
+    """The probability that a run's claim holds, ``None`` when the judge is switched off or unavailable, and the
     second answer when ``[judge] second_opinion`` asked for one."""
 
     probability: float | None
@@ -238,7 +238,7 @@ def render_page_check(check: PageCheck) -> str:
 
 
 def claim_state(goal: str, plan: str, targets: str, digest: str, facts: str, claim: str) -> JsonObject:
-    """What the typed judge reads of a claim that a goal or a campaign's targets are reached: what the goal checker
+    """What the typed judge reads of a claim that a goal is reached: what the goal checker
     reads."""
     return {
         "goal": goal,

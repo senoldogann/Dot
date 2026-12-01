@@ -20,7 +20,7 @@ async def _run(store: Store, source: str, results: list[tuple[str, bool, str, st
     """A run of ``source`` in a chat of its own whose tools gave ``results`` (tool, ok, text, site, tainted)."""
     thread = await store.create_thread("A chat", "ui")
     run: RunRecord = await store.create_run(
-        thread.id, "goal", "task", "ollama:m", None, source, None, "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", "ollama:m", None, source, None, "standard", None, "ask", False, None, None
     )
     for tool, ok, text, site, tainted in results:
         await store.add_event(

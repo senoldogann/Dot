@@ -71,7 +71,7 @@ def test_a_drawing_of_an_office_file_is_sandboxed_and_loads_only_its_own_parts()
 
 async def _ended_run(store: Store, thread: ThreadRecord) -> RunRecord:
     run: RunRecord = await store.create_run(
-        thread.id, "chart", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None, None
+        thread.id, "chart", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
     )
     await store.finish_run(run.id, "done", "done")
     return run

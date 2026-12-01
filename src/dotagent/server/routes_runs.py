@@ -21,7 +21,6 @@ from dotagent.agent.attachments import (
     upload_limit,
 )
 from dotagent.agent.budget import loosens, run_budget
-from dotagent.agent.campaign import session_number
 from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.first_text import RETRIED_EVENT
 from dotagent.agent.held_secrets import (
@@ -97,7 +96,6 @@ from dotagent.server.views import (
     AwayRead,
     AwayView,
     BudgetView,
-    CampaignChip,
     DecisionRequest,
     EventsQuery,
     LoopRequest,
@@ -126,7 +124,6 @@ from dotagent.store.models import (
     NO_PICKS,
     AgentRecord,
     ApprovalRecord,
-    CampaignRecord,
     ChatChoices,
     EventRecord,
     ProofCheck,
@@ -200,17 +197,6 @@ async def _account_of(store: Store, run_id: str) -> RunAccount:
     )
 
 
-async def _campaign_of(store: Store, run: RunRecord) -> CampaignChip | None:
-    if run.campaign_id is None:
-        return None
-    campaign: CampaignRecord = await store.get_campaign(run.campaign_id)
-    return CampaignChip(
-        id=campaign.id,
-        title=campaign.title,
-        session=session_number(await store.campaign_sessions(campaign.id), run.id),
-    )
-
-
 async def run_detail(ctx: ServerContext, run_id: str) -> RunDetail:
     """A run as its page shows it (``GET /runs/{id}``, and the newest run of a chat's view, item 1686)."""
     store: Store = ctx.runtime.store
@@ -231,7 +217,6 @@ async def run_detail(ctx: ServerContext, run_id: str) -> RunDetail:
         lessons=await run_lessons(store, run_id),
         disliked=await disliked_of(store, run_id),
         questions=await store.list_left_questions(run_id),
-        campaign=await _campaign_of(store, run),
         account=await _account_of(store, run_id),
         held=ctx.manager.held(run_id),
         holding=ctx.manager.holding(run_id),
@@ -263,12 +248,11 @@ def runs_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/runs", status_code=201)
     async def start_run(sent: StartRunRequest) -> RunRecord:
-        """Start a run, or with ``standing`` a campaign whose opening session the returned run is. The message sent
-        again with its ``key`` gets the run its first sending started (:func:`send_once`). With ``loop`` the goal is a
-        loop of the run's chat too (item 400, :func:`make_loop`); what the scheduler would refuse of the loop
-        (:func:`plan_schedule`) starts nothing. The run's source is the request's: the pages', or ``dotx run``'s for a
-        run it hands to the daemon. A message to a chat (``thread_id``) takes each choice it leaves out from the chat
-        (item 2071)."""
+        """Start a run. The message sent again with its ``key`` gets the run its first sending started
+        (:func:`send_once`). With ``loop`` the goal is a loop of the run's chat too (item 400, :func:`make_loop`); what
+        the scheduler would refuse of the loop (:func:`plan_schedule`) starts nothing. The run's source is the
+        request's: the pages', or ``dotx run``'s for a run it hands to the daemon. A message to a chat (``thread_id``)
+        takes each choice it leaves out from the chat (item 2071)."""
         request: StartRunRequest = sent
         if sent.thread_id is not None:
             chosen: MessageChoices = await ctx.manager.chat_message_choices(
@@ -279,11 +263,8 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             parse_model_ref(request.model)
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
         picks: RunPicks = picks_of(request.plugins, request.skills, request.accounts, request.plan_first)
-        # Auto (item 495): the message's words settle the run's mode, and the chat keeps Auto for its next ones. A
-        # campaign (standing) is a task whatever its words say.
-        mode: RunMode = (
-            "task" if request.standing and request.mode == "auto" else resolved_mode(request.mode, request.goal)
-        )
+        # Auto (item 495): the message's words settle the run's mode, and the chat keeps Auto for its next ones.
+        mode: RunMode = resolved_mode(request.mode, request.goal)
 
         # The owner's proof checks (item 1853), each command once.
         proof: tuple[ProofCheck, ...] = added((), checks_of(request.proof, "owner"))
@@ -295,23 +276,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 loop: ScheduleRequest = _loop_schedule(request.goal, request.loop, mode, _opening_options(request))
                 await plan_schedule(store, ctx.runtime.config.scheduler, ctx.runtime.schedule_zone, loop, time.time())
             run: RunRecord
-            if request.standing:
-                run = await ctx.manager.start_campaign(
-                    request.goal,
-                    mode,
-                    request.model,
-                    request.thread_id,
-                    request.source,
-                    request.effort,
-                    request.speed,
-                    request.once,
-                    request.approvals,
-                    request.goal_mode,
-                    files,
-                    request.browser,
-                    proof,
-                )
-            elif request.team_id is not None:
+            if request.team_id is not None:
                 team: TeamRecord = await store.get_team(request.team_id)
                 run = await ctx.manager.start_for_team(
                     team,

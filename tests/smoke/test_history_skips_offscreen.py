@@ -111,7 +111,6 @@ async def chat(runtime: Runtime) -> AsyncIterator[tuple[str, list[RunRecord]]]:
             False,
             None,
             None,
-            None,
         )
         await runtime.store.finish_run(made.id, "done", f"Answer {index}, with [the tide table]({_LINK}).\n\n{_ANSWER}")
         runs.append(made)
@@ -397,7 +396,6 @@ async def filling(runtime: Runtime, chat: tuple[str, list[RunRecord]]) -> tuple[
             None,
             "yolo",
             False,
-            None,
             None,
             None,
         )

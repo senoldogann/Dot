@@ -307,20 +307,12 @@ async def test_the_model_opens_the_chats_settings_and_a_draft_survives_a_navigat
             await expect(modes.locator("[role=option]")).to_have_count(4)
             await modes.get_by_role("option", name="Chat").click()
             await expect(model_pill.locator(".composer-pill-extra")).to_contain_text("Chat")
-            # A chat has neither goal mode nor Keep going.
+            # A chat has no goal mode.
             await expect(sheet.get_by_role("switch", name="Goal mode")).to_have_count(0)
-            await expect(sheet.get_by_role("switch", name="Keep going until done")).to_have_count(0)
             await modes.get_by_role("option", name="Task").click()
-            # How Dot works holds Keep going and goal mode; Keep going steps goal mode aside, said under the frame.
-            keep_going: Locator = sheet.get_by_role("switch", name="Keep going until done")
-            await expect(keep_going).to_be_visible()
+            # How Dot works holds goal mode; there is no Keep going (item 2309 removed campaigns).
             await expect(sheet.get_by_role("switch", name="Goal mode")).to_be_visible()
-            await keep_going.click()
-            await expect(keep_going).to_have_attribute("aria-checked", "true")
-            await expect(sheet.get_by_role("switch", name="Goal mode")).to_be_hidden()
-            await expect(page.locator(".composer-stack > .composer-note")).to_be_attached()
-            await keep_going.click()
-            await expect(sheet.get_by_role("switch", name="Goal mode")).to_be_visible()
+            await expect(sheet.get_by_role("switch", name="Keep going until done")).to_have_count(0)
             # The approvals, strictest first; YOLO leaves its lock in the bar, as the run asks nothing in it.
             approvals: Locator = await open_row(sheet, "Approvals")
             rows: Locator = approvals.get_by_role("listbox", name="Approval mode").get_by_role("option")

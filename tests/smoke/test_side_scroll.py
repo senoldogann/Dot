@@ -139,7 +139,6 @@ async def _seed(runtime: Runtime, title: str) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
     return run

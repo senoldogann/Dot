@@ -73,7 +73,7 @@ async def test_a_runs_end_closes_its_chats_tabs_unless_it_waits_on_the_owner(
                     # A run of the same chat at work delegates (item 941: one that has ended delegates nothing).
                     asker: RunRecord = await runtime.store.create_run(
                         parent.thread_id, "Look again", "task", SCRIPTED_MODEL, None, EVAL_SOURCE, "medium",
-                        "standard", None, "ask", False, None, None, None,
+                        "standard", None, "ask", False, None, None,
                     )  # fmt: skip
                     helped: DelegateOutcome = await manager.delegate(asker.id, "Read a page", "task", None, None)
                     scheduled: RunRecord = await manager.start(

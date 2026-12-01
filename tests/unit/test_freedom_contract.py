@@ -648,11 +648,6 @@ ROWS: tuple[Row, ...] = (
     _row("office: read a chat", "read_chat", {"chat": "thr_other"}),
     _row("office: search the chats", "search_chats", {"mode": "find", "query": "launch"}),
     _row("consult: a helper model", "consult", {"question": "Which is better?"}),
-    # --- campaigns
-    _row("campaign: targets", "campaign_targets", {"targets": "ten replies", "verification": "count the replies"}),
-    _row("campaign: note", "campaign_note", {"kind": "note", "text": "a note"}),
-    _row("campaign: schedule", "campaign_schedule", {"cron": "0 9 * * *"}),
-    _row("campaign: achieved", "campaign_achieved", {"evidence": "ten replies"}),
     # --- proof checks (item 1853): adding one runs nothing; the check runs later as a shell call, through the gate
     _row("proof: add a check", "add_proof", {"command": "uv run pytest tests -q", "timeout_s": 300}),
     # --- terminal and waits
@@ -716,27 +711,6 @@ ROWS: tuple[Row, ...] = (
     _row("meeting: leave", "meeting_leave", {}),
     # --- the typed judge's tools
     _row("judge: items", "judge_items", {"question": "Which are jobs?", "items": [{"id": "1", "text": "Developer"}]}),
-    _row("judge: rank posts", "rank_posts", {"topic": "Dot", "posts": [{"id": "1", "author": "a", "text": "x"}]}),
-    _row(
-        "judge: pick a draft",
-        "pick_draft",
-        {
-            "topic": "Dot",
-            "post": {"id": "1", "author": "a", "text": "x"},
-            "drafts": [{"id": "d1", "text": "one"}, {"id": "d2", "text": "two"}],
-        },
-    ),
-    _row(
-        "judge: check a draft",
-        "check_draft",
-        {
-            "topic": "Dot",
-            "post": {"id": "1", "author": "a", "text": "x"},
-            "draft": "one",
-            "earlier_posts": [],
-            "rules": [],
-        },
-    ),
     # --- the tools of an MCP server (a fake server: see MCP_TOOLS)
     _row("mcp: a read", "mcp__srv__read_page", {}),
     _row("mcp: a change", "mcp__srv__update_record", {}),
@@ -875,7 +849,6 @@ async def room(tmp_path: Path) -> AsyncIterator[Room]:
             None,
             "yolo",
             False,
-            None,
             None,
             None,
         )

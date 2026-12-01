@@ -134,7 +134,7 @@ def test_releasing_an_agents_skills_writes_each_record_in_its_own_folder_a_retir
 
 async def _run(store: Store, thread: ThreadRecord, agent_id: str | None, status: str) -> RunRecord:
     run: RunRecord = await store.create_run(
-        thread.id, "goal", "task", "ollama:m", None, "test", None, "standard", None, "ask", False, None, agent_id, None
+        thread.id, "goal", "task", "ollama:m", None, "test", None, "standard", None, "ask", False, agent_id, None
     )
     await store.finish_run(run.id, status, "")  # type: ignore[arg-type]
     return await store.get_run(run.id)

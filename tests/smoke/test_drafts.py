@@ -349,7 +349,6 @@ async def test_a_draft_in_the_owners_gmail_names_its_account_and_opens_there(log
                 False,
                 None,
                 None,
-                None,
             )
             link: str = "https://mail.google.com/mail/u/ada@gmail.com/#drafts?compose=17a"
             for mailbox in (
@@ -412,7 +411,6 @@ async def test_the_draft_lock_map_empties_once_the_writers_of_a_decided_draft_fi
                 None,
                 "yolo",
                 False,
-                None,
                 None,
                 None,
             )

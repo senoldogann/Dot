@@ -73,8 +73,6 @@ def _command(approvals: ApprovalMode, review: bool) -> RunCommand:
         effort=None,
         approvals=approvals,
         goal_mode=False,
-        standing=False,
-        browser=None,
         thread=None,
         proof=[],
         proof_timeout_s=300,

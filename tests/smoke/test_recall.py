@@ -23,7 +23,7 @@ pytestmark = pytest.mark.asyncio
 
 async def _run(store: Store, thread_id: str, goal: str) -> RunRecord:
     return await store.create_run(
-        thread_id, goal, "task", "ollama:none", None, "ui", "medium", "standard", None, "yolo", False, None, None, None
+        thread_id, goal, "task", "ollama:none", None, "ui", "medium", "standard", None, "yolo", False, None, None
     )
 
 

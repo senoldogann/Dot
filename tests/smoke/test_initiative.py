@@ -439,7 +439,6 @@ async def test_the_record_of_a_look_quotes_no_words_a_third_party_wrote(login_en
                 False,
                 None,
                 None,
-                None,
             )
             await runtime.store.finish_run(run.id, "done", "Done.")
         await add_todo(runtime.store, "Tidy the downloads", "It is full", "owner", None, False)
@@ -468,7 +467,6 @@ async def test_the_runs_of_a_day_are_counted_from_the_store_across_a_restart(log
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )
@@ -501,7 +499,6 @@ async def test_its_goals_stay_dots_words_in_the_later_runs_of_its_chat_and_in_a_
                 None,
                 "yolo",
                 False,
-                None,
                 None,
                 None,
             )
@@ -604,7 +601,6 @@ async def test_a_thing_whose_run_a_crash_cut_off_counts_a_try_and_one_a_shutdown
                 False,
                 None,
                 None,
-                None,
             )
             await runtime.store.finish_run(run.id, status, result)
             todos[name] = await runtime.store.set_todo(
@@ -660,7 +656,6 @@ async def test_a_thing_whose_chat_the_owner_resumed_is_left_to_that_run(login_en
                 None,
                 "ask",
                 False,
-                None,
                 None,
                 None,
             )
@@ -786,7 +781,6 @@ async def _a_things_chat(
             None,
             "yolo",
             False,
-            None,
             None,
             None,
         )
@@ -925,7 +919,6 @@ async def test_a_message_of_the_owners_in_the_chat_of_a_thing_does_not_mark_it_d
                 None,
                 "ask",
                 False,
-                None,
                 None,
                 None,
             )
@@ -1203,7 +1196,6 @@ async def test_the_look_judges_on_its_own_model_and_sees_what_came_of_what_was_d
             None,
             "yolo",
             False,
-            None,
             None,
             None,
         )

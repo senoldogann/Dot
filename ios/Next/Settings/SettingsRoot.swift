@@ -106,7 +106,6 @@ struct SettingsSheet: View {
                               description: nil, detail: nil) { InstalledPluginsPage() }
                 PageRow(page: .vault, systemImage: "lock", title: String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
-                PageRow(page: .campaigns, systemImage: "target", title: String(localized: "Campaigns", comment: "Settings row: goals Dot keeps working on"), description: nil, detail: nil)
                 PageRow(page: .mentions, systemImage: "text.bubble", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
             }
@@ -222,8 +221,6 @@ struct SettingsDestination: View {
         case .system: SystemPage()
         case .usage: UsagePage()
         case .maintenance: MaintenancePage()
-        case .campaigns: CampaignsPage()
-        case .campaign(let id): CampaignPage(id: id)
         case .keys: KeysPage()
         case .key(let name): KeyPage(name: name)
         case .mentions: MentionsPage()
@@ -364,7 +361,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
     ]
-    all.append(campaignsIndexEntry())
     all.append(keysIndexEntry())
     return all
 }

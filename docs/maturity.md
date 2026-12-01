@@ -19,7 +19,7 @@ date it was last proven: never moved forward without a new proof.
 
 How the rows below were seeded (2026-11-25): from the owner's Dot store, read only, since its fresh start on
 2026-10-30: the runs by source and by model and how they ended, the tools' successful calls on real runs, the
-schedules' last firings, the meetings, the campaigns and the trading days; and from the records under `roadmap/`. No
+schedules' last firings, the meetings and the trading days; and from the records under `roadmap/`. No
 content of a run is copied here, only counts and dates.
 
 <!-- maturity:start -->
@@ -45,7 +45,6 @@ content of a run is copied here, only counts and dates.
 | Python with Dot's tools (`code_run`) | 2026-11-25 | 1 successful call | One call is thin proof |
 | Videos (`watch_video`) | 2026-11-23 | 1 successful call | One call is thin proof |
 | Notices to the owner over iMessage | 2026-11-25 | 20 notices sent, the newest on 2026-11-25 | Messages the owner sends to Dot over iMessage are not in this record |
-| Campaigns | 2026-11-13 | One campaign ran to an achieved outcome | |
 | Trading (paper) | 2026-11-21 | Paper trading days recorded daily to 2026-11-21 | Live trading is unproven |
 | Morning brief | 2026-11-09 | Its schedule's last firing ended done | Switched off by the owner since |
 | Evening check-in | 2026-11-08 | Its schedule's last firing ended done | Switched off by the owner since |

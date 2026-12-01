@@ -169,7 +169,7 @@ async def _run(home: Home, steps: int) -> RunRecord:
     store = home.runtime.store
     thread = await store.create_thread(GOAL, "ui")
     run: RunRecord = await store.create_run(
-        thread.id, GOAL, "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, GOAL, "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None
     )
     await store.set_run_steps(run.id, steps)
     await store.append_messages(

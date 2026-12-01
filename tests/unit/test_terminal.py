@@ -56,7 +56,7 @@ def test_a_run_no_chat_is_told_in_is_offered_no_command_in_the_background() -> N
     assert offered["terminal_send"] == specs[2]
 
 
-def _run_record(parent_run_id: str | None, campaign_id: str | None) -> RunRecord:
+def _run_record(parent_run_id: str | None) -> RunRecord:
     return RunRecord(
         id="run_x",
         thread_id="thread_x",
@@ -77,26 +77,18 @@ def _run_record(parent_run_id: str | None, campaign_id: str | None) -> RunRecord
         once=None,
         approvals="yolo",
         goal_mode=False,
-        campaign_id=campaign_id,
         agent_id=None,
         rewindable=False,
     )
 
 
-def test_a_helper_is_offered_background_for_a_pr_watch_alone_and_a_campaign_none() -> None:
-    """Item 2046: a helper hands `gh pr checks --watch` to its parent chat; a campaign's session has no chat."""
+def test_a_helper_is_offered_background_for_a_pr_watch_alone() -> None:
+    """Item 2046: a helper hands `gh pr checks --watch` to its parent chat."""
     specs: tuple[ToolSpec, ...] = tuple(tool.spec for tool in build_terminal_tools())
     opened: dict[str, ToolSpec] = {spec.name: spec for spec in specs}
-    helper: dict[str, ToolSpec] = {
-        spec.name: spec for spec in terminal_specs_for_run(specs, _run_record("run_parent", None))
-    }
-    campaign: dict[str, ToolSpec] = {
-        spec.name: spec for spec in terminal_specs_for_run(specs, _run_record(None, "camp_x"))
-    }
-    root: tuple[ToolSpec, ...] = terminal_specs_for_run(specs, _run_record(None, None))
+    helper: dict[str, ToolSpec] = {spec.name: spec for spec in terminal_specs_for_run(specs, _run_record("run_parent"))}
+    root: tuple[ToolSpec, ...] = terminal_specs_for_run(specs, _run_record(None))
     assert root == specs
     assert "background" in str(helper["terminal_open"].parameters)
     assert "gh pr checks" in helper["terminal_open"].description
     assert "gh pr checks" not in opened["terminal_open"].description
-    assert "background" not in str(campaign["terminal_open"].parameters)
-    assert "gh pr checks" not in campaign["terminal_open"].description

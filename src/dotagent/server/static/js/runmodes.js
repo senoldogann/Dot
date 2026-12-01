@@ -3,8 +3,7 @@
 // mode's packaged default is on for a task or research run and off for a chat. A choice made on the home page is kept
 // per browser and goes with every run started from there until it is changed again; a person who never chose anything
 // leaves both to the daemon. On a chat's page the choices start from the open run's and are held by the page for the
-// next follow-up (item 133). A third switch makes a task a campaign (Keep going until done); it is chosen for one goal,
-// so it is never kept.
+// next follow-up (item 133).
 
 import { el, switchRow } from "./dom.js";
 import { icon } from "./icons.js";
@@ -53,8 +52,6 @@ export const APPROVAL_OPTIONS = [
   },
 ];
 const GOAL_MODE_HINT = t("options.goalModeHint");
-const STANDING_HINT = t("options.keepGoingHint");
-const STANDING_NOTE = t("options.keepGoingNote");
 
 /** The words for an approval mode, for chips and facts. */
 export function approvalLabel(id) {
@@ -190,41 +187,6 @@ export function approvalsPicker(onPaint, kept) {
     sync: () => {
       control.set(shown());
       paint();
-    },
-  };
-}
-
-/**
- * The switch that makes a new task a campaign: Dot keeps going on its goal in sessions until the outcome is verified. It
- * starts off on every page, and `set(on)` turns it as a new chat left it (item 397). `value()` is whether it is on;
- * `setAvailable(false)` hides it and turns it off, for the kinds of run that cannot be a campaign (a chat, research);
- * `onToggle(on)` runs after every change; `note` is the one line to show under the composer while it is on.
- */
-export function standingPicker(onToggle) {
-  let on = false;
-  const toggle = el("button", { class: "switch", type: "button", role: "switch", "aria-checked": "false", "aria-label": t("options.keepGoingName") });
-  const element = switchRow(pick(t("options.keepGoing"), toggle, t("options.keepGoingShort")), toggle);
-  element.title = STANDING_HINT;
-  const note = el("div", { class: "composer-note", hidden: true }, icon("target"), el("span", null, STANDING_NOTE));
-
-  function set(value) {
-    on = value;
-    toggle.setAttribute("aria-checked", String(on));
-    note.hidden = !on;
-    onToggle(on);
-  }
-
-  toggle.addEventListener("click", () => set(!on));
-  return {
-    element,
-    note,
-    set,
-    value: () => on,
-    setAvailable: (available) => {
-      element.hidden = !available;
-      if (!available && on) {
-        set(false);
-      }
     },
   };
 }

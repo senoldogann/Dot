@@ -40,7 +40,7 @@ source that a run of the command has (`cli`, `review` with `--review`), in its o
 work, and theirs on it), and its screen is on the pages as any run's is, the phone's too. The command follows it over
 the daemon's API (the address of `[server]` and the token in the Dot home, once the daemon has proven that it holds it)
 and prints what it prints for a run of its own: the steps, the answer, what the run needs from you, the questions it
-left and, with `--standing`, the campaign's line. The lessons of the run are drawn by the daemon after its end: the
+left. The lessons of the run are drawn by the daemon after its end: the
 run's page shows them. With no daemon of the home (it never started there, or nothing listens at its address), the run
 works in the command's own process, as on a Mac without one; a program or a daemon of another Dot home at the address is
 said, and sent nothing. `dotx resume` and `dotx chat` work in their own process whether or not a daemon runs.
@@ -60,14 +60,10 @@ off by the command's death, and it can be resumed too; a run handed to the daemo
   `--auto-approve` and `--yolo` are short for the last two. `chat` takes the same flags (see
   [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run))
 - `--goal-mode` / `--no-goal-mode` turns the check of the answer against the goal on or off for this run (`run` only)
-- `--proof COMMAND` (repeat it, at most 5) holds the run's finish, or with `--standing` the campaign's claim, to a
+- `--proof COMMAND` (repeat it, at most 5) holds the run's finish to a
   command that must exit 0, such as a test run; `--proof-timeout SECONDS` is each one's limit (300, at most `[shell] max_timeout_s`, 1800 by default). Dot
   runs them at the finish and sends the run back with their output while one fails (see
   [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)) (`run` only)
-- `--standing` keeps going until done: it starts a campaign on the goal with this run as its first session, and the
-  daemon runs the sessions after it until the outcome is verified (see
-  [Bots and campaigns](agents-and-campaigns.md)); `--browser own|attach` (with `--standing`) picks the Chrome it works
-  in, Dot's own or the one you have open, signed in as you are (default: `[browser] mode`) (`run` only)
 - `--thread ID` continues an earlier conversation; the line printed at the end of a run names its thread
 - `--no-input` never prompts: every approval that would wait for you is denied and questions go unanswered. The same
   holds when standard input is not a terminal, and for a run handed to the daemon: the command answers its cards as

@@ -790,7 +790,7 @@ async def test_the_skill_work_of_a_long_run_reads_its_newest_steps_and_counts_ev
         runtime = SimpleNamespace(store=store, bus=EventBus(store))
         thread = await store.create_thread("t", "test")
         run: RunRecord = await store.create_run(
-            thread.id, "goal", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None, None
+            thread.id, "goal", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
         )
         name: str = _playbook().name
         root: Path = playbooks_dir()

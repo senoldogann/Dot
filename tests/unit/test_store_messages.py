@@ -74,7 +74,7 @@ async def test_concurrent_appends_to_one_thread_follow_each_other(tmp_path: Path
 async def _turn(store: Store, thread_id: str, said: tuple[str, str]) -> RunRecord:
     """A run of the chat that said ``said`` (its message and its answer) and ended: it starts where the history ends."""
     run: RunRecord = await store.create_run(
-        thread_id, said[0], "task", "ollama:scripted", None, "test", "medium", "standard", None, "ask", False, None,
+        thread_id, said[0], "task", "ollama:scripted", None, "test", "medium", "standard", None, "ask", False,
         None, None,
     )  # fmt: skip
     await store.append_messages(thread_id, [user_message(said[0], ()), assistant_message(said[1], None, ())])

@@ -77,7 +77,6 @@ async def _run(store: Store, source: str, parent: str | None) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
 
 

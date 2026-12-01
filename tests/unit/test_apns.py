@@ -14,7 +14,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
-from dotagent.agent.campaign import CAMPAIGN_ENDED_EVENT
 from dotagent.agent.learning_health import LEARNING_STALLED_EVENT
 from dotagent.agent.manager import BACKGROUND_SOURCE
 from dotagent.config import ApnsConfig, AppConfig, load_config, load_default_config
@@ -168,7 +167,7 @@ def test_an_alert_carries_its_title_and_a_fixed_line_and_a_live_activity_a_short
 async def _run(store: Store, source: str, parent: str | None) -> RunRecord:
     thread = await store.create_thread("Find ten leads for the launch", source)
     return await store.create_run(
-        thread.id, "goal", "task", "m:m", parent, source, "medium", "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", "m:m", parent, source, "medium", "standard", None, "ask", False, None, None
     )
 
 
@@ -529,7 +528,7 @@ def _draft_written(run: RunRecord) -> EventRecord:
 
 
 async def test_every_alert_goes_to_every_phone_and_the_live_activity_is_told_all_the_same(tmp_path: Path) -> None:
-    """The end of a run, of a schedule's run and of a campaign, what asks something of the owner (an approval, a
+    """The end of a run and of a schedule's run, what asks something of the owner (an approval, a
     question, a secret, a hand-off), a draft, what Dot tells the owner and the warnings of Dot itself are each sent to
     every phone with a device; the Live Activity of a phone is told on top."""
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
@@ -547,17 +546,15 @@ async def test_every_alert_goes_to_every_phone_and_the_live_activity_is_told_all
         assert apple.posted[-1][0].endswith(_ACTIVITY) and _rows(apple.posted[-1]) == [(run.id, "done")]
         ended: JsonObject = {"schedule_id": "sch_1", "run_id": run.id, "status": "done", "result": "x"}
         await watch.on_event(_system(SCHEDULE_RUN_ENDED_EVENT, ended), _NOW + 3)
-        campaign: JsonObject = {"campaign_id": "cmp_1", "title": "Leads", "status": "achieved", "note": "x"}
-        await watch.on_event(_event(run.id, CAMPAIGN_ENDED_EVENT, campaign), _NOW + 3)
-        assert len(_alerts_to(apple, _DEVICE)) == 3 and len(_alerts_to(apple, _OTHER_DEVICE)) == 3
+        assert len(_alerts_to(apple, _DEVICE)) == 2 and len(_alerts_to(apple, _OTHER_DEVICE)) == 2
 
         for index, severity in enumerate(("low", "medium", "high", "question", "secret", "handoff")):
             asked: JsonObject = {"approval_id": f"apr_{index}", "severity": severity, "summary": "x", "args": {}}
             await watch.on_event(_event(run.id, "approval_requested", asked), _NOW + 5)
-            assert len(_alerts_to(apple, _DEVICE)) == 3 + index + 1
+            assert len(_alerts_to(apple, _DEVICE)) == 2 + index + 1
         left: JsonObject = {"approval_id": "apr_9", "severity": "question"}
         await watch.on_event(_event(run.id, QUESTION_LEFT_EVENT, left), _NOW + 6)
-        assert len(_alerts_to(apple, _DEVICE)) == 3 + 7
+        assert len(_alerts_to(apple, _DEVICE)) == 2 + 7
         await watch.on_event(_draft_written(run), _NOW + 6)
         told: JsonObject = {
             "title": "Your rent is due",
@@ -573,16 +570,16 @@ async def test_every_alert_goes_to_every_phone_and_the_live_activity_is_told_all
         await watch.on_event(_system(SCHEDULE_STOPPED_EVENT, stopped), _NOW + 6)
         await watch.on_event(_system(LEARNING_STALLED_EVENT, {"reason": "no model"}), _NOW + 6)
         await watch.on_event(_system(DAEMON_RESTARTED_EVENT, {"runs_cut_off": 0}), _NOW + 6)
-        assert len(_alerts_to(apple, _DEVICE)) == 3 + 7 + 6
-        assert len(_alerts_to(apple, _OTHER_DEVICE)) == 3 + 7 + 6
+        assert len(_alerts_to(apple, _DEVICE)) == 2 + 7 + 6
+        assert len(_alerts_to(apple, _OTHER_DEVICE)) == 2 + 7 + 6
     finally:
         await store.close()
 
 
 async def test_a_phone_is_told_only_the_kinds_of_push_it_switched_on_each_phone_for_itself(tmp_path: Path) -> None:
     """Item 1421: an approval, a question, a secret and a hand-off, and the failures of Dot's own work, are
-    ``needs_you``; a draft and what Dot tells the owner are ``ready``; the end of a run, of a schedule's run or of a
-    campaign is ``done``. A kind a phone switched off is not sent to it, and the others are; the phone's lock-screen
+    ``needs_you``; a draft and what Dot tells the owner are ``ready``; the end of a run or of a schedule's run is
+    ``done``. A kind a phone switched off is not sent to it, and the others are; the phone's lock-screen
     approval is ``needs_you`` too; the Live Activity is not a kind and follows the run as before."""
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:

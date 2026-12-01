@@ -2017,7 +2017,8 @@ def _fill_login_tool() -> RegisteredTool:
         if not fills_on(url, login.websites):
             raise ToolInputError(
                 f"the login {login.title} is for {sites}, and this page is {_clip(url, 120) or 'no page'}: Dot fills a "
-                f"login only on its own site, over https. {elsewhere_advice(url, login.websites, login.source_name)}",
+                f"login only on its own site or a sign-in host of its domain, over https. "
+                f"{elsewhere_advice(url, login.websites, login.source_name)}",
                 {"login": login.id, "url": url},
             )
         if args.otp is not None and login.onepassword is None:

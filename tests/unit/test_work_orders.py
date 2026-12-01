@@ -84,7 +84,6 @@ class _Runs:
             None,
             "ask",
             False,
-            None,
             agent_id,
             None,
         )
@@ -171,7 +170,6 @@ async def desk(tmp_path: Path) -> AsyncIterator[_Desk]:
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )
@@ -448,7 +446,6 @@ async def test_an_order_whose_words_came_of_outside_content_starts_every_attempt
         False,
         None,
         None,
-        None,
     )
     await desk.desk.review(
         clean_lead, "task", await desk.store.get_work_order(order.id), "return", "Name the line.", "", None, False
@@ -542,7 +539,6 @@ async def test_the_follow_up_sends_to_review_what_lost_its_run_or_ran_past_its_t
         None,
         "ask",
         False,
-        None,
         agent.id,
         None,
     )

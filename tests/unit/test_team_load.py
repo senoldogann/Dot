@@ -90,7 +90,6 @@ async def _run(store: Store, agent_id: str | None, source: str, status: str, age
         None,
         "ask",
         False,
-        None,
         agent_id,
         None,
     )

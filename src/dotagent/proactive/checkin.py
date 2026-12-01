@@ -5,7 +5,7 @@ whose first line goes to their phone.
 It is the brief's twin (:mod:`dotagent.proactive.brief`), after Codync's lead bot, which checks in at 09:00 and 18:00 to
 follow up on what is open and offer the next step: the same kind of schedule (``research``, it only reads; its notice
 is always), its own chat, its goal built each time it fires from Dot's record of itself in a fence (what waits, the
-objectives and work orders, what failed and the campaigns: :func:`~dotagent.proactive.brief.record_parts`), and one part
+objectives and work orders and what failed: :func:`~dotagent.proactive.brief.record_parts`), and one part
 of its own: the runs that ended done since the morning, by their goals and the first line of their answers. What those
 runs read may have been a page's or a mail's, so the check-in's run takes their taint, as the brief's does."""
 
@@ -234,7 +234,7 @@ async def prepare_checkin(runtime: Runtime, record: ScheduleRecord, now: float, 
         return None
     today: datetime = datetime.fromtimestamp(now, tz=zone)
     since: float = await _since(store, record, now)
-    parts: list[Quoted] = [done_lines(await store.runs_finished_since(since)), *await record_parts(store, since, zone)]
+    parts: list[Quoted] = [done_lines(await store.runs_finished_since(since)), *await record_parts(store, since)]
     record_lines: list[str] = [line for part in parts for line in part.lines]
     quoted_runs: tuple[str, ...] = tuple(dict.fromkeys(run_id for part in parts for run_id in part.run_ids))
     context: str = "\n".join([_instructions(today, zone), BRIEF_OPEN, *record_lines, BRIEF_CLOSE])

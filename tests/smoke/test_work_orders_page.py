@@ -256,7 +256,6 @@ async def test_an_agents_page_lists_its_own_work_as_the_phones_profile_does(
         False,
         None,
         None,
-        None,
     )
     await store.finish_run(lead.id, "done", "Handed out.")
     asked: RunRecord = await store.create_run(
@@ -271,7 +270,6 @@ async def test_an_agents_page_lists_its_own_work_as_the_phones_profile_does(
         None,
         "yolo",
         False,
-        None,
         agent.id,
         None,
     )
@@ -289,7 +287,6 @@ async def test_an_agents_page_lists_its_own_work_as_the_phones_profile_does(
         None,
         "yolo",
         False,
-        None,
         agent.id,
         None,
     )
@@ -305,7 +302,6 @@ async def test_an_agents_page_lists_its_own_work_as_the_phones_profile_does(
         None,
         "yolo",
         False,
-        None,
         None,
         None,
     )

@@ -90,7 +90,6 @@ async def _yolo_context(runtime: Runtime) -> ToolContext:
         False,
         None,
         None,
-        None,
     )
     return ToolContext(
         runtime=runtime,
@@ -401,11 +400,10 @@ async def test_a_command_in_the_background_needs_a_chat_to_tell(runtime: Runtime
         False,
         None,
         None,
-        None,
     )
     background: JsonObject = {"command": "sleep 5", "background": True}
     for command in ("sleep 5", "gh pr checks 42 --watch; echo second command"):
-        with pytest.raises(ToolSteer, match="a delegated run or a campaign's session has none"):
+        with pytest.raises(ToolSteer, match="a delegated run has none"):
             await _call(
                 dataclasses.replace(ctx, run_id=helper.id), "terminal_open", {"command": command, "background": True}
             )

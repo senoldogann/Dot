@@ -22,7 +22,7 @@ strictest first (item 398). The composer's Options menu lists them with their ic
 - `supervised` (Supervised, a lock): you do, and you are also asked before every change the preset lets through: each
   file the run writes, each command that does more than read (a command the shell guard reads as only reading runs),
   each entry or click in a page or an app, each message, schedule and tool of an MCP server, and what shapes later runs
-  (a lasting teammate, a campaign's targets, ledger and next session). Reads, the run's own notes and memory notes, and
+  (a lasting teammate, a proof check). Reads, the run's own notes and memory notes, and
   what a rule of yours allows go on without a question.
 - `ask` (Auto-accept edits, a pencil; the default): you do. Edits and the routine work the preset allows run without a
   question; the run waits for your answer to what the policy raises, on a card that shows what the action acts on whole
@@ -92,7 +92,7 @@ refusal always shows. Every step the policy
 let through keeps what decided it, a question answered or not (item 468, see [Safety](safety.md#safety)), and its row in
 the chat says why it ran when you open it, unless a yolo run did it without asking (item 500); a step refused or handed
 to you has its `policy` event instead. The home's
-**While you were away** counts those automatic answers for what Dot did on its own (your schedules and campaigns, its
+**While you were away** counts those automatic answers for what Dot did on its own (your schedules, its
 replies, its agents' work, the commands that ended in the background; item 1424) since you last looked (item 466), when a new chat shows the day (Settings › General › Chat, item 640; see [The daemon](daemon.md)).
 
 **What only yolo waives.** Every question and every hand-off (item 443): the untrusted content's, Dot's own files', the
@@ -152,8 +152,7 @@ and a goal that asks for an act is never reached by words). A verdict that names
 list, is not taken: the check is asked again, and one that still does not point to the record cannot answer, so the run
 ends as one whose check could not run, "not verified", never done. An act the answer claims that no entry shows was
 not done, the instructions say, and the decision is `continue`; that reading is the checker's, as Dot cannot tell which
-sentence of an answer claims an act. The `goal_check` event keeps the ids. A campaign's check lists its session's
-record and may cite it, and need not; a helper's final check (below) has no record in its facts and judges from the
+sentence of an answer claims an act. The `goal_check` event keeps the ids. A helper's final check (below) has no record in its facts and judges from the
 digest as before. Its verdict is one of:
 
 - `achieved`: the run ends as done.
@@ -177,7 +176,7 @@ digest as before. Its verdict is one of:
   however many firings came since), or for seven days from when that run began, after which the part is tried again, as you may have cleared it without saying so; a firing you
   start by hand has none. It is read from the schedule's runs, nothing is stored for it, it makes no question to you, and
   a firing that asked nothing of you fails as before.
-  Any other run at the top of a chat (not a helper, whose need is the run's that asked it, nor a campaign's session)
+  Any other run at the top of a chat (not a helper, whose need is the run's that asked it)
   whose own finish said what it needs from you, or that left you a card still open (an approval, a question, a step kept
   for you), ends **done** the same way (item 2070), its end stored as "waiting for the owner" (`owner_wait`): the web and
   the phone say **Waiting for you** with what it needs, not "The run failed", the notice of its end says Dot is waiting
@@ -193,7 +192,7 @@ digest as before. Its verdict is one of:
   answer (the schedule whose firing the run is does not count: its next firing is no follow-up of a run that did not
   get there, so a failing schedule still fails); each goal is the run's own text, which the checker reads as data;
   with none, Dot takes the verdict as `continue` and tells the run to schedule one with `schedule_create` or do
-  the work now. A campaign's claim is never accepted this way: its sessions are its follow-ups.
+  the work now.
 
 A check can only ask for the original goal to be finished: it adds no work and does not clear the untrusted mark. If the
 check itself fails, the run fails and keeps its answer. Each check is a `goal_check` event, which the conversation
@@ -251,11 +250,9 @@ back to schedule one. Such a run with a limit (`run_max_minutes` or `run_max_tok
 past `goal_patience`: a `continue` sends it back with the next step to take however many rounds it had, so the limit
 ends it, and its last answer then says what it tried and the next step it would take, not an excuse; a `blocked` sends
 it back to take another way `goal_patience` times in a row before it stands, and one that waits on you (a card it left you, what
-its finish asks of you) stands at once. A run with neither limit keeps the `goal_patience` bound. A delegated run and a campaign's session keep their own setting, and a resumed run, one that an
-answer starts and a follow-up on the run's page keep the run's. Whatever the model, every task and research run outside
-a campaign is told to keep acting while the goal leaves work it can do, not to stop to report progress or to offer what
-the goal asks for, and to take an ask to keep going at its word. This is not **Keep going** in the composer's **Options**,
-which makes the goal a campaign worked on in sessions (see [Campaigns](agents-and-campaigns.md#campaigns)). Every run, a chat's too, is told
+its finish asks of you) stands at once. A run with neither limit keeps the `goal_patience` bound. A delegated run keeps its own setting, and a resumed run, one that an
+answer starts and a follow-up on the run's page keep the run's. Whatever the model, every task and research run is told to keep acting while the goal leaves work it can do, not to stop to report progress or to offer what
+the goal asks for, and to take an ask to keep going at its word. Every run, a chat's too, is told
 that when it hesitates to do what it was asked, or a part of it, it says so at once, with what holds it back and what
 it can do instead, and asks you or goes on with the part it can do, instead of looking into the matter on its own
 first (item 327). Every run, a chat's too, in both prompt styles, is also told that there is always a way (item 446): it
@@ -313,7 +310,7 @@ one at work there: a command of the shell or an application's script is done exa
 any other step (a Send button of a page) asks you once more from the draft. A send of a run that read content third
 parties can author, or whose question was about Dot's own files, is kept too, but never done on the yes alone: the run
 the yes reaches asks you for the step itself (item 483's line: a later yes never answers such a question by itself).
-So is a send a campaign's session kept: its yes is told to the campaign's next session, which asks you for the step. The yes binds the
+The yes binds the
 command as the card showed it, not the files it reads. [Proactive](proactive.md) says more.
 
 **Steps kept for you.** A step the policy hands to you (money, a credential, a rule of yours that hands it off) waits
@@ -361,8 +358,7 @@ initiative a run nobody watches keeps it at once. A delegated run keeps its
 steps where the run that delegated it does (item 485): the card is on the delegated run's page and in the Activity list,
 the step is the chat's of the run at the top, and your answer reaches that run, while it works, or else a run that goes
 on from its goal in its chat (tainted as any of the runs it goes on from ended), which may do an allowed step itself or
-delegate it again. A session of a campaign keeps its steps for the campaign, shared by its sessions (item 484,
-[Campaigns](agents-and-campaigns.md#campaigns)).
+delegate it again.
 
 **An open plan step is not a finish.** Outside a chat, `finish` does not end the run while the plan still has a step
 that is not done, failed or skipped. Each such finish is sent back, up to `stall_limit` times, telling the run to
@@ -379,7 +375,8 @@ before it is accepted, and before goal mode checks it (see [How a run works](run
 `finish` that leaves an act no call of the run was seen to hold (a file written and never read back, a click whose page
 was never read) is sent back once, and then ends the run **not verified**, never done, before the goal check is asked
 (item 2096, [How a run works](runs.md#how-a-run-works)). A goal that should go
-on across runs and days until its outcome is verified is a campaign (see [Campaigns](agents-and-campaigns.md#campaigns)).
+on across runs and days is a bot's, a team's work order or a schedule's (see [Work
+orders](agents-and-campaigns.md#work-orders) and [Memory and schedules](memory-and-schedules.md)).
 
 **Limits of a run.** `run_max_minutes` and `run_max_tokens` in `[agent]` bound a task or research run; the defaults are
 120 minutes and 10,000,000 tokens, and 0 turns a bound off; a chat turn has none. The minutes are the run's wall time,
@@ -462,8 +459,7 @@ Its first message tells the model how that run stopped and how each call of that
 finished (with the start of its result), cut off while it ran, or not started, and the goal and the plan. A call that was cut off may have changed
 something unless it only reads, and the model is told to check before it runs it again. The plan of that run is the plan
 of the new one. After a compaction, the note also keeps the open plan and the ids of Dot's records the ledger named,
-in that message, not in the system prompt. A session of a campaign is not given that note: its next session
-already carries what it needs. A scheduled run is not given a second note on the next message in its chat, because
+in that message, not in the system prompt. A scheduled run is not given a second note on the next message in its chat, because
 the schedule's own firing already carries the goal; one that was cut off can still be resumed by hand, and a blocked
 or failed firing is left to the schedule's next session. Only the newest run of a chat can be resumed, and never a run that another run
 started, nor one you stopped before its first step. After a shutdown, the chat's queue goes on once the new run ends done; after a crash or a restart, it waits
@@ -482,7 +478,7 @@ of the daemon that ended knew, an unknown tool); a run of `dotx run`, of a
 channel, of an eval or a code review; a schedule's run, which the scheduler starts once more instead (item 1206); and a
 run that itself resumed another, so a run that brings the daemon down is not resumed again and again. A run you
 stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emergency stop (a run of yours that the
-emergency stop ended after a step can be gone on with as any you stopped; a helper's and a campaign's session cannot):
+emergency stop ended after a step can be gone on with as any you stopped; a helper's cannot):
 Continue resumes it, and your next message starts a run of its own that is told the
 run was stopped (above). The resumed run keeps the approval mode, the taint,
 the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. So a

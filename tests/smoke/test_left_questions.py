@@ -422,7 +422,6 @@ async def test_an_answer_waits_while_a_run_of_another_process_works_on_the_threa
             False,
             None,
             None,
-            None,
         )
         await runtime.store.set_run_status(elsewhere.id, "running")
         left: ApprovalRecord = await runtime.approvals.leave(

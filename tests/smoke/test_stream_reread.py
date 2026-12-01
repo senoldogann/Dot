@@ -51,7 +51,7 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
 async def _run(store: Store, parent: str | None) -> RunRecord:
     thread = await store.create_thread("stream test", "test")
     return await store.create_run(
-        thread.id, "goal", "task", _MODEL, parent, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, "goal", "task", _MODEL, parent, "test", "medium", "standard", None, "ask", False, None, None
     )
 
 

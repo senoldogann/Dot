@@ -259,8 +259,8 @@ async def test_the_stop_of_a_command_run_on_its_page_stops_it_in_the_command(log
 
 async def test_the_emergency_stop_ends_the_run_of_a_command_as_one(login_env: dict[str, str]) -> None:
     """Item 553: before, the emergency stop ended the runs of the daemon only, and the command went on with its steps,
-    of which the STOP file holds back the desktop's alone. The command is asked to end its run as the emergency stop
-    (and a campaign session of it would stop the campaign), and the ask and its mark are gone once it has."""
+    of which the STOP file holds back the desktop's alone. The command is asked to end its run as the emergency stop,
+    and the ask and its mark are gone once it has."""
     with scratch_home() as home, eval_environment(home, {}):
         async with _daemon(login_env) as (runtime, _manager, address), _api(address) as api:
             async with runtime.bus.subscribe(None) as relayed, _command(home, "yolo", "", [_WAITING, _FINISH]) as child:
@@ -423,7 +423,6 @@ async def test_a_new_run_on_a_chat_closes_first_the_run_a_dead_command_left_at_w
                 None,
                 "yolo",
                 False,
-                None,
                 None,
                 "0" * 32,
             )

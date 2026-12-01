@@ -2,7 +2,7 @@
 // 999 and 1336) and the page is the open page alone: its place in the bar as a breadcrumb ("Settings / General"), a line
 // that says what it is for and what it holds, then its sections, each a name over a card of rows; on a phone, one sheet of
 // the same rows, a row a page that opens on its own (items 330 and 995). Each page is drawn by the module that owns it: the
-// first ones come with this module, the others (Scheduled tasks, Connectors, Plugins, Skills, Agents, Campaigns,
+// first ones come with this module, the others (Scheduled tasks, Connectors, Plugins, Skills, Agents,
 // Diagnostics, Open source licences) are loaded when their page is asked for.
 
 import { api, query } from "../api.js";
@@ -48,14 +48,13 @@ const MOUNTS = {
 };
 // The pages whose module is loaded when the page is asked for.
 // `params` is what the module reads of its address: `[page, id]` for those that take an id after the page, `[id]` for
-// the two that were pages of their own (`#/agents`, `#/campaigns/<id>`).
+// the one that was a page of its own (`#/agents`).
 const LOADED = {
   schedules: { load: () => import("./schedules.js") },
   connectors: { load: () => import("./connectors.js") },
   plugins: { load: () => import("./plugins.js") },
   skills: { load: () => import("./skills.js") },
   agents: { load: () => import("./agents.js"), params: ([, id]) => [id] },
-  campaigns: { load: () => import("./campaigns.js"), params: ([, id]) => [id] },
   diagnostics: { load: () => import("./diagnostics.js") },
   speed: { load: () => import("./speed.js") },
   hooks: { load: () => import("./hooks.js") },

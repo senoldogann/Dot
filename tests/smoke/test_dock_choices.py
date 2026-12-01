@@ -209,8 +209,7 @@ async def test_a_follow_up_starts_its_run_with_the_choices_made_on_the_chats_pag
             await expect(_pill(page, "agent")).to_have_count(0)
             await expect(_pill(page, "model")).not_to_have_attribute("data-waiting", re.compile(".*"))
 
-            # Another model, a level of its reasoning and other approvals, for the follow-up; Keep going is a new
-            # chat's.
+            # Another model, a level of its reasoning and other approvals, for the follow-up.
             await open_for(page.locator(".dock"), page, "model")
             await _menu(page, "Model").get_by_role("option").filter(has_text="thinker").click()
             await expect(_pill(page, "model")).to_contain_text("thinker")

@@ -92,7 +92,7 @@ async def _chat(
     """A chat that keeps ``kept`` and whose run so far (on the default model) ended ``status``."""
     thread: ThreadRecord = await runtime.store.create_thread("Jobs", "ui")
     first: RunRecord = await runtime.store.create_run(
-        thread.id, "Find jobs.", "task", MAIN, None, "ui", None, "standard", None, "yolo", False, None, agent_id, None
+        thread.id, "Find jobs.", "task", MAIN, None, "ui", None, "standard", None, "yolo", False, agent_id, None
     )
     await runtime.store.finish_run(first.id, status, "Done." if status == "done" else "It stopped.")
     if agent_id is not None:
@@ -170,7 +170,7 @@ async def test_a_chat_whose_models_provider_has_no_key_refuses_the_message_plain
         assert await runtime.store.list_queued(thread.id) == []
         await runtime.store.set_chat_choices(thread.id, _kept(KEYLESS, None))
         failed: RunRecord = await runtime.store.create_run(
-            thread.id, "Again.", "task", MAIN, None, "ui", None, "standard", None, "yolo", False, None, None, None
+            thread.id, "Again.", "task", MAIN, None, "ui", None, "standard", None, "yolo", False, None, None
         )
         await runtime.store.finish_run(failed.id, "failed", "It stopped.")
         resumed: httpx.Response = await client.post(f"/api/runs/{failed.id}/resume")

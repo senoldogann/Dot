@@ -7,7 +7,6 @@ from dotagent.agent.loop import RunOutcome, SendBack, _after_proof, _after_proof
 from dotagent.agent.proof import (
     ProofOutcome,
     added,
-    claim_refusal,
     failed_note,
     limit_refused,
     output_tail,
@@ -87,13 +86,6 @@ def test_every_check_passing_leaves_the_end_to_the_goal_check_and_one_that_could
     failed: tuple[ProofOutcome, ...] = (_outcome(TESTS, "failed", "[exit 1 in 1.0s]"),)
     at_limit: RunOutcome | None = _after_proof_at_limit(failed, ENDED)
     assert at_limit is not None and at_limit.result.endswith("and the run's limit is reached.")
-
-
-def test_a_campaigns_claim_is_refused_with_the_output_or_told_to_ask_the_owner() -> None:
-    failed: str = claim_refusal((_outcome(TESTS, "failed", "[exit 1 in 1.0s] 1 failed"),))
-    assert failed.startswith("Not accepted: the campaign's proof does not pass.") and "1 failed" in failed
-    not_run: str = claim_refusal((_outcome(TESTS, "not_run", "the session has no shell tool"),))
-    assert "ask the owner with ask_user" in not_run
 
 
 def test_the_tail_keeps_the_end_and_says_what_it_dropped() -> None:

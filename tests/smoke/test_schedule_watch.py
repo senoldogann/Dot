@@ -278,7 +278,6 @@ async def _run(runtime: Runtime, thread_id: str, source: str, status: RunStatus,
         False,
         None,
         None,
-        None,
     )
     await runtime.store.add_run_tokens(run.id, tokens, 0)
     await runtime.store.finish_run(run.id, status, "ok")

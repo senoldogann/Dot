@@ -259,7 +259,6 @@ def test_an_end_not_verified_is_never_tried_again_and_the_next_run_is_told_so() 
         once=None,
         approvals="yolo",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
         end_reason="unverified",

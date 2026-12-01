@@ -33,7 +33,7 @@ class _Live:
 
 async def _run(store: Store, thread: ThreadRecord, goal: str) -> RunRecord:
     return await store.create_run(
-        thread.id, goal, "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, goal, "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None
     )
 
 

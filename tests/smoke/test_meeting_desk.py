@@ -114,7 +114,6 @@ async def room(tmp_path: Path, playwright: Playwright) -> AsyncIterator[Room]:
             False,
             None,
             None,
-            None,
         )
         told: list[tuple[str, str]] = []
         pages: list[Page] = []

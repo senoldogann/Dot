@@ -131,7 +131,6 @@ async def _seeded_run(runtime: Runtime, prompts: tuple[int, ...], scaffold: Json
         False,
         None,
         None,
-        None,
     )
     await runtime.store.add_event(run.id, "scaffold", scaffold)
     for step, tokens in enumerate(prompts, 1):

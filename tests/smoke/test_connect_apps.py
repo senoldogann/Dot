@@ -155,8 +155,8 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             # The foot holds four small icon buttons on one line (item 1328): settings, Connect apps, Watch the Mac
-            # and Models; no Schedules icon stands in the sidebar (Settings holds it), and Campaigns is in the agents'
-            # menu.
+            # and Models; no Schedules icon stands in the sidebar (Settings holds it), and no Campaigns, which item 2309
+            # removed.
             foot: Locator = page.locator("#sidebar .side-foot")
             tools: Locator = foot.locator(".side-tool")
             await expect(tools).to_have_count(4)
@@ -175,7 +175,7 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             await expect(page.locator("#sidebar").get_by_role("link", name="Campaigns")).to_have_count(0)
             await page.get_by_role("button", name="Your bots").click()
             await expect(
-                page.get_by_role("menu", name="Your bots").get_by_role("menuitem", name="Campaigns")
+                page.get_by_role("menu", name="Your bots").get_by_role("menuitem", name="All bots")
             ).to_be_visible()
             await page.keyboard.press("Escape")
 

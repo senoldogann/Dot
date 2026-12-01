@@ -130,7 +130,6 @@ async def _started(runtime: Runtime, goal: str, parent: RunRecord | None) -> Run
         False,
         None,
         None,
-        None,
     )
     queued = {"goal": goal, "mode": "task", "model": SCRIPTED_MODEL, "parent_run_id": parent_id}
     await store.add_event(run.id, "run_queued", queued)

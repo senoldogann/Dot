@@ -242,7 +242,7 @@ struct ActivityHome: View {
         }
         rows(String(localized: "Needs you", comment: "Chat list section: chats that wait for the owner"), view.waiting, tone: .warn)
         rows(String(localized: "Working", comment: "Chat list section: chats with a run at work"), view.working + view.endedDelegated, tone: .neutral)
-        rows(String(localized: "Later today", comment: "Activity: the schedules and campaign sessions due before the day ends"), view.due, tone: .neutral)
+        rows(String(localized: "Later today", comment: "Activity: the schedules due before the day ends"), view.due, tone: .neutral)
         rows(String(localized: "Earlier today", comment: "Activity: the runs that ended today"), view.recent, tone: .neutral)
         rows(String(localized: "Learned today", comment: "Activity: the lessons and the journal written today"), view.learnedToday, tone: .neutral)
     }

@@ -58,7 +58,6 @@ async def test_startup_compacts_a_legacy_store_and_later_passes_return_free_page
                 False,
                 None,
                 None,
-                None,
             )
             await store.set_run_status(run.id, "running")
             await reclaim(store)

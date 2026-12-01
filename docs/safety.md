@@ -80,8 +80,8 @@ run needs, sent where the configuration points:
   runs only on such a host, and every form action must stay on that host (see [Security scan](security.md)).
 - **From the shell: whatever a command sends.** The sandbox closes Dot's own files, not the network; a run that has read
   untrusted content asks before a line that sends data out (see [Safety](#safety)).
-- **To TypeSafe, once its key is saved: the texts it judges.** `judge_items` and the tools of posts and campaigns send
-  the texts they judge; with `[judge] provider = "typesafe"` the judge of clicks and checks sends what it judges (a
+- **To TypeSafe, once its key is saved: the texts it judges.** `judge_items` sends
+  the texts it judges; with `[judge] provider = "typesafe"` the judge of clicks and checks sends what it judges (a
   button's words, the page's address without its query, its title and visible text). `[judge] provider` is `"none"` by
   default. With `[agent] step_router = true` every step sends the goal and up to 1,500 characters of what the last step
   brought back, with the secrets Dot holds and keys of a known form masked (item 551).
@@ -148,8 +148,8 @@ run needs, sent where the configuration points:
   your voice or words in it. Settings › General › Voice says which way the page listens and, where the Mac cannot
   write down, what it lacks.
 - **To the model, for the morning brief: Dot's record of itself.** The brief's run (item 570, see
-  [Dot comes to you](proactive.md)) is given what waits for you, the runs that failed since the last brief, the
-  campaigns at work and the schedules of the day, as lines cut to 160 characters with their secrets masked, and what
+  [Dot comes to you](proactive.md)) is given what waits for you, the runs that failed since the last brief and the
+  schedules of the day, as lines cut to 160 characters with their secrets masked, and what
   its mail and calendar reads return; it goes to the model the run runs on, as the rest of a run's conversation does. It
   is a `research` run, which cannot send, change or delete anything. No other service is asked.
 - **To the fast model, for a watcher that has your words: each new mail or notification.** A mail watcher (and a GitHub
@@ -634,15 +634,15 @@ of Dot's own initiative, which asks before a message, a post or a release outsid
 2140), sends none to a run that does not ask them, but for a run of a chat you opened (a bot's chat among
 them, item 963), which asks what its mode asks, its steps being checked by the review model (item 962) as after a page;
 in yolo with `[policy] yolo_taint_check = false` nothing would check them, so it sends none there then. A `preapproved` rule of yours lets a step through in a run a note marked as it does after a page
-(see [Bots and campaigns](agents-and-campaigns.md)). A 📌 makes a note marked as read from outside content when the run read
+(see [Bots](agents-and-campaigns.md)). A 📌 makes a note marked as read from outside content when the run read
 some. A message you send to the run clears the mark; your answer to a question of a run you watch does not, whether the
 run waited for it or went on (item 508), as it answers what the run asked rather than sending it on its way: the run it
-reaches stays marked, and the run it starts once that run has ended starts as untrusted as that run ended; so does
-your answer to a question of a campaign's session (item 899). Of any answer the review model takes your words alone
+reaches stays marked, and the run it starts once that run has ended starts as untrusted as that run ended (item
+899). Of any answer the review model takes your words alone
 as your instruction, not the question the run wrote, which a page it read may have written (item 899). A delegated
 run starts as untrusted as its parent, a resumed run as the run it resumes was when it was cut off, a run that goes on
 in a chat of recurring work (an agent's one chat, a run of Dot's own initiative in the chat of the same name, a look
-for work's among them, a campaign's sessions', item 952) as that chat's last run ended, whoever sent it, since it reads that run's words: once such a chat read outside content, its runs stay
+for work's among them, item 952) as that chat's last run ended, whoever sent it, since it reads that run's words: once such a chat read outside content, its runs stay
 marked until you write in it yourself, and a bot's chat keeps that mark when the chat that sent it the work is
 deleted, whose runs go with it, and the run that
 tells a chat that its command in the background ended as the chat's last run ended: that message is Dot's, not yours,
@@ -1246,8 +1246,7 @@ a run, and neither asks you:
   under what still refuses). A run that goes on without a message of yours goes on from the run before it in its chat:
   the run that tells a schedule's command in the background ended keeps the sandbox in your own chat too (`/loop`). A
   run you started (a message in the app, on a phone, by iMessage, `dotx run`) runs as before, also in a chat a schedule
-  opened; Resume on a schedule's run goes on as that run, in the sandbox, and so do the sessions of a campaign after its
-  first, which its schedule starts. Dot's own tools, which read and write in the daemon's process and not in
+  opened; Resume on a schedule's run goes on as that run, in the sandbox. Dot's own tools, which read and write in the daemon's process and not in
   the sandbox, keep the same seal for such a run (item 2026): a step of `read_file`, `write_file`, `edit_file`, the
   search tools, `generate_image`, `watch_video`, a page shown from a file, a pipeline record, a browser upload or a file
   a web tool reads is refused, in every mode, when the file is one the sandbox seals for that run (read or written: Dot's
@@ -1309,9 +1308,7 @@ Settings › AI services, or `dotx auth set TYPESAFE_API_KEY`), TypeSafe's Syste
 four yes/no questions (does it publish, send, pay or delete?) over the label, the role and the page's address (without
 its query and fragment). A probability of at least `public_action_threshold` (0.45: below each yes measured; a wrong
 flag only asks) gives the click that flag, so the policy treats it as a click on "Post" or "Delete", and the action's
-summary says so: `(judge: public_post 0.93)`. The judge also reads a campaign's claim of its targets before the goal
-checker does, and refuses a claim below `target_threshold` (0.15: only a clearly false one, since a true claim it
-refused would keep the campaign from ending) at once. It never allows anything and never decides a step; it only adds
+summary says so: `(judge: public_post 0.93)`. It never allows anything and never decides a step; it only adds
 flags, or stops a claim early. With `[judge] second_opinion = true` (off by default) every question is asked a second
 time, in a request of its own with an independent phrasing, and the two answers are read together: a click gets its flag
 when either answer is at the threshold, and the summary names both and says when they disagreed (`judge: public_post
@@ -1328,8 +1325,8 @@ The click questions are asked in every mode, `yolo` too, where the payment, mess
 see after its steps (`expect`: "the reply shows under the post") gets, above its result, the probability that the page's
 text shows it and that the page is a login wall, a CAPTCHA or an error page, from one request over the page's visible
 text, so the next turn starts from those numbers instead of reading the whole page. And the goal check of a run in goal
-mode asks the judge first, as a campaign's claim does: an answer whose claim of success scores below `target_threshold`
-is sent back with the judge's number and without the review model's call; a clear yes and the uncertain middle go to the
+mode asks the judge first: an answer whose claim of success scores below `target_threshold` (0.15: only a clearly
+false one, since a true claim it refused would keep the run from ending) is sent back with the judge's number and without the review model's call; a clear yes and the uncertain middle go to the
 review model as before.
 
 **A step's model chosen by a typed judgment (off by default).** With `[agent] step_router = true` and
@@ -1494,16 +1491,15 @@ event and approval.
 
 - the **Emergency stop** button of the web UI (Settings › System; or `POST /api/failsafe`; a chat's own run stops with
   the stop button of its composer) creates the `STOP` file in the home
-  directory and ends every run as an emergency stop, a run that was starting at that moment too (a campaign whose
-  session it ends stops too), and the run of a `dotx` command that works in its own terminal: the command asks its
+  directory and ends every run as an emergency stop, a run that was starting at that moment too, and the run of a `dotx` command that works in its own terminal: the command asks its
   process to end it so, which it does within a second (item 553); it closes every terminal session of a run too, so
   that what a run sent a program that has not read it yet is not typed after the stop, and what it left running there
   ends (item 683); the page shows a banner with a button that releases it
 - `touch ~/Library/Application\ Support/Dot/STOP` blocks desktop control the same way, without ending a run; delete the
   file to allow it again
 - while the `STOP` file exists, no schedule fires (a firing due then is skipped to its next time, saying why; a one-time
-  schedule, which has no next time, waits and fires once the stop is released) and no campaign starts a session (it
-  starts once the stop is released); a run that a schedule or a campaign was starting when the file appeared ends as an
+  schedule, which has no next time, waits and fires once the stop is released); a run that a schedule was starting
+  when the file appeared ends as an
   emergency stop as soon as it exists; the reflection and the harness's step neither start nor go on (one under way is
   cancelled, as at the daemon's stop, and the harness's probe ends with the commands it started, item 683); nor does the
   scheduled look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items

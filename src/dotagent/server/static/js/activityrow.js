@@ -14,7 +14,6 @@ export const LIFECYCLE_KINDS = new Set(["run_queued", "run_started", "run_finish
 const KIND_ICON = {
   run: "bolt",
   delegated: "branch",
-  campaign: "target",
   approval: "shield",
   question: "help",
   takeover: "hand",
@@ -27,7 +26,6 @@ const KIND_ICON = {
 const KIND_WORD = {
   run: "task",
   delegated: t("activityrow.helperSTask"),
-  campaign: t("activityrow.campaignSession"),
   approval: "approval",
   question: "question",
   takeover: t("activityrow.takenOver"),

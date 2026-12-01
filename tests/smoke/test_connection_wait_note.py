@@ -93,7 +93,7 @@ async def _started(runtime: Runtime, goal: str) -> RunRecord:
     store = runtime.store
     thread: ThreadRecord = await store.create_thread(goal, "test")
     run: RunRecord = await store.create_run(
-        thread.id, goal, "task", _MODEL, None, "test", "medium", "standard", None, "yolo", False, None, None, None
+        thread.id, goal, "task", _MODEL, None, "test", "medium", "standard", None, "yolo", False, None, None
     )
     queued = {"goal": goal, "mode": "task", "model": _MODEL, "parent_run_id": None}
     await store.add_event(run.id, "run_queued", queued)

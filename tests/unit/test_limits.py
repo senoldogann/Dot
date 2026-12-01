@@ -61,7 +61,6 @@ async def test_the_tokens_of_a_run_count_the_runs_it_delegated_to(tmp_path: Path
             False,
             None,
             None,
-            None,
         )
         child: RunRecord = await store.create_run(
             thread.id,
@@ -77,7 +76,6 @@ async def test_the_tokens_of_a_run_count_the_runs_it_delegated_to(tmp_path: Path
             False,
             None,
             None,
-            None,
         )
         other: RunRecord = await store.create_run(
             thread.id,
@@ -91,7 +89,6 @@ async def test_the_tokens_of_a_run_count_the_runs_it_delegated_to(tmp_path: Path
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )

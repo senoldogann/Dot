@@ -1,6 +1,6 @@
 // How Dot gets your attention when you are not looking: the tab title counts the approvals that wait, and desktop
 // notifications (off until you switch them on) say when Dot needs an answer or left you a question, a run has ended, a
-// campaign ended by itself, a schedule missed a firing or Dot has something to tell you on its own (the morning brief,
+// schedule missed a firing or Dot has something to tell you on its own (the morning brief,
 // the watchers), unless you are looking at that run (its page open, the tab visible, the window active; item 75), or
 // you asked to be told even then. They say what the daemon's pushes say (notify/push.py), word for word.
 
@@ -208,9 +208,8 @@ async function tellAboutEnd(event) {
     return;
   }
   const { run } = await api.get(`/runs/${event.run_id}`);
-  // A schedule's run is told by its schedule, at the level it has (item 461, `schedule_run_ended`); a campaign's
-  // session carries the same source and is told here.
-  const toldByItsSchedule = run.source === "schedule" && run.campaign_id === null;
+  // A schedule's run is told by its schedule, at the level it has (item 461, `schedule_run_ended`).
+  const toldByItsSchedule = run.source === "schedule";
   if (run.parent_run_id !== null || toldByItsSchedule || !worthATell(run.id)) {
     return;
   }
@@ -233,19 +232,6 @@ function tellAboutDraft(event) {
     tag: `draft-${id}`,
     route: `#/runs/${event.run_id}`,
     state: "waiting",
-    counted: false,
-  });
-}
-
-function tellAboutCampaign(event) {
-  const { campaign_id: id, title, status, note } = event.data;
-  const achieved = status === "achieved";
-  tell({
-    title: achieved ? t("attention.aCampaignIsAchieved") : t("attention.aCampaignStopped"),
-    body: shorten(`${title}: ${note}`),
-    tag: `campaign-${id}`,
-    route: `#/campaigns/${id}`,
-    state: achieved ? "done" : "idle",
     counted: false,
   });
 }
@@ -298,8 +284,6 @@ function onLifecycleEvent(event) {
       tellAboutEnd(event).catch((error) => console.warn("could not tell about a finished run", error));
     } else if (event.kind === "draft_created") {
       tellAboutDraft(event);
-    } else if (event.kind === "campaign_ended") {
-      tellAboutCampaign(event);
     } else if (event.kind === "schedule_missed") {
       tellAboutMissedFiring(event);
     } else if (event.kind === "schedule_stopped") {

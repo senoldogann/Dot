@@ -258,8 +258,8 @@ max_concurrent = 4
 # The typed judge answers two questions where code has no answer of its own, each with the probability of yes. Does a
 # click on a browser control whose label no pattern of the policy knows publish, send, pay or delete? At or above
 # public_action_threshold the click gets that flag, so the policy treats it as a click on "Post" or "Delete". Does a
-# campaign's claim of its targets hold, or a run's answer in goal mode reach its goal? Below target_threshold the claim
-# is refused before the goal checker is asked. And when a browser_act names what it expects to see (expect), the result
+# run's answer in goal mode reach its goal? Below target_threshold the claim is refused before the goal checker is
+# asked. And when a browser_act names what it expects to see (expect), the result
 # opens with the probability that the page shows it and that it is a login wall, a CAPTCHA or an error page. The click
 # questions are asked in every mode, a yolo run's included (it pays the judge for each click as any other mode does):
 # the payment, message or post they find is the run's to make in yolo (item 443), and the user's where the modes ask
@@ -272,7 +272,7 @@ max_concurrent = 4
 # over three runs, every yes scored at least 0.49 and every no at most 0.46; a missed yes lets a click through without
 # its question outside yolo, a wrong flag only asks, so the threshold sits under every yes even where it flags the
 # highest no's. Claims: true ones scored 0.24 to 0.71, false ones 0.03 to 0.15, and a true claim the judge refused would
-# keep a campaign from ending, so only a clearly false one is refused; the goal checker reads the rest.
+# keep a run from ending, so only a clearly false one is refused; the goal checker reads the rest.
 # second_opinion asks each question a second time in an independent phrasing (a second request per judged click or
 # claim, so twice the cost): a click gets its flag when either answer finds one, and the summary says when the two
 # disagreed; a claim is refused only when both answers are below target_threshold, and a disagreement leaves it to the
@@ -280,10 +280,8 @@ max_concurrent = 4
 # Whatever provider says, the judge_items tool is offered to the agent when the key named by api_key_env is saved: one
 # question about every item of a list in one request (items_per_request items at most per request; timeout_s each),
 # ranked for the agent to filter or order search hits, posts, links or files without reading each in its own words.
-# A session of a campaign also gets rank_posts, pick_draft and check_draft (the posts worth answering on X or another
-# feed, the best of the drafts, a draft checked before it is posted); check_draft stops a draft when the probability
-# that it is off topic, repeats an earlier post or breaks a rule of the campaign reaches draft_check_threshold. The
-# threshold is provisional: set it on a labeled sample of your own feed (ROADMAP open decision 27).
+# draft_check_threshold is read by nothing since item 2309 removed campaigns and their post tools; kept so that an
+# older config.toml that sets it still loads.
 provider = "none"
 api_key_env = "TYPESAFE_API_KEY"
 base_url = "https://api.typesafe.ai"
@@ -310,22 +308,13 @@ goal_patience = 4
 # room for a long one: two hours and ten million tokens; set either to 0 for no bound.
 run_max_minutes = 120
 run_max_tokens = 10_000_000
-# Campaigns ("Keep going until done"): a campaign works on its goal in sessions until the goal checker accepts its
-# evidence or the owner stops it. A session that planned no next one is followed after campaign_gap_minutes; one that
-# ended needing you, with questions it left for you and none answered yet, is followed after campaign_wait_hours, or as
-# soon as one is answered or skipped. After campaign_patience_sessions sessions without progress the brief asks for a
-# new strategy. campaign_max_sessions stops a campaign after that many sessions (0: never), and campaign_failed_sessions
-# after that many sessions in a row that failed (0: never, item 724: one that kept failing was tried again every
-# campaign_gap_minutes for ever, and the page still said what its next session was). The run limits above apply
-# to each session. When the daemon died while a session worked, the next one starts campaign_gap_minutes after the
-# daemon is back.
+# Read by nothing since item 2309 removed campaigns (agents, teams and work orders do that work); kept so that an older
+# config.toml that sets them still loads.
 campaign_gap_minutes = 60
 campaign_wait_hours = 24
 campaign_patience_sessions = 3
 campaign_max_sessions = 0
 campaign_failed_sessions = 3
-# Read by nothing since item 579 (a campaign follows [browser] mode unless its start names a Chrome); kept so that an
-# older config.toml that sets it still loads.
 campaign_browser = "attach"
 # The most questions a run may ask the helper models ([models] helpers) with the consult tool; 0 offers no consult.
 consult_max_per_run = 5
@@ -617,9 +606,8 @@ approval_timeout_s = 900.0
 # A question that asks your yes is kept too when its card shows all of the step and nothing of it reaches other people
 # (a command, a file read or a folder listing, a page read or a web search; item 483): "Allow once" carries the work on,
 # and the run may do that exact step once in that conversation within permit_hours; never a question raised by what the
-# run read, nor one about Dot's own files. A campaign's sessions keep theirs for the campaign, and an answer brings its
-# next session forward (item 484); a delegated run keeps them where the run that delegated it does, which the answer
-# reaches (item 485). In yolo too, which asks nothing but a payment (item 2140); an eval refuses as before.
+# run read, nor one about Dot's own files. A delegated run keeps them where the run that delegated it does, which the
+# answer reaches (item 485). In yolo too, which asks nothing but a payment (item 2140); an eval refuses as before.
 unanswered = "refuse"
 parked_hours = 72.0
 permit_hours = 24.0
@@ -1301,8 +1289,8 @@ idle_minutes = 10.0
 # How long after one of its own runs ends the next may start.
 gap_minutes = 15.0
 # How often, when the list has nothing to do, a research run looks for work that helps you: in what it remembers of
-# you, your chats, the runs that failed and the campaigns at work. It writes nothing but its list, its notes and Dot's
-# memory, as any research run may.
+# you, your chats and the runs that failed. It writes nothing but its list, its notes and Dot's memory, as any research
+# run may.
 look_every_hours = 6.0
 # How many runs try one thing before it is let go and you are told.
 attempts = 3

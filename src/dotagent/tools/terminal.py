@@ -14,7 +14,6 @@ the step is theirs to run in a terminal of their own. A yolo run asks nothing an
 A command opened with ``background`` (item 229) runs on its own, past the shell's time limit and unread, and its end is
 told to its chat once: to the run at work there, at its next step, else in a run started for it (item 437). A run that
 read the end itself has been told. A delegated run may hand its pull request watch to the root chat (item 2046).
-A campaign session has no chat to tell, and opens no command in the background (item 1760).
 """
 
 import re
@@ -84,8 +83,6 @@ def chatless_specs(specs: Iterable[ToolSpec]) -> tuple[ToolSpec, ...]:
 
 def terminal_specs_for_run(specs: tuple[ToolSpec, ...], run: RunRecord) -> tuple[ToolSpec, ...]:
     """A helper can hand off PR checks. Other background work needs a chat of its own."""
-    if run.campaign_id is not None:
-        return chatless_specs(specs)
     if run.parent_run_id is None:
         return specs
     return tuple(_pr_watch_spec(spec) if spec.name == "terminal_open" else _chatless(spec) for spec in specs)
@@ -198,20 +195,19 @@ async def _read(session: TerminalSession, wait_s: float, ctx: ToolContext) -> st
 
 
 async def _helper_pr_watch(args: OpenArgs, ctx: ToolContext, cwd: Path, run: RunRecord) -> ToolResult:
-    if run.parent_run_id is not None and run.campaign_id is None and _PR_WATCH.fullmatch(args.command):
+    if run.parent_run_id is not None and _PR_WATCH.fullmatch(args.command):
         root: RunRecord = run
         while root.parent_run_id is not None:
             root = await ctx.runtime.store.get_run(root.parent_run_id)
-        if root.campaign_id is None:
-            session: TerminalSession = await ctx.runtime.terminals.open_pr_watch(
-                root.thread_id, args.command, run_sandbox(ctx).commands, cwd, run.id
-            )
-            return ok(f"Registered PR watch {session.id} in the parent chat. It will be told when the watch ends.")
+        session: TerminalSession = await ctx.runtime.terminals.open_pr_watch(
+            root.thread_id, args.command, run_sandbox(ctx).commands, cwd, run.id
+        )
+        return ok(f"Registered PR watch {session.id} in the parent chat. It will be told when the watch ends.")
     raise ToolSteer(
-        "A command in the background is told to its chat when it ends, and a delegated run or a campaign's session "
-        "has none. A helper can hand off a single gh pr checks <number or GitHub PR URL> --watch to its root chat "
-        "outside a campaign. Otherwise use shell or a terminal session you read.",
-        {"run_id": run.id, "parent_run_id": run.parent_run_id, "campaign_id": run.campaign_id},
+        "A command in the background is told to its chat when it ends, and a delegated run has none. A helper can "
+        "hand off a single gh pr checks <number or GitHub PR URL> --watch to its root chat. Otherwise use shell or a "
+        "terminal session you read.",
+        {"run_id": run.id, "parent_run_id": run.parent_run_id},
     )
 
 
@@ -227,7 +223,7 @@ def build_terminal_tools() -> tuple[RegisteredTool, ...]:
         cwd: Path = expand_path(args.cwd, ctx.workspace) if args.cwd else ctx.workspace
         if args.background:
             run: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
-            if run.parent_run_id is not None or run.campaign_id is not None:
+            if run.parent_run_id is not None:
                 return await _helper_pr_watch(args, ctx, cwd, run)
         session: TerminalSession = await ctx.runtime.terminals.open(
             ctx.thread_id, args.command, run_sandbox(ctx).commands, cwd, args.background, ctx.run_id

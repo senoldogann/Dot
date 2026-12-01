@@ -1,4 +1,4 @@
-// The ring of eight (item 83): an actor without a look of its own (a delegated run, a campaign, a schedule, an agent
+// The ring of eight (item 83): an actor without a look of its own (a delegated run, a schedule, an agent
 // not yet dressed) wears the shape and the colour its id's hash picks, so it keeps its face wherever it shows. Pure:
 // the unit test runs it in node against a Python mirror of the hash.
 import { SHAPE_IDS } from "./character/skins.js";

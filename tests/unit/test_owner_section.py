@@ -155,7 +155,6 @@ def test_the_prompt_names_the_mark_the_gate_guards() -> None:
         ["shell", "read_file"],
         [],
         0,
-        None,
         [],
         AgentBrief(name="Ada", role="role", instructions="Ada's instructions.", made_by_dot=True, team=""),
         [],

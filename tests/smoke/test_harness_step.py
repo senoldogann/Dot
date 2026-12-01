@@ -1117,7 +1117,6 @@ async def test_a_run_on_one_of_zens_free_models_is_not_the_run_a_step_learns_fro
             False,
             None,
             None,
-            None,
         )
         await store.finish_run(zen.id, "done", "Five.")
         picked: RunRecord | None = await pick_run(store, 0.0)
@@ -1147,7 +1146,6 @@ async def test_the_step_learns_from_the_run_that_went_worst(login_env: dict[str,
                 None,
                 "ask",
                 False,
-                None,
                 None,
                 None,
             )

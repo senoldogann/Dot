@@ -292,7 +292,6 @@ async def test_the_follow_up_of_a_dislike_names_the_notes_the_disliked_run_was_h
             False,
             None,
             None,
-            None,
         )
         for goal in ("Write the weekly report", "My reaction 👎 to your answer above: it is not right.")
     ]

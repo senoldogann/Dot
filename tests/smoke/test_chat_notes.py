@@ -116,7 +116,7 @@ async def _send(runtime: Runtime, manager: RunManager, run: RunRecord, chat: str
 async def _stored_run(runtime: Runtime, title: str) -> RunRecord:
     thread: ThreadRecord = await runtime.store.create_thread(title, UI_SOURCE)
     return await runtime.store.create_run(
-        thread.id, title, "task", SCRIPTED_MODEL, None, UI_SOURCE, "medium", "standard", None, "ask", False, None, None,
+        thread.id, title, "task", SCRIPTED_MODEL, None, UI_SOURCE, "medium", "standard", None, "ask", False, None,
         None,
     )  # fmt: skip
 

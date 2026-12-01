@@ -32,7 +32,6 @@ async def _run(store: Store, thread_id: str) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
 
 
@@ -178,97 +177,8 @@ async def test_a_skip_holds_in_its_chat_until_the_owner_writes_there(tmp_path: P
             False,
             None,
             None,
-            None,
         )
         assert await store.skipped_kept("d2", chat.id, None, owners) is None
-    finally:
-        await store.close()
-
-
-async def test_the_sessions_of_a_campaign_share_its_kept_steps_and_the_owner_takes_a_skip_back_there(
-    tmp_path: Path,
-) -> None:
-    """Item 484: a step a session kept belongs to the campaign's conversation and the campaign, so a later session, in a
-    chat of its own, finds it waiting, uses the owner's yes to it and meets their Skip; a chat with the same id but no
-    campaign does not. The owner takes a Skip back in the campaign's conversation, or by a message to a session."""
-    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
-    try:
-        now: float = time.time()
-        owners: tuple[str, ...] = ("cli", "ui")
-        conversation, first_chat, second_chat = [await store.create_thread(t, "ui") for t in ("C", "S1", "S2")]
-        first: RunRecord = await store.create_run(
-            first_chat.id,
-            "Grow the list",
-            "task",
-            "ollama:qwen3",
-            None,
-            "schedule",
-            "medium",
-            "standard",
-            None,
-            "ask",
-            False,
-            "cmp-1",
-            None,
-            None,
-        )
-        second: RunRecord = await store.create_run(
-            second_chat.id,
-            "Grow the list",
-            "task",
-            "ollama:qwen3",
-            None,
-            "schedule",
-            "medium",
-            "standard",
-            None,
-            "ask",
-            False,
-            "cmp-1",
-            None,
-            None,
-        )
-        kept: ApprovalRecord = await store.create_kept_approval(
-            first.id, "shell", "Run: ./export.sh", "medium", {}, "d1", now + _HOUR_S, conversation.id, "cmp-1"
-        )
-        assert await store.open_kept("d1", conversation.id, "cmp-1") == kept
-        assert await store.open_kept("d1", conversation.id, None) is None
-        assert await store.count_open_kept(conversation.id, "cmp-1", None) == (1, 1)
-        assert [record.id for record in await store.campaign_kept("cmp-1", 8)] == [kept.id]
-        await store.grant_permit(kept.id, "ui", "", now + _HOUR_S)
-        assert await store.take_permit("d1", conversation.id, None, now) is None
-        assert await store.take_permit("d1", conversation.id, "cmp-1", now) is not None
-        skipped: ApprovalRecord = await store.create_kept_approval(
-            first.id, "shell", "Run: ./send.sh", "medium", {}, "d2", now + _HOUR_S, conversation.id, "cmp-1"
-        )
-        await store.decide_approval(skipped.id, "denied", "ui", "")
-        assert await store.skipped_kept("d2", conversation.id, "cmp-1", owners) is not None
-        # A message of the owner to a session takes it back...
-        await store.add_event(second.id, "steer", {"text": "Send it now."})
-        assert await store.skipped_kept("d2", conversation.id, "cmp-1", owners) is None
-        # ...and so does a run of theirs in the campaign's conversation.
-        later: ApprovalRecord = await store.create_kept_approval(
-            second.id, "shell", "Run: ./post.sh", "medium", {}, "d3", now + _HOUR_S, conversation.id, "cmp-1"
-        )
-        await store.decide_approval(later.id, "denied", "ui", "")
-        assert await store.skipped_kept("d3", conversation.id, "cmp-1", owners) is not None
-        await store.create_run(
-            conversation.id,
-            "Only Berlin.",
-            "chat",
-            "ollama:qwen3",
-            None,
-            "ui",
-            "medium",
-            "standard",
-            None,
-            "ask",
-            False,
-            None,
-            None,
-            None,
-        )
-        assert await store.skipped_kept("d3", conversation.id, "cmp-1", owners) is None
     finally:
         await store.close()
 

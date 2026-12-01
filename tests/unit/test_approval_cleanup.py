@@ -37,7 +37,6 @@ async def room(tmp_path: Path) -> AsyncIterator[tuple[Store, EventBus, RunRecord
             False,
             None,
             None,
-            None,
         )
         yield store, EventBus(store), run
     finally:

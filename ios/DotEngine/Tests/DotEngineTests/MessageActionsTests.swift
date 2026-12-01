@@ -22,7 +22,7 @@ final class MessageActionsTests: XCTestCase {
             """
             {"id":"\(id)","thread_id":"thr_1","goal":"Book the car service","mode":"task","model":"claude_code:opus","status":"\(status)",
              "created_at":10,"finished_at":20,"result":"","steps":3,"input_tokens":100,"output_tokens":10,"parent_run_id":\(parentJSON),
-             "source":"\(source)","effort":"high","speed":"standard","once":null,"approvals":"yolo","goal_mode":false,"campaign_id":null,
+             "source":"\(source)","effort":"high","speed":"standard","once":null,"approvals":"yolo","goal_mode":false,
              "agent_id":"agt_1","rewindable":\(rewindable),"harness_version":null,"follows_reaction":\(followsJSON),"end_reason":\(ended.map { "\"\($0)\"" } ?? "null"),"hops":0}
             """)
     }
@@ -35,7 +35,7 @@ final class MessageActionsTests: XCTestCase {
             """
             {"run":\(runJSON),"title":"Chat","children":[],"active":false,"elsewhere":false,"resumable":\(resumable),"cut_off":\(cut),
              "lessons":null,
-             "questions":[],"agent":null,"campaign":null,"held":false,"holding":false,"keep_going":false,"choices":null,"team":null}
+             "questions":[],"agent":null,"held":false,"holding":false,"keep_going":false,"choices":null,"team":null}
             """)
     }
 

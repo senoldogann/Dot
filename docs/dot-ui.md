@@ -26,7 +26,7 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
   in it while it has no chat in the list; a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
-  the age, or the live mark of a chat at work, at the right; the title; a last line of the loop and campaign marks, the team, what
+  the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
@@ -38,7 +38,7 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
-  page, then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
+  page, then All bots and New bot. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
   2256, where two letters stood: the phone draws each bot's face) is the look the page remembers for the bot, a group
   chat's two of its bots' faces. While a row's run works, the face lives (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
   each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it
@@ -88,7 +88,6 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): its work, the schedules of its chats (by their `thread_id`) and its chats. |
 | A team's work | `teamwork.js` | A team's work orders, objectives or hand-offs: its bots' together, a message between two of them listed once (`botwork.js` `teamOrders`, `teamObjectives`, `teamHandoffs`, as the phone's group chat profile). |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
-| Campaigns | `campaigns.js` | Goals Dot keeps working on in sessions until a check confirms the outcome. |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](../roadmap/2205.md)). |
@@ -124,25 +123,33 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
 - **Colour** (`css/themes.css`, the neutral look; the other looks keep their palettes and take the shape below). Dark:
   the page `--bg` is true black, the raised surfaces (`--surface`, `--sidebar`: a card, a popover, the composer's
   ground) `#111111`, `--surface-2` and `--surface-3` the steps a hover and a selected row take; borders are white at
-  8%. Light: `--bg` zinc-25, `--sidebar` zinc-50, `--surface` white; borders are black at 9%. Text tiers `--text`,
+  8%. Light is grouped as DotNext groups it (item 2313): `--surface` white, the page `--bg` a step under it (`#f3f3f3`,
+  an OKLCH lightness of 0.035 lower), `--sidebar` a hair under the page, `--surface-2` (the fill: a hover, your
+  message) a step under the page; borders are black at 9%. A palette theme is grouped the same way by
+  `appearance/tokens.js` (`groupedRoles`: only the lightness moves, only where the palette is short of a step). Text tiers `--text`,
   `--text-2`, `--muted`, `--faint` are zinc and all read at 4.5:1 on every surface. One accent, a calm blue: `--accent`
   fills the primary button, the switch and the focus ring (white on it), `--accent-strong` is the blue that reads as
   text (links, an active label), `--accent-weak` its tint. `--ok`, `--warn`, `--bad` are emerald, amber and red, each
   with a `-weak` tint; colour is for what waits, what failed and what is on, never for decoration. A user's message
-  sits on `--msg-me` (one surface step off the page: lighter than it in dark, a shade darker in light), Dot's answers on
-  the page. The amber `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that
-  reads on it (the page's own ink is light in dark); nothing generic takes either.
+  sits on `--msg-me` (the fill step: lighter than the page in dark, a shade darker in light), Dot's answers on
+  `--msg-agent` (the card tone), both at `--radius-bubble` 20 px, as the phone draws them (item 2315). The amber
+  `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that reads on it (the
+  page's own ink is light in dark); nothing generic takes either.
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
-  `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-xs`; their values are in `css/app.css`).
+  `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
+  are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line
+  between their rows; a group's header is the second ink a weight up; a search field is round on `--search-fill`.
   What is fully round takes `--radius-pill`, and its rules are the only list of that: no doc or comment keeps one.
-  The same on a phone. A box is drawn by a hairline ring (`--box-shadow`), not a shadow; only what floats (a menu, a
+  The same on a phone. A box has no ring and no shadow (`--box-shadow: none`, item 2313): its tone sets it off the page,
+  as the phone's cards; the contrast setting and the High contrast theme frame it again. Only what floats (a menu, a
   dialog, a sheet, the panel of questions that takes the composer's place, a picture in flight: `--shadow-composer`) has one,
   and in dark it is a ring. The composer itself is a box of the page's: a hairline for its edge, no shadow.
 - **Type**: the system face (`-apple-system`, Inter after it). Sizes `--text-3xs` 10, `--text-2xs` 11 (metadata: an age,
   a count), `--text-xs` 12, `--text-sm` 13, `--text-ui` and `--text-md` 14, `--text-lg` 16, `--text-xl` 18,
   `--text-2xl` 24, each with its `--leading-*`; weights `--weight-text` 400, `--weight-label` 500, `--weight-title` 600.
   A phone has a scale of its own, a step or two above the Mac's (the touch-screen block of `css/app.css`):
-  `--text-ui` and `--text-md` are 16 (the body: a field smaller than that zooms iOS), and no text is drawn under 13 px
+  `--text-ui` and `--text-md` are 16 on 23 (DotNext's body; a field smaller than that zooms iOS), and no text is drawn
+  under 13 px
   there, the two metadata sizes included. The shapes and colours are the Mac's, and what is tapped takes `--touch-target`.
 - **Controls**: height `--control-h` 32 px (`--control-h-sm` 28, `--control-h-lg` 36) on a Mac; on a phone what is tapped
   takes `--touch-target` (36 px) and an icon button a ring that makes the 44 a finger hits. Buttons: `.btn` (a hairline

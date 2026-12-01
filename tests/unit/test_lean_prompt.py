@@ -59,7 +59,6 @@ def _prompt(style: PromptStyle, approvals: ApprovalMode) -> str:
             ["shell"],
             [],
             0,
-            None,
             [],
             None,
             (),

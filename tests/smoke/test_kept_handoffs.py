@@ -341,7 +341,6 @@ async def test_a_question_nobody_answers_is_kept_and_allow_once_lets_that_step_t
             False,
             None,
             None,
-            None,
         )
         with pytest.raises(RunConflict):
             await manager.decide(kept.id, True, UI_SOURCE, "Go ahead.")
@@ -448,7 +447,7 @@ async def test_a_step_a_delegated_run_kept_is_answered_to_the_run_that_delegated
         kept: list[ApprovalRecord] = [
             record for record in await _approvals(runtime, children[0].id) if record.status == "left"
         ]
-        assert [(record.scope_thread_id, record.scope_campaign_id) for record in kept] == [(root.thread_id, None)]
+        assert [record.scope_thread_id for record in kept] == [root.thread_id]
         await manager.decide(kept[0].id, True, UI_SOURCE, "")
         follow: RunRecord = (await runtime.store.list_runs(1, root.thread_id))[0]
         assert follow.id != root.id and follow.goal == GOAL

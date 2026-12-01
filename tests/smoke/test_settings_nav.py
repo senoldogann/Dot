@@ -38,7 +38,6 @@ _ROWS: list[str] = [
     "Browser",
     "Web search",
     "Scheduled tasks",
-    "Campaigns",
     "Self-improvement",
     "Connectors",
     "Plugins",

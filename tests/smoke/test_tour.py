@@ -44,7 +44,6 @@ _SCROLLER: str = "(window.innerWidth <= 720 ? document.querySelector('.run-threa
 # Every page of the interface by its hash; the run page is added once the scripted run exists.
 _PAGES: tuple[tuple[str, str], ...] = (
     ("home", "#/runs"),
-    ("campaigns", "#/campaigns"),
     ("agents", "#/agents"),
     ("team", "#/team"),
     ("controls", "#/controls"),

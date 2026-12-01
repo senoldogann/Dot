@@ -55,9 +55,9 @@ const MOVED = new Map([
   // The Activity page is gone (item 364): what it listed stands in the sidebar and on the home's Today strip.
   ["/activity", "/runs"],
 ]);
-// The moved pages that carry an id after them: a schedule's editor, a campaign, a plugin's or a service's own page.
+// The moved pages that carry an id after them: a schedule's editor, a plugin's or a service's own page.
 const MOVED_PATTERNS = [
-  { pattern: /^\/(schedules|campaigns)(\/[A-Za-z0-9_-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
+  { pattern: /^\/(schedules)(\/[A-Za-z0-9_-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
   { pattern: /^\/customize\/(plugins|skills|connectors)(\/[a-z0-9-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
 ];
 

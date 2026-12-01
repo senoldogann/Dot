@@ -51,9 +51,10 @@ UNKEPT_SOURCES: frozenset[DecisionSource] = _UNPERMITTED_SOURCES
 
 class Parking(FrozenModel):
     """Where a run keeps the steps nobody answers (items 482, 484): the conversation they belong to (``thread_id``: the
-    run's chat, or the campaign's conversation for a session of a campaign, where the owner talks to it), the campaign
-    whose sessions share them (None for a chat), the schedule whose chat it is (None for none), and how long a kept
-    step waits, in seconds. The same step is kept once there, and the owner's yes and Skip hold there."""
+    run's chat), the schedule whose chat it is (None for none), and how long a kept step waits, in seconds. The same
+    step is kept once there, and the owner's yes and Skip hold there. ``campaign_id`` is always None since item 2309
+    removed campaigns; it stays because ``dotagent.agent.approvals`` (an owner-only path) still passes it to the
+    store's kept-step queries."""
 
     thread_id: str
     campaign_id: str | None
@@ -65,19 +66,17 @@ def parking_for(
     policy: PolicyConfig,
     evaluated: bool,
     conversation_id: str,
-    campaign_id: str | None,
     schedule_id: str | None,
 ) -> Parking | None:
-    """The parking of a run nobody delegated in the conversation ``conversation_id`` (of the campaign ``campaign_id``
-    for a session), or None where a question nobody answers ends as a refusal: ``unanswered`` is ``"refuse"``, or the
-    run is an eval's. A yolo run keeps as any run does (item 2140): the one step it asks, a payment, is kept for the
-    owner as a hand-off of a run that asks is. A delegated run keeps its steps where the run that delegated it does
-    (item 485)."""
+    """The parking of a run nobody delegated in the conversation ``conversation_id``, or None where a question nobody
+    answers ends as a refusal: ``unanswered`` is ``"refuse"``, or the run is an eval's. A yolo run keeps as any run does
+    (item 2140): the one step it asks, a payment, is kept for the owner as a hand-off of a run that asks is. A delegated
+    run keeps its steps where the run that delegated it does (item 485)."""
     if policy.unanswered != "park" or evaluated:
         return None
     return Parking(
         thread_id=conversation_id,
-        campaign_id=campaign_id,
+        campaign_id=None,
         schedule_id=schedule_id,
         keep_s=policy.parked_hours * 3600.0,
     )
@@ -146,10 +145,10 @@ def is_kept_send(args: Mapping[str, JsonValue]) -> bool:
     return args.get(KEPT_SEND_KEY) is True
 
 
-def send_parking(conversation_id: str, campaign_id: str | None, schedule_id: str | None) -> Parking:
+def send_parking(conversation_id: str, schedule_id: str | None) -> Parking:
     """Where a run of a chat Dot opened on its own initiative keeps its sends for the owner's yes (item 922), whatever
     ``[policy] unanswered`` says: its conversation, for :data:`SEND_KEEP_S`."""
-    return Parking(thread_id=conversation_id, campaign_id=campaign_id, schedule_id=schedule_id, keep_s=SEND_KEEP_S)
+    return Parking(thread_id=conversation_id, campaign_id=None, schedule_id=schedule_id, keep_s=SEND_KEEP_S)
 
 
 def kept_send_text(approval_id: str, created: bool) -> str:

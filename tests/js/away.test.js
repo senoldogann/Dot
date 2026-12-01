@@ -10,7 +10,6 @@ const NOTHING = {
   failed: 0,
   cancelled: 0,
   working: 0,
-  campaign_sessions: 0,
   decisions: { reviewer_approved: 0, reviewer_denied: 0, yolo_approved: 0, yolo_denied: 0 },
   drafts: 0,
 };
@@ -25,17 +24,16 @@ test("one run is one, several are several, and only what happened is said", () =
   assert.equal(awayLine({ ...NOTHING, cancelled: 1, working: 2 }), "3 tasks: 1 stopped, 2 working");
 });
 
-test("campaign sessions, decisions made for the owner and drafts join the line", () => {
+test("decisions made for the owner and drafts join the line", () => {
   const view = {
     ...NOTHING,
     done: 2,
-    campaign_sessions: 1,
     decisions: { reviewer_approved: 4, reviewer_denied: 1, yolo_approved: 9, yolo_denied: 0 },
     drafts: 2,
   };
   assert.equal(
     awayLine(view),
-    "2 tasks: 2 done · 1 campaign session · 14 decisions made for you (9 without asking, 5 by the reviewer; 1 denied) · 2 drafts wait for you",
+    "2 tasks: 2 done · 14 decisions made for you (9 without asking, 5 by the reviewer; 1 denied) · 2 drafts wait for you",
   );
   assert.equal(
     awayLine({ ...NOTHING, decisions: { ...NOTHING.decisions, yolo_approved: 1 }, drafts: 1 }),

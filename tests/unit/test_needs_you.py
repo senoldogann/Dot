@@ -25,7 +25,7 @@ _NOW: float = time.time()
 async def _run(store: Store, goal: str, parent: str | None = None, agent_id: str | None = None) -> RunRecord:
     thread = await store.create_thread(goal, "chat")
     return await store.create_run(
-        thread.id, goal, "task", "m:m", parent, "chat", "medium", "standard", None, "ask", False, None, agent_id, None
+        thread.id, goal, "task", "m:m", parent, "chat", "medium", "standard", None, "ask", False, agent_id, None
     )
 
 

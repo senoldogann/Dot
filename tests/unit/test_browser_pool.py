@@ -26,8 +26,9 @@ def test_the_pool_keeps_one_session_per_mode_and_starts_none(tmp_path: Path) -> 
 
 
 async def test_the_session_kept_for_the_mode_the_main_one_switches_into_is_closed_and_dropped(tmp_path: Path) -> None:
-    """Item 554: a session a campaign made for a mode, left in the pool when the main session switched into that mode,
-    would keep its Chrome on the profile the main session starts on, with no way to close it."""
+    """Item 554: a session made for a mode (signing in to Dot's own Chrome), left in the pool when the main session
+    switched into that mode, would keep its Chrome on the profile the main session starts on, with no way to close
+    it."""
     pool: BrowserPool = BrowserPool(
         load_default_config().browser, load_default_config().server, tmp_path, no_runs_at_work
     )

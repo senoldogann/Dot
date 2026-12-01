@@ -298,8 +298,9 @@ hold. Move the logins a run may use into the vault; your other vaults stay out o
 token; the vault and the service account stay in 1Password, whose page removes them.
 
 While it is connected, a run that may act gets `browser_logins`, the logins' titles and websites, and
-`browser_fill_login`, which fills one into the current page. Dot fills only on the login's own site, asks you before
-each fill in every mode but `yolo`, and masks the values in everything the browser and web tools give back.
+`browser_fill_login`, which fills one into the current page. Dot fills only on the login's own site (a sign-in host of its
+domain too, item 2318), asks you before each fill in every mode but `yolo`, and masks the values in everything the
+browser and web tools give back.
 
 Dot keeps logins, cards and contact details of its own too, in Settings › Vault (item 621, see [Dot's own
 vault](daemon.md#settings--vault)); its logins are listed and filled by the same tools, beside 1Password's.
@@ -856,7 +857,7 @@ reason. To use your own, put `dirs =
 ["~/.claude/skills"]` under `[skills]` in your `config.toml`; Dot reads nothing there until you do. An entry may also be
 one skill folder (`~/.claude/skills/<name>`), to take some skills only: `~/.claude/skills` can hold skills written for
 Claude Code's own tools, such as the superpowers bundle or the skills synced from claude.ai. The skills you wrote for
-Claude Code are then the playbook a campaign can work from.
+Claude Code are then the playbook a run can work from.
 
 Dot comes with five skills of its own, for work that has to know this Mac: `excel` (reading and changing a workbook
 with openpyxl, getting the results of its formulas from LibreOffice or Excel, which openpyxl does not compute, and

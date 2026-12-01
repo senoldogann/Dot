@@ -108,7 +108,7 @@ final class ChatListTests: XCTestCase {
         XCTAssertTrue(ChatListScope.bot(agent: nil).holds(dots, bots: []))
         XCTAssertFalse(ChatListScope.bot(agent: nil).holds(agents, bots: []))
         XCTAssertTrue(ChatListScope.bot(agent: "agt_1").holds(agents, bots: []))
-        let campaign: ThreadRow = try row("c", status: "done", asks: 0, pinned: false, actor: "camp_1")
+        let unknown: ThreadRow = try row("c", status: "done", asks: 0, pinned: false, actor: "gone_1")
         let dot: AgentRecord = AgentRecord(
             id: "dot", name: "Dot", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
@@ -116,10 +116,10 @@ final class ChatListTests: XCTestCase {
             id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
         let built: [Bot] = DotEngine.bots(
-            agents: [AgentSummary(record: dot, home: nil, load: nil), AgentSummary(record: agent, home: nil, load: nil)], rows: [dots, agents, campaign], pinned: [],
+            agents: [AgentSummary(record: dot, home: nil, load: nil), AgentSummary(record: agent, home: nil, load: nil)], rows: [dots, agents, unknown], pinned: [],
             fallbackDot: dot, gone: [], teams: [])
         let dotsAsTheHomeCounts: ChatListScope = .botChats(bot: "dot", agent: nil)
-        XCTAssertTrue(dotsAsTheHomeCounts.holds(campaign, bots: built), "a campaign's chat is Dot's, as on the home")
+        XCTAssertTrue(dotsAsTheHomeCounts.holds(unknown, bots: built), "a chat no known bot wears is Dot's, as on the home")
         XCTAssertFalse(dotsAsTheHomeCounts.holds(agents, bots: built))
         XCTAssertNil(dotsAsTheHomeCounts.agent)
         XCTAssertEqual(ChatListScope.botChats(bot: "agt_1", agent: "agt_1").agent, "agt_1", "the pencil starts a chat with the bot")
@@ -130,7 +130,7 @@ final class ChatListTests: XCTestCase {
     }
 
     /// Item 2129: every chat row wears a face that lives while its chat works: Dot's, a bot's in its look, or the neutral
-    /// avatar of a team or a campaign (a bot's row stood still before, as a still avatar).
+    /// avatar of a team (a bot's row stood still before, as a still avatar).
     func testEveryRowWearsAFaceThatCanLive() throws {
         let agent: AgentRecord = AgentRecord(
             id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,

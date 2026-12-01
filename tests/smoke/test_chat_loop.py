@@ -141,13 +141,13 @@ async def test_a_new_chat_sent_with_a_loop_starts_with_it_or_not_at_all() -> Non
         ) as client,
     ):
         message: dict[str, object] = {"goal": "check the build", "model": SCRIPTED_MODEL, "thread_id": None}
-        # A rhythm a loop cannot keep, one the scheduler refuses, or a loop with Keep going, starts nothing.
+        # A rhythm a loop cannot keep, one the scheduler refuses, or a loop sent as a campaign, starts nothing.
         odd = await client.post("/runs", json={**message, "loop": "7m"})
         assert odd.status_code == 422 and "a loop asks again every" in odd.text, odd.text
         often = await client.post("/runs", json={**message, "loop": "5m"})
         assert often.status_code == 422 and "fires too often" in often.text, often.text
         standing = await client.post("/runs", json={**message, "standing": True, "loop": "30m"})
-        assert standing.status_code == 422 and "a campaign (standing) goes on by itself" in standing.text
+        assert standing.status_code == 422 and "campaigns were removed" in standing.text
         assert (await client.get("/runs")).json() == []
         started = await client.post("/runs", json={**message, "loop": "30m", "key": "new-chat-loop-0001"})
         assert started.status_code == 201, started.text

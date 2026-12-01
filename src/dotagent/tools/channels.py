@@ -4,7 +4,7 @@ browser before the desktop) and for counting how much of a run went through a GU
 ``command`` is the shell, the terminal and the file tools; ``api`` an MCP tool, AppleScript, a reader of the Mac's
 own applications or of the mail and calendars of an account signed in; ``web`` a page read without a browser;
 ``browser`` the browser tools; ``desktop`` the desktop tools; ``agent`` the tools that act on the run itself (the
-plan, memory, notes, delegation, schedules, campaigns, finishing).
+plan, memory, notes, delegation, schedules, finishing).
 """
 
 from typing import Literal

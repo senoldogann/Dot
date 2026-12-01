@@ -134,8 +134,8 @@ func engineLine(_ helper: HelperView, models: [ProviderModels]) -> String {
 enum ChatListScope: Equatable, Sendable {
     case all
     case bot(agent: String?)
-    /// A bot's chats as the home counts them now (`bots(...)`: Dot's are every chat no known agent wears, a campaign's
-    /// and a team's among them), read from the bots each time, so a chat made or deleted meanwhile is there or gone
+    /// A bot's chats as the home counts them now (`bots(...)`: Dot's are every chat no known agent wears, a team's
+    /// among them), read from the bots each time, so a chat made or deleted meanwhile is there or gone
     /// (item 1965: the ids taken when the page opened went stale); `agent` is whose chat the pencil starts (`nil`: Dot's).
     case botChats(bot: String, agent: String?)
 
@@ -527,14 +527,14 @@ struct ChatRowModel: Equatable {
 
 }
 
-/// Whose face a chat row wears: Dot's, a bot's in its look, or the neutral avatar of a team or a campaign (item 2129).
+/// Whose face a chat row wears: Dot's, a bot's in its look, or the neutral avatar of a team (item 2129).
 enum RowFace: Equatable {
     case dot
     case bot(id: String, look: AgentLook?)
     case other
 }
 
-/// The face of a chat whose actor is `actor` (its `actor_id`: an agent, a campaign or a team; `nil` for Dot), among the
+/// The face of a chat whose actor is `actor` (its `actor_id`: an agent or a team; `nil` for Dot), among the
 /// owner's `bots`. Pure.
 func rowFace(actor: String?, bots: [Bot]) -> RowFace {
     guard let actor, actor != dotAgentId else { return .dot }
