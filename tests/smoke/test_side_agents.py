@@ -392,7 +392,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 await page.mouse.click(5, 5)
                 # The row's "…", where the pointer rests, removes the team as its page does, and its page gives way.
                 await row.hover()
-                await page.get_by_role("button", name="More for Desk").click()
+                await page.get_by_role("button", name="Actions for Desk").click()
                 await menu.get_by_role("menuitem", name="Remove…").click()
                 dialog: Locator = page.get_by_role("dialog")
                 await expect(dialog).to_contain_text("Remove Desk?")

@@ -339,6 +339,7 @@ const CORE = {
   "sidebar.loading": "Sohbetler yükleniyor…",
   "sidebar.more": "Daha fazla",
   "sidebar.moreFor": "{title} için daha fazla",
+  "sidebar.actionsFor": "{title} için işlemler",
   "sidebar.unpin": "Sabitlemeyi kaldır",
   "sidebar.rename": "Yeniden adlandır",
   "sidebar.copyLink": "Bağlantıyı kopyala",
