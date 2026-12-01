@@ -16,6 +16,7 @@ from dotagent.phone.snapshot import (
     parse_source,
     point_target,
     render_screen,
+    row_words,
     same_element,
     screen_digest,
     target_in,
@@ -105,8 +106,33 @@ def test_a_point_lands_on_the_smallest_element_that_holds_it_and_the_same_contro
     found: PhoneElement | None = element_at(screen.elements, 360, 800)
     assert found is not None and found.label == "Send"
     assert element_at(screen.elements, 5, 840) is None
-    assert same_element(found, found.model_copy(update={"ref": 9, "x": 1}))
-    assert not same_element(found, found.model_copy(update={"label": "Cancel"}))
+    assert same_element(screen, found, screen, found)
+    assert not same_element(screen, found, screen, found.model_copy(update={"label": "Cancel"}))
+
+
+def _mails(*senders: str) -> PhoneScreen:
+    rows: str = "".join(
+        f'<XCUIElementTypeStaticText label="{sender}" visible="true" x="16" y="{100 + 80 * row}" width="200" '
+        f'height="40"/><XCUIElementTypeButton label="Delete" visible="true" x="300" y="{100 + 80 * row}" width="80" '
+        'height="60"/>'
+        for row, sender in enumerate(senders)
+    )
+    return _app_screen("com.apple.mobilemail", "Mail", rows)
+
+
+def test_a_ref_that_names_the_like_labelled_button_of_another_row_is_not_the_same() -> None:
+    """Item 2367: refs count the elements in order, so after a mail came in above, the ref of the second mail's Delete
+    names the first one's; the words on its row tell them apart."""
+    before: PhoneScreen = _mails("Ada", "Bo", "Cy")
+    after: PhoneScreen = _mails("New", "Ada", "Bo", "Cy")
+    ref: int = [element.ref for element in before.elements if element.label == "Delete"][1]
+    named: PhoneElement = element_for_ref(before, ref)
+    assert row_words(before, named) == ("Bo",)
+    assert not same_element(before, named, after, element_for_ref(after, ref))
+    # The same row elsewhere on the screen, as when the keyboard moved it: still the same control.
+    lower: PhoneScreen = _mails("Zed", "Yu", "Bo")
+    moved: PhoneElement = [element for element in lower.elements if element.label == "Delete"][2]
+    assert moved.y != named.y and same_element(before, named, lower, moved)
 
 
 def test_a_source_that_is_no_xml_or_a_coordinate_that_is_no_number_is_an_error() -> None:

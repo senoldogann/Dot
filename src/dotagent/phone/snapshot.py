@@ -216,13 +216,31 @@ def screen_digest(screen: PhoneScreen) -> tuple[str | None, tuple[tuple[str, str
     return screen.app_bundle, tuple((e.kind, e.label, e.name, e.value) for e in screen.elements)
 
 
-def same_element(first: PhoneElement, second: PhoneElement) -> bool:
-    """Whether two readings name the same control: the screen moved on when the element a ref named is not."""
-    return (first.kind, first.label, first.name, first.secure) == (
+def row_words(screen: PhoneScreen, element: PhoneElement) -> tuple[str, ...]:
+    """The words of the other elements of ``screen`` on the row of ``element`` (one of its elements): those whose
+    height spans its middle, as its cell and the texts beside it, in the screen's order. Their values are left out, as
+    typing changes them."""
+    middle: int = element.center[1]
+    return tuple(
+        other.text
+        for other in screen.elements
+        if other.ref != element.ref and other.text and other.y <= middle < other.y + other.height
+    )
+
+
+def same_element(
+    first_screen: PhoneScreen, first: PhoneElement, second_screen: PhoneScreen, second: PhoneElement
+) -> bool:
+    """Whether ``first`` of ``first_screen`` and ``second`` of ``second_screen`` name the same control: the screen moved
+    on when the element a ref named is not. Refs count the elements in the screen's order, so once a row came in above,
+    a ref names the like-labelled button of another row (each mail's Delete): the words on the element's row must be
+    the same too (item 2367). Where it is may change (the keyboard lifts a message's field and its Send button)."""
+    return (first.kind, first.label, first.name, first.secure, row_words(first_screen, first)) == (
         second.kind,
         second.label,
         second.name,
         second.secure,
+        row_words(second_screen, second),
     )
 
 

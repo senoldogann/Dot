@@ -15,8 +15,9 @@ A run has four tools for it, in the group `phone`:
 - `phone_screenshot`: a picture of the screen, scaled so that a point of it is a point `phone_act` takes.
 - `phone_act`: steps in order, `tap` (a ref, or x and y), `type` (a line break is Return), `swipe` (through the middle
   of the screen), `home` and `open_app` (a bundle id). Each step is judged again against the live screen right before
-  it is sent; a step whose element is no longer the one the run read is not sent, and the result says, step by step,
-  what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
+  it is sent; a step whose element is no longer the one the run read is not sent (its kind, words, and the words on its
+  row, item 2367: refs count the screen's elements in order, so a mail come in above moves a ref onto another mail's
+  Delete), and the result says, step by step, what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
 
 What the phone's screen shows is content others wrote: it is fenced and marks the run as one that read outside content.
 Typed text is counted in an approval card, never shown.

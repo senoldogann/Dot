@@ -361,11 +361,12 @@ class PhoneDesk:
 
     # The steps.
 
-    def _expected(self, run_id: str, ref: str) -> PhoneElement:
+    def _expected(self, run_id: str, ref: str) -> tuple[PhoneScreen, PhoneElement]:
+        """The screen ``run_id`` last read and the element ``ref`` names on it."""
         seen: PhoneScreen | None = self._seen.get(run_id)
         if seen is None:
             raise ToolInputError("take a phone_snapshot first: its refs are what steps name", {"ref": ref})
-        return element_for_ref(seen, parse_ref(ref))
+        return seen, element_for_ref(seen, parse_ref(ref))
 
     async def _review(
         self, run_id: str, index: int, step: PhoneStep, review: Review
@@ -382,9 +383,9 @@ class PhoneDesk:
         live: PhoneScreen = await self._read_live()
         target: PhoneElement | None
         if step.ref is not None:
-            expected: PhoneElement = self._expected(run_id, step.ref)
+            seen, expected = self._expected(run_id, step.ref)
             target = element_for_ref(live, parse_ref(step.ref))
-            if not same_element(expected, target):
+            if not same_element(seen, expected, live, target):
                 raise PhoneError(
                     "the screen changed since the snapshot: the element the ref named is not there; take a new "
                     "phone_snapshot",
