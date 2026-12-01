@@ -1386,7 +1386,9 @@ rows of a chat and the bar of its own page. Characters: the animated faces (`sta
 it, in eight shapes, sixteen expressions, twelve colours (the theme's `--character-*` tokens) and fourteen animations;
 bloub recreates the behaviour of x.ai's bot avatar as an exercise and is affiliated with nobody, and neither is Dot: the
 licence covers the code, not the design it imitates (`static/js/character/LICENSE`). One loop drives every moving
-character on the page and stops while the page is away (its window not the one in front, or out of sight, item 662);
+character on the page, each at 30 frames a second whatever the screen's rate (item 2321), and stops while the page is
+away (its window not the one in front, or out of sight, item 662); a moving face out of sight on a page in front
+(scrolled away, in a part not shown) is not drawn, nor its motion run, until it is back (item 2321);
 under reduced motion, or with "Faces that move" off in Settings › Appearance, each shows one still frame (while the
 system reduces motion the switch says so, and where that is turned off). A still character follows a change of its shape
 or expression at once. Two characters move: the home's face and the look editor's preview; every other face is a still
