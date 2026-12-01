@@ -4662,6 +4662,17 @@
         }
       }
     },
+    "Command, no model": {
+      "comment": "Schedule edit: the command each time runs",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komut, model yok"
+          }
+        }
+      }
+    },
     "Commands": {
       "comment": "Composer picker header: Dot's commands",
       "localizations": {
@@ -9442,6 +9453,23 @@
         }
       }
     },
+    "In %@, stopped after %lld s": {
+      "comment": "Schedule edit: a command's folder and time limit",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %1$@, stopped after %2$lld s"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ içinde, %lld sn sonra durdurulur"
+          }
+        }
+      }
+    },
     "In Dot": {
       "comment": "Skills elsewhere: Dot has it already",
       "localizations": {
@@ -9471,6 +9499,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Milyon token olarak, Kullanım sayfasının saydığı gibi."
+          }
+        }
+      }
+    },
+    "In the workspace, stopped after %lld s": {
+      "comment": "Schedule edit: a command run in Dot's workspace, and its time limit",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma klasöründe, %lld sn sonra durdurulur"
           }
         }
       }
@@ -10263,6 +10302,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son not"
+          }
+        }
+      }
+    },
+    "Last result": {
+      "comment": "Schedule edit: how a command's newest run ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son sonuç"
           }
         }
       }

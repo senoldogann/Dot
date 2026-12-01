@@ -128,6 +128,7 @@ from dotagent.store.models import (
     RunRecord,
     RunStatus,
     RunTally,
+    ScheduleCommand,
     ScheduleFiring,
     ScheduleOptions,
     ScheduleRecord,
@@ -1273,6 +1274,16 @@ def _trashed(row: aiosqlite.Row) -> TrashedMemory:
 
 
 def _schedule(row: aiosqlite.Row) -> ScheduleRecord:
+    """A schedule as its row has it. One whose command cannot be read (item 2323) reads switched off, with no next time
+    and the reason as its status (:data:`COMMAND_UNREADABLE_STATUS`): it never fires, as a goal or as a command, and the
+    listing of the others, where the owner deletes or fixes it, still reads."""
+    command: ScheduleCommand | None = None
+    unreadable: str | None = None
+    try:
+        command = _command_of(row["command"])
+    except StoreError as exc:
+        log.error("schedule_command_unreadable", schedule_id=row["id"], error=exc.message, context=exc.context)
+        unreadable = f"{COMMAND_UNREADABLE_STATUS}: {exc.context['error']}"
     return ScheduleRecord(
         id=row["id"],
         name=row["name"],
@@ -1280,12 +1291,12 @@ def _schedule(row: aiosqlite.Row) -> ScheduleRecord:
         run_at=row["run_at"],
         goal=row["goal"],
         mode=row["mode"],
-        enabled=bool(row["enabled"]),
+        enabled=bool(row["enabled"]) and unreadable is None,
         created_at=row["created_at"],
         last_run_at=row["last_run_at"],
-        next_run_at=row["next_run_at"],
+        next_run_at=row["next_run_at"] if unreadable is None else None,
         thread_id=row["thread_id"],
-        last_status=row["last_status"],
+        last_status=row["last_status"] if unreadable is None else unreadable,
         options=ScheduleOptions(
             model=row["model"],
             effort=row["effort"],
@@ -1302,6 +1313,7 @@ def _schedule(row: aiosqlite.Row) -> ScheduleRecord:
             from_outside=bool(row["from_outside"]),
             precheck=row["precheck"],
             watch=_watch_of(row["watch"]),
+            command=command,
         ),
         runs_failed_in_row=row["runs_failed_in_row"],
         skipped_in_row=row["skipped_in_row"],
@@ -1314,6 +1326,30 @@ def _watch_of(stored: str | None) -> tuple[str, ...]:
         return ()
     sources: object = parse_json_value(stored, "a schedule's watched sources")
     return tuple(source for source in sources if isinstance(source, str)) if isinstance(sources, list) else ()
+
+
+# The status a schedule whose command cannot be read is shown with (item 2323), before the reason: switched off, as it
+# never fires; its row reads that way until a new command or a goal is saved over it, a save that leaves it switched
+# off unless it switches it on, so that a command nobody could read runs again only when the owner turns it on.
+COMMAND_UNREADABLE_STATUS: str = "switched off: its command cannot be read"
+
+
+def command_unreadable(record: ScheduleRecord) -> bool:
+    """Whether ``record``'s command could not be read (item 2323): such a schedule starts no run, at its time, by hand
+    or by its hook, and an edit of it must say what it runs now."""
+    return record.last_status.startswith(COMMAND_UNREADABLE_STATUS)
+
+
+def _command_of(stored: str | None) -> ScheduleCommand | None:
+    """The command a schedule's firings run (item 2323), from its column: a JSON object, or none."""
+    if not stored:
+        return None
+    try:
+        return ScheduleCommand.model_validate_json(stored)
+    except ValueError as exc:
+        raise StoreError(
+            "a schedule's command cannot be read", {"stored": stored[:200], "error": str(exc)[:300]}
+        ) from exc
 
 
 def _skills_of(stored: str | None) -> tuple[str, ...]:
@@ -1340,13 +1376,14 @@ type _OptionValues = tuple[
     int,
     str | None,
     str | None,
+    str | None,
 ]
 
 
 def _option_values(options: ScheduleOptions) -> _OptionValues:
     """The schedule columns that hold ``options``, in the order model, effort, approvals, goal_mode, timezone,
     history_runs, same_chat, speed, stop_after_failures, notify, agent_id, skills (a JSON list, or NULL for none),
-    from_outside, precheck, watch (a JSON list, or NULL for none)."""
+    from_outside, precheck, watch (a JSON list, or NULL for none), command (a JSON object, or NULL for none)."""
     goal_mode: int | None = None if options.goal_mode is None else int(options.goal_mode)
     same_chat: int | None = None if options.same_chat is None else int(options.same_chat)
     return (
@@ -1365,6 +1402,7 @@ def _option_values(options: ScheduleOptions) -> _OptionValues:
         int(options.from_outside),
         options.precheck,
         dumps_compact(list(options.watch)) if options.watch else None,
+        None if options.command is None else options.command.model_dump_json(),
     )
 
 
@@ -1474,6 +1512,9 @@ _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("precheck", "TEXT"),
     # The sources a firing looks at first, a JSON list (item 2138); NULL for none. Before skipped_in_row, as precheck.
     ("watch", "TEXT"),
+    # The command a firing runs with no model, a JSON object (item 2323); NULL for a goal. Before skipped_in_row, as
+    # precheck.
+    ("command", "TEXT"),
     # How many firings in a row were skipped with no run (item 1401); 0 for every schedule from before.
     ("skipped_in_row", "INTEGER NOT NULL DEFAULT 0"),
 )
@@ -8287,8 +8328,8 @@ class Store:
         await self._db.execute(
             "INSERT INTO schedules(id, name, cron, run_at, goal, mode, enabled, created_at, last_run_at, next_run_at,"
             " thread_id, last_status, model, effort, approvals, goal_mode, timezone, history_runs, same_chat, speed,"
-            " stop_after_failures, notify, agent_id, skills, from_outside, precheck, watch)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " stop_after_failures, notify, agent_id, skills, from_outside, precheck, watch, command)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 name,
@@ -8329,7 +8370,7 @@ class Store:
             "UPDATE schedules SET name = ?, cron = ?, run_at = ?, goal = ?, mode = ?, model = ?, effort = ?,"
             " approvals = ?, goal_mode = ?, timezone = ?, history_runs = ?, same_chat = ?, speed = ?,"
             " stop_after_failures = ?, notify = ?, agent_id = ?, skills = ?, from_outside = ?, precheck = ?,"
-            " watch = ?, enabled = ?,"
+            " watch = ?, command = ?, enabled = ?,"
             " next_run_at = ?,"
             " runs_failed_in_row = 0, skipped_in_row = 0,"
             " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"

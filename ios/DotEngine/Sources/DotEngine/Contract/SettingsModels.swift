@@ -418,10 +418,16 @@ public struct ScheduleView: Codable, Sendable, Hashable, Identifiable {
     public let runAtInput: String?
     public let zone: String
     public let agent: ScheduleAgent?
+    /// A command schedule's newest ended firing (item 2323): its exit line and the end of its output; `nil` for a
+    /// schedule of a model's runs, before its first firing ended, and from a Mac before it.
+    public let lastResult: String?
 
     public var id: String { record.id }
 
-    public init(record: ScheduleRecord, when: String, nextLocal: String?, lastLocal: String?, runAtInput: String?, zone: String, agent: ScheduleAgent?) {
+    public init(
+        record: ScheduleRecord, when: String, nextLocal: String?, lastLocal: String?, runAtInput: String?, zone: String, agent: ScheduleAgent?,
+        lastResult: String?
+    ) {
         self.record = record
         self.when = when
         self.nextLocal = nextLocal
@@ -429,6 +435,7 @@ public struct ScheduleView: Codable, Sendable, Hashable, Identifiable {
         self.runAtInput = runAtInput
         self.zone = zone
         self.agent = agent
+        self.lastResult = lastResult
     }
 
     enum CodingKeys: String, CodingKey {
@@ -436,6 +443,7 @@ public struct ScheduleView: Codable, Sendable, Hashable, Identifiable {
         case nextLocal = "next_local"
         case lastLocal = "last_local"
         case runAtInput = "run_at_input"
+        case lastResult = "last_result"
     }
 }
 
@@ -493,19 +501,42 @@ public struct ScheduleOptions: Codable, Sendable, Hashable {
     public let timezone: String?
     /// The sources each firing reads first, without a model (item 2138); `nil` from a Mac before it.
     public let watch: [String]?
+    /// The command each firing runs with no model, in place of a model's run of the goal (item 2323); `nil` for a goal's
+    /// schedule and from a Mac before it.
+    public let command: ScheduleCommand?
 
-    public init(model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?, watch: [String]?) {
+    public init(model: String?, effort: String?, approvals: String?, goalMode: Bool?, timezone: String?, watch: [String]?, command: ScheduleCommand?) {
         self.model = model
         self.effort = effort
         self.approvals = approvals
         self.goalMode = goalMode
         self.timezone = timezone
         self.watch = watch
+        self.command = command
     }
 
     enum CodingKeys: String, CodingKey {
-        case model, effort, approvals, timezone, watch
+        case model, effort, approvals, timezone, watch, command
         case goalMode = "goal_mode"
+    }
+}
+
+/// What a command schedule runs each time (item 2323): the zsh line, its folder (`nil`: Dot's workspace) and the
+/// seconds after which it is killed.
+public struct ScheduleCommand: Codable, Sendable, Hashable {
+    public let command: String
+    public let cwd: String?
+    public let timeoutS: Int
+
+    public init(command: String, cwd: String?, timeoutS: Int) {
+        self.command = command
+        self.cwd = cwd
+        self.timeoutS = timeoutS
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case command, cwd
+        case timeoutS = "timeout_s"
     }
 }
 

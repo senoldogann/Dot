@@ -19,7 +19,7 @@ from dotagent.agent.parking import (
 )
 from dotagent.config import PolicyConfig, load_default_config
 from dotagent.policy.types import ActionInfo, Amount, Decision, DecisionSource, Verdict
-from dotagent.tools.shell import ShellArgs, _classify_shell
+from dotagent.tools.shell import ShellArgs, classify_shell
 
 _PAY: ActionInfo = ActionInfo(
     tool="shell",
@@ -157,7 +157,7 @@ def test_a_command_run_somewhere_else_is_another_step(tmp_path: Path) -> None:
     one folder is no yes to the same line in another."""
     here, there = tmp_path / "here", tmp_path / "there"
     steps: list[ActionInfo] = [
-        _classify_shell(ShellArgs(command="./cleanup.sh", cwd=cwd), tmp_path, (), ())
+        classify_shell(ShellArgs(command="./cleanup.sh", cwd=cwd), tmp_path, (), ())
         for cwd in (None, str(here), str(there))
     ]
     assert steps[0].summary.startswith("Run: ./cleanup.sh (")

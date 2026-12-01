@@ -111,7 +111,7 @@ from dotagent.skills.catalog import (
 from dotagent.skills.lint import lint_skill
 from dotagent.skills.parse import parse_skill, split_frontmatter
 from dotagent.skills.types import SKILL_FILE, SKILL_TOOL, Skill, SkillCatalog
-from dotagent.store.models import EventRecord, ResultStep, RunRecord, RunStatus
+from dotagent.store.models import COMMAND_PROVIDER, EventRecord, ResultStep, RunRecord, RunStatus
 
 if TYPE_CHECKING:
     # Only named: the runtime's tools import this module (find_help asks it for the skills a run is offered).
@@ -377,10 +377,12 @@ def playbook_name(kind: str) -> str:
 def playbook_case(config: AppConfig, run: RunRecord, status: RunStatus) -> RunRecord | None:
     """``run`` when its end calls for playbook work (recording the playbooks it read, writing one from it), else
     ``None``: playbooks are on, it is a task run of its own and not an eval nor one of OpenCode's agent (item 283),
-    whose tools a playbook of Dot's cannot name, and it ended done or failed."""
+    whose tools a playbook of Dot's cannot name, nor a command schedule's, and it ended done or failed."""
     if not config.agent.playbooks or run.mode != "task" or run.parent_run_id is not None or run.source == EVAL_SOURCE:
         return None
-    if parse_model_ref(run.model).provider in WHOLE_RUN_AGENTS:
+    provider: str = parse_model_ref(run.model).provider
+    # A command schedule's run (item 2323) is one step of no model's: nothing of it is a playbook's.
+    if provider in WHOLE_RUN_AGENTS or provider == COMMAND_PROVIDER:
         return None
     return run if status in ("done", "failed") else None
 

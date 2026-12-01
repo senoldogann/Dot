@@ -84,6 +84,7 @@ from dotagent.store.models import (
     RunPicks,
     RunRecord,
     RunStatus,
+    ScheduleCommand,
     ScheduleRecord,
     SourceSpend,
     TeamRecord,
@@ -887,6 +888,9 @@ class ScheduleCreateRequest(FrozenModel):
     precheck: str | None = Field(default=None, max_length=80)
     # Item 2138: the sources each firing reads first, without a model (a page's address, "mail", "github").
     watch: tuple[str, ...] = Field(default=(), max_length=5)
+    # Item 2323: a command each firing runs with no model, in place of a model's run of the goal; the schedule's goal
+    # is then what it runs, whatever ``goal`` says.
+    command: ScheduleCommand | None = None
     # Item 464: false saves it switched off, as a template's schedule is until the owner has read its goal; the room for
     # one more switched on is checked when it is switched on.
     enabled: bool = True
@@ -919,6 +923,8 @@ class ScheduleUpdateRequest(FrozenModel):
     precheck: str | None = Field(default=None, max_length=80)
     # Left out, the schedule keeps its watched sources (item 2138), as a client from before it sends none.
     watch: tuple[str, ...] = Field(default=(), max_length=5)
+    # Left out, the schedule keeps its command (item 2323), as a client from before it sends none; null removes it.
+    command: ScheduleCommand | None = None
     # Left out (item 723), the schedule stays switched on or off as it is now: a form opened before the owner switched
     # it in the list put its old state back when it was saved.
     enabled: bool | None = None
@@ -1820,6 +1826,9 @@ class ScheduleView(FrozenModel):
     agent: ScheduleAgent | None
     brief: bool
     ran_once: bool = False
+    # The answer of a command schedule's newest ended firing (item 2323): its exit line and the end of its output. None
+    # for a schedule of a model's runs and before its first firing ended.
+    last_result: str | None = None
 
 
 class ThreadAutomation(FrozenModel):

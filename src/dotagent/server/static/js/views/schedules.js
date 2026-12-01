@@ -9,6 +9,7 @@
 import { api } from "../api.js";
 import { mountBrief } from "../briefcard.js";
 import { mountCheckin } from "../checkincard.js";
+import { codeBlock } from "../codeblock.js";
 import { mountInitiative } from "../initiativecard.js";
 import { mountTells } from "../tellspanel.js";
 import { mountWatchers } from "../watcherspanel.js";
@@ -169,7 +170,8 @@ function optionChips(record, agent) {
   // Only what this schedule chose for itself, and what its agent chose where it left them open (item 462): the
   // defaults it takes are the ones every run takes, and saying them on every row buries what is its own (item 373).
   return [
-    el("span", { class: "chip", title: t("views.schedules.mode") }, record.mode),
+    // A command schedule's mode says nothing: it runs its command (item 2323).
+    options.command ? null : el("span", { class: "chip", title: t("views.schedules.mode") }, record.mode),
     agent === null ? null : el("span", { class: "chip", title: t("views.schedules.itsTasksRunAsThis") }, t("views.schedules.asName", { name: agent.name })),
     approvals === null
       ? null
@@ -239,6 +241,20 @@ function runNowTitle(record, agent) {
   return t("views.schedules.runNowItDoesReal2", { approvalLabel: approvalLabel(approvals), asks });
 }
 
+/** What a command schedule runs (item 2323), in its folder, and how its newest firing ended: the exit line and the end of
+ * its output, red when it failed. */
+function commandBlocks(command, lastResult, failed) {
+  const where = command.cwd === null ? t("views.schedules.commandInTheWorkspace") : t("views.schedules.commandInFolder", { folder: command.cwd });
+  return el(
+    "div",
+    { class: "schedule-command" },
+    codeBlock({ text: command.command, label: where, wrapped: true, className: "code-out" }),
+    lastResult === null || lastResult === undefined
+      ? null
+      : codeBlock({ text: lastResult, label: t("views.schedules.lastResult"), tone: failed ? "bad" : null, wrapped: true, className: "code-out" }),
+  );
+}
+
 /** A schedule's last firings, newest first: how each went, when, its chat, and the first line of its answer. */
 function firingsList(firings) {
   if (firings.length === 0) {
@@ -275,7 +291,7 @@ function scheduleRow(view, handlers) {
     { class: "schedule-details", hidden: !open },
     el("div", { class: "row-meta" }, optionChips(record, agent)),
     resultsText(handlers.resultsOf(record.id)),
-    goalText(record.goal),
+    record.options.command ? commandBlocks(record.options.command, view.last_result, record.last_status === "failed") : goalText(record.goal),
     el("h4", { class: "schedule-details-label" }, t("views.schedules.history")),
     firings,
   );
@@ -340,6 +356,8 @@ function scheduleRow(view, handlers) {
       { class: "sched-title" },
       el("span", { class: "row-title" }, record.name),
       view.brief ? el("span", { class: "badge b-info", title: t("views.schedules.dotWritesItEachMorning") }, t("views.schedules.brief")) : null,
+      // A command each time, with no model (item 2323).
+      record.options.command ? el("span", { class: "badge b-muted", title: t("views.schedules.itRunsACommandWithNo") }, t("views.schedules.command")) : null,
       record.thread_id === null ? null : el("span", { class: "badge b-muted", title: t("views.schedules.madeInAChatIt") }, t("views.schedules.loop")),
       // A task the owner taught and asked to repeat (item 666): its runs start with that skill.
       (record.options.skills ?? []).length > 0
@@ -439,6 +457,17 @@ function scheduleForm({ view }) {
     placeholder: t("views.schedules.whatShouldDotDoEach"),
     "aria-label": t("views.schedules.goal"),
   });
+  // A command schedule (item 2323) runs its command each time instead of a model's task: its command, folder and time
+  // limit stand where the goal and the model's choices stand for the others. A new schedule is a goal's.
+  const command = options.command ?? null;
+  const commandLine = el("textarea", { class: "textarea mono", rows: "3", autocomplete: "off", spellcheck: "false", "aria-label": t("views.schedules.command") });
+  const folder = el("input", { class: "input mono", type: "text", autocomplete: "off", spellcheck: "false", placeholder: t("views.schedules.theWorkspace"), "aria-label": t("views.schedules.folder") });
+  const timeLimit = el("input", { class: "input", type: "number", min: "1", step: "1", inputmode: "numeric", "aria-label": t("views.schedules.timeLimitSeconds") });
+  if (command !== null) {
+    commandLine.value = command.command;
+    folder.value = command.cwd ?? "";
+    timeLimit.value = String(command.timeout_s);
+  }
   const mode = select(t("views.schedules.mode"), MODES, record === null ? "task" : record.mode);
   const approvals = select(
     t("views.schedules.approvals"),
@@ -616,8 +645,9 @@ function scheduleForm({ view }) {
   const repeats = segmented(REPEATS, startsOnce ? "once" : "cron", (choice) => {
     cronRow.hidden = choice !== "cron";
     atRow.hidden = choice !== "once";
-    precheckRow.hidden = choice !== "cron";
-    watchRow.hidden = choice !== "cron";
+    // A command schedule runs no check and watches nothing first: the daemon refuses both.
+    precheckRow.hidden = choice !== "cron" || command !== null;
+    watchRow.hidden = choice !== "cron" || command !== null;
   });
   // A check that runs first, without a model (item 1855): a file name in Dot's checks folder; a repeating schedule only.
   const precheck = el("input", {
@@ -654,8 +684,8 @@ function scheduleForm({ view }) {
   watchRow.dataset.scheduleWatch = "";
   cronRow.hidden = startsOnce;
   atRow.hidden = !startsOnce;
-  precheckRow.hidden = startsOnce;
-  watchRow.hidden = startsOnce;
+  precheckRow.hidden = startsOnce || command !== null;
+  watchRow.hidden = startsOnce || command !== null;
   const enabled = el("button", { class: "switch", type: "button", role: "switch", "aria-checked": String(record === null || record.enabled), "aria-label": t("views.schedules.switchedOn") });
   // Whether the owner moved the form's switch: an edit that leaves it alone keeps the schedule on or off as it is then,
   // not as it was when the form opened (item 723).
@@ -680,8 +710,17 @@ function scheduleForm({ view }) {
       name.focus();
       return false;
     }
-    if (goalText === "") {
+    if (command === null && goalText === "") {
       goal.focus();
+      return false;
+    }
+    if (command !== null && commandLine.value.trim() === "") {
+      commandLine.focus();
+      return false;
+    }
+    const limit = Number(timeLimit.value);
+    if (command !== null && !(Number.isInteger(limit) && limit >= 1)) {
+      timeLimit.focus();
       return false;
     }
     if (recurring && cronText === "") {
@@ -713,6 +752,11 @@ function scheduleForm({ view }) {
       // The form has no speed of its own: a schedule keeps the one its chat gave it (item 291).
       speed: options.speed,
     };
+    if (command !== null) {
+      // The daemon writes a command schedule's goal from its command.
+      body.command = { command: commandLine.value.trim(), cwd: folder.value.trim() === "" ? null : folder.value.trim(), timeout_s: limit };
+      body.goal = record.goal;
+    }
     if (record === null) {
       // The page makes the form anew for the next one, its choices back at their defaults (item 559).
       await api.post("/schedules", body);
@@ -731,7 +775,10 @@ function scheduleForm({ view }) {
       title: t("views.schedules.task"),
       body: setCard(
         setRow({ title: t("views.schedules.name"), lead: t("views.schedules.whatTheScheduleIsCalled"), control: name }),
-        setRow({ title: t("views.schedules.goal"), lead: t("views.schedules.whatDotDoesEachTime"), body: el("div", { class: "set-row-body" }, goal) }),
+        command === null ? setRow({ title: t("views.schedules.goal"), lead: t("views.schedules.whatDotDoesEachTime"), body: el("div", { class: "set-row-body" }, goal) }) : null,
+        command === null ? null : setRow({ title: t("views.schedules.command"), lead: t("views.schedules.whatRunsEachTimeWith"), body: el("div", { class: "set-row-body" }, commandLine) }),
+        command === null ? null : setRow({ title: t("views.schedules.folder"), lead: t("views.schedules.whereTheCommandRuns"), control: folder }),
+        command === null ? null : setRow({ title: t("views.schedules.timeLimit"), lead: t("views.schedules.secondsBeforeTheCommandIs"), control: timeLimit }),
         setRow({ title: t("views.schedules.agent"), lead: t("views.schedules.itsTasksRunAsThis3"), control: agent }),
       ),
     }),
@@ -752,11 +799,12 @@ function scheduleForm({ view }) {
     setSection({
       title: t("views.schedules.howItsTasksRun"),
       body: setCard(
-        setRow({ title: t("views.schedules.mode"), lead: t("views.schedules.scheduledTasksWorkOnTheir"), control: mode }),
-        setRow({ title: t("views.schedules.model"), lead: t("views.schedules.theModelEveryStepOf"), control: model }),
-        effortRow,
+        // A command runs with no model: its mode, model, reasoning and goal mode are none of its (item 2323).
+        command === null ? setRow({ title: t("views.schedules.mode"), lead: t("views.schedules.scheduledTasksWorkOnTheir"), control: mode }) : null,
+        command === null ? setRow({ title: t("views.schedules.model"), lead: t("views.schedules.theModelEveryStepOf"), control: model }) : null,
+        command === null ? effortRow : null,
         setRow({ title: t("views.schedules.approvals"), lead: t("views.schedules.tasksThatWorkByThemselves"), control: approvals }),
-        setRow({ title: t("views.schedules.goalMode"), lead: t("views.schedules.dotChecksItsAnswerAnd"), control: goalMode }),
+        command === null ? setRow({ title: t("views.schedules.goalMode"), lead: t("views.schedules.dotChecksItsAnswerAnd"), control: goalMode }) : null,
       ),
     }),
     setSection({

@@ -46,6 +46,7 @@ from dotagent.notify.owner import tell_owner
 from dotagent.plugins import scout_service
 from dotagent.plugins.scout import ScoutStopped
 from dotagent.plugins.scout_types import ScoutState
+from dotagent.policy.types import ApprovalMode
 from dotagent.proactive.brief import BriefFiring, is_brief, prepare, tell_brief
 from dotagent.proactive.checkin import is_checkin, prepare_checkin, tell_checkin
 from dotagent.proactive.initiative import Initiative
@@ -121,7 +122,7 @@ from dotagent.scheduler.watch import decide as decide_watch
 from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
-from dotagent.store.db import Store
+from dotagent.store.db import Store, command_unreadable
 from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, maintain_store
 from dotagent.store.models import (
     WORKING_STATUSES,
@@ -130,6 +131,7 @@ from dotagent.store.models import (
     HarnessStep,
     NotifyLevel,
     RunRecord,
+    ScheduleCommand,
     ScheduleOptions,
     ScheduleRecord,
     ThreadRecord,
@@ -1491,6 +1493,12 @@ class Scheduler:
         record: ScheduleRecord = await store.get_schedule(schedule_id)
         if await _emergency_stop_engaged():
             raise RunConflict("no schedule starts while the emergency stop is engaged", {"schedule_id": schedule_id})
+        if command_unreadable(record):
+            # It reads as a goal's, whose goal names the command: a model's run would run what nobody could read.
+            raise RunConflict(
+                "this schedule's command cannot be read: give it a new command, or make it a goal's, then switch it on",
+                {"schedule_id": schedule_id, "status": record.last_status},
+            )
         await self._adopt_resumed(record)
         if schedule_id in self._in_flight or schedule_id in self._starting:
             raise RunConflict(
@@ -1598,8 +1606,11 @@ class Scheduler:
 
     async def _start(self, record: ScheduleRecord, opening: str, thread_id: str, carried: tuple[str, ...]) -> RunRecord:
         """Start the run of a firing of ``record`` in the chat ``thread_id`` with the schedule's own choices and skills
-        (item 666), as the owner's agent the schedule names, within that agent's bounds (item 462), or as Dot."""
+        (item 666), as the owner's agent the schedule names, within that agent's bounds (item 462), or as Dot. A command
+        schedule's firing runs its command with no model (item 2323)."""
         options: ScheduleOptions = record.options
+        if options.command is not None:
+            return await self._start_command(record, options.command, thread_id, carried)
         speed: Speed = "standard" if options.speed is None else options.speed
         asked: Effort | None = options.effort
         model: str | None = await self._firing_model(options)
@@ -1617,6 +1628,20 @@ class Scheduler:
                 True,
             )
         return run
+
+    async def _start_command(
+        self, record: ScheduleRecord, command: ScheduleCommand, thread_id: str, carried: tuple[str, ...]
+    ) -> RunRecord:
+        """The run of a firing of the command schedule ``record`` (item 2323): ``command`` through the run's ``shell``
+        tool, with the schedule's approvals, or for an agent's schedule those within the agent's bounds (item 462)."""
+        options: ScheduleOptions = record.options
+        approvals: ApprovalMode | None = options.approvals
+        if options.agent_id is not None:
+            agent: AgentRecord = await self._runtime.store.get_agent(options.agent_id)
+            approvals = agent_bounds(agent, None, None, approvals).approvals
+        return await self._manager.start_command_firing(
+            record.goal, thread_id, approvals, carried, options.from_outside, options.agent_id, command
+        )
 
     async def _firing_model(self, options: ScheduleOptions) -> str | None:
         """The model a firing with ``options`` runs on, as the run takes it: the schedule's own, for an agent's

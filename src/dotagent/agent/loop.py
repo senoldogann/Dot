@@ -21,6 +21,7 @@ from dotagent.agent.attachments import (
     message_with_attachments,
     steer_event,
 )
+from dotagent.agent.bounds import bounded_tools
 from dotagent.agent.cache_report import cache_ttl_for
 from dotagent.agent.chat_title import thread_title
 from dotagent.agent.compact import (
@@ -360,6 +361,7 @@ from dotagent.store.models import (
     RunMode,
     RunPicks,
     RunRecord,
+    ScheduleCommand,
     TeamRecord,
     ThreadRecord,
 )
@@ -400,17 +402,11 @@ from dotagent.tools.meta import (
 )
 from dotagent.tools.objectives import OBJECTIVE_TOOLS
 from dotagent.tools.office import (
-    AGENTS_NOW_TOOL,
-    CHATS_TOOL,
-    READ_AGENT_CHAT_TOOL,
-    READ_CHAT_TOOL,
     SEND_TO_CHAT_TOOL,
 )
 from dotagent.tools.phone_app import PHONE_APP_TOOLS
-from dotagent.tools.recall import RECALL_TOOL
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
 from dotagent.tools.scope import SCOPE_ADD_TOOL
-from dotagent.tools.search_chats import SEARCH_CHATS_TOOL
 from dotagent.tools.skill import skill_instructions
 from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL, MESSAGE_AGENT_TOOL
 from dotagent.tools.terminal import terminal_specs_for_run
@@ -429,26 +425,6 @@ FREE_MODE_LINE: str = (
 EMBEDDING_FAILED: str = "embedding_failed"
 
 # A delegated run reports to its parent: it neither delegates again nor asks the user, and its parent asks the helpers.
-# The tools every agent keeps whatever its list says (item 86): the ones that end a run, ask, and turn groups on.
-# Every agent sees the others and reads their chats too (item 890), whatever tools its role names.
-AGENT_CORE_TOOLS: tuple[str, ...] = (
-    FINISH_TOOL,
-    ASK_USER_TOOL,
-    ASK_SECRET_TOOL,
-    USE_TOOLS_TOOL,
-    REACT_TOOL,
-    AGENTS_NOW_TOOL,
-    READ_AGENT_CHAT_TOOL,
-    # The chats of this Mac, found and read (item 953), so that an agent knows where a thing was talked about.
-    CHATS_TOOL,
-    READ_CHAT_TOOL,
-    # What was said in any chat, found by its words (item 1740).
-    SEARCH_CHATS_TOOL,
-    # A note to the run at work in another chat (item 957), so that the agents talk across their chats.
-    SEND_TO_CHAT_TOOL,
-    # The ids a compaction note names are read back with it (item 924), whatever tools the agent's role names.
-    RECALL_TOOL,
-)
 # A delegated run asks the owner nothing, a secret neither (item 857): its parent asks, in its own chat.
 NOT_FOR_DELEGATED_RUNS: frozenset[str] = frozenset(
     {
@@ -620,6 +596,9 @@ class RunOpening(FrozenModel):
     from_run_id: str | None = None
     # The proof checks the owner set as the run started (item 1853); a resumed run's come with ``resumed``.
     proof: tuple[ProofCheck, ...] = ()
+    # The command a command schedule's firing runs, with no model (item 2323): the run of the ``command`` provider runs
+    # it through its ``shell`` tool. None for every other run.
+    command: ScheduleCommand | None = None
 
 
 @dataclass(frozen=True)
@@ -3358,8 +3337,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     agent_record: AgentRecord | None = reads.agent_record
     # The team (item 87): the other agents, whom the run may message.
     team: tuple[AgentRecord, ...] = tuple(member for member in reads.agents if member.id != run.agent_id)
-    if agent_record is not None and agent_record.tools:
-        agent_tools: frozenset[str] = frozenset(agent_record.tools) | frozenset(AGENT_CORE_TOOLS)
+    agent_tools: frozenset[str] | None = bounded_tools(agent_record)
+    if agent_tools is not None:
         picked_before: frozenset[str] = await runtime.store.picked_servers(run.thread_id, PICKS_EVENT)
         owner_servers: frozenset[str] = owner_server_groups(opening.picks, picked_before)
         specs = tuple(spec for spec in specs if spec.name in agent_tools or group_of(spec.name) in owner_servers)

@@ -41,6 +41,26 @@ final class ScheduleCreateTests: XCTestCase {
         XCTAssertEqual(full["goal_mode"] as? Bool, true)
     }
 
+    func testACommandScheduleDecodesWithItsCommandAndLastResult() throws {
+        let json: String = """
+            [{"record":{"id":"s1","name":"Games","cron":"0 9 * * *","run_at":null,"goal":"Run the command","mode":"task","enabled":true,
+              "last_run_at":null,"next_run_at":null,"thread_id":null,"last_status":"failed","runs_failed_in_row":1,
+              "options":{"model":null,"effort":null,"approvals":null,"goal_mode":null,"timezone":null,
+                "command":{"command":"./run-daily.sh","cwd":"~/games","timeout_s":300}}},
+              "when":"cron 0 9 * * *","next_local":null,"last_local":null,"run_at_input":null,"zone":"Europe/Helsinki","agent":null,
+              "last_result":"[exit 1 in 0.4s]\\nbroken"},
+             {"record":{"id":"s2","name":"Brief","cron":"0 8 * * *","run_at":null,"goal":"Read my mail","mode":"task","enabled":true,
+              "last_run_at":null,"next_run_at":null,"thread_id":null,"last_status":"","runs_failed_in_row":0,
+              "options":{"model":null,"effort":null,"approvals":null,"goal_mode":null,"timezone":null}},
+              "when":"cron 0 8 * * *","next_local":null,"last_local":null,"run_at_input":null,"zone":"Europe/Helsinki","agent":null}]
+            """
+        let views: [ScheduleView] = try JSONDecoder().decode([ScheduleView].self, from: Data(json.utf8))
+        XCTAssertEqual(views[0].record.options.command, ScheduleCommand(command: "./run-daily.sh", cwd: "~/games", timeoutS: 300))
+        XCTAssertEqual(views[0].lastResult, "[exit 1 in 0.4s]\nbroken")
+        XCTAssertNil(views[1].record.options.command, "a goal's schedule, as a Mac before item 2323 sends every one")
+        XCTAssertNil(views[1].lastResult)
+    }
+
     func testAFiringDecodesWithItsRunAndChat() throws {
         let json: String = """
             [{"run":{"id":"r1","thread_id":"t1","goal":"g","mode":"task","model":"m","status":"done","created_at":1,"finished_at":2,

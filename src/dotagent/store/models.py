@@ -1001,6 +1001,21 @@ class TrialRun(FrozenModel):
     status: str
 
 
+# The model reference of a command schedule's run (item 2323): its provider runs the schedule's command through the
+# run's ``shell`` tool and asks no model (``dotagent.agent.command_run``).
+COMMAND_PROVIDER: str = "command"
+COMMAND_MODEL: str = f"{COMMAND_PROVIDER}:shell"
+
+
+class ScheduleCommand(FrozenModel):
+    """What a command schedule runs at each firing instead of a model's run (item 2323): a zsh command line, the folder
+    it runs in (``None``: Dot's workspace) and the seconds after which it is killed."""
+
+    command: str = Field(min_length=1, max_length=4000)
+    cwd: str | None = Field(max_length=1024)
+    timeout_s: int = Field(ge=1)
+
+
 class ScheduleOptions(FrozenModel):
     """How the runs of a schedule are started. ``None`` takes what the configuration says when the schedule fires:
     the main model, its default reasoning level, the standard speed, the configured approvals, no goal mode, the
@@ -1035,6 +1050,9 @@ class ScheduleOptions(FrozenModel):
     # A firing whose sources all look as they did when its last run ended done starts no run. Empty for every schedule
     # before. Only the owner sets it (the web page, the phone, the API); the schedule tool does not.
     watch: tuple[str, ...] = ()
+    # The command each firing runs, with no model, in place of a run of the goal (item 2323); the goal then says what it
+    # runs. None for every schedule before, and for one whose firings run a model.
+    command: ScheduleCommand | None = None
 
 
 class ScheduleRecord(FrozenModel):

@@ -13,7 +13,7 @@ from dotagent.core.errors import ToolInputError
 from dotagent.opencode.events import PermissionAsked
 from dotagent.opencode.run import _Follow
 from dotagent.policy.paths import expand_path
-from dotagent.tools.shell import ShellArgs, _classify_shell
+from dotagent.tools.shell import ShellArgs, classify_shell
 
 
 def test_an_address_with_a_nul_names_no_host() -> None:
@@ -26,9 +26,9 @@ def test_a_path_or_a_command_line_with_a_nul_is_refused_for_what_it_gave(tmp_pat
     with pytest.raises(ToolInputError, match="a path cannot hold a NUL character"):
         expand_path("notes\x00.md", tmp_path)
     with pytest.raises(ToolInputError, match="a command line cannot hold a NUL character"):
-        _classify_shell(ShellArgs(command="echo \x00"), tmp_path, (), ())
+        classify_shell(ShellArgs(command="echo \x00"), tmp_path, (), ())
     with pytest.raises(ToolInputError, match="a path cannot hold a NUL character"):
-        _classify_shell(ShellArgs(command="ls", cwd="a\x00b"), tmp_path, (), ())
+        classify_shell(ShellArgs(command="ls", cwd="a\x00b"), tmp_path, (), ())
 
 
 class _Server:
