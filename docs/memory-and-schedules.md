@@ -357,7 +357,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   reached its site or failed with its tool, and nothing stores it (item 1192, above). A lesson drawn
   from such a run, and the reflection's journal that names it, carry the mark too; a lesson you save yourself does
   not. The same words saved again leave a note's mark as it was, and the
-  tags of a run that read outside content are not added to a note that is not marked (item 979). Your own rewrite of a note, on the Memory page, takes
+  tags of a run that read outside content are not added to a note that is not marked (item 979); nor does such a run's save
+  wake that note when it rests or a newer note replaced it, or change how long it holds (item 2375). Your own rewrite of a note, on the Memory page, takes
   the mark off: you vouch for its text. So does **Right** under **Notes about you** (item 2297): What Dot knows about
   you, at the head of the Memory page on the Mac and on the phone, lists after its lines the notes about you (kind
   `profile`, then `fact`, each the one changed last first; at most 100; `GET /api/memories/about-you`), each with

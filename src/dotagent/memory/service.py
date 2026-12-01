@@ -286,10 +286,14 @@ async def _saved_again(
     """The note ``existing``, whose text was saved again with ``tags``, holding until ``expires_at``: the tags are
     merged into its own, and a note the reflection rested (tagged ``rest``), or whose time ran out or changes, is
     awake, written anew now, since a run found it worth saving again. A note a merge put aside (item 584) is saved
-    again as the note it was merged into: that says it, unless it was forgotten since."""
+    again as the note it was merged into: that says it, unless it was forgotten since. A run that read content third
+    parties can author changes nothing of a note not marked so (item 2375): it would wake a note a newer one replaced,
+    which every run is then handed as trusted beside it, or cut the time of a lasting one short."""
     if existing.merged_into is not None:
         standing: list[MemoryRecord] = await store.get_memories([existing.merged_into])
         existing = standing[0] if standing else existing
+    if tainted and not existing.tainted:
+        return SavedMemory(record=existing, created=False, similar=())
     # Judged on the note that takes the tags, the one a merge put the saved words into (the pre-push review of item
     # 979).
     merged: tuple[str, ...] = _merged_tags(existing.tags, _tags_taken(existing, tags, tainted))
