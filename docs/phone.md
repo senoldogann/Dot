@@ -99,6 +99,8 @@ the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
 **Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
+Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, and under them
+the **Group chats**, each a team's bots' faces, its name and its bots, opening the team's page (item 2285, `GET /api/teams`).
 Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **Vault** (item 2118, under Bot) is the web's

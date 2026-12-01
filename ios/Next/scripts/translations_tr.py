@@ -1733,6 +1733,7 @@ TR.update(
         "Forget this note?": "Bu not unutulsun mu?",
         "Ask Dot for a big job and it hands parts to them. New agents are made on your Mac.": "Dot'a büyük bir iş ver, parçalarını onlara dağıtsın. Yeni ajanlar Mac'inde oluşturulur.",
         "Leads every task": "Her görevi yönetir",
+        "A group chat is a team of bots that Dot leads. Teams are made on your Mac.": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur.",
         "No role yet": "Henüz rolü yok",
         "Agent": "Ajan",
         "Paused: its schedules start nothing by themselves.": "Duraklatıldı: zamanlamaları kendiliğinden hiçbir şey başlatmaz.",

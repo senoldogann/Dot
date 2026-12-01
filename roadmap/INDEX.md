@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2285](2285.md) | done | 2026-12-01 | The phone's Agents page shows each bot's face and the group chats |
 | [2283](2283.md) | done | 2026-12-01 | Dot's messages in a bubble or plain, as the owner chooses, on the web and the phone |
 | [2282](2282.md) | done | 2026-12-01 | The web's themes on the phone |
 | [2281](2281.md) | done | 2026-12-01 | Each section of the sidebar shows three chats, the rest behind Show more |
