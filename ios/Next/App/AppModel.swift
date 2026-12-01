@@ -749,7 +749,9 @@ extension AppModel {
             return
         }
         do throws(DaemonRequestError) {
-            _ = try await api.setPaymentKey(publicKey: key)
+            let sent: PaymentKeysView = try await api.setPaymentKey(publicKey: key)
+            // Item 2342: a key sent while another was registered waits for that phone's Face ID.
+            if sent.sent == "pending" { PaymentFace.log.info("Face ID key waits for a registered phone's approval") }
         } catch {
             PaymentFace.log.warning("Face ID key not registered error=\(String(describing: error), privacy: .public)")
         }

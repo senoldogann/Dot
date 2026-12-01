@@ -4,6 +4,7 @@ registers a phone's key or confirms a passkey (:func:`dotagent.server.routes_pho
 token, which a run on the Mac may read, makes no key that answers a payment."""
 
 import asyncio
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request, Response
@@ -12,7 +13,8 @@ from pydantic import Field
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import payment_keys_path
 from dotagent.core.types import FrozenModel
-from dotagent.payments.keys import KeysFile, Passkey, PaymentKeys
+from dotagent.notify.owner import tell_owner
+from dotagent.payments.keys import KeysFile, Passkey, PaymentKeys, PendingKey
 from dotagent.server.context import ServerContext
 from dotagent.server.routes_phone import asking_phone
 
@@ -41,14 +43,31 @@ class ConfirmBody(FrozenModel):
 
 
 class PaymentKeysView(FrozenModel):
-    """The phones with a Face ID key, and the passkeys (confirmed or waiting for a phone)."""
+    """The phones with a Face ID key, the keys that wait for one's approval, the passkeys (confirmed or waiting for a
+    phone), and what became of the key a phone just sent (``None`` for any other answer)."""
 
     phones: list[str]
+    pending: list[PendingKey]
     passkeys: list[Passkey]
+    sent: Literal["trusted", "same", "pending"] | None
 
 
-def _view(content: KeysFile) -> PaymentKeysView:
-    return PaymentKeysView(phones=sorted(content.phones), passkeys=content.passkeys)
+class ApproveKeyBody(FrozenModel):
+    """A registered phone's Face ID signature over ``dot-payment-key:<phone>:<sha256 of the key>``."""
+
+    signature: str = Field(min_length=1, max_length=_KEY_CHARS)
+
+
+# What a phone that already approves payments is told when another asks to (item 2342).
+_NEW_KEY_TITLE: str = "A new device asks to approve payments"
+_NEW_KEY_TEXT: str = (
+    "A paired device sent a Face ID key for payments. It approves nothing until you approve it with Face ID in Dot "
+    "Next › This Mac. If you did not pair a new device, remove it in Settings › Phone on your Mac."
+)
+
+
+def _view(content: KeysFile, sent: Literal["trusted", "same", "pending"] | None) -> PaymentKeysView:
+    return PaymentKeysView(phones=sorted(content.phones), pending=content.pending, passkeys=content.passkeys, sent=sent)
 
 
 def payments_router(ctx: ServerContext) -> APIRouter:
@@ -57,13 +76,23 @@ def payments_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/payments/keys")
     async def payment_keys() -> PaymentKeysView:
-        return _view(await asyncio.to_thread(keys.read))
+        return _view(await asyncio.to_thread(keys.read), None)
 
     @router.post("/phone/payment-key")
     async def set_phone_key(body: PhoneKeyBody, http: Request) -> PaymentKeysView:
-        """This phone's Face ID key, sent with its own key."""
-        await asyncio.to_thread(keys.set_phone, asking_phone(http), body.public_key)
-        return _view(await asyncio.to_thread(keys.read))
+        """This phone's Face ID key, sent with its own key: trusted on first use only while no key ever was, else it
+        waits for a registered key's Face ID, and the owner is told (item 2342)."""
+        sent = await asyncio.to_thread(keys.set_phone, asking_phone(http), body.public_key)
+        if sent == "pending":
+            await tell_owner(ctx.runtime.bus, _NEW_KEY_TITLE, _NEW_KEY_TEXT, "#/settings/phone", "system", "")
+        return _view(await asyncio.to_thread(keys.read), sent)
+
+    @router.post("/payments/phone-keys/{phone_id}/approve")
+    async def approve_phone_key(phone_id: str, body: ApproveKeyBody, http: Request) -> PaymentKeysView:
+        """A phone whose key is registered approves another's waiting key with its Face ID; 422 when the signature
+        does not hold."""
+        await asyncio.to_thread(keys.approve_key, phone_id, asking_phone(http), body.signature)
+        return _view(await asyncio.to_thread(keys.read), None)
 
     @router.post("/payments/passkeys")
     async def add_passkey(body: PasskeyBody, http: Request) -> Passkey:

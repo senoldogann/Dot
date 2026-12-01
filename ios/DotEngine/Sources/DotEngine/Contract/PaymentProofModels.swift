@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // The owner's own proof of a payment's yes (item 2339, `docs/safety.md`): the daemon takes a payment's yes only with
@@ -9,6 +10,18 @@ public func paymentMessage(approval: String) -> Data { Data("dot-payment:\(appro
 
 /// The message this phone signs to confirm the passkey `passkey`, which then approves payments in the web UI.
 public func passkeyMessage(passkey: String) -> Data { Data("dot-passkey:\(passkey)".utf8) }
+
+/// What a registered phone's Face ID signs to hand this phone over to the question `ask` (item 2342).
+public func handoverMessage(ask: String) -> Data { Data("dot-handover:\(ask)".utf8) }
+
+/// What a registered phone's Face ID signs to set `[phone] take` to `rule` at the Unix second `at` (item 2342).
+public func takeMessage(rule: String, at: Int) -> Data { Data("dot-take:\(rule):\(at)".utf8) }
+
+/// What a registered phone's Face ID signs to approve the waiting key `publicKey` (base64) of the phone `phone`.
+public func keyMessage(phone: String, publicKey: String) -> Data {
+    let digest: String = SHA256.hash(data: Data(publicKey.utf8)).map { String(format: "%02x", $0) }.joined()
+    return Data("dot-payment-key:\(phone):\(digest)".utf8)
+}
 
 /// The id of the paired phone a key of the daemon's names (`phone.<id>.<secret>`, `dotagent.server.phones`), `nil` for
 /// another key: the id a phone's proof names its Face ID key by.
@@ -59,10 +72,29 @@ public struct PaymentPasskey: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// The phones with a Face ID key and the passkeys.
+/// A Face ID key a paired phone sent while another was registered: it approves nothing until a registered phone's
+/// Face ID approves it (item 2342).
+public struct PendingPaymentKey: Codable, Sendable, Equatable, Identifiable {
+    public let phoneId: String
+    public let publicKey: String
+    public let addedAt: Double
+
+    public var id: String { phoneId }
+
+    enum CodingKeys: String, CodingKey {
+        case phoneId = "phone_id"
+        case publicKey = "public_key"
+        case addedAt = "added_at"
+    }
+}
+
+/// The phones with a Face ID key, the keys that wait, the passkeys, and what became of the key this phone just sent
+/// (`trusted`, `same`, `pending`; nil for any other answer).
 public struct PaymentKeysView: Codable, Sendable, Equatable {
     public let phones: [String]
+    public let pending: [PendingPaymentKey]
     public let passkeys: [PaymentPasskey]
+    public let sent: String?
 }
 
 struct PhoneKeyBody: Encodable { let public_key: String }

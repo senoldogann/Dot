@@ -19,6 +19,11 @@ extension DaemonAPI {
             "POST", "/api/approvals/\(approval)/decision", body: Self.json(ProvenDecisionBody(approve: true, note: "", proof: proof)))
     }
 
+    /// Approves the waiting Face ID key of the phone `phone` with this phone's Face ID signature over `keyMessage`.
+    public func approvePaymentKey(phone: String, signature: String) async throws(DaemonRequestError) -> PaymentKeysView {
+        try await send("POST", "/api/payments/phone-keys/\(phone)/approve", body: Self.json(ConfirmBody(signature: signature)))
+    }
+
     /// Confirms the passkey `passkey` with this phone's signature after Face ID.
     public func confirmPasskey(_ passkey: String, signature: String) async throws(DaemonRequestError) -> PaymentPasskey {
         try await send("POST", "/api/payments/passkeys/\(passkey)/confirm", body: Self.json(ConfirmBody(signature: signature)))

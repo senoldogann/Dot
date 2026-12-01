@@ -876,7 +876,12 @@ Dot Next keeps a Secure Enclave key that iOS uses only after Face ID (`PaymentFa
 each start (`POST /api/phone/payment-key`, the phone's own key only). Allow on a payment's card asks Face ID, signs
 `dot-payment:<id>` and sends the yes at once with the proof (`proof` of `POST /api/approvals/{id}/decision`), never
 through the outbox; a cancelled Face ID sends nothing. This Mac's page lists the web UI's passkeys that wait for a phone,
-each confirmed with Face ID (`POST /api/payments/passkeys/{id}/confirm`). See [Safety](safety.md).
+each confirmed with Face ID (`POST /api/payments/passkeys/{id}/confirm`), and shows where each was made, its name and
+when. Only the first Face ID key ever is trusted on first use (item 2342): a later one, from a new device or after a
+change of Face ID, answers `"sent": "pending"` and waits; This Mac's page of a phone that approves payments lists it,
+and Face ID approves it there (`POST /api/payments/phone-keys/{id}/approve`, a signature over
+`dot-payment-key:<id>:<sha256 of the key>`). Allow on the handover's question and a change of `[phone] take` carry the
+same key's signature (`dot-handover:<ask id>`, `dot-take:<rule>:<second>`). See [Safety](safety.md).
 
 ### Dot's asks to the phone (item 2051)
 

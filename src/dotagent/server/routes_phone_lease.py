@@ -8,13 +8,16 @@ after Face ID. Taking the phone back is open to either key: it only ends a hold.
 """
 
 import asyncio
+import time
 
 from fastapi import APIRouter, Request
+from pydantic import Field
 
 from dotagent.config_edit import set_setting
-from dotagent.core.errors import NotFoundError
-from dotagent.core.paths import config_path
+from dotagent.core.errors import NotFoundError, PhoneRefused
+from dotagent.core.paths import config_path, payment_keys_path
 from dotagent.core.types import FrozenModel
+from dotagent.payments.keys import PaymentKeys, handover_message, phone_signed, take_message
 from dotagent.phone.desk import PhoneDesk
 from dotagent.phone.types import PhoneLease, TakeAsk, TakeRule
 from dotagent.server.context import ServerContext
@@ -52,11 +55,26 @@ class LeaseView(FrozenModel):
 
 
 class LeaseAnswer(FrozenModel):
+    """The owner's answer; an Allow carries the phone's Face ID signature over ``dot-handover:<ask id>`` (item 2342)."""
+
     allow: bool
+    signature: str = Field(default="", max_length=4096)
 
 
 class TakeSetting(FrozenModel):
+    """The rule, with the phone's Face ID signature over ``dot-take:<rule>:<at>``, ``at`` a Unix second of now."""
+
     take: TakeRule
+    at: int
+    signature: str = Field(min_length=1, max_length=4096)
+
+
+# How far the second a rule's signature names may be from the daemon's: a signature is used once, and soon.
+_TAKE_SKEW_S: int = 300
+_NOT_THE_OWNER: str = (
+    "this needs the Face ID of a phone that approves payments (Dot Next asks it); a paired phone's key alone is not "
+    "the owner"
+)
 
 
 async def _asked_view(ctx: ServerContext, ask: TakeAsk) -> AskedView:
@@ -80,6 +98,11 @@ def _desk(ctx: ServerContext) -> PhoneDesk:
 
 def phone_lease_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
+    keys: PaymentKeys = PaymentKeys(payment_keys_path())
+
+    async def _signed(phone: str, message: bytes, signature: str) -> bool:
+        """Whether the registered Face ID key of ``phone`` signed ``message`` (item 2342)."""
+        return phone_signed(await asyncio.to_thread(keys.read), phone, message, signature)
 
     async def view() -> LeaseView:
         desk: PhoneDesk | None = ctx.runtime.phone
@@ -108,7 +131,10 @@ def phone_lease_router(ctx: ServerContext) -> APIRouter:
     @router.post("/phone/lease/{ask_id}")
     async def answer(ask_id: str, body: LeaseAnswer, http: Request) -> LeaseView:
         """The owner's answer from a paired phone; 404 when no such question waits (answered, or its run gave up)."""
-        _desk(ctx).handover.answer(ask_id, body.allow, asking_phone(http))
+        phone: str = asking_phone(http)
+        if body.allow and not await _signed(phone, handover_message(ask_id), body.signature):
+            raise PhoneRefused(_NOT_THE_OWNER, {"ask": ask_id})
+        _desk(ctx).handover.answer(ask_id, body.allow, phone)
         return await view()
 
     @router.put("/phone/take")
@@ -116,7 +142,10 @@ def phone_lease_router(ctx: ServerContext) -> APIRouter:
         """The owner's ``[phone] take``, written to their config and used from the next hold on. Only a paired
         phone's key may change it (Dot Next asks Face ID first): a run that reads the installation's token could
         otherwise set the phone to be taken unasked."""
-        asking_phone(http)
+        phone: str = asking_phone(http)
+        fresh: bool = abs(time.time() - body.at) <= _TAKE_SKEW_S
+        if not fresh or not await _signed(phone, take_message(body.take, body.at), body.signature):
+            raise PhoneRefused(_NOT_THE_OWNER, {"take": body.take})
         desk: PhoneDesk = _desk(ctx)
         await asyncio.to_thread(set_setting, config_path(), "phone", "take", body.take)
         desk.set_take(body.take)

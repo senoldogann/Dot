@@ -1598,6 +1598,9 @@ _ADDED_APPROVAL_COLUMNS: tuple[tuple[str, str], ...] = (
     ("used_at", "REAL"),
     ("scope_thread_id", "TEXT"),
     ("scope_campaign_id", "TEXT"),
+    # The owner's proof of a payment's yes (item 2342), a PaymentProof as JSON, judged again where the yes is used;
+    # NULL for every other card.
+    ("payment_proof", "TEXT"),
 )
 # The kv key of the database's own id (:meth:`Store.store_id`).
 STORE_ID_KEY: str = "store_id"
@@ -5696,6 +5699,20 @@ class Store:
                 status=decided.status,
             )
         return decided
+
+    async def keep_payment_proof(self, approval_id: str, proof: str) -> None:
+        """Keep the owner's proof of a yes to the payment card ``approval_id`` (item 2342) with it, before the yes is
+        stored, so that wherever the yes is used it is judged again."""
+        await self._db.execute("UPDATE approvals SET payment_proof = ? WHERE id = ?", (proof, approval_id))
+        await self._db.commit()
+
+    async def payment_proof(self, approval_id: str) -> str | None:
+        """The proof kept with the card ``approval_id``, ``None`` when none was."""
+        row = await self._one("SELECT payment_proof FROM approvals WHERE id = ?", (approval_id,))
+        if row is None:
+            raise NotFoundError("approval not found", {"approval_id": approval_id})
+        found: object = row["payment_proof"]
+        return found if isinstance(found, str) else None
 
     async def get_approval(self, approval_id: str) -> ApprovalRecord:
         row = await self._one("SELECT * FROM approvals WHERE id = ?", (approval_id,))

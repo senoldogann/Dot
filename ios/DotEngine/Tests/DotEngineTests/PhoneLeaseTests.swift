@@ -2,6 +2,9 @@ import XCTest
 
 @testable import DotEngine
 
+// sha256(b"QUJD").hexdigest(), as the daemon computes it.
+private let keyDigestOfQUJD: String = "d9cae0dbdbf078b2020e2abe5fcd74bc1edba83c35f6b8a86d638ed9b8d3d1f9"
+
 /// Item 2334: the handover of the iPhone as the daemon writes it (`dotagent.server.routes_phone_lease`) and the bodies
 /// the phone sends.
 final class PhoneLeaseTests: XCTestCase {
@@ -22,10 +25,18 @@ final class PhoneLeaseTests: XCTestCase {
     }
 
     func testTheBodiesAreWrittenAsTheDaemonReadsThem() throws {
-        let answer: [String: JSONValue] = try JSONDecoder().decode([String: JSONValue].self, from: DaemonAPI.json(PhoneLeaseAnswer(allow: true)))
-        XCTAssertEqual(answer, ["allow": .bool(true)])
-        let take: [String: JSONValue] = try JSONDecoder().decode([String: JSONValue].self, from: DaemonAPI.json(PhoneTakeSetting(take: .idleOnly)))
-        XCTAssertEqual(take, ["take": .string("idle_only")])
+        let answer: [String: JSONValue] = try JSONDecoder().decode(
+            [String: JSONValue].self, from: DaemonAPI.json(PhoneLeaseAnswer(allow: true, signature: "c2ln")))
+        XCTAssertEqual(answer, ["allow": .bool(true), "signature": .string("c2ln")])
+        let take: [String: JSONValue] = try JSONDecoder().decode(
+            [String: JSONValue].self, from: DaemonAPI.json(PhoneTakeSetting(take: .idleOnly, at: 1_800_000_000, signature: "c2ln")))
+        XCTAssertEqual(take, ["take": .string("idle_only"), "at": .int(1_800_000_000), "signature": .string("c2ln")])
+        XCTAssertEqual(handoverMessage(ask: "a1"), Data("dot-handover:a1".utf8))
+        XCTAssertEqual(takeMessage(rule: "ask", at: 5), Data("dot-take:ask:5".utf8))
+        // The daemon's key_message: the SHA-256 of the key's base64, hex (sha256("QUJD") below).
+        XCTAssertEqual(
+            keyMessage(phone: "0123456789ab", publicKey: "QUJD"),
+            Data("dot-payment-key:0123456789ab:\(keyDigestOfQUJD)".utf8))
     }
 }
 
@@ -46,7 +57,8 @@ final class PaymentProofTests: XCTestCase {
     func testThePaymentKeysReadAsTheDaemonWritesThem() throws {
         let view: PaymentKeysView = try JSONDecoder().decode(
             PaymentKeysView.self,
-            from: Data(#"{"phones":["ph_1"],"passkeys":[{"id":"pk_1","credential_id":"c","public_key":"k","rp_id":"mac.ts.net","origin":"https://mac.ts.net","label":"Mac","created_at":1.0,"confirmed_by":null}]}"#.utf8))
+            from: Data(#"{"phones":["ph_1"],"pending":[{"phone_id":"ph_2","public_key":"k2","added_at":2.0}],"passkeys":[{"id":"pk_1","credential_id":"c","public_key":"k","rp_id":"mac.ts.net","origin":"https://mac.ts.net","label":"Mac","created_at":1.0,"confirmed_by":null}],"sent":null}"#.utf8))
+        XCTAssertEqual(view.pending.first?.phoneId, "ph_2")
         XCTAssertEqual(view.phones, ["ph_1"])
         XCTAssertNil(view.passkeys.first?.confirmedBy)
     }

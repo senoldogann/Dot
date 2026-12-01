@@ -1,17 +1,24 @@
 """The public keys that prove a payment's yes (item 2339), kept in ``payment_keys.json`` of Dot's home, which the
-agent neither reads nor writes (``runtime._guarded_files``): each paired phone's Face ID key, registered with that
-phone's own key, and the passkeys of the web UI, each usable once a paired phone confirmed it after Face ID. A run
-with the installation's token can register a passkey, but not confirm it: no key it holds answers a payment.
+agent neither reads nor writes (``runtime._guarded_files``): each paired phone's Face ID key, and the passkeys of the
+web UI, each usable once a paired phone confirmed it after Face ID.
+
+Who may add a Face ID key (item 2342, the security review of item 2339): a phone's key is no proof of the owner, since
+the installation's token pairs a phone. So only the first Face ID key ever is trusted on first use; once one was, every
+later key waits (``pending``) until a registered key's Face ID approves it, over :func:`key_message`, and the trust is
+never opened again, a removed phone's key included (``established``). The owner who lost every phone starts again by
+removing ``payment_keys.json`` by hand, which a run the sandbox holds cannot.
 
 :class:`PaymentKeys` is the adapter over the file (blocking: call it off the event loop); :class:`PaymentVerifier`
 judges a proof against it.
 """
 
 import asyncio
+import hashlib
 import os
 import secrets
 import time
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
@@ -50,12 +57,47 @@ class Passkey(FrozenModel):
     confirmed_by: str | None
 
 
+class PendingKey(FrozenModel):
+    """A Face ID key a paired phone sent while another was registered: it answers nothing until a registered key's Face
+    ID approves it."""
+
+    phone_id: str
+    public_key: str
+    added_at: float
+
+
 class KeysFile(FrozenModel):
-    """The file's content: each paired phone's Face ID key (base64 of its X9.63 point), by the phone's id, and the
-    passkeys."""
+    """The file's content: each paired phone's Face ID key (base64 of its X9.63 point), by the phone's id; the keys
+    that wait for an approval; the passkeys; and whether a key was ever trusted, after which none is trusted on first
+    use again."""
 
     phones: dict[str, str]
     passkeys: list[Passkey]
+    pending: list[PendingKey] = Field(default_factory=list)
+    established: bool = False
+
+
+def key_message(phone_id: str, public_key: str) -> bytes:
+    """What a registered key signs to approve the key ``public_key`` of the phone ``phone_id``: the phone and the
+    SHA-256 of the key's base64, so that one approval answers that key alone."""
+    return f"dot-payment-key:{phone_id}:{hashlib.sha256(public_key.encode()).hexdigest()}".encode()
+
+
+def handover_message(ask_id: str) -> bytes:
+    """What a phone's Face ID key signs to hand the phone over to the question ``ask_id`` (item 2342)."""
+    return f"dot-handover:{ask_id}".encode()
+
+
+def take_message(rule: str, at: int) -> bytes:
+    """What a phone's Face ID key signs to set ``[phone] take`` to ``rule`` at the Unix second ``at`` (item 2342)."""
+    return f"dot-take:{rule}:{at}".encode()
+
+
+def phone_signed(content: KeysFile, phone_id: str, message: bytes, signature: str) -> bool:
+    """Whether ``signature`` is the registered Face ID key of ``phone_id`` over ``message`` (a pending key is none)."""
+    raw: str | None = content.phones.get(phone_id)
+    key = None if raw is None else phone_public_key(raw)
+    return key is not None and signed_by(key, message, signature)
 
 
 # A hand-off's yes says the owner did the step themselves: Dot pays nothing on it.
@@ -77,7 +119,7 @@ class PaymentKeys:
 
     def read(self) -> KeysFile:
         if not self._path.exists():
-            return KeysFile(phones={}, passkeys=[])
+            return KeysFile(phones={}, passkeys=[], pending=[], established=False)
         return KeysFile.model_validate_json(self._path.read_text(encoding="utf-8"))
 
     def _write(self, content: KeysFile) -> None:
@@ -86,20 +128,55 @@ class PaymentKeys:
         os.chmod(temporary, 0o600)
         os.replace(temporary, self._path)
 
-    def set_phone(self, phone_id: str, public_key: str) -> None:
-        """Keep ``public_key`` as the Face ID key of the paired phone ``phone_id`` (it replaces one it had)."""
+    def set_phone(self, phone_id: str, public_key: str) -> Literal["trusted", "same", "pending"]:
+        """Take ``public_key`` as the Face ID key the paired phone ``phone_id`` sent: trusted on first use when no key
+        was ever trusted (``trusted``), already its own (``same``), or else kept waiting for a registered key's Face ID
+        (``pending``, replacing what that phone sent before)."""
         if phone_public_key(public_key) is None:
             raise InvalidValueError("the phone's key is not a P-256 public key", {"phone": phone_id})
         content: KeysFile = self.read()
-        self._write(content.model_copy(update={"phones": {**content.phones, phone_id: public_key}}))
-        log.info("payment_phone_key_set", phone=phone_id)
+        if content.phones.get(phone_id) == public_key:
+            return "same"
+        if not content.established and not content.phones:
+            self._write(content.model_copy(update={"phones": {phone_id: public_key}, "established": True}))
+            log.info("payment_phone_key_trusted_first", phone=phone_id)
+            return "trusted"
+        waiting: list[PendingKey] = [key for key in content.pending if key.phone_id != phone_id]
+        waiting.append(PendingKey(phone_id=phone_id, public_key=public_key, added_at=time.time()))
+        self._write(content.model_copy(update={"pending": waiting}))
+        log.warning("payment_phone_key_pending", phone=phone_id)
+        return "pending"
+
+    def approve_key(self, phone_id: str, endorser: str, signature: str) -> None:
+        """Trust the waiting key of ``phone_id`` on the Face ID signature of the registered key of ``endorser`` over
+        :func:`key_message`; :class:`InvalidValueError` when it does not hold."""
+        content: KeysFile = self.read()
+        waiting: PendingKey | None = next((key for key in content.pending if key.phone_id == phone_id), None)
+        if waiting is None:
+            raise NotFoundError("no key of that phone waits", {"phone": phone_id})
+        if not phone_signed(content, endorser, key_message(phone_id, waiting.public_key), signature):
+            raise InvalidValueError("the approving phone's Face ID signature does not hold", {"phone": phone_id})
+        self._write(
+            content.model_copy(
+                update={
+                    "phones": {**content.phones, phone_id: waiting.public_key},
+                    "pending": [key for key in content.pending if key.phone_id != phone_id],
+                }
+            )
+        )
+        log.info("payment_phone_key_approved", phone=phone_id, by=endorser)
 
     def forget_phone(self, phone_id: str) -> None:
         """A removed phone's key goes, and so does every passkey it confirmed."""
         content: KeysFile = self.read()
         phones: dict[str, str] = {key: value for key, value in content.phones.items() if key != phone_id}
         kept: list[Passkey] = [passkey for passkey in content.passkeys if passkey.confirmed_by != phone_id]
-        self._write(KeysFile(phones=phones, passkeys=kept))
+        waiting: list[PendingKey] = [key for key in content.pending if key.phone_id != phone_id]
+        self._write(
+            content.model_copy(
+                update={"phones": phones, "passkeys": kept, "pending": waiting, "established": content.established}
+            )
+        )
 
     def add_passkey(self, credential_id: str, public_key: str, rp_id: str, origin: str, label: str) -> Passkey:
         """A passkey the web UI made, waiting for a paired phone's confirmation."""
@@ -127,9 +204,7 @@ class PaymentKeys:
         found: Passkey | None = next((key for key in content.passkeys if key.id == passkey_id), None)
         if found is None:
             raise NotFoundError("no such passkey", {"passkey": passkey_id})
-        raw: str | None = content.phones.get(phone_id)
-        key = None if raw is None else phone_public_key(raw)
-        if key is None or not signed_by(key, passkey_message(passkey_id), signature):
+        if not phone_signed(content, phone_id, passkey_message(passkey_id), signature):
             raise InvalidValueError("the phone's Face ID signature does not hold", {"passkey": passkey_id})
         confirmed: Passkey = found.model_copy(update={"confirmed_by": phone_id})
         self._write(

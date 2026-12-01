@@ -56,8 +56,12 @@ public struct PhoneLease: Codable, Sendable, Equatable {
 
 struct PhoneLeaseAnswer: Encodable {
     let allow: Bool
+    /// The phone's Face ID signature over `handoverMessage` for an Allow (item 2342), empty for a Deny.
+    let signature: String
 }
 
 struct PhoneTakeSetting: Encodable {
     let take: PhoneTakeRule
+    let at: Int
+    let signature: String
 }

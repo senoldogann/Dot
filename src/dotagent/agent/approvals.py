@@ -136,6 +136,13 @@ class ApprovalBroker:
                         decided_by=stored.decided_by or "",
                         note=stored.note,
                     )
+                # A payment's yes is used only with the owner's proof kept with it, judged again here (item 2342):
+                # one decided in another process, or a row written into the database, comes this way too.
+                if outcome.status == "approved" and not await self.still_proven(stored):
+                    log.error("payment_yes_without_proof_refused", approval_id=record.id, decided_by=outcome.decided_by)
+                    outcome = ApprovalOutcome(
+                        approval_id=record.id, status="denied", decided_by=outcome.decided_by, note=_UNPROVEN
+                    )
             finally:
                 try:
                     # Another question of the run that is still open keeps it blocked (item 1050).
@@ -269,9 +276,21 @@ class ApprovalBroker:
             return
         if proof is not None and self._proven is not None and await self._proven(record, proof):
             log.info("payment_yes_proven", approval_id=record.id, kind=proof.kind)
+            await self._store.keep_payment_proof(record.id, proof.model_dump_json())
             return
         log.warning("payment_yes_unproven", approval_id=record.id, decided_by=decided_by, proof=proof is not None)
         raise PaymentNotProven(_UNPROVEN, {"approval_id": record.id})
+
+    async def still_proven(self, record: ApprovalRecord) -> bool:
+        """Whether a yes stored for the card ``record`` may be used (item 2342): any card that is no payment; a
+        payment's only with the proof kept with it, judged again now. A yes stored by anything but :meth:`resolve` or
+        :meth:`grant` (a row written into the database) carries none, unless the keys were forged too."""
+        if not is_payment(record):
+            return True
+        kept: str | None = await self._store.payment_proof(record.id)
+        if kept is None or self._proven is None:
+            return False
+        return await self._proven(record, PaymentProof.model_validate_json(kept))
 
     async def grant(
         self, record: ApprovalRecord, decided_by: str, note: str, permit_until: float, proof: PaymentProof | None
@@ -302,8 +321,15 @@ class ApprovalBroker:
         )
 
     async def take_permit(self, digest: str, parking: Parking, now: float) -> ApprovalRecord | None:
-        """Spend the owner's yes to the step ``digest`` kept where ``parking`` says, once (items 483, 484)."""
-        return await self._store.take_permit(digest, parking.thread_id, parking.campaign_id, now)
+        """Spend the owner's yes to the step ``digest`` kept where ``parking`` says, once (items 483, 484); a payment's
+        yes only while its proof still holds (item 2342), else none is spent and the step asks again."""
+        taken: ApprovalRecord | None = await self._store.take_permit(
+            digest, parking.thread_id, parking.campaign_id, now
+        )
+        if taken is not None and not await self.still_proven(taken):
+            log.error("payment_permit_unproven", approval_id=taken.id)
+            return None
+        return taken
 
     async def skipped(self, digest: str, parking: Parking) -> ApprovalRecord | None:
         """The step ``digest`` kept where ``parking`` says that the owner skipped and has not taken back by writing

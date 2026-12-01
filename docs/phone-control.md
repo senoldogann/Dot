@@ -37,8 +37,9 @@ shows it):
   the call in Dot's words, and that task does not ask again.
 - `idle_only`: taken only then, never asked; a task that finds it busy is told so at once.
 
-Only a paired phone's own key answers the question or changes the rule (`POST /api/phone/lease/{id}`, `PUT
-/api/phone/take`): the Mac's token, which a run on the Mac could read, cannot hand the phone over. One task holds the
+Only a paired phone that approves payments answers the question or changes the rule (`POST /api/phone/lease/{id}`, `PUT
+/api/phone/take`), with its Face ID signature (item 2342): the Mac's token, which a run on the Mac could read, and the
+key of a phone it paired with that token cannot hand the phone over. One task holds the
 phone at a time, and a task that asks while another holds it, or waits for its answer, is told at once that it is busy;
 a helper asks for itself. `GET /api/phone/lease` says who holds it and which question waits.
 

@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -14,11 +15,14 @@ from pathlib import Path
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from phone_stand_ins import MAC, own_home_of, pair_phone, served_with
 from PIL import Image
 
 from dotagent.config import PhoneConfig, load_default_config
 from dotagent.core.errors import ApprovalRejected, PhoneNotHanded, PhoneRuleRefused
+from dotagent.payments.keys import handover_message, take_message
 from dotagent.phone.desk import PhoneDesk
 from dotagent.phone.handover import PHONE_TAKE_ASKED_EVENT, PhoneHandover
 from dotagent.phone.types import ActOutcome, LeaseEnd, PhoneStep, StepReview, TakeAsk
@@ -35,6 +39,10 @@ _EMPTY: str = (
     '<XCUIElementTypeButton label="Open" visible="true" x="10" y="10" width="80" height="40"/>'
     "</XCUIElementTypeApplication>"
 )
+
+
+def _sign(key: ec.EllipticCurvePrivateKey, message: bytes) -> str:
+    return base64.b64encode(key.sign(message, ec.ECDSA(hashes.SHA256()))).decode()
 
 
 def _png() -> str:
@@ -296,6 +304,15 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
         more: str = f'[phone]\nenabled = true\nwda_urls = ["{phone.url}"]\ntake = "ask"\ntake_wait_s = 30.0\n'
         async with served_with(own_home, more) as (client, _, runtime):
             _, key = await pair_phone(client)
+            # Item 2342: the phone's Face ID key, trusted as the first, signs what only the owner may say.
+            face: ec.EllipticCurvePrivateKey = ec.generate_private_key(ec.SECP256R1())
+            point: bytes = face.public_key().public_bytes(
+                serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+            )
+            registered = await client.post(
+                "/phone/payment-key", json={"public_key": base64.b64encode(point).decode()}, headers=key
+            )
+            assert registered.json()["sent"] == "trusted", registered.text
             desk: PhoneDesk | None = runtime.phone
             assert desk is not None
             thread = await runtime.store.create_thread("Book a table", "test")
@@ -309,8 +326,13 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
             # The Mac's token neither hands the phone over nor changes how it is handed over.
             refused: httpx.Response = await client.post(f"/phone/lease/{ask_id}", json={"allow": True}, headers=MAC)
             assert refused.status_code == 403, refused.text
-            assert (await client.put("/phone/take", json={"take": "idle_only"}, headers=MAC)).status_code == 403
-            allowed: httpx.Response = await client.post(f"/phone/lease/{ask_id}", json={"allow": True}, headers=key)
+            by_mac: dict[str, object] = {"take": "idle_only", "at": int(time.time()), "signature": "c2ln"}
+            assert (await client.put("/phone/take", json=by_mac, headers=MAC)).status_code == 403
+            # A paired phone's key alone is not the owner: an Allow without the Face ID signature is refused.
+            unsigned: httpx.Response = await client.post(f"/phone/lease/{ask_id}", json={"allow": True}, headers=key)
+            assert unsigned.status_code == 403, unsigned.text
+            allow: dict[str, object] = {"allow": True, "signature": _sign(face, handover_message(ask_id))}
+            allowed: httpx.Response = await client.post(f"/phone/lease/{ask_id}", json=allow, headers=key)
             assert allowed.status_code == 200, allowed.text
             await taking
             assert (await client.get("/phone/lease", headers=MAC)).json()["held"]["run_id"] == "run_x"
@@ -318,14 +340,25 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
             # the rule changed), whatever screen it came from; a read is, and so is taking the phone back.
             for method, path, body in (
                 ("POST", "/approvals/apr_any/decision", {"decision": "approve"}),
-                ("PUT", "/phone/take", {"take": "ask"}),
+                ("PUT", "/phone/take", {"take": "ask", "at": int(time.time()), "signature": "c2ln"}),
             ):
                 held: httpx.Response = await client.request(method, path, json=body, headers=key)
                 assert held.status_code == 403 and "using this iPhone" in held.text, (path, held.text)
             assert (await client.get("/phone/lease", headers=key)).status_code == 200
             # The Mac's token is no phone the run holds.
-            assert (await client.put("/phone/take", json={"take": "idle_only"}, headers=MAC)).status_code == 403
+            assert (await client.put("/phone/take", json=by_mac, headers=MAC)).status_code == 403
             back: dict[str, object] = (await client.delete("/phone/lease", headers=key)).json()
             assert back["held"] is None
-            assert (await client.put("/phone/take", json={"take": "idle_then_ask"}, headers=key)).status_code == 200
+            now: int = int(time.time())
+            plain: dict[str, object] = {"take": "idle_then_ask", "at": now, "signature": "c2ln"}
+            assert (await client.put("/phone/take", json=plain, headers=key)).status_code == 403
+            old: int = now - 3600
+            stale: dict[str, object] = {
+                "take": "idle_then_ask", "at": old, "signature": _sign(face, take_message("idle_then_ask", old))
+            }  # fmt: skip
+            assert (await client.put("/phone/take", json=stale, headers=key)).status_code == 403
+            signed: dict[str, object] = {
+                "take": "idle_then_ask", "at": now, "signature": _sign(face, take_message("idle_then_ask", now))
+            }  # fmt: skip
+            assert (await client.put("/phone/take", json=signed, headers=key)).status_code == 200
             assert desk.config.take == "idle_then_ask"

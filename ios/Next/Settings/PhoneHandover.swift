@@ -1,17 +1,7 @@
 import DotEngine
-import LocalAuthentication
 import SwiftUI
 
 // MARK: Handing this iPhone over to a task (item 2334)
-
-/// Face ID alone, with no passcode to fall back on: WebDriverAgent, which drives this phone for a task, can tap a
-/// passcode's keys but can never give a face. Allow and a rule that hands the phone over unasked both wait for it.
-@MainActor
-func confirmWithFace(reason: String) async throws {
-    let context: LAContext = LAContext()
-    context.localizedFallbackTitle = ""
-    _ = try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)
-}
 
 /// The question of a task that asks for this phone: which chat, how long, whether it read outside content, and Allow
 /// after Face ID or Deny. The daemon takes the answer only from this phone's own key.
@@ -61,17 +51,20 @@ struct PhoneTakeSheet: View {
     private func answer(_ allow: Bool) async {
         busy = true
         defer { busy = false }
+        var signature: String = ""
         if allow {
-            do {
-                try await confirmWithFace(reason: String(localized: "Let Dot use this iPhone for a task.", comment: "Face ID prompt: why the handover asks"))
+            // Face ID signs the question with this phone's payment key (item 2342): a paired phone's key alone is not
+            // the owner, and WebDriverAgent can never give a face.
+            do throws(PaymentFaceError) {
+                signature = try PaymentFace.sign(
+                    handoverMessage(ask: asked.askId),
+                    reason: String(localized: "Let Dot use this iPhone for a task.", comment: "Face ID prompt: why the handover asks"))
             } catch {
-                if !faceIDCancelled(error) {
-                    faceProblem = String(localized: "Face ID is needed to allow it; the passcode is not taken here.", comment: "Handover sheet: Face ID failed or is off")
-                }
+                faceProblem = String(localized: "Face ID is needed to allow it; the passcode is not taken here.", comment: "Handover sheet: Face ID failed or is off")
                 return
             }
         }
-        switch await model.write({ api throws(DaemonRequestError) in try await api.answerPhoneLease(asked.askId, allow: allow) }) {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.answerPhoneLease(asked.askId, allow: allow, signature: signature) }) {
         case .success(let lease):
             model.phoneLease = lease
             answered()
@@ -123,14 +116,16 @@ struct PhoneHandoverSection: View {
     private func set(_ rule: PhoneTakeRule) async {
         busy = true
         defer { busy = false }
-        if rule != .ask {
-            do {
-                try await confirmWithFace(reason: String(localized: "Let tasks take this iPhone unasked while it charges and nobody uses it.", comment: "Face ID prompt: why changing the handover rule asks"))
-            } catch {
-                return
-            }
+        let at: Int = Int(Date().timeIntervalSince1970)
+        let signature: String
+        do throws(PaymentFaceError) {
+            signature = try PaymentFace.sign(
+                takeMessage(rule: rule.rawValue, at: at),
+                reason: String(localized: "Change how tasks take this iPhone.", comment: "Face ID prompt: why changing the handover rule asks"))
+        } catch {
+            return
         }
-        switch await model.write({ api throws(DaemonRequestError) in try await api.setPhoneTake(rule) }) {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.setPhoneTake(rule, at: at, signature: signature) }) {
         case .success(let lease): model.phoneLease = lease
         case .failure(let box): problem = box.failure
         }
@@ -208,6 +203,67 @@ struct PaymentPasskeysSection: View {
         }
         switch await model.write({ api throws(DaemonRequestError) in try await api.confirmPasskey(passkey.id, signature: signature) }) {
         case .success: await load()
+        case .failure(let box): problem = box.failure
+        }
+    }
+}
+
+// MARK: A new device's payment key (item 2342)
+
+/// This Mac's page: the Face ID keys of devices paired since, which approve nothing until this phone's Face ID approves
+/// them. A device paired with the Mac's token, as a task could, shows up here and nowhere else.
+struct PendingPaymentKeysSection: View {
+    @Environment(AppModel.self) private var model: AppModel
+    @State private var keys: PaymentKeysView?
+    @State private var problem: SettingsFailure?
+    @State private var busy: Bool = false
+
+    var body: some View {
+        Group {
+            if let keys, !keys.pending.isEmpty {
+                GroupedSection(
+                    header: String(localized: "New devices that ask to approve payments", comment: "This Mac section: payment keys that wait"),
+                    footer: String(
+                        localized: "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.",
+                        comment: "This Mac: footer under the waiting payment keys")
+                ) {
+                    ForEach(keys.pending) { key in
+                        Button { Task { await approve(key) } } label: {
+                            ListRow(
+                                systemImage: "iphone.badge.exclamationmark",
+                                title: String(localized: "Device \(key.phoneId)", comment: "This Mac: a paired device by its id"),
+                                description: String(
+                                    localized: "Paired \(Date(timeIntervalSince1970: key.addedAt).formatted(date: .abbreviated, time: .shortened)). Approve with Face ID.",
+                                    comment: "This Mac: when a device's payment key came, and how to approve it"),
+                                accessory: .none)
+                        }
+                        .buttonStyle(RowPressStyle())
+                        .disabled(busy)
+                    }
+                }
+                if let problem { FailureBanner(failure: problem, macPlace: "", retry: nil) }
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        if case .loaded(let found) = await model.read({ api throws(DaemonRequestError) in try await api.paymentKeys() }) { keys = found }
+    }
+
+    private func approve(_ key: PendingPaymentKey) async {
+        busy = true
+        defer { busy = false }
+        let signature: String
+        do throws(PaymentFaceError) {
+            signature = try PaymentFace.sign(
+                keyMessage(phone: key.phoneId, publicKey: key.publicKey),
+                reason: String(localized: "Let a new device approve payments.", comment: "Face ID prompt: why approving a device's payment key asks"))
+        } catch {
+            return
+        }
+        switch await model.write({ api throws(DaemonRequestError) in try await api.approvePaymentKey(phone: key.phoneId, signature: signature) }) {
+        case .success(let found): keys = found
         case .failure(let box): problem = box.failure
         }
     }

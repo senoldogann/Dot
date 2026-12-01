@@ -2659,7 +2659,7 @@
       }
     },
     "Allow": {
-      "comment": "Ask dock: allows this step once",
+      "comment": "Ask dock: allows this step once\nHandover sheet: hands the phone over after Face ID",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3057,6 +3057,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld eylemi onayla"
+          }
+        }
+      }
+    },
+    "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.": {
+      "comment": "This Mac: footer under the waiting payment keys",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Telefon'dan kaldırın."
           }
         }
       }
@@ -4108,6 +4119,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bilgi %@"
+          }
+        }
+      }
+    },
+    "Change how tasks take this iPhone.": {
+      "comment": "Face ID prompt: why changing the handover rule asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin bu iPhone'u nasıl alacağını değiştirin."
           }
         }
       }
@@ -5881,7 +5903,7 @@
       }
     },
     "Deny": {
-      "comment": "Component gallery (debug builds): a heading or sample text",
+      "comment": "Component gallery (debug builds): a heading or sample text\nHandover sheet: keeps the phone",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5953,6 +5975,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "DevTools bağlantı noktası"
+          }
+        }
+      }
+    },
+    "Device %@": {
+      "comment": "This Mac: a paired device by its id",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz %@"
           }
         }
       }
@@ -10692,6 +10725,17 @@
         }
       }
     },
+    "Let a new device approve payments.": {
+      "comment": "Face ID prompt: why approving a device's payment key asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni bir cihaz ödemeleri onaylasın."
+          }
+        }
+      }
+    },
     "Let go": {
       "comment": "Objective: the owner and Dot let it go\nOwn initiative: a thing taken off the list\nSelf-repair: a problem Dot stopped working on",
       "localizations": {
@@ -10699,17 +10743,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bırakıldı"
-          }
-        }
-      }
-    },
-    "Let tasks take this iPhone unasked while it charges and nobody uses it.": {
-      "comment": "Face ID prompt: why changing the handover rule asks",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Görevler bu iPhone'u şarjdayken ve kimse kullanmıyorken sormadan alsın."
           }
         }
       }
@@ -12144,6 +12177,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni kişi"
+          }
+        }
+      }
+    },
+    "New devices that ask to approve payments": {
+      "comment": "This Mac section: payment keys that wait",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeleri onaylamak isteyen yeni cihazlar"
           }
         }
       }
@@ -14638,6 +14682,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'inle eşleştir"
+          }
+        }
+      }
+    },
+    "Paired %@. Approve with Face ID.": {
+      "comment": "This Mac: when a device's payment key came, and how to approve it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ eşleşti. Face ID ile onaylayın."
           }
         }
       }
