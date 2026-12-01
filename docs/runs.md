@@ -1236,8 +1236,10 @@ asking, with nothing sent. Nothing goes out before Send, whatever the run's appr
 how a run has you look first, and the run goes on at once without waiting for your answer. Writing a draft changes
 nothing outside Dot, so the policy allows it (a `notes_write` action, `safe`); a key in it, in an address too, is
 refused as it is anywhere else. The tool is in the `drafts` group, and its tool result tells the model not to send the same message
-another way. While two or more drafts wait, each card has a tick, and a bar after the last of them sends the ticked
-ones together, one after the other, each with its own words. A draft can be answered long after its run ended, and on
+another way. A run's drafts stand in one row that slides sideways where its first draft was written, each card as tall
+as the tallest and the next one peeking in, and the phone draws the chat's waiting drafts so (item 2328: four drafts of
+a team's outreach stood one under another on the owner's phone). While two or more drafts wait, each card has a tick,
+and a bar after the row sends the ticked ones together, one after the other, each with its own words. A draft can be answered long after its run ended, and on
 another screen: an open page shows the answer as it comes (the lifecycle stream carries `draft_decided`), and the
 phone hears of every new draft ("Dot drafted an email", with the recipients and the subject), as the web UI's
 notification says it. A message draft to a number or address you paired with the iMessage channel is refused, when the

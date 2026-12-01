@@ -278,7 +278,9 @@ export function draftsBar(cards) {
     setText(count, picked.length === 0 ? t("drafts.lengthDraftsWaitTickThe", { length: open.length }) : t("drafts.lengthOfLength2DraftsTicked", { length: picked.length, length2: open.length }));
     setText(label, picked.length === 0 ? t("drafts.sendTicked") : t("drafts.sendLength", { length: picked.length }));
     sendButton.disabled = picked.length === 0;
-    const last = open[open.length - 1].node;
+    // After the last card that waits, or after the row that holds it (item 2328).
+    const card = open[open.length - 1].node;
+    const last = card.parentElement?.classList.contains("draft-row") ? card.parentElement : card;
     if (last.nextElementSibling !== node) {
       last.after(node);
     }

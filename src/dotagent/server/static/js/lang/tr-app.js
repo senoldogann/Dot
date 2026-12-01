@@ -533,6 +533,7 @@ export const TR_APP = {
   "drafts.lengthDraftsWaitTickThe": "{length} taslak bekliyor: birlikte gönderilecekleri işaretleyin",
   "drafts.lengthOfLength2DraftsTicked": "{length} taslaktan {length2} tanesi işaretli",
   "drafts.sendTicked": "İşaretlileri gönder",
+  "drafts.row": "Taslaklar",
   "drafts.sendLength": "{length} tanesini gönder",
   // failsafe.js
   "failsafe.countTask": "{count} görev",

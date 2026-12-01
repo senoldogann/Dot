@@ -532,6 +532,7 @@ export const EN_APP = {
   "drafts.lengthDraftsWaitTickThe": "{length} drafts wait: tick the ones to send together",
   "drafts.lengthOfLength2DraftsTicked": "{length} of {length2} drafts ticked",
   "drafts.sendTicked": "Send ticked",
+  "drafts.row": "Drafts",
   "drafts.sendLength": "Send {length}",
   // failsafe.js
   "failsafe.countTask": "{count} task",

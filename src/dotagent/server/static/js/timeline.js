@@ -525,6 +525,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   // wherever it is; while two or more wait, a bar after the last of them sends the ticked ones together.
   const drafts = new Map();
   const draftBar = draftsBar(() => [...drafts.values()]);
+  // The first draft of each run's scope, or the row its drafts stand in (item 2328).
+  /** @type {WeakMap<object, Element>} */
+  const firstDrafts = new WeakMap();
 
   // `began` is when the run started; `boundary` is when the work since the last message started.
   function makeScope({ runId, actorId: actor, container, panel, parent, began }) {
@@ -1897,7 +1900,20 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     draft_created(scope, record) {
       const made = draftCard(record.data, () => draftBar.paint());
       drafts.set(record.data.id, made);
-      place(scope, made.node, record.ts);
+      // A run's drafts are one row that slides sideways, where its first draft was written (item 2328), as the phone
+      // gathers a chat's drafts in one place: the steps between them stay where they were.
+      const first = firstDrafts.get(scope);
+      if (first === undefined || !first.isConnected) {
+        place(scope, made.node, record.ts);
+        firstDrafts.set(scope, made.node);
+      } else if (first.classList.contains("draft-row")) {
+        first.append(made.node);
+      } else {
+        const row = el("div", { class: "draft-row", role: "group", "aria-label": t("drafts.row") });
+        first.replaceWith(row);
+        row.append(first, made.node);
+        firstDrafts.set(scope, row);
+      }
       draftBar.paint();
       // An answer that came after the run's last event is not in the run's stream: the card reads the draft once.
       made.refresh();

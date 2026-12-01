@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2328: drafts in a sliding row.
+    "Drafts": "Taslaklar",
     # Item 2317: a run whose model could not answer says so where Dot switched.
     "%@ cannot answer (%@); Dot goes on with %@": "%1$@ yanıt veremiyor (%2$@); Dot %3$@ ile devam ediyor",
     "%@ cannot answer; Dot goes on with %@": "%1$@ yanıt veremiyor; Dot %2$@ ile devam ediyor",
