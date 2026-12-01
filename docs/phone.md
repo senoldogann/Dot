@@ -817,18 +817,29 @@ The web and older app still carry routine warnings and ends, campaign ends, draf
 notices. DotNext's notification switches cover questions and approvals and the three task outcomes above. The other
 notices stay on their existing surfaces, including the web and the channels that already deliver them.
 
-The daemon's `[apns].topic` selects one application. Use `dev.dotagent.phone.next` for DotNext or
-`dev.dotagent.phone` for the older app. Restart the daemon after changing the topic, then pair and open the selected
-app to register its tokens. The apps can install
-side by side, and a daemon sends native pushes to the configured app's topic. Remove unused phone registrations in
-Settings › Phone when switching topics.
+The daemon's `[apns].topic` selects one application. It defaults to `dev.dotagent.phone.next` for DotNext
+(item 2307). To keep using the older app, set `topic = "dev.dotagent.phone"` under `[apns]` in the Mac's
+`config.toml`. Restart the daemon after changing the topic, then open the selected app to register its tokens again.
+A phone already paired with the Mac keeps its pairing. The apps can install side by side. Remove unused phone
+registrations in Settings › Phone when switching topics.
+
+On a paired iPhone, DotNext asks iOS for notification permission and registers with APNs when it comes to the
+foreground. Allow notifications in iOS Settings › Notifications › Dot Next. DotNext's own Settings › Notifications
+controls which task alerts the Mac sends to this phone. A task that ends waiting on you or blocked uses
+**Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. The Mac keeps task end alerts
+quiet while DotNext reports it is in the foreground. An alert naming the current chat's latest run shows only its
+badge while that chat is open. A bot profile's Notifications switch controls counts on the phone's home.
+
+If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` matches the selected app's bundle ID.
+APNs refused the push for that topic, so Dot drops the rejected token. Open the paired app after correcting the
+topic so it can register again.
 
 DotNext signs for team `79DZ4AA4DW` and embeds `dev.dotagent.phone.next.liveactivity`. If signing reports that the
 profile lacks `aps-environment`, enable **Push Notifications** on App ID `dev.dotagent.phone.next` in Apple Developer
 › Certificates, Identifiers & Profiles and refresh or regenerate the app's provisioning profile. Automatic signing
 also needs an App ID and profile for the widget extension. A topic-restricted APNs key must allow
-`dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its profile, `development` for an Xcode install
-and `production` for distribution.
+`dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its signing profile. Use `development`
+for a development profile (including a cable install built in Release) and `production` for a distribution profile.
 
 ## The iPhone app's calls
 

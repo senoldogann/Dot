@@ -1,6 +1,7 @@
 """Dot's iPhone app (item 997): the provider token APNs takes, the payloads an alert and a Live Activity carry (no more
 than a fixed title and a chat's short title), and the watch that sends them, with a stand-in for Apple."""
 
+import asyncio
 import base64
 import json
 import re
@@ -16,7 +17,7 @@ from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.campaign import CAMPAIGN_ENDED_EVENT
 from dotagent.agent.learning_health import LEARNING_STALLED_EVENT
 from dotagent.agent.manager import BACKGROUND_SOURCE
-from dotagent.config import ApnsConfig, AppConfig, load_default_config
+from dotagent.config import ApnsConfig, AppConfig, load_config, load_default_config
 from dotagent.core.errors import ConfigError
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.drafts.service import DRAFT_CREATED_EVENT
@@ -94,6 +95,29 @@ class _Apple:
     async def post(self, url: str, headers: Mapping[str, str], body: bytes) -> ApnsReply:
         self.posted.append((url, dict(headers), json.loads(body)))
         return self._answers.get(url.rsplit("/", 1)[1], ApnsReply(status=200, reason=""))
+
+
+@pytest.mark.parametrize(
+    ("topic_setting", "expected_topic"),
+    [("", "dev.dotagent.phone.next"), ('topic = "dev.dotagent.phone"\n', "dev.dotagent.phone")],
+)
+async def test_apns_targets_dotnext_by_default_and_honors_the_legacy_topic(
+    tmp_path: Path, topic_setting: str, expected_topic: str
+) -> None:
+    config_path: Path = tmp_path / "config.toml"
+    await asyncio.to_thread(
+        config_path.write_text,
+        '[apns]\nkey_path = "/test/key.p8"\nkey_id = "TESTKEY001"\nteam_id = "TESTTEAM01"\n' + topic_setting,
+    )
+    apple = _Apple({})
+    config: AppConfig = await asyncio.to_thread(load_config, config_path)
+    sender = ApnsSender(config.apns, ec.generate_private_key(ec.SECP256R1()), apple)
+    await sender.send("sandbox", _DEVICE, "alert", "10", alert_payload("A task is done", "#/runs/run-1"))
+    await sender.send("sandbox", _START, "liveactivity", "10", live_start_payload(FleetState(active=0, rows=()), _NOW))
+    assert [headers["apns-topic"] for _, headers, _ in apple.posted] == [
+        expected_topic,
+        f"{expected_topic}.push-type.liveactivity",
+    ]
 
 
 def test_the_provider_token_is_es256_with_the_key_id_and_the_team_and_verifies() -> None:
