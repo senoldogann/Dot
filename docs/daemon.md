@@ -1269,7 +1269,10 @@ while more lies to the right.
 Settings › Appearance (⌥⌘A) holds the look of this browser. **Colour scheme** is three cards, each a miniature of Dot's
 window drawn in the scheme it names: System (the default, split down the middle), Light and Dark; ⇧⌥⌘A steps through
 them. **Themes** is one strip of cards that slides sideways (a mouse drags it, a touch and a trackpad scroll it, the
-arrow keys, Home and End move from card to card, and it opens on the theme in use), each with a light and a dark orb:
+arrow keys, Home and End move from card to card; item 2325) with no scroll bar, running to the edges of its card: the
+first card in sight lines up with the text above it, two and a half cards fit a phone, so the next one peeks past the
+edge, and the strip opens with the theme in use second, the one before it first, as the phone's slider does. Each card
+has a light and a dark orb, which share its width on a phone:
 the card takes its theme for both schemes, an orb for its own scheme only (a sun or a moon marks the picks), so light
 can wear one theme and dark another. Dot's two looks are **Neutral** (a plain, professional palette since item 1324: zinc greys, a true black page
 in dark with the raised surfaces a hair lighter, a near-white page in light with white cards, one calm blue accent, the

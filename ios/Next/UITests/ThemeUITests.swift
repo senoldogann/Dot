@@ -34,16 +34,22 @@ final class ThemeUITests: XCTestCase {
         add(shot)
     }
 
-    /// The colour at the page's left margin, half way down the window: the ground, outside every bubble and card.
-    private func ground(_ app: XCUIApplication) -> (Int, Int, Int) {
+    /// The colour at the page's left margin, `y` points down the window: the ground, outside every bubble and card
+    /// (the themes' slider runs to the edge, item 2325: Appearance measures beside a row under it).
+    private func ground(_ app: XCUIApplication, y: CGFloat) -> (Int, Int, Int) {
         let window: CGRect = app.windows.firstMatch.frame
         let pixels: RowMeasure.Pixels = RowMeasure.Pixels(app.screenshot().image, pointsWide: window.width)
-        return pixels.pixel(Int(4 * pixels.scale), Int(window.midY * pixels.scale))
+        return pixels.pixel(Int(4 * pixels.scale), Int(y * pixels.scale))
     }
 
+    /// The ground half way down the window, as a chat shows it.
     private func assertGround(_ app: XCUIApplication, _ key: String, file: StaticString = #filePath, line: UInt = #line) {
+        assertGround(app, key, y: app.windows.firstMatch.frame.midY, file: file, line: line)
+    }
+
+    private func assertGround(_ app: XCUIApplication, _ key: String, y: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
         guard let expected = grounds[key] else { return XCTFail("no ground for \(key)", file: file, line: line) }
-        let shown: (Int, Int, Int) = ground(app)
+        let shown: (Int, Int, Int) = ground(app, y: y)
         let distance: Int = abs(shown.0 - expected.0) + abs(shown.1 - expected.1) + abs(shown.2 - expected.2)
         XCTAssertLessThanOrEqual(distance, 6, "\(key): the page is \(shown), the theme's ground \(expected)", file: file, line: line)
     }
@@ -57,6 +63,23 @@ final class ThemeUITests: XCTestCase {
 
     private func scrolledTo(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<10 where !element.isHittable { app.swipeUp() }
+    }
+
+    /// Whether `card` stands wholly inside the window.
+    private func wholly(_ card: XCUIElement, in app: XCUIApplication) -> Bool {
+        let window: CGRect = app.windows.firstMatch.frame
+        return card.exists && card.frame.minX >= window.minX && card.frame.maxX <= window.maxX
+    }
+
+    /// The themes' slider (item 2325) swiped towards `card` until it stands wholly in sight.
+    private func revealed(_ card: XCUIElement, in app: XCUIApplication) {
+        let slider: XCUIElement = app.scrollViews["theme-slider"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5), "the themes' slider")
+        let window: CGRect = app.windows.firstMatch.frame
+        for _ in 0..<8 where !wholly(card, in: app) {
+            if card.frame.midX > window.midX { slider.swipeLeft() } else { slider.swipeRight() }
+        }
+        XCTAssertTrue(wholly(card, in: app), "\(card.identifier) in sight: \(card.frame)")
     }
 
     /// A chat in Graphite light and in two other themes, one light and one dark.
@@ -101,22 +124,42 @@ final class ThemeUITests: XCTestCase {
         app.terminate()
     }
 
+    /// The slider (item 2325): it opens on the chosen theme, wholly in sight, its neighbour before it standing on the
+    /// page's gutter as the look's first card does, and the card past the right edge cut by it, so it reads as more to
+    /// scroll.
+    func testTheSliderOpensOnTheChosenThemeInTheGutter() {
+        let app: XCUIApplication = launch("settings-appearance", defaults: ["-theme", "graphite", "-colorScheme", "light"])
+        let graphite: XCUIElement = app.buttons["theme-graphite"]
+        XCTAssertTrue(graphite.waitForExistence(timeout: 15))
+        sleep(1)
+        XCTAssertTrue(wholly(graphite, in: app), "the chosen theme is in sight on open: \(graphite.frame)")
+        XCTAssertTrue(graphite.isSelected)
+        let forest: XCUIElement = app.buttons["theme-forest"]
+        let system: XCUIElement = app.buttons["scheme-system"]
+        XCTAssertEqual(forest.frame.minX, system.frame.minX, accuracy: 1, "the slider's first card stands on the gutter")
+        let window: CGRect = app.windows.firstMatch.frame
+        let contrast: XCUIElement = app.buttons["theme-contrast"]
+        XCTAssertTrue(contrast.frame.minX < window.maxX && contrast.frame.maxX > window.maxX, "a card peeks past the right edge: \(contrast.frame)")
+        XCTAssertGreaterThan(graphite.frame.height, 44)
+        shoot(app, "appearance-slider-graphite")
+        app.terminate()
+    }
+
     /// The picker: a theme tapped in Settings › Appearance colours the page at once, Plain is chosen beside it (item
     /// 2283), and a chat opened after draws in both; the simulator is left on Graphite and the bubble.
     func testATapOnAThemeTakesAtOnceAndStaysForTheChats() {
-        // Whatever fails below, the simulator is left on Graphite and the bubble, which the other tests take as given.
         // Whatever fails below, tearDown leaves the simulator on Graphite and the bubble, which the other tests take as given.
         restoresTheChoices = true
         var app: XCUIApplication = launch("settings-appearance", defaults: ["-colorScheme", "light"])
         let sepia: XCUIElement = app.buttons["theme-sepia"]
         XCTAssertTrue(sepia.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["theme-graphite"].isSelected || app.buttons["theme-graphite"].label == "Graphite")
-        scrolledTo(sepia, in: app)
-        XCTAssertGreaterThanOrEqual(sepia.frame.height, 44, "a theme's row is a full tap target")
+        revealed(sepia, in: app)
+        XCTAssertGreaterThanOrEqual(sepia.frame.height, 44, "a theme's card is a full tap target")
         sepia.tap()
         XCTAssertTrue(sepia.isSelected, "the tapped theme is the chosen one")
         sleep(1)
-        assertGround(app, "sepia-light")
+        assertGround(app, "sepia-light", y: app.buttons["dot-messages-bubble"].frame.midY)
         shoot(app, "appearance-sepia-picked")
         let plain: XCUIElement = app.buttons["dot-messages-plain"]
         scrolledTo(plain, in: app)
@@ -138,7 +181,7 @@ final class ThemeUITests: XCTestCase {
         let app: XCUIApplication = launch("settings-appearance", defaults: ["-colorScheme", "light"])
         let graphite: XCUIElement = app.buttons["theme-graphite"]
         XCTAssertTrue(graphite.waitForExistence(timeout: 15))
-        scrolledTo(graphite, in: app)
+        revealed(graphite, in: app)
         graphite.tap()
         XCTAssertTrue(graphite.isSelected)
         let bubble: XCUIElement = app.buttons["dot-messages-bubble"]

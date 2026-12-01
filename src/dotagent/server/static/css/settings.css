@@ -4735,7 +4735,11 @@
   }
 }
 
-/* The themes on one line (item 126): a strip that scrolls sideways, each card snapping into place. */
+/* The themes on one line (item 126): a strip that scrolls sideways, each card snapping into place. It runs to the
+   card's edges (item 2325, as the phone's slider runs to the screen's): the first card stands on the card's padding,
+   in line with the hint above it, and the card past the right edge slides out under the card's border, cut half way,
+   so the strip reads as more to scroll. A card is as wide as the phone's: two and a half in sight, at most 156 px. No
+   scroll bar: a swipe, a trackpad, a mouse's drag or Shift and its wheel, and the arrow keys scroll it. */
 .theme-gallery {
   position: relative;
   display: flex;
@@ -4743,9 +4747,17 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-3);
-  scrollbar-width: thin;
+  scroll-padding-inline: var(--space-4);
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-1) var(--space-4) var(--space-3);
+  scrollbar-width: none;
+  container-type: inline-size;
+  /* A card's width, read where it is used, so that 100cqi is the strip's width inside its padding. */
+  --theme-card-width: clamp(120px, calc((100cqi - 2 * var(--space-3)) / 2.5), 156px);
+}
+
+.theme-gallery::-webkit-scrollbar {
+  display: none;
 }
 
 .theme-gallery[data-dragging] {
@@ -4755,19 +4767,28 @@
 }
 
 .theme-gallery > .theme-card {
-  flex: 0 0 156px;
-  scroll-snap-align: center;
+  flex: 0 0 var(--theme-card-width);
+  min-width: 0;
+  padding-inline: var(--space-2);
+  scroll-snap-align: start;
 }
 
+/* The two orbs share the card's width: 56 px on a wide screen, smaller on a phone, where a card is narrower than two
+   whole orbs would make it and the next card could not peek out. */
+.theme-gallery .theme-orbs {
+  gap: var(--space-1);
+}
+
+.theme-gallery .orb {
+  width: clamp(36px, calc(var(--theme-card-width) / 2 - 20px), 56px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* The chosen card's ring stands inside it, as the scheme cards' does, so that the strip's edge never cuts it. */
 .theme-card:has(.theme-card-pick[aria-pressed="true"]) {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-@media (max-width: 640px) {
-  .theme-gallery > .theme-card {
-    flex-basis: 132px;
-  }
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* A card that folds lines its head up with the rows of the tab's cards (item 576). Its actions go under its name when

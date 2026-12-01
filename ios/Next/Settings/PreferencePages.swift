@@ -142,7 +142,8 @@ struct GeneralPage: View {
 
 // MARK: Appearance
 
-/// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282) and how Dot's
+/// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282, a slider of
+/// the same cards since item 2325) and how Dot's
 /// messages stand (item 2283), the text size with a live preview, the tool calls in chat (four modes, D9), response
 /// streaming, the reading width on a wide screen.
 struct AppearancePage: View {
@@ -167,9 +168,11 @@ struct AppearancePage: View {
                 HStack(spacing: Space.s) {
                     ForEach(ColorSchemeChoice.allCases, id: \.self) { choice in schemeCard(choice) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            GroupedSection(header: String(localized: "Theme", comment: "Appearance section: the app's colour theme"), footer: nil) {
-                ForEach(AppTheme.allCases, id: \.self) { theme in themeRow(theme) }
+            VStack(alignment: .leading, spacing: Space.xs) {
+                sectionLabel(String(localized: "Theme", comment: "Appearance section: the app's colour theme"))
+                ThemeSlider(themeRaw: $themeRaw, variant: shownVariant)
             }
             GroupedSection(
                 header: String(localized: "Dot's messages", comment: "Appearance section: whether Dot's messages stand in a bubble"),
@@ -223,59 +226,16 @@ struct AppearancePage: View {
         }
     }
 
-    /// A theme as a row (item 2282): its page, card and action colours in a swatch, its name, the ink's checkmark on the
-    /// chosen one. The choice takes at once: every colour of the app follows it.
-    private func themeRow(_ theme: AppTheme) -> some View {
-        let selected: Bool = themeRaw == theme.rawValue
-        return Button {
-            themeRaw = theme.rawValue
-        } label: {
-            HStack(spacing: Space.s) {
-                ThemeSwatch(palette: Palette.of(theme, shownVariant))
-                Text(theme.title).textRole(.body).foregroundStyle(Tone.text)
-                Spacer(minLength: Space.s)
-                Image(systemName: "checkmark").font(.system(.callout, weight: .semibold))
-                    .foregroundStyle(Tone.text)
-                    .opacity(selected ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Space.groupedGutter)
-            .padding(.vertical, Space.s)
-            .frame(minHeight: Metric.row)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(theme.title)
-        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
-        .accessibilityIdentifier("theme-\(theme.rawValue)")
-    }
-
     private func sectionLabel(_ text: String) -> some View {
         Text(text).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary).padding(.horizontal, Space.xs).accessibilityAddTraits(.isHeader)
     }
 
     /// A look as the reference draws it: a small phone in that look, its name under it; the chosen one ringed in the ink.
     private func schemeCard(_ choice: ColorSchemeChoice) -> some View {
-        let selected: Bool = schemeRaw == choice.rawValue
-        return Button {
-            schemeRaw = choice.rawValue
-        } label: {
-            VStack(spacing: Space.s) {
-                SchemePreview(choice: choice, theme: AppTheme.chosen(themeRaw)).frame(width: 52, height: 84)
-                Text(choice.title).textRole(.footnote).fontWeight(selected ? .semibold : .regular).foregroundStyle(selected ? Tone.text : Tone.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Space.m)
-            .background(Tone.card, in: rounded(Radius.section))
-            .overlay {
-                if selected { rounded(Radius.section).strokeBorder(Tone.text, lineWidth: 2) }
-            }
-            .contentShape(rounded(Radius.section))
+        PreviewCard(title: choice.title, selected: schemeRaw == choice.rawValue, select: { schemeRaw = choice.rawValue }) {
+            SchemePreview(choice: choice, theme: AppTheme.chosen(themeRaw))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(choice.title)
-        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier("scheme-\(choice.rawValue)")
     }
 
     private var size: TextSizeChoice { TextSizeChoice(rawValue: sizeRaw) ?? .system }
@@ -368,26 +328,105 @@ struct AppearancePage: View {
     }
 }
 
-/// A theme's page, a card on it and its action, side by side: the swatch of a theme's row.
-struct ThemeSwatch: View {
-    let palette: Palette
+/// The themes on one line (item 2325): a card each, the cards of the look above in their design (a small phone in the
+/// theme, in the look on screen, its name under it, the chosen one ringed), scrolled sideways and snapping to the page's
+/// gutter. The slider runs to the screen's edges, so a card past the right one peeks out and reads as more to scroll;
+/// the chosen card stands second when the page opens (the first when it is the first), its neighbour before it in sight.
+/// A tap on a card cut by an edge brings it whole into view, at once under Reduce Motion. VoiceOver reads a button per
+/// card, its name and "selected", and scrolls the slider as it moves on.
+struct ThemeSlider: View {
+    @Binding var themeRaw: String
+    /// The look on screen, which every card draws its theme in.
+    let variant: PaletteVariant
+    @State private var position: ScrollPosition = ScrollPosition(idType: AppTheme.self)
+    /// The cards wholly in sight, which a tap leaves where they are.
+    @State private var whole: Set<AppTheme> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(Color(uiColor: UIColor(rgb: palette.ground)))
-            .overlay(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(uiColor: UIColor(rgb: palette.card)))
-                    .frame(width: 16, height: 16).padding(.leading, 6)
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Space.s) {
+                ForEach(AppTheme.allCases, id: \.self) { theme in
+                    PreviewCard(title: theme.title, selected: themeRaw == theme.rawValue, select: { choose(theme) }) {
+                        PhonePreview(palette: Palette.of(theme, variant))
+                    }
+                    .containerRelativeFrame(.horizontal) { length, _ in ThemeSlider.cardWidth(length) }
+                    .accessibilityIdentifier("theme-\(theme.rawValue)")
+                }
             }
-            .overlay(alignment: .trailing) {
-                Circle().fill(Color(uiColor: UIColor(rgb: palette.action))).frame(width: 12, height: 12).padding(.trailing, 7)
+            .fixedSize(horizontal: false, vertical: true)
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, Space.gutter, for: .scrollContent)
+        .padding(.horizontal, -Space.gutter)
+        .scrollPosition($position)
+        // A position given before the first layout is not taken: the chosen card is brought in once the cards stand.
+        .onAppear { position.scrollTo(id: ThemeSlider.leading(showing: AppTheme.chosen(themeRaw)), anchor: .leading) }
+        .onScrollTargetVisibilityChange(idType: AppTheme.self, threshold: 0.99) { shown in whole = Set(shown) }
+        .accessibilityIdentifier("theme-slider")
+    }
+
+    /// A card's width in a slider `length` wide (its gutters left out): two and a half cards in sight on a phone, so the
+    /// third is cut half way by the edge whatever the phone's width, and no wider than the web's widest card (156).
+    static func cardWidth(_ length: CGFloat) -> CGFloat {
+        min(156, (length - 2 * Space.s) / 2.5)
+    }
+
+    /// The card that stands first when `theme` is to be in sight with its neighbour before it: that neighbour, or the
+    /// theme itself when it is the first.
+    static func leading(showing theme: AppTheme) -> AppTheme {
+        let all: [AppTheme] = AppTheme.allCases
+        guard let index = all.firstIndex(of: theme), index > 0 else { return theme }
+        return all[index - 1]
+    }
+
+    private func choose(_ theme: AppTheme) {
+        themeRaw = theme.rawValue
+        guard !whole.contains(theme) else { return }
+        let all: [AppTheme] = AppTheme.allCases
+        let shownIndexes: [Int] = whole.compactMap { all.firstIndex(of: $0) }
+        let index: Int = all.firstIndex(of: theme) ?? 0
+        // Cut by the right edge: it comes in second, its neighbour before it; cut by the left: it comes in first.
+        let target: AppTheme = index > (shownIndexes.max() ?? index) ? ThemeSlider.leading(showing: theme) : theme
+        withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(id: target, anchor: .leading) }
+    }
+}
+
+/// A card of Appearance's choices (item 2325): a small phone above its name, on the card's surface, the chosen one
+/// ringed in the ink. The look's three cards and the themes' slider are this card. It fills the width and height it is
+/// given; its name wraps between words, and grows with the text size up to AX1.
+struct PreviewCard<Preview: View>: View {
+    let title: String
+    let selected: Bool
+    let select: () -> Void
+    @ViewBuilder let preview: () -> Preview
+
+    var body: some View {
+        Button(action: select) {
+            VStack(spacing: Space.s) {
+                preview().frame(width: 52, height: 84)
+                Text(title).textRole(.footnote).fontWeight(selected ? .semibold : .regular).foregroundStyle(selected ? Tone.text : Tone.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Past AX1 a word ("Sistem") is wider than a card and would break inside itself; a long press shows
+                    // the name large instead.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
+            .padding(.horizontal, Space.xs)
+            .padding(.vertical, Space.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(Tone.card, in: rounded(Radius.section))
             .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Color(uiColor: UIColor(rgb: palette.text)).opacity(0.14), lineWidth: 1)
+                if selected { rounded(Radius.section).strokeBorder(Tone.text, lineWidth: 2) }
             }
-            .frame(width: 44, height: 28)
-            .accessibilityHidden(true)
+            .contentShape(rounded(Radius.section))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityShowsLargeContentViewer()
     }
 }
 
@@ -398,36 +437,48 @@ struct SchemePreview: View {
 
     var body: some View {
         switch choice {
-        case .light: phone(Palette.of(theme, .light))
-        case .dark: phone(Palette.of(theme, .dark))
+        case .light: PhonePreview(palette: Palette.of(theme, .light))
+        case .dark: PhonePreview(palette: Palette.of(theme, .dark))
         case .system:
             ZStack {
-                phone(Palette.of(theme, .light))
-                phone(Palette.of(theme, .dark)).mask(alignment: .trailing) { Rectangle().frame(width: 26) }
+                PhonePreview(palette: Palette.of(theme, .light))
+                PhonePreview(palette: Palette.of(theme, .dark)).mask(alignment: .trailing) { Rectangle().frame(width: 26) }
             }
         }
     }
+}
 
-    private func phone(_ palette: Palette) -> some View {
+/// A tiny phone drawn in one palette, 52 by 84: a title, two lines of an answer, the owner's message on the card, and
+/// the composer with its send button in the action colour, which is what tells most themes apart.
+struct PhonePreview: View {
+    let palette: Palette
+
+    var body: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(Color(uiColor: UIColor(rgb: palette.ground)))
+            .fill(colour(palette.ground))
             .overlay(alignment: .top) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Capsule().fill(Color(uiColor: UIColor(rgb: palette.text))).frame(width: 22, height: 4)
-                    Capsule().fill(Color(uiColor: UIColor(rgb: palette.nested))).frame(width: 30, height: 6)
-                    Capsule().fill(Color(uiColor: UIColor(rgb: palette.nested))).frame(width: 18, height: 6)
+                    Capsule().fill(colour(palette.text)).frame(width: 22, height: 4)
+                    Capsule().fill(colour(palette.nested)).frame(width: 30, height: 6)
+                    Capsule().fill(colour(palette.nested)).frame(width: 18, height: 6)
                     Spacer(minLength: 0)
                     HStack {
                         Spacer()
-                        Capsule().fill(Color(uiColor: UIColor(rgb: palette.card))).frame(width: 24, height: 10)
+                        Capsule().fill(colour(palette.card)).frame(width: 24, height: 10)
                     }
-                    Capsule().fill(Color(uiColor: UIColor(rgb: palette.secondary))).frame(width: 14, height: 3).frame(maxWidth: .infinity)
+                    HStack(spacing: 3) {
+                        Capsule().fill(colour(palette.card)).frame(height: 9)
+                        Circle().fill(colour(palette.action)).frame(width: 9, height: 9)
+                    }
+                    Capsule().fill(colour(palette.secondary)).frame(width: 14, height: 3).frame(maxWidth: .infinity)
                 }
                 .padding(7)
             }
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(uiColor: UIColor(rgb: palette.nested)), lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(colour(palette.nested), lineWidth: 2) }
             .accessibilityHidden(true)
     }
+
+    private func colour(_ rgb: RGB) -> Color { Color(uiColor: UIColor(rgb: rgb)) }
 }
 
 // MARK: Chat
