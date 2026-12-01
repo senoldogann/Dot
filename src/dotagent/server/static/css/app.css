@@ -159,11 +159,13 @@
   --touch-target: var(--control-h);
   /* The stroke of an icon (item 1205): 1.75, and 1.5 in a menu, where the icons sit beside small words. */
   --icon-stroke: 1.75;
-  /* A box of the pages, a card or a settings' group: no frame of its own, and a hairline ring of a pixel round its
-     surface (item 1324) rather than a shadow under it: only what floats over the page (a menu, a dialog, a sheet) casts
-     a shadow. The contrast setting draws the frame again (themes.css). */
+  /* A box of the pages, a card or a settings' group: no frame, no ring and no shadow, as the phone draws its cards
+     (DotNext's `Palette`: "no surface has a stroke"): it stands off the page by its tone alone, the page a step under
+     it in light and a step below it in dark (themes.css, appearance/tokens.js `groupedRoles`). Only what floats over
+     the page (a menu, a dialog, a sheet) casts a shadow. The contrast setting and the High contrast theme draw the
+     frame again (themes.css). */
   --box-border: transparent;
-  --box-shadow: 0 0 0 1px var(--border);
+  --box-shadow: none;
   /* A button's frame (item 1325): the strong hairline, as an outline button. Its fill is a tint of the ink over
      whatever it stands on, so that it is a step from every ground by itself (the pre-push reviews: a fill of the
      second surface vanished on the boxes, the notes and the sidebar of that ground). */
@@ -269,10 +271,11 @@
     --leading-sm: calc(20px * var(--type-scale));
     --text-ui: calc(16px * var(--type-scale));
     --leading-ui: calc(22px * var(--type-scale));
-    /* A message's text (item 1057): iOS's body size, on the line --answer-leading-ratio below gives it. */
+    /* A message's text (item 1057): iOS's body size on the phone's body line (DotNext's body role, 16 on 23), the
+       line --answer-leading-ratio below gives it too. */
     --text-md: calc(16px * var(--type-scale));
-    --leading-md: calc(22px * var(--type-scale));
-    --answer-leading-ratio: 1.4;
+    --leading-md: calc(23px * var(--type-scale));
+    --answer-leading-ratio: calc(23 / 16);
     /* An answer's first heading and its inline code as a phone draws them at its message's 16 px: 19 on 26, and 15. */
     --answer-heading: calc(var(--answer-size) * 19 / 16);
     --answer-heading-leading: calc(var(--answer-heading) * 26 / 19);
