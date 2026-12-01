@@ -513,11 +513,14 @@ class Terminals:
     async def close_all(self) -> int:
         """Close every session of every chat, as the owner's emergency stop does (item 683): what waited to be typed is
         dropped and the programs end, with what they started. Returns how many were closed; one that fails to close is
-        logged, and the others are closed all the same."""
+        logged, and the others are closed all the same. A session that another close (the reaper's, a run's) took out of
+        the chat while this one awaited is that close's to finish, and is passed over."""
         closed: int = 0
         for thread_id, mine in list(self._sessions.items()):
-            for session_id, session in list(mine.items()):
-                del mine[session_id]
+            for session_id in list(mine):
+                session: TerminalSession | None = mine.pop(session_id, None)
+                if session is None:
+                    continue
                 try:
                     await session.close()
                     closed += 1
@@ -593,7 +596,7 @@ class Terminals:
     async def _reap(self) -> None:
         """Close the sessions that were not used for ``idle_s``, as long as the daemon runs; a command in the
         background is left alone while it runs. A session that fails to close is logged, and the others are still
-        closed."""
+        closed; one that another close (the emergency stop's, a run's) took out of the chat meanwhile is passed over."""
         while True:
             await asyncio.sleep(min(_REAP_EVERY_S, self._idle_s / 2))
             now: float = time.monotonic()
@@ -604,7 +607,8 @@ class Terminals:
                     if now - session.used_at > self._idle_s and (session.ended or not session.background)
                 ]
                 for session in idle:
-                    del mine[session.id]
+                    if mine.pop(session.id, None) is None:
+                        continue
                     try:
                         await session.close()
                     except Exception:
