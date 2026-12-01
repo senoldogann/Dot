@@ -253,8 +253,13 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
 
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
-   in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names,
-   each a row with a swatch of its page, card and action and a checkmark on the chosen one: a theme brings its page,
+   in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names
+   in one sideways slider of cards (item 2325), the cards of Color scheme above it: a small phone in the theme, in the
+   look on screen, its send button in the theme's action colour, the name under it and the chosen card ringed. The
+   slider runs to the screen's edges and snaps each card to the page's gutter; two and a half cards are in sight, so the
+   third peeks past the edge, and the page opens with the chosen theme second, its neighbour before it. VoiceOver reads
+   a button per card, its name and "selected"; a name wraps between words and grows with the text size up to AX1 (a long
+   press shows it large). A theme brings its page,
    cards, inks and its action's colour, made from the web's own palettes by `ios/Next/scripts/theme_palettes.mjs`
    (`tests/js/phonethemes.test.js` fails when the web's palettes change and the phone's do not), every one held to the
    same contrast as Graphite's in light, dark and Increase Contrast; the choice takes at once, with no relaunch, and stays

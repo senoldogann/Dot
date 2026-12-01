@@ -332,3 +332,40 @@ async def test_the_keys_open_appearance_and_step_through_the_schemes(
     await page.keyboard.press("Control+Alt+Shift+KeyA")
     await expect(html).not_to_have_attribute("data-scheme", re.compile(".+"))
     await page.close()
+
+
+# Where the gallery's cards stand, in CSS pixels: the hint's left edge, each card's left and right, the strip's right
+# edge and the height its scroll bar takes.
+_GALLERY: str = """() => {
+  const strip = document.querySelector(".theme-gallery");
+  const hint = strip.previousElementSibling.getBoundingClientRect();
+  const cards = [...strip.querySelectorAll(".theme-card")].map((card) => {
+    const box = card.getBoundingClientRect();
+    return { id: card.dataset.themeCard, left: box.left, right: box.right };
+  });
+  const box = strip.getBoundingClientRect();
+  return { hint: hint.left, cards, right: box.right, left: box.left, bar: strip.offsetHeight - strip.clientHeight };
+}"""
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_the_gallery_opens_on_the_theme_in_use_in_line_with_the_card(
+    browser: Browser, client: httpx.AsyncClient, width: int
+) -> None:
+    """The themes' strip (item 2325), as the phone's slider: the card in use stands second when the page opens, the one
+    before it in line with the hint above; a card past the right edge is cut by it, so the strip reads as more to
+    scroll; no scroll bar takes room under the cards."""
+    page: Page = await _appearance(browser, client)
+    await page.set_viewport_size({"width": width, "height": 900})
+    await _pick(page, "sepia", None)
+    await page.reload()
+    await expect(page.locator(".theme-card")).to_have_count(len(_THEMES))
+    # The strip is scrolled on the frame after it is drawn; a loaded Mac may take a few.
+    await expect(page.locator(".theme-gallery")).not_to_have_js_property("scrollLeft", 0)
+    gallery = await page.evaluate(_GALLERY)
+    shown = [card for card in gallery["cards"] if card["left"] >= gallery["left"] - 1]
+    assert [card["id"] for card in shown[:2]] == ["solarized", "sepia"], shown[:3]
+    assert abs(shown[0]["left"] - gallery["hint"]) <= 1, (shown[0], gallery["hint"])
+    assert any(card["left"] < gallery["right"] < card["right"] for card in gallery["cards"]), gallery
+    assert gallery["bar"] == 0, gallery
+    await page.close()

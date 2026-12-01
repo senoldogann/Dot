@@ -210,7 +210,8 @@ const DRAG_SLOP = 5;
 
 /**
  * The themes on one line (item 126): a strip that scrolls sideways by swipe, trackpad, a mouse's wheel or drag and the
- * arrow keys, each card snapping into place; the card in use is scrolled into view when the strip is drawn.
+ * arrow keys, each card snapping to the strip's start. When the strip is drawn the card in use stands second, the card
+ * before it in sight, as on the phone (item 2325); the first card stays where it is.
  */
 function themeStrip(cards) {
   const strip = el("div", { class: "theme-gallery", role: "group", "aria-label": t("views.appearance.themes") }, ...cards.map((card) => card.element));
@@ -268,20 +269,21 @@ function themeStrip(cards) {
     event.preventDefault();
     const next = picks[Math.min(picks.length - 1, Math.max(0, at + step))];
     next.focus({ preventScroll: true });
-    centre(strip, next.closest(".theme-card"));
+    next.closest(".theme-card").scrollIntoView({ block: "nearest", inline: "nearest", behavior: REDUCED_MOTION.matches ? "instant" : "smooth" });
   });
   requestAnimationFrame(() => {
     const inUse = strip.querySelector(".theme-card[data-in-use]");
     if (inUse !== null) {
-      centre(strip, inUse, "instant");
+      showFrom(strip, inUse.previousElementSibling ?? inUse);
     }
   });
   return strip;
 }
 
-// Scroll `strip` sideways so that `card` sits in its middle, without moving the page.
-function centre(strip, card, behavior = "smooth") {
-  strip.scrollTo({ left: card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2, behavior });
+// Scroll `strip` sideways, at once and without moving the page, so that `card` stands at its start.
+function showFrom(strip, card) {
+  const start = Number.parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
+  strip.scrollTo({ left: card.offsetLeft - start, behavior: "instant" });
 }
 
 // Hand a theme's file to the browser to download as `<id>.json`.
