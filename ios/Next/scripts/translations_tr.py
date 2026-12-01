@@ -20,7 +20,7 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
-    # Item 2282: the themes of the web on the phone (the web's Turkish names).
+    # Items 2282 and 2283: the themes of the web on the phone (the web's Turkish names), and Dot's messages in a bubble or plain.
     "Theme": "Tema",
     "Neutral": "Nötr",
     "Paper": "Kâğıt",
@@ -35,6 +35,10 @@ TR: dict[str, str] = {
     "Forest": "Orman",
     "Graphite": "Grafit",
     "High contrast": "Yüksek karşıtlık",
+    "Dot's messages": "Dot'un mesajları",
+    "In a bubble": "Balonda",
+    "Plain": "Sade",
+    "Plain puts Dot's words on the page at the full width, with no bubble.": "Sade, Dot'un sözlerini balonsuz, sayfanın tam genişliğinde gösterir.",
     # Item 2225: a team's chat opens as a chat does.
     "Bots and chats": "Botlar ve sohbetler",
     # Item 2222: the live line of a desktop step that waits for the owner to step away from the Mac.

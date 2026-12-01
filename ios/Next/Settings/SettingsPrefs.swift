@@ -28,6 +28,9 @@ enum PrefKey {
     static let welcomeStreamed: String = "welcomeStreamed"
     /// The theme the app draws in, an `AppTheme` id (item 2282).
     static let theme: String = "theme"
+    /// Whether Dot's messages stand in a bubble or plain on the page (item 2283), a `DotMessageStyle`; the web keeps
+    /// the same key and values.
+    static let dotMessageStyle: String = "dotMessageStyle"
 }
 
 extension AppTheme {
@@ -51,6 +54,23 @@ extension AppTheme {
         case .highContrast: String(localized: "High contrast", comment: "Appearance › Theme: pure black and white, bold accents")
         }
     }
+}
+
+/// How Dot's messages stand in a chat (item 2283): in a quiet bubble of their own (item 2122, the default) or plain on
+/// the page, the words at the column's full width.
+enum DotMessageStyle: String, CaseIterable, Sendable {
+    case bubble
+    case plain
+
+    var title: String {
+        switch self {
+        case .bubble: String(localized: "In a bubble", comment: "Appearance › Dot's messages: each in a quiet bubble of its own")
+        case .plain: String(localized: "Plain", comment: "Appearance › Dot's messages: no bubble, the words on the page at full width")
+        }
+    }
+
+    /// The style kept under `raw`, the bubble when none is.
+    static func chosen(_ raw: String) -> DotMessageStyle { DotMessageStyle(rawValue: raw) ?? .bubble }
 }
 
 /// Light, dark, or as the iPhone is.

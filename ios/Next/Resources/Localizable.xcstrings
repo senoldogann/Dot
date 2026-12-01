@@ -6755,6 +6755,17 @@
         }
       }
     },
+    "Dot's messages": {
+      "comment": "Appearance section: whether Dot's messages stand in a bubble",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un mesajları"
+          }
+        }
+      }
+    },
     "Dot's name": {
       "comment": "Profile: the assistant's shown name",
       "localizations": {
@@ -9101,6 +9112,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'ta var"
+          }
+        }
+      }
+    },
+    "In a bubble": {
+      "comment": "Appearance › Dot's messages: each in a quiet bubble of its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balonda"
           }
         }
       }
@@ -14169,6 +14191,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sabitlendi"
+          }
+        }
+      }
+    },
+    "Plain": {
+      "comment": "Appearance › Dot's messages: no bubble, the words on the page at full width",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade"
+          }
+        }
+      }
+    },
+    "Plain puts Dot's words on the page at the full width, with no bubble.": {
+      "comment": "Appearance: footer of Dot's messages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade, Dot'un sözlerini balonsuz, sayfanın tam genişliğinde gösterir."
           }
         }
       }

@@ -142,12 +142,13 @@ struct GeneralPage: View {
 
 // MARK: Appearance
 
-/// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282), the text
-/// size with a live preview, the tool calls in chat (four modes, D9), response streaming, the reading width on a wide
-/// screen.
+/// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282) and how Dot's
+/// messages stand (item 2283), the text size with a live preview, the tool calls in chat (four modes, D9), response
+/// streaming, the reading width on a wide screen.
 struct AppearancePage: View {
     @AppStorage(PrefKey.colorScheme) private var schemeRaw: String = ColorSchemeChoice.system.rawValue
     @AppStorage(PrefKey.theme) private var themeRaw: String = AppTheme.standard.rawValue
+    @AppStorage(PrefKey.dotMessageStyle) private var messageStyleRaw: String = DotMessageStyle.bubble.rawValue
     @Environment(\.colorScheme) private var shownScheme: ColorScheme
     @Environment(\.colorSchemeContrast) private var shownContrast: ColorSchemeContrast
     @AppStorage(PrefKey.textSize) private var sizeRaw: String = TextSizeChoice.system.rawValue
@@ -169,6 +170,15 @@ struct AppearancePage: View {
             }
             GroupedSection(header: String(localized: "Theme", comment: "Appearance section: the app's colour theme"), footer: nil) {
                 ForEach(AppTheme.allCases, id: \.self) { theme in themeRow(theme) }
+            }
+            GroupedSection(
+                header: String(localized: "Dot's messages", comment: "Appearance section: whether Dot's messages stand in a bubble"),
+                footer: String(localized: "Plain puts Dot's words on the page at the full width, with no bubble.", comment: "Appearance: footer of Dot's messages")
+            ) {
+                ForEach(DotMessageStyle.allCases, id: \.self) { style in
+                    RadioRow(title: style.title, description: nil, isSelected: messageStyleRaw == style.rawValue) { messageStyleRaw = style.rawValue }
+                        .accessibilityIdentifier("dot-messages-\(style.rawValue)")
+                }
             }
             textSection
             terminalSection

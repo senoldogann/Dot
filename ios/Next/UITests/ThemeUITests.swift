@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 
 /// The themes (item 2282), on the debug build's fixtures: a theme picked in Settings › Appearance takes at once, with no
-/// relaunch, and stays for the chats; the page of a chat is the theme's ground in light and in dark. Each look is kept
-/// as a screenshot.
+/// relaunch, and stays for the chats; the page of a chat is the theme's ground in light and in dark. Dot's messages
+/// plain (item 2283) stand with no bubble. Each look is kept as a screenshot.
 final class ThemeUITests: XCTestCase {
     /// The page's colour of the themes shot here, as `ThemePalettes.swift` (and `Palette.light`) hold them.
     private let grounds: [String: (Int, Int, Int)] = [
@@ -65,8 +65,16 @@ final class ThemeUITests: XCTestCase {
         }
     }
 
-    /// The picker: a theme tapped in Settings › Appearance colours the page at once, and a chat opened after draws in it;
-    /// the simulator is left on Graphite.
+    /// Dot's messages plain (item 2283): its words on the page, at the column's full width, with no bubble.
+    func testPlainDrawsDotsWordsWithNoBubble() {
+        let app: XCUIApplication = chat(["-theme", "graphite", "-colorScheme", "light", "-dotMessageStyle", "plain"])
+        assertGround(app, "graphite-light")
+        shoot(app, "chat-graphite-light-plain")
+        app.terminate()
+    }
+
+    /// The picker: a theme tapped in Settings › Appearance colours the page at once, Plain is chosen beside it (item
+    /// 2283), and a chat opened after draws in both; the simulator is left on Graphite and the bubble.
     func testATapOnAThemeTakesAtOnceAndStaysForTheChats() {
         var app: XCUIApplication = launch("settings-appearance", defaults: ["-colorScheme", "light"])
         let sepia: XCUIElement = app.buttons["theme-sepia"]
@@ -79,6 +87,12 @@ final class ThemeUITests: XCTestCase {
         sleep(1)
         assertGround(app, "sepia-light")
         shoot(app, "appearance-sepia-picked")
+        let plain: XCUIElement = app.buttons["dot-messages-plain"]
+        scrolledTo(plain, in: app)
+        XCTAssertTrue(plain.waitForExistence(timeout: 5))
+        plain.tap()
+        XCTAssertTrue(plain.isSelected)
+        shoot(app, "appearance-plain-picked")
         app.terminate()
 
         app = chat(["-colorScheme", "light"])
@@ -92,6 +106,10 @@ final class ThemeUITests: XCTestCase {
         scrolledTo(graphite, in: app)
         graphite.tap()
         XCTAssertTrue(graphite.isSelected)
+        let bubble: XCUIElement = app.buttons["dot-messages-bubble"]
+        scrolledTo(bubble, in: app)
+        bubble.tap()
+        XCTAssertTrue(bubble.isSelected)
         app.terminate()
     }
 }
