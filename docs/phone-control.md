@@ -42,6 +42,12 @@ Only a paired phone's own key answers the question or changes the rule (`POST /a
 phone at a time, and a task that asks while another holds it, or waits for its answer, is told at once that it is busy;
 a helper asks for itself. `GET /api/phone/lease` says who holds it and which question waits.
 
+While a task holds the phone, the daemon serves no write made with that phone's own key (item 2338): an approval
+answered, a message or a share sent, free mode or the rule switched from it is refused with 403, "Dot is using this
+iPhone for a task", whatever screen of the phone it came from. Reads are served, and so is `/api/phone/lease`, where
+you take the phone back. The phone held is the one whose key answered Allow; under `idle_*`, when no phone answered,
+every paired phone. The Mac and your other devices answer as before.
+
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
 page, Settings › Phone on the Mac, or the App Intent "Take My iPhone Back from Dot" from Siri, the Action button or a
 Shortcut; `DELETE /api/phone/lease`), and when you take it: before each call and each frame

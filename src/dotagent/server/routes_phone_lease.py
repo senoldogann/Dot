@@ -108,8 +108,7 @@ def phone_lease_router(ctx: ServerContext) -> APIRouter:
     @router.post("/phone/lease/{ask_id}")
     async def answer(ask_id: str, body: LeaseAnswer, http: Request) -> LeaseView:
         """The owner's answer from a paired phone; 404 when no such question waits (answered, or its run gave up)."""
-        asking_phone(http)
-        _desk(ctx).handover.answer(ask_id, body.allow)
+        _desk(ctx).handover.answer(ask_id, body.allow, asking_phone(http))
         return await view()
 
     @router.put("/phone/take")

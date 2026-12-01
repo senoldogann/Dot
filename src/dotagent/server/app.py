@@ -3,6 +3,7 @@
 import asyncio
 import functools
 import mimetypes
+from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -49,6 +50,7 @@ from dotagent.core.text import redact_json, redact_secrets, truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.hooks.model import MOST_BODY as HOOK_MOST
 from dotagent.mcp.masking import masked_context
+from dotagent.phone.desk import PhoneDesk
 from dotagent.previews.quicklook import QuickLook, open_quick_look
 from dotagent.server.bodylimit import MOST as BODY_MOST
 from dotagent.server.bodylimit import PUBLIC_MOST as PUBLIC_BODY_MOST
@@ -207,6 +209,12 @@ class _AnswerFaults:
             await _fault_response(exc)(scope, receive, send)
 
 
+def _phone_held(ctx: ServerContext, phone_id: str) -> bool:
+    """Whether a run holds the paired phone ``phone_id`` now (item 2338), for the guard."""
+    desk: PhoneDesk | None = ctx.runtime.phone
+    return desk is not None and desk.handover.leased_phone(phone_id)
+
+
 def create_app(ctx: ServerContext) -> FastAPI:
     """Build the application for one running Dot; the guard wraps everything, the UI files answer last, as they were
     when it was built (item 309, :mod:`dotagent.server.kept_pages`)."""
@@ -313,6 +321,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
         reach=frozenset(ctx.runtime.config.server.reach),
         hook_hosts=frozenset(ctx.runtime.config.server.hook_hosts),
         phones=phones,
+        held=partial(_phone_held, ctx),
     )
     # Added last to be the outermost layer, so that the pages' answers go through gzip as much as the API's (item 381).
     app.add_middleware(GzipExceptEventStreams)

@@ -22,6 +22,7 @@ from dotagent.phone.snapshot import (
 )
 from dotagent.phone.types import LeaseEnd, PhoneElement, PhoneLease, PhoneScreen, PhoneStep, TakeAsk
 from dotagent.phone.wda import acts_on_phone, swipe_points
+from dotagent.server.guard import held_phone_refusal
 
 SOURCE: str = (Path(__file__).resolve().parents[1] / "fixtures" / "wda_messages_source.xml").read_text(encoding="utf-8")
 MESSAGES: str = "com.apple.MobileSMS"
@@ -306,7 +307,7 @@ def test_a_request_that_acts_on_the_phone_is_sent_once_and_a_read_may_be_tried_a
 
 
 def _lease(left_app: str | None) -> PhoneLease:
-    return PhoneLease(run_id="run_a", until=100.0, given="asked", left_app=left_app)
+    return PhoneLease(run_id="run_a", until=100.0, given="asked", left_app=left_app, phone_id="phone_1")
 
 
 def test_a_hold_is_the_runs_own_until_its_time_is_up() -> None:
@@ -352,13 +353,19 @@ async def test_the_owner_allows_once_and_the_run_holds_the_phone_for_its_minutes
     with pytest.raises(PhoneNotHanded, match="another task"):
         await handover.ask("run_b", "thr_b", False, 10, 5.0)
     assert len(asked) == 1
-    handover.answer(asked[0].id, True)
+    handover.answer(asked[0].id, True, "phone_1")
     lease: PhoneLease = await waiting
-    assert (lease.run_id, lease.until, lease.given) == ("run_a", 600.0, "asked")
+    assert (lease.run_id, lease.until, lease.given, lease.phone_id) == ("run_a", 600.0, "asked", "phone_1")
+    # Item 2338: the phone that allowed is the one whose writes the guard refuses; another paired phone is not held.
+    assert handover.leased_phone("phone_1") and not handover.leased_phone("phone_2")
     with pytest.raises(NotFoundError):
-        handover.answer(asked[0].id, True)
+        handover.answer(asked[0].id, True, "phone_1")
     clock.now = 600.0
     assert handover.holder("run_a") is None and handover.lease is None
+    assert not handover.leased_phone("phone_1")
+    # A hold given while the phone was idle was allowed by no phone: every paired phone is held.
+    handover.give_idle("run_c", 5)
+    assert handover.leased_phone("phone_1") and handover.leased_phone("phone_2")
 
 
 async def test_a_denial_or_no_answer_ends_the_call_and_take_back_ends_a_hold() -> None:
@@ -371,9 +378,21 @@ async def test_a_denial_or_no_answer_ends_the_call_and_take_back_ends_a_hold() -
     assert handover.waiting is None
     denied: asyncio.Task[PhoneLease] = asyncio.create_task(handover.ask("run_a", "thr_a", False, 10, 5.0))
     await asyncio.sleep(0)
-    handover.answer(asked[-1].id, False)
+    handover.answer(asked[-1].id, False, "phone_1")
     with pytest.raises(PhoneNotHanded, match="Deny"):
         await denied
     handover.give_idle("run_c", 5)
     assert await handover.take_back() == "run_c"
     assert ended == [("run_c", "taken_back")] and handover.lease is None
+
+
+def test_a_held_phones_writes_are_refused_but_its_reads_and_the_take_back() -> None:
+    """Item 2338, the owner's yes of 2026-12-01."""
+    for method, path in (("POST", "/api/approvals/a1/decision"), ("PUT", "/api/policy/free"), ("DELETE", "/api/x")):
+        refusal = held_phone_refusal(method, path, True)
+        assert refusal is not None and refusal.status == 403
+        assert held_phone_refusal(method, path, False) is None
+    assert held_phone_refusal("GET", "/api/runs", True) is None
+    assert held_phone_refusal("delete", "/api/phone/lease", True) is None
+    assert held_phone_refusal("POST", "/api/phone/lease/ask_1", True) is None
+    assert held_phone_refusal("POST", "/api/phone/leases", True) is not None

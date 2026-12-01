@@ -867,7 +867,8 @@ Next shows the question as a sheet when it comes to the front (`GET /api/phone/l
 whether it read outside content. Allow asks Face ID, biometrics only, before `POST /api/phone/lease/{id}`
 `{"allow": true}`; Deny sends `false`. This Mac's page has the rule (`PUT /api/phone/take`, Face ID before a rule
 that hands the phone over unasked) and Take back (`DELETE /api/phone/lease`). Only a paired phone's key answers or sets
-the rule: 403 for the Mac's token.
+the rule: 403 for the Mac's token. While a task holds this phone, every write made with its key but
+`/api/phone/lease` is refused with 403 (item 2338): Take back first.
 
 ### Dot's asks to the phone (item 2051)
 

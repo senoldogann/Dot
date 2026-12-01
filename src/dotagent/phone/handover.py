@@ -68,7 +68,10 @@ def taken_back(lease: PhoneLease, front_bundle: str | None, locked: bool) -> Lea
 @dataclass
 class _Waiting:
     ask: TakeAsk
-    answer: asyncio.Future[bool] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
+    # The answer, and the paired phone whose key gave it (``None`` for a no that no phone gave: Take back).
+    answer: asyncio.Future[tuple[bool, str | None]] = field(
+        default_factory=lambda: asyncio.get_running_loop().create_future()
+    )
 
 
 class PhoneHandover:
@@ -98,6 +101,13 @@ class PhoneHandover:
         lease: PhoneLease | None = self._lease
         return lease if holds(lease, run_id, self._clock()) else None
 
+    def leased_phone(self, phone_id: str) -> bool:
+        """Whether a run holds the paired phone ``phone_id`` now (item 2338): the one whose key allowed the hold, or
+        every paired phone for a hold given while the phone was idle (no phone answered then). The guard refuses that
+        phone's writes meanwhile, so that no screen of it a run drives answers for the owner."""
+        lease: PhoneLease | None = self.lease
+        return lease is not None and lease.phone_id in (None, phone_id)
+
     def busy_for(self, run_id: str) -> bool:
         """Whether another run holds the phone, or waits for the owner's answer."""
         lease: PhoneLease | None = self.lease
@@ -108,7 +118,9 @@ class PhoneHandover:
         """Hand the phone to ``run_id`` unasked, the owner's setting allowing it while the phone is idle."""
         if self.busy_for(run_id):
             raise PhoneNotHanded(_BUSY, {"run": run_id})
-        self._lease = PhoneLease(run_id=run_id, until=self._clock() + minutes * 60.0, given="idle", left_app=None)
+        self._lease = PhoneLease(
+            run_id=run_id, until=self._clock() + minutes * 60.0, given="idle", left_app=None, phone_id=None
+        )
         log.info("phone_handed", run_id=run_id, given="idle", minutes=minutes)
         return self._lease
 
@@ -136,7 +148,7 @@ class PhoneHandover:
             self._waiting = waiting
         try:
             await self._announce(waiting.ask)
-            allowed: bool = await asyncio.wait_for(asyncio.shield(waiting.answer), wait_s)
+            allowed, phone_id = await asyncio.wait_for(asyncio.shield(waiting.answer), wait_s)
         except TimeoutError as error:
             raise PhoneNotHanded(_UNANSWERED.format(seconds=round(wait_s)), {"run": run_id}) from error
         finally:
@@ -144,17 +156,19 @@ class PhoneHandover:
                 self._waiting = None
         if not allowed:
             raise PhoneNotHanded(_DENIED, {"run": run_id})
-        self._lease = PhoneLease(run_id=run_id, until=self._clock() + minutes * 60.0, given="asked", left_app=None)
+        self._lease = PhoneLease(
+            run_id=run_id, until=self._clock() + minutes * 60.0, given="asked", left_app=None, phone_id=phone_id
+        )
         log.info("phone_handed", run_id=run_id, given="asked", minutes=minutes)
         return self._lease
 
-    def answer(self, ask_id: str, allow: bool) -> TakeAsk:
-        """The owner's answer to the question ``ask_id``; :class:`NotFoundError` when no such question waits (it was
-        answered, or its run gave up)."""
+    def answer(self, ask_id: str, allow: bool, phone_id: str) -> TakeAsk:
+        """The owner's answer to the question ``ask_id`` from the paired phone ``phone_id``; :class:`NotFoundError`
+        when no such question waits (it was answered, or its run gave up)."""
         waiting: _Waiting | None = self._waiting
         if waiting is None or waiting.ask.id != ask_id or waiting.answer.done():
             raise NotFoundError("no question about the iPhone waits with this id", {"ask": ask_id})
-        waiting.answer.set_result(allow)
+        waiting.answer.set_result((allow, phone_id))
         log.info("phone_take_answered", run_id=waiting.ask.run_id, allow=allow)
         return waiting.ask
 
@@ -183,7 +197,7 @@ class PhoneHandover:
         is answered with no."""
         waiting: _Waiting | None = self._waiting
         if waiting is not None and not waiting.answer.done():
-            waiting.answer.set_result(False)
+            waiting.answer.set_result((False, None))
         lease: PhoneLease | None = self._lease
         if lease is None:
             return None

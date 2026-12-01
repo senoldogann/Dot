@@ -177,13 +177,17 @@ type LeaseEnd = Literal["done", "expired", "touched", "locked", "taken_back", "u
 
 class PhoneLease(FrozenModel):
     """A run's hold of the phone: which run, until when (the desk's clock), how it was given (``asked``: the owner's
-    Allow; ``idle``: the phone charged and was idle), and the app Dot left in front after its last step (``None``
-    before the first), against which the next call tells whether the owner took the phone back."""
+    Allow; ``idle``: the phone charged and was idle), the app Dot left in front after its last step (``None`` before
+    the first), against which the next call tells whether the owner took the phone back, and the phone that allowed
+    it."""
 
     run_id: str
     until: float
     given: Literal["asked", "idle"]
     left_app: str | None
+    # The paired phone whose key answered Allow, whose writes the guard refuses while the hold lasts (item 2338);
+    # ``None`` under ``idle_*``, when no phone answered: then every paired phone's.
+    phone_id: str | None
 
 
 class TakeAsk(FrozenModel):

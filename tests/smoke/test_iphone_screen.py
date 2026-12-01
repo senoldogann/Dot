@@ -169,7 +169,7 @@ async def _allowed(desk: PhoneDesk, told: Told, run_id: str) -> None:
     taking: asyncio.Task[object] = asyncio.create_task(desk.take(run_id, "thr", False))
     ask: TakeAsk = await asyncio.wait_for(told.questions.get(), 5.0)
     assert ask.run_id == run_id
-    desk.handover.answer(ask.id, True)
+    desk.handover.answer(ask.id, True, "phone_1")
     await taking
 
 
@@ -314,7 +314,18 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
             assert allowed.status_code == 200, allowed.text
             await taking
             assert (await client.get("/phone/lease", headers=MAC)).json()["held"]["run_id"] == "run_x"
-            back: dict[str, object] = (await client.delete("/phone/lease", headers=MAC)).json()
+            # Item 2338: while a run holds this phone, no write made with its key is served (an approval answered,
+            # the rule changed), whatever screen it came from; a read is, and so is taking the phone back.
+            for method, path, body in (
+                ("POST", "/approvals/apr_any/decision", {"decision": "approve"}),
+                ("PUT", "/phone/take", {"take": "ask"}),
+            ):
+                held: httpx.Response = await client.request(method, path, json=body, headers=key)
+                assert held.status_code == 403 and "using this iPhone" in held.text, (path, held.text)
+            assert (await client.get("/phone/lease", headers=key)).status_code == 200
+            # The Mac's token is no phone the run holds.
+            assert (await client.put("/phone/take", json={"take": "idle_only"}, headers=MAC)).status_code == 403
+            back: dict[str, object] = (await client.delete("/phone/lease", headers=key)).json()
             assert back["held"] is None
             assert (await client.put("/phone/take", json={"take": "idle_then_ask"}, headers=key)).status_code == 200
             assert desk.config.take == "idle_then_ask"
