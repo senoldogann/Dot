@@ -28,8 +28,8 @@ enum PrefKey {
     static let welcomeStreamed: String = "welcomeStreamed"
     /// The theme the app draws in, an `AppTheme` id (item 2282).
     static let theme: String = "theme"
-    /// Whether Dot's messages stand in a bubble or plain on the page (item 2283), a `DotMessageStyle`; the web keeps
-    /// the same key and values.
+    /// Whether Dot's messages stand in a bubble or plain on the page (item 2283), a `DotMessageStyle`; the web keeps the
+    /// same values under its own key (`dot.messageStyle`, in the browser).
     static let dotMessageStyle: String = "dotMessageStyle"
 }
 

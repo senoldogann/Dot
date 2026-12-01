@@ -11,6 +11,15 @@ final class ThemeUITests: XCTestCase {
         "sepia-light": (0xF0, 0xE8, 0xD4),
     ]
 
+    /// Whether this test changed the kept theme and message style, which tearDown puts back by the app's own rows
+    /// (launch arguments keep nothing).
+    private var restoresTheChoices: Bool = false
+
+    override func tearDown() {
+        if restoresTheChoices { chooseGraphiteAndTheBubble() }
+        super.tearDown()
+    }
+
     private func launch(_ scene: String, defaults: [String]) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults
@@ -65,10 +74,29 @@ final class ThemeUITests: XCTestCase {
         }
     }
 
-    /// Dot's messages plain (item 2283): its words on the page, at the column's full width, with no bubble.
+    /// The colour 5 pt left of a line of Dot's words, half way down it: inside its bubble's padding when it has one (the
+    /// card), the page's ground when it stands plain.
+    private func besideDotsWords(_ app: XCUIApplication) -> (Int, Int, Int) {
+        let words: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "next week's calendar first")).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 10), "Dot's line of the fixture chat")
+        scrolledTo(words, in: app)
+        let window: CGRect = app.windows.firstMatch.frame
+        let pixels: RowMeasure.Pixels = RowMeasure.Pixels(app.screenshot().image, pointsWide: window.width)
+        return pixels.pixel(Int((words.frame.minX - 5) * pixels.scale), Int(words.frame.midY * pixels.scale))
+    }
+
+    /// Dot's messages plain (item 2283): its words stand on the page's ground with no bubble, where in a bubble they stand
+    /// on the card. Graphite light: the ground F2F2F2, the card FFFFFF.
     func testPlainDrawsDotsWordsWithNoBubble() {
+        let near: ((Int, Int, Int), (Int, Int, Int)) -> Bool = { a, b in abs(a.0 - b.0) + abs(a.1 - b.1) + abs(a.2 - b.2) <= 6 }
+        let bubbled: XCUIApplication = chat(["-theme", "graphite", "-colorScheme", "light", "-dotMessageStyle", "bubble"])
+        let inBubble: (Int, Int, Int) = besideDotsWords(bubbled)
+        XCTAssertTrue(near(inBubble, (0xFF, 0xFF, 0xFF)), "in a bubble, Dot's words stand on the card: \(inBubble)")
+        shoot(bubbled, "chat-graphite-light-bubble")
+        bubbled.terminate()
         let app: XCUIApplication = chat(["-theme", "graphite", "-colorScheme", "light", "-dotMessageStyle", "plain"])
-        assertGround(app, "graphite-light")
+        let plain: (Int, Int, Int) = besideDotsWords(app)
+        XCTAssertTrue(near(plain, (0xF2, 0xF2, 0xF2)), "plain, Dot's words stand on the ground: \(plain)")
         shoot(app, "chat-graphite-light-plain")
         app.terminate()
     }
@@ -76,6 +104,9 @@ final class ThemeUITests: XCTestCase {
     /// The picker: a theme tapped in Settings › Appearance colours the page at once, Plain is chosen beside it (item
     /// 2283), and a chat opened after draws in both; the simulator is left on Graphite and the bubble.
     func testATapOnAThemeTakesAtOnceAndStaysForTheChats() {
+        // Whatever fails below, the simulator is left on Graphite and the bubble, which the other tests take as given.
+        // Whatever fails below, tearDown leaves the simulator on Graphite and the bubble, which the other tests take as given.
+        restoresTheChoices = true
         var app: XCUIApplication = launch("settings-appearance", defaults: ["-colorScheme", "light"])
         let sepia: XCUIElement = app.buttons["theme-sepia"]
         XCTAssertTrue(sepia.waitForExistence(timeout: 15))
@@ -100,7 +131,11 @@ final class ThemeUITests: XCTestCase {
         shoot(app, "chat-sepia-light-picked")
         app.terminate()
 
-        app = launch("settings-appearance", defaults: ["-colorScheme", "light"])
+    }
+
+    /// Settings › Appearance, Graphite and the bubble chosen by their rows, as the app keeps them.
+    private func chooseGraphiteAndTheBubble() {
+        let app: XCUIApplication = launch("settings-appearance", defaults: ["-colorScheme", "light"])
         let graphite: XCUIElement = app.buttons["theme-graphite"]
         XCTAssertTrue(graphite.waitForExistence(timeout: 15))
         scrolledTo(graphite, in: app)
