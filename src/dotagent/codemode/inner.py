@@ -18,10 +18,9 @@ from typing import Protocol
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData, ToolSpec
 
-# The tools that nest calls: the executor hands a :class:`NestedCalls` to these and to no other. ``code_run``'s code
-# calls the run's tools; ``campaign_achieved`` runs the campaign's proof checks as shell calls (item 1853).
+# The tool that nests calls: the executor hands a :class:`NestedCalls` to it and to no other. ``code_run``'s code calls
+# the run's tools.
 CODE_RUN_TOOL: str = "code_run"
-CAMPAIGN_ACHIEVED_TOOL: str = "campaign_achieved"
 
 
 @dataclass(frozen=True)

@@ -146,7 +146,6 @@ async def _check_size(runtime: Runtime, address: str, browser: Browser, size: tu
         False,
         None,
         None,
-        None,
     )
     post: dict[str, object] = {
         "tool": "browser_act",

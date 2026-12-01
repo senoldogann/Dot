@@ -149,7 +149,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
 ) -> None:
     """Items 835 and 1327: the owner's agents stand in a menu behind the button beside the search (the faces of item 835
     and the rows of a phone's home, item 1259, are one quiet list): each its badge, its name and the count of its
-    chats, to its page while it has no chat, the open one marked; under them All bots, New bot and Campaigns. Wide
+    chats, to its page while it has no chat, the open one marked; under them All bots and New bot. Wide
     and on a phone, light and dark."""
     _, address = served
     agents: dict[str, str] = {}
@@ -187,7 +187,6 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                                 re.compile(r"Scout( Two)?\s*0$"),
                                 "All bots",
                                 "New bot",
-                                "Campaigns",
                             ]
                         )
                         scout: Locator = items.filter(has_text=re.compile(r"^Scout"))
@@ -243,7 +242,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                         await page.evaluate("() => window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
                     await page.get_by_role("button", name="Your bots", exact=True).click()
                     await expect(page.get_by_role("menu", name="Your bots").get_by_role("menuitem")).to_have_text(
-                        [re.compile(r"Dot\s*0$"), "All bots", "New bot", "Campaigns"]
+                        [re.compile(r"Dot\s*0$"), "All bots", "New bot"]
                     )
                     await page.close()
                 finally:
@@ -300,7 +299,7 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
     chat: ThreadRecord = await runtime.store.create_thread("Plan the launch", "ui", team.id)
     run: RunRecord = await runtime.store.create_run(
         chat.id, "Plan the launch", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "yolo", False,
-        None, None, None,
+        None, None,
     )  # fmt: skip
     assert await runtime.store.set_run_status(run.id, "running")
     try:

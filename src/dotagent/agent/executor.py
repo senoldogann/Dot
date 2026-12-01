@@ -18,7 +18,7 @@ from dotagent.agent.narration import tell_call
 from dotagent.agent.playbooks import arguments_name_dot, daemon_addresses, dot_names
 from dotagent.agent.sites import hand_outside_site_lessons
 from dotagent.agent.yolo_log import note_checkpoint
-from dotagent.codemode.inner import CAMPAIGN_ACHIEVED_TOOL, CODE_RUN_TOOL, NestedResult
+from dotagent.codemode.inner import CODE_RUN_TOOL, NestedResult
 from dotagent.core.errors import (
     ApprovalNoted,
     ApprovalParked,
@@ -346,15 +346,12 @@ class _Nesting:
 def _nesting_for(
     tool: RegisteredTool, call: ToolCall, registry: ToolRegistry, ctx: ToolContext, gate: RunGate
 ) -> _Nesting | None:
-    """What a call of ``tool`` makes its own calls with: only ``code_run`` and ``campaign_achieved`` make any. The
-    results of a code's are not cut to the model's budget (item 494's cap is for what a model reads: code reads what it
-    filters, and only prints reach the model); a claim's are its proof checks (item 1853), cut as the model's are. The
-    context they are made in has no nesting of its own."""
+    """What a call of ``tool`` makes its own calls with: only ``code_run`` makes any. The results of a code's are not
+    cut to the model's budget (item 494's cap is for what a model reads: code reads what it filters, and only prints
+    reach the model). The context they are made in has no nesting of its own."""
     if tool.spec.name == CODE_RUN_TOOL:
         inner: ToolContext = replace(ctx, output_chars=ctx.runtime.config.code.result_chars, nested=None)
         return _Nesting(registry, inner, gate, call.id, "code")
-    if tool.spec.name == CAMPAIGN_ACHIEVED_TOOL:
-        return _Nesting(registry, replace(ctx, nested=None), gate, call.id, "proof")
     return None
 
 
@@ -539,7 +536,7 @@ async def _execute_one(
     via_kind: str = "code",
 ) -> ToolOutcome:
     """Run one call, as the model's or, with ``parent`` (the id of the call it is made in), as a call that one makes:
-    a code's (``code_run``, item 1501) or a proof check's (``campaign_achieved``, item 1853), named by ``via_kind``.
+    a code's (``code_run``, item 1501) or a proof check's (item 1853), named by ``via_kind``.
     The same path, and its two events say which (``via`` and ``parent_call_id``)."""
     started: float = time.monotonic()
     # The secrets Dot holds, masked in the step's events as the forms of keys are.

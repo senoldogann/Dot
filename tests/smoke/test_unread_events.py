@@ -79,7 +79,6 @@ async def _run_with_snapshots(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     for step in range(_STEPS):
         await runtime.store.add_event(run.id, "assistant", {"step": step, "text": f"Step {step}.", "tool_calls": []})

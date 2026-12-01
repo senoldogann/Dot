@@ -26,7 +26,7 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
   in it while it has no chat in the list; a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
-  the age, or the live mark of a chat at work, at the right; the title; a last line of the loop and campaign marks, the team, what
+  the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
@@ -38,7 +38,7 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
-  page, then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
+  page, then All bots and New bot. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
   2256, where two letters stood: the phone draws each bot's face) is the look the page remembers for the bot, a group
   chat's two of its bots' faces. While a row's run works, the face lives (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
   each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it
@@ -88,7 +88,6 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): its work, the schedules of its chats (by their `thread_id`) and its chats. |
 | A team's work | `teamwork.js` | A team's work orders, objectives or hand-offs: its bots' together, a message between two of them listed once (`botwork.js` `teamOrders`, `teamObjectives`, `teamHandoffs`, as the phone's group chat profile). |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
-| Campaigns | `campaigns.js` | Goals Dot keeps working on in sessions until a check confirms the outcome. |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](../roadmap/2205.md)). |

@@ -459,7 +459,6 @@ async def test_a_long_chat_opens_with_its_newest_page_and_the_pill_reads_the_one
             False,
             None,
             None,
-            None,
         )
         await runtime.store.finish_run(made.id, "done", f"Answer {index}.")
         chat.append(made)
@@ -538,7 +537,6 @@ async def test_a_long_chat_opens_at_its_foot_reading_the_work_of_its_last_turns_
             None,
             "yolo",
             False,
-            None,
             None,
             None,
         )

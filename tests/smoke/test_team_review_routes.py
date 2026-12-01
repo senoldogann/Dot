@@ -107,7 +107,6 @@ async def test_the_manager_reviews_the_team_and_the_owner_accepts_its_proposal(h
             None,
             "ask",
             False,
-            None,
             bot.id,
             None,
         )

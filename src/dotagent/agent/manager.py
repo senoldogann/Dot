@@ -23,20 +23,6 @@ from dotagent.agent.attachments import (
     steer_event,
 )
 from dotagent.agent.busy import OpenTask, RouteVerdict, is_separate, route_message
-from dotagent.agent.campaign import (
-    BRIEF_ENTRIES,
-    BRIEF_QUESTIONS,
-    CAMPAIGN_ENDED_EVENT,
-    Brief,
-    BriefKept,
-    BriefQuestion,
-    CampaignEnded,
-    LastSession,
-    campaign_browser,
-    next_session_at,
-    render_brief,
-    sessions_without_progress,
-)
 from dotagent.agent.chat_choices import MessageChoices, ResumeChoices, message_choices, resume_choices
 from dotagent.agent.chat_title import give_chat_title, thread_title, titles_chat
 from dotagent.agent.first_text import measures_first_text, record_first_text
@@ -89,7 +75,7 @@ from dotagent.agent.lessons import (
     undo_lesson,
 )
 from dotagent.agent.limits import over_the_hop_limit
-from dotagent.agent.loop import AGENT_CORE_TOOLS, AgentRun, RunEnd, RunOpening, RunOutcome, browser_of, run_agent
+from dotagent.agent.loop import AGENT_CORE_TOOLS, AgentRun, RunEnd, RunOpening, RunOutcome, run_agent
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.agent.orders import WorkDesk
@@ -146,7 +132,6 @@ from dotagent.agent.resume import (
 from dotagent.agent.review import reviewer_for, shorten_reason
 from dotagent.agent.task_kind import task_kind
 from dotagent.agent.welcome import WELCOME_SOURCE
-from dotagent.browser.attach import read_debug_endpoint
 from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, InputTally, MouseButton, ScreenHold
 from dotagent.browser.session import BrowserSession
 from dotagent.claude_code.run import run_in_claude_code
@@ -174,7 +159,7 @@ from dotagent.core.errors import (
     failure_kind,
 )
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import chrome_data_dir, failsafe_path, run_owners_dir
+from dotagent.core.paths import failsafe_path, run_owners_dir
 from dotagent.core.text import redact_json, redact_known, redact_secrets, truncate_middle, truncate_tail
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.drafts.service import fail_unsettled_drafts
@@ -204,7 +189,6 @@ from dotagent.proactive.text import one_line
 from dotagent.process_groups import TERM_GRACE_S, GroupRecord, stop_orphans
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.scheduler.timing import next_firing
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
@@ -229,9 +213,6 @@ from dotagent.store.models import (
     WORKING_STATUSES,
     AgentRecord,
     ApprovalRecord,
-    BrowserMode,
-    CampaignEntry,
-    CampaignRecord,
     ChatChoices,
     EventRecord,
     FollowUpOf,
@@ -258,9 +239,6 @@ from dotagent.tools.team import TEAM_SOURCE
 log = get_logger(__name__)
 # The calls of a run whose arguments the trace of its notes reads (item 1715), the newest.
 _TRACED_CALLS: int = 200
-# How long after its last session an active campaign with nothing planned is taken as stalled and planned again by the
-# scheduler (item 1104): longer than a session's end takes to plan the next.
-CAMPAIGN_STALL_S: float = 600.0
 # A request of its own sent to a chat at work (item 915): the event of the line that leads to its chat, how long the
 # fast model has to say so (the owner's send waits for it, so a little only), and how much of the message the line says.
 STARTED_BESIDE_EVENT: str = "started_beside"
@@ -574,8 +552,8 @@ def _check_speed(ref: ModelRef, speed: Speed) -> None:
 
 def goal_mode_asked(goal: str, mode: RunMode, goal_mode: bool | None) -> bool | None:
     """The goal mode of a run a person starts: on for a task or research run whose goal asks it to keep going until it
-    is done (item 132), on every model, whatever was chosen; otherwise as chosen. A delegated run, a campaign's session,
-    a resumed run and one that an answer starts do not come here: they keep the goal mode they are given."""
+    is done (item 132), on every model, whatever was chosen; otherwise as chosen. A delegated run, a resumed run and one
+    that an answer starts do not come here: they keep the goal mode they are given."""
     return True if mode != "chat" and keep_going_ask(goal) is not None else goal_mode
 
 
@@ -651,16 +629,6 @@ def _marked(raw: str | None, run_ids: Sequence[str], now: float) -> str:
 def _unmarked(raw: str | None, run_ids: Sequence[str]) -> str:
     """``raw``, the marks, without those of ``run_ids``, whose process answered."""
     return json.dumps({run_id: at for run_id, at in _emergency_marks(raw).items() if run_id not in run_ids})
-
-
-def _failed_in_row(sessions: list[RunRecord]) -> int:
-    """How many of a campaign's newest ``sessions`` (oldest first) failed in a row (item 724)."""
-    count: int = 0
-    for session in reversed(sessions):
-        if session.status != "failed":
-            break
-        count += 1
-    return count
 
 
 class RunManager:
@@ -802,8 +770,7 @@ class RunManager:
         """Close the runs that ``dotx`` commands (``run``, ``resume``, ``chat``) left active when they died without
         recording their end (killed, or crashed): failed, with a result that names the command rather than the daemon,
         and ``run_finished`` stored with that end and told to the pages that follow them. Their pending approvals
-        expire, the queue of their chat is held until the owner resumes it, as after any end that is not done, and a
-        campaign whose session one was plans its next session, as after any end of a session (:meth:`_follow_session`).
+        expire, the queue of their chat is held until the owner resumes it, as after any end that is not done.
         The files of the owners that are gone go, those of commands that ended well too. For the daemon, every
         ``COMMAND_CHECK_S`` while it runs; :meth:`recover` closes, when it starts, what any process that is gone left.
         Returns the number of runs closed."""
@@ -824,11 +791,6 @@ class RunManager:
         for finished in told:
             closed: RunRecord = await store.get_run(finished.run_id)
             await self._follow_queue(closed, "failed")
-            if closed.campaign_id is not None and not self._stopping:
-                # The command recorded nothing, so the session left no word of what it needs.
-                await self._follow_session(
-                    closed, closed.campaign_id, classify_ending(closed.status, closed.result, closed.end_reason), ""
-                )
         await asyncio.to_thread(clear_gone_owners, directory)
         return len(told)
 
@@ -960,9 +922,9 @@ class RunManager:
 
     async def store_left_ends(self) -> int:
         """Store the ends that the store refused when their runs ended (:meth:`_record_end`, :meth:`_end_unstarted`),
-        each as it was to be stored then, tell the pages, and move on what follows it: the chat's queue, a campaign's
-        next session. An end the store refuses again waits for the next try; the daemon's next start closes the runs
-        whose ends are still left (:meth:`recover`). Returns the number of ends stored."""
+        each as it was to be stored then, tell the pages, and move on what follows it: the chat's queue. An end the
+        store refuses again waits for the next try; the daemon's next start closes the runs whose ends are still left
+        (:meth:`recover`). Returns the number of ends stored."""
         stored: int = 0
         for left in list(self._left_ends.values()):
             ended: EventRecord | None = await self._runtime.store.end_run(
@@ -975,10 +937,6 @@ class RunManager:
                 continue
             self._runtime.bus.publish(ended)
             stored += 1
-            if left.run.campaign_id is not None and not self._stopping:
-                await self._follow_session(
-                    left.run, left.run.campaign_id, classify_ending(left.status, left.result), left.needs
-                )
             if not self._stopping:
                 try:
                     await self._follow_queue(left.run, left.status)
@@ -1203,7 +1161,6 @@ class RunManager:
                 proof=proof,
             ),
             None,
-            None,
         )
         return run
 
@@ -1352,7 +1309,6 @@ class RunManager:
             RunOpening(
                 text=opening, files=(), resumed=None, once=None, carried=carried, picks=picks, tainted=from_outside
             ),
-            None,
             agent_id,
         )
         return run
@@ -1376,7 +1332,6 @@ class RunManager:
             None,
             None,
             RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
-            None,
             None,
         )
         return run
@@ -1405,7 +1360,6 @@ class RunManager:
             bounds.approvals,
             None,
             RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
-            None,
             agent.id,
         )
         return run
@@ -1461,7 +1415,6 @@ class RunManager:
                 from_run_id=None,
             ),
             None,
-            None,
         )
         return run
 
@@ -1503,7 +1456,6 @@ class RunManager:
             None if last is None else last.approvals,
             None,
             RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
-            None,
             None if last is None else last.agent_id,
         )
         return run
@@ -1533,7 +1485,6 @@ class RunManager:
                 None,
                 approvals,
                 False,
-                None,
                 None,
                 self._owner_id(),
             )
@@ -1619,7 +1570,6 @@ class RunManager:
                 carried=(),
                 picks=picks,
             ),
-            None,
             agent.id,
         )
         # The chat the owner first messaged the agent in is the agent's own from then on: a message there goes to it
@@ -1671,246 +1621,9 @@ class RunManager:
             goal_mode_asked(goal, mode, goal_mode),
             RunOpening(text=goal, files=files, resumed=None, once=once, carried=(), picks=picks),
             None,
-            None,
             team.id,
         )
         return run
-
-    async def start_campaign(
-        self,
-        goal: str,
-        mode: RunMode,
-        model: str | None,
-        thread_id: str | None,
-        source: str,
-        effort: Effort | None,
-        speed: Speed,
-        once: OneMessage | None,
-        approvals: ApprovalMode | None,
-        goal_mode: bool | None,
-        files: tuple[StoredAttachment, ...],
-        browser: BrowserMode | None,
-        proof: tuple[ProofCheck, ...],
-    ) -> RunRecord:
-        """Start a campaign on ``goal`` ("Keep going until done") with its opening session: a run of ``source`` on
-        ``thread_id`` (a new thread when ``None``), which becomes the campaign's conversation. Every session keeps the
-        model, reasoning level, speed, choice for one message (item 251: the campaign is that message's work, and the
-        level the choice asks for is the campaign's) and approval mode the opening one starts with (``None`` takes the
-        configured one), and works in the Chrome ``browser`` names (``None``: the daemon's browser mode); a campaign
-        that asks for the owner's Chrome is refused while that Chrome is closed or does not allow the connection, so
-        that its sessions do not fail one after the other.
-
-        A campaign is a task, so a chat or a research run is refused. Goal mode is refused too: ``campaign_achieved``
-        checks the campaign's outcome, and a session ends when its own work is done. ``proof`` are the checks the owner
-        holds that claim to (item 1853), which ``campaign_achieved`` runs before it judges it.
-        """
-        if mode != "task":
-            raise ConfigError("a campaign is a task: only a task run can keep going until done", {"mode": mode})
-        if goal_mode is True:
-            raise ConfigError(
-                "goal mode does not apply to a campaign: campaign_achieved checks its outcome", {"goal_mode": goal_mode}
-            )
-        runtime: Runtime = self._runtime
-        if model is None:
-            model = self.task_model(goal, source)
-        model_ref: str = model if model is not None else self._main_model
-        _check_proof(proof, mode, parse_model_ref(model_ref), runtime.config.shell.max_timeout_s)
-        await self.check_model_answers(parse_model_ref(model_ref))
-        _check_speed(parse_model_ref(model_ref), speed)
-        if effort is not None:
-            await self._check_effort(parse_model_ref(model_ref), effort)
-        await self._check_once(parse_model_ref(model_ref), once)
-        level: Effort = runtime.config.models.effort if effort is None else effort
-        approval_mode: ApprovalMode = runtime.config.policy.approvals if approvals is None else approvals
-        # The mode the daemon works in now, which Settings › Browser switches while it runs, as each session reads it.
-        chrome: BrowserMode = runtime.browser.mode if browser is None else browser
-        if chrome == "attach":
-            await asyncio.to_thread(read_debug_endpoint, chrome_data_dir())
-        thread: ThreadRecord = (
-            await runtime.store.create_thread(thread_title(goal), source)
-            if thread_id is None
-            else await runtime.store.get_thread(thread_id)
-        )
-        campaign: CampaignRecord = await runtime.store.create_campaign(
-            thread_title(goal),
-            goal,
-            thread.id,
-            model_ref,
-            level if once is None else ONE_MESSAGE_LEVELS[once],
-            speed,
-            once,
-            approval_mode,
-            [file.path for file in files],
-            browser,
-            proof,
-        )
-        try:
-            run, _ = await self._launch(
-                goal,
-                "task",
-                model_ref,
-                thread.id,
-                source,
-                None,
-                level,
-                speed,
-                approval_mode,
-                False,
-                RunOpening(text=goal, files=files, resumed=None, once=once, carried=(), picks=NO_PICKS),
-                campaign.id,
-                None,
-            )
-        except BaseException:
-            # A campaign whose opening session never started was never under way, nor was a thread made for it,
-            # whatever stopped the start: one of Dot's errors, a fault, the request's cancel. Kept, it would start at
-            # the daemon's next start (:meth:`resume_campaigns`) with no one having asked again.
-            await _uncancelled(self._forget_campaign(campaign.id, None if thread_id is not None else thread.id))
-            raise
-        log.info("campaign_started", campaign_id=campaign.id, run_id=run.id)
-        return run
-
-    async def _forget_campaign(self, campaign_id: str, made_thread_id: str | None) -> None:
-        """Delete a campaign whose opening session never started, and the thread made for it when one was. What cannot
-        be deleted (the store fails, or the session's failed start is not stored yet) is logged, not raised: the error
-        of the start is the one its caller raises."""
-        try:
-            await self._runtime.store.delete_campaign(campaign_id)
-            if made_thread_id is not None:
-                await self._runtime.store.delete_threads([made_thread_id])
-        except DotError as exc:
-            log.error("campaign_not_forgotten", campaign_id=campaign_id, error=exc.message, context=exc.context)
-
-    async def start_session(self, campaign_id: str) -> RunRecord:
-        """Start the next session of an active campaign in the campaign's one chat (item 952), with the brief as its
-        opening message and the campaign's settings; for the scheduler, once the session is due. Refused while a
-        session of the campaign is still working, in this process or another. When the run cannot start, the session is
-        tried again after ``[agent] campaign_gap_minutes``."""
-        runtime: Runtime = self._runtime
-        campaign: CampaignRecord = await runtime.store.get_campaign(campaign_id)
-        if campaign.status != "active":
-            raise RunConflict("the campaign is not active", {"campaign_id": campaign.id, "status": campaign.status})
-        sessions: list[RunRecord] = await runtime.store.campaign_sessions(campaign.id)
-        working: list[str] = [session.id for session in sessions if session.status in WORKING_STATUSES]
-        if working:
-            raise RunConflict(
-                "a session of the campaign is still working", {"campaign_id": campaign.id, "run_id": working[-1]}
-            )
-        now: float = time.time()
-        number: int = len(sessions) + 1
-        brief: str = render_brief(await self._brief(campaign, sessions, number, now))
-        # A rhythm plans the session after this one now; otherwise the end of this one does.
-        following: float | None = (
-            None if campaign.cron is None else next_firing(campaign.cron, now, runtime.schedule_zone)
-        )
-        if not await runtime.store.set_next_session(campaign.id, following):
-            # Stopped or achieved while its brief was made: no session starts on it (item 1046).
-            raise RunConflict("the campaign is not active", {"campaign_id": campaign.id})
-        made_thread_id: str | None = None
-        try:
-            # The sessions after the first go on in one chat of the campaign's (item 952), not a chat each: the one the
-            # session before this one worked in, when that was not the owner's conversation the campaign began in.
-            before: RunRecord | None = next(
-                (session for session in reversed(sessions) if session.thread_id != campaign.thread_id), None
-            )
-            kept: str | None = None if before is None else before.thread_id
-            thread: ThreadRecord
-            if kept is None:
-                thread = await runtime.store.create_thread(campaign.title, SCHEDULE_SOURCE)
-                made_thread_id = thread.id
-            else:
-                thread = await runtime.store.get_thread(kept)
-            run, _ = await self._launch(
-                campaign.goal,
-                "task",
-                campaign.model,
-                thread.id,
-                SCHEDULE_SOURCE,
-                None,
-                campaign.effort,
-                campaign.speed,
-                campaign.approvals,
-                False,
-                RunOpening(
-                    text=brief,
-                    files=(),
-                    resumed=None,
-                    once=campaign.once,
-                    # The campaign's chat holds the words of the run before: this one starts as tainted as it ended,
-                    # whichever run that was, as a chat's next run of recurring work does (item 952).
-                    carried=tuple(run.id for run in await runtime.store.list_runs(1, thread.id)) if kept else (),
-                    picks=NO_PICKS,
-                ),
-                campaign.id,
-                None,
-            )
-        except Exception:
-            # Whatever failed, the session is tried again (its next one was cleared above); what cannot be undone is
-            # logged, not raised: the error of the start is the one to raise.
-            try:
-                await runtime.store.set_next_session(campaign.id, now + runtime.config.agent.campaign_gap_minutes * 60)
-                if made_thread_id is not None:
-                    await runtime.store.delete_threads([made_thread_id])
-            except DotError as exc:
-                log.error("session_start_not_undone", campaign_id=campaign.id, error=exc.message, context=exc.context)
-            raise
-        log.info("campaign_session_started", campaign_id=campaign.id, run_id=run.id, session=number)
-        # The owner's Stop (or Mark achieved) while this session was being started found no session to stop: it ends
-        # here, as a session that Stop finds working does.
-        if (await runtime.store.get_campaign(campaign.id)).status != "active" and run.id in self._handles:
-            log.info("campaign_session_stopped_at_its_start", campaign_id=campaign.id, run_id=run.id)
-            self.cancel(run.id)
-        # So does the owner's emergency stop, under which no session starts: the session ends as one, and its campaign
-        # stops with it.
-        elif await asyncio.to_thread(failsafe_path().exists):
-            log.info(
-                "campaign_session_stopped_by_an_emergency_stop_at_its_start", campaign_id=campaign.id, run_id=run.id
-            )
-            self.end_by_emergency_stop(run.id)
-        return run
-
-    async def resume_campaigns(self) -> int:
-        """Plan a session for every active campaign with no session planned and none working: one whose session the
-        daemon stopped, since a session plans the next one only when it ends. For the daemon, when it starts, after
-        :meth:`recover`. The session starts now, or ``[agent] campaign_gap_minutes`` later when the daemon died while
-        the last session worked: a session that brings the daemon down does not start again and again. Returns how
-        many campaigns got a session."""
-        store: Store = self._runtime.store
-        now: float = time.time()
-        gap_s: float = self._runtime.config.agent.campaign_gap_minutes * 60
-        planned: int = 0
-        for campaign in await store.list_campaigns():
-            if campaign.status != "active" or campaign.next_session_at is not None:
-                continue
-            sessions: list[RunRecord] = await store.campaign_sessions(campaign.id)
-            if any(session.status in OCCUPIED_STATUSES for session in sessions):
-                continue
-            died: bool = bool(sessions) and cut_off_by(sessions[-1]) == "daemon_restarted"
-            if await store.set_next_session(campaign.id, now + gap_s if died else now):
-                planned += 1
-        return planned
-
-    async def replan_stalled_campaigns(self, now: float) -> int:
-        """Plan the next session of every active campaign left with none planned and none working by a session that
-        ended :data:`CAMPAIGN_STALL_S` ago or more (item 1104): one whose end could not plan the next
-        (``campaign_session_not_followed``) stood still until the daemon started again. It starts after
-        ``[agent] campaign_gap_minutes``. A session that ended less long ago is its end's to follow. For the scheduler's
-        tick; returns how many campaigns got a session."""
-        store: Store = self._runtime.store
-        gap_s: float = self._runtime.config.agent.campaign_gap_minutes * 60
-        planned: int = 0
-        for campaign in await store.list_campaigns():
-            if campaign.status != "active" or campaign.next_session_at is not None:
-                continue
-            sessions: list[RunRecord] = await store.campaign_sessions(campaign.id)
-            if any(session.status in OCCUPIED_STATUSES for session in sessions):
-                continue
-            ended: float = max((session.finished_at or 0.0 for session in sessions), default=campaign.updated_at)
-            if now - ended < CAMPAIGN_STALL_S:
-                continue
-            if await store.set_next_session(campaign.id, now + gap_s):
-                log.warning("campaign_replanned", campaign_id=campaign.id, idle_s=round(now - ended))
-                planned += 1
-        return planned
 
     async def delegate(
         self,
@@ -2237,7 +1950,7 @@ class RunManager:
             if not runs:
                 return None
             newest: RunRecord = runs[0]
-            if newest.parent_run_id is not None or newest.campaign_id is not None:
+            if newest.parent_run_id is not None:
                 return None
             if newest.status != "done" and not await self._wakes_after(newest):
                 return None
@@ -2302,7 +2015,6 @@ class RunManager:
                     choices.approvals,
                     choices.goal_mode,
                     opening,
-                    None,
                     newest.agent_id,
                 )
             except HopLimitReached as exc:
@@ -2445,7 +2157,6 @@ class RunManager:
                     hops=old.hops,
                     from_run_id=old.id,
                 ),
-                None,
                 old.agent_id,
             )
         except DotError as exc:
@@ -2546,7 +2257,6 @@ class RunManager:
                 hops=parent.hops + 1,
                 from_run_id=parent.id,
             ),
-            None,
             helper_of,
         )
 
@@ -2727,14 +2437,13 @@ class RunManager:
     ) -> QueuedMessage:
         """Put a message at the end of a chat's queue (item 148): it starts as the chat's next run, with these choices,
         once the run at work there has ended done (:meth:`_follow_queue`), one message after the other. A chat where no
-        run works starts it at once, unless its queue is held. The chat of a campaign takes no queue: the campaign
-        plans what follows its sessions; nor does the thread of a delegated run, which is no chat: the run that
-        delegated it decides what follows (:meth:`_follow_queue` leaves it alone). Fast mode is refused at once for a
-        model without it (item 223), and so is a choice for one message whose level the model does not offer (item
-        251), and picks the run could not start with (item 318, :meth:`_check_picks`). The follow-up of a reaction
-        (``follow_up``, item 586) carries what it follows up through the queue to its run. A message that comes while
-        the run at work is held by a ✋ lets it go on: the owner has written, and their message waits in the queue as
-        any does."""
+        run works starts it at once, unless its queue is held. The thread of a delegated run takes no queue: it is
+        no chat, and the run that delegated it decides what follows (:meth:`_follow_queue` leaves it alone). Fast mode
+        is refused at once for a model without it (item 223), and so is a choice for one message whose level the model
+        does not offer (item 251), and picks the run could not start with (item 318, :meth:`_check_picks`). The
+        follow-up of a reaction (``follow_up``, item 586) carries what it follows up through the queue to its run. A
+        message that comes while the run at work is held by a ✋ lets it go on: the owner has written, and their message
+        waits in the queue as any does."""
         store: Store = self._runtime.store
         newest: RunRecord = await self._check_queued(
             thread_id, text, mode, model, speed, once, picks, approvals, agent_id, source
@@ -2779,7 +2488,7 @@ class RunManager:
     ) -> RunRecord:
         """Refuse a message the chat ``thread_id`` could not start as its next run (:meth:`queue`): fast mode or a level
         for one message its model does not offer, a model that cannot answer, picks the run could not start with, a
-        chat with no run yet, a campaign's chat and a delegated run's thread. Returns the chat's newest run."""
+        chat with no run yet and a delegated run's thread. Returns the chat's newest run."""
         store: Store = self._runtime.store
         thread: ThreadRecord = await store.get_thread(thread_id)
         chosen_agent: str | None = thread.agent_id if agent_id is None else agent_id
@@ -2800,8 +2509,6 @@ class RunManager:
         newest: list[RunRecord] = await store.list_runs(1, thread_id)
         if not newest:
             raise RunConflict("a chat takes a queue once a run has started there", {"thread_id": thread_id})
-        if newest[0].campaign_id is not None:
-            raise RunConflict("the chat of a campaign takes no queue: steer its session", {"thread_id": thread_id})
         if newest[0].parent_run_id is not None:
             raise RunConflict(
                 "the thread of a delegated run takes no queue: the run that delegated it decides what follows",
@@ -2825,7 +2532,7 @@ class RunManager:
         """Start ``text``, sent to the chat ``thread_id`` while its run works, at once in a chat of its own when the
         fast model says it is a request of its own (item 915, :func:`dotagent.agent.busy.is_separate`); ``None``
         when it is not, when it cannot be told, or when nothing works in the chat, so that the caller queues it as
-        before. Only a chat of Dot's own with the owner: an agent's, a campaign's, a delegated run's or one held by
+        before. Only a chat of Dot's own with the owner: an agent's, a delegated run's or one held by
         a ✋ queue as before. The run at work gets a ``started_beside`` event, the line of its chat that leads to the
         new one. With ``[agent] chat_tasks`` above 1 (item 1984) the request starts in a lane of the chat rather than a
         chat of its own (:meth:`_start_lane`), and waits in the queue as before when the chat has that many tasks at
@@ -2836,7 +2543,7 @@ class RunManager:
         if holder is None or holder.inbox.holding:
             return None
         at_work: RunRecord = await self._runtime.store.get_run(holder.run_id)
-        if at_work.parent_run_id is not None or at_work.campaign_id is not None or at_work.agent_id is not None:
+        if at_work.parent_run_id is not None or at_work.agent_id is not None:
             return None
         # A chat with a team (item 610) works as the team: a request sent there is the team's, so it waits in the
         # chat's queue rather than start in a chat of Dot's alone (the pre-push review).
@@ -2962,7 +2669,7 @@ class RunManager:
     ) -> RoutedMessage | None:
         """Send ``text``, sent to the chat (or the lane) ``thread_id`` of a chat with several tasks (item 2012, slice 2
         of item 1982's design), where it belongs; ``None`` when it goes where it went before (the caller queues it
-        there): ``[agent] chat_tasks`` is 1, the chat is a team's, a campaign's or a delegated run's, or nothing
+        there): ``[agent] chat_tasks`` is 1, the chat is a team's or a delegated run's, or nothing
         settles it. An agent's chat routes too (item 2131, the owner's report of 2026-11-28): its lanes are the agent's,
         as its own runs are (:meth:`_launch_run`). In order:
 
@@ -2989,7 +2696,7 @@ class RunManager:
             return None
         chat_id: str = thread_id if thread.lane_of is None else thread.lane_of
         newest: list[RunRecord] = await store.list_runs(1, chat_id)
-        if not newest or newest[0].campaign_id is not None or newest[0].parent_run_id is not None:
+        if not newest or newest[0].parent_run_id is not None:
             return None
         tasks: list[ChatTask] = await self._chat_tasks_of(chat_id)
         split: SplitMessage = split_quote(text)
@@ -3213,7 +2920,6 @@ class RunManager:
             approvals,
             goal_mode_asked(text, mode, goal_mode),
             RunOpening(text=text, files=files, resumed=None, once=None, carried=(task.newest_run_id,), picks=NO_PICKS),
-            None,
             None,
         )
         return RoutedMessage(kind="continued", thread_id=task.thread_id, run_id=run.id, message_id=None)
@@ -3642,45 +3348,18 @@ class RunManager:
         (``dotx run``) working on the thread cannot be steered from here, so the answer is refused until it has ended.
         The answer is delivered before the question is decided, so an answer that cannot be delivered leaves the
         question open; an empty answer is refused. Skipping such a question only denies it.
-
-        A question that a session of a campaign left starts nothing and goes to no other run: the answer reaches the
-        session while it runs in this process, and is otherwise kept for the brief of the next session. Once the session
-        has ended, the answer, or the skip, brings that next session forward to now.
         """
         async with self._answering:
             record: ApprovalRecord = await self._runtime.store.get_approval(approval_id)
             if record.status != "left":
                 return await self._runtime.approvals.resolve(approval_id, approve, source, note)
-            asked: RunRecord = await self._runtime.store.get_run(record.run_id)
             if record.kept_until is not None:
-                decided: ApprovalRecord = await self._decide_kept(record, approve, source, note)
-                # A step a session kept, or a run it delegated (item 485), answered while no session of the campaign
-                # works (item 484): the campaign's next session comes forward, once the session recording its end
-                # planned it, and its brief says what the owner answered; a session at work was told (found by
-                # :meth:`_carry_kept`), and plans its next one itself.
-                ended: bool = record.scope_campaign_id is not None and not await self._campaign_works(
-                    record.scope_campaign_id
-                )
-                if not ended or record.scope_campaign_id is None:
-                    return decided
-                campaign_id: str = record.scope_campaign_id
-            else:
-                if approve and note.strip() == "":
-                    raise InvalidValueError("the answer to the question is empty", {"approval_id": approval_id})
-                if asked.campaign_id is None:
-                    if approve:
-                        await self._carry_on(record, source, note)
-                    return await self._runtime.approvals.resolve(approval_id, approve, source, note)
-                campaign_id = asked.campaign_id
-                decided, ended = await self._decide_for_session(record, approve, source, note)
-        if ended:
-            # A session plans the next one before it is finished, the one that asked or another recording its end
-            # now (its end stored, its handle not let go yet): that plan is what comes forward. A session at work is
-            # not waited for.
-            for ending in self._ending_sessions(await self._runtime.store.campaign_sessions(campaign_id)):
-                await ending.finished.wait()
-            await self._bring_session_forward(campaign_id)
-        return decided
+                return await self._decide_kept(record, approve, source, note)
+            if approve and note.strip() == "":
+                raise InvalidValueError("the answer to the question is empty", {"approval_id": approval_id})
+            if approve:
+                await self._carry_on(record, source, note)
+            return await self._runtime.approvals.resolve(approval_id, approve, source, note)
 
     async def resumable(self, run: RunRecord) -> bool:
         """Whether ``run`` can be resumed: see :func:`dotagent.agent.resume.can_resume`."""
@@ -3804,11 +3483,11 @@ class RunManager:
             self._asks = None
 
     async def emergency_stop(self) -> list[str]:
-        """Stop every active run as the owner's emergency stop: each ends with :data:`RESULT_EMERGENCY_STOPPED`, so
-        the campaign of a session stops instead of planning the next one; a run being launched meanwhile ends so once it
-        is registered (:meth:`_launch`). The runs of this process end at once; those of the ``dotx`` commands that
-        drive runs in other processes (:meth:`elsewhere_run_ids`) are asked to end so, and their process does within
-        ``ASK_CHECK_S`` (:meth:`_answer_asks`, item 553). Returns the ids of the runs stopped or asked to stop."""
+        """Stop every active run as the owner's emergency stop: each ends with :data:`RESULT_EMERGENCY_STOPPED`; a
+        run being launched meanwhile ends so once it is registered (:meth:`_launch`). The runs of this process end at
+        once; those of the ``dotx`` commands that drive runs in other processes (:meth:`elsewhere_run_ids`) are asked to
+        end so, and their process does within ``ASK_CHECK_S`` (:meth:`_answer_asks`, item 553). Returns the ids of the
+        runs stopped or asked to stop."""
         self._stops += 1
         active: list[str] = self.active_run_ids()
         for run_id in active:
@@ -3860,17 +3539,16 @@ class RunManager:
         return handle is not None and handle.gate.held
 
     async def take_over(self, run_id: str, source: str) -> str | None:
-        """Hold the run at its next tool call and bring its tab to the front, in the browser the run works in
-        (:func:`browser_of`), for the user to use the browser themselves; returns the tab's address, ``None`` when the
-        run has no tab. Refused when the browser has no window (``[browser] headless``), when the run is not active or
-        when it is held already."""
+        """Hold the run at its next tool call and bring its tab to the front, in the daemon's browser, for the user to
+        use the browser themselves; returns the tab's address, ``None`` when the run has no tab. Refused when the
+        browser has no window (``[browser] headless``), when the run is not active or when it is held already."""
         if self._runtime.config.browser.headless:
             raise RunConflict(
                 "the browser is headless, so there is no window to take over; set [browser] headless = false",
                 {"run_id": run_id},
             )
         handle: RunHandle = self._handle(run_id)
-        browser: BrowserSession = await browser_of(self._runtime, await self._runtime.store.get_run(run_id))
+        browser: BrowserSession = self._runtime.browser
         handle.gate.hold()
         # A run held on the Mac may be used from a screen as well (item 475): its hold is the screen's too, kept from
         # the moment the run is held, so that an end that comes meanwhile ends it.
@@ -3893,7 +3571,7 @@ class RunManager:
         by a name of ``[server] reach`` rather than this Mac's loopback: a hint for the record, never a decision.
         Refused when ``[browser] remote_input`` is off, when the run is not active or when it is held already."""
         handle: RunHandle = self._handle(run_id)
-        browser: BrowserSession = await browser_of(self._runtime, await self._runtime.store.get_run(run_id))
+        browser: BrowserSession = self._runtime.browser
         if not browser.config.remote_input:
             raise RunConflict(
                 "using the page from the screen is switched off: [browser] remote_input, in Settings › Browser",
@@ -4150,8 +3828,7 @@ class RunManager:
         """Tell the step's chat what the owner answered to a step kept for them (items 482, 483), in Dot's words
         (:func:`kept_answer_words`): the run working there reads them as the next thing it is told when it takes the
         answers of the run that kept it (:meth:`_takes_answers_of`), and otherwise a new run goes on from the goal of
-        the run that kept it, starting tainted when that run ended tainted; a session of a campaign that ended is
-        followed by the campaign's next session instead, whose brief carries the answer (item 484). With several tasks
+        the run that kept it, starting tainted when that run ended tainted. With several tasks
         a chat, an answer given while another task works on the thread waits in its queue for the task that kept the
         step, as a question's answer does (items 1984, 2280). The words are Dot's: they clear no taint, and only the
         ``note`` the owner wrote is their instruction, which is all the new run's goal adds to the goal it goes on
@@ -4159,17 +3836,10 @@ class RunManager:
         # A step a delegated run kept is answered to the run at the top, which delegated it (item 485).
         asked: RunRecord = await self._root_of(record.run_id)
         said: str = note.strip()
-        # A session of a campaign hears it itself, never another run of the campaign's conversation; any other kept
-        # step goes to the run at work in its chat.
-        active: RunHandle | None = (
-            self._active_on(asked.thread_id)
-            if record.scope_campaign_id is None
-            # The session that kept it, or the campaign's session at work now, which found it waiting (item 484).
-            else self._handles.get(asked.id) or await self._session_at_work(record.scope_campaign_id)
-        )
+        # A kept step goes to the run at work in its chat.
+        active: RunHandle | None = self._active_on(asked.thread_id)
         if (
             active is not None
-            and record.scope_campaign_id is None
             and self._runtime.config.agent.chat_tasks > 1
             and not await self._takes_answers_of(active, asked)
         ):
@@ -4194,9 +3864,6 @@ class RunManager:
                 await self._carry_kept(record, source, note)
                 return
             log.info("kept_step_handed_back", approval_id=record.id, run_id=active.run_id, delivered="steer")
-            return
-        if record.scope_campaign_id is not None:
-            log.info("kept_step_answered_for_the_next_session", approval_id=record.id, run_id=asked.id)
             return
         newest: RunRecord = (await self._runtime.store.list_runs(1, asked.thread_id))[0]
         if newest.status in WORKING_STATUSES:
@@ -4251,7 +3918,6 @@ class RunManager:
                 carried=tuple(dict.fromkeys((asked.id, record.run_id, newest.id))),
                 picks=NO_PICKS,
             ),
-            None,
             asked.agent_id,
         )
         if send_once is not None:
@@ -4265,28 +3931,6 @@ class RunManager:
         while run.parent_run_id is not None:
             run = await self._runtime.store.get_run(run.parent_run_id)
         return run
-
-    def _ending_sessions(self, sessions: Sequence[RunRecord]) -> list[RunHandle]:
-        """The handles this process holds of the ``sessions`` whose end is stored: those recording their end now."""
-        return [
-            handle
-            for session in sessions
-            if session.status not in WORKING_STATUSES and (handle := self._handles.get(session.id)) is not None
-        ]
-
-    async def _session_at_work(self, campaign_id: str) -> RunHandle | None:
-        """The campaign's session that works in this process, if any (item 484)."""
-        for session in reversed(await self._runtime.store.campaign_sessions(campaign_id)):
-            handle: RunHandle | None = self._handles.get(session.id)
-            if handle is not None:
-                return handle
-        return None
-
-    async def _campaign_works(self, campaign_id: str) -> bool:
-        """Whether a session of the campaign works now, in this process or another (item 484)."""
-        return any(
-            session.status in WORKING_STATUSES for session in await self._runtime.store.campaign_sessions(campaign_id)
-        )
 
     async def lapse_kept(self, now: float) -> int:
         """Close the steps kept for the owner whose time is over at ``now`` (item 482); how many. It waits for an
@@ -4387,7 +4031,6 @@ class RunManager:
                 carried=() if vouches else tuple(dict.fromkeys((asked.id, newest.id))),
                 picks=NO_PICKS,
             ),
-            None,
             # As the agent the run that asked ran as, within its bounds, as a resumed run is.
             asked.agent_id,
         )
@@ -4475,110 +4118,9 @@ class RunManager:
                 return
             log.info("question_answered", approval_id=card.id, run_id=run.id, delivered="steer", message_id=taken.id)
 
-    async def _decide_for_session(
-        self, question: ApprovalRecord, approve: bool, source: str, note: str
-    ) -> tuple[ApprovalRecord, bool]:
-        """Decide a question that a session of a campaign left (see :meth:`decide`); also whether the session has ended,
-        which brings the next one forward."""
-        session: RunHandle | None = self._handles.get(question.run_id)
-        if approve and session is not None:
-            # A session is answered as any run that left a question (item 508, :meth:`_carry_on`): the owner's answer to
-            # one they watch clears no mark of content others can write, and only their words are an instruction (the
-            # review of 2026-11-01: it vouched always).
-            asked: RunRecord = await self._runtime.store.get_run(question.run_id)
-            try:
-                answer: str = _answer_text(question, note)
-                session.inbox.put_nowait(
-                    UserInput(
-                        text=answer,
-                        files=(),
-                        question_id=question.id,
-                        vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
-                        said=_answer_said(note),
-                    )
-                )
-            except asyncio.QueueShutDown:
-                # It is recording its end and reads nothing more.
-                return await self._runtime.approvals.resolve(question.id, approve, source, note), True
-            log.info("question_answered", approval_id=question.id, run_id=session.run_id, delivered="steer")
-            return await self._runtime.approvals.resolve(question.id, approve, source, note), False
-        decided: ApprovalRecord = await self._runtime.approvals.resolve(question.id, approve, source, note)
-        # Read once the decision is stored: a session that has not recorded its end yet reads the decision when it plans
-        # the next session.
-        status: RunStatus = (await self._runtime.store.get_run(question.run_id)).status
-        return decided, status not in WORKING_STATUSES
-
     def _active_on(self, thread_id: str) -> RunHandle | None:
         """The run of this process that is active on ``thread_id``, if any."""
         return next((handle for handle in self._handles.values() if handle.thread_id == thread_id), None)
-
-    async def _bring_session_forward(self, campaign_id: str) -> None:
-        """Plan the next session of an active campaign for now, unless one is planned earlier."""
-        campaign: CampaignRecord = await self._runtime.store.get_campaign(campaign_id)
-        now: float = time.time()
-        earlier: bool = campaign.next_session_at is None or campaign.next_session_at > now
-        if campaign.status == "active" and earlier and await self._runtime.store.set_next_session(campaign.id, now):
-            log.info("campaign_session_brought_forward", campaign_id=campaign.id)
-
-    async def _brief(self, campaign: CampaignRecord, sessions: list[RunRecord], number: int, now: float) -> Brief:
-        """What the brief of session ``number`` says; ``sessions`` are the campaign's sessions so far, oldest first."""
-        store: Store = self._runtime.store
-        progress: CampaignEntry | None = await store.latest_campaign_entry(campaign.id, "progress")
-        questions: list[ApprovalRecord] = await store.campaign_questions(campaign.id, ASK_USER_TOOL, BRIEF_QUESTIONS)
-        conversation: list[RunRecord] = await store.list_runs(_THREAD_INSTRUCTION_RUNS, campaign.thread_id)
-        last: RunRecord | None = sessions[-1] if sessions else None
-        return Brief(
-            goal=campaign.goal,
-            browser=campaign_browser(self._runtime.browser.config.mode, campaign),
-            targets=campaign.targets,
-            verification=campaign.verification,
-            files=campaign.files,
-            session=number,
-            now=now,
-            # The owner's messages in the campaign's conversation: the goals of the runs they started there since (a
-            # resumed run repeats the goal of the run it resumes).
-            instructions=tuple(
-                record.goal
-                for record in reversed(conversation)
-                if record.parent_run_id is None
-                and record.campaign_id is None
-                and record.source != RESUME_SOURCE
-                and record.created_at > campaign.created_at
-            ),
-            strategies=tuple(await store.campaign_entries_of_kind(campaign.id, "strategy")),
-            progress=progress,
-            entries=tuple(await store.campaign_entries(campaign.id, BRIEF_ENTRIES)),
-            questions=tuple(
-                BriefQuestion(summary=asked.summary, asked_at=asked.created_at, status=asked.status, answer=asked.note)
-                for asked in questions
-            ),
-            kept=tuple(
-                BriefKept(
-                    summary=kept.summary,
-                    kept_at=kept.created_at,
-                    handoff=kept.severity == "handoff",
-                    status=kept.status,
-                    note=kept.note,
-                    used=kept.used_at is not None,
-                    usable=kept.used_at is None and kept.permit_until is not None and kept.permit_until > now,
-                )
-                for kept in await store.campaign_kept(campaign.id, BRIEF_QUESTIONS)
-            ),
-            last=None
-            if last is None
-            else LastSession(
-                number=len(sessions),
-                started_at=last.created_at,
-                finished_at=last.finished_at,
-                status=last.status,
-                result=last.result,
-                cut_off=cut_off_by(last) is not None,
-            ),
-            without_progress=sessions_without_progress(
-                [session.created_at for session in sessions], None if progress is None else progress.ts
-            ),
-            patience=self._runtime.config.agent.campaign_patience_sessions,
-        )
 
     async def _ledger_ids(self, thread_id: str) -> tuple[str, ...]:
         """The ledger ids the thread's newest continuity note kept, so a handoff after a compaction still names them."""
@@ -4609,7 +4151,7 @@ class RunManager:
         failed or cut off hands on its plan and its ledger (the owner is continuing it). One the owner stopped hands on
         nothing but the note (item 2278, :func:`dotagent.agent.resume.after_stop_note`): their message may go on with
         it, ask about it or ask for something else, and the note says what each means. ``None`` when that run ended
-        done, it is a campaign session or a scheduled run: those keep the path they already have."""
+        done or is a scheduled run: that keeps the path it already has."""
         newest: list[RunRecord] = await self._runtime.store.list_runs(1, thread_id)
         if not newest:
             return None
@@ -4686,7 +4228,6 @@ class RunManager:
                 hops=old.hops,
                 from_run_id=old.id,
             ),
-            None,
             old.agent_id,
         )
         log.info("run_resumed", run_id=run.id, from_run_id=old.id, cut_off=cut_off, automatic=automatic)
@@ -4884,7 +4425,6 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         opening: RunOpening,
-        campaign_id: str | None,
         agent_id: str | None,
         team_id: str | None = None,
     ) -> tuple[RunRecord, RunHandle]:
@@ -4903,7 +4443,6 @@ class RunManager:
             approvals,
             goal_mode,
             opening,
-            campaign_id,
             agent_id,
             team_id,
         )
@@ -4925,21 +4464,19 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         opening: RunOpening,
-        campaign_id: str | None,
         agent_id: str | None,
         team_id: str | None = None,
     ) -> tuple[RunRecord, RunHandle]:
         """Create the run, register it and start its task. A run launched by an active, untrusted parent is untrusted;
-        ``campaign_id`` makes it a session of that campaign; ``team_id`` makes the new chat it opens (``thread_id``
+        ``team_id`` makes the new chat it opens (``thread_id``
         ``None``) a chat with that team (item 610)."""
         runtime: Runtime = self._runtime
         implicit_agent: bool = False
-        if agent_id is None and thread_id is not None and campaign_id is None:
+        if agent_id is None and thread_id is not None:
             # A chat that is an agent's own answers as that agent to every message that reaches it, whichever path it
             # came by: the pages, the chat list, the phone, a reaction, a queue that drains, a background command that
             # ends. It is its agent's from the start, so the agent's model, reasoning level and approvals are the ones
-            # the run is checked and started with, as :meth:`start_for_agent` does for a page's message. A campaign's
-            # session is Dot's whatever chat it opens in: a campaign is one owner's from its opening session on.
+            # the run is checked and started with, as :meth:`start_for_agent` does for a page's message.
             agent_id = (await runtime.store.get_thread(thread_id)).agent_id
             if agent_id is not None:
                 bounds: AgentBounds = agent_bounds(await runtime.store.get_agent(agent_id), model, effort, approvals)
@@ -4976,7 +4513,6 @@ class RunManager:
                 approval_mode,
                 with_goal_mode,
                 opening,
-                campaign_id,
                 agent_id,
             )
         self._claim_thread(thread_id)
@@ -4998,7 +4534,6 @@ class RunManager:
                 approval_mode,
                 with_goal_mode,
                 opening,
-                campaign_id,
                 agent_id,
             )
         finally:
@@ -5098,7 +4633,7 @@ class RunManager:
     def _ending_on(self, thread_id: str) -> bool:
         """Whether a run of ``thread_id`` has ended in this process but is still at work in the store, its end refused
         and waiting to be stored (:meth:`store_left_ends`): a run started beside it would work on the chat with it, and
-        its late end would move the chat's queue and campaign as if it had just ended (item 553)."""
+        its late end would move the chat's queue as if it had just ended (item 553)."""
         return any(left.run.thread_id == thread_id for left in self._left_ends.values())
 
     async def _starts_tainted(self, parent: RunHandle | None, thread_id: str, source: str, opening: RunOpening) -> bool:
@@ -5171,7 +4706,6 @@ class RunManager:
         approval_mode: ApprovalMode,
         with_goal_mode: bool,
         opening: RunOpening,
-        campaign_id: str | None,
         agent_id: str | None,
     ) -> tuple[RunRecord, RunHandle]:
         """Create the run record and its gate, start its task and register its handle. The run asks for ``level``, or
@@ -5200,8 +4734,6 @@ class RunManager:
             await self._instructions_before(ended_parent)
             if ended_parent is not None
             else await self._instructions_for(own, thread_id, parent_run_id, parent)
-            if campaign_id is None
-            else await self._session_instructions(goal, campaign_id)
         )
         starts_tainted: bool = await self._starts_tainted(parent, thread_id, source, opening)
 
@@ -5218,7 +4750,6 @@ class RunManager:
                 opening.once,
                 approval_mode,
                 with_goal_mode,
-                campaign_id,
                 agent_id,
                 self._owner_id(),
                 opening.follows,
@@ -5366,28 +4897,24 @@ class RunManager:
             if starts_tainted:
                 gate.taint()
             # A step it hands to the owner, or a question for their yes, that nobody answers in time is kept for them
-            # where [policy] unanswered says so (items 482, 483): in its chat, or for a session of a campaign in the
-            # campaign's conversation, shared by its sessions (item 484); a delegated run keeps them where the run that
-            # delegated it does, so that the answer reaches the run at the top (item 485); never in an eval. A yolo run
-            # keeps them too: the one step it asks, a payment (item 2140), is kept as a run that asks keeps it.
+            # where [policy] unanswered says so (items 482, 483): in its chat; a delegated run keeps them where the run
+            # that delegated it does, so that the answer reaches the run at the top (item 485); never in an eval. A yolo
+            # run keeps them too: the one step it asks, a payment (item 2140), is kept as a run that asks keeps it.
             if parent_run_id is not None:
                 gate.keep_for(None if parent is None else parent.gate.parking)
                 # A helper keeps its sends where the run that delegated it does (item 922).
                 gate.keep_sends_for(None if parent is None else parent.gate.send_parking)
             else:
-                conversation_id: str = (
-                    thread_id if campaign_id is None else (await runtime.store.get_campaign(campaign_id)).thread_id
-                )
                 schedule_id: str | None = await runtime.store.schedule_of_thread(thread_id)
                 parking: Parking | None = parking_for(
-                    runtime.config.policy, source == EVAL_SOURCE, conversation_id, campaign_id, schedule_id
+                    runtime.config.policy, source == EVAL_SOURCE, thread_id, schedule_id
                 )
                 gate.keep_for(parking)
                 # A run keeps its sends for the owner's yes, whatever [policy] unanswered says (item 922): at once in
                 # a chat of Dot's own initiative that nobody watches, else once nobody answered in time; and the run
                 # their yes starts there takes it.
                 if source != EVAL_SOURCE:
-                    gate.keep_sends_for(send_parking(conversation_id, campaign_id, schedule_id))
+                    gate.keep_sends_for(send_parking(thread_id, schedule_id))
             cancel: asyncio.Event = asyncio.Event()
             inbox: RunInbox = RunInbox()
             finished: asyncio.Event = asyncio.Event()
@@ -5404,7 +4931,7 @@ class RunManager:
             self._handles[run.id] = handle
             registered = True
             self._watch_asks()
-            if parent_run_id is None and campaign_id is None and self._untold.get(thread_id):
+            if parent_run_id is None and self._untold.get(thread_id):
                 await self._hand_reports_to_new_run(thread_id, run.id)
             # The owner wrote in the chat, and their run is under way: what a deleted run left marked there is theirs
             # to have read now (item 952).
@@ -5423,8 +4950,7 @@ class RunManager:
         """Store a new run with ``store_run`` (:meth:`Store.create_run`). A chat on which the run of a ``dotx`` command
         that died is still at work refuses it until that run is closed: the daemon closes such runs
         (:meth:`close_runs_of_dead_commands`) and stores the run then; a run of a process that lives keeps the refusal.
-        A ``dotx`` command leaves that to the daemon, as it leaves what follows such an end (a chat's queue, a
-        campaign's next session)."""
+        A ``dotx`` command leaves that to the daemon, as it leaves what follows such an end (a chat's queue)."""
         try:
             return await store_run()
         except RunConflict:
@@ -5477,17 +5003,6 @@ class RunManager:
             and record.source not in _NOT_THE_OWNERS_WORDS
             and record.created_at <= parent.created_at
         )
-
-    async def _session_instructions(self, goal: str, campaign_id: str) -> tuple[str, ...]:
-        """What the owner has told a session of a campaign that is about to start: the goals of the runs in the
-        campaign's conversation, where they talk to it, and its goal (:meth:`_instructions_for`), and their answers to
-        the questions its sessions left them."""
-        store: Store = self._runtime.store
-        campaign: CampaignRecord = await store.get_campaign(campaign_id)
-        asked: list[ApprovalRecord] = await store.campaign_questions(campaign.id, ASK_USER_TOOL, BRIEF_QUESTIONS)
-        # Their answers alone: the questions are the sessions' words (the review of 2026-11-01).
-        answers: list[str] = [_answer_said(question.note) for question in asked if question.status == "approved"]
-        return (*await self._instructions_for((goal,), campaign.thread_id, None, None), *answers)
 
     async def firing_effort(self, model: str | None, effort: Effort) -> Effort | None:
         """The level a schedule's firing on ``model`` (None: the main model) runs at: its own, or, when the model does
@@ -5602,11 +5117,10 @@ class RunManager:
         inbox is shut as the run ends, before anything awaits, so that what is sent from then on is refused, and answers
         the run got too late to read are kept in its thread (:meth:`_keep_answers`). The handle is released and
         ``finished`` is set even when recording the end fails (:meth:`_close`), so a waiter and the thread never hang;
-        the lessons and playbooks of a run whose end was not recorded are not drawn. What follows a session of a
-        campaign is planned once its end is recorded and before ``finished`` is set, so a waiter finds it planned. The
-        lessons of a run that may hold some are drawn after that, in a task of its own, so that they hold up nothing.
-        Last, the run's chat moves its queue on (:meth:`_follow_queue`), once the run no longer holds the chat; a stop
-        that came while the end was recorded holds the queue, as any stop does.
+        the lessons and playbooks of a run whose end was not recorded are not drawn. The lessons of a run that may hold
+        some are drawn after that, in a task of its own, so that they hold up nothing. Last, the run's chat moves its
+        queue on (:meth:`_follow_queue`), once the run no longer holds the chat; a stop that came while the end was
+        recorded holds the queue, as any stop does.
         """
         runtime: Runtime = self._runtime
         status: RunStatus = "failed"
@@ -5727,8 +5241,7 @@ class RunManager:
                 log.exception("queue_not_followed", run_id=run.id, thread_id=run.thread_id)
 
     async def _nobody_watches(self, run: RunRecord) -> bool:
-        """Whether nobody watches ``run`` (item 699): a schedule's (a campaign's sessions are), a watcher's, or a helper
-        of one."""
+        """Whether nobody watches ``run`` (item 699): a schedule's, a watcher's, or a helper of one."""
         if run.source in UNWATCHED_SOURCES:
             return True
         if run.parent_run_id is None:
@@ -5809,9 +5322,9 @@ class RunManager:
     ) -> bool:
         """Store how the run ended and tell about it: its waiters are released, the answers that reached its inbox
         (shut by :meth:`_drive`) too late are kept, the status and result are stored with the scores of the notes it
-        used and its ``run_finished`` event in one write (:meth:`Store.end_run`), the event is sent, and what follows a
-        campaign's session is planned. The event keeps ``error``, the message and the context of the error that ended
-        the run, when one did. An end the store refuses is kept to be stored later (:meth:`store_left_ends`)."""
+        used and its ``run_finished`` event in one write (:meth:`Store.end_run`), and the event is sent. The event keeps
+        ``error``, the message and the context of the error that ended the run, when one did. An end the store refuses
+        is kept to be stored later (:meth:`store_left_ends`)."""
         runtime: Runtime = self._runtime
         runtime.approvals.release_run(run.id)
         # The secrets Dot holds are masked in the answer, in what it needs and in the error as in each step (item 690).
@@ -5847,12 +5360,6 @@ class RunManager:
             log.warning("run_end_already_recorded", run_id=run.id, status=status)
             return False
         runtime.bus.publish(ended)
-        # A session the daemon's own end cut off is planned by :meth:`resume_campaigns` when it starts again; any other
-        # end that comes as the daemon stops (a session that ended done as the shutdown began, or at the owner's
-        # emergency stop) is followed as it is at any time, so that what its end asks holds across the restart (item
-        # 553).
-        if run.campaign_id is not None and ending != "daemon_shutdown":
-            await self._follow_session(run, run.campaign_id, ending, needed)
         return True
 
     async def _follow_queue(self, run: RunRecord, status: RunStatus) -> None:
@@ -5860,12 +5367,12 @@ class RunManager:
         with none waiting, the run that tells the chat of a command in the background that ended in the run's last
         step (:meth:`_tell_ended_commands`); any other end holds the queue until the owner resumes it, since what failed
         would likely fail the next message too and a stop stops the chat, and leaves such a command to the next run of
-        the chat, which is told at its first step. A delegated run and a campaign's session leave it alone, and so does
-        a process that leaves the queues to the daemon (:meth:`leave_queues`). A run stopped for a queued message sent
-        now (:meth:`send_queued_now`) starts that message, however it ended."""
+        the chat, which is told at its first step. A delegated run leaves it alone, and so does a process that leaves
+        the queues to the daemon (:meth:`leave_queues`). A run stopped for a queued message sent now
+        (:meth:`send_queued_now`) starts that message, however it ended."""
         sent_now: bool = run.id in self._sent_now
         self._sent_now.discard(run.id)
-        if run.parent_run_id is not None or run.campaign_id is not None or self._leaves_queues:
+        if run.parent_run_id is not None or self._leaves_queues:
             return
         store: Store = self._runtime.store
         if sent_now and status != "done":
@@ -5974,7 +5481,6 @@ class RunManager:
                     picks=NO_PICKS,
                 ),
                 None,
-                None,
             )
             return run
         return await self._start_in_chat(
@@ -6018,7 +5524,7 @@ class RunManager:
             return await self._start_follow_up(
                 thread_id, text, files, mode, model, effort, speed, approvals, goal_mode, agent_id, source, follow_up
             )
-        # A campaign session and a scheduled run are not handed a second note (handoff_of). A follow-up of a reaction
+        # A scheduled run is not handed a second note (handoff_of). A follow-up of a reaction
         # keeps its own context. The owner's next message after a blocked, failed or cut-off run gets the same note a
         # resume does, in front of their words, which stay the goal.
         continued: tuple[str, Resumption | None] | None = await self._continuation(thread_id)
@@ -6066,16 +5572,16 @@ class RunManager:
         which starts as the chat's next run with the choices the chat kept, as a message typed in the composer would; or
         it waits in the chat's queue behind the run at work. The run it starts reads ``follow_up``'s context under the
         goal, and starts as untrusted as the run of the message, or the chat's last, ended (:meth:`_carried_by`): a
-        reaction is too small a word to vouch for what a run read. A chat that a rewind emptied, a campaign's and the
-        thread of a delegated run take none (``RunConflict``)."""
+        reaction is too small a word to vouch for what a run read. A chat that a rewind emptied and the thread of a
+        delegated run take none (``RunConflict``)."""
         store: Store = self._runtime.store
         runs: list[RunRecord] = await store.list_runs(1, thread_id)
         if not runs:
             raise RunConflict("a chat that a rewind emptied takes no follow-up", {"thread_id": thread_id})
         newest: RunRecord = runs[0]
-        if newest.campaign_id is not None or newest.parent_run_id is not None:
+        if newest.parent_run_id is not None:
             raise RunConflict(
-                "the chat of a campaign, and the thread of a delegated run, take no follow-up of a reaction",
+                "the thread of a delegated run takes no follow-up of a reaction",
                 {"thread_id": thread_id, "run_id": newest.id},
             )
         choices: ChatChoices = await self._choices_of(thread_id, newest)
@@ -6191,7 +5697,6 @@ class RunManager:
             bounds.approvals,
             goal_mode_asked(goal, mode, goal_mode),
             opening,
-            None,
             agent_id,
         )
         await store.link_follow_up(follow_up.run_id, follow_up.message, follow_up.reaction, run.id)
@@ -6262,7 +5767,7 @@ class RunManager:
                 log.warning("background_command_ended_in_emptied_chat", thread_id=thread_id)
                 return
             newest: RunRecord = runs[0]
-            if newest.status in WORKING_STATUSES or newest.parent_run_id is not None or newest.campaign_id is not None:
+            if newest.status in WORKING_STATUSES or newest.parent_run_id is not None:
                 return
             # Only the end of a run that ended done starts it, as only that end moves the queue (:meth:`_follow_queue`).
             if newest.status != "done":
@@ -6330,7 +5835,7 @@ class RunManager:
             if not runs:
                 return None
             newest: RunRecord = runs[0]
-            if newest.status != "done" or newest.parent_run_id is not None or newest.campaign_id is not None:
+            if newest.status != "done" or newest.parent_run_id is not None:
                 return None
             if await store.queue_held(thread_id) or await store.list_queued(thread_id):
                 return None
@@ -6371,7 +5876,6 @@ class RunManager:
                     choices.approvals,
                     choices.goal_mode,
                     opening,
-                    None,
                     newest.agent_id,
                 )
             except HopLimitReached as exc:
@@ -6401,81 +5905,6 @@ class RunManager:
             approvals=newest.approvals,
             goal_mode=newest.goal_mode,
         )
-
-    async def _tell_campaign_stopped(self, run: RunRecord, campaign: CampaignRecord, note: str) -> None:
-        ended: CampaignEnded = CampaignEnded(campaign_id=campaign.id, title=campaign.title, status="stopped", note=note)
-        await self._runtime.bus.emit(run.id, CAMPAIGN_ENDED_EVENT, ended.model_dump(), False)
-
-    async def _follow_session(self, run: RunRecord, campaign_id: str, ending: Ending, needs: str) -> None:
-        """Plan what follows a session of a campaign that ended as ``ending`` (one the daemon stopped is planned by
-        :meth:`resume_campaigns` when it starts again). A campaign that is no longer active plans nothing; the owner's
-        emergency stop of desktop control stops the campaign too, and so does running the sessions
-        ``[agent] campaign_max_sessions`` allows; otherwise the next session starts as
-        :func:`dotagent.agent.campaign.next_session_at` says. A campaign that stops is told to the owner
-        (``campaign_ended``). A failure is logged: the run's end is recorded already, and the scheduler's tick plans the
-        campaign again (:meth:`replan_stalled_campaigns`, item 1104)."""
-        runtime: Runtime = self._runtime
-        try:
-            campaign: CampaignRecord = await runtime.store.get_campaign(campaign_id)
-            if campaign.status != "active":
-                return
-            if ending == "emergency_stop":
-                halted: str = "Stopped: the owner's emergency stop ended this session."
-                if not await runtime.store.stop_active_campaign(campaign.id):
-                    # It ended meanwhile (the owner's mark, the session's own claim): that end stands (item 1046).
-                    return
-                await runtime.store.add_campaign_entry(campaign.id, run.id, "note", halted, {})
-                log.info("campaign_stopped_by_an_emergency_stop", campaign_id=campaign.id, run_id=run.id)
-                await self._tell_campaign_stopped(run, campaign, halted)
-                return
-            runs: list[RunRecord] = await runtime.store.campaign_sessions(campaign.id)
-            sessions: int = len(runs)
-            # Sessions that keep failing stop the campaign, saying so (item 724): it was tried again every gap for ever.
-            failing: int = runtime.config.agent.campaign_failed_sessions
-            in_row: int = _failed_in_row(runs)
-            if 0 < failing <= in_row:
-                why: str = (
-                    f"Stopped: its last {in_row} sessions failed ([agent] campaign_failed_sessions is {failing}). "
-                    "Read the newest one, then Go on when what made them fail is fixed."
-                )
-                if not await runtime.store.stop_active_campaign(campaign.id):
-                    # It ended meanwhile (the owner's mark, the session's own claim): that end stands (item 1046).
-                    return
-                await runtime.store.add_campaign_entry(campaign.id, run.id, "note", why, {})
-                log.info("campaign_stopped_failing", campaign_id=campaign.id, sessions_failed=in_row)
-                await self._tell_campaign_stopped(run, campaign, why)
-                return
-            limit: int = runtime.config.agent.campaign_max_sessions
-            if 0 < limit <= sessions:
-                spent: str = f"Stopped after {sessions} sessions: [agent] campaign_max_sessions is {limit}."
-                if not await runtime.store.stop_active_campaign(campaign.id):
-                    # It ended meanwhile (the owner's mark, the session's own claim): that end stands (item 1046).
-                    return
-                await runtime.store.add_campaign_entry(campaign.id, None, "note", spent, {})
-                log.info("campaign_stopped_at_its_limit", campaign_id=campaign.id, sessions=sessions)
-                await self._tell_campaign_stopped(run, campaign, spent)
-                return
-            asked: list[ApprovalRecord] = await runtime.store.run_questions(run.id, ASK_USER_TOOL)
-            # A step kept for the owner in the campaign, by this session or an earlier one, still waits (item 484).
-            kept_open: bool = (await runtime.store.count_open_kept(campaign.thread_id, campaign.id, None))[0] > 0
-            following: float = next_session_at(
-                time.time(),
-                campaign.next_session_at,
-                needs,
-                [question.status for question in asked],
-                kept_open,
-                runtime.config.agent.campaign_gap_minutes,
-                runtime.config.agent.campaign_wait_hours,
-            )
-            await runtime.store.set_next_session(campaign.id, following)
-        except DotError as exc:
-            log.error(
-                "campaign_session_not_followed",
-                run_id=run.id,
-                campaign_id=campaign_id,
-                error=exc.message,
-                context=exc.context,
-            )
 
     async def _keep_answers(self, run: RunRecord, unread: Sequence[UserInput]) -> None:
         """Keep in the thread, as the user's messages, the answers to questions that reached a run too late for it to

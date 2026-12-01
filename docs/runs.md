@@ -466,7 +466,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   shows each of them ended (the attempts of its chat's work orders too, item 907: a Stop of the lead, or the emergency
   stop, stops them and cancels their orders, while a turn that ends on its own leaves them going); the page of a run stored the other way, before item 197, reads how they ended from the
   database. An end the database refused (a full disk, say) is tried again every half minute until it is stored, with the
-  event that tells of it and what follows it (the chat's next message, a campaign's next session). The row is marked
+  event that tells of it and what follows it (the chat's next message). The row is marked
   `ending` before that write, so the page says the end is being saved rather than that the run is still working, and
   a Stop does not add a second end. If even that mark is refused, the page still shows `ending` from the end this
   process is holding, and a Stop says the end is on its way. A run that could not be started is stored as
@@ -531,7 +531,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   own, with the choices it was sent with, and the chat at work shows a line, *Started in a chat of its own*, that leads
   to it, as the toast that says so does; the request never waits for the work under way. The question holds your two
   messages and nothing the run read. When it is part of the work, when it cannot be told, when the fast model fails or
-  does not answer in 12 seconds, and for a message to an agent's chat, a team's (it works as the team), a campaign's,
+  does not answer in 12 seconds, and for a message to an agent's chat, a team's (it works as the team),
   one held by a ✋, one for a single
   message's level or one with picks, it waits as below. `[agent] busy_parallel = false` queues every message. This is
   the router of DeepSeek Harness's Super-agent design (2026-11-01): with one session that does the work itself, a new
@@ -607,7 +607,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   empty sends the queue's first message to the run at work instead (steered, `POST /api/queue/{id}/steer`). A message starts once, and only after the run at work on the chat has ended, in whichever process
   that run worked: the daemon moves the queue of a chat whose run a `dotx` command drove once it sees that run end, and
   holds it when it starts after such an end. While a message's run is starting, editing it, taking it out or steering it
-  is refused (409). A campaign's chat has no queue: a message there steers its session. In the page, a queued message
+  is refused (409). In the page, a queued message
   moves a place up or down from its own two arrows, the end ones disabled, which call the same reorder as before
   (`PUT /threads/{id}/queue`, item 1348); a row is not dragged. On a phone the queue is not a pane over the composer
   (item 1383): the capsule over the box says **3 queued** (**3 paused** while a stop holds it), and a tap on that
@@ -635,8 +635,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   again and when next (wrapped, which ended in dots before item 787) and its **Stop repeating**, a finger tall (the fold
   kept in the browser stays as it was and is not read there). A rhythm a cron
   expression cannot keep exactly, or one shorter than `[scheduler] min_interval_s`, is refused (422); a new chat then
-  starts nothing, nor when `[scheduler] max_schedules` are switched on already. A loop does not go with Keep going,
-  whose campaign goes on by itself.
+  starts nothing, nor when `[scheduler] max_schedules` are switched on already.
 - Files can go with a goal or a steering message (attach, drop or paste them in the web UI; at most 10 of 20 MB
   each, a video or a sound up to 200 MB, sent as the raw body of `PUT /api/attachments/stream` and written to disk as
   it arrives, as is any file over 2 MB, item 1933). A video stands in the box, as on Dot Next, as a tile: its first
@@ -814,8 +813,8 @@ put on it there, make it your message, drawn as any. The model reads the goal as
 - At most one follow-up run starts for a message and a reaction (taken back and put again, it starts none more; a
   message has one key, `answer` or `step-<n>` with `n` written as a number from 1, so `step-01` is no second name of
   `step-1`: the daemon refuses it, item 612), and at most `[reactions] follow_ups_per_hour` (20) in an hour in all;
-  past that the reaction is kept as feedback and the page says so. What a delegated run said and what a campaign's
-  session said are kept as feedback and start nothing: the campaign plans its own sessions.
+  past that the reaction is kept as feedback and the page says so. What a delegated run said is kept as feedback and
+  starts nothing.
 - The follow-up of a 👎 or a 🔁 learns from it (item 654), a chat's too. Once it ends done, it is asked for its lessons
   as a run that went wrong is ([Lessons](autonomy.md)), told that you disliked the earlier run's work and that what
   it did otherwise is the lesson, to be done that way from the start next time: before, a 👎 fixed the answer and
@@ -888,7 +887,6 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |
 | Office          | `agents_now`, `read_agent_chat` (what the other agents do now and one's chat, item 890), `chats`, `read_chat` (the chats of this Mac, found and read, item 953), `search_chats` (what was said in any of them, found by its words, item 1740), `send_to_chat` (a note to the run at work in one, item 957) |
-| Campaigns       | `campaign_targets`, `campaign_note`, `campaign_schedule`, `campaign_achieved`; with TypeSafe's key `rank_posts`, `pick_draft`, `check_draft` |
 | Appearance      | `theme_read`, `theme_apply`, `theme_undo` |
 | Worktrees       | `track_coding_work` |
 | Pages           | `show_page`, `show_cards` (item 1967)                                                                              |
@@ -1161,7 +1159,7 @@ register the watch in its chat.
 The daemon waits in the background terminal, with zero model turns while it polls. The chat receives the terminal
 session ID and exit status once the command ends, including an error contacting GitHub. The check output is available
 through `terminal_read`. The daemon's usual rules for background commands apply, including stop behavior and delivery
-to a run already at work in the chat. This handoff is available to delegated runs in the daemon, outside campaigns.
+to a run already at work in the chat. This handoff is available to delegated runs in the daemon.
 
 `wait_until` (item 887, after OpenMausBot's waits) waits for something to happen, checked in code, with no model turn
 spent on the wait. It names one condition:
@@ -1223,9 +1221,7 @@ messages and their order stay as they were. Right above the
 composer, the chat's page shows each of its commands at work, with the time it has run and a Stop; the dot of a command
 in the background pulses, as its end will wake Dot. A command stopped there, closed by the run or ended by the daemon's
 stop tells nothing, and neither does one whose end a run has read itself with `terminal_read` before it was told (item
-427): a run that waited for its command and saw it end is not told the same again. A campaign's session opens none,
-having no chat of its own to tell: it is not offered `background`, nor the sentence of `shell` that sends a long
-command there (item 1760), and a call that sets it anyway is refused. A delegated run is offered `background` for
+427): a run that waited for its command and saw it end is not told the same again. A delegated run is offered `background` for
 one command only, a single `gh pr checks <number or URL> --watch [--fail-fast]` handed to its parent chat (item 2046,
 above); any other command it sets there is refused. Neither does a `dotx` command, which
 ends with its run: a command in the background lives as long as the daemon. The end of a helper that a run stopped waiting for tells the chat

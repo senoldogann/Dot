@@ -141,10 +141,10 @@ async def test_the_store_says_a_chat_read_such_content_once_any_of_its_runs_did(
         chat: ThreadRecord = await store.create_thread("t", "test")
         other: ThreadRecord = await store.create_thread("u", "test")
         run: RunRecord = await store.create_run(
-            chat.id, "goal", "chat", "ollama:m", None, "test", None, "standard", None, "ask", False, None, None, None
+            chat.id, "goal", "chat", "ollama:m", None, "test", None, "standard", None, "ask", False, None, None
         )
         later: RunRecord = await store.create_run(
-            chat.id, "go on", "chat", "ollama:m", None, "test", None, "standard", None, "ask", False, None, None, None
+            chat.id, "go on", "chat", "ollama:m", None, "test", None, "standard", None, "ask", False, None, None
         )
         await store.add_event(run.id, "tool_result", {"tool": "web_fetch", "ok": True, "tainted": False})
         assert not await store.chat_ever_tainted(chat.id)
@@ -156,7 +156,7 @@ async def test_the_store_says_a_chat_read_such_content_once_any_of_its_runs_did(
         # A note of Dot's that carried such content marks the run that read it, with no step after it (item 974).
         noted: ThreadRecord = await store.create_thread("v", "test")
         reader: RunRecord = await store.create_run(
-            noted.id, "goal", "chat", "ollama:m", None, "test", None, "standard", None, "ask", False, None, None, None
+            noted.id, "goal", "chat", "ollama:m", None, "test", None, "standard", None, "ask", False, None, None
         )
         await store.add_event(reader.id, "steer", {"text": "a note", "vouches": False, "tainted": True})
         assert await store.chat_ever_tainted(noted.id)

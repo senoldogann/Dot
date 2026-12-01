@@ -23,7 +23,7 @@ async def _agent(store: Store, name: str, role: str = "") -> AgentRecord:
 
 async def _run(store: Store, thread: ThreadRecord, goal: str, agent_id: str | None = None) -> RunRecord:
     return await store.create_run(
-        thread.id, goal, "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, None, agent_id, None
+        thread.id, goal, "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, agent_id, None
     )
 
 
@@ -232,7 +232,6 @@ def _prompt(lead: TeamBrief | None, tool_names: list[str], agent: AgentBrief | N
             tool_names,
             [],
             0,
-            None,
             [],
             agent,
             (),
@@ -336,7 +335,6 @@ def _team_run(agent_id: str | None, parent_run_id: str | None = None) -> RunReco
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=agent_id,
         rewindable=True,
     )

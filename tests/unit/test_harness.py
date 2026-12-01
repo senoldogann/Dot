@@ -52,7 +52,6 @@ def _prompt(style: PromptStyle, harness: GivenText) -> str:
         [],
         [],
         0,
-        None,
         [],
         None,
         (),
@@ -263,7 +262,6 @@ async def test_a_run_records_the_version_it_took(tmp_path: Path) -> None:
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )

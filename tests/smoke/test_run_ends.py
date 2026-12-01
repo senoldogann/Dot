@@ -219,7 +219,6 @@ async def test_a_delegated_run_whose_end_was_not_kept_is_an_error_for_the_run_th
             False,
             None,
             None,
-            None,
         )
         # The parent stays at work (item 941: a helper of a run that has ended does not start).
         await asyncio.to_thread(_refuse_ends, db_path())
@@ -335,7 +334,7 @@ async def test_the_end_of_a_run_masks_the_secrets_dot_holds_in_its_answer_its_ne
             thread: ThreadRecord = await runtime.store.create_thread("Ends", UI_SOURCE)
             run: RunRecord = await runtime.store.create_run(
                 thread.id, GOAL, "task", SCRIPTED_MODEL, None, UI_SOURCE, "medium", "standard", None, "ask", False,
-                None, None, None,
+                None, None,
             )  # fmt: skip
             error: JsonObject = {"message": f"refused {held}", "context": {"url": f"https://x.test/{held}"}}
             await manager._record_end(
@@ -355,26 +354,6 @@ async def test_the_end_of_a_run_masks_the_secrets_dot_holds_in_its_answer_its_ne
             assert held not in json.dumps(finished.data)
             assert finished.data["needs"] == "Ask for ***"
             assert finished.data["goal_blocked"] is True
-        finally:
-            await manager.shutdown()
-
-
-async def test_the_error_of_a_failed_campaign_start_stays_when_its_cleanup_fails_too(
-    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Item 183: when the failed start of a campaign's opening session cannot be stored either, the error of the start
-    is the one raised and no campaign is left; before, the refused delete of the campaign's thread replaced it."""
-    monkeypatch.setattr(manager_module, "RunGate", _gate_refused)
-    async with _runtime(login_env) as runtime:
-        monkeypatch.setattr(runtime.store, "end_run", _end_refused)
-        monkeypatch.setattr(runtime.store, "finish_run", _end_refused)
-        manager: RunManager = RunManager(runtime)
-        try:
-            with pytest.raises(StoreError, match="the gate of the run could not be made"):
-                await manager.start_campaign(
-                    GOAL, "task", SCRIPTED_MODEL, None, UI_SOURCE, None, "standard", None, "yolo", None, (), None, ()
-                )
-            assert await runtime.store.list_campaigns() == []
         finally:
             await manager.shutdown()
 
@@ -417,7 +396,6 @@ async def test_the_half_minute_check_outlives_a_write_the_database_refuses(
             "yolo",
             False,
             None,
-            None,
             secrets.token_hex(16),
         )
         await asyncio.to_thread(_refuse_closing, db_path())
@@ -452,7 +430,6 @@ async def test_the_half_minute_check_outlives_a_read_the_database_refuses(
             None,
             "yolo",
             False,
-            None,
             None,
             secrets.token_hex(16),
         )

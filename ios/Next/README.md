@@ -87,8 +87,8 @@ the caps of item 1731, lowered from the phone, raised on the Mac), Scheduled tas
 switch on each row; edit, run now, delete; + makes a new one, item 1911, and a schedule's History lists its runs,
 each opening its chat), Rules (saved rules and their recent use, draft and preview a rule that asks or leaves the step
 to you, the starting approval mode and the switch to turn free mode off), Memory (the runs' proposed rewrites with Use and Drop, search, a new note, every note to read, edit, pin or
-forget, and the Trash to restore from), Agents (`Agents/`: the list, an agent's page, a chat with it, its model), Campaigns (state, goal, last progress; a campaign's questions, notes and recent sessions; Stop, which asks, Resume and
-Mark achieved as the daemon takes them), Health and version (health checks and restart), Usage,
+forget, and the Trash to restore from), Agents (`Agents/`: the list, an agent's page, a chat with it, its model),
+Health and version (health checks and restart), Usage,
 Skills and Installed plugins (learned skills with their versions, installed plugins; Revert and Remove ask first),
 Maintenance (Dot's and the provider programs' versions, Continue after restart, Diagnostics and Browser). Diagnostics
 reads masked logs and the Mac's process, storage and pause information. Browser manages Dot's window, browser and
@@ -285,9 +285,9 @@ JSON): `-DotNextScene n2-chat`, `n2-asks`, `n2-secret`, `n2-handoff`, `n2-queue`
 Debug builds draw Settings on a daemon served from memory through a `URLProtocol` (`Settings/SettingsFixture.swift`,
 the routes' own JSON): `-DotNextScene settings-home`, `settings-search`, `settings-mac`, `settings-notifications`,
 `settings-general`, `settings-appearance`, `settings-chat`, `settings-voice`, `settings-models`, `settings-caps`, `settings-caps-refused`,
-`settings-schedules`, `settings-schedule-edit`, `settings-rules`, `settings-memory`, `settings-memory-trash`, `settings-system`, `settings-campaigns`, `settings-campaign`, `settings-keys`, `settings-key`,
+`settings-schedules`, `settings-schedule-edit`, `settings-rules`, `settings-memory`, `settings-memory-trash`, `settings-system`, `settings-keys`, `settings-key`,
 `settings-profile`, `settings-general`, `settings-appearance`, `settings-chat`, `settings-voice`, `settings-models`, `settings-caps`, `settings-caps-refused`,
-`settings-schedules`, `settings-schedule-edit`, `settings-rules`, `settings-memory`, `settings-memory-trash`, `settings-system`, `settings-campaigns`, `settings-campaign`,
+`settings-schedules`, `settings-schedule-edit`, `settings-rules`, `settings-memory`, `settings-memory-trash`, `settings-system`,
 `settings-stopped`, `settings-offline`, `settings-key-refused`, `settings-old-daemon`, `settings-web`,
 `settings-connect-apps`, `settings-connect-apps-detail`, `settings-connect-apps-offline`, `pairing`, `pairing-link`. `UITests/SettingsUITests.swift` runs on them, and `SettingsControlsUITests.swift` taps every row of
 Settings and every control of each native page and fails on one after which nothing changed.

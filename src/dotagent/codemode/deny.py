@@ -15,7 +15,6 @@ from dotagent.llm.types import ToolSpec
 _ENDS_THE_RUN: str = "only the model's own turn ends the run"
 _ASKS_THE_OWNER: str = "a question waits for the owner's answer: ask it yourself, outside the code"
 _STARTS_RUNS: str = "it starts or steers another run, agent or chat: do it yourself, outside the code"
-_CAMPAIGN: str = "it belongs to a campaign's own loop, which the code is not part of"
 _OWN_LOOP: str = "it is the run's own: the plan, the groups and the reactions are the model's to keep"
 
 NOT_CALLABLE: dict[str, str] = {
@@ -40,10 +39,6 @@ NOT_CALLABLE: dict[str, str] = {
     "pass_reply": _STARTS_RUNS,
     "schedule_create": "it makes a run that starts later: do it yourself, outside the code",
     "wait_until": "it holds the call for as long as it waits: poll in the code with time.sleep",
-    "campaign_achieved": _CAMPAIGN,
-    "campaign_note": _CAMPAIGN,
-    "campaign_schedule": _CAMPAIGN,
-    "campaign_targets": _CAMPAIGN,
 }
 
 # A family of tools by the start of its names: a terminal session, a call the owner is in, the owner's iPhone.

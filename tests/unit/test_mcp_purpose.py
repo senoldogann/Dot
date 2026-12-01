@@ -294,7 +294,6 @@ def _inputs(tool_names: list[str], purposes: dict[str, McpPurpose]) -> PromptInp
         tool_names,
         [],
         0,
-        None,
         [],
         None,
         (),

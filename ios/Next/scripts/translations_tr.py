@@ -822,7 +822,6 @@ TR: dict[str, str] = {
     'Asks first': 'Önce sorar',
     'Auto': 'Otomatik',
     'Browser': 'Tarayıcı',
-    'Campaigns': 'Kampanyalar',
     'Caps': 'Sınırlar',
     'Channels': 'Kanallar',
     'Check again': 'Yeniden denetle',
@@ -933,7 +932,6 @@ TR: dict[str, str] = {
     'Reading your Mac…': "Mac'in okunuyor…",
     'Release the stop': 'Durdurmayı kaldır',
     'Resets %@': '%@ sıfırlanır',
-    'Resume': 'Sürdür',
     'Review model': 'İnceleme modeli',
     'Rules on the web page': 'Web sayfasındaki kurallar',
     'Running': 'Çalışıyor',
@@ -1641,7 +1639,6 @@ TR.update(
         "A helper of another task": "Başka bir işin yardımcısı",
         "A lesson": "Bir ders",
         "A line may come from content others can write: %@. Read it before you use it.": "Bir satır başkalarının yazabildiği içerikten gelmiş olabilir: %@. Kullanmadan önce oku.",
-        "A session of a campaign": "Bir kampanyanın oturumu",
         "Add": "Ekle",
         "Add to the list": "Listeye ekle",
         "Again": "Yeniden",
@@ -1689,7 +1686,6 @@ TR.update(
         "New": "Yeni",
         "New mail": "Yeni e-posta",
         "Next %@": "Sonraki %@",
-        "Next session at %@": "Sonraki oturum saat %@",
         "No watchers": "İzleyici yok",
         "None yet: make one on your Mac": "Henüz yok: Mac'inde bir tane oluştur",
         "Nothing": "Hiçbir şey",
@@ -1759,7 +1755,6 @@ TR.update(
         "%lld by the reviewer": "%lld tanesi inceleyici tarafından",
         "%lld steps": "%lld adım",
         "%lld tries": "%lld deneme",
-        "%lld campaign sessions": "%lld kampanya oturumu",
         "%lld stopped": "%lld durduruldu",
         "%lld done": "%lld bitti",
         "%lld drafts wait for you": "%lld taslak seni bekliyor",
@@ -1841,7 +1836,6 @@ EN_PLURALS.update(
         "%lld tasks: %@": ("%lld task: %@", "%lld tasks: %@"),
         "%lld steps": ("%lld step", "%lld steps"),
         "%lld tries": ("%lld try", "%lld tries"),
-        "%lld campaign sessions": ("%lld campaign session", "%lld campaign sessions"),
         "%lld drafts wait for you": ("%lld draft waits for you", "%lld drafts wait for you"),
         "%lld minutes before an event": ("%lld minute before an event", "%lld minutes before an event"),
         "%lld decisions made for you (%@)": ("%lld decision made for you (%@)", "%lld decisions made for you (%@)"),
@@ -1903,45 +1897,13 @@ TR.update(
         "Dot does a task by itself, every morning or once at a time you pick.": "Dot bir işi kendi başına yapar: her sabah ya da seçtiğin bir zamanda bir kez.",
     }
 )
-# Settings › Campaigns (item 1895; S2's work of item 1780 carried onto main).
+# Words first written for Settings › Campaigns (item 1895, removed by item 2309), which other pages use.
 TR.update(
     {
-        '%lld sessions': '%lld oturum',
-        'A session is working': 'Bir oturum çalışıyor',
-        'Achieved': 'Ulaşıldı',
         'Active': 'Etkin',
-        "Answer in the campaign's chat.": 'Kampanyanın sohbetinde yanıtla.',
-        'Campaign': 'Kampanya',
-        'Empty: the sessions write what they did here.': 'Boş: oturumlar yaptıklarını buraya yazar.',
-        'Evidence': 'Kanıt',
-        'Goal': 'Hedef',
-        'Goals that Dot keeps working on, one session at a time, until a check confirms they are done.': "Dot'un, bir denetim bittiğini doğrulayana kadar oturum oturum üzerinde çalıştığı hedefler.",
-        'Mark achieved': 'Ulaşıldı olarak işaretle',
-        'Mark this campaign achieved?': 'Bu kampanya ulaşıldı olarak işaretlensin mi?',
-        'Next session %@': 'Sonraki oturum %@',
-        'No campaigns yet': 'Henüz kampanya yok',
-        'No progress recorded yet': 'Henüz ilerleme kaydedilmedi',
-        'No session planned': 'Planlanmış oturum yok',
-        'No session starts after this, and a session that is working now is stopped. You can resume it later.': 'Bundan sonra oturum başlamaz; şu an çalışan oturum da durdurulur. Sonra sürdürebilirsin.',
-        'None yet.': 'Henüz yok.',
-        'Not set yet: the first session records them.': 'Henüz belirlenmedi: ilk oturum kaydeder.',
-        'Nothing checks it: your word closes the campaign, and a session that is working now is stopped.': 'Bunu hiçbir şey denetlemez: kampanyayı senin sözün kapatır; şu an çalışan oturum durdurulur.',
         'Progress': 'İlerleme',
-        'Progress notes': 'İlerleme notları',
-        'Recent sessions': 'Son oturumlar',
-        'Session %lld': 'Oturum %lld',
-        'Sessions': 'Oturumlar',
-        'Setback': 'Aksilik',
-        'Stop this campaign?': 'Bu kampanya durdurulsun mu?',
-        'Strategy': 'Strateji',
-        'Switch on Keep going when you start a task, and Dot works on it until the result is checked.': 'Bir görev başlatırken Devam et seçeneğini aç; Dot sonuç doğrulanana kadar üzerinde çalışır.',
-        'Targets': 'Ölçütler',
-        'Verified by': 'Doğrulama',
-        'Settings › Campaigns': 'Ayarlar › Kampanyalar',
-        'goals sessions keep going stop': 'hedefler oturumlar devam durdur',
     }
 )
-EN_PLURALS.update({"%lld sessions": ("%lld session", "%lld sessions")})
 
 # The composer's model chip as the provider's mark (item 1924).
 TR.update({"Model: %@": "Model: %@"})
@@ -2314,7 +2276,7 @@ TR.update(
         "No key yet": "Henüz anahtar yok",
         "Not checked since the key changed or Dot started": "Anahtar değiştiğinden ya da Dot başladığından beri denetlenmedi",
         "Optional": "İsteğe bağlı",
-        "Optional: an extra checker that reads button labels no rule knows and checks what a campaign claims.": "İsteğe bağlı: hiçbir kuralın bilmediği düğme etiketlerini okuyan ve bir kampanyanın iddialarını denetleyen ek bir denetleyici.",
+        "Optional: an extra checker that reads button labels no rule knows and checks what a task in goal mode claims.": "İsteğe bağlı: hiçbir kuralın bilmediği düğme etiketlerini okuyan ve hedef modundaki bir görevin iddiasını denetleyen ek bir denetleyici.",
         "Optional: the online web search, and ollama.com without the Ollama app. The models the app runs need no key.": "İsteğe bağlı: çevrimiçi web araması ve Ollama uygulaması olmadan ollama.com. Uygulamanın çalıştırdığı modeller anahtar gerektirmez.",
         "Paste the key": "Anahtarı yapıştır",
         "Refused at the last check · ••••%@": "Son denetimde reddedildi · ••••%@",

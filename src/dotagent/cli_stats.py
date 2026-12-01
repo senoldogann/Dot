@@ -549,7 +549,7 @@ def render_learning_health(
 def render_stuck(stuck: StuckWork, failures: FiringFailures) -> list[str]:
     """What waits and will not move on by itself (the code review's O3-O6), counted: the switched-on schedules whose
     firings fail (:mod:`dotagent.scheduler.failures`), each with how many in a row and the last error; the schedules
-    marked as running a run none of theirs is at work on; the active campaigns with no session planned; and the chats
+    marked as running a run none of theirs is at work on; and the chats
     whose queued messages nothing moves on. The chats whose queue waits for the owner are counted apart: they wait for
     a resume, not for a fix."""
     failing: list[tuple[str, FiringFailure]] = [
@@ -560,7 +560,6 @@ def render_stuck(stuck: StuckWork, failures: FiringFailures) -> list[str]:
     parts: dict[str, int] = {
         "failing schedules": len(failing),
         "schedules marked running with no run at work": stuck.stale_schedules,
-        "active campaigns with no session planned": stuck.unplanned_campaigns,
         "chat queues nothing moves on": stuck.stalled_queues,
     }
     said: str = ", ".join(f"{what}: {number}" for what, number in parts.items() if number)

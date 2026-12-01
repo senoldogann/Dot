@@ -62,7 +62,6 @@ def _run(parent: str | None) -> RunRecord:
         once=None,
         approvals="ask",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )
@@ -145,38 +144,6 @@ def test_the_keys_are_made_once_private_and_reused(tmp_path: Path) -> None:
         ("run_finished", {"status": "cancelled"}, None, None),
         ("goal_check", {"decision": "achieved", "final": True}, None, None),
         ("run_finished", {"status": "done", "result": "Done.", "needs": ""}, "run-0", None),
-        (
-            "campaign_ended",
-            {
-                "campaign_id": "cmp-1",
-                "title": "Fifty leads",
-                "status": "achieved",
-                "note": "The goal checker accepted the outcome: leads.csv has 50 leads.",
-            },
-            None,
-            PushMessage(
-                title="A campaign is achieved",
-                body="Fifty leads: The goal checker accepted the outcome: leads.csv has 50 leads.",
-                route="#/campaigns/cmp-1",
-                state="done",
-            ),
-        ),
-        (
-            "campaign_ended",
-            {
-                "campaign_id": "cmp-1",
-                "title": "Fifty leads",
-                "status": "stopped",
-                "note": "Stopped after 30 sessions: [agent] campaign_max_sessions is 30.",
-            },
-            "run-0",
-            PushMessage(
-                title="A campaign stopped",
-                body="Fifty leads: Stopped after 30 sessions: [agent] campaign_max_sessions is 30.",
-                route="#/campaigns/cmp-1",
-                state="idle",
-            ),
-        ),
         ("run_started", {}, None, None),
     ],
 )
@@ -421,14 +388,12 @@ def test_a_blocked_end_is_told_under_needs_you() -> None:
     assert blocked is not None and message_group("run_finished", blocked) == "needs_you"
 
 
-def test_the_end_of_a_schedules_run_is_its_schedules_to_tell_but_a_campaigns_session_is_told_here() -> None:
-    """Item 461: a run a schedule started is told by its schedule, at its level (``schedule_run_ended``); a campaign's
-    session carries the same source and keeps the run's own notice."""
+def test_the_end_of_a_schedules_run_is_its_schedules_to_tell() -> None:
+    """Item 461: a run a schedule started is told by its schedule, at its level (``schedule_run_ended``)."""
     ended: EventRecord = _event("run_finished", {"status": "failed", "result": "The site moved.", "needs": ""})
     scheduled: RunRecord = _run(None).model_copy(update={"source": "schedule"})
     assert push_message(ended, scheduled) is None
-    session: RunRecord = scheduled.model_copy(update={"campaign_id": "cmp-1"})
-    assert push_message(ended, session) == task_notice("A task failed", "run-1", "failed")
+    assert push_message(ended, _run(None)) == task_notice("A task failed", "run-1", "failed")
 
 
 def test_the_end_of_a_run_that_waits_on_the_owner_says_it_waits_not_done() -> None:
@@ -611,7 +576,7 @@ async def test_a_subscription_is_the_phones_that_registered_it_and_goes_with_tha
 
 def test_every_kind_of_push_is_told_as_one_of_three_kinds_the_owner_switches() -> None:
     """Item 1421: what asks the owner, and Dot's own failures they are to look at, is ``needs_you``; what is ready for
-    them to look over ``ready``; the end of a run, a schedule's run or a campaign ``done``. A kind of push that names no
+    them to look over ``ready``; the end of a run or a schedule's run ``done``. A kind of push that names no
     group is not a push, so a new one cannot join ``PUSH_KINDS`` without the owner being able to switch it."""
     assert PUSH_GROUPS == ("needs_you", "ready", "done")
     by_group: dict[str, set[str]] = {group: set() for group in PUSH_GROUPS}
@@ -629,7 +594,7 @@ def test_every_kind_of_push_is_told_as_one_of_three_kinds_the_owner_switches() -
             "learning_stalled",
         },
         "ready": {"draft_created", "owner_told"},
-        "done": {"run_finished", "campaign_ended", "schedule_run_ended"},
+        "done": {"run_finished", "schedule_run_ended"},
     }
     # What a run asks of the owner is what ``push_message`` builds a card's message for: each is ``needs_you``.
     assert {kind for kind in PUSH_KINDS if push_group(kind) == "needs_you"} >= push._ASKED_KINDS

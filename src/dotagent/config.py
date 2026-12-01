@@ -548,14 +548,12 @@ class AgentConfig(FrozenModel):
     goal_patience: int = Field(ge=0)
     run_max_minutes: float = Field(ge=0, allow_inf_nan=False)
     run_max_tokens: int = Field(ge=0)
+    # Read by nothing since item 2309 removed campaigns; kept so that an older config.toml that sets them still loads.
     campaign_gap_minutes: float = Field(gt=0, allow_inf_nan=False)
     campaign_wait_hours: float = Field(ge=0, allow_inf_nan=False)
     campaign_patience_sessions: int = Field(ge=1)
     campaign_max_sessions: int = Field(ge=0)
-    # A campaign whose sessions failed this many times in a row stops, saying so (item 724); 0: never.
     campaign_failed_sessions: int = Field(ge=0)
-    # Read by nothing since item 579, which has a campaign follow [browser] mode; kept so that an older config.toml
-    # that sets it still loads.
     campaign_browser: BrowserMode
     consult_max_per_run: int = Field(ge=0)
     # The most hand-offs between agents in a row (a delegated or messaged run, a work order, the lead's run woken by its
@@ -1533,8 +1531,9 @@ class JudgeConfig(FrozenModel):
     named by ``api_key_env``. ``timeout_s`` bounds one judgment, retries included. With ``second_opinion`` each
     question is asked a second time in an independent phrasing, and the two answers have to agree before the judge
     acts on them. The judge_items tool (:mod:`dotagent.tools.judge_items`) uses the same key, address, model and
-    timeout whatever ``provider`` says, and asks about ``items_per_request`` items in one request; so do the post tools
-    of a campaign (:mod:`dotagent.tools.posts`), whose check of a draft fires at ``draft_check_threshold``."""
+    timeout whatever ``provider`` says, and asks about ``items_per_request`` items in one request.
+    ``draft_check_threshold`` is read by nothing since item 2309 removed campaigns and their post tools; it stays so
+    that an older config.toml that sets it still loads."""
 
     provider: JudgeProvider
     api_key_env: str

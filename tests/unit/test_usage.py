@@ -24,7 +24,7 @@ def _at(back: int, hour: float, today: datetime) -> float:
 async def _run(store: Store, goal: str, steps: int, tokens_in: int, tokens_out: int) -> RunRecord:
     thread = await store.create_thread(goal, "ui")
     run: RunRecord = await store.create_run(
-        thread.id, goal, "task", "claude_code:opus", None, "ui", None, "standard", None, "ask", False, None, None, None
+        thread.id, goal, "task", "claude_code:opus", None, "ui", None, "standard", None, "ask", False, None, None
     )
     await store.add_run_tokens(run.id, tokens_in, tokens_out)
     await store.set_run_steps(run.id, steps)

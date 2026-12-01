@@ -48,7 +48,6 @@ def _run(status: RunStatus) -> RunRecord:
         once=None,
         approvals="yolo",
         goal_mode=False,
-        campaign_id=None,
         agent_id=None,
         rewindable=False,
     )

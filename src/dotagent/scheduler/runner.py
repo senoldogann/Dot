@@ -1,5 +1,4 @@
-"""The scheduler: starts the runs of the schedules that are due, and the sessions of the campaigns that are, for
-as long as the Dot daemon lives."""
+"""The scheduler: starts the runs of the schedules that are due, for as long as the Dot daemon lives."""
 
 import asyncio
 import sys
@@ -435,19 +434,16 @@ class Scheduler:
         return False
 
     async def tick(self, now: float) -> None:
-        """Fire every switched-on schedule that is due at ``now``, start the next session of every active campaign
-        that is, and start the reflection when its time has come. A campaign's session is never skipped as overdue:
-        the campaign goes on where it stopped. While the owner's emergency stop is engaged, no campaign starts a
-        session (each waits for the release; the stop is looked at before each one) and no schedule fires
-        (:meth:`_fire`). Learning that has stopped by the clock is told to the owner (:meth:`_check_learning`). The
-        parts are done each on its own: one that fails is logged where it failed and keeps the others from nothing. The
-        failures of the parts that fire schedules and start sessions are raised together at the end, as an
-        ``ExceptionGroup``, and a tick that raises counts towards the end of the loop (:meth:`_tick_forever`); a
-        failure of the others (the reflection, the harness's step, the record of how learning fares, Dot's own
-        initiative of item 715, the follow-up of the work orders of item 907, the embedding of notes that have no
-        vector) is logged at each tick with the part's name and never raises (item 688)."""
+        """Fire every switched-on schedule that is due at ``now``, and start the reflection when its time has come.
+        While the owner's emergency stop is engaged no schedule fires (:meth:`_fire`). Learning that has stopped by the
+        clock is told to the owner (:meth:`_check_learning`). The parts are done each on its own: one that fails is
+        logged where it failed and keeps the others from nothing. The failures of the parts that fire schedules are
+        raised together at the end, as an ``ExceptionGroup``, and a tick that raises counts towards the end of the loop
+        (:meth:`_tick_forever`); a failure of the others (the reflection, the harness's step, the record of how learning
+        fares, Dot's own initiative of item 715, the follow-up of the work orders of item 907, the embedding of notes
+        that have no vector) is logged at each tick with the part's name and never raises (item 688)."""
         failures: list[Exception] = []
-        for part in (self._fire_due, self._retry_due, self._start_due_sessions):
+        for part in (self._fire_due, self._retry_due):
             try:
                 await part(now)
             except Exception as exc:
@@ -586,15 +582,6 @@ class Scheduler:
         """Fire every switched-on schedule that is due at ``now``, each on its own (:meth:`_fire_alone`)."""
         for record in await self._runtime.store.due_schedules(now):
             await self._fire_alone(record, now)
-
-    async def _start_due_sessions(self, now: float) -> None:
-        """Plan again the campaigns a failed end left without a next session (item 1104), and start the next session of
-        every active campaign that is due at ``now``, while the emergency stop is not engaged."""
-        await self._manager.replan_stalled_campaigns(now)
-        for campaign in await self._runtime.store.due_campaigns(now):
-            if await _emergency_stop_engaged():
-                break
-            await self._start_session(campaign.id)
 
     async def _reflect_if_due(self, now: float) -> None:
         """Start the reflection in a task when its daily time has passed since the last one (or the last attempt). While
@@ -1761,12 +1748,6 @@ class Scheduler:
             return
         missed: ScheduleMissed = ScheduleMissed(schedule_id=record.id, name=record.name, status=status)
         await self._runtime.bus.emit(SYSTEM_RUN_ID, SCHEDULE_MISSED_EVENT, missed.model_dump(), False)
-
-    async def _start_session(self, campaign_id: str) -> None:
-        try:
-            await self._manager.start_session(campaign_id)
-        except DotError as exc:
-            log.error("campaign_session_start_failed", campaign_id=campaign_id, error=exc.message, context=exc.context)
 
     async def _watch(self, schedule_id: str, run_id: str, level: NotifyLevel, by_hand: bool = False) -> None:
         """Write the outcome of a run to its schedule once the run is over, with its row of failed runs (item 458); a

@@ -1395,7 +1395,6 @@ async def test_the_steps_of_a_run_it_delegated_are_not_told_but_the_delegating_i
         False,
         None,
         None,
-        None,
     )
     clock.now = 8016.0
     await _does(runtime, helper, "shell", command="a helper's command")

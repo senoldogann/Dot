@@ -198,8 +198,7 @@ another family only, above). A refused key or access and a missing key end the r
 run that needs you asks you first. On a spent credit, a limit or a technical block the run goes on from the same step, with the tools
 that step had, on the first standby model that can take it over, the model is told, and the timeline shows the switch,
 which the model chip follows. The phone shows it as a note of Dot's at the step (item 2317), and the web and the phone both give the reason in the app's language. The run's reasoning level becomes the nearest one the new model offers, the lower of two as near, the cheaper: one rule (`choose_effort` in `llm/traits.py`) for a call, a standby model and a schedule's firing (item 1307). A run takes each
-model once at most, in the order of the list, and never goes back to one it left. The goal check of a goal-mode run (and
-a campaign's claim of its outcome) goes down the same list when the review model cannot answer for the same reasons
+model once at most, in the order of the list, and never goes back to one it left. The goal check of a goal-mode run goes down the same list when the review model cannot answer for the same reasons
 (item 1354), or because its server is down (item 2273: on 2026-11-30 three finished runs ended failed for a check
 model's HTTP 503 with the next model unasked): a run whose work was done no longer ends failed only because the review
 model's quota was spent or its service was down; when no
@@ -704,8 +703,8 @@ asks it for Extra high and tells the run, in its instructions, to split the goal
 result goes to a helper of its own (a `delegate`, several in one turn, each with its plan step), and the run does itself
 only what joins or checks their reports; the helpers work at the run's level, or at the one their agent names. The pill
 reads the choice until the message goes, and the next message goes with the level the chat keeps, which the choice never
-changes. The run keeps it as it was started: the run that resumes it, the one that carries on after an answered question
-and every session of a campaign started with it (`once` in `POST /api/runs` and in the queue, `ultrathink` or
+changes. The run keeps it as it was started: the run that resumes it, and the one that carries on after an answered question
+(`once` in `POST /api/runs` and in the queue, `ultrathink` or
 `ultracode`; the facts under the side panel's More say `Max, Ultrathink`). A model without the level is refused (a 422
 over HTTP), and a helper, which cannot delegate, is never told to split. The names are Claude Code's, where ultrathink
 is a word in a

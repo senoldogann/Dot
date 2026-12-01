@@ -661,7 +661,6 @@ def _prompt(tool_names: list[str], skills: list[Skill], left: int, left_names: t
             tool_names,
             skills,
             left,
-            None,
             [],
             None,
             (),

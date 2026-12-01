@@ -276,7 +276,7 @@ class ChannelRouter:
         stop: bool = is_stop(text)
         if not stop and await _emergency_stop_engaged():
             # A message on a channel is a way to start a run from away, and the owner's emergency stop holds every
-            # way a run starts without the owner at the Mac: the scheduler, the campaigns and the watchers look at the
+            # way a run starts without the owner at the Mac: the scheduler and the watchers look at the
             # same file (item 611). The message starts nothing and queues nothing (a queued one starts its run when
             # the one at work ends, stop or no stop), and the owner, who sees no run, is told why and how to go on.
             # ``/stop`` is run in any case, and so is pairing, which is not the router's.

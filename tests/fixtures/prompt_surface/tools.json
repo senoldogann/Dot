@@ -1,6 +1,6 @@
 [
   {
-    "description": "Add a proof check: a command that must exit 0 before the run (or, in a campaign's session, the campaign) counts as done, such as the tests of what you changed. Dot runs every check when you finish with success and sends you back with the output of one that fails. At most 5; a check cannot be changed or removed. Add one when the owner names a check that must pass, or when the goal has a command that proves it.",
+    "description": "Add a proof check: a command that must exit 0 before the run counts as done, such as the tests of what you changed. Dot runs every check when you finish with success and sends you back with the output of one that fails. At most 5; a check cannot be changed or removed. Add one when the owner names a check that must pass, or when the goal has a command that proves it.",
     "name": "add_proof",
     "parameters": {
       "additionalProperties": false,

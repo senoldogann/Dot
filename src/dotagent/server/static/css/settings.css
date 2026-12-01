@@ -4181,7 +4181,7 @@
   }
 }
 
-/* A list row that has words and buttons (Campaigns, Schedules, notes) is, on a phone, a head and what hangs under it
+/* A list row that has words and buttons (Schedules, notes) is, on a phone, a head and what hangs under it
    (item 436): the lead (a face or a switch), the title and the buttons on the first line, and the chips, text and
    times under them across the row's whole width, where the lead took a column and the buttons a line of their own.
    Every other row (a face with a line at its side, a chevron, a size, a tile's way) keeps the wrapping row it was. */

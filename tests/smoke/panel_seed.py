@@ -116,7 +116,6 @@ async def _run(
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(run.id, status, result, {"status": status, "result": result, "needs": ""})
     await asyncio.sleep(0.01)

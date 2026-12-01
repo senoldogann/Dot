@@ -227,7 +227,6 @@ async def _chat_run(store: Store) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
 
 

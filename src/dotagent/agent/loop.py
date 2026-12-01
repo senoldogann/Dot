@@ -22,7 +22,6 @@ from dotagent.agent.attachments import (
     steer_event,
 )
 from dotagent.agent.cache_report import cache_ttl_for
-from dotagent.agent.campaign import session_number
 from dotagent.agent.chat_title import thread_title
 from dotagent.agent.compact import (
     drop_old_images,
@@ -354,7 +353,6 @@ from dotagent.store.kinds import KindPlan, kind_plan
 from dotagent.store.models import (
     NO_PICKS,
     AgentRecord,
-    CampaignRecord,
     EventRecord,
     MemoryRecord,
     ProofCheck,
@@ -369,7 +367,6 @@ from dotagent.store.perf import START_READS_EVENT
 from dotagent.store.stats import ACT_TOOLS, ModelProfile
 from dotagent.terminal.session import TerminalSession, ended_notices
 from dotagent.tools.browser import withheld_vault_tools
-from dotagent.tools.campaign import CAMPAIGN_TOOLS
 from dotagent.tools.consult import CONSULT_TOOL
 from dotagent.tools.context import AskMode, Spawner, ToolContext
 from dotagent.tools.delegate import DELEGATE_SOURCE, DELEGATE_TOOL, closing_step, delegated_evidence
@@ -410,7 +407,6 @@ from dotagent.tools.office import (
     SEND_TO_CHAT_TOOL,
 )
 from dotagent.tools.phone_app import PHONE_APP_TOOLS
-from dotagent.tools.posts import POST_TOOLS
 from dotagent.tools.recall import RECALL_TOOL
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
 from dotagent.tools.scope import SCOPE_ADD_TOOL
@@ -588,12 +584,6 @@ _FAILED_FINISH_NOTE: str = (
 # A run that called finish in the same reply as a call that did not work was sent back once (item 552).
 FINISH_AFTER_FAILURE_EVENT: str = "finish_after_failure"
 _NO_PLAN: str = "The agent has not written a plan."
-_CAMPAIGN_TARGETS_NOTE: str = (
-    "[system note] The campaign has no targets yet. Record them with campaign_targets (the outcome, measurable, and "
-    "how a session verifies it), then end the session again with your complete final answer."
-)
-# A session of a campaign that wanted to end while the campaign had no targets was sent back once.
-CAMPAIGN_TARGETS_EVENT: str = "campaign_targets_reminder"
 # The note that steers a run toward batches after single-action steps in a row (item 23).
 SINGLE_ACTION_EVENT: str = "single_action_steer"
 _SWITCH_NOTE: str = (
@@ -1641,8 +1631,8 @@ def handed_back_end(ended: RunOutcome) -> RunOutcome:
 
 def hands_back(ended: RunOutcome, run: RunRecord) -> bool:
     """Whether ``ended``, a finish of ``run``, is handed back (item 2243): a finish without success of a run another
-    run asked (a helper, an agent it messaged), not a campaign's session, whose campaign follows its own failures."""
-    return ended.status == "failed" and run.parent_run_id is not None and run.campaign_id is None
+    run asked (a helper, an agent it messaged)."""
+    return ended.status == "failed" and run.parent_run_id is not None
 
 
 EVIDENCE_REMINDER_EVENT: str = "evidence_reminder"
@@ -1687,14 +1677,13 @@ async def _owner_blocked_end(
     the scheduler writes into the run's first message, where only Dot's words are; item 1952). Any other run at the top
     of a chat waits on them when its finish says what it needs from them, or it left them a card still open: an
     approval, a question or a step kept for them (item 2070), whose answer carries the work on. A helper (its need is
-    the run's that asked it) and a session of a campaign (its campaign follows its needs and questions) fail, and so
-    does a run that cannot reach its goal and asked nothing of the owner."""
+    the run's that asked it) fails, and so does a run that cannot reach its goal and asked nothing of the owner."""
     if verdict.decision != "blocked":
         return settled
     asked: bool = ended.needs.strip() != ""
     if await _is_firing(agent.runtime, agent.run):
         waits: bool = asked or OWNER_WAIT_OPEN in goal.content
-    elif agent.run.parent_run_id is not None or agent.run.campaign_id is not None:
+    elif agent.run.parent_run_id is not None:
         waits = False
     else:
         waits = asked or await _left_for_the_owner(agent.runtime, agent.run.id)
@@ -1705,10 +1694,10 @@ async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     """``ended``, or the end of a run with no goal check (goal mode off) that stopped on the owner (item 2130): a run at
     the top of a chat that did not reach its goal and left them a card still open (the questions of its finish, a
     question or a step it left) waits on them, as a goal check's blocked verdict makes it (item 2070,
-    :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A helper, a
-    session of a campaign and a run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply;
+    :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A helper and a
+    run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply;
     resumed ones too), whose own follow-ups read a failed end, keep their end."""
-    if ended.status != "failed" or agent.run.parent_run_id is not None or agent.run.campaign_id is not None:
+    if ended.status != "failed" or agent.run.parent_run_id is not None:
         return ended
     # An origin that cannot be read (a resume chain whose first run is gone) may be a firing: it keeps its end too.
     origin: str | None = await origin_source(agent.runtime, agent.run)
@@ -1918,18 +1907,6 @@ async def _run_proof(
     return ran, outcomes
 
 
-async def browser_of(runtime: Runtime, run: RunRecord) -> BrowserSession:
-    """The browser session the run works in: the one its campaign asked for (a delegated run follows its parent's
-    campaign), else the daemon's."""
-    campaign_id: str | None = run.campaign_id
-    if campaign_id is None and run.parent_run_id is not None:
-        campaign_id = (await runtime.store.get_run(run.parent_run_id)).campaign_id
-    if campaign_id is None:
-        return runtime.browser
-    campaign: CampaignRecord = await runtime.store.get_campaign(campaign_id)
-    return runtime.browsers.session_for(campaign.browser)
-
-
 def _with_phone_state(runtime: Runtime, tool_names: Sequence[str], inputs: PromptInputs) -> PromptInputs:
     """``inputs`` naming the iPhone when the run has its tool (and the phone is on), else as they are."""
     if runtime.phone is None or not tools_in(tool_names, "phone"):
@@ -1942,10 +1919,6 @@ async def _agent_folder(workspace: Path, agent_id: str) -> Path:
     folder: Path = agent_folder(workspace, agent_id)
     await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
     return folder
-
-
-async def _session_number(agent: AgentRun, campaign_id: str) -> int:
-    return session_number(await agent.runtime.store.campaign_sessions(campaign_id), agent.run.id)
 
 
 def free_mode_line(runtime: Runtime) -> str:
@@ -2038,7 +2011,7 @@ async def gather_prompt_facts(
         lead=team_brief(await runtime.store.find_team(thread.team_id), tuple(team), run),
         listing=listed_skills(skills.skills, subject, close_to_title, runtime.config.skills.listed),
         fitting=listed_skills(skills.skills, query, close, runtime.config.skills.listed),
-        browser=await browser_of(runtime, run),
+        browser=runtime.browser,
         # What each MCP server's group is for, from what the hub learned when it connected (item 659): nothing is asked
         # of a server now. ``[agent] mcp_purposes = false`` leaves the lines as they were, the evals' other arm.
         purposes=runtime.mcp.purposes(held) if config.mcp_purposes else {},
@@ -2084,7 +2057,6 @@ async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence
             tools_in_order(tools, facts.subject),
             facts.listing.skills,
             facts.listing.left,
-            None if run.campaign_id is None else await _session_number(agent, run.campaign_id),
             facts.helpers,
             None
             if record is None
@@ -3380,8 +3352,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     specs: tuple[ToolSpec, ...] = specs_for_mode(runtime.registry, run.mode) if info.tools else ()
     if run.parent_run_id is not None:
         specs = tuple(spec for spec in specs if spec.name not in NOT_FOR_DELEGATED_RUNS)
-    if run.campaign_id is None:
-        specs = tuple(spec for spec in specs if spec.name not in CAMPAIGN_TOOLS | POST_TOOLS)
     specs = terminal_specs_for_run(specs, run)
     # The agent the run belongs to (item 86) bounds its tools: the ones it names, the core tools in any case, and the
     # MCP servers the owner opened to it (item 415): the ones picked for its message or an earlier one of its chat.
@@ -3693,7 +3663,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     proof_looks: int = 0
     plan_handed: bool = False if restored is None else restored.plan_handed
     failure_reminded: bool = False
-    targets_reminded: bool = False
     paths_reminded: bool = False
     # Whether the run was sent back once for acts no call of it was seen to hold (item 2096).
     evidence_reminded: bool = False
@@ -4425,8 +4394,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         # Otherwise a finish that came in the reply of a call that did not work is sent back once, to read what
         # happened (item 552). Outside a chat, a plan with open steps does not end the run: each finish is sent back
         # until the steps are closed or abandoned (done, failed or skipped), and at most stall_limit times, after
-        # which goal mode's checker decides or the progress stop ends the run, so the reminders cannot spin. A
-        # session of a campaign that has no targets yet is reminded once, and, with verify_answer_paths, an answer
+        # which goal mode's checker decides or the progress stop ends the run, so the reminders cannot spin. With
+        # verify_answer_paths, an answer
         # that names paths that do not exist is sent back once; then goal mode lets the checker decide.
         if unread and not failure_reminded:
             failure_reminded = True
@@ -4509,16 +4478,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                     plan_lines(await current_plan(agent)),
                 )
                 return run_end(agent, history, goal, RunOutcome(status="failed", result=stopped_plan, needs=""), facts)
-        if (
-            run.campaign_id is not None
-            and not targets_reminded
-            and not (await runtime.store.get_campaign(run.campaign_id)).targets
-        ):
-            targets_reminded = True
-            nudges = 0
-            history.append(await _stored_note(agent, _CAMPAIGN_TARGETS_NOTE))
-            await runtime.bus.emit(run.id, CAMPAIGN_TARGETS_EVENT, {}, True)
-            continue
         if config.verify_answer_paths and not paths_reminded and run.mode != "chat" and ended.status == "done":
             missing: tuple[str, ...] = await _missing_in_answer(agent, ended.result, facts)
             if missing:

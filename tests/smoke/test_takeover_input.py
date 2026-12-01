@@ -2,7 +2,7 @@
 headless Chrome: the screen's taps, scrolls and keys, sent as fractions of the picture, reach the page whatever its zoom
 or size; input waits out a step under way and lands only while the run is held; a page that fails keeps what was typed
 out of its error. Through the daemon: a run held from the screen, in a browser without a window, takes the owner's input
-and records counts only, the routes answer the owner only, and a campaign's cast and input come from its own browser.
+and records counts only, and the routes answer the owner only.
 
 The run is played by the scripted model (no model quota)."""
 
@@ -22,10 +22,9 @@ from structlog.testing import capture_logs
 
 from dotagent.agent.gate import HANDBACK_EVENT, TAKEOVER_EVENT
 from dotagent.agent.manager import RunManager
-from dotagent.browser.attach import DebugEndpoint
 from dotagent.browser.remote_input import InputBatch, InputEvent, InputResult, InputTally, ScreenHold, dispatch
 from dotagent.browser.session import BrowserSession, no_runs_at_work
-from dotagent.browser.types import Frame, ScriptRun, Viewport
+from dotagent.browser.types import ScriptRun, Viewport
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError, RunConflict
 from dotagent.evals.runner import SCRIPTED_MODEL
@@ -37,7 +36,6 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
-from dotagent.server.stream import OPENING
 from dotagent.store.models import EventRecord, RuleRecord, RunRecord
 from dotagent.tools.meta import FINISH_TOOL
 
@@ -550,57 +548,6 @@ async def test_the_input_routes_answer_only_the_owner(served: str) -> None:
             assert foreign.status_code == 403, (path, foreign.text)
             renamed: httpx.Response = await bare.post(path, json=body, headers={**owner, "Host": "evil.example"})
             assert renamed.status_code == 421, (path, renamed.text)
-
-
-async def test_the_cast_and_the_input_of_a_campaign_come_from_its_own_browser(
-    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A campaign working in the owner's Chrome casts and takes input there, where Take over brings its tab up
-    (item 136); the daemon's own Chrome is not asked. The sessions are stood in for: no Chrome is started."""
-    asked: list[str] = []
-    owners: BrowserSession = runtime.browsers.session_for("attach")
-
-    async def cast_there(thread_id: str) -> AsyncIterator[Frame | None]:
-        asked.append("cast")
-        yield Frame(url="https://example.test/", data=b"\xff\xd8 a frame")
-
-    async def input_there(thread_id: str, events: list[InputEvent], hold: ScreenHold) -> InputResult:
-        asked.append("input")
-        return InputResult(accepted=len(events), url="https://example.test/", width=1280, height=860)
-
-    async def not_here(thread_id: str) -> AsyncIterator[Frame | None]:
-        raise AssertionError("the daemon's own Chrome was asked")
-        yield None
-
-    def chrome_is_open(data_dir: Path) -> DebugEndpoint:
-        return DebugEndpoint(port=9222, path="/devtools/browser/test")
-
-    monkeypatch.setattr(owners, "screencast", cast_there)
-    monkeypatch.setattr(owners, "send_input", input_there)
-    monkeypatch.setattr(owners, "current_url", lambda thread_id: "https://example.test/")
-    monkeypatch.setattr(runtime.browser, "screencast", not_here)
-    monkeypatch.setattr("dotagent.agent.manager.read_debug_endpoint", chrome_is_open)
-    MODEL.script = ScriptedProvider(_PROVIDER, [_call("shell", {"command": "sleep 5"}), _FINISH, _FINISH])
-    campaign: RunRecord = await manager.start_campaign(
-        "Wait", "task", SCRIPTED_MODEL, None, "test", None, "standard", None, "yolo", None, (), "attach", ()
-    )
-    try:
-        taken: httpx.Response = await client.post(f"/api/runs/{campaign.id}/takeover/screen")
-        assert taken.status_code == 202, taken.text
-        sent: httpx.Response = await client.post(f"/api/runs/{campaign.id}/input", json=_tapped(_BUTTON))
-        assert sent.status_code == 200 and sent.json()["url"] == "https://example.test/", sent.text
-        async with client.stream("GET", f"/api/runs/{campaign.id}/screencast") as cast:
-            frames: AsyncIterator[bytes] = cast.aiter_bytes()
-            # The stream's opening line (item 709), then its first frame.
-            assert await asyncio.wait_for(anext(frames), _RUN_WAIT_S) == OPENING
-            first: bytes = await asyncio.wait_for(anext(frames), _RUN_WAIT_S)
-        assert b"https://example.test/" in first
-        assert sorted(asked) == ["cast", "input"]
-        await client.post(f"/api/runs/{campaign.id}/handback")
-    finally:
-        manager.cancel(campaign.id)
-        async with asyncio.timeout(_RUN_WAIT_S):
-            await manager.wait(campaign.id)
 
 
 def _opened(site: _Site) -> ScriptedProvider:

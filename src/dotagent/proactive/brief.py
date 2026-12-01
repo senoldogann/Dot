@@ -4,7 +4,7 @@ owner should know at the start of the day and whose first line goes to their pho
 It is an ordinary schedule in everything the scheduler does (it shows in the list with a label, switches off there,
 fires once, counts its failures), with four differences. Its run mode is ``research``, so the run can read and never
 act. Its goal is built each time it fires (:func:`prepare`), from what Dot knows of itself: the questions and approvals
-that wait, the drafts that wait, the runs that failed since the last brief, the campaigns at work and the schedules
+that wait, the drafts that wait, the runs that failed since the last brief and the schedules
 that fire today, which the run reads in a fenced block of Dot's own record, before its goal, as it reads the digest of a
 schedule's earlier runs; the goal itself stays Dot's few words and the owner's own lines, since the reviewer takes the
 goal as the owner's instruction. Its chat is one for all briefs, named for it, each day a new run in it. And the end of
@@ -50,7 +50,6 @@ from dotagent.scheduler.timing import format_local
 from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
-    CampaignRecord,
     DraftRecord,
     RunRecord,
     ScheduleOptions,
@@ -353,7 +352,7 @@ def _section(title: str, lines: Sequence[str], total: int) -> list[str]:
 class Quoted(FrozenModel):
     """A part of Dot's record as the run reads it: its ``lines``, and the ids of the runs whose words they quote. The
     brief's run takes the taint of those runs (item 243: a run that reads another's words starts as untrusted as that
-    run ended), since a question, a draft, a failed run's last words or a campaign's note may carry what a page or a
+    run ended), since a question, a draft, or a failed run's last words may carry what a page or a
     mail said to a run that read it."""
 
     lines: tuple[str, ...]
@@ -456,28 +455,6 @@ async def _retried(store: Store, since: float, now: float) -> Quoted:
     return Quoted(lines=tuple(_section(title, shown, len(going))), run_ids=tuple(dict.fromkeys(run_ids)))
 
 
-async def _campaigns(store: Store, zone: ZoneInfo) -> Quoted:
-    """The campaigns at work, each with its next session and the last thing its ledger says; the runs of those last
-    notes are the ones whose words are quoted (a note of the harness has none)."""
-    active: list[CampaignRecord] = [item for item in await store.list_campaigns() if item.status == "active"]
-    shown: list[str] = []
-    noted: list[str] = []
-    for campaign in active[:_SHOWN]:
-        entries = await store.campaign_entries(campaign.id, 1)
-        if entries and entries[-1].run_id is not None:
-            noted.append(entries[-1].run_id)
-        session: str = (
-            "no session is planned"
-            if campaign.next_session_at is None
-            else f"its next session is {_clock(campaign.next_session_at, zone)}"
-        )
-        latest: str = (
-            "" if not entries else f"; its last note, {entries[-1].kind}: {quoted(entries[-1].text, _QUOTE_CHARS)}"
-        )
-        shown.append(f"- {quoted(campaign.title, _NAME_CHARS)} is at work: {session}{latest}")
-    return Quoted(lines=tuple(_section("Campaigns at work", shown, len(active))), run_ids=tuple(dict.fromkeys(noted)))
-
-
 async def _objectives(store: Store) -> Quoted:
     """The owner's objectives and the work orders that serve them (items 907, 908): what the brief and the look for work
     serve. What a run wrote after it read outside content is counted, not quoted, so no run's taint is carried."""
@@ -489,16 +466,15 @@ async def _orders(store: Store) -> Quoted:
     return Quoted(lines=tuple(await order_lines(store)), run_ids=())
 
 
-async def record_parts(store: Store, since: float, zone: ZoneInfo) -> list[Quoted]:
+async def record_parts(store: Store, since: float) -> list[Quoted]:
     """The parts of Dot's record that are not the brief's own, for a run that looks for work on Dot's own initiative
-    (item 715): what waits for the owner, the objectives and work orders (items 907, 908), the runs that failed since
-    ``since`` and the campaigns at work."""
+    (item 715): what waits for the owner, the objectives and work orders (items 907, 908), and the runs that failed
+    since ``since``."""
     return [
         await _waiting(store),
         await _objectives(store),
         await _orders(store),
         await _failed(store, since),
-        await _campaigns(store, zone),
     ]
 
 
@@ -599,7 +575,6 @@ async def prepare(runtime: Runtime, record: ScheduleRecord, now: float, zone: Zo
         await _plugins(store),
         await _failed(store, since),
         await _retried(store, since, now),
-        await _campaigns(store, zone),
         await _today(store, record, now, zone),
     ]
     record_lines: list[str] = [line for part in parts for line in part.lines]

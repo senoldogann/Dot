@@ -26,7 +26,6 @@ async def _chat(store: Store, title: str, source: str, agent_id: str | None) -> 
         None,
         "ask",
         False,
-        None,
         agent_id,
         None,
     )
@@ -78,7 +77,6 @@ async def test_a_message_to_the_agent_in_an_older_chat_makes_that_chat_its_home(
             None,
             "ask",
             False,
-            None,
             "agt_scout",
             None,
         )

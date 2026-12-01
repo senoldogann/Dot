@@ -40,7 +40,6 @@ def _inputs(style: PromptStyle) -> str:
             ["shell"],
             [],
             0,
-            None,
             [],
             None,
             (),

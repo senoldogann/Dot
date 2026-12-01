@@ -403,7 +403,6 @@ async def test_a_run_says_which_version_of_the_harness_it_took(tmp_path: Path) -
             False,
             None,
             None,
-            None,
         )
         assert run.harness_version is None
         version: HarnessVersion = await _version(store)

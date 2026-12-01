@@ -4,7 +4,7 @@
 import { tCount, t } from "./i18n.js";
 
 /** How the tasks Dot did on its own went (a schedule's, a reply's, an agent's work, a command in the background: item
- * 1424), the campaigns' sessions, the decisions made for the owner and the drafts that wait, in one line; empty when
+ * 1424), the decisions made for the owner and the drafts that wait, in one line; empty when
  * nothing happened. */
 export function awayLine(view) {
   const parts = [];
@@ -17,9 +17,6 @@ export function awayLine(view) {
       view.working > 0 ? t("awaywords.workingWorking", { working: view.working }) : null,
     ].filter((part) => part !== null);
     parts.push(`${tCount(own, "awaywords.countTask", "awaywords.countTasks")}: ${how.join(", ")}`);
-  }
-  if (view.campaign_sessions > 0) {
-    parts.push(tCount(view.campaign_sessions, "awaywords.countCampaignSession", "awaywords.countCampaignSessions"));
   }
   const decided = decisionCounts(view.decisions);
   if (decided.total > 0) {

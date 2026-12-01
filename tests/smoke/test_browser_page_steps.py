@@ -156,7 +156,6 @@ async def run(tmp_path: Path) -> AsyncIterator[tuple[Store, EventBus, RunRecord]
             False,
             None,
             None,
-            None,
         )
         yield store, bus, record
     finally:

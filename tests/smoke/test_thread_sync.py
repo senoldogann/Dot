@@ -113,7 +113,7 @@ async def _frames(response: httpx.Response) -> AsyncIterator[Frame]:
 
 async def _run(store: Store, thread_id: str, parent: str | None, goal: str = "goal") -> RunRecord:
     return await store.create_run(
-        thread_id, goal, "task", _MODEL, parent, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread_id, goal, "task", _MODEL, parent, "test", "medium", "standard", None, "ask", False, None, None
     )
 
 

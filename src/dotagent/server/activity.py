@@ -1,5 +1,5 @@
 """Activity: everything in motion in one list (item 47). Five sections, read from the live runs, the approvals, the
-schedules, the campaigns and the notes: what waits for the user, what works now, what ended today, what was learned
+schedules and the notes: what waits for the user, what works now, what ended today, what was learned
 today (the journal and the lessons, item 72) and what is due later today. The sidebar shows the first two above the
 chats; the home's Today strip shows all five."""
 
@@ -17,7 +17,6 @@ from dotagent.server.views import ActivityCount, ActivityRow, ActivityView
 from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
-    CampaignRecord,
     MemoryRecord,
     RunRecord,
     ScheduleRecord,
@@ -73,12 +72,10 @@ def _approval_row(approval: ApprovalRecord, run: RunRecord, kind: str, detail: s
 
 
 def _actor_of(run: RunRecord) -> str | None:
-    """Whose face the row wears: the agent's for a run of an agent (item 86), the campaign's for a session, a delegated
-    run's own, none for a run of Dot's own."""
+    """Whose face the row wears: the agent's for a run of an agent (item 86), a delegated run's own, none for a run of
+    Dot's own."""
     if run.agent_id is not None:
         return run.agent_id
-    if run.campaign_id is not None:
-        return run.campaign_id
     return run.id if run.parent_run_id is not None else None
 
 
@@ -119,12 +116,7 @@ async def _run_row(
 
 
 async def _working_row(store: Store, channels: Mapping[str, str], run: RunRecord) -> ActivityRow:
-    """A run that works now: a session of a campaign, a run delegated by another, or a run of its own."""
-    if run.campaign_id is not None:
-        campaign: CampaignRecord = await store.get_campaign(run.campaign_id)
-        return await _run_row(
-            store, channels, run, "working", "campaign", "a session of the campaign", _title(campaign.title)
-        )
+    """A run that works now: a run delegated by another, or a run of its own."""
     if run.parent_run_id is not None:
         return await _run_row(
             store, channels, run, "working", "delegated", "a helper of another task", _title(run.goal)
@@ -174,26 +166,6 @@ def _due_schedule_row(schedule: ScheduleRecord, due: float) -> ActivityRow:
     )
 
 
-def _due_campaign_row(campaign: CampaignRecord, due: float) -> ActivityRow:
-    return ActivityRow(
-        id=f"due-{campaign.id}",
-        section="due",
-        kind="campaign",
-        title=_title(campaign.title),
-        detail=f"next session at {_clock(due)}",
-        channel="",
-        since=due,
-        href=f"#/campaigns/{campaign.id}",
-        run_id=None,
-        status="scheduled",
-        minutes=None,
-        tokens=None,
-        steps=None,
-        parent_run_id=None,
-        actor_id=campaign.id,
-    )
-
-
 async def _learned_today(store: Store, today: float) -> list[ActivityRow]:
     """The journal note and the lessons written today, newest first."""
     rows: list[ActivityRow] = [
@@ -211,18 +183,13 @@ async def _learned_today(store: Store, today: float) -> list[ActivityRow]:
 
 
 async def _due_today(store: Store, now: float) -> list[ActivityRow]:
-    """The schedules that fire and the campaigns whose next session starts before the day ends, soonest first."""
+    """The schedules that fire before the day ends, soonest first."""
     end: float = _end_of_today(now)
     rows: list[ActivityRow] = [
         _due_schedule_row(schedule, schedule.next_run_at)
         for schedule in await store.list_schedules()
         if schedule.enabled and schedule.next_run_at is not None and schedule.next_run_at <= end
     ]
-    rows.extend(
-        _due_campaign_row(campaign, campaign.next_session_at)
-        for campaign in await store.list_campaigns()
-        if campaign.status == "active" and campaign.next_session_at is not None and campaign.next_session_at <= end
-    )
     rows.sort(key=lambda row: row.since)
     return rows
 
@@ -285,7 +252,7 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
     ended_delegated (the runs that
     the runs of working delegated and that have ended, oldest first), recent (the runs that ended today but those,
     and the reflection that ran today, newest first), learned_today (the journal and the lessons written today) and
-    due (the schedules and campaign sessions due before the day ends)."""
+    due (the schedules due before the day ends)."""
     waiting: list[ActivityRow] = []
     working: list[ActivityRow] = []
     live: dict[str, RunRecord] = await live_runs(store, manager)

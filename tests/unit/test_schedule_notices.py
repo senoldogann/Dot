@@ -68,7 +68,6 @@ async def test_nothing_new_is_read_from_the_finish_that_went_through_not_one_ref
             False,
             None,
             None,
-            None,
         )
         quiet: JsonObject = {"answer": "Nothing new.", "success": True, "nothing_new": True}
         await store.add_event(run.id, "tool_call", {"call_id": "a", "tool": FINISH_TOOL, "args": quiet})
@@ -92,7 +91,6 @@ async def test_nothing_new_is_read_from_the_finish_that_went_through_not_one_ref
             False,
             None,
             None,
-            None,
         )
         found: JsonObject = {"answer": "A reply came.", "success": True}
         await store.add_event(again.id, "tool_call", {"call_id": "c", "tool": FINISH_TOOL, "args": found})
@@ -114,7 +112,6 @@ async def test_nothing_new_is_read_from_the_finish_that_went_through_not_one_ref
             None,
             "ask",
             False,
-            None,
             None,
             None,
         )

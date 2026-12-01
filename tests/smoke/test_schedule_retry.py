@@ -119,7 +119,7 @@ async def _crashed_firing(runtime: Runtime, steps: Sequence[EventRecord]) -> tup
     chat: ThreadRecord = await store.create_thread("Digest · firing", SCHEDULE_SOURCE)
     await store.link_schedule_thread(chat.id, schedule.id)
     cut: RunRecord = await store.create_run(
-        chat.id, GOAL, "task", SCRIPTED_MODEL, None, SCHEDULE_SOURCE, "medium", "standard", None, "yolo", False, None,
+        chat.id, GOAL, "task", SCRIPTED_MODEL, None, SCHEDULE_SOURCE, "medium", "standard", None, "yolo", False,
         None, None
     )  # fmt: skip
     await store.record_schedule_hand_run(schedule.id, time.time(), chat.id, cut.id)

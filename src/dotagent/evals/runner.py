@@ -72,10 +72,10 @@ def eval_config(config: AppConfig) -> AppConfig:
     one attempt learnt into the next, the user's helper and standby models, which would answer for the model under
     measure, the user's limits of a run (a task's own time and token limits cut its runs), the checkpoints of a long
     run, whose judge is the review model (item 909), and the check by a model of another family (item 2114); the browser
-    is Dot's own Chrome, whatever the owner's mode, so that a measurement never touches the owner's (item 579: a
-    campaign follows the mode), and headless, since nobody watches an attempt. Goal mode stays off except for a task
-    that opts in: the product default is on for an owner's task, and a reference written without a verdict would
-    otherwise call a review model the script does not play."""
+    is Dot's own Chrome, whatever the owner's mode, so that a measurement never touches the owner's, and headless, since
+    nobody watches an attempt. Goal mode stays off except for a task that opts in: the product default is on for an
+    owner's task, and a reference written without a verdict would otherwise call a review model the script does not
+    play."""
     return config.model_copy(
         update={
             "browser": config.browser.model_copy(update={"headless": True, "mode": "own"}),

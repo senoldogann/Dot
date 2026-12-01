@@ -7,7 +7,7 @@ import XCTest
 final class ActivityWordsTests: XCTestCase {
     private func away(done: Int, failed: Int, drafts: Int, yolo: Int) -> AwayView {
         AwayView(
-            since: 0, until: 1, done: done, failed: failed, cancelled: 0, working: 0, campaignSessions: 0, runs: [],
+            since: 0, until: 1, done: done, failed: failed, cancelled: 0, working: 0, runs: [],
             decisions: AwayDecisions(reviewerApproved: 0, reviewerDenied: 0, yoloApproved: yolo, yoloDenied: 0), decisionRuns: [], drafts: drafts)
     }
 
@@ -22,7 +22,7 @@ final class ActivityWordsTests: XCTestCase {
     }
 
     private func run(_ id: String, agent: String?, status: String) -> AwayRun {
-        AwayRun(runId: id, title: id, source: "team", campaign: false, agentId: agent, status: status, createdAt: 0, finishedAt: nil, answer: "", threadId: nil)
+        AwayRun(runId: id, title: id, source: "team", agentId: agent, status: status, createdAt: 0, finishedAt: nil, answer: "", threadId: nil)
     }
 
     func testAnAgentsProfileShowsOnlyItsOwnWork() {
@@ -33,7 +33,7 @@ final class ActivityWordsTests: XCTestCase {
         let scout: ActivityView = scoped(all, to: "agt_scout")
         XCTAssertEqual((scout.working + scout.recent).map(\.id), ["a", "c"])
         let away: AwayView = AwayView(
-            since: 0, until: 1, done: 2, failed: 1, cancelled: 0, working: 0, campaignSessions: 0,
+            since: 0, until: 1, done: 2, failed: 1, cancelled: 0, working: 0,
             runs: [run("r1", agent: "agt_scout", status: "failed"), run("r2", agent: nil, status: "done"), run("r3", agent: "agt_scout", status: "done")],
             decisions: AwayDecisions(reviewerApproved: 0, reviewerDenied: 0, yoloApproved: 4, yoloDenied: 0), decisionRuns: [], drafts: 3)
         let mine: AwayView = scoped(away, to: "agt_scout")
@@ -58,10 +58,10 @@ final class ActivityWordsTests: XCTestCase {
         XCTAssertEqual((group.endedDelegated + group.recent).map(\.id), ["helper", "lead"])
         XCTAssertEqual(ActivityScope.all.scoped(all).recent.count, 3)
         let away: AwayView = AwayView(
-            since: 0, until: 1, done: 2, failed: 0, cancelled: 0, working: 0, campaignSessions: 0,
+            since: 0, until: 1, done: 2, failed: 0, cancelled: 0, working: 0,
             runs: [
-                AwayRun(runId: "r1", title: "r1", source: "team", campaign: false, agentId: nil, status: "done", createdAt: 0, finishedAt: nil, answer: "", threadId: "thr_team"),
-                AwayRun(runId: "r2", title: "r2", source: "schedule", campaign: false, agentId: nil, status: "done", createdAt: 0, finishedAt: nil, answer: "", threadId: "thr_other"),
+                AwayRun(runId: "r1", title: "r1", source: "team", agentId: nil, status: "done", createdAt: 0, finishedAt: nil, answer: "", threadId: "thr_team"),
+                AwayRun(runId: "r2", title: "r2", source: "schedule", agentId: nil, status: "done", createdAt: 0, finishedAt: nil, answer: "", threadId: "thr_other"),
             ],
             decisions: AwayDecisions(reviewerApproved: 0, reviewerDenied: 0, yoloApproved: 1, yoloDenied: 0), decisionRuns: [], drafts: 1)
         let mine: AwayView = ActivityScope.chats(["thr_team"]).scoped(away)

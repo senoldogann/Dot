@@ -325,7 +325,6 @@ _TASK_RUN: RunRecord = RunRecord(
     once=None,
     approvals="yolo",
     goal_mode=False,
-    campaign_id=None,
     agent_id=None,
     rewindable=True,
 )

@@ -107,13 +107,13 @@ async def test_a_run_that_resumes_a_schedules_run_goes_back_to_it_however_many_t
     chain: list[RunRecord] = [
         await store.create_run(
             chat.id, "Check", "task", SCRIPTED_MODEL, None, SCHEDULE_SOURCE, "medium", "standard", None, "yolo",
-            False, None, None, None,
+            False, None, None,
         )
     ]  # fmt: skip
     for _ in range(3):
         resumed: RunRecord = await store.create_run(
             chat.id, "Check", "task", SCRIPTED_MODEL, None, RESUME_SOURCE, "medium", "standard", None, "yolo",
-            False, None, None, None,
+            False, None, None,
         )  # fmt: skip
         await store.add_event(resumed.id, RESUMED_EVENT, {"from_run_id": chain[-1].id})
         chain.append(resumed)
@@ -121,7 +121,7 @@ async def test_a_run_that_resumes_a_schedules_run_goes_back_to_it_however_many_t
     # A chain that cannot be read is no origin: the manager keeps such a run in the sandbox.
     lost: RunRecord = await store.create_run(
         chat.id, "Check", "task", SCRIPTED_MODEL, None, RESUME_SOURCE, "medium", "standard", None, "yolo", False,
-        None, None, None,
+        None, None,
     )  # fmt: skip
     assert await origin_source(runtime, lost) is None
 
@@ -140,7 +140,7 @@ async def test_the_run_that_tells_a_firings_background_command_ended_keeps_the_s
             chat: ThreadRecord = await store.create_thread("My chat", "ui")
             before: RunRecord = await store.create_run(
                 chat.id, "Check", "task", SCRIPTED_MODEL, None, earlier, "medium", "standard", None, "yolo", False,
-                None, None, None,
+                None, None,
             )  # fmt: skip
             await store.finish_run(before.id, "done", "Done.")
             run: RunRecord = await manager.start(
@@ -170,7 +170,7 @@ async def test_the_manager_takes_a_resumed_run_and_a_resumed_helper_back_to_who_
 
     async def stored(source: str, parent: str | None) -> RunRecord:
         made: RunRecord = await store.create_run(
-            chat.id, "Check", "task", SCRIPTED_MODEL, parent, source, "medium", "standard", None, "yolo", False, None,
+            chat.id, "Check", "task", SCRIPTED_MODEL, parent, source, "medium", "standard", None, "yolo", False,
             None, None,
         )  # fmt: skip
         await store.finish_run(made.id, "done", "Done.")

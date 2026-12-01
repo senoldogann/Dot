@@ -63,7 +63,7 @@ async def _setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Simpl
     await save_memory(index, NOTE, ["invoices"], None, None, None, False)
     thread = await store.create_thread("invoices", "ui")
     run: RunRecord = await store.create_run(
-        thread.id, GOAL, "task", MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None, None
+        thread.id, GOAL, "task", MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None
     )
     runtime = SimpleNamespace(
         store=store,

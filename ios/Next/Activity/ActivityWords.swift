@@ -62,9 +62,6 @@ func awayLine(_ view: AwayView) -> String {
         if view.working > 0 { how.append(String(localized: "\(view.working) working", comment: "Away card: tasks still at work")) }
         parts.append(String(localized: "\(own) tasks: \(how.joined(separator: ", "))", comment: "Away card: how many tasks Dot did on its own, then how they went"))
     }
-    if view.campaignSessions > 0 {
-        parts.append(String(localized: "\(view.campaignSessions) campaign sessions", comment: "Away card: sessions of campaigns that ran"))
-    }
     let decisions: AwayDecisions = view.decisions
     let yolo: Int = decisions.yoloApproved + decisions.yoloDenied
     let reviewer: Int = decisions.reviewerApproved + decisions.reviewerDenied
@@ -184,8 +181,6 @@ func activityLine(_ row: ActivityRow, now: Date, locale: Locale) -> String {
         return String(localized: "You have its browser", comment: "Activity: a task whose browser the owner took over")
     case "schedule" where row.section == "due":
         return String(localized: "At \(clock)", comment: "Activity: when a schedule fires later today")
-    case "campaign" where row.section == "due":
-        return String(localized: "Next session at \(clock)", comment: "Activity: when a campaign's next session starts")
     case "lesson":
         return String(localized: "A lesson", comment: "Activity: a lesson Dot wrote today")
     case "journal":
@@ -201,7 +196,6 @@ func activityLine(_ row: ActivityRow, now: Date, locale: Locale) -> String {
     if row.section == "working" {
         switch row.kind {
         case "delegated": parts.append(String(localized: "A helper of another task", comment: "Activity: a run another run delegated"))
-        case "campaign": parts.append(String(localized: "A session of a campaign", comment: "Activity: a run that is a campaign's session"))
         default: parts.append(String(localized: "Working", comment: "Status word: a run is at work"))
         }
     } else {
@@ -222,7 +216,6 @@ func activitySymbol(_ row: ActivityRow) -> String {
     case "question": "questionmark.bubble"
     case "takeover": "hand.point.up.left"
     case "schedule": "clock"
-    case "campaign": "flag"
     case "delegated": "person.2"
     case "lesson": "lightbulb"
     case "journal": "book.closed"
@@ -348,7 +341,6 @@ func scopedRuns(_ view: AwayView, holds: (AwayRun) -> Bool) -> AwayView {
     let outcomes: [RunOutcome] = runs.map { RunOutcome(status: $0.status) }
     return AwayView(
         since: view.since, until: view.until, done: outcomes.filter { $0 == .done }.count, failed: outcomes.filter { $0 == .failed }.count,
-        cancelled: outcomes.filter { $0 == .stopped }.count, working: outcomes.filter { $0 == .working }.count,
-        campaignSessions: runs.filter(\.campaign).count, runs: runs,
+        cancelled: outcomes.filter { $0 == .stopped }.count, working: outcomes.filter { $0 == .working }.count, runs: runs,
         decisions: AwayDecisions(reviewerApproved: 0, reviewerDenied: 0, yoloApproved: 0, yoloDenied: 0), decisionRuns: [], drafts: 0)
 }

@@ -21,8 +21,6 @@ from dotagent.llm.types import ToolSpec
 from dotagent.policy.types import ApprovalMode
 from dotagent.runtime import _tool_groups
 from dotagent.store.models import RunMode
-from dotagent.tools.campaign import CAMPAIGN_TOOLS
-from dotagent.tools.posts import POST_TOOLS
 from dotagent.tools.registry import ToolRegistry, build_registry, specs_for_mode
 
 # The folder of the checked-in files, from the repository's root.
@@ -64,8 +62,8 @@ def _registry(config: AppConfig) -> ToolRegistry:
 
 
 def _specs(registry: ToolRegistry, mode: RunMode) -> tuple[ToolSpec, ...]:
-    """The tools a run of ``mode`` that is not a campaign's session has."""
-    return tuple(spec for spec in specs_for_mode(registry, mode) if spec.name not in CAMPAIGN_TOOLS | POST_TOOLS)
+    """The tools a run of ``mode`` has."""
+    return specs_for_mode(registry, mode)
 
 
 def _inputs(config: AppConfig, variant: Variant, specs: tuple[ToolSpec, ...]) -> PromptInputs:
@@ -83,7 +81,6 @@ def _inputs(config: AppConfig, variant: Variant, specs: tuple[ToolSpec, ...]) ->
         tools_in_order(specs, _TITLE),
         (),
         0,
-        None,
         (),
         None,
         (),

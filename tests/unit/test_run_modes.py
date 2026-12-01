@@ -158,7 +158,7 @@ def test_a_goal_whose_rest_waits_on_a_scheduled_run_ends_the_run_as_done_with_th
 async def _run_in(store: Store, thread_id: str, source: str) -> AgentRun:
     """A new run of ``source`` in the chat ``thread_id``, with only what :func:`follow_ups_of` reads of the runtime."""
     run: RunRecord = await store.create_run(
-        thread_id, "a goal", "task", "ollama:x", None, source, "medium", "standard", None, "ask", True, None, None, None
+        thread_id, "a goal", "task", "ollama:x", None, source, "medium", "standard", None, "ask", True, None, None
     )
     return cast(
         AgentRun,
@@ -264,7 +264,6 @@ def _prompt(approvals: ApprovalMode, goal_mode: bool) -> str:
             [],
             [],
             0,
-            None,
             [],
             None,
             (),
@@ -406,7 +405,6 @@ def _asking(source: str, questions: AskMode, tool_names: list[str]) -> str:
         tool_names,
         [],
         0,
-        None,
         [],
         None,
         (),
@@ -489,7 +487,6 @@ def _in_mode(mode: RunMode) -> str:
             [],
             [],
             0,
-            None,
             [],
             None,
             (),
@@ -510,42 +507,15 @@ def test_open_ended_goals_are_held_to_their_targets_in_task_and_research_runs_on
 
 
 def test_task_and_research_runs_keep_acting_and_take_an_ask_to_keep_going_at_its_word() -> None:
-    """Item 132: every model is held to the work and to the user's words; a chat turn ends with its reply, and a
-    campaign's session with its own part of the work."""
+    """Item 132: every model is held to the work and to the user's words; a chat turn ends with its reply."""
     rules: tuple[str, ...] = (
         "Do not stop to report progress or to offer what the goal asks for",
         "take it at its word",
-    )
-    session: str = build_system_prompt(
-        collect_prompt_inputs(
-            "task",
-            "cli",
-            "aggressive",
-            "ask",
-            "wait",
-            False,
-            False,
-            Path("/tmp/work"),
-            [],
-            0,
-            [],
-            [],
-            0,
-            2,
-            [],
-            None,
-            (),
-            (),
-            None,
-            "full",
-            NO_HARNESS,
-        )
     )
     for rule in rules:
         assert rule in _in_mode("task")
         assert rule in _in_mode("research")
         assert rule not in _in_mode("chat")
-        assert rule not in session
 
 
 def test_a_negative_or_endless_limit_of_a_run_is_refused(tmp_path: Path) -> None:
@@ -616,7 +586,6 @@ async def test_a_database_from_before_the_switches_gets_their_defaults(tmp_path:
             None,
             "yolo",
             True,
-            None,
             None,
             None,
         )

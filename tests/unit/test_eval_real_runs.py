@@ -69,7 +69,7 @@ def test_a_suite_mixes_five_eighty_fifteen_and_a_short_kind_gives_what_it_has() 
 async def _run(store: Store, source: str, status: RunStatus, tools: list[tuple[str, str]], goal: str) -> RunRecord:
     thread = await store.create_thread("A chat", "ui")
     run: RunRecord = await store.create_run(
-        thread.id, goal, "task", "ollama:m", None, source, None, "standard", None, "ask", False, None, None, None
+        thread.id, goal, "task", "ollama:m", None, source, None, "standard", None, "ask", False, None, None
     )
     for tool, name in tools:
         await store.add_event(run.id, "tool_call", {"tool": tool, "args": {"name": name}})

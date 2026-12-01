@@ -87,14 +87,14 @@ async def test_the_store_reads_the_steps_the_gate_let_run_of_a_run_and_of_the_he
     try:
         thread = await store.create_thread("A task", "ui")
         run: RunRecord = await store.create_run(
-            thread.id, "goal", "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, None, None, None
+            thread.id, "goal", "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, None, None
         )
         helper: RunRecord = await store.create_run(
-            thread.id, "part", "task", "ollama:m", run.id, "ui", None, "standard", None, "ask", False, None, None, None
+            thread.id, "part", "task", "ollama:m", run.id, "ui", None, "standard", None, "ask", False, None, None
         )
         other_thread = await store.create_thread("Another task", "ui")
         elsewhere: RunRecord = await store.create_run(
-            other_thread.id, "x", "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, None, None, None
+            other_thread.id, "x", "task", "ollama:m", None, "ui", None, "standard", None, "ask", False, None, None
         )
         await _result(store, run, "shell", "shell")
         await _result(store, run, "read_file", "read")

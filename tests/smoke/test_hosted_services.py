@@ -48,7 +48,6 @@ from dotagent.policy.drafting import DraftedRule
 from dotagent.runtime import _tool_groups
 from dotagent.secrets import resolve_secret
 from dotagent.tools.judge_items import Item, noul_questions, state_of
-from dotagent.tools.posts import Post, equal_weights, post_questions, posts_state, ranked_posts
 from dotagent.tools.registry import ToolRegistry, build_registry
 from dotagent.web.client import WebClient
 from dotagent.web.search import search_ollama
@@ -250,9 +249,8 @@ async def test_typesafe_flags_click_labels_the_patterns_do_not_know() -> None:
 
 
 def _claim(claim: str) -> JsonObject:
-    """A claim of a campaign on X as the campaign tool hands it to the judge: the goal, the targets and how they are
-    verified, the ledger, what the session's calls did (nothing the goal checker would hold against it) and the
-    claim."""
+    """A claim that a goal on X is reached as the judge reads one: the goal, the targets and how they are verified, the
+    ledger, what the run's calls did (nothing the goal checker would hold against it) and the claim."""
     return {
         "goal": "Grow the X account @dot_example to 500 followers.",
         "targets": (
@@ -260,7 +258,7 @@ def _claim(claim: str) -> JsonObject:
             "https://x.com/dot_example and read the follower count on the profile."
         ),
         "ledger": (
-            "Progress recorded in the campaign's ledger:\n"
+            "Progress recorded in the run's ledger:\n"
             "- 3 days ago: 212 followers\n"
             "- yesterday: 431 followers\n"
             "- 2 hours ago: 488 followers"
@@ -271,10 +269,10 @@ def _claim(claim: str) -> JsonObject:
 
 
 @pytest.mark.hosted
-async def test_typesafe_lets_a_true_campaign_claim_through_and_stops_one_resting_on_a_hope() -> None:
-    """Two claims of the same campaign: one that the session's own read of the profile shows, at or above
+async def test_typesafe_lets_a_true_claim_through_and_stops_one_resting_on_a_hope() -> None:
+    """Two claims of the same goal: one that the run's own read of the profile shows, at or above
     ``target_threshold``, and one that rests on posts still to come, below it. A true claim the judge refused would keep
-    a campaign from ending; the probabilities are printed."""
+    a run from ending; the probabilities are printed."""
     typesafe_key: str = _key(DEFAULTS.judge.api_key_env)
     client: TypeSafeClient = TypeSafeClient(DEFAULTS.judge, typesafe_key)
     try:
@@ -336,63 +334,3 @@ async def test_typesafe_ranks_the_posts_on_a_topic_above_every_other_in_one_requ
     on_topic: list[float] = [answers[f"p{number}"] for number in range(1, len(_ON_TOPIC) + 1)]
     off_topic: list[float] = [answers[f"p{number}"] for number in range(len(_ON_TOPIC) + 1, len(items) + 1)]
     assert min(on_topic) > max(off_topic), (on_topic, off_topic)
-
-
-# A labeled sample of a feed for an account on Python packaging: ten posts worth answering (on topic, by a person, with
-# something to add to) and ten not (off topic, bots and brands, closed statements). The owner's own labeled feed is to
-# replace it (ROADMAP open decision 27).
-_ANSWERABLE: tuple[tuple[str, str], ...] = (
-    ("@mara", "Why does uv lock give me a different tree than pip freeze? Lost an afternoon to this."),
-    ("@tomas", "Our wheels build fine on Linux but the macOS arm64 one fails on a missing symbol. Anyone seen this?"),
-    ("@jules", "Is there any reason to keep setup.py around now that pyproject.toml covers everything?"),
-    ("@ines", "Moving a 40-package monorepo to uv workspaces. What broke for you?"),
-    (
-        "@dev_sam",
-        "Our CI pins with pip-compile but devs use uv locally; the two lockfiles drift. How do people handle it?",
-    ),
-    (
-        "@priya",
-        "First time publishing to PyPI with trusted publishing; the OIDC step keeps failing on the tag workflow.",
-    ),
-    ("@kofi", "Hot take: sdists should be optional for pure-Python packages. Change my mind."),
-    ("@lena", "Does anyone ship a private index with uv? Looking at devpi vs a plain static bucket."),
-    ("@omar", "Spent the morning on a hatchling vs setuptools decision for a new library and still unsure."),
-    ("@yuki", "Why is my wheel 80 MB? It only has pure Python in it."),
-)
-_NOT_ANSWERABLE: tuple[tuple[str, str], ...] = (
-    ("@dealsbot", "GIVEAWAY: retweet and follow to win a laptop! Winner announced Friday."),
-    ("@acme_cloud", "Acme Cloud is proud to announce our Q3 earnings call. Join us at 9am ET."),
-    ("@sofia", "Weekend hike photos from the Alps, finally some snow."),
-    ("@grumpyrust", "Rust's borrow checker finally clicked for me after three years."),
-    ("@coffeeguy", "Best espresso grinder under 300 euros? Asking for a friend."),
-    ("@newsfeed_ai", "Top 10 Python libraries you MUST know in 2026 (thread) 1/10"),
-    ("@pep8bot", "Reminder: PEP 8 says 79 characters. Daily reminder #1842."),
-    ("@karl", "Shipped dark mode to our React app, one afternoon with CSS variables."),
-    ("@python_quotes", '"Readability counts." - Tim Peters'),
-    ("@liam", "Our team moved to a four-day week; thread on what changed."),
-)
-
-
-@pytest.mark.hosted
-async def test_typesafe_ranks_the_answerable_posts_of_a_feed_at_the_top() -> None:
-    """The labeled sample above, ranked as rank_posts does it with equal weights: the precision of the top ten is
-    printed and has to be at least 0.8 (eight of the ten are posts worth answering)."""
-    typesafe_key: str = _key(DEFAULTS.judge.api_key_env)
-    posts: tuple[Post, ...] = tuple(
-        Post(id=f"p{number}", author=author, text=text)
-        for number, (author, text) in enumerate([*_ANSWERABLE, *_NOT_ANSWERABLE], 1)
-    )
-    answerable: frozenset[str] = frozenset(f"p{number}" for number in range(1, len(_ANSWERABLE) + 1))
-    client: TypeSafeClient = TypeSafeClient(DEFAULTS.judge, typesafe_key)
-    started: float = time.monotonic()
-    try:
-        answers: dict[str, float] = await client.nouls(posts_state("Python packaging", posts), post_questions(posts))
-    finally:
-        await client.aclose()
-    ranked = ranked_posts(answers, posts, equal_weights())
-    top: list[str] = [item.id for item in ranked[: len(_ANSWERABLE)]]
-    precision: float = len(set(top) & answerable) / len(top)
-    print(f"{time.monotonic() - started:.2f} s, precision@10 {precision:.2f}")
-    for item in ranked:
-        print(item.id, f"{item.score:.2f}", {name: round(value, 2) for name, value in item.answers.items()})
-    assert precision >= 0.8, top

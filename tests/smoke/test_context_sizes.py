@@ -136,7 +136,6 @@ async def _seed_history(runtime: Runtime) -> None:
         False,
         None,
         None,
-        None,
     )
     for step, (tokens, seconds) in enumerate(((20_000, 2.0), (40_000, 3.0), (70_000, 5.0)), 1):
         call: JsonObject = {

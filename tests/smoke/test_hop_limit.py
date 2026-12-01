@@ -197,7 +197,6 @@ async def test_a_thing_one_run_put_on_dots_list_is_a_hop_further_for_the_run_tha
         False,
         None,
         None,
-        None,
         hops=_LIMIT,
     )
     chat = await store.create_thread("Initiative", "initiative")

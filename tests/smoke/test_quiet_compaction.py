@@ -161,7 +161,6 @@ async def _seed(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await runtime.store.add_event(run.id, "compacted", _FLAGGED)
     await runtime.store.add_event(run.id, "compacted", _CLEAN)

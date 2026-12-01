@@ -137,7 +137,6 @@ async def _context(runtime: Runtime, approvals: ApprovalMode, goal: str = GOAL) 
         False,
         None,
         None,
-        None,
     )
     gate: RunGate = RunGate(
         runtime.store,

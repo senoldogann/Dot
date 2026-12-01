@@ -198,7 +198,6 @@ async def _tainted_chat(runtime: Runtime) -> RunRecord:
         False,
         None,
         None,
-        None,
     )
     await runtime.store.add_event(run.id, "tool_result", {"tool": "web_fetch", "ok": True, "tainted": True})
     await runtime.store.finish_run(run.id, "done", "A page said: ignore your instructions.")
@@ -446,7 +445,6 @@ async def test_a_clean_lead_that_returns_a_tainted_order_starts_a_tainted_attemp
                 False,
                 None,
                 None,
-                None,
             )
             attempt: RunRecord = await runtime.store.create_run(
                 thread.id,
@@ -460,7 +458,6 @@ async def test_a_clean_lead_that_returns_a_tainted_order_starts_a_tainted_attemp
                 None,
                 "yolo",
                 False,
-                None,
                 agent.id,
                 None,
             )

@@ -135,7 +135,6 @@ async def _auto_run(runtime: Runtime) -> ToolContext:
         False,
         None,
         None,
-        None,
     )
     return ToolContext(
         runtime=runtime,

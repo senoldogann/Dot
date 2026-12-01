@@ -28,7 +28,6 @@ async def _run(store: Store, thread: ThreadRecord, parent_run_id: str | None, ow
         "ask",
         False,
         None,
-        None,
         owner,
     )
 

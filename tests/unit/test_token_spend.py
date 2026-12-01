@@ -12,7 +12,7 @@ from dotagent.store.stats import TokenSpend, collect_spend
 
 async def _run(store: Store, thread_id: str, status: RunStatus, tokens: int) -> RunRecord:
     run: RunRecord = await store.create_run(
-        thread_id, "goal", "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None, None
+        thread_id, "goal", "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None
     )
     await store.add_run_tokens(run.id, tokens, 0)
     await store.finish_run(run.id, status, "answer")

@@ -722,7 +722,7 @@ async def test_a_helper_whose_end_the_store_has_not_taken_is_kept_and_told_once_
         helper_chat: ThreadRecord = await runtime.store.create_thread("helper", "delegate")
         helper: RunRecord = await runtime.store.create_run(
             helper_chat.id, f"{_HELPER_GOAL} stored late", "task", SCRIPTED_MODEL, parent.id, "delegate",
-            "medium", "standard", None, "yolo", False, None, None, None,
+            "medium", "standard", None, "yolo", False, None, None,
         )  # fmt: skip
         entry: DetachedHelper = DetachedHelper(
             helper_run_id=helper.id, parent_run_id=parent.id, thread_id=parent.thread_id, step=None, since=1.0
@@ -758,7 +758,7 @@ async def test_a_helper_whose_end_the_store_has_not_taken_is_kept_by_the_run_at_
         helper_chat: ThreadRecord = await runtime.store.create_thread("helper", "delegate")
         helper: RunRecord = await runtime.store.create_run(
             helper_chat.id, f"{_HELPER_GOAL} stored late", "task", SCRIPTED_MODEL, parent.id, "delegate",
-            "medium", "standard", None, "yolo", False, None, None, None,
+            "medium", "standard", None, "yolo", False, None, None,
         )  # fmt: skip
         entry: DetachedHelper = DetachedHelper(
             helper_run_id=helper.id, parent_run_id=parent.id, thread_id=parent.thread_id, step=None, since=1.0
@@ -821,7 +821,6 @@ async def test_a_helpers_report_wakes_a_chat_whose_newest_run_a_restart_or_the_p
             None,
             "yolo",
             False,
-            None,
             None,
             None,
         )

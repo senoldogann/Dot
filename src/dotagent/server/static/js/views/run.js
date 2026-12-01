@@ -14,7 +14,7 @@ import { loadOutbox, viaOutbox } from "../outbox.js";
 import { createOutboxRows } from "../outboxrows.js";
 import { GAP_EVENTS, longGap, TAIL_EVENTS, tailToAdd } from "../retryrules.js";
 import { AUTO_COMPUTER, BUSY_SEND, settingValue } from "../appearance/settings.js";
-import { approvalCard, fromRecord, LEFT_IN_CAMPAIGN, LEFT_IN_RUN } from "../approvals.js";
+import { approvalCard, fromRecord, LEFT_IN_RUN } from "../approvals.js";
 import { createAsksDock } from "../asksdock.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { backgroundWork } from "../background.js";
@@ -427,7 +427,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       })
       .catch((error) => console.warn("the context of the chat's earlier turns could not be read", error));
   }
-  const details = createDetails(run, parentId === null ? detail.title : null, agent, detail.campaign, detail.keep_going, team);
+  const details = createDetails(run, parentId === null ? detail.title : null, agent, detail.keep_going, team);
   const planBody = el("div", { class: "plan-list" });
   const plan = panelSection({ id: "run-plan", title: t("run.plan"), actions: null, body: planBody });
   plan.element.hidden = true;
@@ -821,7 +821,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           approval: fromRecord(question),
           heading: null,
           onSettled: (decided) => attempt(() => questionDecided(decided)),
-          leftNote: detail.campaign === null ? LEFT_IN_RUN : LEFT_IN_CAMPAIGN,
+          leftNote: LEFT_IN_RUN,
           onUseHere: null,
           actor: chatWith,
           chat: detail.run.thread_id,
@@ -860,9 +860,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   send.before(meter.element);
   // The chat's queue (item 148), right above the composer: a message sent while the run works waits there and starts
   // as the chat's next run once this one has ended done; the page follows it there, unless Settings › General has a
-  // message steer the run at work (item 230). A campaign's chat takes no queue: a message steers its session, as
-  // before.
-  const queueing = run.campaign_id === null;
+  // message steer the run at work (item 230).
   // What the queue, the loops and the commands at work say to a phone's capsule (item 1383), which draws them in place of
   // the panes over the composer.
   let queueNow = { count: 0, held: false, problem: false, sending: false };
@@ -914,8 +912,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // A message to a task at work goes after it (the chat's queue, item 148), where a queued message can still be sent
   // into the task at once, or into it (a steer, item 230) where Settings › General says so; ⌘⇧Enter sends one message
   // the other way. The box shows no choice of its own: the placeholder and the send's name say
-  // which way a message goes. Where only one way is open (a held run, a campaign's session, a run a Terminal command
-  // drives) the send names that way.
+  // which way a message goes. Where only one way is open (a held run, a run a Terminal command drives) the send names that way.
   let intent = settingValue(BUSY_SEND) === "steer" ? "steer" : "queue";
   // What a send that adds to the task leaves for the next task, said before it is sent: the choice for one message
   // (Ultrathink, Ultracode) and the picks (plugins, skills, Plan first) go with a message that starts a task. They are
@@ -940,7 +937,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   /** Whether a send can go either way now: into the task at work or after it. */
   function bothWays() {
-    return active && !elsewhere && !holding && queueing && run.parent_run_id === null;
+    return active && !elsewhere && !holding && run.parent_run_id === null;
   }
 
   function chooseIntent(id) {
@@ -965,8 +962,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The choices of the next follow-up (item 133): the mode, the model with its reasoning,
   // approvals and goal mode of the chat (item 199), which the daemon keeps as its first run started and as they are
   // chosen here, so that a reload, another browser or a run moved to a standby model leaves them as they are; a chat
-  // from before has the open run's. The agent stays the chat's, and Keep going is a new chat's, since a campaign
-  // starts from a goal of its own.
+  // from before has the open run's. The agent stays the chat's.
   const start = detail.choices ?? { mode: run.mode, model: run.model, effort: run.effort, speed: run.speed, approvals: run.approvals, goal_mode: run.goal_mode };
   // A level chosen while the chat follows the daemon's default model is that model's.
   const snapshot = getSnapshot();
@@ -1382,7 +1378,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   }
 
   // Whether a message sent while the run works goes to it at once rather than into the queue (item 230): a run that a
-  // dotx command drives takes no steer and a campaign's session no queue; else Settings › General says, and `other`
+  // dotx command drives takes no steer; else Settings › General says, and `other`
   // (⌘⇧Enter) turns it around.
   function steers(other) {
     if (elsewhere) {
@@ -1391,7 +1387,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     if (holding) {
       return true;
     }
-    return !queueing || (intent === "steer") !== other;
+    return (intent === "steer") !== other;
   }
 
   // Send `text` with the files `files` (their ids) as the composer's send does: to the run under way or into the queue
@@ -1400,7 +1396,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   async function deliver(text, files, other) {
     // A chat that may hold several tasks (item 2013), an agent's too (item 2131), sends every message through its queue,
     // which sends it where it belongs, as the phone does: a message that starts the chat's next run then starts there.
-    const routes = !active && tasksNow !== null && tasksNow.cap > 1 && run.parent_run_id === null && run.campaign_id === null;
+    const routes = !active && tasksNow !== null && tasksNow.cap > 1 && run.parent_run_id === null;
     if ((active && !steers(other)) || routes) {
       // The level is checked against the model's own, so the models are known first.
       await choices.ready();
@@ -1577,8 +1573,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     // While a queued message is edited, the send saves it, and an emptied box stops nothing.
     const editing = queue.editing() !== null;
     frame.setStop(active && !delegated && !editing ? stopRun : null);
-    // A message waits in the queue with the pills' choices as the next follow-up (a campaign's steers its session); the
-    // run under way keeps its own.
+    // A message waits in the queue with the pills' choices as the next follow-up; the run under way keeps its own.
     choices.setWaiting(active);
     // The word in the box arms a choice for one message only where the send can carry it (item 259).
     choices.setWords(!editing && !(active && steers(false)));
@@ -2375,8 +2370,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       ? null
       : el("div", { class: "note warn" }, icon("alert"), el("span", null, t("run.historyFailed", { problem: historyProblem.message })));
   // Dot's face and name, or a delegated run's breadcrumb, name the page in the top bar (item 78), and the side panel's
-  // switch is the bar's one tool (item 120): the run's state, start, agent, model, approvals and campaign are in the
-  // Details of the panel. The goal, the first message, is the page's heading for a reader of the structure.
+  // switch is the bar's one tool (item 120): the run's state, start, agent, model, and approvals are in the Details of
+  // the panel. The goal, the first message, is the page's heading for a reader of the structure.
   // On a phone the bar names whom the chat is with in its middle, as a wider one does at its left (item 1101; from item
   // 295 to it, the chat's title over the agent and the model). The heading stays hidden on a chat's page, kept with the
   // loading curtain's look; the Details name the title. On a helper's page a phone's bar shows the heading: its goal,

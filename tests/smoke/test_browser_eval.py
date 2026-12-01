@@ -271,7 +271,6 @@ async def _run_context(runtime: Runtime) -> ToolContext:
         False,
         None,
         None,
-        None,
     )
     return ToolContext(
         runtime=runtime,

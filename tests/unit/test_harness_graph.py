@@ -42,7 +42,6 @@ async def test_the_graph_links_versions_steps_experiences_and_runs_and_a_version
             False,
             None,
             None,
-            None,
         )
         base: HarnessVersion = await create_version(
             store, LIMITS, HarnessText(habits="- a", tool_guidance=""), "A habit", OWNER, "", ()
@@ -159,7 +158,7 @@ async def test_a_night_with_nothing_to_tell_a_better_text_from_luck_draws_no_run
         thread = await store.create_thread("t", "test")
         run = await store.create_run(
             thread.id, "Change the port", "task", "ollama:m", None, "ui", "medium", "standard", None, "ask", False,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         step: HarnessStep = await store.create_harness_step(2.0, run.id, None)
         await store.finish_harness_step(step.id, 3.0, "keep", json.dumps({"no_signal": True}), None)

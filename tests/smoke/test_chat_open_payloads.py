@@ -143,7 +143,6 @@ async def chat(runtime: Runtime) -> AsyncIterator[tuple[str, list[RunRecord]]]:
             False,
             None,
             None,
-            None,
         )
         await runtime.store.add_event(
             made.id,

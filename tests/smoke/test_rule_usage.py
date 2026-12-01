@@ -108,7 +108,7 @@ def _decided(summary: str, verdict: str, source: str, answered_by: str) -> JsonO
 async def _run(runtime: Runtime, approvals: ApprovalMode) -> RunRecord:
     thread: ThreadRecord = await runtime.store.create_thread("Ship it", "ui")
     return await runtime.store.create_run(
-        thread.id, "Ship it", "task", OPUS, None, "ui", "high", "standard", None, approvals, False, None, None, None
+        thread.id, "Ship it", "task", OPUS, None, "ui", "high", "standard", None, approvals, False, None, None
     )
 
 

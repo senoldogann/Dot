@@ -153,7 +153,7 @@ async def many(runtime: Runtime) -> RunRecord:
     """A run of 20,000 calls in the last hour."""
     thread: ThreadRecord = await runtime.store.create_thread("Many steps", "ui")
     run: RunRecord = await runtime.store.create_run(
-        thread.id, "Many steps", "task", OPUS, None, "ui", "high", "standard", None, "ask", False, None, None, None
+        thread.id, "Many steps", "task", OPUS, None, "ui", "high", "standard", None, "ask", False, None, None
     )
     first: float = time.time() - 3600.0
     rows: list[tuple[str, float, str, str]] = [

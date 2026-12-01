@@ -1703,11 +1703,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       setupLine(scope, "correction", t("timeline.correction"), "list", t("timeline.finishAfterFailure", { calls }), "warn");
     },
 
-    // A session of a campaign wanted to end while the campaign had no targets: it was sent back once to record them.
-    campaign_targets_reminder(scope, _record) {
-      setupLine(scope, "correction", t("timeline.correction"), "target", t("timeline.campaignTargets"), "warn");
-    },
-
     // The run reached a limit of [agent] run_max_minutes or run_max_tokens: it was told to finish, and its next reply ends it.
     limit_reached(scope, record) {
       note(scope, record.ts, "clock", t("timeline.limitReached", { spent: limitSpent(record.data) }), "warn");
@@ -2087,14 +2082,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       const data = record.data;
       const back = { step: data.step, model: data.model };
       setupLine(scope, "route-back", t("timeline.routeBackShort", back), "refresh", t("timeline.routeBack", back), "warn", String(data.error));
-    },
-
-    // A session of a campaign ranked the posts it could answer (`topic`, `weights`, `posts` with their scores, the
-    // highest first).
-    posts_ranked(scope, record) {
-      const data = record.data;
-      const top = data.posts.slice(0, 3).map((post) => `${post.id} ${post.score.toFixed(2)}`).join(", ");
-      note(scope, record.ts, "key", t("timeline.postsRanked", { count: data.posts.length, topic: data.topic, top }), "");
     },
 
     // The progress watchdog saw that the run is not getting anywhere (`detail`) and answered with a rung of its ladder

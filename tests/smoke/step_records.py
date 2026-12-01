@@ -57,7 +57,6 @@ async def step_answered(
             permit_until=None,
             used_at=None,
             scope_thread_id=None,
-            scope_campaign_id=None,
         )
     )
 

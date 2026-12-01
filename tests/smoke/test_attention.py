@@ -1,7 +1,7 @@
 """Told only when not looking (item 75): with desktop notifications on, a run that ends on its own open page notifies
 nothing; one that ends while the home is open does, one that ends while the tab is hidden does, and with "Tell me even
 when I am looking" on, a run that ends on its open page does too. What happens unseen is told too (item 151): a
-question a run left, a campaign that ended by itself, a firing a schedule missed. The page's Notification is a stub
+question a run left, a firing a schedule missed. The page's Notification is a stub
 that records what it was shown; the scripted model plays the runs."""
 
 import asyncio
@@ -14,7 +14,6 @@ import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Page, async_playwright, expect
 
-from dotagent.agent.campaign import CAMPAIGN_ENDED_EVENT, CampaignEnded
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
@@ -250,11 +249,11 @@ async def test_a_run_tells_only_when_you_are_not_looking_at_it(
             await browser.close()
 
 
-async def test_a_question_left_a_campaign_ended_and_a_missed_firing_are_told(
+async def test_a_question_left_and_a_missed_firing_are_told(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
 ) -> None:
-    """Item 151: a yolo run asks nobody and goes on; the question it leaves is told as one asked is. A campaign that
-    ended by itself and a firing a schedule missed are told in the words of the phone's pushes."""
+    """Item 151: a yolo run asks nobody and goes on; the question it leaves is told as one asked is. A firing a
+    schedule missed is told in the words of the phone's pushes."""
     host: str = client.base_url.host
     port: int | None = client.base_url.port
     assert port is not None
@@ -288,26 +287,14 @@ async def test_a_question_left_a_campaign_ended_and_a_missed_firing_are_told(
                 ("A task is done", "Open Dot to see it.", f"run-{asking.id}"),
             ]
 
-            stopped: CampaignEnded = CampaignEnded(
-                campaign_id="cmp-1",
-                title="Fifty leads",
-                status="stopped",
-                note="Stopped after 30 sessions: [agent] campaign_max_sessions is 30.",
-            )
-            await runtime.bus.emit(asking.id, CAMPAIGN_ENDED_EVENT, stopped.model_dump(), False)
             missed: ScheduleMissed = ScheduleMissed(
                 schedule_id="sch-1",
                 name="Morning digest",
                 status="skipped: 125 minutes overdue (Dot was off or the Mac slept)",
             )
             await runtime.bus.emit(SYSTEM_RUN_ID, SCHEDULE_MISSED_EVENT, missed.model_dump(), False)
-            notes = await _told(page, 4)
+            notes = await _told(page, 3)
             assert [(note["title"], note["body"], note["tag"]) for note in notes[2:]] == [
-                (
-                    "A campaign stopped",
-                    "Fifty leads: Stopped after 30 sessions: [agent] campaign_max_sessions is 30.",
-                    "campaign-cmp-1",
-                ),
                 (
                     "A routine did not run",
                     "Morning digest: skipped: 125 minutes overdue (Dot was off or the Mac slept)",

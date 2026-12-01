@@ -666,7 +666,7 @@ follows: per day, the finished runs that acted on a site and the share done, whi
 desktop work gets better from day to day. `--by site` prints these two only, `--by model` everything but them, and
 `--by tool` prints only the tool health table: every tool by failure rate, calls, failed calls, fail % and median call,
 so one tool at 40 % is not hidden by the 5 % of all calls. A call Dot's own rule turned another way is not counted as
-failed (item 1722): a background `terminal_open` in a delegated run or a campaign's session, and a `delegate` or
+failed (item 1722): a background `terminal_open` in a delegated run, and a `delegate` or
 `create_agent` with a team but no `agents_considered`. The model reads it as an error, since nothing was done, and its
 `tool_result` event is `"ok": false` (the call did not do its job, as the timeline and the record of acts show it) with
 `"steered": true`, which this table, the run ledger, the self-improvement loop's tool outcomes, the nightly reflection,

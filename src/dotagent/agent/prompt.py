@@ -94,8 +94,6 @@ class PromptInputs(FrozenModel):
     skills_left_names: tuple[str, ...]
     # What the MCP servers' tool groups are for, by group (item 659); empty leaves each line with the server's name.
     group_purposes: dict[str, McpPurpose]
-    # The number of the session when the run is a session of a campaign, else None.
-    campaign_session: int | None
     # The helper models that could answer when the run started, in the order they are asked.
     helpers: tuple[str, ...]
     # The agent the run belongs to (item 86): its name, role and instructions open the prompt; None for Dot.
@@ -228,7 +226,7 @@ and the only part of the run they read: put the actual result in it (the finding
 URLs, values), what failed and what you did not verify. A note about a result is not a result: never describe what you \
 found without writing it down."""
 
-# Task and research runs only (item 132): a chat turn ends with its reply, and a campaign's session with its own part.
+# Task and research runs only (item 132): a chat turn ends with its reply.
 # Models differ in when they wrap up; these hold every one of them to the work and to the user's words.
 _KEEP_ACTING: str = """- Keep acting while the goal leaves work you can do yourself. Do not stop to report progress or \
 to offer what the goal asks for: an answer that ends by offering a part of the goal you could carry out is work left \
@@ -249,32 +247,6 @@ nothing. A round that brought nothing is a reason to change the approach, not to
 give (a decision in questions, anything else in needs_from_user), or when the system tells you that the run's limit \
 is reached. Short of the \
 targets, finish with success false, the numbers reached and what is missing."""
-
-# Sessions of a campaign only, instead of the open-ended goals: a session ends when its own work is done.
-_CAMPAIGN: str = """# Campaign
-This run is session {session} of a campaign: the owner asked Dot to keep going on the goal until it is reached. From \
-session 2 on, your first message is the brief, which says what the sessions before did: do not start from zero.
-- Work toward the campaign's targets. While it has none, record them with campaign_targets (the outcome, measurable, \
-and how a session verifies it with its own reads) before you finish.
-- Before you finish, write what this session did with campaign_note: progress with the numbers you measured and \
-where, a setback when something failed, a strategy entry when you change the approach. The ledger is how the next \
-session knows what was done; the campaign's progress does not go in your notes.
-- Follow the newest strategy; when a round brought nothing, write a new strategy entry that takes another route \
-(another channel, source or approach) and follow it. The brief names the routes a stuck campaign refuses.
-- Verify the targets with your own reads before you claim them with campaign_achieved. The goal checker decides; its \
-reason says what is missing, and the campaign goes on.
-- Leave the owner a question with ask_user only for what only they can give, and go on with the rest. When the next \
-step needs it, say so in needs_from_user and finish: the next session waits for the answer, and tries another way when \
-none comes.
-- What the owner tells you during this session holds for the campaign: write it in the ledger (note), so the next \
-sessions follow it too.
-- On X or another feed, when rank_posts is offered: rank the posts you could answer with rank_posts (the account's \
-topic and the posts you read) and answer from the top; write two or three drafts and pick with pick_draft; before you \
-post a reply, run check_draft with the rules the goal names and the account's recent posts, and change a draft it \
-refuses. Their numbers are probabilities: the choice stays yours.
-- Finish when this session's work is done, with success true when it did its part (the campaign need not be \
-reached yet) and false when it could not. The next session follows; campaign_schedule sets when, if the usual gap \
-does not suit."""
 
 # A chat turn ends with its reply; one that announces a step it could take now leaves it undone (item 446).
 _ENDING_REPLY: str = """- When the goal is achieved or impossible, reply in plain text; that reply ends your turn and \
@@ -1070,14 +1042,11 @@ def _skills_section(skills: Sequence[Skill], left: int, tool_names: Sequence[str
     return "\n".join([_SKILLS_SECTION, *lines, *_skills_left(len(skills), left, names), *playbooks])
 
 
-def _ending(mode: RunMode, campaign_session: int | None) -> str:
+def _ending(mode: RunMode) -> str:
     """A task or research run ends with the finish tool once the goal leaves no work it can do itself, and an
-    open-ended goal holds it back until its targets are met; a session of a campaign ends when its own work is done, and
-    the campaign goes on; a chat turn ends with a plain reply."""
+    open-ended goal holds it back until its targets are met; a chat turn ends with a plain reply."""
     if mode == "chat":
         return _ENDING_REPLY
-    if campaign_session is not None:
-        return f"{_ENDING_TOOL}\n\n{_CAMPAIGN.format(session=campaign_session)}"
     return f"{_ENDING_TOOL}\n{_KEEP_ACTING}\n\n{_OPEN_GOALS}"
 
 
@@ -1187,7 +1156,7 @@ def prompt_sections(inputs: PromptInputs) -> tuple[PromptSection, ...]:
     parts: list[tuple[str, str, bool]] = [
         ("lead", _lead_section(inputs.lead, inputs.tool_names), rules),
         ("agent", _agent_section(inputs.agent), rules),
-        ("work", f"{work}\n{_ending(inputs.mode, inputs.campaign_session)}", rules),
+        ("work", f"{work}\n{_ending(inputs.mode)}", rules),
         ("no_commands", _no_commands_section(inputs.tool_names), rules),
         ("always_a_way", _ALWAYS_A_WAY.format(blunt=_BLUNT[inputs.style]), rules),
         ("character", CHARACTER, rules),
@@ -1426,7 +1395,6 @@ def collect_prompt_inputs(
     tool_names: Sequence[str],
     skills: Sequence[Skill],
     skills_left: int,
-    campaign_session: int | None,
     helpers: Sequence[str],
     agent: AgentBrief | None,
     team: Sequence[AgentBrief],
@@ -1460,7 +1428,6 @@ def collect_prompt_inputs(
         skills_left=skills_left,
         skills_left_names=tuple(skills_left_names),
         group_purposes=dict(group_purposes or {}),
-        campaign_session=campaign_session,
         helpers=tuple(helpers),
         agent=agent,
         team=tuple(team),

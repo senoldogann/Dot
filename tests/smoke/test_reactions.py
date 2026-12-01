@@ -521,7 +521,7 @@ async def test_a_queued_reaction_sent_on_while_the_run_is_held_lets_it_go_on_as_
         ]
 
 
-async def test_what_a_delegated_run_or_a_campaigns_session_said_is_kept_as_feedback_and_starts_no_run(
+async def test_what_a_delegated_run_said_is_kept_as_feedback_and_starts_no_run(
     login_env: dict[str, str],
 ) -> None:
     async with open_session(login_env, [finish(ANSWER)]) as session:
@@ -529,27 +529,25 @@ async def test_what_a_delegated_run_or_a_campaigns_session_said_is_kept_as_feedb
         parent: RunRecord = await session.start()
         await session.ended(parent.id)
         thread: ThreadRecord = await store.create_thread("Elsewhere", "ui")
-        for parent_id, campaign_id in ((parent.id, None), (None, "cmp_shelves")):
-            run: RunRecord = await store.create_run(
-                thread.id,
-                "Look",
-                "task",
-                "ollama:x",
-                parent_id,
-                "ui",
-                "medium",
-                "standard",
-                None,
-                "yolo",
-                False,
-                campaign_id,
-                None,
-                None,
-            )
-            await store.end_run(run.id, "done", "Found it.", {"status": "done", "result": "Found it."})
-            outcome: ReactionOutcome = await session.reactions.add(run.id, "answer", "wrong")
-            assert (outcome.effect, outcome.run_id) == ("feedback", None)
-        assert len(await store.list_runs(10, thread.id)) == 2
+        run: RunRecord = await store.create_run(
+            thread.id,
+            "Look",
+            "task",
+            "ollama:x",
+            parent.id,
+            "ui",
+            "medium",
+            "standard",
+            None,
+            "yolo",
+            False,
+            None,
+            None,
+        )
+        await store.end_run(run.id, "done", "Found it.", {"status": "done", "result": "Found it."})
+        outcome: ReactionOutcome = await session.reactions.add(run.id, "answer", "wrong")
+        assert (outcome.effect, outcome.run_id) == ("feedback", None)
+        assert len(await store.list_runs(10, thread.id)) == 1
 
 
 async def test_a_good_is_only_feedback_and_a_setting_makes_it_a_follow_up(login_env: dict[str, str]) -> None:

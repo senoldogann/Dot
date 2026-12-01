@@ -10,7 +10,7 @@ from dotagent.core.types import FrozenModel
 from dotagent.desktop.types import SnapshotScope
 from dotagent.llm.types import Effort
 from dotagent.policy.types import ApprovalMode
-from dotagent.store.models import BrowserMode, MemoryOrder
+from dotagent.store.models import MemoryOrder
 
 
 class RunCommand(FrozenModel):
@@ -21,8 +21,6 @@ class RunCommand(FrozenModel):
     effort: Effort | None
     approvals: ApprovalMode | None
     goal_mode: bool | None
-    standing: bool
-    browser: BrowserMode | None
     thread: str | None
     proof: list[str]
     proof_timeout_s: int
@@ -293,30 +291,6 @@ class BrowserAttachCommand(FrozenModel):
 
 class BrowserDetachCommand(FrozenModel):
     name: Literal["browser-detach"]
-
-
-class CampaignListCommand(FrozenModel):
-    name: Literal["campaign-list"]
-
-
-class CampaignShowCommand(FrozenModel):
-    name: Literal["campaign-show"]
-    campaign_id: str
-
-
-class CampaignStopCommand(FrozenModel):
-    name: Literal["campaign-stop"]
-    campaign_id: str
-
-
-class CampaignResumeCommand(FrozenModel):
-    name: Literal["campaign-resume"]
-    campaign_id: str
-
-
-class CampaignAchievedCommand(FrozenModel):
-    name: Literal["campaign-achieved"]
-    campaign_id: str
 
 
 class DaemonCommand(FrozenModel):
@@ -695,11 +669,6 @@ type Command = Annotated[
     | HooksAddCommand
     | HooksRotateCommand
     | HooksRemoveCommand
-    | CampaignListCommand
-    | CampaignShowCommand
-    | CampaignStopCommand
-    | CampaignResumeCommand
-    | CampaignAchievedCommand
     | McpListCommand
     | SkillsListCommand
     | SkillsLintCommand

@@ -36,7 +36,7 @@ choose the script:
 
 The home's approval mode is ``supervised``, so every acting step asks (reads do not). With ``--seed`` the home also
 holds a note the owner wrote and a run's proposed rewrite of it (item 1711), for Settings › Memory's Use and Drop,
-an active campaign with a progress note (Settings › Campaigns), and a finished run for the notification link.
+and a finished run for the notification link.
 With ``--seed-activity`` it holds what the Activity tab shows (item 1826): runs two schedules did today (one done, one
 failed), the decisions made for the owner in them, drafts that wait (one whose send failed), a thing a run put on Dot's
 own list, and two versions of Dot's habits proposed by its learning (one written from a page others can write);
@@ -520,8 +520,7 @@ def prepare_home(model: str, approvals: str) -> None:
 
 
 async def seed(runtime: Runtime) -> None:
-    """A note the owner wrote and a tainted run's rewrite of it, which waits for the owner as a proposal, and
-    an active campaign with a progress note."""
+    """A note the owner wrote and a tainted run's rewrite of it, which waits for the owner as a proposal."""
     note = await runtime.store.add_memory(
         "The owner prefers short answers.", ("owner",), source_run=None, agent_id=None, vector=None, tainted=False
     )
@@ -534,25 +533,6 @@ async def seed(runtime: Runtime) -> None:
         tainted=True,
         new_expiry=None,
     )
-    # Settings › Campaigns: an active campaign with a progress note (item 1895).
-    thread = await runtime.store.create_thread("E2E campaign", "ui")
-    campaign = await runtime.store.create_campaign(
-        "E2E campaign",
-        "Keep the test suite green.",
-        thread.id,
-        MODEL,
-        "medium",
-        "standard",
-        None,
-        "supervised",
-        (),
-        None,
-        (),
-    )
-    await runtime.store.add_campaign_entry(
-        campaign.id, None, "progress", "Two failing tests fixed.", {"tests_fixed": 2}
-    )
-
     notification_chat: ThreadRecord = await runtime.store.create_thread("E2E Notified Chat", "ui")
     notification_run: RunRecord = await runtime.store.create_run(
         notification_chat.id,
@@ -566,7 +546,6 @@ async def seed(runtime: Runtime) -> None:
         None,
         "supervised",
         False,
-        None,
         None,
         None,
     )
@@ -611,7 +590,6 @@ async def seed_work(runtime: Runtime) -> None:
         False,
         None,
         None,
-        None,
     )
     await store.finish_run(lead.id, "done", "Handed out.")
     await store.add_work_order(
@@ -650,7 +628,6 @@ async def seed_work(runtime: Runtime) -> None:
         None,
         "supervised",
         False,
-        None,
         scribe.id,
         None,
     )
@@ -667,7 +644,6 @@ async def seed_work(runtime: Runtime) -> None:
         None,
         "supervised",
         False,
-        None,
         scribe.id,
         None,
     )
@@ -683,7 +659,6 @@ async def seed_work(runtime: Runtime) -> None:
         None,
         "supervised",
         False,
-        None,
         None,
         None,
     )
@@ -703,7 +678,6 @@ async def seed_work(runtime: Runtime) -> None:
         None,
         "supervised",
         False,
-        None,
         None,
         None,
     )
@@ -730,7 +704,7 @@ async def _schedule_run(store: Store, name: str, goal: str, status: RunStatus, a
     chat: ThreadRecord = await store.create_thread(name, "schedule")
     await store.link_schedule_thread(chat.id, schedule.id)
     run: RunRecord = await store.create_run(
-        chat.id, goal, "task", MODEL, None, "schedule", "medium", "standard", None, "yolo", False, None, None, None
+        chat.id, goal, "task", MODEL, None, "schedule", "medium", "standard", None, "yolo", False, None, None
     )
     await store.finish_run(run.id, status, answer)
     return run

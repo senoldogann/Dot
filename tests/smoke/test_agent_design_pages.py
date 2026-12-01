@@ -181,7 +181,6 @@ async def _ended_run(runtime: Runtime, agent_id: str, tools: list[str]) -> None:
         None,
         "ask",
         False,
-        None,
         agent_id,
         None,
     )

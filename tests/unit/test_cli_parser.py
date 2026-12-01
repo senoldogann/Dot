@@ -41,24 +41,13 @@ def test_eval_ablate_takes_what_it_ablates_and_the_cases() -> None:
     assert (command.skill, command.note, command.parts, command.cases) == ("memo", None, True, ("real-1", "owner-2"))
 
 
-@pytest.mark.parametrize("browser", ["own", "attach"])
-def test_a_standing_run_takes_the_browser_it_works_in(browser: str) -> None:
-    """``--browser`` took no value at all: its choices were read from an alias that has none to give."""
-    command = parse_command(build_parser(), ["run", "--standing", "--browser", browser, "tidy the downloads"])
-    assert isinstance(command, RunCommand)
-    assert command.standing and command.browser == browser
-
-
-def test_a_browser_that_is_neither_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        parse_command(build_parser(), ["run", "--standing", "--browser", "elsewhere", "tidy the downloads"])
-    assert "invalid choice: 'elsewhere' (choose from 'own', 'attach')" in capsys.readouterr().err
-
-
-def test_the_help_of_a_run_lists_the_browsers(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        build_parser().parse_args(["run", "--help"])
-    assert "--browser {own,attach}" in capsys.readouterr().out
+def test_a_run_takes_no_campaign_flags(capsys: pytest.CaptureFixture[str]) -> None:
+    """Item 2309 removed campaigns: ``--standing`` and ``--browser`` are no flags of ``dotx run`` any more."""
+    for flags in (["--standing"], ["--browser", "own"]):
+        with pytest.raises(SystemExit):
+            parse_command(build_parser(), ["run", *flags, "tidy the downloads"])
+        assert "unrecognized arguments" in capsys.readouterr().err
+    assert isinstance(parse_command(build_parser(), ["run", "tidy the downloads"]), RunCommand)
 
 
 def test_service_install_takes_the_launcher_the_desktop_app_carries() -> None:

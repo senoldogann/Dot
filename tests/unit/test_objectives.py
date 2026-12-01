@@ -39,7 +39,6 @@ async def _context(
         None,
         "ask",
         False,
-        None,
         agent_id,
         None,
     )

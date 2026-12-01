@@ -106,9 +106,7 @@ pauses and the last 300 lines of a selected log with secrets masked on the Mac. 
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
 Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, and under them
 the **Group chats**, each a team's bots' faces, its name and its bots, opening the group chat's profile (item 2285, `GET /api/teams`; the one profile a bot has, item 2289).
-Its **Campaigns** (item 1895, under Agents) lists each
-campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
-achieved, as the web's page does; deleting one is done on the Mac. Its **Vault** (item 2118, under Bot) is the web's
+Its **Vault** (item 2118, under Bot) is the web's
 Settings › Vault on the phone: the logins, cards and contact details grouped by kind with their counts, a search that
 finds an item by any of its words, **New item** (a login, a card or a contact), and a row that opens its form to change
 it or to delete it, after a confirmation (`GET`, `POST`, `PUT` and `DELETE /api/vault/items`). A secret goes one way:
@@ -333,7 +331,7 @@ the name of a plugin is not cut by an ellipsis while there is room for it, which
 On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-05 for one plain sheet; before, a list
 of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): General,
 Appearance, Rules, Memory, Vault and Snapshots, then the groups Agents (Agents, Models, Browser, Web search, Scheduled tasks,
-Campaigns, Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors, Plugins,
+Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors, Plugins,
 Skills, AI services, Phone, Channels, Hooks), Maintenance (System, Self-repair, Diagnostics, Speed) and About (Open source licences), and under them the first
 steps while one is left (item 996: over the rows they came late and pushed a row from under a finger).
 A row is one tab, its name over a line that says what it holds, with what it holds at its right (the theme on screen,
@@ -356,7 +354,7 @@ lines (the agent's badge and name, the title, the last line; item 1327), the doc
 and, at the foot under the thumb, four small buttons: Settings, Connect apps (item 492), Watch the Mac and Models. The agents
 are the menu behind the first button, not rows of faces (until item 1328, the agents you worked with last stood as rows of
 44 px faces, item 1265): each its badge, its name and how many chats it has, to its conversation (its page while it has
-none), then All agents, New agent and Campaigns. A conversation with an agent is a row among the days like any chat
+none), then All agents and New agent. A conversation with an agent is a row among the days like any chat
 (until item 1328 the agents' conversations left the days), and a search finds it there. A chat's bar is the Mac's (item 1329): 52 px, on the page's own ground, sticky, with a hairline under it only once the
 conversation has scrolled; at its left the way back (items 338, 1079 and 1321: the rules of Back and the edge swipe are
 unchanged), then the breadcrumb, the agent's badge and name, a slash and the chat's title (the model is in the panel's
@@ -383,7 +381,7 @@ with **Details** and **Stop**, the chat's tasks with how each stands, **Stop** a
 own directly over the capsule, never folded into it.
 It respects reduced motion and its segments have focus rings, names and `aria-expanded`. A window wider than 720 px
 keeps the bar of item 401 and the panes over the composer.
-A list row (Campaigns, Scheduled tasks, agents, notes) is its face or switch, its title and its buttons on one line, and
+A list row (Scheduled tasks, agents, notes) is its face or switch, its title and its buttons on one line, and
 what else it says (chips, text, times) under them across the row's whole width; a card's head with a line beside its
 name puts the line under the name (item 436). The conversation keeps a chat's rhythm (item 401):
 a turn after a turn keeps 8 px and the rows of what a run did 4, what you wrote sits in a box that holds its words in 8 px above and
@@ -449,7 +447,7 @@ The button at the top left is the one way back (item 338): a chevron on the page
 sidebar comes over the page: the address stays the run's, and no page of chats stands between them (item 401). On a
 delegated run's page it says Back and leads to the run that started it. On any other page opened by a link of another
 page (a service from Connectors, a tab from the settings' list) it says Back and returns to that page; on a page opened
-directly that has one above it (a settings tab, a service's page, a team's or a campaign's page, Handoffs) it
+directly that has one above it (a settings tab, a service's page, a team's page, Handoffs) it
 leads there; an agent's page is its conversation and opens the list of chats, as a chat's does (item 1272); on a page opened from the sidebar it is the way back to the list of chats. The browser's own Back and
 Forward and a reload keep it as it was, and it is reckoned again when the phone turns. A chat that goes on at another of
 its runs (a follow-up, the queue's next message, Continue, an answer, a rewind) stays the same page: it keeps its way to
@@ -505,11 +503,11 @@ Mac and your other ways at once, naming the provider and the phone, and is limit
 desktop notification while Dot's window is open, your Messages channel if it is on, and the Mac's list of tells; the
 push goes to the phones too, the one that made the change among them. The keys of the web search services (Settings ›
 Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment (items 2069 and 2140), is
-yours to use from the phone as from the Mac: a phone's key can start a run, a chat
-or a campaign in `yolo`, make a schedule, a loop of a chat (`/loop`) or an agent kept in `yolo`, switch one on or let
+yours to use from the phone as from the Mac: a phone's key can start a run or a chat
+in `yolo`, make a schedule, a loop of a chat (`/loop`) or an agent kept in `yolo`, switch one on or let
 one go on, and what such a run does is not held by these limits (it may do whatever your account may). Removing a phone
 does not undo what it did: a phone that may have been used against you is removed, the installation's key made new as
-well (below), and what it may have changed looked over (schedules, campaigns, agents, Settings). On a phone, Settings
+well (below), and what it may have changed looked over (schedules, agents, Settings). On a phone, Settings
 › Phone says so and has no Show code, and Settings › Channels says where to pair a number. The paired phones' file is one of Dot's own files, which a run's commands and file
 tools can neither read nor change in every mode but `yolo` ([Safety](safety.md)).
 
@@ -711,7 +709,7 @@ found blocked. The app opens the chat so the owner can read an ask before answer
 English or Turkish task notice. The web uses Settings › General's language for the same task notices. The alert
 contains fixed copy and the chat's route. Task content stays in the chat. A stopped task stays quiet.
 
-The web also carries routine warnings and ends, campaign ends, drafts, the morning brief and watcher notices.
+The web also carries routine warnings and ends, drafts, the morning brief and watcher notices.
 Dot Next's notification switches cover questions and approvals and the three task outcomes above.
 
 The daemon defaults to `[apns].topic = "dev.dotagent.phone.next"` (item 2307). If your config explicitly sets the
@@ -801,7 +799,7 @@ three.
   stopped, a restart after an unexpected stop), so that switching the ends of tasks off does not silence them.
 - `ready`: something is ready for you to look over: a draft written for you to send, and what Dot tells you on its own
   (the morning brief, what a watcher found).
-- `done`: a run's successful or failed end that does not wait on you, or the notice of a schedule's run or a campaign.
+- `done`: a run's successful or failed end that does not wait on you, or the notice of a schedule's run.
   A schedule's level of notices decides, as before, whether its run's end is told; this switch decides whether the
   phone hears what was told.
 
@@ -1063,9 +1061,9 @@ is a 422); the daemon takes it within the last seven days and never after now. R
 ```json
 {
   "since": 1764000000.0, "until": 1764003600.0,
-  "done": 3, "failed": 1, "cancelled": 0, "working": 1, "campaign_sessions": 0,
+  "done": 3, "failed": 1, "cancelled": 0, "working": 1,
   "runs": [
-    {"run_id": "run_mf3k2x1a_1c04d1", "title": "Deploy the site", "source": "background", "campaign": false,
+    {"run_id": "run_mf3k2x1a_1c04d1", "title": "Deploy the site", "source": "background",
      "agent_id": null, "status": "done", "steps": 4, "created_at": 1764000100.0, "finished_at": 1764000160.0,
      "answer": "The deploy finished."}
   ],
@@ -1075,14 +1073,14 @@ is a 422); the daemon takes it within the last seven days and never after now. R
 }
 ```
 
-- The runs are those of every source Dot starts by itself and nobody watches (a schedule or a campaign, a watcher's run,
+- The runs are those of every source Dot starts by itself and nobody watches (a schedule, a watcher's run,
   Dot's own initiative, a reply to a mail), an agent's work (`team`: a run sent it, so it has a parent; not one with a run
   of the owner's above it, which they wait for with the work in it) and a command that ended in the background
   (`background`), and what ran in an agent's own chat under a source that is not the owner's (`ui`, `cli`, a review, an
   eval, an agent's welcome and a run resumed after one the owner started are theirs: they wait for them, and are not
   listed). Dot keeps no record of who was looking while a run worked, so a run the owner started and walked away from is
   not listed either; the chat's unread dot says it ended.
-- `title` is the name of the campaign or the schedule, else of the chat (for a reply, an agent's work or a command in the
+- `title` is the name of the schedule, else of the chat (for a reply, an agent's work or a command in the
   background), else the first line of the goal; `source` says what started the run; `status` is `done`, `failed`,
   `cancelled`, or a state of a run that works (`queued`, `running`, `blocked`, `ending`); `answer` is the first line of its
   answer with its secrets masked (200 characters at most). The counts are of every such run since the moment, `runs` is
@@ -1143,7 +1141,7 @@ beside the old calls, which stay as they were. Their shapes are frozen in
 
 **The revision.** Each chat has a `revision`, an integer that grows whenever something its view shows changes: its name,
 pin, seen mark or choices; a run of it or of one of its helpers starts, ends or is rewound; its queue, the queue's hold
-or claim; a reaction; a schedule whose runs go on in it; its campaign; a meeting it holds; an ask or a draft of its runs
+or claim; a reaction; a schedule whose runs go on in it; a meeting it holds; an ask or a draft of its runs
 or their helpers; a helper let go to the background or its report handed; its terminal sessions. A step of a run (its tokens, its events, the words being written) moves
 nothing: that comes on the stream. SQLite triggers on those tables move it, in the transaction of the write, whichever
 process writes (a `dotx` command too), and the terminal sessions, which live in the daemon, move it with the same
@@ -1299,11 +1297,11 @@ An **alert** (`alert_payload`):
   badge again from `count` whenever the app reads the list, since an answer given on the Mac sends no alert that would
   lower it.
 - `title` is one of: "Dot asks for approval", "Dot has a question", "Dot needs your help" (a hand-off, item 1423), "A task
-  is done", "A task failed", "A task is blocked", "Dot is waiting for you" (a run that ended waiting on you, item 2070, or failed having said what it needs), "A campaign is achieved", "A campaign stopped", "Dot drafted an email",
+  is done", "A task failed", "A task is blocked", "Dot is waiting for you" (a run that ended waiting on you, item 2070, or failed having said what it needs), "Dot drafted an email",
   "Dot drafted a message", "A schedule did not run", "A schedule was switched off", "Dot's learning has stopped", "Dot
   restarted after an unexpected stop" and, for a message Dot wrote to you, "Dot has a message for you" (never its own
   words). Schedule notices can also say that a scheduled task stopped or ended. The tap follows `route` to one of
-  Dot's pages, always starting `#/`: `#/runs/<run id>`, `#/campaigns/<id>`, `#/settings/schedules`,
+  Dot's pages, always starting `#/`: `#/runs/<run id>`, `#/settings/schedules`,
   `#/settings/memory` or `#/runs`. DotNext task alerts use `title-loc-key` and `loc-key` so iOS resolves the
   title and body in the app's language.
 - With a non-Dot Next topic, the daemon can also send a low- or medium-risk approval with
@@ -1320,4 +1318,4 @@ priority 5; a start, a wait and an end go at once at priority 10.
 **Which pushes a phone is told.** Each event is one of three kinds, switched by `PUT /api/phone/push-settings`: `needs_you`
 (`approval_requested`, `question_left`, the end of a run that is blocked or waits on you, a schedule that did not run or was switched off, learning that stopped, a restart
 after an unexpected stop), `ready` (a draft written for you, what Dot tells you on its own) and `done` (a run's
-successful or failed end that does not wait on you, a schedule's run at its notice level, or a campaign's end). A kind that is off is not sent to that phone. A phone that is removed is sent nothing.
+successful or failed end that does not wait on you, or a schedule's run at its notice level). A kind that is off is not sent to that phone. A phone that is removed is sent nothing.

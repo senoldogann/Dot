@@ -1,5 +1,5 @@
 // The facts of one run for the side panel's More (item 544): its state, the agent it is a chat with, the model and the
-// reasoning level it ran with, its approvals, the campaign it is a session of, the work it did and how long it took,
+// reasoning level it ran with, its approvals, the work it did and how long it took,
 // its mode, its start and its id. The run page's top bar shows none of them (item 120); a glance needs none of them, so
 // they fold away with how the run was set up and what it cost. The facts that never change are written once; `paint`
 // brings the others up to date.
@@ -18,16 +18,15 @@ function fact(label, value) {
 
 /**
  * The facts of `run`, of the chat with `agent` (`{ id, name, role }`, or null) or with `team` (`{ id, name }`, or null;
- * item 610) and a session of `campaign` (`{ id, title, session }`, or null), as one list (`element`); `keepGoing` says
- * that its goal asked it not to stop until it is done, which put it in goal mode (item 132), which the list names only
- * when it is on. `paint(state)` takes what changes while the run goes, as
+ * item 610), as one list (`element`); `keepGoing` says that its goal asked it not to stop until it is done, which put it
+ * in goal mode (item 132), which the list names only when it is on. `paint(state)` takes what changes while the run goes, as
  * `{ status, model, calls, failed, compactions, flagged, input, output, finishedAt }`; `finishedAt` is null until the
  * run is over; `compactions` counts the times the run compacted its context and `flagged` those whose check found
  * something (item 260): the list says it once there is one of either. `title` is the chat's, first in the list, or
  * null for a helper's run; `retitle(text)` names a chat renamed since (item 1101: a phone's bar names whom the chat is
  * with, and its title is here).
  */
-export function createDetails(run, title, agent, campaign, keepGoing, team) {
+export function createDetails(run, title, agent, keepGoing, team) {
   const titled = el("dd", null, title ?? "");
   const status = el("dd");
   const model = el("dd");
@@ -68,9 +67,6 @@ export function createDetails(run, title, agent, campaign, keepGoing, team) {
     run.speed === "fast" ? fact(t("details.speed"), el("dd", null, t("details.fastModeOnTheSteps"))) : null,
     fact(t("details.approvals"), el("dd", null, approvalLabel(run.approvals))),
     run.goal_mode ? fact(t("details.goalMode"), el("dd", null, keepGoing ? t("details.onAskedNotToStop") : t("details.on"))) : null,
-    campaign === null
-      ? null
-      : fact(t("details.campaign"), el("dd", null, el("a", { href: `#/campaigns/${campaign.id}` }, campaign.title), t("details.sessionSession", { session: campaign.session }))),
     fact(t("details.actionsTaken"), calls),
     fact(t("details.usage"), tokens),
     contextLabel,

@@ -1,9 +1,9 @@
 """The choices for one message (item 251): the Reasoning menu offers Ultrathink where the model has Max and Ultracode
 where it has Extra high, under This message only. The next message's run asks the model for that level, an Ultracode
 run is told to split its work across helpers, and the pill reads the choice until the message goes; the chat keeps the
-level chosen before, which the next message goes with. A run that goes on keeps the choice, and so does every session
-of a campaign; a queued message carries it, and a model without the level refuses it. A real server over a stand-in of
-Anthropic's provider in a browser, wide and on a phone, light and dark."""
+level chosen before, which the next message goes with. A run that goes on keeps the choice; a queued message carries it,
+and a model without the level refuses it. A real server over a stand-in of Anthropic's provider in a browser, wide and
+on a phone, light and dark."""
 
 import asyncio
 import re
@@ -29,7 +29,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
 from dotagent.store.endings import RESULT_RESTARTED
-from dotagent.store.models import CampaignRecord, ChatChoices, RunRecord, ThreadRecord
+from dotagent.store.models import ChatChoices, RunRecord, ThreadRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -239,44 +239,18 @@ async def test_a_choice_for_one_message_sets_the_level_of_its_run_alone(
         False,
         None,
         None,
-        None,
     )
     await runtime.store.end_run(
         cut.id, "failed", RESULT_RESTARTED, {"status": "failed", "result": RESULT_RESTARTED, "needs": ""}
     )
     resumed: RunRecord = await _ended(manager, (await manager.resume(cut.id)).id)
     assert (resumed.effort, resumed.once) == ("xhigh", "ultracode")
-    # A campaign started with the choice keeps it, the level it asks for too: its opening session and the next one.
-    async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http:
-        opening: RunRecord = await _started(
-            http,
-            manager,
-            {
-                "goal": "Compare the reports until each one is read.",
-                "mode": "task",
-                "standing": True,
-                "browser": "own",
-                "effort": "high",
-                "once": "ultracode",
-            },
-        )
-    assert opening.campaign_id is not None
-    campaign: CampaignRecord = await runtime.store.get_campaign(opening.campaign_id)
-    assert (campaign.effort, campaign.once, opening.effort, opening.once) == (
-        "xhigh",
-        "ultracode",
-        "xhigh",
-        "ultracode",
-    )
-    session: RunRecord = await _ended(manager, (await manager.start_session(campaign.id)).id)
-    assert (session.effort, session.once) == ("xhigh", "ultracode")
-    # Each step asked for its run's level, and only the Ultracode runs were told to split: the chat's three, the resumed
-    # run and the campaign's two sessions, each of which took two steps, its first finish turned back for want of
-    # targets.
+    # Each step asked for its run's level, and only the Ultracode runs were told to split: the chat's two and the
+    # resumed run.
     assert claude.asked == [
         ("claude-opus-5-5", "max", False),
         ("claude-opus-5-5", "high", False),
-        *[("claude-opus-5-5", "xhigh", True)] * 7,
+        *[("claude-opus-5-5", "xhigh", True)] * 3,
     ]
 
 

@@ -35,7 +35,6 @@ def _prompt(devtools: str | None, tools: list[str]) -> str:
             tools,
             [],
             0,
-            None,
             [],
             None,
             (),

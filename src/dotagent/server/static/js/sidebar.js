@@ -14,7 +14,7 @@
 // finds its chats as it finds the others. Dot's own work does too (item 822): the chats of On its own and of the
 // schedules stand folded at the foot, so that the days hold the owner's own chats.
 // The agents are a menu (item 1328), where a column of faces and a phone's rows stood: each its badge, its name and how many
-// chats it has, to its conversation (item 1233), else its page; under them All agents, a new agent and Campaigns.
+// chats it has, to its conversation (item 1233), else its page; under them All agents and a new agent.
 
 import { AGENTS_CHANGED_EVENT, ApiError, api, request, SCHEDULES_CHANGED_EVENT, sharedGet, TEAMS_CHANGED_EVENT } from "./api.js";
 import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
@@ -275,15 +275,14 @@ function rowTop(agent, right, liveKey) {
 }
 
 /** A row's text, three quiet lines (the rows of the reference app's sidebar): the agent's badge and name with the run's age or state
- * at the right; the chat's title, in the heavier weight, one line; and its last line, which holds the marks of its loop
- * and its campaign, the team it is with, what it delegated (item 507) or its last words — "You:" before the owner's own
+ * at the right; the chat's title, in the heavier weight, one line; and its last line, which holds the mark of its loop,
+ * the team it is with, what it delegated (item 507) or its last words — "You:" before the owner's own
  * (item 277) — and the dot of an unread chat. While something of it waits for the owner (`waits`, its rows of `GET
  * /activity`, oldest first) the last line says "Needs you", in the text's ink (items 836 and 2102). */
 function chatText(chat, agent, children, waits = null, right = null, unread = false) {
   const title = el("span", { class: "side-run-goal" }, clip(chat.title, 120));
   const top = rowTop(agent, right, WORKING.has(chat.latest_status) && waits === null ? chat.id : null);
   const loop = loopWords(chat);
-  const campaign = campaignWords(chat);
   // A chat whose latest run ended not verified (item 2096) keeps its last words, as the phone's row does (item 2264): the
   // word in their place stood on one chat in four for good, done work among them, and hid what each was about. While
   // the chat is unread a small question mark says it before them; the row's name says it in words.
@@ -292,7 +291,6 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
     unverified && unread
       ? el("span", { class: "side-unverified", title: t("outcome.unverified"), "aria-hidden": "true" }, icon("help"))
       : null,
-    campaign === null ? null : el("span", { class: "side-campaign", title: campaign, "aria-hidden": "true" }, icon("target")),
     loop === null ? null : el("span", { class: "side-loop", title: loop, "aria-hidden": "true" }, icon("refresh")),
   ];
   const dot = unread ? el("span", { class: "side-unread" }) : null;
@@ -365,16 +363,6 @@ function loopWords(chat) {
   return next === null ? rhythm : t("side.loopsNext", { rhythm, when: nextFiring(next, Date.now() / 1000) });
 }
 
-/** What a chat or a row at work says of its campaign (item 705), or null: the conversation of a campaign, or one of its
- * sessions, which the Campaigns page lists. */
-const CAMPAIGN_CHAT = t("side.campaignChat");
-const CAMPAIGN_SESSION = t("side.campaignSession");
-
-/** What a chat says of its campaign: the conversation of one (item 705), or null. A daemon from before sends none. */
-function campaignWords(chat) {
-  return chat.campaign_id === null || chat.campaign_id === undefined ? null : CAMPAIGN_CHAT;
-}
-
 /** A chat as a link: it opens on the latest run a person started on it. Three lines (`chatText`): its agent's badge and
  * name with, at the right, its last activity in the fewest characters (item 121), or, while its latest run works,
  * Working and for how long (item 122), or, while it waits, Waiting and for how long (item 836); its title; and its last
@@ -395,7 +383,6 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
     // While it waits its row shows no dot of an unread chat, so its name says none either (the pre-push review).
     chat.unread === true && waits === null ? t("side.unread") : undefined,
     loop === null ? undefined : loop.toLowerCase(),
-    campaignWords(chat)?.toLowerCase(),
   ]
     .filter((part) => part !== undefined && part !== "")
     .join(", ");
@@ -414,12 +401,10 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
   );
 }
 
-/** A run at work that is no listed chat's (a session of a campaign after its first, a run whose chat is not listed),
- * drawn as a chat's row is (item 705): its agent's badge and name, what it does, with the mark of its campaign when it
- * is a session of one, and at its right Working and for how long. */
+/** A run at work that is no listed chat's (a run whose chat is not listed), drawn as a chat's row is (item 705): its
+ * agent's badge and name, what it does, and at its right Working and for how long. */
 function workRow(row, onNavigate, children, agent) {
   const detail = [row.channel, row.detail].filter((part) => part !== "");
-  const campaign = row.kind === "campaign" ? CAMPAIGN_SESSION : null;
   const words = [...detail, helperWords(children)].filter((part) => part !== "").join(", ");
   return el(
     "div",
@@ -438,13 +423,12 @@ function workRow(row, onNavigate, children, agent) {
         { class: "side-chat-text" },
         rowTop(agent, WORKING.has(row.status) ? liveMark(row.since) : null, WORKING.has(row.status) ? row.href : null),
         el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        // Its last line, only when it has something to say: the campaign's mark, Working…, or what it does.
-        campaign === null && !WORKING.has(row.status) && detail.length === 0
+        // Its last line, only when it has something to say: Working…, or what it does.
+        !WORKING.has(row.status) && detail.length === 0
           ? null
           : el(
               "span",
               { class: "side-chat-last" },
-              campaign === null ? null : el("span", { class: "side-campaign", title: campaign, "aria-hidden": "true" }, icon("target")),
               WORKING.has(row.status)
                 ? el("span", { class: "side-chat-words side-chat-working" }, t("side.workingNow"))
                 : detail.length === 0
@@ -456,8 +440,7 @@ function workRow(row, onNavigate, children, agent) {
   );
 }
 
-/** What waits for the owner that is no listed chat's (a run whose chat is not listed, a delegated run, a session of a
- * campaign), drawn as a chat's row is (item 836): its agent's badge and name with Waiting and how long at the right,
+/** What waits for the owner that is no listed chat's (a run whose chat is not listed, a delegated run), drawn as a chat's row is (item 836): its agent's badge and name with Waiting and how long at the right,
  * what waits over where it stands, in the warning's ink. */
 function waitingRow(row, onNavigate, agent) {
   const ended = ENDED.has(row.status);
@@ -736,7 +719,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const pageTool = (href, label, name, extra = "") =>
     el("a", { class: `icon-btn side-tool ${extra}`.trim(), href, title: label, "aria-label": label, onclick: onNavigate }, icon(name));
   // The agents: a menu of the owner's agents, each with its chats' count, to its conversation (item 1233), where a message
-  // to it goes on, else to its page; All agents, a new agent and Campaigns under them. It stands where a column of the
+  // to it goes on, else to its page; All agents and a new agent under them. It stands where a column of the
   // agents' faces stood (item 835): faces made a toy of the list, and the agents are few.
   const agentsButton = el(
     "button",
@@ -893,8 +876,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       "separator",
       { label: t("sidebar.allAgents"), icon: "users", run: () => openPage("#/agents") },
       { label: t("sidebar.newBot"), icon: "plus", run: () => void attempt(openNewBotDialog) },
-      "separator",
-      { label: t("sidebar.campaigns"), icon: "target", run: () => openPage("#/campaigns") },
     ];
     const box = agentsButton.getBoundingClientRect();
     openMenu({ label: t("sidebar.yourAgents"), items, at: { x: box.left, y: box.bottom + 4 }, back: agentsButton, button: agentsButton });

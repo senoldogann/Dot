@@ -61,22 +61,18 @@ class _Runtime:
 
 @dataclass(frozen=True)
 class _Firing:
-    """The part of a run's agent the owner-wait end reads: its run, whose source tells a firing, whose parent a helper
-    and whose campaign a session."""
+    """The part of a run's agent the owner-wait end reads: its run, whose source tells a firing and whose parent a
+    helper."""
 
     run: RunRecord
     runtime: _Runtime
 
 
-async def _firing(
-    store: Store, thread: ThreadRecord, source: str, parent: str | None = None, campaign: str | None = None
-) -> _Firing:
+async def _firing(store: Store, thread: ThreadRecord, source: str, parent: str | None = None) -> _Firing:
     run: RunRecord = await store.create_run(
         thread.id, "Check Fiverr.", "task", "ollama:a", parent, source, "medium", "standard", None, "ask", True,
-        None, None, None,
+        None, None,
     )  # fmt: skip
-    if campaign is not None:
-        run = run.model_copy(update={"campaign_id": campaign})
     return _Firing(run=run, runtime=_Runtime(store=store))
 
 
@@ -130,7 +126,7 @@ def test_the_note_quotes_what_the_run_asked_and_cannot_be_closed_by_it() -> None
 async def _blocked_run(store: Store, schedule: ScheduleRecord, thread: ThreadRecord) -> RunRecord:
     run: RunRecord = await store.create_run(
         thread.id, "Check Fiverr.", "task", "ollama:a", None, SCHEDULE_SOURCE, "medium", "standard", None, "ask", True,
-        None, None, None,
+        None, None,
     )  # fmt: skip
     result: str = f"Behind a login.{GOAL_CHECK_MARK}{OWNER_WAIT_NOTE}the wall stands"
     await store.end_run(run.id, "done", result, {"needs": NEEDS})
@@ -153,7 +149,7 @@ async def test_the_wait_is_read_from_the_runs_and_ends_with_an_answer_or_a_week(
         # Another firing of the schedule in that chat that did the rest of the task keeps the wait standing.
         later: RunRecord = await store.create_run(
             thread.id, "Check Fiverr.", "task", "ollama:a", None, SCHEDULE_SOURCE, "medium", "standard", None, "ask",
-            True, None, None, None,
+            True, None, None,
         )  # fmt: skip
         await store.finish_run(later.id, "done", "Still waiting on you.")
         assert await owner_wait_of(store, schedule.id, ended + 120.0) == wait
@@ -162,7 +158,7 @@ async def test_the_wait_is_read_from_the_runs_and_ends_with_an_answer_or_a_week(
         # The owner's own message in the chat is their answer.
         answer: RunRecord = await store.create_run(
             thread.id, "I logged in.", "task", "ollama:a", None, "ui", "medium", "standard", None, "ask", True,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         await store.finish_run(answer.id, "done", "Noted.")
         assert await owner_wait_of(store, schedule.id, ended + 180.0) is None
@@ -183,12 +179,12 @@ async def test_the_wait_holds_for_seven_days_however_many_firings_come_after_it(
         for number in range(40):
             later: RunRecord = await store.create_run(
                 thread.id, "Check Fiverr.", "task", "ollama:a", None, SCHEDULE_SOURCE, "medium", "standard", None,
-                "ask", True, None, None, None,
+                "ask", True, None, None,
             )  # fmt: skip
             await store.finish_run(later.id, "done", f"Still waiting on you ({number}).")
         resumed: RunRecord = await store.create_run(
             thread.id, "Check Fiverr.", "task", "ollama:a", None, "resume", "medium", "standard", None, "ask", True,
-            None, None, None,
+            None, None,
         )  # fmt: skip
         await store.finish_run(resumed.id, "done", "Went on.")
         ended: float = blocked.finished_at or blocked.created_at
@@ -214,8 +210,7 @@ async def test_the_owners_answer_ends_the_wait_for_good_not_for_one_firing(tmp_p
             (SCHEDULE_SOURCE, "Check Fiverr."),
         ):
             run: RunRecord = await store.create_run(
-                thread.id, goal, "task", "ollama:a", None, source, "medium", "standard", None, "ask", True,
-                None, None, None,
+                thread.id, goal, "task", "ollama:a", None, source, "medium", "standard", None, "ask", True, None, None,
             )  # fmt: skip
             await store.finish_run(run.id, "done", "Done.")
         assert await owner_wait_of(store, schedule.id, (blocked.finished_at or blocked.created_at) + 3600.0) is None
@@ -249,11 +244,9 @@ async def test_a_run_of_the_owners_chat_that_waits_on_them_ends_waiting_not_fail
         # The owner answered it: nothing is left open, and the run that cannot reach its goal failed.
         await store.decide_approval(card.id, "denied", "ui", "")
         assert await _owner_blocked_end(chat, _verdict("blocked"), goal, failed, silent) is failed
-        # A helper's need is the run's that asked it, and a campaign's session is its campaign's to follow.
+        # A helper's need is the run's that asked it.
         helper: _Firing = await _firing(store, thread, "ui", parent=chat.run.id)
         assert await _owner_blocked_end(helper, _verdict("blocked"), goal, failed, ENDED) is failed
-        session: _Firing = await _firing(store, thread, "ui", campaign="cmp_x")
-        assert await _owner_blocked_end(session, _verdict("blocked"), goal, failed, ENDED) is failed
     finally:
         await store.close()
 
@@ -274,7 +267,7 @@ async def test_a_run_with_no_goal_check_that_left_the_owner_questions_ends_waiti
     """Item 2130, the owner's test of 2026-11-28: a run with goal mode off that cannot go on without the owner's
     decisions left them as questions (its finish's) and ended failed, under Retry. It waits on the owner, as a goal
     check's blocked verdict makes it (item 2070); a run nobody watches (a schedule's firing, Dot's own initiative), a
-    helper, a campaign's session and a run that left nothing open keep their end."""
+    helper and a run that left nothing open keep their end."""
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
         thread: ThreadRecord = await store.create_thread("Site", "ui")
@@ -293,7 +286,6 @@ async def test_a_run_with_no_goal_check_that_left_the_owner_questions_ends_waiti
             await _firing(store, thread, SCHEDULE_SOURCE),
             await _firing(store, thread, INITIATIVE_SOURCE),
             await _firing(store, thread, "ui", parent=chat.run.id),
-            await _firing(store, thread, "ui", campaign="cmp_x"),
         ):
             await store.create_left_approval(other.run.id, "ask_user", "Which?", "question", {"question": "Which?"})
             assert await asked_owner_end(other, silent) is silent

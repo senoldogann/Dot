@@ -528,8 +528,6 @@ async def run_daemon(config: AppConfig) -> int:
             # Before the scheduler and the server start: a resumed run takes its place before any new run, and no new
             # message reaches its thread before it.
             resumed: tuple[RunRecord, ...] = await manager.resume_safe() if config.agent.resume == "safe" else ()
-            # A session is never resumed as a run: a campaign whose session the daemon cut off goes on with a new one.
-            campaigns: int = await manager.resume_campaigns()
             # The helpers that worked on without their run when the daemon stopped (item 1351): their chats are told
             # what they reported, or that the stop cut them off, by the run the chat has now or one started for it.
             untold: int = await manager.tell_helper_reports()
@@ -613,7 +611,6 @@ async def run_daemon(config: AppConfig) -> int:
                 home=str(dot_home()),
                 recovered=recovered,
                 resumed=[run.id for run in resumed],
-                campaigns_planned=campaigns,
                 helper_reports_untold=untold,
             )
             if not stop.is_set():

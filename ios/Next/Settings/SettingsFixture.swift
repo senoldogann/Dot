@@ -29,8 +29,6 @@
         /// Settings' root over a vault of 200 items: the UI test opens the page from its row and measures the open.
         case vaultMany = "settings-vault-many"
         case agents = "settings-agents"
-        case campaigns = "settings-campaigns"
-        case campaign = "settings-campaign"
         case keys = "settings-keys"
         case key = "settings-key"
         case mentions = "settings-mentions"
@@ -94,8 +92,6 @@
             case .memoryTrash: .memoryTrash
             case .vault, .vaultEmpty: .vault
             case .agents: .agents
-            case .campaigns: .campaigns
-            case .campaign: .campaign("cmp_fixture")
             case .keys: .keys
             case .key: .key("OPENROUTER_API_KEY")
             case .mentions: .mentions
@@ -432,7 +428,7 @@
             // file, a new JSON file on one line and a picture, which has no diff.
             case ("GET", let route) where route.hasPrefix("/api/runs/") && route.hasSuffix("/changes"): return (200, Self.runChanges)
             default:
-                return CampaignFixture.answer(method: method, path: path) ?? KeyFixture.answer(method: method, path: path)
+                return KeyFixture.answer(method: method, path: path)
                     ?? VaultFixture.answer(method: method, path: path, body: sentBody()) ?? (404, #"{"detail":"Not Found"}"#)
             }
         }
