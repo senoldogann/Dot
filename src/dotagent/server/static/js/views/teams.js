@@ -16,7 +16,8 @@ import { readFolds, writePref } from "../prefs.js";
 import { setStageTitle, setStageTools } from "../stage.js";
 import { onLifecycle, onStreamBack } from "../state.js";
 import { teamForm } from "../teamform.js";
-import { attempt, confirmDialog, toast } from "../ui.js";
+import { removeTeam } from "../botremoval.js";
+import { attempt, toast } from "../ui.js";
 import { agentScheduleRow, homeSection, startComposer, workSection } from "./agents.js";
 import { workCounts } from "../botwork.js";
 import { WORKING_STATES } from "../runstates.js";
@@ -154,17 +155,7 @@ function mountPage(root, ctx, teamId) {
   }
 
   async function remove() {
-    const detail = shownDetail;
-    const confirmed = await confirmDialog({
-      title: t("views.teams.removeName", { name: detail.record.name }),
-      message: t("views.teams.onlyTheTeamGoesIts"),
-      confirmLabel: t("views.teams.remove"),
-      danger: true,
-      focusCancel: true,
-    });
-    if (confirmed) {
-      await api.del(`/teams/${detail.record.id}`);
-      toast("ok", t("views.teams.nameRemovedItsAgentsAre", { name: detail.record.name }));
+    if (await removeTeam(shownDetail.record)) {
       ctx.navigate("/settings/agents");
     }
   }

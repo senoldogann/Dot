@@ -1702,6 +1702,38 @@ a.stage-name-link {
   display: none;
 }
 
+/* A bot's or a group chat's row with the button of its menu (item 2326, sidebots.js `withMenu`), as a chat's row has it:
+   shown where the pointer rests or the focus is, over the age and the dot it hides. On a touch screen a hold opens the
+   menu, as the phone's home does, and the button is left to a screen reader, out of sight. */
+.side-bot-row {
+  position: relative;
+}
+
+@media (hover: hover) {
+  .side-bot-row:is(:hover, :focus-within) > .side-more {
+    opacity: 1;
+  }
+
+  .side-bot-row:is(:hover, :focus-within) .side-bot-meta {
+    visibility: hidden;
+  }
+}
+
+@media (hover: none) {
+  .side-bot-row > .side-more {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .side-bot-row > .side-bot {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 .side-bot {
   display: flex;
   align-items: center;

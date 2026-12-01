@@ -176,7 +176,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    mark and the unread dot, and opens its latest chat under the team's own header, the pill its bots' faces and its
    name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
    in place); the switcher strip holds the team's other chats at work; New chat pushes
-   the team's empty chat. A team with no chat yet, and one just made, opens as a
+   the team's empty chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
+   the pin mark) and Mute, kept on the phone by the team's id; Mark as read while one of its chats is unread; Group
+   settings, its profile; and Remove…, which asks first and removes the team alone (`DELETE /api/teams/{id}`: its bots
+   and its chats stay). A team with no chat yet, and one just made, opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen;
    a team is removed on the Mac), a bot's chat under its

@@ -23,6 +23,29 @@ function ledByTeam(chat) {
 }
 
 /**
+ * A bot's chats among `chats` (pure), the one that moved last first: those of its latest run (`actor_id`, none for
+ * Dot's) that no team leads. Its row and its menu's Mark read (item 2326) read the same ones.
+ * @template {{ actor_id?: string | null, team?: { id: string } | null, updated_at: number }} Chat
+ * @param {string} id
+ * @param {Chat[]} chats
+ * @returns {Chat[]}
+ */
+export function botChats(id, chats) {
+  return chats.filter((chat) => (chat.actor_id ?? DOT_ID) === id && !ledByTeam(chat)).sort((one, other) => other.updated_at - one.updated_at);
+}
+
+/**
+ * The chats a team leads among `chats` (pure), the one that moved last first.
+ * @template {{ actor_id?: string | null, team?: { id: string } | null, updated_at: number }} Chat
+ * @param {string} id
+ * @param {Chat[]} chats
+ * @returns {Chat[]}
+ */
+export function teamChats(id, chats) {
+  return chats.filter((chat) => ledByTeam(chat) && chat.actor_id === id).sort((one, other) => other.updated_at - one.updated_at);
+}
+
+/**
  * The bots' rows (pure): one per agent of `agents` (the `GET /agents` summaries, Dot first, in their order), from the
  * chats the list holds (`chats`, a row each, `actor_id` the agent of its latest run, none for Dot's) and the chats that
  * wait for the owner (`waiting`, their ids). A chat a team leads is the group chat's, not its lead's.
@@ -35,9 +58,7 @@ function ledByTeam(chat) {
  */
 export function botEntries(agents, chats, waiting, dotName) {
   return agents.map(({ record, home }) => {
-    const own = chats
-      .filter((chat) => (chat.actor_id ?? DOT_ID) === record.id && !ledByTeam(chat))
-      .sort((one, other) => other.updated_at - one.updated_at);
+    const own = botChats(record.id, chats);
     const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
     const working = own.some((chat) => WORKING.has(chat.latest_status));
     const newest = own[0];
@@ -72,7 +93,7 @@ export function teamEntries(teams, chats, waiting) {
   return teams.map(({ record, members, latest }) => {
     const bots = members ?? [];
     const purpose = (record.purpose ?? "").trim();
-    const own = chats.filter((chat) => ledByTeam(chat) && chat.actor_id === record.id).sort((one, other) => other.updated_at - one.updated_at);
+    const own = teamChats(record.id, chats);
     const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
     const working = own.some((chat) => WORKING.has(chat.latest_status));
     const said = (own[0]?.last_message ?? "").trim() || (purpose !== "" ? purpose : bots.map((bot) => bot.name).join(", "));

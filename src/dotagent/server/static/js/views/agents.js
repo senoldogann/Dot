@@ -14,6 +14,7 @@ import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
 import { AGENTS_CHANGED_EVENT, api } from "../api.js";
 import { instructionsWriter, ownerLanguage } from "../botwriter.js";
+import { deleteBot } from "../botremoval.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerFrame, modeCommands } from "../composer.js";
@@ -1874,20 +1875,7 @@ function mountPage(root, ctx, agentId) {
   }
 
   async function remove(record) {
-    // Its schedules are switched off with it (item 462), and the dialog says how many: the ones on now.
-    const schedules = (await api.get("/schedules")).filter((view) => view.record.options.agent_id === record.id && view.record.enabled);
-    const switchedOff =
-      schedules.length === 0 ? "" : t("views.agents.itsPartSwitchedOff", { part: tCount(schedules.length, "views.agents.countScheduleIs", "views.agents.countSchedulesAre") });
-    const confirmed = await confirmDialog({
-      title: t("views.agents.deleteName", { name: record.name }),
-      message: t("views.agents.itsChatsStayAsDot", { switchedOff }),
-      confirmLabel: t("views.agents.delete"),
-      danger: true,
-      focusCancel: true,
-    });
-    if (confirmed) {
-      await api.del(`/agents/${record.id}`);
-      toast("ok", t("views.agents.nameDeleted", { name: record.name }));
+    if (await deleteBot(record)) {
       ctx.navigate("/settings/agents");
     }
   }

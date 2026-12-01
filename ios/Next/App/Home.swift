@@ -121,6 +121,10 @@ struct HomeList: View {
     /// The chip the search shows (All, Messages, Bots, Files); All again each time the search opens.
     @State private var scope: SearchScope = .all
     @State private var deleting: Bot?
+    /// The group chat whose Remove… asks first (item 2326).
+    @State private var deletingGroup: GroupChat?
+    /// The team whose profile Group settings pushed (item 2326).
+    @State private var profileOf: String?
     @State private var problem: SettingsFailure?
     @State private var nextUnread: Int = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
@@ -221,6 +225,27 @@ struct HomeList: View {
         } message: {
             Text(String(localized: "Its chats stay, as Dot's. Its face, role and instructions go, and its schedules are switched off.", comment: "Confirmation of deleting a bot: what happens"))
         }
+        // A group chat's removal asks as a bot's deletion does (item 2326): only the team goes, so it is Remove, as on the
+        // web's team page and sidebar menu.
+        .confirmationDialog(
+            String(localized: "Remove \(deletingGroup?.team.record.name ?? "")?", comment: "Confirmation of removing a group chat; the argument is its name"),
+            isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }), titleVisibility: .visible
+        ) {
+            Button(String(localized: "Remove", comment: "Confirmation button that removes a group chat"), role: .destructive) {
+                if let group = deletingGroup { Task { problem = await model.deleteTeam(group.id) } }
+                deletingGroup = nil
+            }
+        } message: {
+            Text(String(
+                localized: "Only the team goes. Its bots stay yours, and so do its chats, which stay as chats with Dot.",
+                comment: "Confirmation of deleting a group chat: what happens"))
+        }
+        .navigationDestination(item: $profileOf) { id in
+            TeamProfile(id: id) { thread in
+                profileOf = nil
+                open(BotRoute(bot: id, thread: thread, find: nil))
+            }
+        }
     }
 
     // MARK: The list
@@ -248,9 +273,13 @@ struct HomeList: View {
         if !model.groups.isEmpty {
             sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
             ForEach(model.groups) { group in
-                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: model.mutedBots.contains(group.id), now: .now) }
+                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: {
+                    TeamRowView(group: group, muted: model.mutedBots.contains(group.id), pinned: model.pinnedBots.contains(group.id), now: .now)
+                }
                     .buttonStyle(RowPressStyle())
                     .background(selection?.bot == group.id ? Tone.nested : Color.clear)
+                    // A group chat's hold offers what a bot's does (item 2326), and its profile.
+                    .contextMenu { groupMenu(group) }
                     .id(group.id)
                     .accessibilityIdentifier("home.team.\(group.team.record.name)")
             }
@@ -330,6 +359,32 @@ struct HomeList: View {
                 // A bot's deletion always asks: the switch of Settings › General is about chats, and an agent goes for good.
                 deleting = bot
             }
+        }
+    }
+
+    /// A group chat's menu (item 2326): a bot's, keyed by its team's id, with Group settings for its profile.
+    @ViewBuilder private func groupMenu(_ group: GroupChat) -> some View {
+        Button(
+            model.pinnedBots.contains(group.id)
+                ? String(localized: "Unpin", comment: "Swipe and context action on a pinned chat")
+                : String(localized: "Pin", comment: "Swipe and context action: keeps a chat at the top"),
+            systemImage: model.pinnedBots.contains(group.id) ? "pin.slash" : "pin"
+        ) { model.togglePin(group.id) }
+        Button(
+            model.mutedBots.contains(group.id)
+                ? String(localized: "Unmute", comment: "Home: a bot's unread count counts again")
+                : String(localized: "Mute", comment: "Home: a bot's unread chats are not counted"),
+            systemImage: model.mutedBots.contains(group.id) ? "bell" : "bell.slash"
+        ) { model.toggleMute(group.id) }
+        if group.unread > 0 {
+            Button(String(localized: "Mark as read", comment: "Home: marks every chat of a bot read"), systemImage: "checkmark.message") {
+                Task { problem = await model.markRead(group) }
+            }
+        }
+        Button(String(localized: "Group settings", comment: "Home: a group chat's menu, opens its profile"), systemImage: "gearshape") { profileOf = group.id }
+        Divider()
+        Button(String(localized: "Remove…", comment: "Home: a group chat's menu, asks before removing it"), systemImage: "trash", role: .destructive) {
+            deletingGroup = group
         }
     }
 
@@ -541,7 +596,7 @@ struct HomeResults: View {
             if !finds.groups.isEmpty {
                 section(String(localized: "Group chats", comment: "Home: the header of the owner's teams"), more: finds.bots.isEmpty ? .bots : nil) {
                     ForEach(finds.groups) { group in
-                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: false, now: .now) }
+                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: false, pinned: false, now: .now) }
                             .buttonStyle(RowPressStyle())
                     }
                 }
@@ -915,6 +970,8 @@ struct TeamRowView: View {
     let group: GroupChat
     /// Its profile's Notifications switched off (item 2289): no unread dot, and the bell crossed out, as a bot's row.
     let muted: Bool
+    /// Pinned to the top of the group chats (item 2326), marked as a bot's row is.
+    let pinned: Bool
     let now: Date
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
@@ -929,6 +986,7 @@ struct TeamRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(group.team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                    if pinned { Image(systemName: "pin.fill").font(.system(.caption2, weight: .semibold)).foregroundStyle(Tone.tertiary) }
                     if muted { Image(systemName: "bell.slash").font(.system(.caption2, weight: .semibold)).foregroundStyle(Tone.tertiary) }
                     Spacer(minLength: Space.xs)
                     if let latest = group.latest {

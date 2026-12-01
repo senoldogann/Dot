@@ -8848,6 +8848,17 @@
         }
       }
     },
+    "Group settings": {
+      "comment": "Home: a group chat's menu, opens its profile",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup ayarları"
+          }
+        }
+      }
+    },
     "Grove": {
       "comment": "Appearance › Theme: sage greys with an ochre accent",
       "localizations": {
@@ -13600,6 +13611,17 @@
         }
       }
     },
+    "Only the team goes. Its bots stay yours, and so do its chats, which stay as chats with Dot.": {
+      "comment": "Confirmation of deleting a group chat: what happens",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ekip gider. Botları sizin kalır, sohbetleri de; onlar Dot ile sohbet olarak kalır."
+          }
+        }
+      }
+    },
     "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": {
       "comment": "Your posts: what the trigger does",
       "localizations": {
@@ -15821,7 +15843,7 @@
       }
     },
     "Remove": {
-      "comment": "AI services: removes the saved key\nChat: takes the hosts a task added back out of the program's scope\nOwn initiative: takes a thing off the list\nPlugins: sends the installed plugin to the Mac's Trash\nQueue sheet: removes a queued message\nWeb search: removes the key",
+      "comment": "AI services: removes the saved key\nChat: takes the hosts a task added back out of the program's scope\nConfirmation button that removes a group chat\nOwn initiative: takes a thing off the list\nPlugins: sends the installed plugin to the Mac's Trash\nQueue sheet: removes a queued message\nWeb search: removes the key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15860,6 +15882,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ modelini favorilerden çıkar"
+          }
+        }
+      }
+    },
+    "Remove %@?": {
+      "comment": "Confirmation of removing a group chat; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kaldırılsın mı?"
           }
         }
       }
@@ -15959,6 +15992,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Silindi, satır %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Remove…": {
+      "comment": "Home: a group chat's menu, asks before removing it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaldır…"
           }
         }
       }

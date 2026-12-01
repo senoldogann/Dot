@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { botEntries, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { botChats, botEntries, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -94,4 +94,17 @@ test("a group chat says where the chats it leads stand, as a bot does", () => {
   // At rest it says its newest chat's last words.
   const rested = teamEntries(teams, [led("thr_done", "team_jobs", "done", 80, {})], new Set())[0];
   assert.deepEqual([rested.state, rested.line, rested.at], ["rest", "thr_done said", 80]);
+});
+
+test("a row's Mark read reads its own chats: Dot's are those of no agent, and a team's those it leads (item 2326)", () => {
+  const chats = [
+    chat("thr_dot", null, "done", 30, {}),
+    chat("thr_scout", "agt_scout", "done", 10, {}),
+    chat("thr_scout_new", "agt_scout", "done", 20, {}),
+    chat("thr_team", "team_jobs", "done", 40, { team: { id: "team_jobs" } }),
+  ];
+  assert.deepEqual(botChats("dot", chats).map(({ id }) => id), ["thr_dot"]);
+  assert.deepEqual(botChats("agt_scout", chats).map(({ id }) => id), ["thr_scout_new", "thr_scout"]);
+  assert.deepEqual(teamChats("team_jobs", chats).map(({ id }) => id), ["thr_team"]);
+  assert.deepEqual(botChats("team_jobs", chats), [], "a chat a team leads is no bot's");
 });

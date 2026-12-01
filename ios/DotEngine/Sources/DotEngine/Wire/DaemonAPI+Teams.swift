@@ -170,6 +170,12 @@ extension DaemonAPI {
         try await send("PUT", "/api/teams/\(id)", body: Self.json(edit))
     }
 
+    /// Removes a team and nothing else (`DELETE /api/teams/{id}`, item 2326): its bots stay the owner's, and its chats
+    /// stay, as Dot's.
+    public func deleteTeam(_ id: String) async throws(DaemonRequestError) {
+        try await sendVoid("DELETE", "/api/teams/\(id)", body: nil)
+    }
+
     /// The bots to start from, in the gallery's order.
     public func botTemplates() async throws(DaemonRequestError) -> [BotTemplate] {
         try await get("/api/agent-templates", query: [])

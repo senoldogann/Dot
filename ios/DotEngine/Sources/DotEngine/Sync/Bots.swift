@@ -66,17 +66,22 @@ public struct GroupChat: Sendable, Hashable, Identifiable {
     }
 }
 
-/// The owner's group chats, in the order of `teams` (`GET /api/teams`), each with the chats of `rows` it leads but
-/// those `gone` names (pure). `rows` holds only the newest chats the list read; a team's older chats are on its page.
-public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String>) -> [GroupChat] {
+/// The owner's group chats, those `pinned` names first in its order (item 2326: a group is pinned by its team's id, as a
+/// bot is by its own), then the others in the order of `teams` (`GET /api/teams`); each with the chats of `rows` it
+/// leads but those `gone` names (pure). `rows` holds only the newest chats the list read; a team's older chats are on
+/// its page.
+public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String>, pinned: [String]) -> [GroupChat] {
     var led: [String: [ThreadRow]] = [:]
     for row in rows where !gone.contains(row.summary.id) {
         if let actor = row.summary.actorId { led[actor, default: []].append(row) }
     }
-    return teams.map { team in
+    let groups: [GroupChat] = teams.map { team in
         let chats: [ThreadRow] = (led[team.record.id] ?? []).sorted { $0.summary.updatedAt > $1.summary.updatedAt }
         return GroupChat(team: team, chats: chats, unread: chats.filter(\.summary.unread).count, asks: chats.reduce(0) { $0 + $1.asks })
     }
+    let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    let held: [GroupChat] = groups.filter { rank[$0.id] != nil }.sorted { (rank[$0.id] ?? 0) < (rank[$1.id] ?? 0) }
+    return held + groups.filter { rank[$0.id] == nil }
 }
 
 /// How many group chats other than `current` have something unread or waiting on the owner, muted ones aside (pure):
