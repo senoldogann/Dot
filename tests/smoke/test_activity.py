@@ -226,6 +226,13 @@ async def test_the_sections_show_what_waits_what_works_and_a_campaign_session_wi
     assert child["root_thread_id"] == working.thread_id
     assert all(row["root_thread_id"] is None for row in activity["working"] if row["kind"] != "delegated")
     assert all(row["parent_run_id"] is None for row in activity["working"] if row["kind"] != "delegated")
+    # Each run's own chat (item 2289), by which a group chat's profile keeps the activity of its team's chats.
+    assert {row["run_id"]: row["thread_id"] for row in activity["working"]} == {
+        working.id: working.thread_id,
+        delegated.id: delegated.thread_id,
+        session.id: session.thread_id,
+    }
+    assert activity["waiting"][0]["thread_id"] == asking.thread_id
     assert activity["recent"] == []
     count: httpx.Response = await client.get("/api/activity/count")
     assert count.status_code == 200, count.text

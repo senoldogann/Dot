@@ -125,15 +125,23 @@ export function openMenu({ label, items, at, back, button }) {
   }
 
   // A scroll closes the menu only when it moves what opened it: the conversation that scrolls as an answer comes in
-  // does not move the composer's "+", and its menu stays open.
+  // does not move the composer's "+", and its menu stays open. A scroll's event comes a frame after the scroll, so one
+  // made just before the press that opened the menu (the row brought into view) comes after it opened, and the anchor
+  // stands where the menu was placed beside it: that one leaves the menu open too (item 2297).
   const anchor = button ?? back;
+  const placed = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
   /** @param {Event} event */
   function away(event) {
     // An anchor that left the page (its row painted again) is in no part of it: any scroll closes its menu.
-    if (event.type === "scroll" && anchor?.isConnected && event.target instanceof Node && !event.target.contains(anchor)) {
+    if (event.type === "scroll" && anchor?.isConnected && event.target instanceof Node && (!event.target.contains(anchor) || unmoved())) {
       return;
     }
     close(false);
+  }
+  /** Whether the anchor stands where it stood when the menu was placed beside it. */
+  function unmoved() {
+    const now = anchor.getBoundingClientRect();
+    return placed !== null && now.top === placed.top && now.left === placed.left;
   }
 
   function close(giveBack) {

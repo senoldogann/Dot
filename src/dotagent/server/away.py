@@ -83,6 +83,7 @@ def away_run(unattended: UnattendedRun) -> AwayRun:
         created_at=run.created_at,
         finished_at=run.finished_at,
         answer=answer_line(run.result),
+        thread_id=run.thread_id,
     )
 
 

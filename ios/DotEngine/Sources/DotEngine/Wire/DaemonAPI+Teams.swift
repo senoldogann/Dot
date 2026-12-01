@@ -164,6 +164,12 @@ extension DaemonAPI {
         try await send("POST", "/api/teams", body: Self.json(edit))
     }
 
+    /// Renames a team, says again what it is for and names its bots anew, in their order (`PUT /api/teams/{id}`, item
+    /// 2289); its chats stay with it, and a bot it no longer names stays the owner's.
+    public func updateTeam(_ id: String, _ edit: TeamEdit) async throws(DaemonRequestError) -> TeamRecordView {
+        try await send("PUT", "/api/teams/\(id)", body: Self.json(edit))
+    }
+
     /// The bots to start from, in the gallery's order.
     public func botTemplates() async throws(DaemonRequestError) -> [BotTemplate] {
         try await get("/api/agent-templates", query: [])

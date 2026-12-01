@@ -153,7 +153,7 @@ final class BotsLiveUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { newField.tap() }
         newField.typeText("Hello from a new chat")
         app.buttons["composer.send"].tap()
-        XCTAssertTrue(app.staticTexts["Hello from a new chat"].waitForExistence(timeout: 20), "the first message opens the chat in place")
+        XCTAssertTrue(app.staticTexts["You: Hello from a new chat"].waitForExistence(timeout: 20), "the first message opens the chat in place, the owner's bubble named for VoiceOver")
 
         // Swipe to quote (item 1972): the message pulled to the right becomes a chip above the text; sent, the message
         // carries it as a "> quote" and the chat shows it as one. The swipe starts away from the screen's edge.
@@ -263,7 +263,10 @@ final class BotsLiveUITests: XCTestCase {
     /// Opens Scribe's profile from the home: its chat, then the pill in the header.
     private func openScribeProfile(_ app: XCUIApplication) {
         let scribe: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "home.bot.", "Scribe")).firstMatch
-        XCTAssertTrue(scribe.waitForExistence(timeout: 60), "Scribe, the seeded bot, on the home")
+        XCTAssertTrue(app.buttons["home.bot.dot"].waitForExistence(timeout: 60), "the home")
+        // The bots stand under the group chats, in a lazy list: at the largest sizes Scribe's row is made once scrolled to.
+        for _ in 0..<8 where !scribe.waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(scribe.exists, "Scribe, the seeded bot, on the home")
         scribe.tap()
         let pill: XCUIElement = app.buttons["botChat.pill"]
         if !pill.waitForExistence(timeout: 30) { shot(app, "no-pill") }
@@ -382,7 +385,7 @@ final class BotsLiveUITests: XCTestCase {
         shot(app, "team-chat")
         // The pill opens the team's bots and chats; the chat is listed there.
         app.buttons["botChat.pill"].tap()
-        XCTAssertTrue(app.buttons["team.chat"].firstMatch.waitForExistence(timeout: 20), "the team's chats are behind its pill")
+        XCTAssertTrue(app.buttons["profile.chat"].firstMatch.waitForExistence(timeout: 20), "the team's chats are in its profile, behind its pill")
         shot(app, "team-details")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         // On the home the chat is the team's: its row says where it stands, and Dot's own row does not carry it.
@@ -398,6 +401,76 @@ final class BotsLiveUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["You: Plan the launch"].waitForExistence(timeout: 20), "the row opens the team's latest chat")
         XCTAssertEqual(app.buttons["botChat.pill"].label, "Desk", "under the team's header")
+    }
+
+    /// Item 2289: Scribe's profile and the profile of its group chat Writers (seeded with a chat and that chat's routine)
+    /// are one layout: the same rows in the same order, the group's backed by the daemon (its bots' work, its chats'
+    /// routine). Shots of both, light and dark; then the group's Edit says again what it is for, kept on the Mac.
+    func testABotsProfileAndAGroupChatsProfileAreOneLayout() throws {
+        let shared: [String] = [
+            "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs", "profile.routines", "profile.activity",
+            "profile.notifications", "profile.newChat",
+        ]
+        for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
+            let app: XCUIApplication = try launch(extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra)
+            openScribeProfile(app)
+            assertInOrder(shared, in: app, "Scribe's profile")
+            shot(app, "standard-bot-\(scheme)")
+            app.swipeUp()
+            app.swipeUp()
+            shot(app, "standard-bot-\(scheme)-scrolled")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.buttons["botChat.pill"].waitForExistence(timeout: 10))
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            let row: XCUIElement = app.buttons["home.team.Writers"]
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "the seeded group chat on the home")
+            row.tap()
+            let pill: XCUIElement = app.buttons["botChat.pill"]
+            XCTAssertTrue(pill.waitForExistence(timeout: 20))
+            XCTAssertEqual(pill.label, "Writers")
+            pill.tap()
+            let orders: XCUIElement = app.buttons["profile.workOrders"]
+            XCTAssertTrue(orders.waitForExistence(timeout: 20), "the group's Work group")
+            XCTAssertTrue(app.staticTexts["Writes what goes out each week"].exists, "its purpose under its name")
+            // Its bots' work together (Scribe's alone here) and the routine of its chat.
+            waitForLabel(orders, containing: "1 open", timeout: 15)
+            waitForLabel(app.buttons["profile.objectives"], containing: "1 active", timeout: 15)
+            waitForLabel(app.buttons["profile.handoffs"], containing: "2 today", timeout: 15)
+            waitForLabel(app.buttons["profile.routines"], containing: "1 on", timeout: 15)
+            waitForLabel(app.buttons["profile.bots"], containing: "1", timeout: 15)
+            assertInOrder(shared, in: app, "the group's profile")
+            shot(app, "standard-group-\(scheme)")
+            app.swipeUp()
+            app.swipeUp()
+            shot(app, "standard-group-\(scheme)-scrolled")
+            if scheme == "dark" {
+                app.swipeDown()
+                app.swipeDown()
+                app.buttons["profile.edit"].tap()
+                let purpose: XCUIElement = app.textViews["teamEdit.purpose"].exists ? app.textViews["teamEdit.purpose"] : app.textFields["teamEdit.purpose"]
+                XCTAssertTrue(purpose.waitForExistence(timeout: 10), "the group's edit page")
+                XCTAssertTrue(app.descendants(matching: .any)["teamEdit.member"].exists, "its bots, to order")
+                shot(app, "group-edit")
+                // At the end of its words, where the caret goes on a tap past them.
+                purpose.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+                purpose.typeText(" and the launch")
+                app.buttons["teamEdit.save"].tap()
+                XCTAssertTrue(
+                    app.staticTexts["Writes what goes out each week and the launch"].waitForExistence(timeout: 20), "Save goes back to the profile, which reads it again")
+            }
+            app.terminate()
+        }
+    }
+
+    /// The elements of `ids` stand one under the other in that order (the profile is one stack: rows below the screen have frames too).
+    private func assertInOrder(_ ids: [String], in app: XCUIApplication, _ what: String) {
+        var top: CGFloat = -.infinity
+        for id in ids {
+            let element: XCUIElement = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(element.waitForExistence(timeout: 10), "\(what): \(id)")
+            XCTAssertGreaterThan(element.frame.minY, top, "\(what): \(id) stands under the row before it")
+            top = element.frame.minY
+        }
     }
 
     func testABotsWorkIsReadInItsProfileAndTheMenuPausesAndResumesIt() throws {

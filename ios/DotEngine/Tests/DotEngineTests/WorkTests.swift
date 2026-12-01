@@ -75,6 +75,28 @@ final class WorkTests: XCTestCase {
         XCTAssertEqual(botHandoffs(botId: "a", team: TeamView(messages: [between])).sent.count, 1)
     }
 
+    /// Item 2289: a group chat's work is its bots' together; a message between two of its bots is listed once.
+    func testAGroupHoldsTheWorkOfItsBotsAndEachMessageOnce() throws {
+        let orders: [WorkOrderView] = try decode([WorkOrderView].self, workOrders)
+        let scribe: String = orders[0].order.agentId
+        let group: WorkScope = .group([scribe, "agt_writer"])
+        XCTAssertEqual(group.orders(orders).count, 2)
+        XCTAssertEqual(group.objectives(orders: orders, objectives: try decode([ObjectiveRecord].self, objectives)).map(\.title), ["Keep the weekly note short"])
+        XCTAssertTrue(group.namesBots, "its rows name the bot each order is for")
+        XCTAssertFalse(WorkScope.bot(scribe).namesBots)
+        func message(_ id: String, from: String, to: String) -> TeamMessage {
+            TeamMessage(runId: id, fromId: from, fromName: from, toId: to, toName: to, message: id, reply: nil, status: "done", ts: 1, finishedAt: nil)
+        }
+        let day: TeamView = TeamView(messages: [
+            message("lead", from: dotAgentId, to: scribe), message("inside", from: scribe, to: "agt_writer"),
+            message("out", from: "agt_writer", to: "agt_scout"), message("elsewhere", from: "agt_scout", to: dotAgentId),
+        ])
+        let handoffs: BotHandoffs = group.handoffs(day)
+        XCTAssertEqual(Set(handoffs.received.map(\.runId)), ["lead", "inside"])
+        XCTAssertEqual(handoffs.sent.map(\.runId), ["out"])
+        XCTAssertEqual(WorkScope.group(["agt_nobody"]).orders(orders).count, 0, "another group has none of it")
+    }
+
     func testMessagesAreNewestFirst() {
         func message(_ id: String, _ ts: Double) -> TeamMessage {
             TeamMessage(runId: id, fromId: "dot", fromName: "Dot", toId: "a", toName: "A", message: id, reply: nil, status: "done", ts: ts, finishedAt: nil)

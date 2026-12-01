@@ -1289,6 +1289,17 @@
         }
       }
     },
+    "%lld to check": {
+      "comment": "Settings: notes about the owner saved from a page that wait for them (item 2297)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kontrol bekliyor"
+          }
+        }
+      }
+    },
     "%lld today": {
       "comment": "Bot profile: how many messages between bots there were today",
       "localizations": {
@@ -1644,6 +1655,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur."
+          }
+        }
+      }
+    },
+    "A group chat's routines are made in its chats: ask Dot for one there.": {
+      "comment": "Schedules: where a group chat's routines are made",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir grup sohbetinin rutinleri sohbetlerinde yapılır: orada Dot'tan bir tane iste."
           }
         }
       }
@@ -2037,6 +2059,17 @@
         }
       }
     },
+    "About you": {
+      "comment": "Memory: a note about who the owner is (kind profile)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakkında"
+          }
+        }
+      }
+    },
     "Accept": {
       "comment": "Manager review: make the proposed change",
       "localizations": {
@@ -2147,6 +2180,17 @@
         }
       }
     },
+    "Add a bot": {
+      "comment": "Group edit: the owner's bots not in the group",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bot ekle"
+          }
+        }
+      }
+    },
     "Add a fallback model": {
       "comment": "Models: adds a model to the fallbacks",
       "localizations": {
@@ -2154,17 +2198,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yedek model ekle"
-          }
-        }
-      }
-    },
-    "Add a line about you": {
-      "comment": "Memory: adds one of the owner's own lines",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakkında bir satır ekle"
           }
         }
       }
@@ -4097,7 +4130,7 @@
       }
     },
     "Chats": {
-      "comment": "Group chat: the team's chats\nTitle of the chat list",
+      "comment": "Title of the chat list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4712,6 +4745,17 @@
         }
       }
     },
+    "Configure the group": {
+      "comment": "Group profile: the section of what the group is and runs on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu yapılandır"
+          }
+        }
+      }
+    },
     "Confirmations": {
       "comment": "General section: which actions ask first",
       "localizations": {
@@ -5127,6 +5171,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu botun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar."
+          }
+        }
+      }
+    },
+    "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": {
+      "comment": "Group profile: what the Notifications switch does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grubun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar."
           }
         }
       }
@@ -6517,6 +6572,17 @@
         }
       }
     },
+    "Dot leads them in the group's chats and hands each the part its role fits.": {
+      "comment": "Group profile: what the group's bots do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot grubun sohbetlerinde onları yönetir ve her birine rolüne uyan parçayı verir."
+          }
+        }
+      }
+    },
     "Dot learns from its own tasks how to work better on this Mac; you choose the habits and tips it follows.": {
       "comment": "Activity: what the proposals of Self-improvement are",
       "localizations": {
@@ -6524,6 +6590,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot kendi işlerinden bu Mac'te nasıl daha iyi çalışacağını öğrenir; izleyeceği alışkanlıkları ve ipuçlarını sen seçersin."
+          }
+        }
+      }
+    },
+    "Dot names them in this order. Drag one to move it; a bot taken out stays yours.": {
+      "comment": "Group edit: what the order and taking a bot out do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot onları bu sırayla anar. Yerini değiştirmek için birini sürükle; çıkarılan bot senin kalır."
           }
         }
       }
@@ -6823,6 +6900,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un mesajları"
+          }
+        }
+      }
+    },
+    "Dot's model": {
+      "comment": "Group profile: its chats run on Dot's model, unless a chat chose its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un modeli"
           }
         }
       }
@@ -7197,6 +7285,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buradan düzenlensin mi?"
+          }
+        }
+      }
+    },
+    "Edit group": {
+      "comment": "Title of a group chat's edit page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu düzenle"
           }
         }
       }
@@ -7670,6 +7769,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca bu mesaj için çok yüksek; birbirinden bağımsız parçalar aynı anda çalışan yardımcılara verilir"
+          }
+        }
+      }
+    },
+    "Fact": {
+      "comment": "Memory: a note of what is so for the owner (kind fact)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgi"
           }
         }
       }
@@ -8667,6 +8777,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grup sohbeti"
+          }
+        }
+      }
+    },
+    "Group chat · %lld bots": {
+      "comment": "Group profile: the line under its name when it has no purpose; the argument is how many bots",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Group chat · %lld bot"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Group chat · %lld bots"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup sohbeti · %lld bot"
           }
         }
       }
@@ -11883,6 +12022,17 @@
         }
       }
     },
+    "No bot is left in this group: Edit to put one in.": {
+      "comment": "Group profile: a team whose bots were all deleted or taken out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grupta hiç bot kalmadı: birini eklemek için Düzenle'ye dokun."
+          }
+        }
+      }
+    },
     "No camera here": {
       "comment": "QR scan: the device has no camera (the simulator)",
       "localizations": {
@@ -12099,6 +12249,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağ yok. Uçak Modu'nu kapat ya da bir Wi-Fi'ye bağlan."
+          }
+        }
+      }
+    },
+    "No notes about you yet. Dot saves them as it learns who you are.": {
+      "comment": "Memory: no notes about the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz seninle ilgili not yok. Dot kim olduğunu öğrendikçe kaydeder."
           }
         }
       }
@@ -12726,6 +12887,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notlar (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Notes about you": {
+      "comment": "Memory section: the notes about the owner (item 2297)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seninle ilgili notlar"
           }
         }
       }
@@ -16182,6 +16354,17 @@
         }
       }
     },
+    "Right": {
+      "comment": "Memory: says a note about the owner is right as it stands",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğru"
+          }
+        }
+      }
+    },
     "Role": {
       "comment": "Agents: an agent's role",
       "localizations": {
@@ -16530,6 +16713,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Saved from a page Dot read — is it right?": {
+      "comment": "Memory: a note about the owner a task saved while reading a page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un okuduğu bir sayfadan kaydedildi — doğru mu?"
           }
         }
       }
@@ -19223,6 +19417,17 @@
         }
       }
     },
+    "Tasks are handed this note again.": {
+      "comment": "Memory: a note about the owner was said to be right",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu not görevlere yeniden veriliyor."
+          }
+        }
+      }
+    },
     "Tasks at work": {
       "comment": "System: the number of active runs",
       "localizations": {
@@ -19324,6 +19529,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekipler"
+          }
+        }
+      }
+    },
+    "Tell Dot something about you": {
+      "comment": "Memory: adds one of the owner's own lines",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a kendinden bahset"
           }
         }
       }
@@ -20006,6 +20222,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un bu bota verdiği işlerin hedefleri burada görünür."
+          }
+        }
+      }
+    },
+    "The objectives of the work Dot hands this group's bots show here.": {
+      "comment": "Objectives: what a group chat's page lists",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un bu grubun botlarına verdiği işlerin hedefleri burada görünür."
           }
         }
       }
@@ -22338,6 +22565,17 @@
         }
       }
     },
+    "What is it for?": {
+      "comment": "Group edit: the field of its purpose",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne için?"
+          }
+        }
+      }
+    },
     "What is it for? (optional)": {
       "comment": "New group chat: the field of its purpose",
       "localizations": {
@@ -22404,6 +22642,17 @@
         }
       }
     },
+    "What its chats did": {
+      "comment": "Group profile: the Activity row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbetleri ne yaptı"
+          }
+        }
+      }
+    },
     "What should Dot do with it?": {
       "comment": "Share sheet: the field for the owner's words",
       "localizations": {
@@ -22433,6 +22682,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne yapmalı?"
+          }
+        }
+      }
+    },
+    "What tasks saved about who you are, newest first. A note saved from a page Dot read is not handed to tasks until you say it is right.": {
+      "comment": "Memory: what the notes about the owner are",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez."
           }
         }
       }
@@ -22521,6 +22781,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken"
+          }
+        }
+      }
+    },
+    "When a bot of this group and another one message each other, it shows here for the day.": {
+      "comment": "Hand-offs: what a group chat's page lists",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grubun bir botu ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür."
           }
         }
       }

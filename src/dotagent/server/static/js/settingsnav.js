@@ -9,7 +9,7 @@ import { api, query } from "./api.js";
 import { el, setText } from "./dom.js";
 import { icon } from "./icons.js";
 import { LAST_CHAT_KEY, readPref } from "./prefs.js";
-import { matchesSearch, SETTINGS_GROUPS, settingsHref, tabAt, tabOf } from "./settingstabs.js";
+import { matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabAt, tabOf } from "./settingstabs.js";
 import { t } from "./i18n.js";
 
 // The chat the owner was on last, which main.js keeps; Back to chats leads there.
@@ -113,6 +113,9 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
     search.select();
   }
   document.addEventListener("keydown", onSlash);
+  // A note about you said to be right, corrected or forgotten on the Memory page (item 2297): its row's count reads again.
+  const onMemoryCounts = () => readValues();
+  window.addEventListener("dot:memory-counts", onMemoryCounts);
 
   let disposed = false;
   let phoneReadAt = 0;
@@ -140,7 +143,7 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
       return;
     }
     if (notes.status === "fulfilled") {
-      setText(values.get("memory"), notes.value.total === 0 ? "" : String(notes.value.total));
+      values.get("memory").replaceChildren(...memoryValueNodes(notes.value, notes.value.total === 0 ? "" : String(notes.value.total)));
     }
     if (vault.status === "fulfilled") {
       const held = vault.value.login + vault.value.card + vault.value.contact;
@@ -174,6 +177,7 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
     dispose() {
       disposed = true;
       document.removeEventListener("keydown", onSlash);
+      window.removeEventListener("dot:memory-counts", onMemoryCounts);
     },
   };
 }

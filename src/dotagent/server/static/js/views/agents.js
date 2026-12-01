@@ -9,7 +9,7 @@
 // agent under the list's "…". A team's own page is views/teams.js.
 
 import { actorFace, dotFace, fallbackLook, liveFace, rememberLook, teamFaces } from "../actors.js";
-import { agentHandoffs, agentObjectives, agentOrders, orderOpen, overloadLines } from "../botwork.js";
+import { overloadLines, workCounts } from "../botwork.js";
 import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
 import { AGENTS_CHANGED_EVENT, api } from "../api.js";
@@ -1588,9 +1588,10 @@ function who(record, face, overload) {
   );
 }
 
-/** A schedule the agent's runs run as (item 464): its switch, its name, its goal in full (a template's is added
- * switched off, to be read before it runs), when it runs, and Edit, in Settings › Scheduled tasks. */
-function agentScheduleRow(view, onToggle) {
+/** A schedule the agent's runs run as (item 464), or one of a team's chats (item 2289): its switch, its name, its goal
+ * in full (a template's is added switched off, to be read before it runs), when it runs, and Edit, in Settings ›
+ * Scheduled tasks. */
+export function agentScheduleRow(view, onToggle) {
   const { record } = view;
   // A one-time schedule that fired reads as one that ran, not as one switched off, and has nothing to switch (item 723).
   const done = view.ran_once === true;
@@ -1695,27 +1696,19 @@ export function homeSection(key, title, rows, folds, toggle) {
   );
 }
 
-/** The agent's work (item 2035), three rows as the phone's bot profile has them: its open work orders, its active
- * objectives and today's hand-offs, each counted, each a link to its own page. */
-function workCounts(agentId, orders, objectives, team) {
-  const { received, sent } = agentHandoffs(agentId, team.messages);
-  return {
-    error: null,
-    orders: agentOrders(agentId, orders).filter(orderOpen).length,
-    objectives: agentObjectives(agentId, orders, objectives).filter((objective) => objective.status === "active").length,
-    handoffs: received.length + sent.length,
-  };
-}
-
-/** The Work section; `counts.error` (the lists could not be read) is said in it, with `retry`. */
-function workSection(agentId, counts, retry) {
+/**
+ * The Work section of an agent's or a team's page (item 2289): three rows as the phone's profile has them, its open work
+ * orders, its active objectives and today's hand-offs, each counted, each a link to its own page under `base`
+ * (`#/agents/<id>`, `#/teams/<id>`); `counts.error` (the lists could not be read) is said in it, with `retry`.
+ */
+export function workSection(base, counts, retry) {
   if (counts.error !== null) {
     return el("div", { class: "home-today-section", "data-section": "work" }, el("h2", { class: "section-label" }, t("views.agentwork.work")), errorPanel(counts.error, retry));
   }
   const row = (kind, mark, title, count, words) =>
     el(
       "a",
-      { class: "list-row agent-work-row", href: `#/agents/${agentId}/${kind}`, dataset: { work: kind } },
+      { class: "list-row agent-work-row", href: `${base}/${kind}`, dataset: { work: kind } },
       icon(mark),
       el("span", { class: "row-title" }, title),
       el("span", { class: "row-meta" }, count > 0 ? words : t("views.agentwork.none")),
@@ -1956,7 +1949,7 @@ function mountPage(root, ctx, agentId) {
       const name = detail.record.name.trim().toLowerCase();
       const template = templates.find((each) => each.name.toLowerCase() === name && each.cron !== "") ?? null;
       const suggested = template !== null && !own.some((view) => view.record.goal === template.task) ? template : null;
-      const counts = work.lists === null ? { error: work.error } : workCounts(agentId, ...work.lists);
+      const counts = work.lists === null ? { error: work.error } : workCounts({ agent: agentId }, work.lists[0], work.lists[1], work.lists[2]);
       return disposed || mine !== ticket ? null : { ...detail, schedules: own, suggested, work: counts };
     } catch (error) {
       if (!disposed && mine === ticket) {
@@ -1989,7 +1982,7 @@ function mountPage(root, ctx, agentId) {
       },
     });
     const parts = [
-      workSection(detail.record.id, detail.work, () => attempt(reload)),
+      workSection(`#/agents/${detail.record.id}`, detail.work, () => attempt(reload)),
       homeSection(
         "schedules",
         t("views.agents.schedules"),

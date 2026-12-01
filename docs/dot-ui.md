@@ -65,6 +65,15 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   The queue's sheet over the box is on the box's own ground, a row of it with an up and a down arrow (32 px, 44 on a phone;
   no drag, item 1348); the line over it that says the work's state is a quiet pill.
 
+- **One profile for a bot and a team** (item 2289; the owner's report of 2026-12-01: a bot's profile and a group chat's
+  had no standard). A bot's page (`agents.js`) and a team's page (`teams.js`) are laid out alike: the header (the face,
+  a team's overlapping faces, the name, one line, a team's bots as chips), the box, then Work (open orders, active
+  objectives and today's hand-offs, each a link to its page: `#/agents/<id>/<kind>`, `#/teams/<id>/<kind>`; one
+  `workSection` draws both), the schedules (a bot's own, a team's chats'; one `agentScheduleRow`), then what is one's own
+  (a bot's lessons and skills, a team's chats). The iPhone app holds the same order in `ProfileLayout`
+  (`ios/Next/App/Profile.swift`, [Phone](phone.md)) with the sections a phone adds (Library and Computer, Configure,
+  Notifications).
+
 Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows.py`, `test_activity.py`,
 `test_side_agents.py` (the bots' menu), `test_chat_menu.py`, `test_connect_apps.py`, `test_phone_layout.py`,
 `test_phone_back.py`, `test_desktop_lights.py` and `test_composer.py`.
@@ -76,7 +85,8 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model. |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | A bot's work | `agentwork.js` | A bot's work orders, objectives or hand-offs, scoped to it (`botwork.js`) as the phone's bot profile scopes them (item 2035). |
-| One team | `teams.js` | A team's bots, its name and purpose, and a box to message it. |
+| One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): its work, the schedules of its chats (by their `thread_id`) and its chats. |
+| A team's work | `teamwork.js` | A team's work orders, objectives or hand-offs: its bots' together, a message between two of them listed once (`botwork.js` `teamOrders`, `teamObjectives`, `teamHandoffs`, as the phone's group chat profile). |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
 | Campaigns | `campaigns.js` | Goals Dot keeps working on in sessions until a check confirms the outcome. |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
@@ -86,7 +96,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Skills | `skills.js` | Learned and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
-| Memory | `memory.js` | Notes, semantic and word search, and the lessons handed to runs. |
+| Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, semantic and word search, and the lessons handed to runs. |
 | Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
 | Self-repair | `repair.js` | The problems Dot found in its own record and the Claude Code sessions that fixed them. |
 | Providers | `keys.js` | The model providers and the judge's service. |
