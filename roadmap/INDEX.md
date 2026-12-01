@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2290](2290.md) | done | 2026-12-01 | A helper's chat on the phone shows and sends the model the helper ran on |
 | [2280](2280.md) | done | 2026-12-01 | The answers to a run's questions reach the run that goes on with its task, not the queue behind it |
 | [2279](2279.md) | done | 2026-12-01 | A card's number keeps every digit typed on the phone, and main's iPhone tests pass again |
 | [2278](2278.md) | done | 2026-11-30 | A run the owner stopped goes on from where it stopped |

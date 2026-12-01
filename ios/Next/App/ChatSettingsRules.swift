@@ -234,6 +234,15 @@ enum RecentModels {
 /// The model a run of these choices uses: the one picked, else the daemon's main.
 func effectiveModel(_ choices: ChatChoices, defaultRef: String?) -> String? { choices.model ?? defaultRef }
 
+/// The choices a chat's next follow-up starts with: those kept for it, else what its last run of its own ran on
+/// (`ownRuns`): in a helper's own chat that is the helper's run, which has a parent (item 2290: a helper's chat showed and
+/// sent the daemon's default model, though the helper ran on another).
+func followUpChoices(kept: ChatChoices?, runs: [RunRecord], helperRunIds: [String]) -> ChatChoices {
+    if let kept { return kept }
+    let last: RunRecord? = ownRuns(in: runs, helperRunIds: helperRunIds).last
+    return ChatChoices.daemons.with(model: last?.model, effort: last?.effort)
+}
+
 /// The choices after the owner picked a model: its own default level when the level held is not one it has, standard
 /// speed when it has no fast mode.
 func picking(_ option: ModelOption, in choices: ChatChoices) -> ChatChoices {
