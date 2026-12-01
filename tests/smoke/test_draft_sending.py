@@ -13,7 +13,7 @@ import pytest
 
 from dotagent.core.errors import DesktopError
 from dotagent.drafts import service
-from dotagent.drafts.scripts import SCRIPTS, send_calls
+from dotagent.drafts.scripts import MAIL_ANSWERS, SCRIPTS, WAKE_MAIL, send_calls
 from dotagent.drafts.service import DraftWords, create_draft, send_draft
 from dotagent.events import EventBus
 from dotagent.oauth.accounts import Accounts
@@ -130,3 +130,72 @@ async def test_an_email_to_several_people_is_one_run_of_its_script_and_one_failu
         assert "Mail did not send the message" in failed.error and "already sent" not in failed.error
     finally:
         await store.close()
+
+
+# What osascript printed when Mail crashed under the owner's drafts (item 2331), at the statement that makes the
+# message, and the same error at the send itself.
+_GONE_BEFORE_SEND: str = "172:266: execution error: Mail bir hatayla karşılaştı: Bağlantı geçersiz. (-609)"
+_GONE_AT_SEND: str = "642:657: execution error: Mail got an error: Connection is invalid. (-609)"
+
+
+class _Mail:
+    """A stand-in of ``osascript`` that fails the Mail sends with the errors it is given, in order, and answers the
+    scripts that start Mail and ask whether it answers."""
+
+    def __init__(self, failures: list[str]) -> None:
+        self.failures: list[str] = failures
+        self.scripts: list[str] = []
+
+    async def __call__(
+        self, language: str, script: str, arguments: tuple[str, ...], confinement: tuple[str, ...], timeout_s: float
+    ) -> str:
+        self.scripts.append("send" if script == SCRIPTS["mail"] else script)
+        if script == SCRIPTS["mail"] and self.failures:
+            said: str = self.failures.pop(0)
+            raise DesktopError("osascript failed with error -609: the connection broke", {"stderr": said})
+        return "1"
+
+
+async def _send_mail_draft(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mail: _Mail) -> DraftRecord:
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "shots")
+    try:
+        bus: EventBus = EventBus(store)
+        monkeypatch.setattr(service, "run_osascript", mail)
+        draft: DraftRecord = await _draft(store, bus, "mail", ["pyry@example.com"])
+        words: DraftWords = DraftWords(to=draft.to, cc=(), subject=draft.subject, body=draft.body)
+        return await send_draft(store, bus, NO_ACCOUNTS, 30.0, draft.id, words)
+    finally:
+        await store.close()
+
+
+async def test_mail_that_crashed_before_the_send_is_started_again_and_the_send_tried_once_more(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mail: _Mail = _Mail([_GONE_BEFORE_SEND])
+    sent: DraftRecord = await _send_mail_draft(tmp_path, monkeypatch, mail)
+    assert sent.status == "sent" and sent.error is None
+    assert mail.scripts == ["send", WAKE_MAIL, MAIL_ANSWERS, "send"]
+
+
+async def test_mail_that_crashed_at_the_send_is_not_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Never twice: Mail may have sent it before it went."""
+    mail: _Mail = _Mail([_GONE_AT_SEND])
+    failed: DraftRecord = await _send_mail_draft(tmp_path, monkeypatch, mail)
+    assert mail.scripts == ["send"]
+    assert failed.status == "failed" and failed.error is not None
+    assert failed.error.startswith("Apple Mail crashed or quit while it sent this email, so whether it went out is not")
+    assert failed.error.count("Connection is invalid") == 1
+
+
+async def test_a_second_failure_is_the_one_the_card_shows_with_what_dot_did(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mail: _Mail = _Mail([_GONE_BEFORE_SEND, _GONE_BEFORE_SEND])
+    failed: DraftRecord = await _send_mail_draft(tmp_path, monkeypatch, mail)
+    assert mail.scripts == ["send", WAKE_MAIL, MAIL_ANSWERS, "send"]
+    assert failed.status == "failed" and failed.error is not None
+    assert "Dot started it again and tried once more, which failed too" in failed.error
+    assert failed.error.count("Bağlantı geçersiz") == 1
+    assert failed.error.endswith("then press Send again")

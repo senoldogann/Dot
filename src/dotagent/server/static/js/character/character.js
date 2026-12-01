@@ -56,11 +56,12 @@ function setAttributes(node, attributes) {
   for (const [name, value] of Object.entries(attributes)) put(node, name, value);
 }
 
-// A face shown at this size or smaller (its drawn width, which the page's CSS may make smaller than `size`) moves at 30
-// frames a second rather than at the screen's rate: its motion reads the same at 20 px, and each frame lays out and
-// styles the page again (the 20 px face of a run at work was half the page's work while the run waited).
-const SMALL_FACE = 32;
-const SMALL_FACE_FRAME = 1 / 30 - 0.004;
+// Every moving face is drawn at 30 frames a second rather than at the screen's rate (a 120 Hz screen's 120): its motion
+// reads the same, and each frame styles and lays out the page again. The 20 px face of a run at work was half the
+// page's work while the run waited, until faces that small moved at 30; the home's large face, drawn at 60, kept the
+// main thread busy 10 to 13 % of the time while the page sat still (item 2321). The 4 ms spare lets a 60 Hz screen
+// draw every second frame rather than every third when frames come a little early.
+const FACE_FRAME = 1 / 30 - 0.004;
 
 // A dot is a disc, except when the state gives it a shape (the teardrop of the leaning "!"): that path is in ball
 // radii about the origin, so it is placed with translate, rotate and scale. A particle's depth fades it into the
@@ -138,17 +139,29 @@ export function mountCharacter(parent, options) {
   // Each character keeps its own clock, started at a different second so two faces do not blink as one.
   let clock = options.phase ?? Math.random() * 7;
   let wanted = options.moving ?? true;
+  // Whether the face moves (its clock runs from the ticker while it is in sight), and whether the ticker draws it now.
   let subscribed = false;
-  // The least time between two drawings, by the width the face is shown at, and the time since the last drawing.
-  let gap = size <= SMALL_FACE ? SMALL_FACE_FRAME : 0;
+  let ticking = false;
+  // The time since the last drawing.
   let owed = 0;
-  // Made when the face first moves: a still face in a row needs none.
-  let sized = null;
-  function watchSize() {
-    sized ??= new ResizeObserver(([entry]) => {
-      gap = entry.contentRect.width <= SMALL_FACE ? SMALL_FACE_FRAME : 0;
+  // A moving face out of sight (scrolled away, in a page not shown, under `display: none`) is not drawn, nor its clock
+  // run, until it is back (item 2321): nobody sees it, and each frame would still style and lay out the page. The page
+  // away (another window in front, the tab hidden) stops the whole ticker (ticker.js). Made when the face first moves:
+  // a still face in a row needs none. In sight until the observer first says otherwise.
+  let inSight = true;
+  let sight = null;
+  function follow() {
+    const drawing = subscribed && inSight;
+    if (drawing && !ticking) ticker.add(tick);
+    else if (!drawing && ticking) ticker.remove(tick);
+    ticking = drawing;
+  }
+  function watchSight() {
+    sight ??= new IntersectionObserver((entries) => {
+      inSight = entries[entries.length - 1].isIntersecting;
+      follow();
     });
-    sized.observe(element);
+    sight.observe(element);
   }
 
   const paintArcs = (group, arcs, side) =>
@@ -192,7 +205,7 @@ export function mountCharacter(parent, options) {
   function tick(dt) {
     clock += dt;
     owed += dt;
-    if (owed < gap) return;
+    if (owed < FACE_FRAME) return;
     owed = 0;
     render(engine.sample(clock));
   }
@@ -205,14 +218,16 @@ export function mountCharacter(parent, options) {
     const now = moving();
     element.dataset.still = now ? "false" : "true";
     if (now && !subscribed) {
-      ticker.add(tick);
-      watchSize();
       subscribed = true;
+      follow();
+      watchSight();
       render(engine.sample(clock));
     } else if (!now && subscribed) {
-      ticker.remove(tick);
-      sized?.disconnect();
       subscribed = false;
+      follow();
+      sight?.disconnect();
+      sight = null;
+      inSight = true;
       still();
     } else if (!now) {
       still();
@@ -281,9 +296,9 @@ export function mountCharacter(parent, options) {
     destroy() {
       wanted = false;
       watch();
-      if (subscribed) ticker.remove(tick);
-      sized?.disconnect();
       subscribed = false;
+      follow();
+      sight?.disconnect();
       element.remove();
     },
   };
