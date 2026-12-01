@@ -105,7 +105,8 @@ class PhoneHandover:
         """Whether the paired phone ``phone_id`` counts as held now (items 2338, 2344): while any run holds the iPhone,
         every paired phone does, not only the one whose key answered Allow, since which of them is the device a run
         drives is not known for sure. The guard refuses their writes meanwhile, so that no screen a run drives answers
-        for the owner."""
+        for the owner. ``phone_id`` is not read: the guard asks by the phone of each request, and the question stays
+        one phone's should the holder come to be known for sure."""
         return self.lease is not None
 
     def busy_for(self, run_id: str) -> bool:
