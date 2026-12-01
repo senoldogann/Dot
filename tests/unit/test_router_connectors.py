@@ -4,14 +4,15 @@ for its provider's connector: a connector that exists is returned at once, and o
 wait for that provider alone."""
 
 import asyncio
+import time
 
 import pytest
 
 from dotagent.config import load_default_config
-from dotagent.core.errors import ConfigError
+from dotagent.core.errors import ConfigError, ProviderQuotaError
 from dotagent.llm import router as router_module
 from dotagent.llm.calls import CallOrigin, ModelCall
-from dotagent.llm.router import ModelRef, ModelRouter
+from dotagent.llm.router import ModelRef, ModelRouter, Pause
 from dotagent.llm.types import ChatProvider, ChatRequest, DeltaSink, ModelInfo, ModelReply, StreamDelta, Usage
 
 _SOON_S: float = 1.0
@@ -254,3 +255,54 @@ async def test_aclose_closes_a_connector_whose_call_is_still_going(router: Model
     serving.release.set()
     assert await asyncio.wait_for(calling, _SOON_S) == REPLY
     assert router._leases == {} and not router._closers
+
+
+class _Spent(_Serving):
+    """A connector whose call lasts until ``release`` is set, and then fails: the account of its key is spent."""
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        self.started.set()
+        await self.release.wait()
+        raise ProviderQuotaError("the credits of the account are spent", 429, None, {"key": "old"})
+
+
+async def test_a_call_the_connector_of_a_changed_key_fails_late_pauses_nothing_and_tells_nothing(
+    router: ModelRouter,
+) -> None:
+    """The owner saved a new key while a call of the old one was going: that call failing after, with the old account
+    spent, says nothing of the key in use now; the model is not paused again, and the owner is not told that its
+    money is spent."""
+    told: list[str] = []
+
+    async def tell(ref: ModelRef, pause: Pause, words: str) -> None:
+        told.append(pause.reason)
+
+    router.on_money_pause(tell)
+    old: _Spent = _Spent("openrouter")
+    router._providers["openrouter"] = old
+    calling: asyncio.Task[ModelReply] = asyncio.create_task(router.complete(_REF, _REQUEST, _nothing, _ORIGIN))
+    await asyncio.wait_for(old.started.wait(), _SOON_S)
+    await router.retire("openrouter")
+    old.release.set()
+    with pytest.raises(ProviderQuotaError):
+        await asyncio.wait_for(calling, _SOON_S)
+    assert router.paused(time.time()) == {}
+    assert told == []
+    await router.aclose()
+
+
+async def test_a_call_of_the_key_in_use_that_finds_its_money_spent_still_pauses_and_tells(router: ModelRouter) -> None:
+    told: list[str] = []
+
+    async def tell(ref: ModelRef, pause: Pause, words: str) -> None:
+        told.append(pause.reason)
+
+    router.on_money_pause(tell)
+    spent: _Spent = _Spent("openrouter")
+    router._providers["openrouter"] = spent
+    spent.release.set()
+    with pytest.raises(ProviderQuotaError):
+        await router.complete(_REF, _REQUEST, _nothing, _ORIGIN)
+    assert set(router.paused(time.time())) == {_REF.label}
+    assert told == ["quota exhausted"]
+    await router.aclose()
