@@ -58,6 +58,8 @@ class Phone:
 
     url: str = ""
     front: str = MESSAGES
+    # What an app's screen shows, where it is not the stand-in's own (item 2346).
+    sources: dict[str, str] = field(default_factory=dict)
     locked: bool = False
     on_power: bool = True
     requests: list[tuple[str, str, str]] = field(default_factory=list)
@@ -98,7 +100,8 @@ def _wda() -> Iterator[Phone]:
             elif path == "/wda/activeAppInfo":
                 self._answer({"bundleId": phone.front, "name": phone.front.rsplit(".", 1)[-1]})
             elif path == "/source":
-                self._answer(SOURCE if phone.front == MESSAGES else _EMPTY.format(name=phone.front))
+                shown: str = SOURCE if phone.front == MESSAGES else _EMPTY.format(name=phone.front)
+                self._answer(phone.sources.get(phone.front, shown))
             elif path == "/screenshot":
                 self._answer(png)
             else:
@@ -369,3 +372,51 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
             }  # fmt: skip
             assert (await client.put("/phone/take", json=signed, headers=key)).status_code == 200
             assert desk.config.take == "idle_then_ask"
+
+
+def _app(name: str, inner: str) -> str:
+    return (
+        f'<XCUIElementTypeApplication name="{name}" label="{name}" visible="true" x="0" y="0" width="393" '
+        f'height="852">{inner}</XCUIElementTypeApplication>'
+    )
+
+
+async def test_the_live_view_sends_no_frame_of_what_is_never_read_whatever_app_shows_it() -> None:
+    """Item 2346, the independent security review of item 2339: a frame is judged by what the screen shows, not by the
+    app in front alone: Dot's web UI in Safari, Settings' Passwords pane and Notification Center listing Dot Next's
+    notices send none, and an ordinary page does."""
+    told: Told = Told()
+    with _wda() as phone:
+        desk: PhoneDesk = _desk(phone, told, "ask")
+        try:
+            await _allowed(desk, told, "run_a")
+            await desk.read_screen("run_a")
+            url_bar: str = '<XCUIElementTypeTextField name="URL" value="{host}" visible="true" width="9" height="9"/>'
+            shown: list[tuple[str, str]] = [
+                (SAFARI, _app("Safari", url_bar.format(host="dots-mac.tail1234.ts.net"))),
+                (
+                    "com.apple.Preferences",
+                    _app(
+                        "Settings",
+                        '<XCUIElementTypeNavigationBar name="Passwords" visible="true" width="393" height="90"/>',
+                    ),
+                ),
+                (
+                    "com.apple.springboard",
+                    _app(
+                        "SpringBoard",
+                        '<XCUIElementTypeCell label="Dot Next, Dot asks" visible="true" width="393" height="80"/>',
+                    ),
+                ),
+            ]  # fmt: skip
+            for bundle, source in shown:
+                phone.front, phone.sources[bundle] = bundle, source
+                desk.handover.left("run_a", bundle)
+                assert await desk.frame("run_a") is None, bundle
+            phone.front = SAFARI
+            phone.sources[SAFARI] = _app("Safari", url_bar.format(host="example.com"))
+            desk.handover.left("run_a", SAFARI)
+            framed = await desk.frame("run_a")
+            assert framed is not None and framed[1] == SAFARI
+        finally:
+            await desk.aclose()

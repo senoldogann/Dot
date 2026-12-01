@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2346](2346.md) | done | 2026-12-01 | The live view judges what the phone's screen shows, not the app alone |
 | [2345](2345.md) | done | 2026-12-01 | The sandbox denies the ports of the configured phone addresses too |
 | [2344](2344.md) | done | 2026-12-01 | While a task holds the iPhone, every paired phone's writes are refused |
 | [2343](2343.md) | done | 2026-12-01 | Dot's browser and web tools never reach WebDriverAgent on the owner's iPhone |

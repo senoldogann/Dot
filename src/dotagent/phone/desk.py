@@ -329,7 +329,9 @@ class PhoneDesk:
     async def frame(self, run_id: str) -> tuple[bytes, str] | None:
         """One frame of the live view for ``run_id`` and the bundle id of the app it shows, or ``None`` when none may
         go: the run does not hold the phone, the app before or after the picture is not the one Dot left (which ends
-        the hold: the owner took the phone), or is a secrets app or Dot's own."""
+        the hold: the owner took the phone), or what the screen shows is never read or never driven (item 2346): a
+        secrets app or pane, Dot Next, Dot's web UI in a browser, Notification Center listing Dot Next's notices. The
+        screen is read before the picture, so that the picture is of what was judged."""
         lease: PhoneLease | None = self._handover.holder(run_id)
         if lease is None:
             return None
@@ -339,6 +341,9 @@ class PhoneDesk:
             self.forget(run_id)
             return None
         if app_role(before, name) in ("secrets", "dot"):
+            return None
+        shown: PhoneScreen = parse_source(await self._wda.source(), before)
+        if screen_role(shown, self._own_hosts) in ("secrets", "dot"):
             return None
         picture: bytes = await self._wda.screenshot()
         after, _ = await self._wda.active_app()

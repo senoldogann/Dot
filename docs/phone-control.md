@@ -92,9 +92,13 @@ As on the Mac, by the policy's own words, and yolo and free mode ask nothing but
 ## Watching it
 
 While a task holds the phone, its live view (Dot's computer in the side panel on the Mac and on another device, the
-run's stream `GET /api/runs/{id}/screencast`) shows the phone's screen, about two pictures a second, under "iPhone ·
-<app>". No frame of a password manager or of Dot's own app is sent, and a frame whose app changed while it was taken is
-dropped and ends the hold. The phone itself shows what Dot does.
+run's stream `GET /api/runs/{id}/screencast`) shows the phone's screen under "iPhone · <app>". Before each picture Dot
+reads what the screen shows (item 2346) and sends no frame of a password manager or a passwords pane, of Dot Next, of
+Dot's web UI in a browser, or of Notification Center listing Dot Next's notices; a frame whose app changed while it was
+taken is dropped and ends the hold. Reading the screen first costs time, so frames come less often than twice a second.
+A banner that slides over another app is SpringBoard's and is not in that app's screen, so it is not seen: Dot's own
+notifications carry fixed words only ("Dot asks for approval", "Open Dot to see it"), never what they are about. The
+phone itself shows what Dot does.
 
 ## With the phone locked
 
