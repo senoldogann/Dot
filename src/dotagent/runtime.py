@@ -740,6 +740,8 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         # Chrome asks for its Allow again when Dot connects again to the Chrome of the user it lost, maybe behind
         # another window while a step waits on it: the owner is told on the Mac (item 341).
         browsers.main.tell_reconnects(partial(show_notification, "Chrome asks to allow Dot", RECONNECT_NOTICE))
+        # A start of Dot's Chrome that passed over an extension a run loaded tells the owner which and why (item 2322).
+        browsers.main.tell_extensions_missed(partial(show_notification, "An extension of Dot's browser did not load"))
         cleanup.pop_all()
     return runtime
 

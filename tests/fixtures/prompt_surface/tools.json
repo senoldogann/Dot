@@ -494,6 +494,50 @@
     }
   },
   {
+    "description": "The extensions browser_extension_load loaded. Read only.",
+    "name": "browser_extension_list",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "description": "Load an unpacked Chrome extension into Dot's browser, kept across restarts until removed.",
+    "name": "browser_extension_load",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "The extension's folder, holding its manifest.json; relative to the workspace.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Remove an extension browser_extension_load loaded.",
+    "name": "browser_extension_remove",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "extension_id": {
+          "description": "Its id (browser_extension_list).",
+          "pattern": "^[a-p]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Read the page's records (results, rows, cards) at once as JSON by CSS selectors. Read only; a password, code or card field is never read.",
     "name": "browser_extract",
     "parameters": {

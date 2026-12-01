@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2322](2322.md) | done | 2026-12-01 | A run loads an unpacked Chrome extension into Dot's own browser |
 | [2312](2312.md) | done | 2026-12-01 | The queue's count is written only when it changes |
 | [2311](2311.md) | done | 2026-12-01 | A goal check whose model answers without the verdict's tool goes on to the next model |
 | [2308](2308.md) | done | 2026-12-01 | The old iPhone app is gone; DotNext is the phone app |

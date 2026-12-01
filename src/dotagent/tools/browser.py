@@ -107,6 +107,7 @@ from dotagent.tools.base import (
     text_room,
 )
 from dotagent.tools.batch import batch_cut_note, first_steps
+from dotagent.tools.browser_extensions import build_extension_tools
 from dotagent.tools.contacts import CONTACTS_TOOL
 from dotagent.tools.context import ToolContext
 from dotagent.tools.groups import group_of
@@ -2155,4 +2156,5 @@ def _browser_tools() -> tuple[RegisteredTool, ...]:
         _logins_tool(),
         _fill_login_tool(),
         _create_login_tool(),
+        *build_extension_tools(),
     )

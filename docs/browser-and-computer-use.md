@@ -60,6 +60,42 @@ Dot's own Chrome loads the extensions installed in its profile: Playwright start
 which Dot leaves out (item 264). Install one from the Chrome Web Store in the window of `dotx browser login`; it stays
 in the profile and loads at every start of Dot's Chrome.
 
+A run loads an unpacked extension (a folder with a `manifest.json`, a repository it cloned for example) into Dot's own
+Chrome with `browser_extension_load` (item 2322), never into a Chrome it starts itself, where it would have no live
+view, no step records and no vault fill; `browser_extension_list` lists those loaded so, `browser_extension_remove`
+removes one by its id. Branded Chrome ignores `--load-extension` since version 137, so Chrome loads it over the
+DevTools Protocol (`Extensions.loadUnpacked`) on the pipe Playwright started it with; on Google Chrome 158 this needs
+no further switch (measured 2026-12-01), and Dot adds none. What it does and what to expect:
+
+- The extension is code that sees every page and every signed-in session of Dot's browser, in every chat: its load is
+  a high-risk install that lasts (`install` and `persistence`), asked about wherever the policy asks about an install
+  (every preset, Supervised, a rule's allow once the run read outside content) and waived in yolo and free mode, as
+  every question but a payment is; a yolo run that read outside content has the review model check it first. A folder
+  in a protected location is refused as a read of one. The owner's own Chrome (`attach`) gets none: the three tools
+  refuse there.
+- Chrome runs a copy of the folder that Dot keeps in the profile (`dot-extensions/`, with the record
+  `dot-extensions.json`), which a run's commands can neither read nor change: what runs later is what was approved.
+  The copy leaves a repository's `.git` out and is refused for a folder with a symbolic link or a special file in it,
+  or past 5000 files or 64 MB. A change to the folder takes effect when it is loaded again, which replaces the copy and
+  keeps the extension's id. The earlier copy is kept aside until Chrome has loaded the new one: a load Chrome refuses
+  (a broken `manifest.json`) puts it back, so the version loaded before stays loaded at each start, and a first load
+  that fails leaves nothing behind.
+- Chrome forgets an extension loaded so when it quits. Dot loads every recorded one again each time it starts its
+  Chrome on that profile, so a schedule's run finds it. One Chrome does not load then (its copy was one Chrome loaded
+  before, so what changed is Chrome or the disk) is passed over and stays recorded, to be tried at the next start: the
+  browser starts without it rather than not at all, which would stop every chat and schedule. The owner gets a
+  notification that names it with Chrome's reason, the first tab of each chat carries a note, and
+  `browser_extension_list` marks it not loaded, with why. A removal takes it out of the running Chrome and of the
+  record and deletes the copy, Chrome running or not. A record that cannot be read as Chrome starts (damaged, or
+  unreadable) stops no start either: Dot sets it aside beside it as `dot-extensions.damaged-<id>.json` for the owner to
+  look at, starts with no extension, and says so in the notification, the chats' first tabs and the list; a run loads
+  again those it needs, which writes a new record. Each profile keeps its own; Incognito, emptied at each start,
+  keeps none.
+- The extension's MV3 service worker runs: Dot's launch blocks the service workers of pages (Playwright replaces
+  `navigator.serviceWorker.register` in pages), not an extension's. The requests of its content scripts are a page's,
+  and Dot's URL rules read them as they read the page's own; those its service worker sends are not read by them
+  (measured: a host in `blocked_hosts` was refused to the content script and reached by the worker).
+
 **`attach`** works in new tabs of the Chrome you already have open, signed in as you are, and starts no Chrome of its
 own. It needs Chrome 144 or later and its switch "Allow remote debugging for this browser instance" at
 `chrome://inspect/#remote-debugging`, which only you can turn on.
