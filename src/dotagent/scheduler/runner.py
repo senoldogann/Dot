@@ -122,7 +122,7 @@ from dotagent.scheduler.watch import decide as decide_watch
 from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
-from dotagent.store.db import Store, command_unreadable
+from dotagent.store.db import AGENT_DELETED_STATUS, Store, command_unreadable
 from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, maintain_store
 from dotagent.store.models import (
     WORKING_STATUSES,
@@ -1260,7 +1260,8 @@ class Scheduler:
 
     async def _retry(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
         """Start the try ``pending`` of a task of ``schedule_id`` (item 1206) unless something drops it: the schedule
-        deleted or (a repeating one) switched off, its agent paused, or a run of it at work, which does the task; one
+        deleted or (a repeating one) switched off, its agent deleted or paused, its command unreadable, or a run of it
+        at work, which does the task; one
         Dot was off for longer than ``catch_up_s`` past its time, or that comes while the emergency stop is engaged, is
         dropped and told."""
         store: Store = self._runtime.store
@@ -1272,6 +1273,18 @@ class Scheduler:
             return
         if record.cron is not None and not record.enabled:
             log.info("schedule_retry_dropped_off", schedule_id=schedule_id, run_id=pending.from_run_id)
+            await drop_stored(store, schedule_id, pending.from_run_id)
+            return
+        # A one-time schedule is switched off once it fired, so its switch says nothing; one whose agent was deleted
+        # since names no agent, and its try would run as Dot, with every tool; one whose command cannot be read would
+        # hand its goal to a model (item 2381).
+        if record.last_status.startswith(AGENT_DELETED_STATUS) or command_unreadable(record):
+            log.info(
+                "schedule_retry_dropped_off",
+                schedule_id=schedule_id,
+                run_id=pending.from_run_id,
+                status=record.last_status,
+            )
             await drop_stored(store, schedule_id, pending.from_run_id)
             return
         refused: str | None = None

@@ -29,7 +29,7 @@ from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule, disable_schedule
 from dotagent.scheduler.recovery import PendingRetry, queue_stored, retries_stored
 from dotagent.scheduler.runner import Scheduler
-from dotagent.store.db import COMMAND_UNREADABLE_STATUS
+from dotagent.store.db import AGENT_DELETED_STATUS, COMMAND_UNREADABLE_STATUS
 from dotagent.store.models import (
     COMMAND_MODEL,
     AgentRecord,
@@ -309,3 +309,33 @@ async def test_a_try_that_crashes_before_it_starts_is_dropped_not_tried_at_every
     monkeypatch.setattr(scheduler, "_history", crashes)
     await scheduler.tick(now + 1)
     assert record.id not in (await retries_stored(runtime.store)).pending
+
+
+async def test_a_try_of_a_one_time_schedule_whose_agent_was_deleted_is_dropped(
+    runtime: Runtime, manager: RunManager
+) -> None:
+    """Item 2381: deleting an agent switches its schedules off and names them for no agent, but a one-time schedule is
+    off once it fired, so its waiting try still started, as Dot with every tool; it is dropped now."""
+    now: float = time.time()
+    command: ScheduleCommand = ScheduleCommand(command="echo once", cwd=None, timeout_s=30)
+    request: ScheduleRequest = ScheduleRequest(
+        name="Once",
+        goal=command_goal(command),
+        cron=None,
+        at="2031-03-04T05:06",
+        mode="task",
+        options=UNSET_OPTIONS.model_copy(update={"command": command}),
+    )
+    record: ScheduleRecord = await create_schedule(
+        runtime.store, runtime.config.scheduler, runtime.schedule_zone, request, now, None
+    )
+    await disable_schedule(runtime.store, record.id)
+    await runtime.store.set_schedule_status(record.id, AGENT_DELETED_STATUS)
+    await queue_stored(
+        runtime.store, record.id, PendingRetry(from_run_id="run_gone", why="cut_off", due_at=now, ended_at=now - 5)
+    )
+    scheduler: Scheduler = Scheduler(runtime, manager)
+    await scheduler.tick(now + 1)
+    await asyncio.wait_for(scheduler.drain(), _WAIT_S)
+    assert record.id not in (await retries_stored(runtime.store)).pending
+    assert await runtime.store.schedule_runs(record.id, SCHEDULE_SOURCE, 5) == []

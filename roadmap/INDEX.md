@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2381](2381.md) | done | 2026-12-01 | A try of a schedule whose agent was deleted is dropped |
 | [2380](2380.md) | done | 2026-12-01 | A schedule's try that crashes before it starts is dropped |
 | [2379](2379.md) | done | 2026-12-01 | No passkey is offered at an address of numbers |
 | [2378](2378.md) | done | 2026-12-01 | A picture Dot sent over iMessage is its own after a restart too |
