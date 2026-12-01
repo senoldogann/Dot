@@ -43,7 +43,7 @@ from dotagent.mcp.builtin import OFFERED_TOOLS, address_arguments, builtin_serve
 from dotagent.mcp.connected import keep_connected
 from dotagent.mcp.hub import open_hub
 from dotagent.mcp.launch import server_environment
-from dotagent.mcp.types import McpTool
+from dotagent.mcp.types import McpAnswer, McpTool
 from dotagent.policy.engine import auto_review
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -208,7 +208,7 @@ async def test_the_data_folder_of_the_server_is_in_dots_home(home: Path) -> None
         assert await asyncio.to_thread(_exists, home / "web-research")
         assert not await asyncio.to_thread(_exists, home / "web-research" / "crawl-jobs.sqlite3")
         answer = await runtime.mcp.call(_tool(runtime, "web_crawl_status"), {"job_id": "no-such-job"})
-        assert answer.is_error is True
+        assert answer.result.is_error is True
         assert await asyncio.to_thread(_exists, home / "web-research" / "crawl-jobs.sqlite3")
 
 
@@ -605,9 +605,11 @@ async def test_the_server_is_handed_the_address_dot_checked(home: Path, monkeypa
     async with _runtime(home) as runtime:
         handed: list[JsonObject] = []
 
-        async def stand_in(tool: McpTool, arguments: JsonObject) -> CallToolResult:
+        async def stand_in(tool: McpTool, arguments: JsonObject) -> McpAnswer:
             handed.append(arguments)
-            return CallToolResult(content=[TextContent(type="text", text="{}")], isError=False)
+            return McpAnswer(
+                result=CallToolResult(content=[TextContent(type="text", text="{}")], isError=False), elicitations=()
+            )
 
         monkeypatch.setattr(runtime.mcp, "call", stand_in)
         prepared = await _prepare(runtime, "web_scrape", {"url": "  example.org/page ", "links": False})

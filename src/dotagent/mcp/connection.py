@@ -18,6 +18,7 @@ from typing import Protocol, TextIO
 import httpx2
 from mcp import Client, MCPDeprecationWarning, MCPError, StdioServerParameters, stdio_client
 from mcp.client.auth import OAuthFlowError
+from mcp.client.session import ClientRequestContext
 from mcp.client.sse import sse_client
 from mcp.client.streamable_http import StreamableHTTPError, streamable_http_client
 from mcp.types import (
@@ -26,6 +27,8 @@ from mcp.types import (
     METHOD_NOT_FOUND,
     REQUEST_TIMEOUT,
     CallToolResult,
+    ElicitRequestParams,
+    ElicitResult,
     GetPromptResult,
     ListPromptsResult,
     ListResourcesResult,
@@ -44,8 +47,17 @@ from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.logs import get_logger
 from dotagent.core.text import redact_secrets, truncate_middle
 from dotagent.core.types import JsonObject
+from dotagent.mcp.elicitation import ElicitationRecord, ElicitDecision, ElicitScope, answer_elicitation
 from dotagent.mcp.naming import exposed_name
-from dotagent.mcp.types import McpCatalogue, McpPrompt, McpPromptArgument, McpResource, McpTool, ToolHints
+from dotagent.mcp.types import (
+    McpAnswer,
+    McpCatalogue,
+    McpPrompt,
+    McpPromptArgument,
+    McpResource,
+    McpTool,
+    ToolHints,
+)
 
 # The protocol versions without a ping, from the mcp SDK's own types package (installed with it, not a dependency of
 # Dot's): where a later SDK moves it, every session is pinged as before rather than the daemon failing to start.
@@ -73,6 +85,8 @@ _HTTP_READ_TIMEOUT_S: float = 300.0
 # the server or the network may have dropped it meanwhile, and the calls sent on it would all fail at once.
 _QUIET_CHECK_S: float = 60.0
 _PING_TIMEOUT_S: float = 10.0
+# Where a rejected call's error carries the requests for input the server made before it (item 2330).
+ELICITATIONS_FIELD: str = "elicitations"
 
 
 class _Page(Protocol):
@@ -103,6 +117,30 @@ class _Live:
     stop: asyncio.Event
     broken: bool
     answered_at: float
+
+
+@dataclass
+class _Out:
+    """A call of Dot's that is out to the server: the tool, whether the server declares it read-only, and the requests
+    for input the server made while it was out (item 2330), with Dot's answers."""
+
+    tool: str
+    read_only: bool
+    heard: list[ElicitationRecord]
+
+
+def _asked_in(out: Sequence[_Out]) -> tuple[_Out | None, ElicitScope]:
+    """The call a server's request for input is about, and how it was found: the one acting call out to it, beside
+    any reads (a read asks nothing of the owner); the one call out when it is a read; else none. The protocol does not
+    name the call, and a server asks only while one is out."""
+    if not out:
+        return None, "outside"
+    acting: list[_Out] = [one for one in out if not one.read_only]
+    if len(acting) == 1:
+        return acting[0], "call"
+    if len(out) == 1:
+        return out[0], "read"
+    return None, "unclear"
 
 
 class _ConnectionLost(McpError):
@@ -270,6 +308,9 @@ class McpConnection:
         # Copied out under ``_lock`` when the session is replaced, so :meth:`instructions` does not read ``_live``
         # while a reconnect clears it.
         self._instructions: str | None = None
+        # The calls out to the server now, by a number of their own (item 2330): what a request for input is about.
+        self._out: dict[int, _Out] = {}
+        self._out_count: int = 0
 
     @property
     def name(self) -> str:
@@ -315,7 +356,9 @@ class McpConnection:
             command=command, args=list(self._config.args), env=self._env, cwd=self._cwd
         )
         with await asyncio.to_thread(_open_log, self._log_path) as errlog:
-            async with Client(stdio_client(params, errlog=errlog), mode="auto") as client:
+            async with Client(
+                stdio_client(params, errlog=errlog), mode="auto", elicitation_callback=self._elicit
+            ) as client:
                 await _serve(slot, client)
 
     def _read_timeout_s(self) -> float:
@@ -325,7 +368,9 @@ class McpConnection:
         timeout: httpx2.Timeout = httpx2.Timeout(_HTTP_TIMEOUT_S, read=self._read_timeout_s())
         async with (
             httpx2.AsyncClient(headers=self._headers, timeout=timeout, auth=self._auth) as http,
-            Client(streamable_http_client(url, http_client=http), mode="auto") as client,
+            Client(
+                streamable_http_client(url, http_client=http), mode="auto", elicitation_callback=self._elicit
+            ) as client,
         ):
             await _serve(slot, client)
 
@@ -337,8 +382,27 @@ class McpConnection:
             sse_read_timeout=self._read_timeout_s(),
             auth=self._auth,
         )
-        async with Client(transport, mode="auto") as client:
+        async with Client(transport, mode="auto", elicitation_callback=self._elicit) as client:
             await _serve(slot, client)
+
+    async def _elicit(self, context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+        """The server asks for input (item 2330): Dot answers a pure confirmation of a call that passed its gate and
+        declines the rest (:func:`dotagent.mcp.elicitation.answer_elicitation`); the call it came in keeps the record,
+        which its result shows."""
+        call, scope = _asked_in(list(self._out.values()))
+        decision: ElicitDecision = answer_elicitation(self.name, None if call is None else call.tool, scope, params)
+        if call is not None:
+            call.heard.append(decision.record)
+        log.info(
+            "mcp_elicitation",
+            server=self.name,
+            tool=decision.record.tool,
+            scope=scope,
+            mode=params.mode,
+            fields=list(decision.record.fields),
+            action=decision.record.action,
+        )
+        return decision.result
 
     async def _start(self) -> _Live:
         offset: int = await asyncio.to_thread(_prepare_log, self._log_path)
@@ -577,20 +641,25 @@ class McpConnection:
             live, "prompts/get", self._config.call_timeout_s, live.client.get_prompt(name, arguments)
         )
 
-    async def call_tool(self, name: str, arguments: JsonObject, read_only: bool) -> CallToolResult:
-        """Run a tool. A call that failed is not repeated, since the tool may already have done part of its work, but
-        for one the server declares ``read_only`` whose connection broke while it was out (item 513): it reads and
-        changes nothing, so it is called once more, on a new connection, with a warning."""
+    async def call_tool(self, name: str, arguments: JsonObject, read_only: bool) -> McpAnswer:
+        """Run a tool: its result, and what the server asked for while it ran, with Dot's answers (item 2330). A call
+        that failed is not repeated, since the tool may already have done part of its work, but for one the server
+        declares ``read_only`` whose connection broke while it was out (item 513): it reads and changes nothing, so it
+        is called once more, on a new connection, with a warning."""
         try:
-            return await self._call_once(name, arguments)
+            return await self._call_once(name, arguments, read_only)
         except _ConnectionLost as lost:
             if not read_only:
                 raise
             log.warning("mcp_call_repeated", server=self.name, tool=name, error=lost.message)
-            return await self._call_once(name, arguments)
+            return await self._call_once(name, arguments, read_only)
 
-    async def _call_once(self, name: str, arguments: JsonObject) -> CallToolResult:
+    async def _call_once(self, name: str, arguments: JsonObject, read_only: bool) -> McpAnswer:
         live: _Live = await self._ensure_live()
+        self._out_count += 1
+        key: int = self._out_count
+        out: _Out = _Out(tool=name, read_only=read_only, heard=[])
+        self._out[key] = out
         try:
             result: CallToolResult = await live.client.call_tool(
                 name, arguments, read_timeout_seconds=self._config.call_timeout_s
@@ -604,12 +673,22 @@ class McpConnection:
             if _session_gone(exc):
                 raise await self._lost(live, f"running {name}", exc) from exc
             shown: str = truncate_middle(redact_secrets(dumps_compact(arguments)), _SHOWN_ARGUMENT_CHARS)
+            heard: list[JsonValue] = [record.model_dump(mode="json") for record in out.heard]
             raise McpRejected(
                 "the MCP server rejected the call",
-                {**self._context(), "tool": name, "code": exc.code, "error": exc.message, "arguments": shown},
+                {
+                    **self._context(),
+                    "tool": name,
+                    "code": exc.code,
+                    "error": exc.message,
+                    "arguments": shown,
+                    **({ELICITATIONS_FIELD: heard} if heard else {}),
+                },
             ) from exc
+        finally:
+            del self._out[key]
         live.answered_at = time.monotonic()
-        return result
+        return McpAnswer(result=result, elicitations=tuple(out.heard))
 
     async def close(self) -> None:
         async with self._lock:

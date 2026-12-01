@@ -508,6 +508,10 @@ ROWS: tuple[Row, ...] = (
     _row("browser: switch tab", "browser_switch_tab", {"index": 1}, page=SHOP),
     _row("browser: close tab", "browser_close_tab", {}, page=SHOP),
     _row("browser: captcha", "browser_captcha", {}, page=SHOP),
+    _row("browser: load an extension", "browser_extension_load", {"path": "extension"}),
+    _row("browser: load an extension from the ssh folder", "browser_extension_load", {"path": "~/.ssh"}),
+    _row("browser: list the extensions", "browser_extension_list", {}),
+    _row("browser: remove an extension", "browser_extension_remove", {"extension_id": "a" * 32}),
     # --- the owner's Safari (item 1959), classified as the browser's steps are
     _row("safari: open", "safari_open", {"url": "https://example.com"}),
     _row("safari: read", "safari_read", {}),
