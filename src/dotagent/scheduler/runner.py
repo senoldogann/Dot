@@ -89,6 +89,7 @@ from dotagent.scheduler.owner_wait import owner_wait_of
 from dotagent.scheduler.plans import schedule_zone
 from dotagent.scheduler.precheck import CHECK_TIMEOUT_S, CheckVerdict, failure_line, opening_with_check, run_check
 from dotagent.scheduler.recovery import (
+    OUTSIDE_OPENING_REASON,
     SCHEDULE_RETRY_EVENT,
     EndFacts,
     NoRetry,
@@ -100,6 +101,7 @@ from dotagent.scheduler.recovery import (
     drop_stored,
     end_facts,
     not_retried_status,
+    opened_with_outside_content,
     queue_stored,
     retries_stored,
     retry_goal,
@@ -1189,6 +1191,9 @@ class Scheduler:
             if record.cron is not None and not record.enabled:
                 log.info("schedule_retry_not_queued_off", schedule_id=schedule_id, run_id=run.id)
                 return
+            if await opened_with_outside_content(store, run.id):
+                await self._not_retried(record, run.id, NoRetry(why=verdict.pending.why, reason=OUTSIDE_OPENING_REASON))
+                return
             zone: ZoneInfo = await schedule_zone(record.options, self._zone)
             await queue_stored(store, schedule_id, verdict.pending)
             await store.set_schedule_status(schedule_id, retrying_status(verdict.pending, zone))
@@ -1267,6 +1272,8 @@ class Scheduler:
             refused = "Dot was off when it was due, for longer than a schedule waits to start late"
         elif await _emergency_stop_engaged():
             refused = "the emergency stop is engaged"
+        elif await opened_with_outside_content(store, pending.from_run_id):
+            refused = OUTSIDE_OPENING_REASON
         if refused is not None:
             await drop_stored(store, schedule_id, pending.from_run_id)
             await self._not_retried(record, pending.from_run_id, NoRetry(why=pending.why, reason=refused))

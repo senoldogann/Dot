@@ -465,8 +465,8 @@ nothing to wake for*, which is not counted as a skipped firing. `{"wake": true}`
 goal followed by the output in a fence (cut at 8,000 characters): a check may read what others wrote (a page, a feed,
 a price), so the output is data, never an instruction, and the run starts tainted, as a watcher's does. Anything else
 is a failure, never taken as quiet: a file that is not there or not executable, an exit code other than 0, a check that
-runs past its 30 seconds, a last line that is not one of the two. The firing is skipped with *skipped: its check
-failed:* and the reason (with the end of what it wrote to stderr), and you are told as of a missed firing (once while
+runs past its 30 seconds (Dot stops its process group), or a last line that is not one of the two. The firing is
+skipped with *skipped: its check failed:* and the reason (with the end of what it wrote to stderr), and you are told as of a missed firing (once while
 it fails the same way). **Run now** runs the check too, for its output, and starts the task whatever it says; a check
 that fails there is the error the page shows. A one-time schedule takes no check, and the name must be a plain file
 name (letters, digits, `.`, `-`, `_`), checked to be an executable file when the schedule is saved. Only you set it,
@@ -665,8 +665,10 @@ earlier runs.
   whose action the policy flagged as a message or mail, a post, an upload, a payment or a release (whether or
   not it went through), a work order or a task handed to another bot, a call the cut left unfinished that may have
   been one (or that cannot be told), or a helper's call without a result. A try is never tried again either, nor a
-  task the plan's limit stopped without saying when it resets or for longer than 12 hours. Each of those is told to
-  you (a notification whose tap opens the task, whatever the schedule's level of notices), and the schedule says
+  task the plan's limit stopped without saying when it resets or for longer than 12 hours. A task whose first message
+  came from outside, such as a hook call or a precheck's output, is also left alone, since a new firing would lose that
+  input. Each of those is told to you (a notification whose tap opens the task, whatever the schedule's level of
+  notices), and the schedule says
   `not tried again: …`; so is a try that could not start, one that Dot was off for longer than `catch_up_s` past its
   time, and one due while the emergency stop is engaged. A firing of the schedule (on time, late, by hand or by the
   market) replaces a try still waiting, and a try waiting while a run of the schedule works, or for a schedule
