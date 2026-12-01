@@ -1350,13 +1350,12 @@ fn installing(app: &AppHandle) -> bool {
 }
 
 /// With an install the app made, look at every start whether the package it installed is older than the app (the app
-/// updated itself), and upgrade it (`installer::keep_in_step`). It says so only when it could not.
+/// updated itself), and upgrade it (`installer::Installer::keep_in_step`, which the app's exit stops). It says so only
+/// when it could not.
 fn keep_package_in_step(app: &AppHandle) {
-    let Some(ctx) = app.state::<installer::Installer>().context() else {
-        return;
-    };
+    let installer = app.state::<installer::Installer>().inner().clone();
     tauri::async_runtime::spawn(async move {
-        match tauri::async_runtime::spawn_blocking(move || installer::keep_in_step(&ctx)).await {
+        match tauri::async_runtime::spawn_blocking(move || installer.keep_in_step()).await {
             Ok(Ok(Some(said))) => eprintln!("dot-shell: {said}"),
             Ok(Ok(None)) => {}
             Ok(Err(words)) => {

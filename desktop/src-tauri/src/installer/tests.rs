@@ -55,7 +55,8 @@ impl Drop for Scratch {
 /// `pip sync`. It fails when the test asks it to: `fail-uv` always; `break-uv-once` on the next install (not `venv`),
 /// after it marked the environment broken; `conflict-with-constraints` and `network-down` when it is given
 /// `--constraints`; a requirements entry whose hash is 64 zeros, when the command has `--require-hashes`, which is
-/// what a wrong hash does to `uv pip sync`.
+/// what a wrong hash does to `uv pip sync`. With `hang-uv` it names the new version's metadata folder and then waits,
+/// as a `uv` that the app's exit cuts part way.
 const FAKE_UV: &str = r#"#!/bin/sh
 root=$(cd "$(dirname "$0")/.." && pwd)
 echo "uv $*" >> "$root/calls.log"
@@ -120,6 +121,7 @@ site="$env/lib/python3.13/site-packages"
 mkdir -p "$env/bin" "$site"
 rmdir "$site"/dotagent_macos-*.dist-info 2>/dev/null
 mkdir "$site/dotagent_macos-$version.dist-info"
+if [ -e "$root/hang-uv" ]; then exec sleep 30; fi
 cp "$root/fake-python" "$env/bin/python"
 cp "$root/fake-python" "$env/bin/dotx"
 chmod 755 "$env/bin/python" "$env/bin/dotx"
@@ -257,6 +259,7 @@ fn shared_for(choice: Choice) -> Shared {
     let shared = Shared {
         inner: Mutex::new(Inner::new()),
         running: AtomicBool::new(false),
+        upgrading: AtomicBool::new(false),
         cancel: AtomicBool::new(false),
     };
     shared.with(|inner| inner.choice = Some(choice));
@@ -987,6 +990,7 @@ fn status_text(shared: &Shared) -> String {
         shared: Arc::new(Shared {
             inner: Mutex::new(Inner::new()),
             running: AtomicBool::new(false),
+            upgrading: AtomicBool::new(false),
             cancel: AtomicBool::new(false),
         }),
     };
@@ -1498,7 +1502,7 @@ fn an_app_that_updated_itself_upgrades_the_package_it_installed_and_asks_for_a_r
     complete_install(&fixture, "0.1.0");
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    let said = keep_in_step(&ctx)
+    let said = keep_in_step(&ctx, &AtomicBool::new(false))
         .expect("the upgrade works")
         .expect("there was something to do");
     assert!(said.contains("0.2.0"), "{said}");
@@ -1522,10 +1526,126 @@ fn an_app_that_updated_itself_upgrades_the_package_it_installed_and_asks_for_a_r
         })
     );
     // At the same version, and with a package newer than the app, nothing is done.
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     ctx.version = "0.1.5".to_string();
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     assert_eq!(fixture.calls().len(), 2);
+}
+
+#[test]
+fn an_upgrade_is_owed_by_the_package_or_by_a_marker_behind_the_app() {
+    // The package older than the app: an app that updated itself.
+    assert!(upgrade_owed("0.1.0", "0.1.0", "0.2.0"));
+    // The package at the app's version and the marker behind it: an upgrade that was cut after uv named the version.
+    assert!(upgrade_owed("0.2.0", "0.1.0", "0.2.0"));
+    // Both at the app's version: the upgrade finished.
+    assert!(!upgrade_owed("0.2.0", "0.2.0", "0.2.0"));
+    // A package newer than the app is left alone, whatever the marker says.
+    assert!(!upgrade_owed("0.3.0", "0.1.0", "0.2.0"));
+    assert!(!upgrade_owed("0.3.0", "0.3.0", "0.2.0"));
+}
+
+/// The package's metadata folder renamed to `version`, as an upgrade that uv cut part way leaves it: the new version is
+/// named, and the marker still says the version before.
+fn name_the_package(fixture: &Fixture, from: &str, version: &str) {
+    let site = fixture
+        .ctx
+        .runtime()
+        .tool_dir()
+        .join(PACKAGE)
+        .join("lib/python3.13/site-packages");
+    fs::rename(
+        site.join(format!("dotagent_macos-{from}.dist-info")),
+        site.join(format!("dotagent_macos-{version}.dist-info")),
+    )
+    .expect("the package's metadata folder");
+}
+
+#[test]
+fn an_upgrade_cut_after_uv_named_the_new_version_is_done_again_at_the_next_start() {
+    let fixture = Fixture::new("upgrade-cut");
+    complete_install(&fixture, "0.1.0");
+    name_the_package(&fixture, "0.1.0", "0.2.0");
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    // The package reads as the app's version, but the marker says the upgrade never finished: it is done again, whole,
+    // and the daemon is asked to restart onto it.
+    let said = keep_in_step(&ctx, &AtomicBool::new(false))
+        .expect("the upgrade works")
+        .expect("there was something to do");
+    assert!(said.contains("0.2.0"), "{said}");
+    assert_eq!(
+        fixture.calls(),
+        [
+            "uv --no-config tool install --reinstall --python 3.13 dotagent-macos==0.2.0",
+            "python -P -m dotagent service restart --when-idle"
+        ]
+    );
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.2.0".to_string())
+    );
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
+    assert_eq!(fixture.calls().len(), 2);
+}
+
+#[test]
+fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start() {
+    let fixture = Fixture::new("upgrade-quit");
+    complete_install(&fixture, "0.1.0");
+    fixture.scratch.write("hang-uv", "");
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    let installer = Installer::new(Some(ctx.clone()));
+    let upgrading = installer.clone();
+    let upgrade = thread::spawn(move || upgrading.keep_in_step());
+    // uv has named the new version and waits: the app quits.
+    let named = Instant::now() + Duration::from_secs(10);
+    while installed_version(&ctx.runtime()).as_deref() != Some("0.2.0") {
+        assert!(Instant::now() < named, "uv never named the new version");
+        thread::sleep(TICK);
+    }
+    let quit = Instant::now();
+    installer.stop();
+    let said = upgrade
+        .join()
+        .expect("the upgrade's thread")
+        .expect("a cut upgrade is no failure to tell");
+    assert!(
+        quit.elapsed() < Duration::from_secs(3),
+        "stop did not end uv"
+    );
+    let said = said.expect("the cut is said");
+    assert!(said.contains("stopped as the app quit"), "{said}");
+    assert!(!installer.shared.upgrading.load(Ordering::SeqCst));
+    // No put back and no restart ran, and the marker still says 0.1.0 though the package is named 0.2.0.
+    assert_eq!(
+        fixture.calls(),
+        ["uv --no-config tool install --reinstall --python 3.13 dotagent-macos==0.2.0"]
+    );
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.1.0".to_string())
+    );
+    // The next start does the upgrade again, whole.
+    fs::remove_file(fixture.scratch.path("hang-uv")).expect("uv no longer waits");
+    let next = Installer::new(Some(ctx));
+    let said = next
+        .keep_in_step()
+        .expect("the upgrade works")
+        .expect("there was something to do");
+    assert!(said.contains("is 0.2.0 now"), "{said}");
+    assert_eq!(
+        fixture.calls()[1..],
+        [
+            "uv --no-config tool install --reinstall --python 3.13 dotagent-macos==0.2.0",
+            "python -P -m dotagent service restart --when-idle"
+        ]
+    );
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.2.0".to_string())
+    );
 }
 
 #[test]
@@ -1541,7 +1661,7 @@ fn only_an_install_the_app_made_and_finished_is_ever_upgraded() {
             .join("lib/python3.13/site-packages/dotagent_macos-0.1.0.dist-info"),
     )
     .expect("a package that is older");
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     // A marker of an install that did not finish: the package only.
     write_marker(
         &ctx.runtime(),
@@ -1555,7 +1675,7 @@ fn only_an_install_the_app_made_and_finished_is_ever_upgraded() {
         },
     )
     .expect("a marker");
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     assert_eq!(fixture.calls(), Vec::<String>::new());
 }
 
@@ -1566,7 +1686,7 @@ fn an_upgrade_that_fails_says_so_and_leaves_the_marker_and_the_package_as_they_w
     fixture.scratch.write("fail-uv", "");
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    let words = keep_in_step(&ctx).expect_err("uv failed");
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
     assert!(words.contains("could not be updated to 0.2.0"), "{words}");
     assert!(words.contains("engine is still 0.1.0"), "{words}");
     assert_eq!(installed_version(&ctx.runtime()).as_deref(), Some("0.1.0"));
@@ -1648,7 +1768,7 @@ fn an_upgrade_that_broke_the_environment_installs_the_older_package_again_under_
 ) {
     let (fixture, ctx, requirements) = upgrade_after_a_failure("upgrade-breaks");
     fixture.scratch.write("break-uv-once", "");
-    let words = keep_in_step(&ctx).expect_err("uv failed");
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
     assert!(words.contains("could not be updated to 0.2.0"), "{words}");
     assert!(
         words.contains("put back at 0.1.0, and Dot works as before"),
@@ -1686,7 +1806,7 @@ fn an_older_package_that_cannot_be_installed_under_the_constraints_is_installed_
     let (fixture, ctx, requirements) = upgrade_after_a_failure("upgrade-conflict");
     fixture.scratch.write("break-uv-once", "");
     fixture.scratch.write("conflict-with-constraints", "");
-    let words = keep_in_step(&ctx).expect_err("uv failed");
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
     assert!(
         words.contains("put back at 0.1.0, and Dot works as before"),
         "{words}"
@@ -1716,7 +1836,7 @@ fn a_put_back_that_failed_for_another_reason_than_the_constraints_does_not_drop_
     let (fixture, ctx, requirements) = upgrade_after_a_failure("upgrade-network");
     fixture.scratch.write("break-uv-once", "");
     fixture.scratch.write("network-down", "");
-    let words = keep_in_step(&ctx).expect_err("uv failed");
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
     assert!(
         words.contains("0.1.0 could not be put back either"),
         "{words}"
@@ -1767,7 +1887,7 @@ fn an_older_package_that_cannot_be_put_back_is_said_and_the_marker_is_left() {
     // Every `uv` fails now and the environment does not start: nothing can be put back.
     fixture.scratch.write("fail-uv", "");
     fixture.scratch.write("broken-env", "");
-    let words = keep_in_step(&ctx).expect_err("uv failed");
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
     assert!(words.contains("could not be updated to 0.2.0"), "{words}");
     assert!(
         words.contains("0.1.0 could not be put back either"),
@@ -1778,7 +1898,7 @@ fn an_older_package_that_cannot_be_put_back_is_said_and_the_marker_is_left() {
         Some("0.1.0".to_string())
     );
     // The upgrade is tried again at the next start, since the marker still says 0.1.0.
-    assert!(keep_in_step(&ctx).is_err());
+    assert!(keep_in_step(&ctx, &AtomicBool::new(false)).is_err());
 }
 
 #[test]
@@ -1815,7 +1935,7 @@ fn the_apps_requirements_are_synced_with_hashes_at_the_install_and_at_the_upgrad
     carry(&fixture, "0.2.0");
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    keep_in_step(&ctx)
+    keep_in_step(&ctx, &AtomicBool::new(false))
         .expect("the upgrade works")
         .expect("there was something to do");
     assert!(fixture
@@ -2002,7 +2122,7 @@ fn a_wait_that_ran_out_and_an_app_that_was_quit_leave_an_install_that_the_next_s
     assert_eq!(decide(&next.found()), Decision::Dot);
     assert!(!wanted(&next));
     fs::remove_file(fixture.scratch.path("calls.log")).expect("the calls of the install");
-    let said = keep_in_step(&next)
+    let said = keep_in_step(&next, &AtomicBool::new(false))
         .expect("the upgrade works")
         .expect("there was something to do");
     assert!(said.contains("0.2.0"), "{said}");
@@ -2044,7 +2164,9 @@ fn the_same_start_with_the_daemon_down_is_the_window_dot_always_had_and_never_th
     assert_eq!(installer.status().phase, Phase::Idle);
     // And the package is upgraded all the same, as at any start of an install that is complete.
     fs::remove_file(fixture.scratch.path("calls.log")).expect("the calls of the install");
-    assert!(keep_in_step(&next).expect("the upgrade works").is_some());
+    assert!(keep_in_step(&next, &AtomicBool::new(false))
+        .expect("the upgrade works")
+        .is_some());
     assert_eq!(ran(&fixture, "tool install --reinstall"), 1);
     assert_eq!(ran(&fixture, "dotagent setup"), 0);
 }
@@ -2360,7 +2482,10 @@ fn a_marker_an_older_build_wrote_is_read_by_what_is_on_the_disk_and_never_traps_
     assert_eq!(found.done(), steps(true, true, true));
     assert_eq!((decide(&found), resumes(&found)), (Decision::Dot, false));
     // The start's upgrade check writes it again as this build writes it, once: what it says is true from then on.
-    assert_eq!(keep_in_step(&fixture.ctx), Ok(None));
+    assert_eq!(
+        keep_in_step(&fixture.ctx, &AtomicBool::new(false)),
+        Ok(None)
+    );
     assert_eq!(fixture.marker(), finished());
     let text = fs::read_to_string(fixture.ctx.runtime().marker()).expect("the marker");
     assert!(
@@ -2802,7 +2927,7 @@ fn a_planted_job_that_mentions_the_runtime_folder_does_not_make_an_unfinished_in
     let calls = fixture.calls();
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     assert_eq!(fixture.calls(), calls);
     // The marker was not made to say the service is installed: when the planted job goes, the installer is offered.
     assert_eq!(fixture.marker(), recorded(true, true, false));
@@ -2842,7 +2967,7 @@ fn the_upgrade_leaves_the_job_of_another_dot_alone() {
     assert_eq!(decide(&found), Decision::Dot);
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     // No upgrade, and no restart of a daemon that is not the app's to restart.
     assert_eq!(fixture.calls(), Vec::<String>::new());
     assert_eq!(installed_version(&ctx.runtime()).as_deref(), Some("0.1.0"));
@@ -2872,7 +2997,11 @@ fn an_app_that_runs_from_a_disk_image_or_a_translocated_copy_leaves_a_complete_i
         ctx.tools = Tools {
             dir: fixture.scratch.path("mounted/tools"),
         };
-        assert_eq!(keep_in_step(&ctx), Ok(None), "{app}");
+        assert_eq!(
+            keep_in_step(&ctx, &AtomicBool::new(false)),
+            Ok(None),
+            "{app}"
+        );
         assert_eq!(
             fixture.calls(),
             Vec::<String>::new(),
@@ -2893,7 +3022,9 @@ fn an_app_that_runs_from_a_disk_image_or_a_translocated_copy_leaves_a_complete_i
         // development build is, was never refused.)
         ctx.app = Some(PathBuf::from("/Applications/Dot.app"));
         ctx.tools = fixture.ctx.tools.clone();
-        assert!(keep_in_step(&ctx).expect("the upgrade works").is_some());
+        assert!(keep_in_step(&ctx, &AtomicBool::new(false))
+            .expect("the upgrade works")
+            .is_some());
         assert_eq!(installed_version(&ctx.runtime()).as_deref(), Some("0.2.0"));
     }
 }
@@ -2911,7 +3042,7 @@ fn a_marker_that_cannot_be_written_is_said_in_the_log_and_the_start_goes_on() {
     fs::write(staging.join("held"), "x").expect("a file in it");
     fs::set_permissions(&staging, fs::Permissions::from_mode(0o500))
         .expect("a folder that is held");
-    let said = keep_in_step(&fixture.ctx);
+    let said = keep_in_step(&fixture.ctx, &AtomicBool::new(false));
     fs::set_permissions(&staging, fs::Permissions::from_mode(0o700)).expect("the folder is let go");
     // The start went on: nothing to upgrade, no failure shown, and the failure is in the log.
     assert_eq!(said, Ok(None));
@@ -2936,8 +3067,10 @@ fn a_fifo_at_the_logs_name_does_not_hold_the_upgrade() {
     make_fifo(&log);
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    let said = within(FIFO_WAIT, move || keep_in_step(&ctx))
-        .expect("the upgrade waited for a FIFO at the log's name");
+    let said = within(FIFO_WAIT, move || {
+        keep_in_step(&ctx, &AtomicBool::new(false))
+    })
+    .expect("the upgrade waited for a FIFO at the log's name");
     assert!(said.expect("the upgrade works").is_some());
     assert_eq!(ran(&fixture, "tool install --reinstall"), 1);
     assert!(fs::symlink_metadata(&log)
@@ -3070,7 +3203,7 @@ fn an_older_marker_that_says_complete_over_a_package_alone_resumes_and_triggers_
     );
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
-    assert_eq!(keep_in_step(&ctx), Ok(None));
+    assert_eq!(keep_in_step(&ctx, &AtomicBool::new(false)), Ok(None));
     assert_eq!(
         fixture.calls(),
         Vec::<String>::new(),
@@ -3322,6 +3455,7 @@ fn a_worker_that_panics_fails_its_step_and_lets_the_install_be_tried_again() {
     let shared = Arc::new(Shared {
         inner: Mutex::new(Inner::new()),
         running: AtomicBool::new(true),
+        upgrading: AtomicBool::new(false),
         cancel: AtomicBool::new(false),
     });
     shared.with(|inner| {
@@ -3353,6 +3487,7 @@ fn a_worker_that_ends_leaves_its_phase_and_lets_go_of_the_install() {
     let shared = Shared {
         inner: Mutex::new(Inner::new()),
         running: AtomicBool::new(true),
+        upgrading: AtomicBool::new(false),
         cancel: AtomicBool::new(false),
     };
     shared.with(|inner| inner.phase = Phase::Done);
@@ -3367,6 +3502,7 @@ fn a_panic_between_steps_fails_the_first_step_not_done_and_undoes_none() {
     let shared = Shared {
         inner: Mutex::new(Inner::new()),
         running: AtomicBool::new(true),
+        upgrading: AtomicBool::new(false),
         cancel: AtomicBool::new(false),
     };
     shared.with(|inner| {

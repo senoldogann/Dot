@@ -1583,6 +1583,9 @@ impl Inner {
 struct Shared {
     inner: Mutex<Inner>,
     running: AtomicBool,
+    /// Whether the start's upgrade of the package (`Installer::keep_in_step`) is under way: `stop` waits for it as for an
+    /// install, so that the program it runs is ended with the app and not left to run on alone.
+    upgrading: AtomicBool,
     cancel: AtomicBool,
 }
 
@@ -1901,6 +1904,15 @@ fn run_steps(
     log.line("install of Dot is done");
 }
 
+/// Says the upgrade of `Installer::keep_in_step` is over however it ends, a panic too, so that `stop` waits no longer.
+struct UpgradeEnd<'a>(&'a Shared);
+
+impl Drop for UpgradeEnd<'_> {
+    fn drop(&mut self) {
+        self.0.upgrading.store(false, Ordering::SeqCst);
+    }
+}
+
 /// Ends the worker's hold on the install however the worker ends (item 1106): a step that panicked left `running` set
 /// and the phase `Running`, so the page polled a spinner for ever and every retry was refused as "running already".
 /// A panic fails the step at work, as a refusal of it would, and lets the person try again.
@@ -1964,9 +1976,22 @@ impl Installer {
             shared: Arc::new(Shared {
                 inner: Mutex::new(Inner::new()),
                 running: AtomicBool::new(false),
+                upgrading: AtomicBool::new(false),
                 cancel: AtomicBool::new(false),
             }),
         }
+    }
+
+    /// `keep_in_step` for this app's install, at its start, ended by `stop`: the app that quits ends the upgrade's
+    /// program, and the marker, left as it was, has the next start upgrade again. `Ok(None)` for a build with no
+    /// installer.
+    pub fn keep_in_step(&self) -> Result<Option<String>, String> {
+        let Some(ctx) = self.context() else {
+            return Ok(None);
+        };
+        self.shared.upgrading.store(true, Ordering::SeqCst);
+        let _end = UpgradeEnd(&self.shared);
+        keep_in_step(&ctx, &self.shared.cancel)
     }
 
     pub fn context(&self) -> Option<Arc<Context>> {
@@ -1978,11 +2003,13 @@ impl Installer {
         self.shared.running.load(Ordering::SeqCst)
     }
 
-    /// End a step that runs, and wait a moment for it to end: the app is closing.
+    /// End a step that runs, or the program of an upgrade, and wait a moment for it to end: the app is closing.
     pub fn stop(&self) {
         self.shared.cancel.store(true, Ordering::SeqCst);
         let deadline = Instant::now() + Duration::from_secs(3);
-        while self.running() && Instant::now() < deadline {
+        while (self.running() || self.shared.upgrading.load(Ordering::SeqCst))
+            && Instant::now() < deadline
+        {
             thread::sleep(TICK);
         }
     }
@@ -2333,7 +2360,12 @@ pub fn wanted(ctx: &Context) -> bool {
 /// daemon is not the app's to restart). `Ok(None)` when there was nothing to do. A failure is the words for the person;
 /// the package stays as it was, or, when the failed upgrade left an environment that does not start, is installed again
 /// (`put_back`).
-pub fn keep_in_step(ctx: &Context) -> Result<Option<String>, String> {
+///
+/// The marker's version is the upgrade that finished: it is written once `uv` ended well and the daemon was asked to
+/// restart, so that an upgrade cut part way (the app quit, `cancel`, or was ended) is done again at the next start even
+/// where the package's metadata folder already names the app's version (`upgrade_owed`). A cut upgrade leaves no put back
+/// and no words for the person: only the log says it, and the next start does it again.
+pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>, String> {
     let runtime = ctx.runtime();
     let seen = found(&ctx.home, &ctx.user_home, false);
     let (Some(marker), Some(steps)) = (
@@ -2379,18 +2411,20 @@ pub fn keep_in_step(ctx: &Context) -> Result<Option<String>, String> {
     let Some(installed) = installed_version(&runtime) else {
         return Ok(None);
     };
-    if !older(&installed, &ctx.version) {
+    if !upgrade_owed(&installed, &marker.version, &ctx.version) {
         return Ok(None);
     }
     log.line(&format!(
-        "the package is {installed} and the app is {}: upgrading",
-        ctx.version
+        "the package is {installed}, the last upgrade that finished is {}, and the app is {}: upgrading",
+        marker.version, ctx.version
     ));
-    let never = AtomicBool::new(false);
     let attempt = |what: &str, plans: &[Plan]| -> Result<(), String> {
         let mut lines = Vec::new();
         for plan in plans {
-            let ran = run(plan, &runtime.dir, &log, &never, |_| {});
+            if cancel.load(Ordering::SeqCst) {
+                return Err(format!("{what} was not started: the app quits"));
+            }
+            let ran = run(plan, &runtime.dir, &log, cancel, |_| {});
             let ended = ran.ended;
             let failed = !matches!(ended, Ended::Exited(0));
             lines.extend(ran.lines);
@@ -2409,18 +2443,38 @@ pub fn keep_in_step(ctx: &Context) -> Result<Option<String>, String> {
         }
         Ok(())
     };
+    let cut = |error: &str| {
+        log.line(&format!(
+            "the upgrade to {} was cut: {error}; the marker is left at {}, so the next start upgrades again",
+            ctx.version, marker.version
+        ));
+        Ok(Some(format!(
+            "The update of Dot's engine to {} stopped as the app quit; it is done again at the app's next start.",
+            ctx.version
+        )))
+    };
     let plans = uv_install(&ctx.tools, &runtime, &ctx.version, true)?;
-    attempt("uv", &plans).map_err(|error| {
+    if let Err(error) = attempt("uv", &plans) {
+        if cancel.load(Ordering::SeqCst) {
+            return cut(&error);
+        }
         let after = put_back(ctx, &runtime, &installed, &log, &attempt);
-        format!(
+        return Err(format!(
             "Dot's engine could not be updated to {}: {error}. {after} Its log is {}.",
             ctx.version,
             log.path.display()
-        )
-    })?;
+        ));
+    }
     if ctx.tools.requirements().is_some() {
         link_dotx(&runtime)
             .map_err(|error| format!("The link to dotx could not be made: {error}"))?;
+    }
+    let restart = dotx_restart(&ctx.tools, &runtime);
+    let restarted = attempt("dotx service restart --when-idle", &[restart]);
+    if let Err(error) = &restarted {
+        if cancel.load(Ordering::SeqCst) {
+            return cut(error);
+        }
     }
     write_marker(
         &runtime,
@@ -2430,8 +2484,7 @@ pub fn keep_in_step(ctx: &Context) -> Result<Option<String>, String> {
         },
     )
     .map_err(|error| format!("The install's marker could not be written: {error}"))?;
-    let restart = dotx_restart(&ctx.tools, &runtime);
-    match attempt("dotx service restart --when-idle", &[restart]) {
+    match restarted {
         Ok(()) => Ok(Some(format!(
             "Dot's engine is {} now. Dot restarts once no run works.",
             ctx.version
@@ -2442,6 +2495,14 @@ pub fn keep_in_step(ctx: &Context) -> Result<Option<String>, String> {
             log.path.display()
         )),
     }
+}
+
+/// Whether the package is owed an upgrade to the app's version: it is older than the app, or the last upgrade that
+/// finished (`marker`, the marker's version) is older than the app while the package is not newer than it. That is an
+/// upgrade cut part way: `uv` may have named the new version's metadata folder and not installed the rest, and the
+/// daemon was never asked to restart, so it is done again, whole. A package newer than the app is left alone.
+fn upgrade_owed(installed: &str, marker: &str, app: &str) -> bool {
+    older(installed, app) || (older(marker, app) && !older(app, installed))
 }
 
 /// What the app does after `uv` failed to upgrade the package from `installed`: `uv` replaces the environment in place,
