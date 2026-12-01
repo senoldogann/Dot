@@ -3007,6 +3007,14 @@
           "description": "With command: seconds before it is killed. Defaults to the shell's default.",
           "minimum": 1,
           "type": "integer"
+        },
+        "watch": {
+          "description": "Looked at with no model before each firing: 'mail', 'github' or an http(s) address; when unchanged since the last done run, the firing runs nothing. Give it when the goal looks there for something new. Cron only.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
         }
       },
       "required": [
@@ -3040,6 +3048,33 @@
       "additionalProperties": false,
       "description": "No arguments.",
       "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "description": "Set the sources a repeating schedule looks at first, so that it runs only when they changed.",
+    "name": "schedule_watch",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "schedule_id": {
+          "description": "The id as shown by schedule_list.",
+          "minLength": 4,
+          "type": "string"
+        },
+        "watch": {
+          "description": "As schedule_create's watch; empty removes them.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
+        }
+      },
+      "required": [
+        "schedule_id",
+        "watch"
+      ],
       "type": "object"
     }
   },
