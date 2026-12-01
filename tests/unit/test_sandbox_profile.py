@@ -582,3 +582,38 @@ def test_a_run_nobody_started_is_refused_by_dots_own_tools_what_its_sandbox_seal
         assert SwitchedSandbox(built, seal, on, True).seal_for(True) == seal
         assert SwitchedSandbox(built, seal, on, True).seal_for(False) is None
         assert SwitchedSandbox(built, seal, on, False).seal_for(True) is None
+
+
+_CONNECT: str = (
+    "import errno, socket, sys\n"
+    "for port in (8100, 9100):\n"
+    "    for host in ('127.0.0.1', '::1'):\n"
+    "        family = socket.AF_INET6 if ':' in host else socket.AF_INET\n"
+    "        s = socket.socket(family, socket.SOCK_STREAM)\n"
+    "        s.settimeout(2)\n"
+    "        try:\n"
+    "            s.connect((host, port))\n"
+    "            print(port, host, 'connected')\n"
+    "        except OSError as e:\n"
+    "            print(port, host, errno.errorcode.get(e.errno, e.errno))\n"
+    "        finally:\n"
+    "            s.close()\n"
+)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the sandbox is macOS's")
+def test_a_sandboxed_process_cannot_reach_the_phones_webdriveragent_ports(tmp_path: Path) -> None:
+    """Item 2337, the owner's yes of 2026-12-01: WebDriverAgent asks for no password, so a run's process that reached
+    it would drive the iPhone around the phone tools. macOS refuses the connection itself (EPERM) whatever the address;
+    outside the sandbox the same lines reach the port (refused or answered by whatever listens there)."""
+    words: tuple[str, ...] = build_sandbox((), (), (), Path(os.path.realpath(tmp_path)) / "LaunchAgents").commands
+    inside: subprocess.CompletedProcess[str] = subprocess.run(
+        [*words, sys.executable, "-I", "-c", _CONNECT], capture_output=True, text=True, check=False, timeout=60
+    )
+    outside: subprocess.CompletedProcess[str] = subprocess.run(
+        [sys.executable, "-I", "-c", _CONNECT], capture_output=True, text=True, check=False, timeout=60
+    )
+    assert inside.returncode == 0, inside.stderr
+    lines: list[str] = inside.stdout.splitlines()
+    assert len(lines) == 4 and all(line.endswith("EPERM") for line in lines), lines
+    assert not any(line.endswith("EPERM") for line in outside.stdout.splitlines()), outside.stdout

@@ -120,6 +120,13 @@ def _filters(kind: str, names: Sequence[str | Path]) -> str:
     return " ".join(f"({kind} {_quoted(str(name))})" for name in names)
 
 
+# The ports of WebDriverAgent on the owner's iPhone (item 2337, the owner's yes of 2026-12-01): its server (8100) and
+# its picture stream (9100). WebDriverAgent asks for no password, so a process of a run that reached it would drive the
+# phone around the phone tools, their handover and their rules; every address is denied, as a phone answers at its
+# Tailscale address, at the home network's and behind any name.
+PHONE_PORTS: tuple[int, ...] = (8100, 9100)
+
+
 def sandbox_profile(
     sealed: tuple[Path, ...],
     unwritable: tuple[Path, ...],
@@ -135,7 +142,8 @@ def sandbox_profile(
     outside it: opening anything through Launch Services, starting :data:`HANDING_PROGRAMS` where macOS installs them or
     the services of :data:`HANDING_SERVICES` they would hand something to, creating a job of launchd, writing into
     ``launch_agents``, where launchd finds the jobs it starts at a login, and looking up the clipboard's service
-    (:data:`CLIPBOARD_SERVICES`). The paths must be resolved: the sandbox
+    (:data:`CLIPBOARD_SERVICES`); and reaching any address at the ports of WebDriverAgent on the owner's iPhone
+    (:data:`PHONE_PORTS`, item 2337). The paths must be resolved: the sandbox
     matches the path a file has, not the link a process names it by. Apple Events are not among them: macOS does not
     hold this profile to ``appleevent-send``."""
     ancestors: list[Path] = sorted(
@@ -164,6 +172,7 @@ def sandbox_profile(
     rules.append(f"(deny mach-lookup {_filters('global-name', HANDING_SERVICES)})")
     rules.append(f"(deny mach-lookup {_filters('global-name', CLIPBOARD_SERVICES)})")
     rules.append("(deny job-creation)")
+    rules.append(f"(deny network-outbound {' '.join(f'(remote tcp "*:{port}")' for port in PHONE_PORTS)})")
     return "\n".join(rules)
 
 
