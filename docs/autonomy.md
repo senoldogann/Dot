@@ -329,8 +329,10 @@ left, the timeline says so where it was asked, the Activity list shows it among 
 your phone is told when it is kept. The same step, by its fingerprint, is kept once in a chat (the run is told it waits
 already), and at most 20 wait in a chat or the chats of one schedule and 50 in all; past them a hand-off is asked as
 before and refused if nobody answers it. **I did it** tells the conversation that you did the step yourself, "The user
-did the step that waited for them (…) themselves; go on from there.", with your note: into the run working there, or
-else as a new run on it, which reads those words under the goal of the run that kept it, with that run's mode, model,
+did the step that waited for them (…) themselves; go on from there.", with your note: into the run working there when
+it is the run that kept the step or the one that goes on with its task; with several tasks in a chat (`[agent]
+chat_tasks` above 1) and another task at work there, it waits in the chat's queue and starts the kept step's own task
+once that run has ended (item 2298), as the answer to a question does; or else as a new run on it, which reads those words under the goal of the run that kept it, with that run's mode, model,
 reasoning level, approval mode and goal mode, as the agent it ran as, and which starts tainted when that run, or the
 chat's last run, ended tainted. These words are Dot's, not yours: they restore no trust, and only the note you wrote
 counts among your instructions (the new run's goal is the goal it goes on from, with your note under it). Skip this step
@@ -342,7 +344,8 @@ nothing (not a page's or a screen's step, a terminal session, a message, an MCP 
 pattern, an extract, a schedule or a note, whose cards show less than they do); never a question that what the run read
 raised (the policy's stop for untrusted content), nor one about Dot's own files. Its card says "Kept for you" with
 **Allow once** and **Skip**. Allow once stores your yes, which holds for `[policy] permit_hours` (24), and tells the
-conversation, as I did it does, "The user allowed the step that waited for their yes (…): do it now, exactly as it was,
+conversation, as I did it does (the same way to its own task, through the queue when another task works there),
+"The user allowed the step that waited for their yes (…): do it now, exactly as it was,
 once"; when the run does that exact step in that conversation (the same fingerprint), the policy decides it again first,
 and only where it would ask you does your yes let it through, once, recorded as "You allowed it earlier": a rule that
 now refuses or hands it to you, or the run's untrusted reading, still stops it. A yes that cannot reach the conversation

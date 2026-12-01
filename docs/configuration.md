@@ -83,11 +83,14 @@ Deleting a chat deletes the screenshot files that only it named, and the daemon 
 from, its model and effort, how it ended, its steps, tokens and times, its schedule, agent and campaign, the version of
 the harness it took, its tool calls and how many failed or did not parse, its stalls and compactions, and when it was
 deleted; never its goal or answer. `dotx stats`
-counts those runs beside the others, so that tidying chats does not reset what is measured. Nothing else is removed by itself, but the notes you forgot (the nightly reflection deletes them from the trash
-after `[memory] trash_days`, 30) and the loop's own records (each night and each step deletes the versions you set aside, the nights,
-their trials and its experiences after `[harness] keep_days`, 180, but for the version in use and the ones it came from;
-[The harness](harness.md)): old runs and their events stay until their chats are deleted or `dotx prune --apply` finds
-them old, and the journals of file changes until it finds them old. `dotx prune` lists the events of the runs that ended
+counts those runs beside the others, so that tidying chats does not reset what is measured. The nightly reflection
+deletes forgotten notes from the trash after `[memory] trash_days` (30). The harness keeps its own records under
+`[harness] keep_days` (180), preserving the version in use and the ones it came from. See [The harness](harness.md).
+
+At startup and hourly, the daemon removes superseded internal loop snapshots in small batches. Each run keeps the
+newest snapshot that a resumed run reads. Other old run events stay until their chats are deleted or
+`dotx prune --apply` finds them old. Journals of file changes stay until that command finds them old.
+`dotx prune` lists the events of the runs that ended
 more than `[store] retention_days` (90) days ago (the steps, tool calls and results of their timelines; the runs keep
 their answers, numbers and conversations), the screenshot files that no chat names any more (what chats deleted earlier
 left behind), the free space inside the database file and the journals of file changes (`dotx undo`) whose last change
@@ -107,6 +110,14 @@ so the other writers go on between them (item 686). A file that cannot be remove
 A screenshot file that something outside Dot removed is left out of its message as the chat's history is read back, the
 message saying "(a screenshot that is no longer on disk)", and logged as `screenshot_missing`: the chat goes on (item
 824).
+
+**Free space inside the database** (item 2300). When the freelist exceeds 25% of the database or 50 MiB, the daemon
+reclaims the pages in batches of up to 1,000 while no run is working. It checks for newly started runs between batches
+and lets the next hourly pass pick up the remaining pages. A database that still needs incremental vacuuming enabled
+is compacted at daemon startup, after snapshot retention and before the scheduler, API and hourly backup start, if
+the freelist exceeds the threshold and no command run is still working. A legacy database that becomes eligible
+during the day is converted on the next eligible start. An online backup holds a SQLite snapshot and can delay a
+checkpoint until its read ends.
 
 **The planner's statistics** (item 647). As it opens the database, the daemon has SQLite make the statistics its
 query planner reads (`PRAGMA optimize`), for the tables that have none or have grown much, and again as it closes it; it

@@ -1020,6 +1020,8 @@ const CORE = {
   "side.select": "Select",
   "side.agents": "Bots",
   "side.showOlder": "Show older chats",
+  "side.showMore": "Show {count} more",
+  "side.showLess": "Show less",
   // The chips and the finds of the search (searchfinds.js).
   "search.kinds": "What to search",
   "search.all": "All",

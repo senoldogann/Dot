@@ -59,9 +59,9 @@ keep_awake = true
 keep_awake_after_s = 60
 
 [store]
-# Nothing in the database is deleted by itself. `dotx prune` reports, and `dotx prune --apply` deletes, the events (the
-# steps, tool calls and results of the timeline) of the runs that ended more than retention_days days ago, and with
-# them the screenshots only those events name; the runs themselves, their answers, numbers and conversations stay.
+# The daemon sweeps superseded loop snapshots at startup and hourly. `dotx prune` reports, and `dotx prune --apply`
+# deletes, the events of runs that ended more than retention_days days ago, and with them the screenshots only those
+# events name. The runs themselves, their answers, numbers and conversations stay.
 retention_days = 90
 # A copy of the database is made every backup_every_hours hours while the daemon runs, and when it starts if the last
 # one is older, whenever the database changed since (item 526). SQLite's online backup makes it while runs go on; it
@@ -1385,12 +1385,12 @@ merge = "ask"
 [apns]
 # Dot's iPhone app (docs/phone.md, item 997): the APNs key from Apple Developer › Keys that Dot signs the app's pushes
 # with (the .p8 file, kept outside Dot's home; empty: the app gets no pushes), Apple's ids of the key and of the team,
-# and the app's bundle id. The Live Activity of a task at work and the alerts of the web app's Web Push reach the app
-# through it; an alert carries its title alone, since Apple reads what APNs carries.
+# and the app's bundle id. It delivers task alerts and Live Activities to DotNext by default. To use the older app,
+# set topic to "dev.dotagent.phone". An alert carries a fixed title and line, since Apple reads what APNs carries.
 key_path = ""
 key_id = ""
 team_id = ""
-topic = "dev.dotagent.phone"
+topic = "dev.dotagent.phone.next"
 
 [notify]
 # The push services a phone's web push subscription may name (item 1311): Dot posts a signed message that carries up to
@@ -1410,14 +1410,10 @@ push_hosts = [
 ]
 
 [scout]
-# The plugin scout (docs/extending.md): each night, at time (HH:MM in [scheduler] timezone, or "off"), it looks for plugins
-# worth proposing on Customize › Plugins (Anthropic's marketplaces, the makers' own repositories, GitHub's topics for
-# agent skills) and for updates of the plugins installed from the gallery or from a proposal. Each is checked by the rules (an MIT or
-# Apache-2.0 licence, a repository at least 90 days old and kept up), downloaded at a pinned commit, scanned and read by
-# the review model ([models] review), then kept for you: nothing is installed until you say so. leads_per_night and
-# updates_per_night bound what one night reads (GitHub answers 60 requests an hour without the token of Customize ›
-# Connectors), minutes how long it may take.
-time = "03:30"
+# The plugin scout (docs/extending.md) looks for plugins and updates at time in [scheduler] timezone.
+# "Mon 03:30" is weekly, "03:30" is daily, and "off" disables scheduled looks. Each proposal is checked and waits for
+# the owner's approval. leads_per_night, updates_per_night and minutes bound each look.
+time = "Mon 03:30"
 leads_per_night = 25
 updates_per_night = 20
 minutes = 30

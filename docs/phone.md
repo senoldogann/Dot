@@ -99,6 +99,8 @@ the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
 **Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
+Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, and under them
+the **Group chats**, each a team's bots' faces, its name and its bots, opening the team's page (item 2285, `GET /api/teams`).
 Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **Vault** (item 2118, under Bot) is the web's
@@ -287,9 +289,15 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    also give it a moment to refresh while it is out of sight (a background refresh, a push that says there is something
    new; iOS decides, and it may never). After the list is read, the chats that moved on are read ahead, six at most,
    three on a cellular link or a hotspot, and none with Low Data Mode on. A socket that died without a word (a path that died while the phone slept, a Wi-Fi that gave way to the cellular link) is not waited for: a connection that has answered nothing in 8 seconds, and an open stream that has said nothing for 35 seconds (Dot writes a keepalive every 15 seconds), are dropped and the stream goes on, from the last event read, on a new connection. It adds what a page on iOS cannot have: the runs at work on the lock screen and in the Dynamic Island (a Live Activity). Its look (items 1380 to 1382 and 1640 to 1644, `ios/README.md`
-   › The design) is calm and adult: one neutral graphite family taken from the web app's Graphite theme, in two looks that follow
+   › The design) is calm and adult: by default one neutral graphite family taken from the web app's Graphite theme, in two looks that follow
    the system (a card is never darker than its ground), no accent hue (the primary action is the ink itself, a link is told by
-   its underline; colour is only amber for what waits on you and a muted red for what failed), flat cards with a hairline, one
+   its underline; colour is only amber for what waits on you and a muted red for what failed). Settings › Appearance › Theme
+   offers the web's fifteen themes by the web's names, each a row with a swatch of its page, card and action and a checkmark
+   on the chosen one (item 2282): a theme other than Graphite brings its page, cards, inks and its action's colour (the send
+   button, the switches, the chosen chip), made from the web's own palettes by `ios/Next/scripts/theme_palettes.mjs`
+   (`tests/js/phonethemes.test.js` fails when the web's palettes change and the phone's do not), every one held to the same
+   contrast as Graphite's in light, dark and Increase Contrast; the choice takes at once, with no relaunch, and stays on this
+   phone (the share sheet keeps Graphite). Flat cards with a hairline, one
    recipe for every sheet (the app's ground and one "Done"), text that follows Dynamic Type, and Liquid Glass on iOS 26 (a thin
    material before it) for the floating chrome only: the composer bar, the capsule over it, the agents' chips (Dot wears its own
    face and every other agent the bot, one neutral disc whatever its id, item 1462; a ring on each that turns, once in four
@@ -493,7 +501,7 @@ what else it says (chips, text, times) under them across the row's whole width; 
 name puts the line under the name (item 436). The conversation keeps a chat's rhythm (item 401):
 a turn after a turn keeps 8 px and the rows of what a run did 4, what you wrote sits in a box that holds its words in 8 px above and
 below and 12 at the sides and is rounded 10 px, one of a line and a longer one alike, as on a Mac (items 1101, 1205 and
-1324; what Dot says stands in a quiet bubble of its own, item 2122, which item 1335 had taken away), a step's head is 32 px tall with a call's row 34 px from the next and no empty line under it (item 438), so a
+1324; what Dot says stands in a quiet bubble of its own, item 2122, which item 1335 had taken away; on the phone Settings › Appearance › Dot's messages › Plain draws it with no bubble at the column's full width, item 2283), a step's head is 32 px tall with a call's row 34 px from the next and no empty line under it (item 438), so a
 phone shows more of what the run did without shrinking the prose. A chat is one screen (item 352): the bar
 and the composer stay where they are and only the conversation scrolls, so a scroll, its bounce at either end and the
 keyboard move nothing else. The conversation is that one scroller and it is as wide as the screen (item 1349): the page's
@@ -656,7 +664,7 @@ says why in `dotx.log`.
 
 The daemon answers with gzip what a browser asks it for that way (item 381): the pages' scripts and sheets and the API's
 answers, past 1 KiB; the event streams go as they are written, and the fonts and the images, compressed already, as they
-are. The page names the modules its script reaches on opening (`modulepreload`), so a phone asks for them at once
+are. The page names the modules its entry script imports statically (`modulepreload`), so a phone asks for them at once
 instead of one import after another; a page that is not the chat or the home loads its script when it is first asked
 for, and the browser fetches those scripts once it is idle, so that the first one asked for opens at once (item 388).
 
@@ -820,18 +828,29 @@ The web and older app still carry routine warnings and ends, campaign ends, draf
 notices. DotNext's notification switches cover questions and approvals and the three task outcomes above. The other
 notices stay on their existing surfaces, including the web and the channels that already deliver them.
 
-The daemon's `[apns].topic` selects one application. Use `dev.dotagent.phone.next` for DotNext or
-`dev.dotagent.phone` for the older app. Restart the daemon after changing the topic, then pair and open the selected
-app to register its tokens. The apps can install
-side by side, and a daemon sends native pushes to the configured app's topic. Remove unused phone registrations in
-Settings › Phone when switching topics.
+The daemon's `[apns].topic` selects one application. It defaults to `dev.dotagent.phone.next` for DotNext
+(item 2307). To keep using the older app, set `topic = "dev.dotagent.phone"` under `[apns]` in the Mac's
+`config.toml`. Restart the daemon after changing the topic, then open the selected app to register its tokens again.
+A phone already paired with the Mac keeps its pairing. The apps can install side by side. Remove unused phone
+registrations in Settings › Phone when switching topics.
+
+On a paired iPhone, DotNext asks iOS for notification permission and registers with APNs when it comes to the
+foreground. Allow notifications in iOS Settings › Notifications › Dot Next. DotNext's own Settings › Notifications
+controls which task alerts the Mac sends to this phone. A task that ends waiting on you or blocked uses
+**Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. The Mac keeps task end alerts
+quiet while DotNext reports it is in the foreground. An alert naming the current chat's latest run shows only its
+badge while that chat is open. A bot profile's Notifications switch controls counts on the phone's home.
+
+If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` matches the selected app's bundle ID.
+APNs refused the push for that topic, so Dot drops the rejected token. Open the paired app after correcting the
+topic so it can register again.
 
 DotNext signs for team `79DZ4AA4DW` and embeds `dev.dotagent.phone.next.liveactivity`. If signing reports that the
 profile lacks `aps-environment`, enable **Push Notifications** on App ID `dev.dotagent.phone.next` in Apple Developer
 › Certificates, Identifiers & Profiles and refresh or regenerate the app's provisioning profile. Automatic signing
 also needs an App ID and profile for the widget extension. A topic-restricted APNs key must allow
-`dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its profile, `development` for an Xcode install
-and `production` for distribution.
+`dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its signing profile. Use `development`
+for a development profile (including a cable install built in Release) and `production` for a distribution profile.
 
 ## The iPhone app's calls
 
@@ -1317,7 +1336,7 @@ again every 30 seconds while it is on screen and when it is pulled down.
   each with why, the skill it would write (its description, when it fits, its steps) and, for a merge, that Use puts the
   other skills to rest; Use writes it (asking first when a step may come from content others can write; none offered for
   one that cannot be applied now) and Drop drops it (`POST /api/skills/proposals/{id}/accept`, `DELETE
-  /api/skills/proposals/{id}`); and the plugins the nightly scout proposes (`GET /api/plugin-scout`), each with what it
+  /api/skills/proposals/{id}`); and the plugins the scout proposes (`GET /api/plugin-scout`), each with what it
   does, why it fits, what it needs, its publisher and its review's risk; Install (asking first when its review rates it
   medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Skills and
   Installed plugins (item 2082) list the learned skills with their versions and the installed plugins, and pin, rest, wake,
@@ -1419,7 +1438,10 @@ web uses:
   the words of that call's row in the chat's work log (item 1996: a page's call wears the globe and reads "Browsed
   example.com", as in the chat); while the run makes another call (a command, a file), that call's row the same way;
   between calls, Thinking or Writing. A tap opens it full screen (zoom with two fingers or a double tap, landscape), and the header's Watch live does
-  too. Folded into a Live pill, nothing is read. No click point is drawn: a step names its element by a ref, whose place
+  too. A helper of the chat that drives its browser or the desktop (a part Dot handed out, a team's bot) is followed the
+  same way (item 2288): the chat's own run first, else its newest helper at work, and the full screen's menu switches
+  between every run of the chat that can be followed now, the title naming the helper. Only the chat on screen is
+  followed: another chat, the app away or the player folded reads nothing. Folded into a Live pill, nothing is read. No click point is drawn: a step names its element by a ref, whose place
   on the picture the phone does not know.
 - **Taking over** (full screen, a run's browser): Take over is `POST /takeover/screen` (nothing comes to the front of
   the Mac); the owner's taps click (a second tap within 0.35 s is a double click), a one-finger drag scrolls the page on

@@ -7,6 +7,16 @@
 
 const TOUCH = "(hover: none) and (pointer: coarse)";
 
+// Take the opening address before the catalogue loads. The browser can navigate within this document while it waits.
+let openingHash = typeof location === "undefined" ? "" : location.hash;
+
+/** The fragment this document opened with, read once during startup. */
+export function takeOpeningHash() {
+  const hash = openingHash;
+  openingHash = "";
+  return hash;
+}
+
 /** Whether a click on a link takes the place of the page before it in the history, not a new place of its own.
  * `plain` is a click of the main button alone; `inSidebar` that the link is in the sidebar; `sameTab` that it opens in
  * this tab; `phone` that the screen is a phone's width and `touch` that it is a finger's, not a pointer's. */

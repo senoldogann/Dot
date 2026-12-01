@@ -142,10 +142,15 @@ struct GeneralPage: View {
 
 // MARK: Appearance
 
-/// Settings › Appearance (the owner's reference shots): the look as three previews, the text size with a live
-/// preview, the tool calls in chat (four modes, D9), response streaming, the reading width on a wide screen.
+/// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282) and how Dot's
+/// messages stand (item 2283), the text size with a live preview, the tool calls in chat (four modes, D9), response
+/// streaming, the reading width on a wide screen.
 struct AppearancePage: View {
     @AppStorage(PrefKey.colorScheme) private var schemeRaw: String = ColorSchemeChoice.system.rawValue
+    @AppStorage(PrefKey.theme) private var themeRaw: String = AppTheme.standard.rawValue
+    @AppStorage(PrefKey.dotMessageStyle) private var messageStyleRaw: String = DotMessageStyle.bubble.rawValue
+    @Environment(\.colorScheme) private var shownScheme: ColorScheme
+    @Environment(\.colorSchemeContrast) private var shownContrast: ColorSchemeContrast
     @AppStorage(PrefKey.textSize) private var sizeRaw: String = TextSizeChoice.system.rawValue
     @AppStorage(PrefKey.toolCallMode) private var toolModeRaw: String = DotEngine.ToolCallMode.hideAll.rawValue
     @AppStorage(PrefKey.responseStreaming) private var streaming: Bool = true
@@ -161,6 +166,18 @@ struct AppearancePage: View {
                 sectionLabel(String(localized: "Color scheme", comment: "Appearance section: light, dark or system"))
                 HStack(spacing: Space.s) {
                     ForEach(ColorSchemeChoice.allCases, id: \.self) { choice in schemeCard(choice) }
+                }
+            }
+            GroupedSection(header: String(localized: "Theme", comment: "Appearance section: the app's colour theme"), footer: nil) {
+                ForEach(AppTheme.allCases, id: \.self) { theme in themeRow(theme) }
+            }
+            GroupedSection(
+                header: String(localized: "Dot's messages", comment: "Appearance section: whether Dot's messages stand in a bubble"),
+                footer: String(localized: "Plain puts Dot's words on the page at the full width, with no bubble.", comment: "Appearance: footer of Dot's messages")
+            ) {
+                ForEach(DotMessageStyle.allCases, id: \.self) { style in
+                    RadioRow(title: style.title, description: nil, isSelected: messageStyleRaw == style.rawValue) { messageStyleRaw = style.rawValue }
+                        .accessibilityIdentifier("dot-messages-\(style.rawValue)")
                 }
             }
             textSection
@@ -196,6 +213,44 @@ struct AppearancePage: View {
         }
     }
 
+    /// The palette a swatch shows: the theme in the look on screen.
+    private var shownVariant: PaletteVariant {
+        switch (shownScheme == .dark, shownContrast == .increased) {
+        case (true, true): .darkIncreased
+        case (true, false): .dark
+        case (false, true): .lightIncreased
+        case (false, false): .light
+        }
+    }
+
+    /// A theme as a row (item 2282): its page, card and action colours in a swatch, its name, the ink's checkmark on the
+    /// chosen one. The choice takes at once: every colour of the app follows it.
+    private func themeRow(_ theme: AppTheme) -> some View {
+        let selected: Bool = themeRaw == theme.rawValue
+        return Button {
+            themeRaw = theme.rawValue
+        } label: {
+            HStack(spacing: Space.s) {
+                ThemeSwatch(palette: Palette.of(theme, shownVariant))
+                Text(theme.title).textRole(.body).foregroundStyle(Tone.text)
+                Spacer(minLength: Space.s)
+                Image(systemName: "checkmark").font(.system(.callout, weight: .semibold))
+                    .foregroundStyle(Tone.text)
+                    .opacity(selected ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Space.groupedGutter)
+            .padding(.vertical, Space.s)
+            .frame(minHeight: Metric.row)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(theme.title)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier("theme-\(theme.rawValue)")
+    }
+
     private func sectionLabel(_ text: String) -> some View {
         Text(text).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary).padding(.horizontal, Space.xs).accessibilityAddTraits(.isHeader)
     }
@@ -207,7 +262,7 @@ struct AppearancePage: View {
             schemeRaw = choice.rawValue
         } label: {
             VStack(spacing: Space.s) {
-                SchemePreview(choice: choice).frame(width: 52, height: 84)
+                SchemePreview(choice: choice, theme: AppTheme.chosen(themeRaw)).frame(width: 52, height: 84)
                 Text(choice.title).textRole(.footnote).fontWeight(selected ? .semibold : .regular).foregroundStyle(selected ? Tone.text : Tone.secondary)
             }
             .frame(maxWidth: .infinity)
@@ -313,18 +368,42 @@ struct AppearancePage: View {
     }
 }
 
-/// A tiny phone in a look: the system one split down the middle.
+/// A theme's page, a card on it and its action, side by side: the swatch of a theme's row.
+struct ThemeSwatch: View {
+    let palette: Palette
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Color(uiColor: UIColor(rgb: palette.ground)))
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(uiColor: UIColor(rgb: palette.card)))
+                    .frame(width: 16, height: 16).padding(.leading, 6)
+            }
+            .overlay(alignment: .trailing) {
+                Circle().fill(Color(uiColor: UIColor(rgb: palette.action))).frame(width: 12, height: 12).padding(.trailing, 7)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Color(uiColor: UIColor(rgb: palette.text)).opacity(0.14), lineWidth: 1)
+            }
+            .frame(width: 44, height: 28)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A tiny phone in a look, in the chosen theme: the system one split down the middle.
 struct SchemePreview: View {
     let choice: ColorSchemeChoice
+    let theme: AppTheme
 
     var body: some View {
         switch choice {
-        case .light: phone(Palette.light)
-        case .dark: phone(Palette.dark)
+        case .light: phone(Palette.of(theme, .light))
+        case .dark: phone(Palette.of(theme, .dark))
         case .system:
             ZStack {
-                phone(Palette.light)
-                phone(Palette.dark).mask(alignment: .trailing) { Rectangle().frame(width: 26) }
+                phone(Palette.of(theme, .light))
+                phone(Palette.of(theme, .dark)).mask(alignment: .trailing) { Rectangle().frame(width: 26) }
             }
         }
     }

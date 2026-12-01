@@ -7,6 +7,11 @@ or removed without a row here.
 The shell is `settings.js` (the settings' breadcrumb, sheet and pages; the nav in the sidebar is `settingsnav.js`); the
 home page is `runs.js`, and one run is `run.js`.
 
+Settings › General keeps the interface language in this browser, with English as the default. On opening, `i18n.js`
+loads the selected catalogue before the modules that draw the interface run. Selecting a different language reloads
+the page to apply it throughout. The service worker keeps catalogue files by build as the browser fetches them, so
+switching to a language whose catalogue has yet to be kept needs a connection to the daemon.
+
 ## The shell around every page (items 1327 to 1330)
 
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list
@@ -25,7 +30,12 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
-  code reviews and iMessage stand as sections of the same look; and at the foot four small buttons: Settings, Connect
+  code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
+  2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
+  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
+  while an unread chat stands behind it; a
+  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
+  foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
   page, then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
@@ -162,7 +172,8 @@ take their own row in the bar. See [On a bad link: the web app](phone.md).
 
 The run page is drawn as a developer tool draws a thread, plain and professional, the same language on a Mac and on a
 phone: what you wrote is a raised, rounded box, and a routine's message (item 2021) a compact "Routine" row on that
-surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122); the steps of a turn are one
+surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122), or plain on the chat's ground when Settings ›
+Appearance › Dot's messages says Plain (item 2283, `data-dot-messages`); the steps of a turn are one
 quiet line each. The modules of the conversation and the panel, and what each holds:
 
 | Module | What it draws |

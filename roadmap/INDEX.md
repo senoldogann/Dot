@@ -6,11 +6,22 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2307](2307.md) | done | 2026-12-01 | Default native push delivery to DotNext |
+| [2302](2302.md) | done | 2026-12-01 | Open the web interface with one language catalogue |
+| [2301](2301.md) | done | 2026-12-01 | Look for plugins weekly by default |
+| [2300](2300.md) | done | 2026-12-01 | Return database pages to the disk automatically |
+| [2299](2299.md) | done | 2026-12-01 | Sweep superseded loop snapshots |
+| [2298](2298.md) | done | 2026-12-01 | A kept step's answer reaches its own task, not another task of the chat |
 | [2292](2292.md) | done | 2026-12-01 | A call of the old key that fails after a new key is saved does not pause the model or say its money is spent |
 | [2291](2291.md) | done | 2026-12-01 | A task that fails keeps its queue for the owner, even when the queue waited for a free task |
 | [2290](2290.md) | done | 2026-12-01 | A helper's chat on the phone shows and sends the model the helper ran on |
+| [2288](2288.md) | done | 2026-12-01 | The phone follows a chat's helpers live too, while the chat is on screen |
 | [2287](2287.md) | done | 2026-12-01 | Import a bot from a pasted profile or the address of its file |
 | [2286](2286.md) | done | 2026-12-01 | Ready-made bots from two open collections, by category, with a search |
+| [2285](2285.md) | done | 2026-12-01 | The phone's Agents page shows each bot's face and the group chats |
+| [2283](2283.md) | done | 2026-12-01 | Dot's messages in a bubble or plain, as the owner chooses, on the web and the phone |
+| [2282](2282.md) | done | 2026-12-01 | The web's themes on the phone |
+| [2281](2281.md) | done | 2026-12-01 | Each section of the sidebar shows three chats, the rest behind Show more |
 | [2280](2280.md) | done | 2026-12-01 | The answers to a run's questions reach the run that goes on with its task, not the queue behind it |
 | [2279](2279.md) | done | 2026-12-01 | A card's number keeps every digit typed on the phone, and main's iPhone tests pass again |
 | [2278](2278.md) | done | 2026-11-30 | A run the owner stopped goes on from where it stopped |
