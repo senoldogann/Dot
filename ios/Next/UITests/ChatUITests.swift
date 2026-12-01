@@ -387,7 +387,7 @@ final class ChatUITests: XCTestCase {
             XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "postOpen").count, 2, name)
             XCTAssertGreaterThanOrEqual(app.buttons.matching(identifier: "postCopy").firstMatch.frame.height, 44, name)
             // The chat opens at its end, where the drafts' row is: the posted row is brought into sight before its swipe.
-            for _ in 0..<4 where !rows.element(boundBy: 0).isHittable { app.swipeDown() }
+            for _ in 0..<10 where !rows.element(boundBy: 0).isHittable { app.swipeDown() }
             rows.element(boundBy: 0).swipeLeft()
             XCTAssertLessThan(cards.element(boundBy: 0).frame.minX, first.minX, "\(name): the row scrolls sideways")
             rows.element(boundBy: 0).swipeRight()
