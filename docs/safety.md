@@ -587,7 +587,9 @@ A process ended is destructive (item 2193), so no preset but the aggressive one 
 daemon, the window server, an agent watching the Mac), which is destructive outside the workspace as a removal in your
 home folder is, and those ask in every preset, as a `kill` of a pid a command's output chose does (`kill $(pgrep
 Dot)`, `pgrep Dot | xargs kill`) or one of 0 or below, which names a process group (`kill 0`, `kill -9 -0`, `kill --
--1`); `kill -l`, `killall -l` and a signal 0 to pids (`kill -0 1234`) end nothing and are read-only. An application
+-1`); `kill -l`, `killall -l` and a signal 0 to pids (`kill -0 1234`) end nothing and are read-only; a `-l` is
+that listing only as `kill`'s first word or among `killall`'s options before a name (`kill -9 -1 -l` kills first, item
+2386). An application
 `open` starts carries `privilege`, which its card words as administrator rights though it needs none: what the flag
 stands for here is a program that runs with your rights outside Dot's sandbox, as a line run with `sudo` does. `open` names
 what it reaches (item 2193): an application (`open -a Terminal`, `open -b com.apple.Preview`, `open

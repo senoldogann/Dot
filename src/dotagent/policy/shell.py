@@ -17,6 +17,7 @@ import tempfile
 import unicodedata
 from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, replace
+from itertools import takewhile
 from pathlib import Path
 
 from dotagent.core.errors import NulCharacterError
@@ -3957,6 +3958,19 @@ def _kill_operands(args: list[str]) -> tuple[str, list[str]]:
     return signal, rest
 
 
+def _lists_signals(command: str, args: Sequence[str]) -> bool:
+    """Whether ``command`` with ``args`` only lists the signals (item 2386): ``kill`` when ``-l`` or ``-L`` is its first
+    word, as bash and zsh read every word after it as a signal to name; ``killall`` when ``-l`` stands among the options
+    before its first other word, where its getopt stops. A ``-l`` later on is a pid or a process's name to the command,
+    after it has signalled the ones before it. ``pkill -l`` ends processes and prints their names."""
+    if command == "kill":
+        return args[:1] in (["-l"], ["-L"])
+    if command == "killall":
+        options: list[str] = list(takewhile(lambda arg: arg.startswith("-") and arg != "--", args))
+        return "-l" in options
+    return False
+
+
 def _kills_a_group(pids: list[str]) -> bool:
     """Whether a pid of a ``kill`` line names a process group or every process the owner may signal: 0, or a number
     below it (``-0``, ``-1``, ``-4321``)."""
@@ -4320,11 +4334,13 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
         # no work of the run's among them (Dot's daemon, the window server, a security agent), so they are destructive
         # outside the workspace as a removal in the home folder is (``engine.preset_verdict``), and ask in every preset.
         # ``-l`` of ``kill`` and ``killall`` lists the signals and a signal 0 only checks that a process is there:
-        # neither ends one (``pkill -l`` ends them and prints their names).
+        # neither ends one (``pkill -l`` ends them and prints their names). Only a ``-l`` the command reads as its
+        # option lists (``_lists_signals``): one after a pid or a name is not (``kill -9 -1 -l`` kills every process
+        # first, the deep review of 2026-12-01).
         signal, pids = _kill_operands(args) if command == "kill" else ("", args)
         # Only pids may follow the 0: a shell reads every signal word in turn and sends the last (``kill -0 -KILL 1``).
         checks: bool = signal == "0" and bool(pids) and all(pid.isdigit() and int(pid) > 0 for pid in pids)
-        if (command != "pkill" and "-l" in args) or checks:
+        if _lists_signals(command, args) or checks:
             return [_finding("safe", (), f"{command} lists signals or checks a process")]
         # A pid the line takes from a command's output (``kill $(pgrep Dot)``, ``pgrep Dot | xargs kill``) is chosen by
         # a name, as ``pkill`` chooses it; a pid of 0 or below one names a process group, or every process the owner

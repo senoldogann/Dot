@@ -1114,6 +1114,13 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("kill -0 -s 9 1234", "allow", "ask", "ask"),
     ("kill -TERM 1234", "allow", "ask", "ask"),
     ("pkill -l dotx", "ask", "ask", "ask"),
+    # A -l after a pid or a name is no listing (item 2386, the deep review of 2026-12-01): the shell signals what comes
+    # before it, every process the owner may signal for -1, and killall's getopt stops at the first name.
+    ("kill -9 -1 -l", "ask", "ask", "ask"),
+    ("kill 1234 -l", "allow", "ask", "ask"),
+    ("killall Dot -l", "ask", "ask", "ask"),
+    ("kill -l 9", "allow", "allow", "allow"),
+    ("killall -s -l", "allow", "allow", "allow"),
 ]
 
 
