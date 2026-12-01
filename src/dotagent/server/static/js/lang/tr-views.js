@@ -2028,6 +2028,8 @@ export const TR_VIEWS = {
   "views.agentwork.noObjectives": "Henüz hedef yok",
   "views.agentwork.noObjectivesDot": "Dot'a zamanla ilerletmesini istediğin şeyi söyle, o da bunun için bir hedef tutar.",
   "views.agentwork.noObjectivesAgent": "Dot'un bu bota verdiği işlerin hedefleri burada görünür.",
+  "views.agentwork.noObjectivesTeam": "Dot'un bu ekibin ajanlarına verdiği işlerin hedefleri burada görünür.",
+  "views.agentwork.noHandoffsTeam": "Bu ekibin bir ajanı ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür.",
   "views.agentwork.noHandoffs": "Bugün devir yok",
   "views.agentwork.noHandoffsHow": "Bu bot ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür.",
   "views.agentwork.handoffsFoot": "Botlar arasındaki bugünkü mesajlar, en yeni önce.",

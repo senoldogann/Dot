@@ -111,17 +111,20 @@ func watchedSources(_ text: String) -> [String] {
 /// What the box of watched sources shows while empty: an address, not words to translate.
 let watchPlaceholder: String = "https://example.com/jobs"
 
-/// Whose schedules a page of them shows: all, Dot's own (those of no agent) or one agent's (a bot's Routines).
+/// Whose schedules a page of them shows: all, Dot's own (those of no agent), one agent's (a bot's Routines) or those of
+/// some chats (a group chat's Routines, item 2289: the schedules that go on in its team's chats).
 enum ScheduleScope: Equatable, Sendable {
     case all
     case dot
     case agent(String)
+    case chats(Set<String>)
 
     func holds(_ schedule: ScheduleView) -> Bool {
         switch self {
         case .all: true
         case .dot: schedule.agent == nil
         case .agent(let id): schedule.agent?.id == id
+        case .chats(let ids): schedule.record.threadId.map(ids.contains) ?? false
         }
     }
 
@@ -129,6 +132,13 @@ enum ScheduleScope: Equatable, Sendable {
     var newAgentId: String? {
         if case .agent(let id) = self { return id }
         return nil
+    }
+
+    /// Whether the page makes new ones: a schedule is made in a chat of a group (asked for there), as the
+    /// new schedule sheet names no chat.
+    var makesNew: Bool {
+        if case .chats = self { return false }
+        return true
     }
 }
 
@@ -157,17 +167,24 @@ struct SchedulesPage: View {
             if let said { Notice(tone: .info, message: said, dismiss: { self.said = nil }) }
             LoadedPage(state: state, macPlace: String(localized: "Settings › Scheduled tasks", comment: "Where on the Mac: the schedules"), retry: { Task { await load() } }) { schedules in
                 if schedules.isEmpty {
-                    EmptyState(
-                        title: String(localized: "No scheduled tasks", comment: "Schedules: empty"), systemImage: "clock",
-                        detail: String(localized: "Dot does a task by itself, every morning or once at a time you pick.", comment: "Schedules: what one is"),
-                        actionTitle: String(localized: "New scheduled task", comment: "Title of the new schedule sheet"), action: { creating = true }
-                    ).fillsScrollPage()
+                    if scope.makesNew {
+                        EmptyState(
+                            title: String(localized: "No scheduled tasks", comment: "Schedules: empty"), systemImage: "clock",
+                            detail: String(localized: "Dot does a task by itself, every morning or once at a time you pick.", comment: "Schedules: what one is"),
+                            actionTitle: String(localized: "New scheduled task", comment: "Title of the new schedule sheet"), action: { creating = true }
+                        ).fillsScrollPage()
+                    } else {
+                        EmptyState(
+                            title: String(localized: "No scheduled tasks", comment: "Schedules: empty"), systemImage: "clock",
+                            detail: chatsWords, actionTitle: nil, action: {}
+                        ).fillsScrollPage()
+                    }
                 } else {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         if let mac = model.macName {
                             Label(mac, systemImage: "laptopcomputer").textRole(.footnote).foregroundStyle(Tone.secondary).padding(.horizontal, Space.xs)
                         }
-                        GroupedSection(header: nil, footer: nil) {
+                        GroupedSection(header: nil, footer: scope.makesNew ? nil : chatsWords) {
                             ForEach(schedules) { schedule in row(schedule) }
                         }
                     }
@@ -206,9 +223,11 @@ struct SchedulesPage: View {
         }
         .navigationDestination(item: $history) { schedule in ScheduleHistoryPage(schedule: schedule) }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(String(localized: "New scheduled task", comment: "Title of the new schedule sheet"), systemImage: "plus") { creating = true }
-                    .accessibilityIdentifier("schedules.new")
+            if scope.makesNew {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(String(localized: "New scheduled task", comment: "Title of the new schedule sheet"), systemImage: "plus") { creating = true }
+                        .accessibilityIdentifier("schedules.new")
+                }
             }
         }
         .task {
@@ -216,6 +235,11 @@ struct SchedulesPage: View {
             if editsFirst, let first = state.value?.first { editing = first }
         }
         .refreshable { await load() }
+    }
+
+    /// Where a group chat's routines come from.
+    private var chatsWords: String {
+        String(localized: "A group chat's routines are made in its chats: ask Dot for one there.", comment: "Schedules: where a group chat's routines are made")
     }
 
     /// A schedule: its name and its line open the edit sheet; its switch, on the row itself, pauses or resumes it, so

@@ -186,7 +186,7 @@ struct BotChatScreen: View {
     private func header(_ bot: Bot) -> BotChat {
         BotChat(
             record: bot.record, team: nil,
-            unreadOthers: unreadBots(model.bots, except: bot.id, muted: model.mutedBots) + unreadGroups(model.groups, except: nil), drawsBack: drawsBack,
+            unreadOthers: unreadBots(model.bots, except: bot.id, muted: model.mutedBots) + unreadGroups(model.groups, except: nil, muted: model.mutedBots), drawsBack: drawsBack,
             back: { back() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) })
     }
 

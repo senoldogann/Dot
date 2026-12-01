@@ -2027,6 +2027,8 @@ export const EN_VIEWS = {
   "views.agentwork.noObjectives": "No objectives yet",
   "views.agentwork.noObjectivesDot": "Tell Dot what you want moved forward over time and it keeps an objective for it.",
   "views.agentwork.noObjectivesAgent": "The objectives of the work Dot hands this bot show here.",
+  "views.agentwork.noObjectivesTeam": "The objectives of the work Dot hands this team's agents show here.",
+  "views.agentwork.noHandoffsTeam": "When an agent of this team and another one message each other, it shows here for the day.",
   "views.agentwork.noHandoffs": "No hand-offs today",
   "views.agentwork.noHandoffsHow": "When this bot and another one message each other, it shows here for the day.",
   "views.agentwork.handoffsFoot": "Today's messages between bots, newest first.",

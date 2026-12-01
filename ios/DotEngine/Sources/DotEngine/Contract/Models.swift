@@ -835,6 +835,12 @@ public struct TeamMember: Codable, Sendable, Hashable {
     public let id: String
     public let name: String
     public let look: AgentLook?
+
+    public init(id: String, name: String, look: AgentLook?) {
+        self.id = id
+        self.name = name
+        self.look = look
+    }
 }
 
 /// A schedule of a chat as its view lists it (the daemon's `ThreadAutomation`): its id, name and the message it sends.

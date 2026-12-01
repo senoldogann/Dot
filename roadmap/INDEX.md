@@ -15,6 +15,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2292](2292.md) | done | 2026-12-01 | A call of the old key that fails after a new key is saved does not pause the model or say its money is spent |
 | [2291](2291.md) | done | 2026-12-01 | A task that fails keeps its queue for the owner, even when the queue waited for a free task |
 | [2290](2290.md) | done | 2026-12-01 | A helper's chat on the phone shows and sends the model the helper ran on |
+| [2289](2289.md) | done | 2026-12-01 | Bots and group chats share one profile |
 | [2288](2288.md) | done | 2026-12-01 | The phone follows a chat's helpers live too, while the chat is on screen |
 | [2285](2285.md) | done | 2026-12-01 | The phone's Agents page shows each bot's face and the group chats |
 | [2283](2283.md) | done | 2026-12-01 | Dot's messages in a bubble or plain, as the owner chooses, on the web and the phone |
