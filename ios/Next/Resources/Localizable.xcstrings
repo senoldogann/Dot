@@ -1626,6 +1626,17 @@
         }
       }
     },
+    "A group chat is a team of bots that Dot leads. Teams are made on your Mac.": {
+      "comment": "Agents: what a group chat is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur."
+          }
+        }
+      }
+    },
     "A helper failed: %@": {
       "comment": "Tool row: work handed to a helper that failed; the argument is its title",
       "localizations": {
@@ -4266,6 +4277,17 @@
         }
       }
     },
+    "Clean": {
+      "comment": "Appearance › Theme: near-white grey with a blue accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temiz"
+          }
+        }
+      }
+    },
     "Clear": {
       "comment": "Browser: clear a profile's sign-ins and site data",
       "localizations": {
@@ -6744,6 +6766,17 @@
         }
       }
     },
+    "Dot's messages": {
+      "comment": "Appearance section: whether Dot's messages stand in a bubble",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un mesajları"
+          }
+        }
+      }
+    },
     "Dot's name": {
       "comment": "Profile: the assistant's shown name",
       "localizations": {
@@ -7235,6 +7268,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "E-posta taslağı"
+          }
+        }
+      }
+    },
+    "Ember": {
+      "comment": "Appearance › Theme: warm stone with a rust accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kor"
           }
         }
       }
@@ -8093,6 +8137,17 @@
         }
       }
     },
+    "Forest": {
+      "comment": "Appearance › Theme: moss and pine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orman"
+          }
+        }
+      }
+    },
     "Forget": {
       "comment": "Memory: sends a note to the trash\nSettings › Voice: removes a named microphone from the list",
       "localizations": {
@@ -8467,6 +8522,17 @@
         }
       }
     },
+    "Graphite": {
+      "comment": "Appearance › Theme: neutral greys with a white action, the default",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafit"
+          }
+        }
+      }
+    },
     "Green": {
       "comment": "Bot colour",
       "localizations": {
@@ -8512,12 +8578,23 @@
       }
     },
     "Group chats": {
-      "comment": "Home: the header of the owner's teams",
+      "comment": "Home: the group chats' section\nHome: the header of the owner's teams",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Grup sohbetleri"
+          }
+        }
+      }
+    },
+    "Grove": {
+      "comment": "Appearance › Theme: sage greys with an ochre accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koru"
           }
         }
       }
@@ -8940,6 +9017,17 @@
         }
       }
     },
+    "High contrast": {
+      "comment": "Appearance › Theme: pure black and white, bold accents",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüksek karşıtlık"
+          }
+        }
+      }
+    },
     "History": {
       "comment": "Schedule: its last runs",
       "localizations": {
@@ -9035,6 +9123,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'ta var"
+          }
+        }
+      }
+    },
+    "In a bubble": {
+      "comment": "Appearance › Dot's messages: each in a quiet bubble of its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balonda"
           }
         }
       }
@@ -9222,6 +9321,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faturalar ve defterler"
+          }
+        }
+      }
+    },
+    "Iris": {
+      "comment": "Appearance › Theme: lavender greys with a magenta accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süsen"
           }
         }
       }
@@ -10814,6 +10924,17 @@
         }
       }
     },
+    "Midnight": {
+      "comment": "Appearance › Theme: ice-blue days and deep navy nights",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece yarısı"
+          }
+        }
+      }
+    },
     "Millions of tokens": {
       "comment": "Cap edit: the field's placeholder",
       "localizations": {
@@ -11206,6 +11327,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gerekenler: %@"
+          }
+        }
+      }
+    },
+    "Neutral": {
+      "comment": "Appearance › Theme: Dot's own neutral grey theme",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nötr"
           }
         }
       }
@@ -12746,6 +12878,17 @@
         }
       }
     },
+    "Ocean": {
+      "comment": "Appearance › Theme: cool greys with a teal accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okyanus"
+          }
+        }
+      }
+    },
     "Off": {
       "comment": "A switch's off state\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nSelf-repair: no repository is configured\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
       "localizations": {
@@ -13787,6 +13930,17 @@
         }
       }
     },
+    "Paper": {
+      "comment": "Appearance › Theme: warm paper with a terracotta accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kâğıt"
+          }
+        }
+      }
+    },
     "Password": {
       "comment": "Vault form: a login's password",
       "localizations": {
@@ -14048,6 +14202,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sabitlendi"
+          }
+        }
+      }
+    },
+    "Plain": {
+      "comment": "Appearance › Dot's messages: no bubble, the words on the page at full width",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade"
+          }
+        }
+      }
+    },
+    "Plain puts Dot's words on the page at the full width, with no bubble.": {
+      "comment": "Appearance: footer of Dot's messages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade, Dot'un sözlerini balonsuz, sayfanın tam genişliğinde gösterir."
           }
         }
       }
@@ -15747,6 +15923,17 @@
         }
       }
     },
+    "Rose": {
+      "comment": "Appearance › Theme: blush whites with a raspberry accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gül"
+          }
+        }
+      }
+    },
     "Rotate to landscape": {
       "comment": "Live viewer: turns the picture on its side, as wide as the screen",
       "localizations": {
@@ -16799,6 +16986,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gönderildi."
+          }
+        }
+      }
+    },
+    "Sepia": {
+      "comment": "Appearance › Theme: old paper and coffee",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sepya"
           }
         }
       }
@@ -19835,6 +20033,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saatleri ve seçenekleri Mac'inde ayarlanır."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "comment": "Appearance section: the app's colour theme",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
           }
         }
       }

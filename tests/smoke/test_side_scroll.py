@@ -37,6 +37,10 @@ from dotagent.store.models import EventRecord, RunRecord, ThreadRecord
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "side-scroll-token"
+# The days' sections opened past their first three rows (item 2281).
+_OPEN_DAYS: str = (
+    "localStorage.setItem('dot.sideOpened', JSON.stringify({ pinned: true, today: true, yesterday: true, week: true }))"
+)
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 # Enough chats for the list to scroll on a page 700 px tall, wide and on a phone.
 _CHATS: int = 36
@@ -155,6 +159,8 @@ async def _page(browser: Browser, address: str, width: int, scheme: Literal["lig
     page: Page = await browser.new_page(
         viewport={"width": width, "height": 700}, color_scheme=scheme, reduced_motion="reduce"
     )
+    # The days' sections open past their first three rows (item 2281), so that the list is long enough to scroll.
+    await page.add_init_script(_OPEN_DAYS)
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
     await page.goto(ui_url(host, port, TOKEN))
     await page.goto(f"{address}/#{hash_}")

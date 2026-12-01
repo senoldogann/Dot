@@ -35,4 +35,20 @@ final class SettingsDesignUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Item 2285: Settings › Agents draws each bot with its face and lists the group chats under the bots.
+    func testTheAgentsPageShowsTheBotsAndTheGroupChats() throws {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-DotNextScene", "settings-agents", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Scout, Finds leads and checks them"].waitForExistence(timeout: 10))
+        let team: XCUIElement = app.buttons["agents.team.Desk"]
+        XCTAssertTrue(team.waitForExistence(timeout: 5), "the group chats stand under the bots")
+        XCTAssertEqual(team.label, "Desk, Scout, Writer")
+        XCTAssertTrue(app.staticTexts["Group chats"].exists)
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "settings-agents"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }

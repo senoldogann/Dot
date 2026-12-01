@@ -79,6 +79,37 @@ final class WatchRulesTests: XCTestCase {
         EventRecord(id: id, runId: "run_1", ts: Double(id), kind: kind, data: data)
     }
 
+    private func helper(_ run: String, status: String, started: Double, tool: String?) -> HelperView {
+        HelperView(
+            runId: run, parentRunId: "run_1", threadId: "thr_\(run)", agentId: nil, title: "Helper \(run)", status: status,
+            startedAt: started, finishedAt: nil, provider: "x", model: "m", effort: nil,
+            step: tool.map { HelperStep(tool: $0, target: "", line: "", at: started) }, blocking: false, stop: "")
+    }
+
+    /// Item 2288: the chat's own run first, then the helpers at work on a surface, newest first; a helper's surface from
+    /// its own events when the chat holds them, else from the step it is at.
+    func testTheLiveRunsAreTheChatsOwnThenItsHelpersAtWork() {
+        let own: RunRecord = RunRecord(
+            id: "run_1", threadId: "thr_1", goal: "g", mode: "task", model: "m", status: "running", createdAt: 1, finishedAt: nil,
+            result: "", parentRunId: nil, source: "ui", effort: nil, inputTokens: nil, outputTokens: nil, approvals: nil, followsReaction: nil)
+        let helpers: [HelperView] = [
+            helper("run_a", status: "running", started: 10, tool: "browser_act"),
+            helper("run_b", status: "running", started: 20, tool: "shell"),
+            helper("run_c", status: "done", started: 30, tool: "browser_act"),
+            helper("run_d", status: "running", started: 40, tool: nil),
+        ]
+        let events: [String: [EventRecord]] = ["run_d": [call(5, "desktop_act", [:], call: "d")]]
+        let found: [LiveCandidate] = liveCandidates(
+            own: own, ownEvents: [call(1, "browser_open", [:], call: "a")], helpers: helpers, events: { events[$0] ?? [] })
+        XCTAssertEqual(found.map(\.run), ["run_1", "run_d", "run_a"])
+        XCTAssertEqual(found.map(\.surface), [.browser, .desktop, .browser])
+        XCTAssertEqual(found.map(\.helper), [nil, "Helper run_d", "Helper run_a"])
+        // A chat whose own run drives nothing still shows its helpers.
+        let helpersOnly: [LiveCandidate] = liveCandidates(
+            own: own, ownEvents: [call(1, "shell", [:], call: "a")], helpers: helpers, events: { events[$0] ?? [] })
+        XCTAssertEqual(helpersOnly.map(\.run), ["run_d", "run_a"])
+    }
+
     func testTheSurfaceIsTheNewestStepsOwn() {
         XCTAssertNil(runSurface([call(1, "shell", [:], call: "a")]))
         XCTAssertEqual(runSurface([call(1, "browser_act", [:], call: "a"), call(2, "shell", [:], call: "b")]), .browser)
