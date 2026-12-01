@@ -7,7 +7,7 @@
 // open, and every open page shows it as it changes; a queue the page could not read says so, with Read again.
 
 import { api } from "./api.js";
-import { el } from "./dom.js";
+import { el, setText } from "./dom.js";
 import { goTo } from "./hop.js";
 import { icon } from "./icons.js";
 import { viaOutbox } from "./outbox.js";
@@ -347,7 +347,8 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     unread.hidden = problem === null;
     unreadText.textContent = problem === null ? "" : t("queue.theQueueCouldNotBe", { problem });
     element.setAttribute("aria-label", t("queue.lengthQueuedMessageValue", { length: messages.length, value: messages.length === 1 ? "" : "s" }));
-    count.textContent = String(messages.length);
+    // Written only when it changes (item 310: a page writes only what changed): a repaint with the same count writes nothing.
+    setText(count, String(messages.length));
     head.setAttribute("aria-expanded", String(expanded));
     head.setAttribute("aria-label", expanded ? t("queue.collapseQueuedMessages") : t("queue.expandQueuedMessages"));
     element.toggleAttribute("data-collapsed", !expanded);
