@@ -492,6 +492,8 @@ def _fold(
             call: ToolCall | None = _tool_call(part, len(state.calls), origin)
             if call is not None:
                 state.calls.append(call)
+                # A call's start is the reply's first word when it has no words before it (item 2303).
+                deltas.append(StreamDelta(kind="call", text=""))
         finish: str = get_str(candidate, "finishReason")
         if finish:
             state.finish = finish

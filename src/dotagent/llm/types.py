@@ -189,9 +189,11 @@ class ModelReply(FrozenModel):
 
 
 class StreamDelta(FrozenModel):
-    """Incremental output. ``reset`` tells listeners to discard what was streamed so far (retry)."""
+    """Incremental output. ``reset`` tells listeners to discard what was streamed so far (retry). ``call`` (no text)
+    says a tool call of the reply began (item 2303): the router takes it as the reply's first word, so that a reply that
+    is calls alone has its first token measured too, and hands it to no listener."""
 
-    kind: Literal["text", "thinking", "reset"]
+    kind: Literal["text", "thinking", "reset", "call"]
     text: str
 
 

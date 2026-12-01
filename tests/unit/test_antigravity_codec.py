@@ -224,7 +224,8 @@ def test_the_stream_folds_thought_text_a_call_with_its_signature_and_usage() -> 
         }
     )
     state, deltas = _fold(state, second, {}, "antigravity:gemini-3-flash")
-    assert deltas == ()
+    # A call's start is told with no words, so that the router measures a reply of calls alone (item 2303).
+    assert [delta.kind for delta in deltas] == ["call"]
     reply = _to_reply(state, "gemini-3-flash")
     assert reply.text == "Running"
     assert reply.thinking == "Let me think."

@@ -17,6 +17,7 @@ from playwright.async_api import Browser, BrowserContext, Locator, Page, Route, 
 from test_chat_calm import _OWNERS_PHONE, TOKEN, WAIT_S, _daemon, _done
 from test_message_sheet import HOLD, HOLD_MS
 
+from dotagent.agent.first_text import RETRIED_EVENT
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_default_config
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_environment, scratch_home
@@ -98,6 +99,9 @@ async def test_retry_sends_the_message_again_in_place_of_its_answer(login_env: d
                 # The same words went again as the chat's next run, and the page went to it.
                 retried: RunRecord = await _newest(runtime, first.thread_id, {first.id, second.id})
                 assert retried.goal == _SECOND
+                # It names the run it retried, which the daily numbers count (item 2303).
+                marks = await runtime.store.events_of_kind(retried.id, RETRIED_EVENT, 5)
+                assert [event.data for event in marks] == [{"retry_of": second.id}]
                 await expect(page).to_have_url(f"{address}/#/runs/{retried.id}")
                 answers: Locator = page.locator("article.answer")
                 await expect(answers).to_have_count(2)

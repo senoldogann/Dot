@@ -10,7 +10,13 @@ the model's profile, its agent and the team, the accounts signed in, the skills 
 goal, when a model last answered in its chat and the harness's texts; the first of them that fails ends the run with
 its error, as before. The profile counts each finished run's events once and again only when they change, and a skill's
 frontmatter is parsed again only when its file's text changed. The run's page shows when its first call began and when
-its first word came: the `model_call` event carries the call's `seconds` and `first_token_seconds`.
+its first word came: the `model_call` event carries the call's `seconds` and `first_token_seconds`. A reply that is tool
+calls and no words is timed at its first call's start (item 2303), and a step on your Claude plan leaves a `model_call`
+of its own too, timed from when the model was asked (your message, or the end of the calls before it) to the step's
+end, its first word when the reply began. A run you started in a chat records once when its own first words streamed
+(`first_text`, `{"seconds", "model", "says"}`, from the run's start, `agent/first_text.py`), which the *Looking into
+it…* line does not measure; a run Retry started names the run it was sent again for (`retried`, `{"retry_of"}`; the
+web and the phone send `retry_of` with `POST /api/runs`).
 
 Every run's prompt, on Dot's own models and on your Claude plan, tells the model to analyse thoroughly and recommend
 boldly (item 1023, your word of 2026-11-07): an analysis weighs every side that matters, its evidence, risks and costs,

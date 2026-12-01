@@ -1251,7 +1251,18 @@ call), and Dot's own part of it, less the model calls the loop makes there (a co
 which have their own rows; the model calls by model and purpose; the first word of a step's reply by model; and each
 tool's running time (`ran_s`, without a wait at the gate). A gap in which you held the run with a ✋, and a call your
 stop cut off, are left out; the API's own routes are not timed (`GET /api/diagnostics/speed?window=24h|7d`: `window`,
-`since`, `until`, `runs`, `rows` with `stage`, `name`, `n`, `p50`, `p95`, `p99`, `max`, `over_3s`). **Open source
+`since`, `until`, `runs`, `rows` with `stage`, `name`, `n`, `p50`, `p95`, `p99`, `max`, `over_3s`). Each start of
+the daemon records how long it took to serve, from the start of Dot's code in the process (a `daemon_ready` event of
+Dot itself, `{"seconds", "unclean"}`, item 2303). Its **Day by day** (item 2305) shows each day's numbers (item 2304, kept
+as [Configuration](configuration.md) says) for the last 14 days in four groups (faster: until you see Dot's first words,
+until a model writes its first word, a chat task from your message to its end, Dot's own wait between two steps, Dot's
+start; smarter: the tasks the check found done, those you stopped, Retry, the times you stepped in, the questions tasks
+left you; smoother: the times a task went round in circles, the steps that failed; cheaper: the model use per finished
+task, the share the model reused from its earlier reading), each with today's value so far, its change since yesterday
+in words (in the good or the bad colour by which way is better) and a bar a day, today's in the accent; the phone's
+Speed shows the same (`dailyrules.js`, DotEngine's `DailyNumbers.swift`). They are read back with `GET /api/diagnostics/daily?days=N` (1 to 60): `days`, the
+days asked for oldest first and today last, `today`, and `rows` with `day`, `name`, `dim`, `value` and `n`, the kept
+rows of the days before today and today's as its events say so far. **Open source
 licences** (`#/licences`,
 item 371) shows the notices that come with the pages (the fonts, the icons, and the code taken from other projects,
 whose copyright Dot keeps), the Python packages installed beside the daemon with the licence each one's metadata names

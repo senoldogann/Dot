@@ -501,6 +501,9 @@ class StartRunRequest(FrozenModel):
     # Commands that must exit 0 before the run (with standing, the campaign) is done (item 1853). Not with an agent, a
     # team or a loop.
     proof: list[ProofSpec] = Field(default_factory=list, max_length=MAX_PROOF_CHECKS)
+    # The run the owner's Retry sent this message again for (item 2303): kept as the new run's ``retried`` event, so
+    # that the daily numbers count retries. None for any other message.
+    retry_of: str | None = Field(default=None, min_length=1, max_length=64)
     key: MessageKey | None = None
     # Who sent it: Dot's pages and phones (``ui``), or ``dotx run``, which hands its run to the daemon (``cli``) and
     # keeps the source a run of its own process has. The two weigh the same for the policy

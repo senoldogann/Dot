@@ -151,6 +151,16 @@ async def test_a_run_goes_whole_to_claude_code_and_its_calls_go_through_the_gate
     steps: list[EventRecord] = await room.runtime.store.events_of_kind(ended.id, "assistant", 10)
     assert [event.data["tool_calls"] for event in steps] == [["write_file", "read_file"], [], ["finish"], []]
     assert steps[0].data["input_tokens"] == 120 and steps[0].data["cached_tokens"] == 20
+    # Each step is a model call of the plan too (item 2303), timed from when the model was asked, with its tokens.
+    calls: list[EventRecord] = await room.runtime.store.events_of_kind(ended.id, "model_call", 20)
+    plan: list[EventRecord] = [event for event in calls if event.data["purpose"] == "step"]
+    assert len(plan) == len(steps)
+    assert all(event.data["model"] == ended.model and event.data["error"] is None for event in plan)
+    assert (plan[0].data["input_tokens"], plan[0].data["cached_tokens"]) == (120, 20)
+    for event in plan:
+        first: object = event.data["first_token_seconds"]
+        whole: object = event.data["seconds"]
+        assert isinstance(first, float) and isinstance(whole, float) and 0 <= first <= whole
 
     # The plan's models were asked for first (item 1367): with the telemetry the list comes over, nothing else of the
     # program's own traffic.

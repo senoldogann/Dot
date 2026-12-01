@@ -235,14 +235,21 @@ def perf_event(row: Sequence[object]) -> PerfEvent:
     )
 
 
+def perf_events(connection: sqlite3.Connection, since: float, until: float) -> list[PerfEvent]:
+    """The events the table reads, recorded from ``since`` to ``until``, in the order each run recorded them (the daily
+    numbers of item 2304 read them too). Blocking."""
+    rows: list[tuple[object, ...]] = connection.execute(_SQL, (*_KINDS, since, until)).fetchall()
+    return [perf_event(row) for row in rows]
+
+
 def read_perf(database: Path, window: PerfWindow, until: float) -> PerfTable:
     """The table of the ``window`` before ``until``, read on a read-only connection. Blocking."""
     since: float = until - WINDOW_S[window]
     try:
         with closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=_BUSY_TIMEOUT_S)) as connection:
-            rows: list[tuple[object, ...]] = connection.execute(_SQL, (*_KINDS, since, until)).fetchall()
+            events: list[PerfEvent] = perf_events(connection, since, until)
     except sqlite3.Error as error:
         raise StoreError(
             "the run events could not be read", {"database": str(database), "window": window, "error": str(error)}
         ) from error
-    return perf_table(window, since, until, [perf_event(row) for row in rows])
+    return perf_table(window, since, until, events)

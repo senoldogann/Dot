@@ -23,6 +23,7 @@ from dotagent.agent.attachments import (
 from dotagent.agent.budget import loosens, run_budget
 from dotagent.agent.campaign import session_number
 from dotagent.agent.chat_choices import MessageChoices
+from dotagent.agent.first_text import RETRIED_EVENT
 from dotagent.agent.held_secrets import (
     SECRET_SEVERITY,
     HeldSecret,
@@ -362,6 +363,8 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 )
             if request.mode == "auto":
                 await keep_auto(run)
+            if request.retry_of is not None:
+                await ctx.runtime.bus.emit(run.id, RETRIED_EVENT, {"retry_of": request.retry_of}, True)
             return run.id
 
         run_id: str = await send_once(store, "run", request.key, start)
