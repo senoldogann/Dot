@@ -7771,6 +7771,37 @@ class Store:
         return await self.get_memory(memory_id)
 
     @_writing
+    async def keep_memory_proposal(
+        self, record: MemoryRecord, awake_tags: Sequence[str], when: float, awake_expires_at: float | None
+    ) -> MemoryRecord | None:
+        """Keep a proposal while the note still matches it. Retired notes stay retired and start a fresh rest period."""
+        retired: bool = record.merged_into is not None or record.replaced_by is not None
+        tags: str = ",".join(record.tags if retired else awake_tags)
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE memories SET tags = ?, updated_at = ?, expires_at = ?, rested_at = ?"
+            " WHERE id = ? AND pinned_at IS NULL AND updated_at = ? AND last_used_at IS ? AND rested_at IS ?"
+            " AND merged_into IS ? AND replaced_by IS ? AND expires_at IS ? AND tags = ?",
+            (
+                tags,
+                record.updated_at if retired else when,
+                record.expires_at if retired else awake_expires_at,
+                when if retired else None,
+                record.id,
+                record.updated_at,
+                record.last_used_at,
+                record.rested_at,
+                record.merged_into,
+                record.replaced_by,
+                record.expires_at,
+                ",".join(record.tags),
+            ),
+        )
+        if cursor.rowcount > 0 and not retired:
+            await self._db.execute("UPDATE memories_fts SET tags = ? WHERE id = ?", (fold_search(tags), record.id))
+        await self._db.commit()
+        return await self.get_memory(record.id) if cursor.rowcount > 0 else None
+
+    @_writing
     async def retire_memory(self, memory_id: str, tags: Sequence[str], replaced_by: str) -> MemoryRecord:
         """Put a note aside for the newer note ``replaced_by`` (item 306): it rests with ``tags`` (which hold ``rest``)
         and says what replaced it; its text, its vector and ``updated_at`` stay, as with :meth:`set_memory_tags`."""

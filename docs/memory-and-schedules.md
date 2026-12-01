@@ -48,7 +48,8 @@ pinning one that rests wakes it. A note that rests says since when ("Resting sin
 reflection merged into another says "Merged into another note", and the note that merged them says "Merged from 2
 notes" and has **Undo the merge** in its **…**: the notes it took in wake apart and the merged note goes to the trash.
 **Proposed to forget** is a card above the notes, there while a note has rested for `[memory] forget_after_days`
-(90): each note with **Keep** (it wakes, and is proposed again only after as long a rest) and **Forget**, and
+(90): each note with **Keep** and **Forget**. Keep wakes an ordinary resting note, or restarts the rest period of a
+note that was merged or replaced, leaving it retired. The card also offers
 **Forget all N**, which asks first and forgets the notes the card lists, all in sight in a box that scrolls. Nothing
 is forgotten before you press one of them. A note you forget (there, in the list, with `dotx memory forget`, or by
 the bot's `memory_forget`) is not deleted: it waits in the trash for `[memory] trash_days` (30), listed as
@@ -72,7 +73,8 @@ dotx memory search --limit 5 how do I like my answers
 dotx memory list --order used   # changed (the default), used, most_used or least_used
 dotx memory forget NOTE_ID      # to the trash for [memory] trash_days, not deleted
 dotx memory proposals           # the notes that rested for [memory] forget_after_days and wait for your yes
-dotx memory forget --proposed   # forget them all (they go to the trash); dotx memory keep NOTE_ID... wakes some
+dotx memory forget --proposed   # send all listed proposals to the trash
+dotx memory keep NOTE_ID...     # keep selected notes that are still proposed
 dotx memory trash               # the notes you forgot, with when each is deleted for good
 dotx memory restore NOTE_ID     # bring one back from the trash, awake (dotx memory purge NOTE_ID deletes it for good)
 dotx memory pin NOTE_ID         # a pinned note never rests (dotx memory unpin NOTE_ID takes it off)
@@ -232,9 +234,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
   and your notes, the pinned ones (the standing ones among them) and the lessons you saved are never among them.
   **Forget** and **Forget all** (`POST /api/memories/proposals/forget`, `dotx memory forget --proposed`) name the
   notes by the ids the page showed, so a note that became a proposal after the page was drawn is not forgotten
-  unseen; **Keep**
-  (`POST /api/memories/proposals/keep`, `dotx memory keep`) wakes a note, which is proposed again only after as
-  long a rest. A note you forget, from there or from any other Forget, goes to the trash for `trash_days` (30),
+  unseen. **Keep** (`POST /api/memories/proposals/keep`, `dotx memory keep`) also acts only on current proposals
+  and reports the skipped IDs. It wakes an ordinary note or gives a merged or replaced note another rest period
+  while leaving it retired. A note you forget, from there or from any other Forget, goes to the trash for `trash_days` (30),
   whole with its embedding: `GET /api/memories/trash` and `dotx memory trash` list it (the newest 200, and say how
   many notes the trash holds in all), `POST /api/memories/trash/{id}/restore` and `dotx memory restore` bring it
   back awake, `DELETE /api/memories/trash/{id}` and `dotx memory purge` delete it at once, and the reflection
@@ -294,7 +296,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   Memory page) and keeps its words and the day it began to rest (`rested_at`, "Resting since"), which is the day it
   stopped being true. Nothing is deleted: the page lists it among the notes that rest, pinning it or taking its `rest`
   tag off wakes it, and after `forget_after_days` it is only ever proposed to be forgotten. A search and the notes a run starts with
-  pass over it, so the run reads the fact as it stands; the answer to the save lists what it replaced. A note saved
+  pass over it, so the run reads the fact as it stands; the answer to the save lists what it replaced. A note that
+  expires sooner than an older note leaves the older note in place. A note saved
   again with the words of one that rests is said now: it wakes, takes the subject when it has none (a note keeps the
   subject it was given), and the other notes of its subject rest (the city that was Oulu, then Helsinki, said to be
   Oulu again is Oulu); a run that read outside content gives a clean note no subject and puts no clean note aside,
