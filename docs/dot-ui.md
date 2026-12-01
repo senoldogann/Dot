@@ -24,7 +24,11 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   to its page), then each bot, every row its drawn face (living while a chat of it works), its name over
   one line (Needs you, Working…, else its newest chat's last words) and the age of that chat with the unread dot, to its
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
-  in it while it has no chat in the list; a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
+  in it while it has no chat in the list; each row has its menu as a chat's row has (item 2326: a right-click, a finger's
+  hold, the context-menu key or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen
+  reader): a bot's Mark read while one of its chats is unread and Delete… (Dot is never deleted, and with nothing unread
+  has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
+  the team does (`botremoval.js`); a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
@@ -38,7 +42,8 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
-  page, then All bots and New bot. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
+  page, then All bots, New bot and Ready-made bots (item 2327, `#/settings/agents?ready=bots`: the Bots page with the
+  single ready-made bots open and in sight). Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
   2256, where two letters stood: the phone draws each bot's face) is the look the page remembers for the bot, a group
   chat's two of its bots' faces. While a row's run works, the face lives (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
   each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it

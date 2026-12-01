@@ -462,6 +462,54 @@ final class BotsLiveUITests: XCTestCase {
         }
     }
 
+    /// Item 2326: a group chat's row held offers what a bot's does (Pin, Mute; Remove…, as the web says it, with its confirmation) and its
+    /// profile (Group settings); pinned, its row says so. Item 2327: Settings › Agents leads to the ready-made bots.
+    func testAGroupChatsHeldRowHasItsMenuAndTheAgentsPageTheReadyMadeBots() throws {
+        let app: XCUIApplication = try launch()
+        let row: XCUIElement = app.buttons["home.team.Writers"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "the seeded group chat on the home")
+        row.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Pin"].waitForExistence(timeout: 10), "the group chat's menu")
+        XCTAssertTrue(app.buttons["Mute"].exists)
+        XCTAssertTrue(app.buttons["Group settings"].exists)
+        XCTAssertTrue(app.buttons["Remove…"].exists)
+        shot(app, "group-menu")
+        app.buttons["Pin"].tap()
+        row.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Unpin"].waitForExistence(timeout: 10), "pinned, its menu unpins it")
+        app.buttons["Unpin"].tap()
+        row.press(forDuration: 1.2)
+        app.buttons["Remove…"].tap()
+        XCTAssertTrue(
+            app.staticTexts["Only the team goes. Its bots stay yours, and so do its chats, which stay as chats with Dot."].waitForExistence(timeout: 10),
+            "Remove… says what goes first")
+        shot(app, "group-remove")
+        // iOS 26 shows the confirmation as a popover with no Cancel button: a tap outside takes it away (SettingsUITests),
+        // in the empty part under the list (its centre is Writers' row, which the tap would open).
+        let outside: XCUIElement = app.otherElements["PopoverDismissRegion"].firstMatch
+        XCTAssertTrue(outside.waitForExistence(timeout: 5), "the confirmation is a popover that a tap outside dismisses")
+        outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "a dismissed Remove… keeps the group chat")
+        row.press(forDuration: 1.2)
+        app.buttons["Group settings"].tap()
+        XCTAssertTrue(app.buttons["profile.workOrders"].waitForExistence(timeout: 20), "Group settings opens its profile")
+        // Its purpose, which the profile test may have said more of.
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Writes what goes out each week")).firstMatch.exists, "the group's own")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 10))
+        app.buttons["home.settings"].tap()
+        app.buttons["Agents"].tap()
+        let ready: XCUIElement = app.buttons["agents.templates"]
+        XCTAssertTrue(ready.waitForExistence(timeout: 20), "Ready-made bots on the Agents page")
+        shot(app, "agents-ready-made")
+        ready.tap()
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'template.'")).firstMatch.waitForExistence(timeout: 20), "the templates the Mac offers")
+        shot(app, "agents-templates")
+    }
+
     /// The elements of `ids` stand one under the other in that order (the profile is one stack: rows below the screen have frames too).
     private func assertInOrder(_ ids: [String], in app: XCUIApplication, _ what: String) {
         var top: CGFloat = -.infinity

@@ -199,6 +199,8 @@ async def test_a_draft_goes_out_only_with_the_owners_send_and_with_what_the_card
                 cards: Locator = page.locator(".timeline .draft-card")
                 await expect(cards).to_have_count(6)
                 await expect(cards.locator(".draft-head .badge")).to_have_text(["Draft"] * 6)
+                # Drafts written one after another are one row that slides sideways (item 2328).
+                await expect(page.locator(".timeline .draft-row > .draft-card")).to_have_count(6)
                 # Six wait: each has a tick, and the bar after the last sends the ticked ones.
                 await expect(cards.locator(".draft-pick")).to_have_count(6)
                 bar: Locator = page.locator(".timeline .draft-bar")

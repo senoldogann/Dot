@@ -22,9 +22,11 @@ from dotagent.agent.attachments import (
     load_attachments,
     steer_event,
 )
+from dotagent.agent.bounds import bounded_tools
 from dotagent.agent.busy import OpenTask, RouteVerdict, is_separate, route_message
 from dotagent.agent.chat_choices import MessageChoices, ResumeChoices, message_choices, resume_choices
 from dotagent.agent.chat_title import give_chat_title, thread_title, titles_chat
+from dotagent.agent.command_run import run_command_firing
 from dotagent.agent.first_text import measures_first_text, record_first_text
 from dotagent.agent.first_words import tell_first_words, tells_first_words
 from dotagent.agent.gate import HANDBACK_EVENT, TAINT_EVENTS, TAKEOVER_EVENT, RunGate, tainted_after
@@ -75,7 +77,7 @@ from dotagent.agent.lessons import (
     undo_lesson,
 )
 from dotagent.agent.limits import over_the_hop_limit
-from dotagent.agent.loop import AGENT_CORE_TOOLS, AgentRun, RunEnd, RunOpening, RunOutcome, run_agent
+from dotagent.agent.loop import AgentRun, RunEnd, RunOpening, RunOutcome, run_agent
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.agent.orders import WorkDesk
@@ -208,6 +210,8 @@ from dotagent.store.endings import (
     classify_ending,
 )
 from dotagent.store.models import (
+    COMMAND_MODEL,
+    COMMAND_PROVIDER,
     NO_PICKS,
     OCCUPIED_STATUSES,
     WORKING_STATUSES,
@@ -223,6 +227,7 @@ from dotagent.store.models import (
     RunPicks,
     RunRecord,
     RunStatus,
+    ScheduleCommand,
     TeamRecord,
     ThreadRecord,
     ThreadSummary,
@@ -405,7 +410,10 @@ class FollowedUp(FrozenModel):
 
 def run_way(provider: str) -> Callable[[AgentRun], Awaitable[RunEnd]]:
     """How a run on a model of ``provider`` works: whole in OpenCode's own agent for Zen's free models (item 283),
-    whole in Claude Code for the owner's Claude plan (item 1013), else in Dot's own loop."""
+    whole in Claude Code for the owner's Claude plan (item 1013), a command schedule's firing with no model (item 2323),
+    else in Dot's own loop."""
+    if provider == COMMAND_PROVIDER:
+        return run_command_firing
     match provider:
         case "opencode":
             return run_in_opencode
@@ -450,6 +458,7 @@ def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> Us
         question_id=question.id,
         vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
         said=_answer_said(answer),
+        answers_question=True,
     )
 
 
@@ -1308,6 +1317,46 @@ class RunManager:
             goal_mode_asked(goal, mode, goal_mode),
             RunOpening(
                 text=opening, files=(), resumed=None, once=None, carried=carried, picks=picks, tainted=from_outside
+            ),
+            agent_id,
+        )
+        return run
+
+    async def start_command_firing(
+        self,
+        goal: str,
+        thread_id: str,
+        approvals: ApprovalMode | None,
+        carried: tuple[str, ...],
+        from_outside: bool,
+        agent_id: str | None,
+        command: ScheduleCommand,
+    ) -> RunRecord:
+        """Queue the run of a command schedule's firing in the chat ``thread_id`` (item 2323): a task run of the
+        command provider, which runs ``command`` through its ``shell`` tool and asks no model
+        (:func:`dotagent.agent.command_run.run_command_firing`), with the schedule's ``approvals`` (``None``: the
+        configured ones), as Dot or as the agent ``agent_id``. ``goal`` is the schedule's, which says what runs; the
+        rest is as for :meth:`start_firing`."""
+        run, _ = await self._launch(
+            goal,
+            "task",
+            COMMAND_MODEL,
+            thread_id,
+            SCHEDULE_SOURCE,
+            None,
+            None,
+            "standard",
+            approvals,
+            False,
+            RunOpening(
+                text=goal,
+                files=(),
+                resumed=None,
+                once=None,
+                carried=carried,
+                picks=NO_PICKS,
+                tainted=from_outside,
+                command=command,
             ),
             agent_id,
         )
@@ -4485,7 +4534,8 @@ class RunManager:
         routed: str | None = self.task_model(goal, source) if model is None else None
         model_ref: str = model if model is not None else routed or self._main_model
         runs_on: ModelRef = parse_model_ref(model_ref)
-        if implicit_agent or routed is not None:
+        # A command run asks no model (item 2323): there is none to check.
+        if (implicit_agent or routed is not None) and runs_on.provider != COMMAND_PROVIDER:
             await self.check_model_answers(runs_on)
         level: Effort = runtime.config.models.effort if effort is None else effort
         approval_mode: ApprovalMode = runtime.config.policy.approvals if approvals is None else approvals
@@ -4582,8 +4632,8 @@ class RunManager:
         runtime: Runtime = self._runtime
         names: list[str] = [tool.spec.name for tool in tools_for_mode(runtime.registry, mode)]
         agent: AgentRecord | None = None if agent_id is None else await runtime.store.get_agent(agent_id)
-        if agent is not None and agent.tools:
-            bounds: frozenset[str] = frozenset(agent.tools) | frozenset(AGENT_CORE_TOOLS)
+        bounds: frozenset[str] | None = bounded_tools(agent)
+        if bounds is not None:
             picked: frozenset[str] = picked_groups(picks)
             names = [name for name in names if name in bounds or group_of(name) in picked]
         catalog: SkillCatalog = await asyncio.to_thread(
@@ -4764,9 +4814,10 @@ class RunManager:
         launched: asyncio.Event = asyncio.Event()
         self._launching[run.id] = launched
         try:
-            if parent_run_id is None:
+            if parent_run_id is None and parse_model_ref(model_ref).provider != COMMAND_PROVIDER:
                 # What the chat's next follow-up starts with, from its first run on (item 199): a move of the run
-                # to a standby model later leaves it as it is.
+                # to a standby model later leaves it as it is. A command run's are none (item 2323): the owner's
+                # message in its chat starts a run of a model.
                 await runtime.store.keep_first_chat_choices(
                     thread_id,
                     ChatChoices(

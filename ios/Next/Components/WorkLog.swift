@@ -383,6 +383,42 @@ struct DotNoteRow: View {
     }
 }
 
+/// A helper's report (item 2329): one line, "A helper reported back", under Dot's face; a tap opens the report as the
+/// helper wrote it. Folded at first, as a step is: the report is for the run that asked, and the answer that follows it
+/// says what came of it.
+struct HelperReportRow: View {
+    let text: String
+    @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
+    @State private var open: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Button {
+                open.toggle()
+                disclosureToggled()
+            } label: {
+                HStack(spacing: Space.xs) {
+                    DotFace(size: 18)
+                    Text(String(localized: "A helper reported back", comment: "Chat: a helper that worked in the background brought its report; tap to read it"))
+                        .textRole(.footnote).foregroundStyle(Tone.secondary)
+                    Spacer(minLength: Space.xs)
+                    Symbol(name: open ? "chevron.up" : "chevron.down", context: .chevron).foregroundStyle(Tone.glyph)
+                }
+                .frame(minHeight: Metric.hit)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityValue(open ? String(localized: "Open", comment: "VoiceOver: a folded row is open") : String(localized: "Folded", comment: "VoiceOver: a folded row is closed"))
+            if open {
+                AnswerBody(markdown: text, writing: false)
+                    .padding(.leading, 18 + Space.xs)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// The line of a run whose model could not answer (item 2317, the web's `timeline.modelSwitched`): the model chosen, why,
 /// and the one Dot went on with, so that the chat never names the model chosen while another does the work.
 func modelSwitchWords(from: String, to: String, reason: String) -> String {

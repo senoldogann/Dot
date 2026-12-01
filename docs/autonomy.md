@@ -282,8 +282,9 @@ stored as `left`, the timeline shows it where it was asked, and the run goes on 
 or ends with what it needs in `finish`: each decision as one of its `questions`, a card of its own, anything else in
 `needs_from_user`, neither listed in the answer (item 2130); its status never turns `blocked`. The run's page shows its open questions in the panel at the
 composer's place ([The daemon](daemon.md), item 973), during the run and after it, and `dotx run` prints each one when it is left and lists the open ones after
-the answer. Your answer (`POST /api/approvals/{id}/decision`) goes to the conversation as your message, "Answer to your
-question “…”: …": into the run working there, or else as a new run on it, whose goal is the goal of the run that asked
+the answer. Your answer (`POST /api/approvals/{id}/decision`) goes to the run as your message, "Answer to your
+question “…”: …" (its `steer` event names the question, `question_id`, and the web and the phone show the answer once, on
+the question's own line, item 2332): into the run working there, or else as a new run on it, whose goal is the goal of the run that asked
 with your answer under it (so its goal check and its title keep the task), with the mode, model, reasoning level,
 approval mode and goal mode of the run that asked, and as the agent it ran as, within that agent's bounds (item 482), as
 a resumed run is; the page then opens that run once no other question of the run is open there. A run reads an answer

@@ -30,10 +30,12 @@ import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHA
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
 import { goalCheckNote } from "../answerwords.js";
+import { reportNote } from "../reportnote.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
 import { levelLabel } from "../efforts.js";
 import {
   BACKGROUND_SOURCE,
+  HELPER_REPORT_SOURCE,
   RESUME_SOURCE,
   WELCOME_SOURCE,
   WORK_ORDER_SOURCE,
@@ -2118,16 +2120,23 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const noMessage = followsReaction(run) || run.source === RESUME_SOURCE || run.source === WELCOME_SOURCE;
   // A message of yours that the chat can go back to before: its answer has Retry (item 1185) as it has Edit from here.
   const retriable =
-    ownsMessages && run.rewindable && !noMessage && run.source !== BACKGROUND_SOURCE && run.source !== WORK_ORDER_SOURCE;
+    ownsMessages &&
+    run.rewindable &&
+    !noMessage &&
+    run.source !== BACKGROUND_SOURCE &&
+    run.source !== WORK_ORDER_SOURCE &&
+    run.source !== HELPER_REPORT_SOURCE;
   const goalMessage = noMessage
       ? null
       : run.source === BACKGROUND_SOURCE
         ? backgroundNote(run.goal)
-        : run.source === WORK_ORDER_SOURCE
-          ? workOrderNote(run.goal)
-          : ROUTINE_SOURCES.has(run.source)
-            ? routineMessage({ goal: run.goal, threadId: run.thread_id })
-            : userMessage({ text: run.goal, sentAt: run.created_at, files: [], editFromHere: ownsMessages && run.rewindable ? () => editFromHere(run) : null });
+        : run.source === HELPER_REPORT_SOURCE
+          ? reportNote(run.goal)
+          : run.source === WORK_ORDER_SOURCE
+            ? workOrderNote(run.goal)
+            : ROUTINE_SOURCES.has(run.source)
+              ? routineMessage({ goal: run.goal, threadId: run.thread_id })
+              : userMessage({ text: run.goal, sentAt: run.created_at, files: [], editFromHere: ownsMessages && run.rewindable ? () => editFromHere(run) : null });
   const actorName = agent !== null ? agent.name : dotName();
   // The width of the panel (item 109): chosen on Dot's computer or dragged on the handle beside the panel.
   const stage = createStageSize({ layout });

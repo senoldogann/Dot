@@ -1785,6 +1785,17 @@
         }
       }
     },
+    "A helper reported back": {
+      "comment": "Chat: a helper that worked in the background brought its report; tap to read it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir yardımcı raporunu getirdi"
+          }
+        }
+      }
+    },
     "A key goes to your Mac and is never shown again, here or on the Mac: only its last four characters.": {
       "comment": "AI services: what the page shows of a key",
       "localizations": {
@@ -4651,6 +4662,17 @@
         }
       }
     },
+    "Command, no model": {
+      "comment": "Schedule edit: the command each time runs",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komut, model yok"
+          }
+        }
+      }
+    },
     "Commands": {
       "comment": "Composer picker header: Dot's commands",
       "localizations": {
@@ -7140,6 +7162,17 @@
         }
       }
     },
+    "Drafts": {
+      "comment": "VoiceOver: a row of draft cards in the chat that slides sideways",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taslaklar"
+          }
+        }
+      }
+    },
     "Drag a row by its handle to change the order.": {
       "comment": "This chat's section list: how to reorder (item 2174)",
       "localizations": {
@@ -8284,6 +8317,17 @@
         }
       }
     },
+    "Folded": {
+      "comment": "VoiceOver: a folded row is closed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        }
+      }
+    },
     "Folded, %lld models": {
       "comment": "VoiceOver: a folded provider group; the argument is its model count",
       "localizations": {
@@ -8848,6 +8892,17 @@
         }
       }
     },
+    "Group settings": {
+      "comment": "Home: a group chat's menu, opens its profile",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup ayarları"
+          }
+        }
+      }
+    },
     "Grove": {
       "comment": "Appearance › Theme: sage greys with an ochre accent",
       "localizations": {
@@ -9398,6 +9453,23 @@
         }
       }
     },
+    "In %@, stopped after %lld s": {
+      "comment": "Schedule edit: a command's folder and time limit",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %1$@, stopped after %2$lld s"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ içinde, %lld sn sonra durdurulur"
+          }
+        }
+      }
+    },
     "In Dot": {
       "comment": "Skills elsewhere: Dot has it already",
       "localizations": {
@@ -9427,6 +9499,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Milyon token olarak, Kullanım sayfasının saydığı gibi."
+          }
+        }
+      }
+    },
+    "In the workspace, stopped after %lld s": {
+      "comment": "Schedule edit: a command run in Dot's workspace, and its time limit",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma klasöründe, %lld sn sonra durdurulur"
           }
         }
       }
@@ -10219,6 +10302,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son not"
+          }
+        }
+      }
+    },
+    "Last result": {
+      "comment": "Schedule edit: how a command's newest run ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son sonuç"
           }
         }
       }
@@ -13600,6 +13694,17 @@
         }
       }
     },
+    "Only the team goes. Its bots stay yours, and so do its chats, which stay as chats with Dot.": {
+      "comment": "Confirmation of deleting a group chat: what happens",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ekip gider. Botları sizin kalır, sohbetleri de; onlar Dot ile sohbet olarak kalır."
+          }
+        }
+      }
+    },
     "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": {
       "comment": "Your posts: what the trigger does",
       "localizations": {
@@ -13612,7 +13717,7 @@
       }
     },
     "Open": {
-      "comment": "Self-repair: a problem that is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
+      "comment": "Self-repair: a problem that is open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15611,6 +15716,17 @@
         }
       }
     },
+    "Ready-made bots": {
+      "comment": "Agents: opens the bots to start from (item 2327)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır botlar"
+          }
+        }
+      }
+    },
     "Reasoning": {
       "comment": "Chat settings row: the model's reasoning level\nModel picker: the level of reasoning",
       "localizations": {
@@ -15821,7 +15937,7 @@
       }
     },
     "Remove": {
-      "comment": "AI services: removes the saved key\nChat: takes the hosts a task added back out of the program's scope\nOwn initiative: takes a thing off the list\nPlugins: sends the installed plugin to the Mac's Trash\nQueue sheet: removes a queued message\nWeb search: removes the key",
+      "comment": "AI services: removes the saved key\nChat: takes the hosts a task added back out of the program's scope\nConfirmation button that removes a group chat\nOwn initiative: takes a thing off the list\nPlugins: sends the installed plugin to the Mac's Trash\nQueue sheet: removes a queued message\nWeb search: removes the key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15860,6 +15976,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ modelini favorilerden çıkar"
+          }
+        }
+      }
+    },
+    "Remove %@?": {
+      "comment": "Confirmation of removing a group chat; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kaldırılsın mı?"
           }
         }
       }
@@ -15959,6 +16086,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Silindi, satır %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Remove…": {
+      "comment": "Home: a group chat's menu, asks before removing it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaldır…"
           }
         }
       }

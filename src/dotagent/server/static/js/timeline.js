@@ -5,6 +5,7 @@
 // time it took beside it (item 374), that the reader can fold away. A group is timed from the moment the work began (the
 // start of the run or the last message) to the moment it ended, so the groups of a run add up to the time the run took.
 
+import { reportNote } from "./reportnote.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
 import { approvalCard, fromEvent, LEFT_IN_RUN } from "./approvals.js";
 import { sentFiles, sentPictures } from "./attachments.js";
@@ -525,6 +526,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   // wherever it is; while two or more wait, a bar after the last of them sends the ticked ones together.
   const drafts = new Map();
   const draftBar = draftsBar(() => [...drafts.values()]);
+  // The first draft of each run's scope, or the row its drafts stand in (item 2328).
+  /** @type {WeakMap<object, Element>} */
+  const firstDrafts = new WeakMap();
 
   // `began` is when the run started; `boundary` is when the work since the last message started.
   function makeScope({ runId, actorId: actor, container, panel, parent, began }) {
@@ -1605,6 +1609,15 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         place(scope, userMessage({ text: record.data.owner_text, sentAt: record.ts, files, editFromHere: null }), record.ts);
         return;
       }
+      // A helper's report (item 2329) is Dot's note, folded, never your message.
+      if (record.data.source === "helper_report") {
+        place(scope, reportNote(text), record.ts);
+        return;
+      }
+      // An answer to a question the run left (item 2332): the question's own line shows it, so it is not drawn twice.
+      if (record.data.question_id !== undefined) {
+        return;
+      }
       // Dot's words that you did a step kept for you (item 482) are no message of yours.
       if (record.data.vouches === false) {
         note(scope, record.ts, "hand", clip(text, 400), "");
@@ -1897,7 +1910,20 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     draft_created(scope, record) {
       const made = draftCard(record.data, () => draftBar.paint());
       drafts.set(record.data.id, made);
-      place(scope, made.node, record.ts);
+      // A run's drafts are one row that slides sideways, where its first draft was written (item 2328), as the phone
+      // gathers a chat's drafts in one place: the steps between them stay where they were.
+      const first = firstDrafts.get(scope);
+      if (first === undefined || !first.isConnected) {
+        place(scope, made.node, record.ts);
+        firstDrafts.set(scope, made.node);
+      } else if (first.classList.contains("draft-row")) {
+        first.append(made.node);
+      } else {
+        const row = el("div", { class: "draft-row", role: "group", "aria-label": t("drafts.row") });
+        first.replaceWith(row);
+        row.append(first, made.node);
+        firstDrafts.set(scope, row);
+      }
       draftBar.paint();
       // An answer that came after the run's last event is not in the run's stream: the card reads the draft once.
       made.refresh();

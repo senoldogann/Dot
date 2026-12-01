@@ -10,8 +10,8 @@ from collections.abc import AsyncIterator
 import pytest
 import pytest_asyncio
 
+from dotagent.agent.bounds import AGENT_CORE_TOOLS
 from dotagent.agent.gate import TAINT_EVENTS
-from dotagent.agent.loop import AGENT_CORE_TOOLS
 from dotagent.agent.verify import new_facts
 from dotagent.config import load_default_config
 from dotagent.core.errors import NotFoundError, ToolInputError

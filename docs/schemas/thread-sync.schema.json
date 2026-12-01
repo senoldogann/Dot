@@ -2121,6 +2121,42 @@
       "title": "ScheduleAgent",
       "type": "object"
     },
+    "ScheduleCommand": {
+      "additionalProperties": false,
+      "description": "What a command schedule runs at each firing instead of a model's run (item 2323): a zsh command line, the folder\nit runs in (``None``: Dot's workspace) and the seconds after which it is killed.",
+      "properties": {
+        "command": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Command",
+          "type": "string"
+        },
+        "cwd": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cwd"
+        },
+        "timeout_s": {
+          "minimum": 1,
+          "title": "Timeout S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command",
+        "cwd",
+        "timeout_s"
+      ],
+      "title": "ScheduleCommand",
+      "type": "object"
+    },
     "ScheduleOptions": {
       "additionalProperties": false,
       "description": "How the runs of a schedule are started. ``None`` takes what the configuration says when the schedule fires:\nthe main model, its default reasoning level, the standard speed, the configured approvals, no goal mode, the\nconfigured time zone, ``[scheduler] history_runs`` earlier runs' answers in front of the goal and ``[scheduler]\nsame_chat`` (item 257), and ``[scheduler] stop_after_failures`` for how many failed runs in a row switch a\nrepeating schedule off (item 458), and ``[scheduler] notify`` for how its runs' ends are told (item 461). A\nschedule a run makes keeps that run's choices and its chat (item 291). ``agent_id`` names the owner's agent its runs\nrun as, within that agent's bounds (item 462), and ``None`` is Dot, as every schedule was before.",
@@ -2152,6 +2188,17 @@
             }
           ],
           "title": "Approvals"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScheduleCommand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "effort": {
           "anyOf": [
@@ -2472,6 +2519,18 @@
             }
           ],
           "title": "Last Local"
+        },
+        "last_result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Result"
         },
         "next_local": {
           "anyOf": [

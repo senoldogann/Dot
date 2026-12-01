@@ -38,8 +38,9 @@ import { readFolds, writePref } from "./prefs.js";
 import { isUnverified } from "./runoutcome.js";
 import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
-import { botRow, teamRow } from "./sidebots.js";
-import { botEntries, teamEntries } from "./sidebotwords.js";
+import { deleteBot, removeTeam } from "./botremoval.js";
+import { botRow, teamRow, withMenu } from "./sidebots.js";
+import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onStreamBack, readFailed } from "./state.js";
@@ -876,6 +877,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       "separator",
       { label: t("sidebar.allAgents"), icon: "users", run: () => openPage("#/agents") },
       { label: t("sidebar.newBot"), icon: "plus", run: () => void attempt(openNewBotDialog) },
+      // The ready-made bots (item 2327) stood only inside the Bots page's gallery, where the owner did not find them.
+      { label: t("sidebar.readyBots"), icon: "layers", run: () => openPage(READY_BOTS_HREF) },
     ];
     const box = agentsButton.getBoundingClientRect();
     openMenu({ label: t("sidebar.yourAgents"), items, at: { x: box.left, y: box.bottom + 4 }, back: agentsButton, button: agentsButton });
@@ -960,8 +963,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const recordOf = (id) => agentList.find(({ record }) => record.id === id);
     const rowOf = (entry) => {
       const summary = recordOf(entry.id);
-      return botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
+      const row = botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
+      return withMenu(row, entry.name, () => botActions(entry));
     };
+    const teamOf = (entry) => withMenu(teamRow(entry, ageSlot, entry.id === currentTeam, onNavigate), entry.name, () => teamActions(entry));
     // Dot, the group chats, then the other bots, three of them in sight until Show more (item 2281).
     const entries = [
       ...(dot === undefined ? [] : [{ bot: dot }]),
@@ -973,12 +978,62 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       ...cappedRows(
         "bots",
         entries,
-        (entry) => (entry.group === undefined ? rowOf(entry.bot) : teamRow(entry.group, ageSlot, entry.group.id === currentTeam, onNavigate)),
+        (entry) => (entry.group === undefined ? rowOf(entry.bot) : teamOf(entry.group)),
         () => null,
         (entry) => (entry.group === undefined ? entry.bot.id === openBot : entry.group.id === currentTeam),
       ),
     );
   }
+  // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, and Delete…
+  // with the bot's page's confirmation; Dot is never deleted. Pin and Mute are the phone's own (kept on the phone).
+  /** @returns {Array<import("./menu.js").MenuEntry>} */
+  function botActions(entry) {
+    /** @type {Array<import("./menu.js").MenuEntry>} */
+    const read = entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(botChats(entry.id, chats ?? []))) }] : [];
+    if (entry.id === DOT_ID) {
+      return read;
+    }
+    return [
+      ...read,
+      ...(read.length === 0 ? [] : /** @type {Array<import("./menu.js").MenuEntry>} */ (["separator"])),
+      {
+        label: t("sidebar.deleteAsk"),
+        icon: "trash",
+        danger: true,
+        run: () => attempt(() => leaveWhenGone(deleteBot({ id: entry.id, name: entry.name }), `#/agents/${entry.id}`)),
+      },
+    ];
+  }
+  // A group chat's row's menu (item 2326): Mark read, Group settings (its page, the profile it shares with a bot's,
+  // item 2289) and Remove… with its page's confirmation.
+  /** @returns {Array<import("./menu.js").MenuEntry>} */
+  function teamActions(entry) {
+    return [
+      ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(teamChats(entry.id, chats ?? []))) }] : []),
+      { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}`) },
+      "separator",
+      {
+        label: t("sidebar.removeAsk"),
+        icon: "trash",
+        danger: true,
+        run: () => attempt(() => leaveWhenGone(removeTeam({ id: entry.id, name: entry.name }), `#/teams/${entry.id}`)),
+      },
+    ];
+  }
+  // Every unread one of `own` marked seen, then the list read again: the row loses its dot.
+  async function markAllRead(own) {
+    for (const chat of own.filter((one) => one.unread === true)) {
+      await api.patch(`/threads/${chat.id}`, { seen: true });
+    }
+    await load();
+  }
+  // Once the bot or the team went, its page, if it is the one open, gives way to the Bots page, as its own Delete does.
+  async function leaveWhenGone(gone, page) {
+    if ((await gone) && (location.hash === page || location.hash.startsWith(`${page}/`) || location.hash.startsWith(`${page}?`))) {
+      openPage("#/settings/agents");
+    }
+  }
+
   // The agents' button is marked on the pages of the agents, and the foot's tools on theirs.
   function markAgents() {
     agentsButton.toggleAttribute("data-current", routeTab === "agents");
@@ -1844,8 +1899,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   });
   // The daemon tells of no change of a schedule: a page that made one says so, and the marks of the loops follow.
   window.addEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
-  // Nor of a team's (item 610): the chats with it are named and drawn as the team is now.
+  // Nor of a team's (item 610): the chats with it are named and drawn as the team is now, and the group chats' rows at
+  // the head of the list are the teams as they are now (item 2326: a team removed kept its row).
   window.addEventListener(TEAMS_CHANGED_EVENT, reloadSoon);
+  window.addEventListener(TEAMS_CHANGED_EVENT, reloadFacesSoon);
   // Nor of an agent's (item 835): the faces at the top are the agents as they are now.
   window.addEventListener(AGENTS_CHANGED_EVENT, reloadFacesSoon);
   document.addEventListener("visibilitychange", onBackInView);
@@ -2016,6 +2073,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       stopStream();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
       window.removeEventListener(TEAMS_CHANGED_EVENT, reloadSoon);
+      window.removeEventListener(TEAMS_CHANGED_EVENT, reloadFacesSoon);
       window.removeEventListener(AGENTS_CHANGED_EVENT, reloadFacesSoon);
       document.removeEventListener("visibilitychange", onBackInView);
       window.removeEventListener("focus", onBackInView);

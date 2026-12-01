@@ -242,8 +242,11 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// The owner's words: a run's goal or a message sent into a run. `delivery` is set while it is not yet plain;
     /// `files` are what came with them (item 1992: the photos, videos and files the message carried).
     case owner(id: String, text: String, delivery: Delivery?, files: [AttachedFile])
-    /// A note of Dot's from another run (a helper's report among them), drawn as Dot's row.
+    /// A note of Dot's from another run, drawn as Dot's row.
     case note(id: String, text: String)
+    /// A helper that worked in the background came back (item 2329): its report, folded to one line until opened. The
+    /// text is the report the helper wrote, without the note's words to the model around it.
+    case helperReport(id: String, text: String)
     /// The run's model could not answer and Dot went on with another (a `model_switched` event, item 2317): the model
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
@@ -289,7 +292,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
 
     public var id: String {
         switch self {
-        case .owner(let id, _, _, _), .note(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
+        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
             .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
             id
         case .tool(let entry): entry.id
@@ -472,7 +475,7 @@ private func runItems(
     // with the routine's row.
     let opening: TranscriptItem =
         run.source == "helper_report"
-        ? .note(id: "u:\(run.id)", text: run.goal)
+        ? .helperReport(id: "u:\(run.id)", text: helperReportWords(run.goal))
         : routineSources.contains(run.source)
             ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
             : .owner(id: "u:\(run.id)", text: run.goal, delivery: nil, files: [])
@@ -629,7 +632,12 @@ private func runItems(
             }
         case "steer":
             guard let text: String = event.data["text"]?.string, !text.isEmpty else { continue }
-            if event.data["of_dot"]?.bool == true || event.data["vouches"]?.bool == false {
+            // An answer to a question the run left (item 2332): the question's own line shows it, once.
+            if event.data["question_id"]?.string != nil { continue }
+            // A helper's report read by the run at work (item 2329) folds as the one that starts a run does.
+            if event.data["source"]?.string == "helper_report" {
+                items.append(Built(item: .helperReport(id: "n:\(event.id)", text: helperReportWords(text)), category: .note, start: event.ts, end: event.ts))
+            } else if event.data["of_dot"]?.bool == true || event.data["vouches"]?.bool == false {
                 items.append(Built(item: .note(id: "n:\(event.id)", text: text), category: .note, start: event.ts, end: event.ts))
             } else if let timeline {
                 let delivery: Delivery? = readsAfterStep(steer: event, in: timeline) ? .readsAfterStep : nil
@@ -883,4 +891,13 @@ public func waitsOnHelpers(of chat: ChatProjection, run: String) -> Bool {
         let tool: String = event.data["tool"]?.string?.lowercased() ?? ""
         return helperWaitTools.contains(tool) && event.data["args"]?.object?["wait"]?.bool != false
     }
+}
+
+/// The report a helper's note carries (item 2329): what stands between its `<delegate_content …>` and
+/// `</delegate_content …>` marks, trimmed; the whole note when it has no such marks.
+public func helperReportWords(_ note: String) -> String {
+    guard let open = note.range(of: "<delegate_content"), let openEnd = note[open.upperBound...].range(of: ">"),
+        let close = note[openEnd.upperBound...].range(of: "</delegate_content")
+    else { return note.trimmingCharacters(in: .whitespacesAndNewlines) }
+    return String(note[openEnd.upperBound..<close.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
 }

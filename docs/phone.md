@@ -104,8 +104,9 @@ the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
 **Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
-Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, and under them
-the **Group chats**, each a team's bots' faces, its name and its bots, opening the group chat's profile (item 2285, `GET /api/teams`; the one profile a bot has, item 2289).
+Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, then
+**Ready-made bots** (item 2327: the bots to start from, as the home's + › New bot offers them; one made opens its
+profile), and under them the **Group chats**, each a team's bots' faces, its name and its bots, opening the group chat's profile (item 2285, `GET /api/teams`; the one profile a bot has, item 2289).
 Its **Vault** (item 2118, under Bot) is the web's
 Settings › Vault on the phone: the logins, cards and contact details grouped by kind with their counts, a search that
 finds an item by any of its words, **New item** (a login, a card or a contact), and a row that opens its form to change
@@ -176,7 +177,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    mark and the unread dot, and opens its latest chat under the team's own header, the pill its bots' faces and its
    name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
    in place); the switcher strip holds the team's other chats at work; New chat pushes
-   the team's empty chat. A team with no chat yet, and one just made, opens as a
+   the team's empty chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
+   the pin mark) and Mute, kept on the phone by the team's id; Mark as read while one of its chats is unread; Group
+   settings, its profile; and Remove…, which asks first and removes the team alone (`DELETE /api/teams/{id}`: its bots
+   and its chats stay). A team with no chat yet, and one just made, opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen;
    a team is removed on the Mac), a bot's chat under its

@@ -187,9 +187,11 @@ class ShellArgs(ToolArgs):
     timeout_s: int | None = Field(default=None, ge=1, description="Seconds before the command is killed.")
 
 
-def _classify_shell(
+def classify_shell(
     args: ShellArgs, workspace: Path, protected: tuple[Path, ...], dot_paths: tuple[Path, ...]
 ) -> ActionInfo:
+    """The step of running ``args`` as the policy weighs it: the shell guard's risk and flags, Dot's own and protected
+    folders as ``cwd``, the command as its target. A command schedule's making is weighed from it (item 2323)."""
     cwd: Path = expand_path(args.cwd, workspace) if args.cwd else workspace
     assessment: ShellAssessment = assess_shell(args.command, cwd, workspace, protected, dot_paths)
     flags: tuple[Flag, ...] = assessment.flags
@@ -211,7 +213,7 @@ def _classify_shell(
 
 def build_shell_tool() -> RegisteredTool:
     def classify(args: ShellArgs, ctx: ToolContext) -> ActionInfo:
-        return _classify_shell(args, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths)
+        return classify_shell(args, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths)
 
     async def run(args: ShellArgs, ctx: ToolContext) -> ToolResult:
         shell_config: ShellConfig = ctx.runtime.config.shell

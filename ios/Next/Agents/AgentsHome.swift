@@ -8,14 +8,17 @@ import SwiftUI
 private var agentsMacPlace: String { String(localized: "Agents", comment: "Where on the Mac: the Agents page") }
 
 /// The agents, Dot first, each with its face (item 2285: as the home and the web's sidebar draw it) and its role; one
-/// opens its page. Under them the group chats, each a team's bots' faces, its name and its purpose; one opens the team's
-/// page, whose chats open from it.
+/// opens its page. Under them the ready-made bots (item 2327: they stood only behind the home's + › New bot, where the
+/// owner did not look for them), then the group chats, each a team's bots' faces, its name and its purpose; one opens
+/// the team's page, whose chats open from it.
 struct AgentsHome: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<[AgentListItem]> = .loading
     @State private var teams: [TeamSummary] = []
     /// A chat a team's page opened.
     @State private var chat: String?
+    /// The bot a ready-made one was made as, whose page opens over the templates.
+    @State private var madeBot: String?
 
     var body: some View {
         SettingsScroll(title: String(localized: "Agents", comment: "Title of the agents list")) {
@@ -42,6 +45,18 @@ struct AgentsHome: View {
                         }
                     }
                 }
+                GroupedSection(header: nil, footer: nil) {
+                    NavigationRow(
+                        systemImage: "square.on.square", title: String(localized: "Ready-made bots", comment: "Agents: opens the bots to start from (item 2327)"),
+                        description: nil, detail: nil
+                    ) {
+                        BotTemplatesPage { record in
+                            madeBot = record.id
+                            Task { await load() }
+                        }
+                    }
+                    .accessibilityIdentifier("agents.templates")
+                }
                 if !teams.isEmpty {
                     GroupedSection(
                         header: String(localized: "Group chats", comment: "Home: the group chats' section"),
@@ -63,6 +78,7 @@ struct AgentsHome: View {
             }
         }
         .navigationDestination(item: $chat) { thread in ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil) }
+        .navigationDestination(item: $madeBot) { id in AgentProfilePage(id: id) }
         .task { await load() }
         .refreshable { await load() }
     }

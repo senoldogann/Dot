@@ -7493,6 +7493,53 @@ html[data-chat-details="on"] .chat-internal {
   accent-color: var(--accent);
 }
 
+/* A helper's report (item 2329): a note folded to its line, its report under it once opened. */
+.report-note {
+  display: block;
+}
+
+.report-note-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.report-note-head::-webkit-details-marker {
+  display: none;
+}
+
+.report-note[open] .report-note-head .chev {
+  transform: rotate(180deg);
+}
+
+.report-note-body {
+  margin-top: var(--space-2);
+  color: var(--text);
+}
+
+/* Drafts written one after another: one row that slides sideways, the next card peeking in (item 2328). */
+.draft-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.draft-row > .draft-card {
+  flex: 0 0 min(86%, 34rem);
+  scroll-snap-align: start;
+}
+
+/* The cards of a row are as tall as its tallest, their buttons at the foot. */
+.draft-row > .draft-card .draft-actions {
+  margin-top: auto;
+}
+
 .draft-bar {
   display: flex;
   flex-wrap: wrap;

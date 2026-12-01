@@ -42,7 +42,7 @@ from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ACTING_MODES, RegisteredTool, ToolArgs, ToolResult, make_path_tool
 from dotagent.tools.context import OwnerWords, ToolContext, run_sandbox
 from dotagent.tools.files import _opened, read_action, resolve_path
-from dotagent.tools.shell import ShellArgs, _classify_shell, run_command
+from dotagent.tools.shell import ShellArgs, classify_shell, run_command
 from dotagent.tools.third_party import holds_third_party, mentions_third_party
 from dotagent.tools.web import checked_address
 
@@ -109,7 +109,7 @@ def _when(args: WaitArgs) -> str:
 
 def _classify(args: WaitArgs, ctx: ToolContext) -> ActionInfo:
     if args.command is not None and args.command.strip():
-        shell: ActionInfo = _classify_shell(
+        shell: ActionInfo = classify_shell(
             ShellArgs(command=args.command), ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths
         )
         fetches: bool = assess_shell(

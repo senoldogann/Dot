@@ -2,13 +2,16 @@
 // its conversation, where the first message to it goes. The instructions are written by the bot instructions writer
 // (item 2150) with Write instructions, or on Create when the box is empty, and shown to be read and edited before a
 // second Create saves the bot. What else an agent has (its model, its actions) starts at the defaults and is set on
-// its page later, with Edit.
+// its page later, with Edit. At its foot, the way to the ready-made bots (item 2327), as the phone's New bot has it: the
+// link leaves the dialog, which closes as the address changes.
 
 import { api } from "./api.js";
 import { instructionsWriter } from "./botwriter.js";
 import { el } from "./dom.js";
 import { fallbackLook, rememberLook } from "./actors.js";
 import { t } from "./i18n.js";
+import { icon } from "./icons.js";
+import { READY_BOTS_HREF } from "./sidebotwords.js";
 import { lookPicker } from "./lookpicker.js";
 import { field } from "./panels.js";
 import { formDialog } from "./ui.js";
@@ -52,6 +55,7 @@ export function openNewBot() {
     title: t("newBot.title"),
     body: [el("div", { class: "new-bot" }, look.element), field(t("newBot.does"), brief, ""), instructionsField],
     submitLabel: t("newBot.create"),
+    leading: [el("a", { class: "btn ghost new-bot-templates", href: READY_BOTS_HREF }, icon("layers"), el("span", { class: "label" }, t("newBot.fromTemplate")))],
     valid: () => name.value.trim() !== "" && !writer.writing(),
     submitOnEnter: true,
     size: "narrow",

@@ -12,10 +12,44 @@ struct ChatDrafts: View {
 
     var body: some View {
         let drafts: [DraftRecord] = model.chat(thread)?.view?.drafts ?? []
-        ForEach(drafts, id: \.id) { record in
-            DraftCard(record: record)
+        let open: [DraftRecord] = drafts.filter { draftWaits($0.status) }
+        // Two or more drafts that wait are one row that slides left and right (item 2328, the owner's shot of
+        // 2026-12-01: four drafts of a team's outreach stood one under another), the next card peeking in; the drafts
+        // decided stay quiet lines under it.
+        if open.count > 1 {
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: Space.s) {
+                    ForEach(open, id: \.id) { record in
+                        DraftCard(record: record)
+                            .containerRelativeFrame(.horizontal) { width, _ in width * Self.share }
+                            .frame(maxHeight: .infinity, alignment: .top)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(String(localized: "Drafts", comment: "VoiceOver: a row of draft cards in the chat that slides sideways"))
+            .accessibilityIdentifier("draftsRow")
+            ForEach(drafts.filter { !draftWaits($0.status) }, id: \.id) { record in
+                DraftCard(record: record)
+            }
+        } else {
+            ForEach(drafts, id: \.id) { record in
+                DraftCard(record: record)
+            }
         }
     }
+
+    /// A card's share of the row's width: one in sight with the next peeking in.
+    static let share: CGFloat = 0.86
+}
+
+/// Whether a draft still waits on the owner: not sent yet, or its send failed (the card's Send and Edit stand).
+func draftWaits(_ status: String) -> Bool {
+    status == "waiting" || status == "failed"
 }
 
 struct DraftCard: View {
@@ -37,7 +71,7 @@ struct DraftCard: View {
     }
 
     private var status: String { draft?.status ?? record.status }
-    private var isOpen: Bool { status == "waiting" || status == "failed" }
+    private var isOpen: Bool { draftWaits(status) }
     private var mail: Bool { record.channel == "mail" }
 
     var body: some View {

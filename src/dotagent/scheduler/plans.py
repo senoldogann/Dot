@@ -9,6 +9,7 @@ from dotagent.core.errors import InvalidValueError, StoreError, ToolExecutionErr
 from dotagent.core.types import FrozenModel
 from dotagent.llm.router import parse_model_ref
 from dotagent.scheduler import DAEMON_NOTE
+from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.precheck import ready_check
 from dotagent.scheduler.timing import (
     Timing,
@@ -22,7 +23,7 @@ from dotagent.scheduler.timing import (
 )
 from dotagent.scheduler.watch import forget_state, watch_sources
 from dotagent.store.db import Store
-from dotagent.store.models import DOT_AGENT_ID, ScheduleOptions, ScheduleRecord
+from dotagent.store.models import DOT_AGENT_ID, ScheduleCommand, ScheduleOptions, ScheduleRecord
 
 _GOAL_CHARS: int = 160
 # Options that leave every choice to the configuration at firing time.
@@ -106,6 +107,21 @@ def _check_watch(request: ScheduleRequest) -> None:
         raise InvalidValueError("the watched sources are not as a schedule keeps them", {"sources": list(sources)})
 
 
+def _check_command(request: ScheduleRequest) -> None:
+    """Refuse a command schedule (item 2323) that is not as its firings run it: a task (a research run runs no
+    command), whose goal is what :func:`command_goal` says of its command, with no check or watched sources, which
+    decide whether a model's run is worth waking."""
+    command: ScheduleCommand | None = request.options.command
+    if command is None:
+        return
+    if request.mode != "task":
+        raise InvalidValueError("a command schedule runs as a task", {"mode": request.mode})
+    if request.goal != command_goal(command):
+        raise InvalidValueError("a command schedule's goal says what it runs", {"goal": _clip(request.goal, 200)})
+    if request.options.precheck is not None or request.options.watch:
+        raise InvalidValueError("a command schedule runs no check and watches no sources first", {})
+
+
 async def _check_agent(store: Store, options: ScheduleOptions) -> None:
     """Refuse an agent that is not one of the owner's (item 462): Dot is named by no agent (``None``), and an agent
     that does not exist is not found."""
@@ -161,6 +177,7 @@ async def plan_schedule(
     _check_options(request.options)
     await _check_agent(store, request.options)
     _check_watch(request)
+    _check_command(request)
     await _check_precheck(request)
     zone: ZoneInfo = await schedule_zone(request.options, fallback_zone)
     timing: Timing = plan_timing(request.cron, request.at, zone, config.min_interval_s, now)
@@ -202,6 +219,7 @@ async def create_schedule_off(
     _check_options(request.options)
     await _check_agent(store, request.options)
     _check_watch(request)
+    _check_command(request)
     await _check_precheck(request)
     zone: ZoneInfo = await schedule_zone(request.options, fallback_zone)
     timing: Timing = plan_timing(request.cron, request.at, zone, config.min_interval_s, now)
@@ -255,6 +273,7 @@ async def edit_schedule(
     _check_options(request.options)
     await _check_agent(store, request.options)
     _check_watch(request)
+    _check_command(request)
     await _check_precheck(request)
     zone: ZoneInfo = await schedule_zone(request.options, fallback_zone)
     timing: _EditedTiming = _edited_timing(record, request, zone, config, now)
@@ -322,6 +341,8 @@ def options_text(record: ScheduleRecord) -> str:
     its runs run as (item 462)."""
     options: ScheduleOptions = record.options
     parts: list[str] = [record.mode]
+    if options.command is not None:
+        parts.append("a command, no model")
     if options.agent_id is not None:
         parts.append(f"as agent {options.agent_id}")
     if options.approvals is not None:

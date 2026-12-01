@@ -369,18 +369,25 @@ struct ScheduleEditSheet: View {
                 GroupedSection(header: String(localized: "Name", comment: "Schedule edit: the name"), footer: nil) {
                     TextField(String(localized: "Name", comment: "Schedule edit: the name"), text: $name).textRole(.body).padding(Space.groupedGutter)
                 }
-                GroupedSection(header: String(localized: "What Dot does", comment: "Schedule edit: the goal"), footer: rhythmWords(cron: schedule.record.cron, runAt: schedule.record.cron == nil ? schedule.record.runAt : nil, locale: .current) ?? schedule.when) {
-                    TextField(String(localized: "What Dot does", comment: "Schedule edit: the goal"), text: $goal, axis: .vertical).lineLimit(3...10).textRole(.body).padding(Space.groupedGutter)
+                if let command = schedule.record.options.command {
+                    commandSections(command)
+                } else {
+                    GroupedSection(header: String(localized: "What Dot does", comment: "Schedule edit: the goal"), footer: rhythm) {
+                        TextField(String(localized: "What Dot does", comment: "Schedule edit: the goal"), text: $goal, axis: .vertical).lineLimit(3...10).textRole(.body).padding(Space.groupedGutter)
+                    }
                 }
                 GroupedSection(header: String(localized: "Approvals", comment: "Schedule edit: the approval mode"), footer: nil) {
                     ForEach(scheduleApprovals, id: \.self) { mode in
                         RadioRow(title: approvalWords(mode), description: nil, isSelected: approvals == mode) { approvals = mode }
                     }
-                    ToggleRow(
-                        systemImage: nil, title: String(localized: "Goal mode", comment: "Schedule edit: keep working until the goal is met"),
-                        description: String(localized: "Keeps working until the goal is met", comment: "Schedule edit: what goal mode does"), isOn: $goalMode)
+                    // A command runs with no model: goal mode is none of its (item 2323).
+                    if schedule.record.options.command == nil {
+                        ToggleRow(
+                            systemImage: nil, title: String(localized: "Goal mode", comment: "Schedule edit: keep working until the goal is met"),
+                            description: String(localized: "Keeps working until the goal is met", comment: "Schedule edit: what goal mode does"), isOn: $goalMode)
+                    }
                 }
-                if schedule.record.cron != nil {
+                if schedule.record.cron != nil, schedule.record.options.command == nil {
                     GroupedSection(
                         header: String(localized: "Run only when something changed", comment: "Schedule edit: the watched sources"),
                         footer: String(
@@ -426,6 +433,32 @@ struct ScheduleEditSheet: View {
             approvals = schedule.record.options.approvals
             goalMode = schedule.record.options.goalMode ?? false
             watch = (schedule.record.options.watch ?? []).joined(separator: "\n")
+        }
+    }
+
+    /// When it runs, in words, under what it does.
+    private var rhythm: String {
+        rhythmWords(cron: schedule.record.cron, runAt: schedule.record.cron == nil ? schedule.record.runAt : nil, locale: .current) ?? schedule.when
+    }
+
+    /// What a command schedule runs each time with no model (item 2323), where, and how its newest firing ended; the
+    /// command itself is changed on the Mac, and an edit here keeps it.
+    @ViewBuilder
+    private func commandSections(_ command: ScheduleCommand) -> some View {
+        let folder: String =
+            command.cwd.map { String(localized: "In \($0), stopped after \(command.timeoutS) s", comment: "Schedule edit: a command's folder and time limit") }
+            ?? String(localized: "In the workspace, stopped after \(command.timeoutS) s", comment: "Schedule edit: a command run in Dot's workspace, and its time limit")
+        GroupedSection(header: String(localized: "Command, no model", comment: "Schedule edit: the command each time runs"), footer: "\(folder) · \(rhythm)") {
+            Text(command.command).textRole(.code).foregroundStyle(Tone.text).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
+                .accessibilityIdentifier("schedule.command")
+        }
+        if let last = schedule.lastResult {
+            GroupedSection(header: String(localized: "Last result", comment: "Schedule edit: how a command's newest run ended"), footer: nil) {
+                Text(last).textRole(.code).foregroundStyle(schedule.record.lastStatus == "failed" ? Tone.failure : Tone.text).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
+                    .accessibilityIdentifier("schedule.lastResult")
+            }
         }
     }
 

@@ -2,7 +2,7 @@
 at work and those that ended, as one count (items 507 and 1327), and its name for a screen reader says how
 many there are. The side menu counts the chats at work (item 202). A group chat's row at the head of the sidebar says
 where the chats its team leads stand (item 2277). Scripted runs, served by a real server, wide and on a phone, light and
-dark."""
+dark. A bot's and a group chat's rows have their menu (item 2326)."""
 
 import asyncio
 import re
@@ -149,7 +149,8 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
 ) -> None:
     """Items 835 and 1327: the owner's agents stand in a menu behind the button beside the search (the faces of item 835
     and the rows of a phone's home, item 1259, are one quiet list): each its badge, its name and the count of its
-    chats, to its page while it has no chat, the open one marked; under them All bots and New bot. Wide
+    chats, to its page while it has no chat, the open one marked; under them All bots, New bot and Ready-made bots
+    (item 2327). Wide
     and on a phone, light and dark."""
     _, address = served
     agents: dict[str, str] = {}
@@ -187,6 +188,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                                 re.compile(r"Scout( Two)?\s*0$"),
                                 "All bots",
                                 "New bot",
+                                "Ready-made bots",
                             ]
                         )
                         scout: Locator = items.filter(has_text=re.compile(r"^Scout"))
@@ -242,7 +244,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                         await page.evaluate("() => window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
                     await page.get_by_role("button", name="Your bots", exact=True).click()
                     await expect(page.get_by_role("menu", name="Your bots").get_by_role("menuitem")).to_have_text(
-                        [re.compile(r"Dot\s*0$"), "All bots", "New bot"]
+                        [re.compile(r"Dot\s*0$"), "All bots", "New bot", "Ready-made bots"]
                     )
                     await page.close()
                 finally:
@@ -332,3 +334,86 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
         await runtime.store.delete_threads([chat.id])
         await runtime.store.delete_team(team.id)
         await runtime.store.delete_agent(scribe.id)
+
+
+async def test_a_bots_and_a_group_chats_row_have_their_menu(
+    runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
+) -> None:
+    """Item 2326: holding a group chat's row showed nothing, and a bot's row had no menu either. A right-click, the
+    context-menu key and the row's "…" open it: a group chat's Mark read while one of its chats is unread, Group
+    settings to its page and Remove… with its page's confirmation; a bot's Delete… with its page's; Dot with nothing
+    unread has none. Wide and on a phone, light and dark."""
+    _, address = served
+    scribe: AgentRecord = await runtime.store.create_agent(
+        "Scribe", "Writes the weekly note", "", SCRIPTED_MODEL, None, None, (), None, None
+    )
+    team: TeamRecord = await runtime.store.create_team("Desk", "Plans the launch", [scribe.id], None)
+    chat: ThreadRecord = await runtime.store.create_thread("Plan the launch", "ui", team.id)
+    run: RunRecord = await runtime.store.create_run(
+        chat.id, "Plan the launch", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "yolo", False,
+        None, None, None,
+    )  # fmt: skip
+    assert await runtime.store.finish_run(run.id, "done", "The launch plan is in plan.md.")
+    # The module's daemon keeps the chats of the tests before this one: Dot's are read, so that it has nothing unread.
+    for each in await runtime.store.list_threads(1000):
+        if each.id != chat.id:
+            await runtime.store.see_thread(each.id, True)
+    try:
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                for width, scheme in _SHOTS[1:3]:
+                    page: Page = await _open_sidebar(browser, address, width, scheme)
+                    row: Locator = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                    await row.click(button="right")
+                    menu: Locator = page.get_by_role("menu", name="Desk")
+                    await expect(menu.get_by_role("menuitem")).to_have_text(["Mark read", "Group settings", "Remove…"])
+                    await page.screenshot(path=str(tmp_path / f"team-menu-{width}-{scheme}.png"))
+                    await expect(menu.get_by_role("menuitem").first).to_be_focused()
+                    await page.keyboard.press("Escape")
+                    await expect(menu).to_have_count(0)
+                    await expect(row).to_be_focused()
+                    await page.close()
+                page = await _open_sidebar(browser, address, 1280, "light")
+                row = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                await row.click(button="right")
+                menu = page.get_by_role("menu", name="Desk")
+                await menu.get_by_role("menuitem", name="Mark read").click()
+                await expect(row.locator(".side-bot-unread")).to_have_count(0)
+                # The context-menu key opens it from the focused row, with nothing unread now.
+                await row.focus()
+                await page.keyboard.press("ContextMenu")
+                await expect(menu.get_by_role("menuitem")).to_have_text(["Group settings", "Remove…"])
+                await menu.get_by_role("menuitem", name="Group settings").click()
+                await expect(page).to_have_url(f"{address}/#/teams/{team.id}")
+                # Dot with nothing unread has no menu.
+                await page.locator(".side-bots .side-bot[data-bot='dot']").click(button="right")
+                await expect(page.get_by_role("menu")).to_have_count(0)
+                await page.mouse.click(5, 5)
+                # The row's "…", where the pointer rests, removes the team as its page does, and its page gives way.
+                await row.hover()
+                await page.get_by_role("button", name="More for Desk").click()
+                await menu.get_by_role("menuitem", name="Remove…").click()
+                dialog: Locator = page.get_by_role("dialog")
+                await expect(dialog).to_contain_text("Remove Desk?")
+                await dialog.get_by_role("button", name="Remove").click()
+                await expect(page).to_have_url(f"{address}/#/settings/agents")
+                await page.get_by_role("navigation", name="Settings").get_by_role("link", name="Back to chats").click()
+                await expect(page.locator(f".side-bots .side-team[data-team='{team.id}']")).to_have_count(0)
+                assert [each.id for each in await runtime.store.list_teams()] == []
+                bot: Locator = page.locator(f".side-bots .side-bot[data-bot='{scribe.id}']")
+                await bot.click(button="right")
+                await page.get_by_role("menu", name="Scribe").get_by_role("menuitem", name="Delete…").click()
+                await expect(dialog).to_contain_text("Delete Scribe?")
+                await dialog.get_by_role("button", name="Delete").click()
+                await expect(bot).to_have_count(0)
+                assert scribe.id not in [each.id for each in await runtime.store.list_agents()]
+                await page.close()
+            finally:
+                await browser.close()
+    finally:
+        await runtime.store.delete_threads([chat.id])
+        if team.id in [each.id for each in await runtime.store.list_teams()]:
+            await runtime.store.delete_team(team.id)
+        if scribe.id in [each.id for each in await runtime.store.list_agents()]:
+            await runtime.store.delete_agent(scribe.id)

@@ -1239,8 +1239,10 @@ asking, with nothing sent. Nothing goes out before Send, whatever the run's appr
 how a run has you look first, and the run goes on at once without waiting for your answer. Writing a draft changes
 nothing outside Dot, so the policy allows it (a `notes_write` action, `safe`); a key in it, in an address too, is
 refused as it is anywhere else. The tool is in the `drafts` group, and its tool result tells the model not to send the same message
-another way. While two or more drafts wait, each card has a tick, and a bar after the last of them sends the ticked
-ones together, one after the other, each with its own words. A draft can be answered long after its run ended, and on
+another way. A run's drafts stand in one row that slides sideways where its first draft was written, each card as tall
+as the tallest and the next one peeking in, and the phone draws the chat's waiting drafts so (item 2328: four drafts of
+a team's outreach stood one under another on the owner's phone). While two or more drafts wait, each card has a tick,
+and a bar after the row sends the ticked ones together, one after the other, each with its own words. A draft can be answered long after its run ended, and on
 another screen: an open page shows the answer as it comes (the lifecycle stream carries `draft_decided`), and the
 phone hears of every new draft ("Dot drafted an email", with the recipients and the subject), as the web UI's
 notification says it. A message draft to a number or address you paired with the iMessage channel is refused, when the
@@ -1360,7 +1362,8 @@ working in the background, the helper is not stopped, and the run reads the mess
 report is not lost. When it ends, its chat is told as a command in the background that ended is (item 229): the run at
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:
 "helper_report"` and the helper's `helper_run_id`, item 1686, so a client draws it as Dot's row, not the owner's
-message; every other note of Dot's from another run says `of_dot: true`), and a chat with no run at work gets a run
+message; the web and the phone fold it to one line, "A helper reported back", that opens to the report alone, without
+the note's words to the model, item 2329; every other note of Dot's from another run says `of_dot: true`), and a chat with no run at work gets a run
 started to read it (its source is `helper_report`, with the chat's choices and agent), unless the chat's queue holds or
 waits, its newest run did not end done or the emergency stop is on: the next run of the chat then reads it at its first
 step, so the queue and its order stay as they were. A newest run that nothing of yours ended does not hold the report

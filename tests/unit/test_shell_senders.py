@@ -9,7 +9,7 @@ import pytest
 
 from dotagent.policy.engine import decide
 from dotagent.policy.types import ActionInfo, Flag
-from dotagent.tools.shell import ShellArgs, _classify_shell
+from dotagent.tools.shell import ShellArgs, classify_shell
 
 PUBLISHES: tuple[str, ...] = (
     "npm publish",
@@ -130,7 +130,7 @@ READS: tuple[str, ...] = (
 
 
 def _info(line: str, workspace: Path) -> ActionInfo:
-    return _classify_shell(ShellArgs(command=line), workspace, (), ())
+    return classify_shell(ShellArgs(command=line), workspace, (), ())
 
 
 def _asked(info: ActionInfo, tainted: bool) -> bool:

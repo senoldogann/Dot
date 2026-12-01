@@ -3,8 +3,10 @@
 ## Bots
 
 **The Bots page** is in three parts, one shown at a time and the last one kept in this browser (item 1136): **Bots**
-(Dot and your bots as cards, then the ready-made bots and teams), **Teams** and **Orders** (the work orders). **New bot** stands beside the tabs; **New team**, **Import a bot** and **Handoffs** are under the "…"
-next to it.
+(Dot and your bots as cards, then the ready-made bots and teams), **Teams** and **Orders** (the work orders). **New bot** stands beside the tabs; **New team**, **Import a bot**, **Ready-made bots** and **Handoffs** are under
+the "…" next to it. **Ready-made bots** (item 2327), the sidebar's bots menu and the new-bot dialog's **Start from a
+ready-made bot** lead to `#/settings/agents?ready=bots`: the Bots part with the single ready-made bots shown and
+scrolled into sight; the iPhone app has them under Settings › Agents too.
 
 **The instructions writer** (item 2150) writes a bot's instructions for you: **Write instructions** under the
 instructions of the new-bot dialog, of the bot editor and of the iPhone app's new bot, or **Create** with the

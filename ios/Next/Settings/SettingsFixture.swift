@@ -668,6 +668,13 @@
                     // Its runs go on in a chat of the team Desk: the group chat's Routines (item 2289).
                     one("sch_week", "Weekly review", "0 18 * * 5", true, now + 2 * 86400, now - 5 * 86400, "done", 0, "Fridays at 18:00")
                         .replacingOccurrences(of: #""thread_id":null"#, with: #""thread_id":"thr_desk1""#),
+                    // A command each time, with no model (item 2323): its command and its last result.
+                    one("sch_games", "Daily games", "0 9 * * *", true, now + 7200, now - 79200, "failed", 1, "Every day at 09:00")
+                        .replacingOccurrences(
+                            of: #""from_outside":false}"#,
+                            with: #""from_outside":false,"command":{"command":"./run-daily.sh","cwd":"~/linkedin-games","timeout_s":300}}"#
+                        )
+                        .replacingOccurrences(of: #""ran_once":false}"#, with: #""ran_once":false,"last_result":"[exit 1 in 4.2s]\nError: the page did not load."}"#),
                 ].joined(separator: ",") + "]"
         }
 
