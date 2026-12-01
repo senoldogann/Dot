@@ -9,6 +9,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2331](2331.md) | done | 2026-12-01 | A Mail draft is sent once more after Mail crashed before the send |
 | [2330](2330.md) | done | 2026-12-01 | MCP servers may ask Dot to confirm a call |
 | [2324](2324.md) | done | 2026-12-01 | A run works in Dot's browser and never copies a browser's session |
+| [2322](2322.md) | done | 2026-12-01 | A run loads an unpacked Chrome extension into Dot's own browser |
 | [2318](2318.md) | done | 2026-12-01 | A login fills on every host of its domain |
 | [2317](2317.md) | done | 2026-12-01 | The phone says when a run's model was replaced |
 | [2315](2315.md) | done | 2026-12-01 | Chat bubbles as the phone draws them |
