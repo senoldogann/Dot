@@ -10,6 +10,7 @@ import asyncio
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 import pytest
@@ -256,3 +257,98 @@ async def test_with_one_task_a_chat_the_answer_goes_to_the_run_at_work_as_before
         await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
         await manager.decide(question.id, True, UI_SOURCE, "me@example.com")
         assert await runtime.store.list_queued(form.thread_id) == []
+
+
+class _Asked(_Model):
+    """As :class:`_Model`, and a run whose messages hold ``ALPHA`` (the first answer) looks at a folder once, so that it
+    reads what reached it before its second step, then finishes. Every request is kept (``said``)."""
+
+    def __init__(self, gates: dict[str, asyncio.Event], folder: str) -> None:
+        super().__init__(gates)
+        self.folder: str = folder
+        self.said: list[str] = []
+        self.looked: bool = False
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        said: str = "\n".join(message.content for message in request.messages if message.role == "user")
+        self.said.append(said)
+        if "ALPHA" in said and not self.looked and not any(spec.name == ROUTE_TOOL for spec in request.tools):
+            await self.gates["ALPHA"].wait()
+            self.looked = True
+            look: ScriptedTurn = ScriptedTurn(
+                text="", calls=(ScriptedCall(tool="list_dir", arguments={"path": self.folder}),)
+            )
+            return await ScriptedProvider(_PROVIDER, [look]).complete(request, sink)
+        return await super().complete(request, sink)
+
+
+async def test_the_answers_to_several_questions_reach_the_run_the_first_answer_started(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2280: a run that left three questions has ended; the first answer starts its continuation and the other two,
+    given while it works, reach it as answers instead of waiting in the queue behind it; it is told which questions are
+    still open, so that it does not ask them again."""
+    gates: dict[str, asyncio.Event] = {"FORM": asyncio.Event(), "ALPHA": asyncio.Event()}
+    model: _Asked = _Asked(gates, str(tmp_path))
+    async with _served(login_env, model, 2) as (runtime, manager, _client):
+        form: RunRecord = await _start(manager, "Fill the FORM on the site.", None)
+        questions: list[ApprovalRecord] = [
+            await runtime.approvals.leave(form.id, ASK_USER_TOOL, asked, "low", {"question": asked})
+            for asked in ("Weekends a month?", "Your birth date?", "Which shifts suit you?")
+        ]
+        gates["FORM"].set()
+        await _ended(runtime, form.id)
+        await manager.decide(questions[0].id, True, UI_SOURCE, "ALPHA two weekends")
+
+        async def continued() -> bool:
+            return (await runtime.store.list_runs(1, form.thread_id))[0].id != form.id
+
+        await _until(continued, "the continuation of the form task")
+        (after,) = await runtime.store.list_runs(1, form.thread_id)
+        await manager.decide(questions[1].id, True, UI_SOURCE, "01.01.2001")
+        await manager.decide(questions[2].id, True, UI_SOURCE, "Mornings")
+        assert await runtime.store.list_queued(form.thread_id) == [], "the answers wait behind their own task"
+        gates["ALPHA"].set()
+        assert (await _ended(runtime, after.id)).status == "done"
+        # One run went on with the task, and it read both later answers as answers to their questions.
+        assert [run.id for run in await runtime.store.list_runs(10, form.thread_id)] == [after.id, form.id]
+        first: str = next(said for said in model.said if "ALPHA" in said)
+        assert "Your birth date?" in first and "Which shifts suit you?" in first and "do not ask them again" in first
+        assert "Weekends a month?" not in first.split("[system note]")[1]
+        last: str = model.said[-1]
+        assert "Answer to your question “Your birth date?”: 01.01.2001" in last
+        assert "Answer to your question “Which shifts suit you?”: Mornings" in last
+
+
+async def test_send_now_hands_a_queued_answer_to_the_run_that_goes_on_with_its_task(login_env: dict[str, str]) -> None:
+    """Item 2280: two answers waited behind another task; when it ended, the first started the asker's continuation and
+    the second went to that run with it, instead of waiting for it to end and starting the same task once more."""
+    gates: dict[str, asyncio.Event] = {"FORM": asyncio.Event(), "XCOM": asyncio.Event(), "ALPHA": asyncio.Event()}
+    model: _Asked = _Asked(gates, "/")
+    async with _served(login_env, model, 2) as (runtime, manager, _client):
+        form: RunRecord = await _start(manager, "Fill the FORM on the site.", None)
+        first: ApprovalRecord = await runtime.approvals.leave(
+            form.id, ASK_USER_TOOL, "Weekends a month?", "low", {"question": "Weekends a month?"}
+        )
+        second: ApprovalRecord = await runtime.approvals.leave(
+            form.id, ASK_USER_TOOL, "Your birth date?", "low", {"question": "Your birth date?"}
+        )
+        gates["FORM"].set()
+        await _ended(runtime, form.id)
+        other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
+        await manager.decide(first.id, True, UI_SOURCE, "ALPHA two weekends")
+        await manager.decide(second.id, True, UI_SOURCE, "01.01.2001")
+        assert len(await runtime.store.list_queued(form.thread_id)) == 2, "both wait behind the other task"
+        gates["XCOM"].set()
+        await _ended(runtime, other.id)
+
+        async def continued() -> bool:
+            return (await runtime.store.list_runs(1, form.thread_id))[0].id not in (form.id, other.id)
+
+        await _until(continued, "the continuation of the form task")
+        (after,) = await runtime.store.list_runs(1, form.thread_id)
+        assert await runtime.store.list_queued(form.thread_id) == [], "the second answer went with the first"
+        gates["ALPHA"].set()
+        assert (await _ended(runtime, after.id)).status == "done"
+        assert len(await runtime.store.list_runs(10, form.thread_id)) == 3
+        assert "Answer to your question “Your birth date?”: 01.01.2001" in model.said[-1]
