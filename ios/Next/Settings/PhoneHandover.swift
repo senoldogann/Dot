@@ -164,9 +164,13 @@ struct PaymentPasskeysSection: View {
                     ForEach(keys.passkeys) { passkey in
                         if passkey.confirmedBy == nil {
                             Button { Task { await confirm(passkey) } } label: {
+                                // What the owner needs to spot one they did not make (item 2347): where it was made,
+                                // its name and when.
                                 ListRow(
                                     systemImage: "person.badge.key", title: passkey.label,
-                                    description: String(localized: "Confirm with Face ID (\(passkey.origin))", comment: "This Mac: a passkey that waits for this phone"),
+                                    description: String(
+                                        localized: "Made at \(passkey.origin), \(addedWords(passkey.createdAt)). Confirm with Face ID only if you made it.",
+                                        comment: "This Mac: a passkey that waits for this phone: its origin and when it was added"),
                                     accessory: .none)
                             }
                             .buttonStyle(RowPressStyle())
@@ -187,6 +191,10 @@ struct PaymentPasskeysSection: View {
 
     private func load() async {
         if case .loaded(let found) = await model.read({ api throws(DaemonRequestError) in try await api.paymentKeys() }) { keys = found }
+    }
+
+    private func addedWords(_ at: Double) -> String {
+        Date(timeIntervalSince1970: at).formatted(date: .abbreviated, time: .shortened)
     }
 
     private func confirm(_ passkey: PaymentPasskey) async {

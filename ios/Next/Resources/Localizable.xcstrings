@@ -4937,17 +4937,6 @@
         }
       }
     },
-    "Confirm with Face ID (%@)": {
-      "comment": "This Mac: a passkey that waits for this phone",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID ile onaylayın (%@)"
-          }
-        }
-      }
-    },
     "Confirmations": {
       "comment": "General section: which actions ask first",
       "localizations": {
@@ -11253,6 +11242,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac uykuda veya ulaşılamıyor · son bağlantı %@"
+          }
+        }
+      }
+    },
+    "Made at %@, %@. Confirm with Face ID only if you made it.": {
+      "comment": "This Mac: a passkey that waits for this phone: its origin and when it was added",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made at %1$@, %2$@. Confirm with Face ID only if you made it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ adresinde, %2$@ tarihinde yapıldı. Yalnız kendiniz yaptıysanız Face ID ile onaylayın."
           }
         }
       }
