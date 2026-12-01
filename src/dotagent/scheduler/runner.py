@@ -122,6 +122,7 @@ from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
 from dotagent.store.db import Store
+from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, prune_loop_states
 from dotagent.store.models import (
     WORKING_STATUSES,
     AgentRecord,
@@ -257,11 +258,9 @@ class Scheduler:
     """
 
     def __init__(self, runtime: Runtime, manager: RunManager, scout: bool = False) -> None:
-        """``scout`` lets the plugin scout's night start (item 711), and the repair night (item 921): the daemon's
-        scheduler alone, since a night reads GitHub, calls the review model or runs Claude Code, which a scheduler made
-        elsewhere (a test ticking its own clock) must not."""
+        """``scout`` enables daemon-only jobs: the plugin scout, self-repair and store maintenance."""
         self._runtime: Runtime = runtime
-        self._may_scout: bool = scout
+        self._daemon_jobs: bool = scout
         self._manager: RunManager = manager
         self._zone: ZoneInfo = runtime.schedule_zone
         self._in_flight: dict[str, str] = {}
@@ -279,6 +278,8 @@ class Scheduler:
         # The plugin scout's night (item 711), timed like the reflection.
         self._scouted_from: float = time.time()
         self._scouting: asyncio.Task[None] | None = None
+        self._store_maintained_from: float = time.time()
+        self._maintaining_store: asyncio.Task[None] | None = None
         # The manager review of the team (item 2068), when the owner turned it on.
         self._team_reviewing: asyncio.Task[None] | None = None
         # The repair night (item 921), timed like the reflection.
@@ -348,6 +349,8 @@ class Scheduler:
         scouting: asyncio.Task[None] | None = self._scouting
         if scouting is not None:
             scouting.cancel()
+        if self._maintaining_store is not None:
+            self._maintaining_store.cancel()
         repairing: asyncio.Task[None] | None = self._repairing
         if repairing is not None:
             repairing.cancel()
@@ -383,6 +386,10 @@ class Scheduler:
             await asyncio.wait({self._stepping})
         if self._scouting is not None:
             await asyncio.wait({self._scouting})
+        if self._maintaining_store is not None:
+            await asyncio.wait({self._maintaining_store})
+            if not self._maintaining_store.cancelled():
+                self._maintaining_store.result()
         if self._repairing is not None:
             await asyncio.wait({self._repairing})
         if self._team_reviewing is not None:
@@ -439,6 +446,7 @@ class Scheduler:
             self._reflect_if_due,
             self._step_if_due,
             self._scout_if_due,
+            self._maintain_store_if_due,
             self._team_review_if_due,
             self._repair_if_due,
             self._check_learning,
@@ -631,7 +639,7 @@ class Scheduler:
                 log.info("repair_stopped_by_emergency_stop")
             return
         config = self._runtime.config.repair
-        if not self._may_scout or not config.repo or config.time == REFLECTION_OFF:
+        if not self._daemon_jobs or not config.repo or config.time == REFLECTION_OFF:
             return
         if self._repairing is not None and not self._repairing.done():
             return
@@ -714,6 +722,18 @@ class Scheduler:
         self._stepped_from = now
         self._stepping = asyncio.create_task(self._step(now), name="harness-step")
 
+    async def _maintain_store_if_due(self, now: float) -> None:
+        """Run periodic store maintenance off the scheduler's firing path."""
+        if not self._daemon_jobs or now < self._store_maintained_from + STORE_MAINTENANCE_INTERVAL_S:
+            return
+        if self._maintaining_store is not None:
+            if not self._maintaining_store.done():
+                return
+            completed, self._maintaining_store = self._maintaining_store, None
+            completed.result()
+        self._store_maintained_from = now
+        self._maintaining_store = asyncio.create_task(prune_loop_states(self._runtime.store), name="store-maintenance")
+
     async def _scout_if_due(self, now: float) -> None:
         """Start the plugin scout's night (item 711) in a task when its daily time has passed since its last night
         (or the last attempt); never while one is under way (the scheduler's, or a Look now, which then counts as the
@@ -725,7 +745,7 @@ class Scheduler:
                 self._scouting.cancel()
                 log.info("scout_stopped_by_emergency_stop")
             return
-        if not self._may_scout or (self._scouting is not None and not self._scouting.done()):
+        if not self._daemon_jobs or (self._scouting is not None and not self._scouting.done()):
             return
         scout_time: str = self._runtime.config.scout.time
         if scout_time == REFLECTION_OFF:
@@ -748,7 +768,7 @@ class Scheduler:
         """Start the manager review of the team (item 2068) in a task when the owner turned it on and its period has
         passed since its last try; the daemon's scheduler alone (its manager's model is asked), never while one is
         under way, and none while the emergency stop is engaged."""
-        if not self._may_scout or await _emergency_stop_engaged():
+        if not self._daemon_jobs or await _emergency_stop_engaged():
             return
         if self._team_reviewing is not None and not self._team_reviewing.done():
             return

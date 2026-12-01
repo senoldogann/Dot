@@ -429,6 +429,8 @@ _VACUUM_PAGES: int = 1000
 PROMPT_PIN_KEY: str = "prompt_pin:"
 # How many rows of stored text a delete reads at a time, to find the screenshots still named (``_named_images``).
 _ROWS_PER_READ: int = 2000
+# Snapshot payloads can be large, so commit their removal in smaller batches than ordinary reads.
+_SUPERSEDED_EVENTS_PER_WRITE: int = 128
 # The random bytes of a shown page's id. The id is all that serves the page (``GET /pages/<id>``), so it is too
 # long to guess, as the API's token is.
 _PAGE_ID_BYTES: int = 18
@@ -4935,6 +4937,27 @@ class Store:
         )
         await self._db.commit()
         return cursor.rowcount
+
+    async def forget_superseded_events(self, kind: str) -> int:
+        """Keep the highest event ID of this kind for every run. Find IDs without a write transaction and delete
+        in short transactions, so other writers can commit between batches."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT id FROM (SELECT id, MAX(id) OVER (PARTITION BY run_id) AS newest FROM events WHERE kind = ?)"
+            " WHERE id < newest",
+            (kind,),
+        )
+        deleted: int = 0
+        for start in range(0, len(rows), _SUPERSEDED_EVENTS_PER_WRITE):
+            ids: tuple[int, ...] = tuple(int(row["id"]) for row in rows[start : start + _SUPERSEDED_EVENTS_PER_WRITE])
+            deleted += await self._delete_events_by_id(ids)
+        return deleted
+
+    @_writing
+    async def _delete_events_by_id(self, ids: tuple[int, ...]) -> int:
+        marks: str = ", ".join("?" for _ in ids)
+        async with self._db.execute(f"DELETE FROM events WHERE id IN ({marks})", ids) as cursor:
+            await self._db.commit()
+            return cursor.rowcount
 
     async def last_event(self, run_id: str, kind: str) -> EventRecord | None:
         """The newest event of ``kind`` of a run, or ``None`` when it has none."""
