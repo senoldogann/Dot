@@ -1128,6 +1128,17 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("open x.webloc", "allow", "allow", "ask"),
     ("open x.fileloc", "ask", "ask", "ask"),
     ("open notes/today.md", "allow", "allow", "allow"),
+    # A file: address is judged as the path macOS opens: its query and fragment dropped, its escapes read (item 2387,
+    # the independent review of the branch).
+    ("open 'file:///tmp/evil.command?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/evil.command#x'", "ask", "ask", "ask"),
+    ("open file:///tmp/evil.comman%64", "ask", "ask", "ask"),
+    ("open 'file:///tmp/x.fileloc?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/evil.mobileconfig?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/evil.pk%67'", "ask", "ask", "ask"),
+    ("open 'file:///System/Applications/Utilities/Terminal.app?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/x.webloc#'", "allow", "allow", "ask"),
+    ("open file:///tmp/report.pdf", "allow", "allow", "allow"),
 ]
 
 

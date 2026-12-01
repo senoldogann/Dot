@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, replace
 from itertools import takewhile
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from dotagent.core.errors import NulCharacterError
 from dotagent.core.types import FrozenModel
@@ -3912,7 +3913,7 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
             return [_finding("high", ("system_settings",), "sysctl changes kernel settings")]
         return [_finding("safe", (), "sysctl")]
     if command == "open":
-        opened: list[str] = [target.casefold().rstrip("/") for target in _positional(args)]
+        opened: list[str] = [_open_target(target) for target in _positional(args)]
         if any(target.endswith(_OPEN_INSTALLS) for target in opened):
             return [_finding("medium", ("install",), "opens an installer package")]
         if any(target.endswith(".mobileconfig") for target in opened):
@@ -4015,8 +4016,22 @@ def _open_operands(args: list[str]) -> tuple[list[str], list[str]]:
         elif word == "--args":
             break
         elif not word.startswith("-"):
-            files.append(word.casefold().rstrip("/"))
+            files.append(_open_target(word))
     return apps, files
+
+
+def _open_target(word: str) -> str:
+    """What ``open`` opens for ``word``, without letter case and a trailing slash: a ``file:`` address as the path macOS
+    opens, its ``%`` escapes read and its query and fragment dropped, so that ``file:///tmp/x.command?`` is judged as
+    ``/tmp/x.command`` (item 2387, the independent review of the branch); any other word as written."""
+    folded: str = word.casefold()
+    if _OPEN_SCHEME.match(folded) is None or not folded.startswith("file:"):
+        return folded.rstrip("/")
+    try:
+        path: str = urlsplit(folded).path
+    except ValueError:
+        return folded.rstrip("/")
+    return unquote(path).rstrip("/")
 
 
 def _shell_statements(script: str) -> list[str]:
