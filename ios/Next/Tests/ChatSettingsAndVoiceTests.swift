@@ -192,6 +192,26 @@ final class ChatSettingsAndVoiceTests: XCTestCase {
         XCTAssertEqual(micLevel(rms: 0.001), 0, accuracy: 0.05, "-60 dB is silence")
     }
 
+    private func run(_ id: String, parent: String?, model: String) -> RunRecord {
+        RunRecord(
+            id: id, threadId: "thr_\(id)", goal: "g", mode: "task", model: model, status: "running", createdAt: 1, finishedAt: nil,
+            result: "", parentRunId: parent, source: "ui", effort: "medium", inputTokens: nil, outputTokens: nil, approvals: nil,
+            followsReaction: nil)
+    }
+
+    /// Item 2290: a chat with no kept choices follows up on what its own last run ran on; in a helper's own chat that is
+    /// the helper's run, which has a parent, never the daemon's default.
+    func testAFollowUpStartsWithWhatTheChatsOwnRunRanOn() {
+        let helper: RunRecord = run("run_h", parent: "run_main", model: "opencode_go:glm-5.3-flash")
+        XCTAssertEqual(followUpChoices(kept: nil, runs: [helper], helperRunIds: []).model, "opencode_go:glm-5.3-flash", "a helper's own chat")
+        let main: RunRecord = run("run_main", parent: nil, model: "anthropic:claude-sonnet-5-5")
+        XCTAssertEqual(
+            followUpChoices(kept: nil, runs: [main, helper], helperRunIds: ["run_h"]).model, "anthropic:claude-sonnet-5-5",
+            "the parent's chat follows its own run, not a helper's")
+        let kept: ChatChoices = ChatChoices.daemons.with(model: "openai:gpt-6.2-sol", effort: nil)
+        XCTAssertEqual(followUpChoices(kept: kept, runs: [main], helperRunIds: []).model, "openai:gpt-6.2-sol", "what is kept for the chat wins")
+    }
+
     func testTheWordsHeardGoAfterWhatWasTyped() {
         XCTAssertEqual(DictationText.merged(base: "", heard: " merhaba "), "merhaba")
         XCTAssertEqual(DictationText.merged(base: "Hi ", heard: "there"), "Hi there")
