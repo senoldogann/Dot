@@ -7,6 +7,11 @@ or removed without a row here.
 The shell is `settings.js` (the settings' breadcrumb, sheet and pages; the nav in the sidebar is `settingsnav.js`); the
 home page is `runs.js`, and one run is `run.js`.
 
+Settings › General keeps the interface language in this browser, with English as the default. On opening, `i18n.js`
+loads the selected catalogue before the modules that draw the interface run. Selecting a different language reloads
+the page to apply it throughout. The service worker keeps catalogue files by build as the browser fetches them, so
+switching to a language whose catalogue has yet to be kept needs a connection to the daemon.
+
 ## The shell around every page (items 1327 to 1330)
 
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list

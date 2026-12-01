@@ -653,7 +653,7 @@ says why in `dotx.log`.
 
 The daemon answers with gzip what a browser asks it for that way (item 381): the pages' scripts and sheets and the API's
 answers, past 1 KiB; the event streams go as they are written, and the fonts and the images, compressed already, as they
-are. The page names the modules its script reaches on opening (`modulepreload`), so a phone asks for them at once
+are. The page names the modules its entry script imports statically (`modulepreload`), so a phone asks for them at once
 instead of one import after another; a page that is not the chat or the home loads its script when it is first asked
 for, and the browser fetches those scripts once it is idle, so that the first one asked for opens at once (item 388).
 

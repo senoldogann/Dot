@@ -25,7 +25,7 @@ import { tellShellLanguage } from "./shelllanguage.js";
 import { requestCompose } from "./shortcuts.js";
 import { clearStage } from "./stage.js";
 import { getSnapshot, onChange, refresh, runLifecycle } from "./state.js";
-import { goTo, takesThePlace, touchScreen } from "./hop.js";
+import { goTo, takeOpeningHash, takesThePlace, touchScreen } from "./hop.js";
 import { applyStoredDensity, applyStoredWork, PHONE } from "./layout.js";
 import { LAST_CHAT_KEY, openedAtLastChat, readPref, writePref } from "./prefs.js";
 import { applyStoredScheme, applyStoredTheme, followBarColour } from "./theme.js";
@@ -175,8 +175,13 @@ function standalone() {
 /** The token from `#token=...`, which `dotx open` and `dotx url` put in the address, or null; it is moved out of the
  * address bar. */
 function takeFragmentToken() {
-  const fragment = location.hash.startsWith("#") ? location.hash.slice(1) : "";
-  const value = new URLSearchParams(fragment).get("token");
+  const opening = takeOpeningHash();
+  const current = location.hash;
+  const value = new URLSearchParams(current.slice(1)).get("token");
+  if (value === null && opening !== current) {
+    // Keep a route chosen while the catalogue loaded, and try the original address's token as usual.
+    return new URLSearchParams(opening.slice(1)).get("token") || null;
+  }
   if (value === null || value === "") {
     return null;
   }

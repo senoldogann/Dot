@@ -3,7 +3,6 @@
 import { api, eventNotShown, follow, FRESH_EVENT, QUIET_BREAK_MS, tellOutOfDate, unreachable } from "./api.js";
 import { debounce, rememberModelLabels } from "./dom.js";
 import { t } from "./i18n.js";
-import { EN } from "./lang/en.js";
 
 const REFRESH_EVERY_MS = 15000;
 // After a break of the stream, or once the page is back in view, the network may not answer every request at once (a
@@ -189,8 +188,7 @@ const readAgainSoon = debounce(() => readAgain("settled"), READ_AGAIN_AFTER_MS);
  * @param {unknown} error
  */
 export function readFailed(what, error) {
-  // The log stays in English, whatever the page speaks; the toast speaks the page's language (item 1173).
-  console.warn(`${EN[what]} could not be read again`, error);
+  console.warn("Could not read page data again", { key: what, error });
   if (readSoonInstead(error)) {
     return;
   }

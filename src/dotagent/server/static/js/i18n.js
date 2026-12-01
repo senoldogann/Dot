@@ -2,15 +2,12 @@
 // as the other interface settings are, and English until it is chosen. It never follows the browser, the model nor
 // what a conversation is written in, so that a page reads the same on every Mac, a test's among them; the words of
 // the conversation stay as they were written.
-// The words themselves are in lang/en.js and lang/tr.js (with lang/en-*.js and lang/tr-*.js, which they gather), one catalogue each with the same keys (`tsc` holds a
-// Turkish catalogue to every English key, and tests/js/i18n.test.js checks both ways and the placeholders). A change of
-// the language reloads the page, so that every screen is drawn in it at once.
+// Each language has a complete catalogue in lang/ (tsc and tests/js/i18n.test.js check the keys and placeholders).
+// A change of language reloads the page, so every screen is drawn in it at once.
 
-import { EN } from "./lang/en.js";
-import { TR } from "./lang/tr.js";
 import { readPref } from "./prefs.js";
 
-/** @typedef {keyof typeof EN} WordKey */
+/** @typedef {keyof typeof import("./lang/en.js").EN} WordKey */
 /** @typedef {"en" | "tr"} UiLanguage */
 
 /** Where the chosen language is kept in this browser. */
@@ -22,8 +19,6 @@ export const UI_LANGUAGES = [
   { id: "tr", label: "Türkçe" },
 ];
 
-/** @type {Record<UiLanguage, Record<WordKey, string>>} */
-const CATALOGUES = { en: EN, tr: TR };
 // The locale of each language's dates and numbers: Dot's English writes "5 Oct, 14:03" (en-GB) as it always did.
 /** @type {Record<UiLanguage, string>} */
 const LOCALES = { en: "en-GB", tr: "tr-TR" };
@@ -37,6 +32,8 @@ function chosenLanguage() {
 }
 
 const LANGUAGE = chosenLanguage();
+// Importers can call t() at module scope. Wait here so their first words already use the selected catalogue.
+const catalogue = LANGUAGE === "tr" ? (await import("./lang/tr.js")).TR : (await import("./lang/en.js")).EN;
 
 /** The language the page is drawn in, read once as it loads. */
 export function uiLanguage() {
@@ -80,7 +77,7 @@ export function listAnd(items) {
  * @returns {string}
  */
 export function t(key, values = {}) {
-  return fill(CATALOGUES[LANGUAGE][key], values, key);
+  return fill(catalogue[key], values, key);
 }
 
 /**
