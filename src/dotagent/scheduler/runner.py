@@ -83,6 +83,7 @@ from dotagent.scheduler.history import (
     history_digest,
     with_owner_wait,
 )
+from dotagent.scheduler.metrics import metrics_path, roll_up
 from dotagent.scheduler.notices import BY_HAND_LEVEL, notify_level, said_nothing_new, tells
 from dotagent.scheduler.owner_wait import owner_wait_of
 from dotagent.scheduler.plans import schedule_zone
@@ -138,6 +139,8 @@ from dotagent.store.models import (
 log = get_logger(__name__)
 # How often the fast model's pass over the notes without a kind may run (item 1975).
 _KINDS_EVERY_S: float = 3600.0
+# How often the scheduler looks for a whole day whose numbers are not kept yet (item 2304).
+_METRICS_EVERY_S: float = 3600.0
 
 _UNFINISHED: frozenset[str] = frozenset({"starting", "running"})
 # How many ticks in a row may fail before the scheduler's loop ends, and the daemon with it (``server/daemon.py``):
@@ -292,6 +295,9 @@ class Scheduler:
         # The fast model's pass over the notes the rules gave no kind (item 1975), at most once an hour, one at a time.
         self._kinds_from: float = 0.0
         self._telling_kinds: asyncio.Task[None] | None = None
+        # The pass that keeps each day's numbers (item 2304), looked for at most once an hour, one at a time.
+        self._metrics_from: float = 0.0
+        self._rolling: asyncio.Task[None] | None = None
         # Dot's own initiative (item 715): its runs while the Mac is idle, started from the tick.
         self._initiative: Initiative = Initiative(runtime, manager)
 
@@ -363,6 +369,9 @@ class Scheduler:
         telling: asyncio.Task[None] | None = self._telling_kinds
         if telling is not None:
             telling.cancel()
+        rolling: asyncio.Task[None] | None = self._rolling
+        if rolling is not None:
+            rolling.cancel()
         settling: asyncio.Task[None] | None = self._settling
         if settling is not None:
             settling.cancel()
@@ -398,6 +407,8 @@ class Scheduler:
             await asyncio.wait({self._backfilling})
         if self._telling_kinds is not None:
             await asyncio.wait({self._telling_kinds})
+        if self._rolling is not None:
+            await asyncio.wait({self._rolling})
         if self._settling is not None:
             await asyncio.wait({self._settling})
 
@@ -454,6 +465,7 @@ class Scheduler:
             self._initiative.tick,
             self._manager.desk.follow_up,
             self._tell_kinds,
+            self._roll_up_if_due,
         ):
             try:
                 await part(now)
@@ -510,6 +522,23 @@ class Scheduler:
         if not await self._runtime.store.memories_without_kind(1):
             return
         self._telling_kinds = asyncio.create_task(self._classify_untold(), name="memory-kinds")
+
+    async def _roll_up_if_due(self, now: float) -> None:
+        """Start the pass that keeps each whole day's numbers (item 2304, :func:`roll_up`) in a task, at most once an
+        hour and one at a time: it reads the store and calls no model, so the emergency stop leaves it."""
+        running: asyncio.Task[None] | None = self._rolling
+        if (running is not None and not running.done()) or now - self._metrics_from < _METRICS_EVERY_S:
+            return
+        self._metrics_from = now
+        self._rolling = asyncio.create_task(self._roll_up(now), name="daily-metrics")
+
+    async def _roll_up(self, now: float) -> None:
+        """One pass of :func:`roll_up`. A failure is logged with its traceback, and the next pass, an hour on, reads
+        the days it did not keep."""
+        try:
+            await roll_up(self._runtime.store, metrics_path(self._runtime.config.store), self._zone, now)
+        except Exception:
+            log.exception("daily_metrics_failed", note="the next pass, an hour on, reads the days not kept")
 
     async def _classify_untold(self) -> None:
         """One pass of the fast model over the notes without a kind. A provider's error or an answer that is no kind

@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2307](2307.md) | done | 2026-12-01 | Default native push delivery to DotNext |
+| [2304](2304.md) | done | 2026-12-01 | Each day's numbers are kept: faster, smarter, more fluid, cheaper, day by day |
 | [2303](2303.md) | done | 2026-12-01 | The numbers Dot did not keep: when the owner sees the first words, a start's time to serve, a first token for every step, the plan's steps and Retry |
 | [2302](2302.md) | done | 2026-12-01 | Open the web interface with one language catalogue |
 | [2301](2301.md) | done | 2026-12-01 | Look for plugins weekly by default |

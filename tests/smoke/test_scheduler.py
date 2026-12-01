@@ -10,7 +10,7 @@ import dataclasses
 import re
 import time
 from collections.abc import AsyncIterator
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -46,6 +46,7 @@ from dotagent.scheduler.failures import (
     parse_failures,
     record_firing_failure,
 )
+from dotagent.scheduler.metrics import metrics_path
 from dotagent.scheduler.plans import (
     UNSET_OPTIONS,
     ScheduleRequest,
@@ -65,6 +66,7 @@ from dotagent.scheduler.runner import (
 )
 from dotagent.scheduler.timing import format_local, named_zone, next_firing
 from dotagent.server.daemon import _dot_needs_awake
+from dotagent.store.daily import local_day, read_metrics
 from dotagent.store.db import Store
 from dotagent.store.models import (
     NO_PICKS,
@@ -1600,3 +1602,35 @@ async def test_a_schedule_a_run_made_after_reading_outside_content_fires_tainted
     finally:
         await scheduler.drain()
     assert manager.from_outside == [True]
+
+
+async def test_a_tick_keeps_each_whole_day_not_kept_once_an_hour_in_the_table_and_beside_the_copies(
+    runtime: Runtime,
+) -> None:
+    """Item 2304: the scheduler's tick starts the pass of the daily numbers at most once an hour; it keeps yesterday,
+    whose run is in the store, in the table and in the file beside the database's copies."""
+    zone: ZoneInfo = runtime.schedule_zone
+    now: float = time.time()
+    yesterday: date = local_day(now, zone) - timedelta(days=1)
+    thread = await runtime.store.create_thread("Yesterday's chat", "ui")
+    run = await runtime.store.create_run(
+        thread.id, "Do it", "task", "ollama:m", None, "ui", "medium", "standard", None, "ask", False, None, None, None
+    )
+    noon: float = datetime(yesterday.year, yesterday.month, yesterday.day, 12, tzinfo=zone).timestamp()
+    await runtime.store._db.execute("UPDATE runs SET created_at = ? WHERE id = ?", (noon, run.id))
+    # The ticks of the tests before kept their days, at their own clocks: this one starts from none.
+    await runtime.store._db.execute("DELETE FROM daily_metrics")
+    await runtime.store._db.commit()
+    path: Path = metrics_path(runtime.config.store)
+    await asyncio.to_thread(path.unlink, True)
+    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime))
+    await scheduler._roll_up_if_due(now)
+    first: asyncio.Task[None] | None = scheduler._rolling
+    assert first is not None
+    await asyncio.wait({first})
+    assert await runtime.store.last_metrics_day() == yesterday.isoformat()
+    kept = [row for row in await runtime.store.daily_metrics(yesterday.isoformat()) if row.name == "runs"]
+    assert next(row.n for row in kept if row.dim == "") >= 1
+    assert yesterday.isoformat() in {row.day for row in await asyncio.to_thread(read_metrics, path)}
+    await scheduler._roll_up_if_due(now + 60.0)
+    assert scheduler._rolling is first
