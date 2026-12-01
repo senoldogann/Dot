@@ -51,4 +51,56 @@ final class SettingsDesignUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
     }
+
+    /// Item 2289: a group chat's profile has a bot's sections, in a bot's order, each from the Mac's data: its faces, name
+    /// and purpose; Library and Computer; its bots' work; its bots, routines, model and activity; its notifications; its
+    /// chats. Shots light and dark, from the top and scrolled.
+    func testAGroupChatsProfileHasTheSectionsOfABotsInTheirOrder() throws {
+        for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
+            let app: XCUIApplication = XCUIApplication()
+            app.launchArguments = ["-DotNextScene", "settings-agents", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+            app.launch()
+            let team: XCUIElement = app.buttons["agents.team.Desk"]
+            XCTAssertTrue(team.waitForExistence(timeout: 10))
+            team.tap()
+            XCTAssertTrue(app.staticTexts["Finds leads and writes to them"].waitForExistence(timeout: 10), "the purpose under its name")
+            XCTAssertTrue(app.buttons["profile.edit"].exists, "a group is edited here, as a bot is")
+            let orders: XCUIElement = app.buttons["profile.workOrders"]
+            XCTAssertTrue(orders.waitForExistence(timeout: 10))
+            waitForLabel(orders, containing: "1 open")
+            waitForLabel(app.buttons["profile.objectives"], containing: "1 active")
+            waitForLabel(app.buttons["profile.handoffs"], containing: "1 today")
+            waitForLabel(app.buttons["profile.routines"], containing: "1 on")
+            shot(app, "group-profile-\(scheme)")
+            // The order of a bot's profile, top to bottom (the page is one stack: the rows below the screen have frames too).
+            let order: [String] = [
+                "profile.edit", "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs", "profile.bots",
+                "profile.routines", "profile.model", "profile.activity", "profile.notifications", "profile.newChat",
+            ]
+            var top: CGFloat = -.infinity
+            for id in order {
+                let element: XCUIElement = app.descendants(matching: .any)[id].firstMatch
+                XCTAssertTrue(element.exists, id)
+                XCTAssertGreaterThan(element.frame.minY, top, "\(id) stands under the row before it")
+                top = element.frame.minY
+            }
+            XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 2, "its chats, newest first")
+            app.swipeUp()
+            app.swipeUp()
+            shot(app, "group-profile-\(scheme)-scrolled")
+            app.terminate()
+        }
+    }
+
+    private func waitForLabel(_ element: XCUIElement, containing words: String) {
+        let has: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", words), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [has], timeout: 10), .completed, "\(element.identifier): \(element.label)")
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }

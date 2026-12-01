@@ -79,10 +79,10 @@ public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String
     }
 }
 
-/// How many group chats other than `current` have something unread or waiting on the owner (pure): counted with the
-/// bots' in a chat's "‹ N".
-public func unreadGroups(_ groups: [GroupChat], except current: String?) -> Int {
-    groups.filter { $0.id != current && ($0.unread > 0 || $0.asks > 0) }.count
+/// How many group chats other than `current` have something unread or waiting on the owner, muted ones aside (pure):
+/// counted with the bots' in a chat's "‹ N". A group is muted by its team's id, as a bot is by its own (item 2289).
+public func unreadGroups(_ groups: [GroupChat], except current: String?, muted: Set<String>) -> Int {
+    groups.filter { $0.id != current && !muted.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.count
 }
 
 /// The bots of the home: Dot first, then the agents, pinned ones first (in the order `pinned` lists them), then the

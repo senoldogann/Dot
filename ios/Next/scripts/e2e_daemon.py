@@ -42,8 +42,8 @@ failed), the decisions made for the owner in them, drafts that wait (one whose s
 own list, and two versions of Dot's habits proposed by its learning (one written from a page others can write);
 ``e2e_activity.sh`` marks "while you were away" read from before them. With ``--seed-work`` it holds an agent,
 Scribe, with what a bot's profile lists (items 87, 907, 908): an objective, two work orders (one handed out and
-due in three hours, one accepted) and two messages between Dot and Scribe, one of them answered
-(``e2e_bots.sh``). With
+due in three hours, one accepted) and two messages between Dot and Scribe, one of them answered, and a group chat,
+Writers, of Scribe with a chat and that chat's routine (``e2e_bots.sh``). With
 ``--model <ref>`` (``claude_code:haiku``) the runs go to that real model instead of the script, for a real-model run of
 the phone's flows; the throwaway home has no key of its own, so only a provider that brings its own sign-in (the Claude
 plan's ``claude`` command) answers.
@@ -575,7 +575,8 @@ async def seed(runtime: Runtime) -> None:
 
 async def seed_work(runtime: Runtime) -> None:
     """An agent, Scribe, with an objective, two work orders (one handed out and due in three hours, one accepted)
-    and two messages between Dot and Scribe, one answered and one still at work: what a bot's profile lists."""
+    and two messages between Dot and Scribe, one answered and one still at work: what a bot's profile lists; and a
+    group chat of Scribe, Writers, with a chat and its routine: what a group chat's profile lists."""
     store: Store = runtime.store
     scribe = await store.create_agent(
         "Scribe", "Writes the weekly note", "Write the weekly note, short.", "", None, None, (), None, None
@@ -686,6 +687,39 @@ async def seed_work(runtime: Runtime) -> None:
         None,
         None,
     )
+    # A group chat of Scribe (item 2289), with a chat the team led and a routine of that chat: a group's profile has
+    # what Scribe's has, its bots' work among it.
+    writers = await store.create_team("Writers", "Writes what goes out each week", (scribe.id,), None)
+    team_chat: ThreadRecord = await store.create_thread("Launch plan", "ui", writers.id)
+    led: RunRecord = await store.create_run(
+        team_chat.id,
+        "Plan the launch note",
+        "task",
+        MODEL,
+        None,
+        "ui",
+        "medium",
+        "standard",
+        None,
+        "supervised",
+        False,
+        None,
+        None,
+        None,
+    )
+    await store.finish_run(led.id, "done", "Scribe drafts it by Friday.")
+    routine: ScheduleRecord = await store.add_schedule(
+        "Friday launch note",
+        "0 9 * * 5",
+        None,
+        "Draft the launch note",
+        "task",
+        time.time() + 86_400,
+        UNSET_OPTIONS,
+        team_chat.id,
+        True,
+    )
+    await store.link_schedule_thread(team_chat.id, routine.id)
 
 
 async def _schedule_run(store: Store, name: str, goal: str, status: RunStatus, answer: str) -> RunRecord:

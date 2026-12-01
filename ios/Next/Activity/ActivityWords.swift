@@ -286,6 +286,47 @@ func points(of text: String) -> [String] {
     .filter { !$0.isEmpty }
 }
 
+/// Whose activity a screen shows: all of Dot's, one agent's (its profile), or a group chat's (item 2289: the runs of
+/// its team's chats, by their ids, and the work its bots did for them, a delegated run standing under the chat it came
+/// from).
+enum ActivityScope: Equatable, Sendable {
+    case all
+    case agent(String)
+    case chats(Set<String>)
+
+    func holds(_ row: ActivityRow) -> Bool {
+        switch self {
+        case .all: true
+        case .agent(let id): row.actorId == id
+        case .chats(let ids): [row.threadId, row.rootThreadId].contains { $0.map(ids.contains) ?? false }
+        }
+    }
+
+    func holds(_ run: AwayRun) -> Bool {
+        switch self {
+        case .all: true
+        case .agent(let id): run.agentId == id
+        case .chats(let ids): run.threadId.map(ids.contains) ?? false
+        }
+    }
+
+    /// The rows of `view` it holds.
+    func scoped(_ view: ActivityView) -> ActivityView {
+        func own(_ rows: [ActivityRow]) -> [ActivityRow] { rows.filter(holds) }
+        return ActivityView(
+            waiting: own(view.waiting), working: own(view.working), endedDelegated: own(view.endedDelegated), recent: own(view.recent),
+            learnedToday: own(view.learnedToday), due: own(view.due), generatedAt: view.generatedAt)
+    }
+
+    /// "While you were away" of what it holds: the whole card for `.all`, else its runs counted again (`scopedRuns`).
+    func scoped(_ view: AwayView) -> AwayView {
+        switch self {
+        case .all: view
+        case .agent, .chats: scopedRuns(view, holds: holds)
+        }
+    }
+}
+
 /// What one agent did of `view`: its runs and the rows its face wears (an agent's profile shows only its own work).
 func scoped(_ view: ActivityView, to agent: String) -> ActivityView {
     func own(_ rows: [ActivityRow]) -> [ActivityRow] { rows.filter { $0.actorId == agent } }
@@ -297,7 +338,13 @@ func scoped(_ view: ActivityView, to agent: String) -> ActivityView {
 /// "While you were away" of one agent: its runs among the newest the daemon listed, counted again; the decisions and
 /// the drafts, which the daemon counts for all of Dot, are left out.
 func scoped(_ view: AwayView, to agent: String) -> AwayView {
-    let runs: [AwayRun] = view.runs.filter { $0.agentId == agent }
+    scopedRuns(view) { $0.agentId == agent }
+}
+
+/// "While you were away" of the runs `holds` keeps, counted again; the decisions and the drafts, which the daemon counts
+/// for all of Dot, are left out.
+func scopedRuns(_ view: AwayView, holds: (AwayRun) -> Bool) -> AwayView {
+    let runs: [AwayRun] = view.runs.filter(holds)
     let outcomes: [RunOutcome] = runs.map { RunOutcome(status: $0.status) }
     return AwayView(
         since: view.since, until: view.until, done: outcomes.filter { $0 == .done }.count, failed: outcomes.filter { $0 == .failed }.count,

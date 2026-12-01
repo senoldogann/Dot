@@ -340,6 +340,30 @@
             // A group chat (item 2285): the team Desk, Scout and Writer.
             case ("GET", "/api/teams"):
                 return (200, #"[{"record":{"id":"team_desk","name":"Desk","role":null},"members":[{"id":"ag_scout","name":"Scout","look":null},{"id":"ag_writer","name":"Writer","look":null}]}]"#)
+            // The group chat's profile (item 2289): Desk's bots, two of its chats, the work of its bots and one routine.
+            case ("GET", "/api/teams/team_desk"):
+                let chat: (String, String, String, Double) -> String = { id, title, last, at in
+                    #"{"id":"\#(id)","title":"\#(title)","source":"phone","created_at":\#(at - 3600),"updated_at":\#(at),"pinned_at":null,"run_count":1,"latest_run_id":"run_\#(id)","latest_status":"done","latest_created_at":\#(at - 600),"unread":false,"actor_id":"team_desk","last_message":"\#(last)","last_role":"assistant"}"#
+                }
+                return (
+                    200,
+                    #"{"record":{"id":"team_desk","name":"Desk","purpose":"Finds leads and writes to them","agents":["ag_scout","ag_writer"],"created_at":\#(now - 864000),"ready_team":null},"members":[\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),\#(agent("ag_writer", "Writer", "Drafts the mails", now: now))],"chats":[\#(chat("thr_desk1", "Leads in Oulu", "Twelve leads, three checked.", now - 1800)),\#(chat("thr_desk2", "Mail to the café", "The draft is ready.", now - 90000))]}"#
+                )
+            case ("GET", "/api/work-orders"):
+                return (
+                    200,
+                    #"[{"order":{"id":"wo_1","agent_id":"ag_scout","title":"Check the twelve leads","brief":"Check each lead's site.","acceptance":"A line per lead.","objective_id":"obj_1","status":"assigned","attempts":0,"run_ids":[],"run_id":"run_lead","thread_id":"thr_desk1","lead_run_id":"run_lead","due_at":null,"tainted":false,"note":"","created_at":\#(now - 3600),"updated_at":\#(now - 3600)},"agent_name":"Scout","objective_title":"Ten clients in Oulu"}]"#
+                )
+            case ("GET", "/api/objectives"):
+                return (
+                    200,
+                    #"[{"id":"obj_1","title":"Ten clients in Oulu","why":"The pipeline needs them.","measure":"Ten signed.","status":"active","notes":[],"tainted":false,"created_at":\#(now - 864000),"updated_at":\#(now - 3600),"workflow":{"sources":"","rules":"","evidence":"","exceptions":"","next_step":"","record":"","next_step_tainted":false}}]"#
+                )
+            case ("GET", "/api/team"):
+                return (
+                    200,
+                    #"{"messages":[{"run_id":"run_h1","parent_run_id":"run_lead","from_id":"dot","from_name":"Dot","to_id":"ag_scout","to_name":"Scout","message":"Check the twelve leads.","reply":"Three checked.","status":"done","ts":\#(now - 1700),"finished_at":\#(now - 1600)}]}"#
+                )
             case ("GET", _) where path.hasPrefix("/api/agents/"):
                 return (200, #"{"record":\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),"runs":[],"messages":[],"learned":{"lessons":[],"scores":{},"skills":[]},"usage":null,"work":null,"home":null}"#)
             case ("GET", "/api/mentions"), ("PUT", "/api/mentions"): return (200, mentions(now: now))
@@ -615,7 +639,9 @@
                     one("sch_brief", "Morning brief", "0 8 * * *", true, now + 3240, now - 83160, "done", 0, "Every day at 08:00"),
                     one("sch_mail", "Client mail check", "0 */2 * * *", true, now + 1800, now - 5400, "failed", 2, "Every 2 hours"),
                     one("sch_ci", "CI follow-up", "30 9 * * 1-5", false, nil, now - 3 * 86400, "done", 0, "Weekdays at 09:30"),
-                    one("sch_week", "Weekly review", "0 18 * * 5", true, now + 2 * 86400, now - 5 * 86400, "done", 0, "Fridays at 18:00"),
+                    // Its runs go on in a chat of the team Desk: the group chat's Routines (item 2289).
+                    one("sch_week", "Weekly review", "0 18 * * 5", true, now + 2 * 86400, now - 5 * 86400, "done", 0, "Fridays at 18:00")
+                        .replacingOccurrences(of: #""thread_id":null"#, with: #""thread_id":"thr_desk1""#),
                 ].joined(separator: ",") + "]"
         }
 
