@@ -1341,9 +1341,9 @@ metadata (10/14 and 11/14, `--text-3xs` and `--text-2xs`: an age, a count, a sho
 line-height (12/16 badges and chips, 13/18 meta and hints, 14/20 the interface, 14/22 prose and the composer, 16/24
 section titles, 18/26 page titles, 24/30 the greeting), three weights (400 text, 500 labels and names, 600 titles), tabular numerals throughout; a unit
 test refuses any size, weight, line-height or family in the sheets that is not one of these tokens. Surfaces: a box of the
-pages (a card, a settings' group, a tile) has no frame of its own, a surface on a 12 px corner (the same on a phone: one
-design language, item 1324) drawn by a hairline ring of the border colour (`--box-shadow`) rather than a shadow, and the
-contrast setting frames it again; a box within a box is a soft fill; a card holds 16 px of room (the compact density
+pages (a card, a settings' group, a tile) has no frame of its own: in light a white card on the grey page, a step apart
+as the phone groups them (item 2313), on a 24 px corner (`--radius-section`, the phone's, item 2314) with no line around
+it and none between its rows, and the High contrast theme and the contrast setting draw the line again; a box within a box is a soft fill; a card holds 16 px of room (the compact density
 keeps 12); only what floats casts a shadow (menus, dialogs, sheets and the panel of questions that takes the composer's place; the composer itself is a hairline box and casts none; a menu's rows are 28 px tall and its
 icons of a 1.5 stroke against the interface's 1.75); the radii are a 0.5 rem scale, one token for each kind of box
 (`--radius-*` in `app.css`), and what is fully round takes `--radius-pill`, which is the one place that says what that is;
@@ -1354,10 +1354,10 @@ chat's name and last line in the sidebar are cut with an ellipsis where they run
 last word (`text-wrap: pretty`); section labels are sentence case; the facts of a row are spans a gap apart rather than one dotted
 string; an empty page or list stands a mark in a 36 px rounded square, a title and one line that says what brings something there,
 in the middle of its place (item 407); a chat is drawn as a messaging app draws one (item 832): your messages on one raised
-surface (`--msg-me`, one step off the page: lighter in dark, a shade darker in light, item 1324) on a 10 px corner with 8 by 12 px
+surface (`--msg-me`, one step off the page: lighter in dark, a shade darker in light, item 1324) on a 20 px corner (`--radius-bubble`, the phone's, item 2315) with 8 by 12 px
 of room, two of yours in a row on a touch screen joined at a 4 px corner, and what Dot and its agents say, the
-answer and the lines along the way, in a quiet bubble of their own beside the face (`--msg-agent`, the same corner and
-room as yours, as wide as its words up to the column; a quiet note on the way, which reads as a note in a log, keeps no
+answer and the lines along the way, in a quiet bubble of their own beside the face (`--msg-agent`, the card tone since
+item 2315, the same corner and room as yours, as wide as its words up to the column; a quiet note on the way, which reads as a note in a log, keeps no
 fill), on every width and in the iPhone app alike (item 2122, the owner's ask of 2026-11-28; items 854 and 1335 had
 these words on no fill before); the steps, the cards and the pages stand outside a bubble; a message a routine sent (a schedule's, a watcher's or a hook's
 run, item 2021) is the one box you did not write: one compact row on the same surface, a pill closed, with the

@@ -132,9 +132,10 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   fills the primary button, the switch and the focus ring (white on it), `--accent-strong` is the blue that reads as
   text (links, an active label), `--accent-weak` its tint. `--ok`, `--warn`, `--bad` are emerald, amber and red, each
   with a `-weak` tint; colour is for what waits, what failed and what is on, never for decoration. A user's message
-  sits on `--msg-me` (one surface step off the page: lighter than it in dark, a shade darker in light), Dot's answers on
-  the page. The amber `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that
-  reads on it (the page's own ink is light in dark); nothing generic takes either.
+  sits on `--msg-me` (the fill step: lighter than the page in dark, a shade darker in light), Dot's answers on
+  `--msg-agent` (the card tone), both at `--radius-bubble` 20 px, as the phone draws them (item 2315). The amber
+  `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that reads on it (the
+  page's own ink is light in dark); nothing generic takes either.
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
   `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
   are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line

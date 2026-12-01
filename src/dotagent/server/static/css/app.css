@@ -141,9 +141,9 @@
   /* A search field's ground: a card's surface in light, as the phone's search capsule of its card tone on its grey ground; the
      fill step in dark, where the surface is the sidebar's own tone. */
   --search-fill: light-dark(var(--surface), var(--surface-2));
-  /* A message's bubble: a box of 10 px whose corners stay as round for one line and many; where two of yours follow
-     each other the corners that meet are joined (4 px). */
-  --radius-bubble: 10px;
+  /* A message's bubble: the phone's corner of 20 px (DotNext's Radius.bubble, item 2315), as round for one line and
+     many; where two of yours follow each other the corners that meet are joined (4 px). */
+  --radius-bubble: 20px;
   --radius-joined: 4px;
   --pad-bubble: 8px 12px;
   /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
@@ -8174,8 +8174,8 @@ summary::-webkit-details-marker {
   margin: var(--space-2) 0 var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
-  /* A soft fill of its own (`--msg-agent`, which the answers wore until item 854), not a boxed card. */
-  background: var(--msg-agent);
+  /* A soft fill of its own (the fill step, as the phone's nested fill), not a boxed card. */
+  background: var(--surface-2);
   color: var(--text-2);
   font-size: var(--text-sm);
 }
@@ -8270,7 +8270,7 @@ summary::-webkit-details-marker {
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--msg-agent);
+  background: var(--surface-2);
   font-size: var(--text-sm);
 }
 

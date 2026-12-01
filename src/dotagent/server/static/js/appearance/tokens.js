@@ -246,7 +246,7 @@ function noLighterThan(colour, ceiling) {
  * ring; the sidebar is never lighter than the page. Only the lightness moves, and only where the palette is short of a
  * step; a dark palette is returned as it is (its cards already lie a step above its page).
  */
-export function groupedRoles(roles) {
+function groupedRoles(roles) {
   const canvas = rgbOf(roles, "canvas");
   if (luminance(canvas) < DARK_LUMINANCE) {
     return roles;

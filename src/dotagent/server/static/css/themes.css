@@ -34,12 +34,13 @@
   --surface: light-dark(#ffffff, #111111);
   --surface-2: light-dark(#ebebec, #1a1a1a);
   --surface-3: light-dark(#e6e6e8, #232323);
-  /* A chat's messages: yours on the one surface step off the page, as a developer tool draws a user turn (lighter than the
-     page in dark, a shade darker in light; in the text's own ink), Dot's and its agents' on the page. Made of the look's own colours, so that
-     every look and scheme has them. */
-  --msg-me: var(--surface-3);
+  /* A chat's messages as the phone draws them (DotNext's `UserBubble` and `DotBubble`, item 2315): yours on the fill a
+     step off the page (a shade darker than it in light, lighter in dark; in the text's own ink), Dot's and its agents' on
+     a card's surface, so that an answer reads as a card on the page. Made of the look's own colours, so that every look
+     and scheme has them. */
+  --msg-me: var(--surface-2);
   --on-msg-me: var(--text);
-  --msg-agent: var(--surface-2);
+  --msg-agent: var(--surface);
   --border: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 8%));
   --border-strong: light-dark(rgb(0 0 0 / 16%), rgb(255 255 255 / 14%));
   --control: light-dark(#8a8a93, #8a8a8f);
@@ -307,7 +308,7 @@
    where the text is, so that they take its stronger ink (the pre-push review: made on the root alone, they kept the
    plain one). */
 :root[data-contrast] body {
-  --msg-me: var(--surface-3);
+  --msg-me: var(--surface-2);
   --on-msg-me: var(--text);
 }
 
