@@ -388,12 +388,14 @@ async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_co
     # at 54,000, and 2,000 more since the products card joined `show_cards` (item 2123: about 300 tokens of schema)
     # and the built-in `site-report` skill joined (item 2147), whose last compactions came one step apart at 56,000,
     # and 1,000 more since the post cards joined `show_cards` (item 2188: 1,645 characters of description and schema,
-    # about 550 tokens, and 119 characters of system prompt), whose last compactions came one step apart at 57,000.
+    # about 550 tokens, and 119 characters of system prompt), whose last compactions came one step apart at 57,000, and
+    # 1,000 more since the extension tools (item 2322), the command schedule's fields (item 2323) and the logins line
+    # (item 2324) joined, about 600 tokens in the full surface, whose last compactions came one step apart at 58,000.
     turns: list[ScriptedTurn] = _reading(40)
-    small: Played = await _play(_config({}, 6), login_env, 58_000, turns)
+    small: Played = await _play(_config({}, 6), login_env, 59_000, turns)
     roomy: Played = await _play(_config({}, 6), login_env, None, turns)
 
-    assert small.scaffolds == (_scaffold(58_000, None, 43_500, 43_500, 5438, True),)
+    assert small.scaffolds == (_scaffold(59_000, None, 44_250, 44_250, 5531, True),)
     assert roomy.scaffolds == (_scaffold(None, None, 96_000, 81_600, 12_000, False),)
     assert (small.record.status, roomy.record.status) == ("done", "done")
 
@@ -404,7 +406,7 @@ async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_co
     for page in [*small_pages, *roomy_pages]:
         assert "chars omitted" not in page
         assert page.endswith("to continue]")
-    assert max(len(page) for page in small_pages) <= 5438 < min(len(page) for page in roomy_pages)
+    assert max(len(page) for page in small_pages) <= 5531 < min(len(page) for page in roomy_pages)
 
     # The small budget is kept by compacting with summaries of the fast model; the large one is never reached.
     assert len(small.compactions) > 1
@@ -416,8 +418,8 @@ async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_co
     for compaction in small.compactions:
         before, after = compaction["tokens_before"], compaction["tokens_after"]
         assert isinstance(before, int) and isinstance(after, int), compaction
-        assert after < before and after <= 43_500, compaction
-    assert max(estimate_tokens(step.messages, step.tools) for step in small.steps) <= 43_500
+        assert after < before and after <= 44_250, compaction
+    assert max(estimate_tokens(step.messages, step.tools) for step in small.steps) <= 44_250
     # Each compaction keeps only what fits the budget and leaves room for the steps after it, instead of folding the
     # history again at the very next step.
     gaps: list[int] = [
