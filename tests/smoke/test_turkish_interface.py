@@ -10,10 +10,11 @@ import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import pytest_asyncio
-from playwright.async_api import Browser, Page, async_playwright, expect
+from playwright.async_api import Browser, Page, Request, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -154,7 +155,7 @@ async def test_every_page_of_settings_reads_turkish_without_an_error(address: st
         browser: Browser = await playwright.chromium.launch()
         try:
             page, errors = await _open(browser, address, width)
-            assert await page.evaluate("document.documentElement.lang") == "tr"
+            await expect(page.locator("html")).to_have_attribute("lang", "tr", timeout=_WAIT_S * 1000)
             english: dict[str, list[str]] = {}
             for tab, name in _TABS.items():
                 await page.goto(f"{address}/#/settings/{tab}")
@@ -186,5 +187,37 @@ async def test_the_home_and_the_composer_speak_turkish(address: str) -> None:
             body: str = await page.locator("body").inner_text()
             assert "Good" not in body and "What should I work on" not in body
             assert errors == []
+        finally:
+            await browser.close()
+
+
+async def test_switching_the_interface_language_loads_only_the_selected_catalogue(address: str) -> None:
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch()
+        try:
+            page: Page = await browser.new_page(reduced_motion="reduce")
+            catalogues: set[str] = set()
+
+            def record(request: Request) -> None:
+                path: str = urlsplit(request.url).path
+                if path.startswith("/js/lang/"):
+                    catalogues.add(Path(path).stem.split("-")[0])
+
+            page.on("request", record)
+            port: int = int(address.rpartition(":")[2])
+            await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            await page.goto(f"{address}/#/settings/general")
+            for language, label, selected, next_choice in (
+                ("en", "Language", "English", "Türkçe"),
+                ("tr", "Dil", "Türkçe", "English"),
+                ("en", "Language", "English", None),
+            ):
+                group = page.get_by_role("group", name=label, exact=True)
+                await expect(group.get_by_role("button", name=selected)).to_have_attribute("aria-pressed", "true")
+                await expect(page.locator("html")).to_have_attribute("lang", language)
+                assert catalogues == {language}
+                if next_choice is not None:
+                    catalogues.clear()
+                    await group.get_by_role("button", name=next_choice).click()
         finally:
             await browser.close()
