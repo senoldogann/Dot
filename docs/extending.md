@@ -298,8 +298,9 @@ hold. Move the logins a run may use into the vault; your other vaults stay out o
 token; the vault and the service account stay in 1Password, whose page removes them.
 
 While it is connected, a run that may act gets `browser_logins`, the logins' titles and websites, and
-`browser_fill_login`, which fills one into the current page. Dot fills only on the login's own site, asks you before
-each fill in every mode but `yolo`, and masks the values in everything the browser and web tools give back.
+`browser_fill_login`, which fills one into the current page. Dot fills only on the login's own site (a sign-in host of its
+domain too, item 2318), asks you before each fill in every mode but `yolo`, and masks the values in everything the
+browser and web tools give back.
 
 Dot keeps logins, cards and contact details of its own too, in Settings › Vault (item 621, see [Dot's own
 vault](daemon.md#settings--vault)); its logins are listed and filled by the same tools, beside 1Password's.
