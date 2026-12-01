@@ -103,8 +103,8 @@ which their own cards name. How long ago keeps up with the clock while the page 
 when a run starts or ends. The card is the way to the bot's page, and says "Paused" and "Made by Dot" as the page
 does; Dot's opens the chats.
 
-A bot can start from a template (item 315). **Single bots** shows Dot's own fourteen under **Dot's own**, then the
-catalogue below: Sales Outbound, Talent Scout, Paid
+A bot can start from a template (item 315). **Single bots** shows Dot's own fourteen under **Dot's own**: Sales
+Outbound, Talent Scout, Paid
 Media, Expense Manager, Product Performance, Bug Reproduction, Account Health, Chief of Staff, Reviewer, Research Desk,
 Competitor Watch, Release QA, Copy Editor and Design Critic, each with
 its face, its role, what it needs of the Mac and
@@ -117,8 +117,8 @@ instructions, each after its question, under "What the owner told you when makin
 password is asked for when it is needed). Paid Media, Expense Manager and Design Critic ask nothing and make
 the bot in one click. Every template names the tools its role leans on (item 425), and its card counts them under
 **Actions** (a 40 px row to tap on a phone) and lists the names a click below it, a tool this home does not have (its
-group off in the configuration, or its app not here) struck through with the reason; the bot it makes, alone or in a
-ready team, has every tool all the same (item 2242, your word of 2026-11-30: every bot has all of Dot's rights until
+group off in the configuration, or its app not here) struck through with the reason; the bot one of Dot's own makes,
+alone or in a ready team, has every tool all the same (a catalogue bot has only the actions its card lists, below; item 2242, your word of 2026-11-30: every bot has all of Dot's rights until
 you narrow them on its page). Every template's instructions also say that what
 leaves the Mac for a person is a draft for you to send (`draft_message`, see [Drafts](runs.md#drafts)). Sales Outbound,
 Talent Scout, Paid Media, Product Performance, Research Desk, Competitor Watch, Release QA and Design Critic name the
