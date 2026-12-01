@@ -19,7 +19,7 @@ import pytest_asyncio
 from dotagent.agent.busy import ROUTE_TOOL, SEPARATE_TOOL
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
-from dotagent.core.errors import NotFoundError
+from dotagent.core.errors import NotFoundError, ProviderError
 from dotagent.core.types import JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
@@ -31,7 +31,7 @@ from dotagent.server import UI_SOURCE
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
-from dotagent.store.models import ApprovalRecord, QueuedMessage, RunRecord, ThreadRecord, ThreadSummary
+from dotagent.store.models import NO_PICKS, ApprovalRecord, QueuedMessage, RunRecord, ThreadRecord, ThreadSummary
 from dotagent.tools.meta import ASK_USER_TOOL
 from dotagent.tools.shell import read_login_env
 
@@ -67,7 +67,7 @@ class _Model(ScriptedProvider):
         for word, gate in self.gates.items():
             if word in said:
                 await gate.wait()
-        return await super().complete(request, sink)
+        return await ScriptedProvider.complete(self, request, sink)
 
 
 def _config(chat_tasks: int) -> AppConfig:
@@ -352,3 +352,84 @@ async def test_send_now_hands_a_queued_answer_to_the_run_that_goes_on_with_its_t
         assert (await _ended(runtime, after.id)).status == "done"
         assert len(await runtime.store.list_runs(10, form.thread_id)) == 3
         assert "Answer to your question “Your birth date?”: 01.01.2001" in model.said[-1]
+
+
+class _Failing(_Model):
+    """As :class:`_Model`, but a run waits for the gate a word of the owner's own words names (the last line of its
+    first message: a lane's opening quotes what its chat said before, and a run is told of the others at work), and
+    one whose messages hold ``BROKEN`` fails at its first step."""
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        if any(spec.name == SEPARATE_TOOL for spec in request.tools):
+            verdict: ScriptedTurn = ScriptedTurn(
+                text="", calls=(ScriptedCall(tool=SEPARATE_TOOL, arguments={"separate": True}),)
+            )
+            return await ScriptedProvider(_PROVIDER, [verdict]).complete(request, sink)
+        if any(spec.name == ROUTE_TOOL for spec in request.tools):
+            routed: ScriptedTurn = ScriptedTurn(text="", calls=(ScriptedCall(tool=ROUTE_TOOL, arguments={"task": 0}),))
+            return await ScriptedProvider(_PROVIDER, [routed]).complete(request, sink)
+        users: list[str] = [message.content for message in request.messages if message.role == "user"]
+        if any("BROKEN" in said for said in users):
+            raise ProviderError("the model is out of order", {"said": "BROKEN"})
+        owners: str = users[0].strip().splitlines()[-1] if users and users[0].strip() else ""
+        for word, gate in self.gates.items():
+            if word in owners:
+                await gate.wait()
+        return await ScriptedProvider.complete(self, request, sink)
+
+
+async def test_a_task_that_fails_holds_its_queue_for_the_owner_though_it_waited_for_a_free_task(
+    login_env: dict[str, str],
+) -> None:
+    """A message waited in a task's queue for a free task of a full chat; the answer to a question of that task started
+    its continuation, which failed. The queue waits for the owner, as after any end that is not done: the end of
+    another task of the chat does not start the message after the failure."""
+    gates: dict[str, asyncio.Event] = {"REPORT": asyncio.Event(), "FORM": asyncio.Event(), "DENTIST": asyncio.Event()}
+    async with _served(login_env, _Failing(gates), 2) as (runtime, manager, client):
+        report: RunRecord = await _start(manager, "Write the REPORT from the notes.", None)
+        beside: JsonObject = await _send(client, report.thread_id, "Fill the FORM on the site.")
+        form: RunRecord = await runtime.store.get_run(str(beside["beside_run_id"]))
+        question: ApprovalRecord = await runtime.approvals.leave(
+            form.id, ASK_USER_TOOL, "Which e-mail address?", "low", {"question": "Which e-mail address?"}
+        )
+        gates["FORM"].set()
+        assert (await _ended(runtime, form.id)).status == "done"
+        dentist: JsonObject = await _send(client, report.thread_id, "Also find a DENTIST open on Saturday.")
+        assert isinstance(dentist["beside_run_id"], str)
+        # Two tasks work: a message for the form's task waits there for a free one, as the queue's route has it.
+        await manager.hold_for_free_task(form.thread_id)
+        await manager.queue(
+            form.thread_id,
+            "Then print the form.",
+            (),
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "standard",
+            None,
+            NO_PICKS,
+            "yolo",
+            False,
+            None,
+            UI_SOURCE,
+        )
+        assert await runtime.store.queue_hold_reason(form.thread_id) == "tasks"
+        # The answer starts the form task's continuation, which fails.
+        await manager.decide(question.id, True, UI_SOURCE, "BROKEN address")
+
+        async def continued() -> bool:
+            return (await runtime.store.list_runs(1, form.thread_id))[0].id != form.id
+
+        await _until(continued, "the continuation of the form task")
+        (after,) = await runtime.store.list_runs(1, form.thread_id)
+        assert (await _ended(runtime, after.id)).status == "failed"
+        await _until(lambda: after.id not in manager.active_run_ids(), "the failed run to leave its chat")
+        # Another task of the chat ends: the message after the failure still waits for the owner.
+        gates["DENTIST"].set()
+        await _ended(runtime, str(dentist["beside_run_id"]))
+        gates["REPORT"].set()
+        await _ended(runtime, report.id)
+        await asyncio.sleep(0.5)
+        assert [run.id for run in await runtime.store.list_runs(10, form.thread_id)] == [after.id, form.id]
+        assert [message.text for message in await runtime.store.list_queued(form.thread_id)] == ["Then print the form."]
+        assert await runtime.store.queue_hold_reason(form.thread_id) == "owner"

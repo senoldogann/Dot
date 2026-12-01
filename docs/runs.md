@@ -565,7 +565,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   fails or 12 seconds without a verdict queues it where it was sent. A task that would start while the chat has
   `chat_tasks` at work, by any of these ways or where it was sent, waits in that thread's queue, held for a free
   task, and starts when one of the chat's tasks
-  ends; a Stop of the chat turns that hold into the owner's. The queue's answer says where the message went
+  ends; a Stop of the chat turns that hold into the owner's, and so does a run of that task that ends other than
+  done (an answer's continuation that failed), as after any such end. The queue's answer says where the message went
   (`routed`). **Move** (`POST /api/queue/{id}/move`, and `POST /api/runs/{id}/move` for a task's run at work, which
   is stopped first) sends a message to another task of the same chat, as the owner's own word, or to a new task
   (`to_thread_id: null`). It is checked as a queued message is before anything moves; a message with picks, for one
