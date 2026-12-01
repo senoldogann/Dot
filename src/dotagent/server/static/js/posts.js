@@ -14,10 +14,18 @@ import { productLink } from "./products.js";
  * @typedef {{status: "cancelled"} | {status: "published", text: string, url: string}} DraftOutcome
  */
 
-/** The platforms a post card knows, their names and the hosts of their posts' pages, as `cards.py` checks them. */
+/**
+ * The platforms a post card knows, their names and the hosts of their posts' pages, as `cards.py` checks them (item
+ * 2357, `posts/shares.py`). A Mastodon post is on its author's own instance, which no table names: it opens nowhere.
+ */
 const PLATFORMS = /** @type {Record<string, {name: string, hosts: string[]}>} */ ({
   x: { name: "X", hosts: ["x.com", "twitter.com"] },
   linkedin: { name: "LinkedIn", hosts: ["linkedin.com"] },
+  facebook: { name: "Facebook", hosts: ["facebook.com"] },
+  threads: { name: "Threads", hosts: ["threads.net", "threads.com"] },
+  bluesky: { name: "Bluesky", hosts: ["bsky.app"] },
+  mastodon: { name: "Mastodon", hosts: [] },
+  instagram: { name: "Instagram", hosts: ["instagram.com"] },
 });
 
 /**

@@ -13,7 +13,7 @@ import pytest
 
 from dotagent.agent.manager import RunManager
 from dotagent.browser.types import PageView, TextView
-from dotagent.config import AppConfig, PostAccounts, load_default_config
+from dotagent.config import AppConfig, load_default_config
 from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
@@ -75,7 +75,10 @@ def _config() -> AppConfig:
     return config.model_copy(
         update={
             "posts": config.posts.model_copy(
-                update={"share_spacing_minutes": 30.0, "accounts": PostAccounts(x="owner", linkedin="")}
+                update={
+                    "share_spacing_minutes": 30.0,
+                    "accounts": config.posts.accounts.model_copy(update={"x": "owner"}),
+                }
             ),
             "policy": config.policy.model_copy(update={"approvals": "yolo"}),
         }

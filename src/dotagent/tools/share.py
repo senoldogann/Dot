@@ -112,11 +112,11 @@ def _compose_tool() -> RegisteredTool:
             return await _through(
                 _ACT_TOOL, {"steps": [{"action": "insert", "ref": args.ref, "text": share.text}]}, ctx
             )
-        address: str | None = compose_address(share.platform, share.text, share.reply_to_url)
+        address: str | None = compose_address(share.platform, share.handle, share.text, share.reply_to_url)
         if address is not None:
             return await _through(_OPEN_TOOL, {"url": address}, ctx)
         opened: PreparedCall = await _through(
-            _OPEN_TOOL, {"url": composer_page(share.platform, share.reply_to_url)}, ctx
+            _OPEN_TOOL, {"url": composer_page(share.platform, share.handle, share.reply_to_url)}, ctx
         )
 
         async def run(context: ToolContext) -> ToolResult:

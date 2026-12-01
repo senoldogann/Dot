@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import SplitResult, quote, urlsplit
 
+from dotagent.config import PostAccounts
 from dotagent.core.text import unclosing
 from dotagent.core.types import JsonObject
 from dotagent.store.models import PostPlatform, PostShareRecord, PostShareState
@@ -51,7 +52,10 @@ class SharePlatform:
     """How a share reaches one platform: its name, the hosts of its pages, the compose address that carries the text
     (``{text}``) for a post and for a reply (``{post_id}``, the answered post's id read off its address with
     ``reply_id``), ``None`` where none does (the text is then typed into the composer the run finds on ``home`` or on
-    the answered post's page), and the path of a post's own page under the handle (``{handle}``)."""
+    the answered post's page), and the path of a post's own page under the handle (``{handle}``). A Mastodon
+    handle is ``user@instance``: its hosts, home and compose address are the instance's (``{instance}``) and its post's
+    path names the user. ``takes_text_alone`` is false where a post needs a picture (Instagram), which a share cannot
+    carry yet."""
 
     name: str
     hosts: tuple[str, ...]
@@ -61,6 +65,7 @@ class SharePlatform:
     reply_compose: str | None
     reply_id: re.Pattern[str] | None
     permalink: str
+    takes_text_alone: bool
 
 
 PLATFORMS: dict[PostPlatform, SharePlatform] = {
@@ -73,6 +78,7 @@ PLATFORMS: dict[PostPlatform, SharePlatform] = {
         reply_compose="https://x.com/intent/post?in_reply_to={post_id}&text={text}",
         reply_id=re.compile(r"/status/(\d+)$"),
         permalink=r"/{handle}/status/\d+",
+        takes_text_alone=True,
     ),
     "linkedin": SharePlatform(
         name="LinkedIn",
@@ -83,8 +89,95 @@ PLATFORMS: dict[PostPlatform, SharePlatform] = {
         reply_compose=None,
         reply_id=None,
         permalink=r"/posts/{handle}_[A-Za-z0-9%_-]*-(?:activity|share|ugcpost)-\d+-[A-Za-z0-9_-]+",
+        takes_text_alone=True,
+    ),
+    # Facebook takes no words in an address: they are typed into the composer of the owner's home.
+    "facebook": SharePlatform(
+        name="Facebook",
+        hosts=("facebook.com",),
+        handle=re.compile(r"[A-Za-z0-9.]{5,50}"),
+        home="https://www.facebook.com/",
+        compose=None,
+        reply_compose=None,
+        reply_id=None,
+        permalink=r"/{handle}/posts/[A-Za-z0-9]+",
+        takes_text_alone=True,
+    ),
+    "threads": SharePlatform(
+        name="Threads",
+        hosts=("threads.net", "threads.com"),
+        handle=re.compile(r"[A-Za-z0-9._]{1,30}"),
+        home="https://www.threads.net/",
+        compose="https://www.threads.net/intent/post?text={text}",
+        reply_compose=None,
+        reply_id=None,
+        permalink=r"/@{handle}/post/[A-Za-z0-9_-]+",
+        takes_text_alone=True,
+    ),
+    "bluesky": SharePlatform(
+        name="Bluesky",
+        hosts=("bsky.app",),
+        handle=re.compile(
+            r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+"
+        ),
+        home="https://bsky.app/",
+        compose="https://bsky.app/intent/compose?text={text}",
+        reply_compose=None,
+        reply_id=None,
+        permalink=r"/profile/{handle}/post/[a-z0-9]+",
+        takes_text_alone=True,
+    ),
+    "mastodon": SharePlatform(
+        name="Mastodon",
+        hosts=("{instance}",),
+        handle=re.compile(r"[A-Za-z0-9_]{1,30}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"),
+        home="https://{instance}/home",
+        compose="https://{instance}/share?text={text}",
+        reply_compose=None,
+        reply_id=None,
+        permalink=r"/@{handle}/\d+",
+        takes_text_alone=True,
+    ),
+    "instagram": SharePlatform(
+        name="Instagram",
+        hosts=("instagram.com",),
+        handle=re.compile(r"[A-Za-z0-9._]{1,30}"),
+        home="https://www.instagram.com/",
+        compose=None,
+        reply_compose=None,
+        reply_id=None,
+        permalink=r"/{handle}/p/[A-Za-z0-9_-]+",
+        takes_text_alone=False,
     ),
 }
+
+
+def accounts_by_platform(accounts: PostAccounts) -> dict[PostPlatform, str]:
+    """The owner's handle on each platform of ``[posts.accounts]``, empty where none is set."""
+    return {
+        "x": accounts.x,
+        "linkedin": accounts.linkedin,
+        "facebook": accounts.facebook,
+        "threads": accounts.threads,
+        "bluesky": accounts.bluesky,
+        "mastodon": accounts.mastodon,
+        "instagram": accounts.instagram,
+    }
+
+
+def handle_parts(platform: PostPlatform, handle: str) -> tuple[str, str]:
+    """The user a post's path names and the instance a Mastodon handle (``user@instance``) lives on; for any other
+    platform the handle itself and no instance."""
+    if platform != "mastodon":
+        return handle, ""
+    user, _, instance = handle.partition("@")
+    return user, instance.lower()
+
+
+def platform_hosts(platform: PostPlatform, handle: str) -> tuple[str, ...]:
+    """The hosts of ``platform``'s pages for the account ``handle``: a Mastodon account's are its instance's."""
+    instance: str = handle_parts(platform, handle)[1]
+    return tuple(host.replace("{instance}", instance) for host in PLATFORMS[platform].hosts)
 
 
 def fenced_text(text: str, nonce: str) -> str:
@@ -135,22 +228,24 @@ def hidden_characters(text: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(found))
 
 
-def compose_address(platform: PostPlatform, text: str, reply_to_url: str | None) -> str | None:
-    """The address that opens ``platform``'s composer holding ``text`` (a reply to ``reply_to_url``), or ``None`` where
-    the platform has none: the text is typed into the composer then."""
+def compose_address(platform: PostPlatform, handle: str, text: str, reply_to_url: str | None) -> str | None:
+    """The address that opens ``platform``'s composer of the account ``handle`` holding ``text`` (a reply to
+    ``reply_to_url``), or ``None`` where the platform has none: the text is typed into the composer then."""
     spec: SharePlatform = PLATFORMS[platform]
     words: str = quote(text, safe="")
     if reply_to_url is None:
-        return None if spec.compose is None else spec.compose.format(text=words)
+        instance: str = handle_parts(platform, handle)[1]
+        return None if spec.compose is None else spec.compose.replace("{instance}", instance).format(text=words)
     if spec.reply_compose is None or spec.reply_id is None:
         return None
     found: re.Match[str] | None = spec.reply_id.search(urlsplit(reply_to_url).path.rstrip("/"))
     return None if found is None else spec.reply_compose.format(post_id=found.group(1), text=words)
 
 
-def composer_page(platform: PostPlatform, reply_to_url: str | None) -> str:
-    """The page whose composer the text is typed into: the answered post's own page, or the platform's home."""
-    return PLATFORMS[platform].home if reply_to_url is None else reply_to_url
+def composer_page(platform: PostPlatform, handle: str, reply_to_url: str | None) -> str:
+    """The page whose composer the text is typed into: the answered post's own page, or the account's home."""
+    home: str = PLATFORMS[platform].home.replace("{instance}", handle_parts(platform, handle)[1])
+    return home if reply_to_url is None else reply_to_url
 
 
 def page_key(url: str) -> str:
@@ -172,9 +267,10 @@ def permalink_problem(url: str, platform: PostPlatform, handle: str) -> str | No
         return "a post's address is a plain https address"
     if parts.query or parts.fragment:
         return "a post's address has no query or fragment"
-    if not any(host == domain or host.endswith(f".{domain}") for domain in spec.hosts):
-        return f"a {spec.name} post's address is on {' or '.join(spec.hosts)}"
-    pattern: str = spec.permalink.replace("{handle}", re.escape(handle))
+    hosts: tuple[str, ...] = platform_hosts(platform, handle)
+    if not any(host == domain or host.endswith(f".{domain}") for domain in hosts):
+        return f"a {spec.name} post's address is on {' or '.join(hosts)}"
+    pattern: str = spec.permalink.replace("{handle}", re.escape(handle_parts(platform, handle)[0]))
     if re.fullmatch(pattern, parts.path.rstrip("/"), re.IGNORECASE) is None:
         return f"the address is not the page of a post of @{handle} on {spec.name}"
     return None

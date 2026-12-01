@@ -1034,6 +1034,13 @@ share_spacing_minutes = 30.0
 # there asks you on the card ("Post as @…?"), and your yes writes it here.
 x = ""
 linkedin = ""
+facebook = ""
+threads = ""
+# Bluesky: the full handle, as owner.bsky.social.
+bluesky = ""
+# Mastodon: user@instance, as owner@mastodon.social.
+mastodon = ""
+instagram = ""
 
 [reactions]
 # Reactions on Dot's messages (item 586, docs/runs.md): a button under each message of Dot's opens a palette: 👍 good,

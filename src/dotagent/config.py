@@ -903,6 +903,12 @@ class PostAccounts(FrozenModel):
 
     x: str
     linkedin: str
+    facebook: str
+    threads: str
+    bluesky: str
+    # ``user@instance``: the account and the server its posts are on.
+    mastodon: str
+    instagram: str
 
 
 class PostsConfig(FrozenModel):

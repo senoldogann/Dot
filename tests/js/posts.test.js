@@ -37,13 +37,15 @@ test("an earlier Dot's post_draft is read as the owner's draft on its platform",
     note: null,
     media,
   });
-  assert.equal(postOf({ kind: "post_draft", platform: "Mastodon", account: "me", text: "Hi", media: [] }).platform, "Mastodon");
+  assert.equal(postOf({ kind: "post_draft", platform: "Pinterest", account: "me", text: "Hi", media: [] }).platform, "Pinterest");
 });
 
 test("a handle is written with its @, and an account with none shows none", () => {
   assert.equal(handleText({ name: null, handle: "owner_x", verified: false, avatar: null }), "@owner_x");
   assert.equal(handleText({ name: "Owner", handle: "", verified: false, avatar: null }), "");
   assert.equal(platformName("linkedin"), "LinkedIn");
+  assert.equal(platformName("bluesky"), "Bluesky");
+  assert.equal(postLink("https://bsky.app/profile/owner.bsky.social/post/3k", "bluesky"), "https://bsky.app/profile/owner.bsky.social/post/3k");
   assert.equal(platformName("Mastodon"), "Mastodon");
 });
 

@@ -25,6 +25,7 @@ from dotagent.posts.shares import (
     POST_DRAFT_SETTLED_EVENT,
     QUEUED_FOR_AT_MOST_S,
     STOPPED_WHILE_SHARING,
+    accounts_by_platform,
     draft_again_data,
     hidden_characters,
     next_due,
@@ -46,8 +47,7 @@ _RESULT_CHARS: int = 400
 
 def accounts_of(runtime: Runtime) -> dict[PostPlatform, str]:
     """The owner's handle on each platform, as the config holds them."""
-    accounts = runtime.config.posts.accounts
-    return {"x": accounts.x, "linkedin": accounts.linkedin}
+    return accounts_by_platform(runtime.config.posts.accounts)
 
 
 def _shared_card(event: EventRecord, card_index: int) -> Post[str, StoredImage]:
@@ -157,6 +157,11 @@ class PostShares:
         card: Post[str, StoredImage] = _shared_card(event, card_index)
         if card.media:
             raise InvalidValueError("a post with pictures cannot be shared yet", {"event_id": event_id})
+        if not PLATFORMS[card.platform].takes_text_alone:
+            raise InvalidValueError(
+                f"a {PLATFORMS[card.platform].name} post needs a picture, which a share cannot carry yet",
+                {"platform": card.platform},
+            )
         hidden: tuple[str, ...] = hidden_characters(card.text)
         if hidden:
             raise InvalidValueError(

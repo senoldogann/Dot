@@ -1093,7 +1093,8 @@ tool's answer gives the page's address on this Mac (`/pages/<id>`), which the ru
 showed (item 601, [Browser](browser-and-computer-use.md)).
 
 **Cards in the conversation (item 1967).** `show_cards(cards)` shows up to six validated cards, in order, as one stored
-`cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x or linkedin,
+`cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x, linkedin, and since item 2357 facebook, threads, bluesky, mastodon (a
+`user@instance` handle, its posts on that instance) or instagram,
 `state` draft or posted, the text, the author's name, handle, verified mark and workspace avatar, left out for the
 owner's own post, whose handle is then the one of Settings › Mentions, the post's url on its platform's site once
 posted, the post it answers in `in_reply_to`, drawn above it as a thread, a note of up to 80 characters and up to four
@@ -1138,12 +1139,13 @@ sentence of the daemon's and whose first message holds the card's words fenced a
 owner's words, it carries the card's run so that it starts as tainted as that run ended, it takes the stricter of the
 configured approval mode and the card run's, it changes nothing the chat keeps for its next message, and it is never
 resumed. Its only tools are those that list its mode: `share_compose` (opens the platform's compose address holding
-the stored words, X's and LinkedIn's; elsewhere, or for a reply's box, writes them into the text box the run names by
+the stored words, X's, LinkedIn's, Threads', Bluesky's and a Mastodon instance's; Facebook has none, and an
+Instagram post needs a picture, so it is refused at the press; elsewhere, or for a reply's box, writes them into the text box the run names by
 its ref), `share_click` (one click by ref), `post_shared(url)` and the browser's reading tools (snapshot, find, links,
 read text, wait for text, screenshot, scroll); no tool of the model's types, runs a command or sends a message, and
 the clicks and the writing are prepared by `browser_act` and `browser_open` themselves, so the policy weighs them as
 any. `post_shared` takes only a post's own address under the owner's handle (`x.com/{handle}/status/{id}`,
-`linkedin.com/posts/{handle}_…-activity-{id}-…`, no query or fragment), opens it and requires that the page there shows
+`linkedin.com/posts/{handle}_…-activity-{id}-…`, `facebook.com/{handle}/posts/{id}`, `threads.net/@{handle}/post/{id}`, `bsky.app/profile/{handle}/post/{id}`, `{instance}/@{user}/{id}` for Mastodon, `instagram.com/{handle}/p/{id}`; no query or fragment; item 2357), opens it and requires that the page there shows
 the stored words (each stretch between links, since a platform shortens a link it shows); then the share is `shared`
 with its address and the run ends. A run that ends without it leaves the share `unknown` ("may have been posted: look
 at your profile") when one of its steps was classified as a public post, else `failed` with what the run said, which

@@ -8,8 +8,10 @@ import pytest
 
 from dotagent.core.errors import RunConflict
 from dotagent.posts.shares import (
+    PLATFORMS,
     STOPPED_WHILE_SHARING,
     compose_address,
+    composer_page,
     hidden_characters,
     next_due,
     permalink_problem,
@@ -133,8 +135,28 @@ def test_hidden_characters_and_spacing() -> None:
     assert next_due(100.0, None, 1800.0) == 100.0
     assert next_due(100.0, 50.0, 1800.0) == 1850.0
     assert next_due(5000.0, 50.0, 1800.0) == 5000.0
-    assert compose_address("x", "a b&c", None) == "https://x.com/intent/post?text=a%20b%26c"
+    assert compose_address("x", "owner", "a b&c", None) == "https://x.com/intent/post?text=a%20b%26c"
     assert (
-        compose_address("x", "hi", "https://x.com/them/status/42") == "https://x.com/intent/post?in_reply_to=42&text=hi"
+        compose_address("x", "owner", "hi", "https://x.com/them/status/42")
+        == "https://x.com/intent/post?in_reply_to=42&text=hi"
     )
-    assert compose_address("linkedin", "hi", "https://www.linkedin.com/posts/them_x-activity-1-a") is None
+    assert compose_address("linkedin", "owner", "hi", "https://www.linkedin.com/posts/them_x-activity-1-a") is None
+
+
+def test_each_platform_knows_its_posts_and_its_composer() -> None:
+    """Item 2357: the platforms beyond X and LinkedIn, a Mastodon account on its own instance."""
+    assert (
+        permalink_problem("https://bsky.app/profile/owner.bsky.social/post/3kabc", "bluesky", "owner.bsky.social")
+        is None
+    )
+    assert permalink_problem("https://www.threads.net/@owner/post/C1a_b-2", "threads", "owner") is None
+    assert permalink_problem("https://www.facebook.com/owner.page/posts/pfbid02abc", "facebook", "owner.page") is None
+    assert permalink_problem("https://www.instagram.com/owner/p/C1abc", "instagram", "owner") is None
+    assert permalink_problem("https://mastodon.social/@owner/113456", "mastodon", "owner@mastodon.social") is None
+    assert permalink_problem("https://fosstodon.org/@owner/113456", "mastodon", "owner@mastodon.social") is not None
+    assert permalink_problem("https://mastodon.social/@other/113456", "mastodon", "owner@mastodon.social") is not None
+    assert compose_address("mastodon", "owner@mastodon.social", "hi", None) == "https://mastodon.social/share?text=hi"
+    assert compose_address("bluesky", "owner.bsky.social", "hi", None) == "https://bsky.app/intent/compose?text=hi"
+    assert compose_address("facebook", "owner.page", "hi", None) is None
+    assert composer_page("mastodon", "owner@mastodon.social", None) == "https://mastodon.social/home"
+    assert not PLATFORMS["instagram"].takes_text_alone

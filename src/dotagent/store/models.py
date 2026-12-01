@@ -50,7 +50,7 @@ DraftChannel = Literal["mail", "message"]
 # refused it, and the owner may send it again or discard it; ``sent`` and ``discarded`` are final.
 DraftStatus = Literal["waiting", "sending", "sent", "discarded", "failed"]
 # The platforms a post card shows and shares (items 2188, 2356).
-PostPlatform = Literal["x", "linkedin"]
+PostPlatform = Literal["x", "linkedin", "facebook", "threads", "bluesky", "mastodon", "instagram"]
 # Where a share of a post card stands (item 2356): ``queued`` waits for its time, ``sharing`` has its run at work,
 # ``shared`` was seen at its address, ``failed`` is known not to have reached a public action, ``unknown`` may have been
 # posted, ``discarded`` the owner set aside. A cancelled ``queued`` share is deleted: the card is a draft again.
