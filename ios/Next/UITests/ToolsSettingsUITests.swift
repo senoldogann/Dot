@@ -15,11 +15,24 @@ final class ToolsSettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Şenol runs a one-person firm in Oulu."].waitForExistence(timeout: 15), "Dot's line, read only")
         XCTAssertTrue(app.buttons.matching(identifier: "memory.ownerLine").firstMatch.exists, "the owner's own line")
         app.buttons["memory.addOwnerLine"].tap()
-        let field: XCUIElement = app.textFields.firstMatch
+        // The form's own field: the page's search field stands on the page too.
+        let field: XCUIElement = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText("I work from Oulu.")
         app.buttons["Save"].tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: app.buttons.matching(identifier: "memory.ownerLine"))], timeout: 5), .completed)
+    }
+
+    /// Item 2297: a note about the owner a task saved from a page asks whether it is right, and Right says so in one tap.
+    func testANoteAboutYouSavedFromAPageIsSaidToBeRight() {
+        let app: XCUIApplication = launch("settings-memory")
+        let right: XCUIElement = app.buttons["memory.rightNote"]
+        XCTAssertTrue(right.waitForExistence(timeout: 15), "the note saved from a page asks whether it is right")
+        XCTAssertTrue(app.staticTexts["Saved from a page Dot read — is it right?"].exists)
+        XCTAssertTrue(app.staticTexts["Şenol's company site runs on Vercel."].exists, "the fact, which asks nothing")
+        right.tap()
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: right)], timeout: 5), .completed)
+        XCTAssertTrue(app.staticTexts["Tasks are handed this note again."].waitForExistence(timeout: 5))
     }
 
     func testASkillOfAnotherAgentIsAddedAndAServerIsLeftToTheMac() {

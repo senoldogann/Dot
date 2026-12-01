@@ -1223,6 +1223,7 @@ export const EN_APP = {
   "settingsnav.aPhoneReachesDot": "A phone reaches Dot",
   // settingstabs.js
   "settingstabs.general": "General",
+  "settingstabs.notesAboutYouToCheck": "{count} notes about you to check",
   "settingstabs.nameNotificationsVoiceMessagesLang": "name notifications voice messages language send key",
   "settingstabs.appearance": "Appearance",
   "settingstabs.themeColourDarkLightFont": "theme colour dark light font size density contrast",

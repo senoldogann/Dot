@@ -4,6 +4,13 @@ import Foundation
 // is for (PLAN §26). A phone's key is refused only where the daemon says so (`PhoneRefused`, 403): the page says it
 // with the Mac's place.
 
+/// The body of `POST /api/memories/{id}/vouch` (item 2297).
+private struct VouchBody: Encodable {
+    let updatedAt: Double
+
+    enum CodingKeys: String, CodingKey { case updatedAt = "updated_at" }
+}
+
 extension DaemonAPI {
     // MARK: Scheduled tasks (item 1771)
 
@@ -65,6 +72,15 @@ extension DaemonAPI {
 
     public func editMemory(_ id: String, note: MemoryWrite) async throws(DaemonRequestError) -> MemoryNote {
         try await send("PATCH", "/api/memories/\(id)", body: Self.json(note))
+    }
+
+    /// `GET /api/memories/about-you` (item 2297): the notes about the owner and how many wait for a look.
+    public func aboutYou() async throws(DaemonRequestError) -> AboutYouNotes { try await get("/api/memories/about-you", query: []) }
+
+    /// `POST /api/memories/{id}/vouch` (item 2297): the owner says the note is right as it was shown (`updatedAt`, when
+    /// it last changed then), as saving it unchanged does; a note changed since is a conflict.
+    public func vouchMemory(_ id: String, updatedAt: Double) async throws(DaemonRequestError) -> MemoryNote {
+        try await send("POST", "/api/memories/\(id)/vouch", body: Self.json(VouchBody(updatedAt: updatedAt)))
     }
 
     /// `DELETE /api/memories/{id}`: the note goes to the trash, which the Mac's Memory page empties or restores.

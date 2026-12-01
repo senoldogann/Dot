@@ -1289,6 +1289,17 @@
         }
       }
     },
+    "%lld to check": {
+      "comment": "Settings: notes about the owner saved from a page that wait for them (item 2297)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kontrol bekliyor"
+          }
+        }
+      }
+    },
     "%lld today": {
       "comment": "Bot profile: how many messages between bots there were today",
       "localizations": {
@@ -2026,6 +2037,17 @@
         }
       }
     },
+    "About you": {
+      "comment": "Memory: a note about who the owner is (kind profile)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakkında"
+          }
+        }
+      }
+    },
     "Accept": {
       "comment": "Manager review: make the proposed change",
       "localizations": {
@@ -2143,17 +2165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yedek model ekle"
-          }
-        }
-      }
-    },
-    "Add a line about you": {
-      "comment": "Memory: adds one of the owner's own lines",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakkında bir satır ekle"
           }
         }
       }
@@ -7602,6 +7613,17 @@
         }
       }
     },
+    "Fact": {
+      "comment": "Memory: a note of what is so for the owner (kind fact)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgi"
+          }
+        }
+      }
+    },
     "Failed": {
       "comment": "Campaign session: failed\nComponent gallery (debug builds): a heading or sample text\nStatus word: the run failed",
       "localizations": {
@@ -11921,6 +11943,17 @@
         }
       }
     },
+    "No notes about you yet. Dot saves them as it learns who you are.": {
+      "comment": "Memory: no notes about the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz seninle ilgili not yok. Dot kim olduğunu öğrendikçe kaydeder."
+          }
+        }
+      }
+    },
     "No objectives yet": {
       "comment": "Objectives: empty",
       "localizations": {
@@ -12533,6 +12566,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notlar (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Notes about you": {
+      "comment": "Memory section: the notes about the owner (item 2297)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seninle ilgili notlar"
           }
         }
       }
@@ -15912,6 +15956,17 @@
         }
       }
     },
+    "Right": {
+      "comment": "Memory: says a note about the owner is right as it stands",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğru"
+          }
+        }
+      }
+    },
     "Role": {
       "comment": "Agents: an agent's role",
       "localizations": {
@@ -16249,6 +16304,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Saved from a page Dot read — is it right?": {
+      "comment": "Memory: a note about the owner a task saved while reading a page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un okuduğu bir sayfadan kaydedildi — doğru mu?"
           }
         }
       }
@@ -18931,6 +18997,17 @@
         }
       }
     },
+    "Tasks are handed this note again.": {
+      "comment": "Memory: a note about the owner was said to be right",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu not görevlere yeniden veriliyor."
+          }
+        }
+      }
+    },
     "Tasks at work": {
       "comment": "System: the number of active runs",
       "localizations": {
@@ -19032,6 +19109,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekipler"
+          }
+        }
+      }
+    },
+    "Tell Dot something about you": {
+      "comment": "Memory: adds one of the owner's own lines",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a kendinden bahset"
           }
         }
       }
@@ -22141,6 +22229,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne yapmalı?"
+          }
+        }
+      }
+    },
+    "What tasks saved about who you are, newest first. A note saved from a page Dot read is not handed to tasks until you say it is right.": {
+      "comment": "Memory: what the notes about the owner are",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez."
           }
         }
       }

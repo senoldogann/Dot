@@ -3195,6 +3195,45 @@
   justify-content: flex-end;
 }
 
+/* The notes about you (item 2297): each its words, its kind and age, a line that asks whether a note saved from a page is
+   right, and its buttons, which wrap under the words on a phone. */
+.about-notes {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-3);
+}
+
+.about-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.about-note:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.about-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--warn);
+  font-size: var(--text-ui);
+}
+
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.about-empty {
+  margin: 0;
+}
+
 /* Why learning has stopped stands beside the section's name, to its right, and wraps when it is long. */
 .learning-section > .set-section-head > .hint {
   max-width: 60%;

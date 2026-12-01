@@ -86,7 +86,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Skills | `skills.js` | Learned and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
-| Memory | `memory.js` | Notes, semantic and word search, and the lessons handed to runs. |
+| Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, semantic and word search, and the lessons handed to runs. |
 | Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
 | Self-repair | `repair.js` | The problems Dot found in its own record and the Claude Code sessions that fixed them. |
 | Providers | `keys.js` | The model providers and the judge's service. |

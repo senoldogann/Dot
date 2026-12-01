@@ -81,7 +81,10 @@ hooks stay on the Mac. **Web search** (item 2210) lists the engines web_search a
 are off; an engine's menu moves it, turns it on or off and tries one search, and a search API's key is saved or
 removed, write-only as AI services' keys are.
 **Memory** starts with **What Dot knows about you** (item 2211, `GET` and `PUT /api/memories/owner`): Dot's lines, which
-the night rewrites, read only, and your own lines, added, changed or deleted here and kept as you write them.
+the night rewrites, read only, and your own lines, added (**Tell Dot something about you**), changed or deleted here and
+kept as you write them; then **Notes about you** (item 2297, as on the Mac): a note a task saved from a page asks
+"Saved from a page Dot read — is it right?", and **Right** vouches for it in one tap, **Edit** opens its editor and
+**Forget** sends it to the trash. Settings › Memory's row says how many wait ("1 to check").
 **Skills › From other agents** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
 agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
 item 678), though one added can be taken back here. **Models › The night's learning** chooses when the night's

@@ -20,6 +20,16 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2297: the notes about the owner, each one saved from a page said to be right in one tap.
+    "Notes about you": "Seninle ilgili notlar",
+    "What tasks saved about who you are, newest first. A note saved from a page Dot read is not handed to tasks until you say it is right.": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez.",
+    "No notes about you yet. Dot saves them as it learns who you are.": "Henüz seninle ilgili not yok. Dot kim olduğunu öğrendikçe kaydeder.",
+    "About you": "Hakkında",
+    "Fact": "Bilgi",
+    "Saved from a page Dot read — is it right?": "Dot'un okuduğu bir sayfadan kaydedildi — doğru mu?",
+    "Right": "Doğru",
+    "Tasks are handed this note again.": "Bu not görevlere yeniden veriliyor.",
+    "%lld to check": "%lld kontrol bekliyor",
     # Items 2282 and 2283: the themes of the web on the phone (the web's Turkish names), and Dot's messages in a bubble or plain.
     "Theme": "Tema",
     "Neutral": "Nötr",
@@ -72,7 +82,7 @@ TR: dict[str, str] = {
     # Items 2211-2214: the owner's lines, skills of other agents, the night's time, Snapshots, Speed and licences.
     "What Dot knows about you": "Dot'un senin hakkında bildikleri",
     "Dot rewrites its lines each night from your notes and its work. Your lines are kept as you write them and win over Dot's.": "Dot kendi satırlarını her gece notlarından ve işinden yeniden yazar. Senin satırların yazdığın gibi kalır ve Dot'unkilerden önce gelir.",
-    "Add a line about you": "Hakkında bir satır ekle",
+    "Tell Dot something about you": "Dot'a kendinden bahset",
     "A line about you": "Hakkında bir satır",
     "One fact, like: I work from Oulu": "Tek bir bilgi, örneğin: Oulu'dan çalışıyorum",
     "Up to 300 characters.": "En fazla 300 karakter.",
