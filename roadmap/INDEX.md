@@ -8,6 +8,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2324](2324.md) | done | 2026-12-01 | A run works in Dot's browser and never copies a browser's session |
 | [2318](2318.md) | done | 2026-12-01 | A login fills on every host of its domain |
+| [2317](2317.md) | done | 2026-12-01 | The phone says when a run's model was replaced |
+| [2312](2312.md) | done | 2026-12-01 | The queue's count is written only when it changes |
 | [2311](2311.md) | done | 2026-12-01 | A goal check whose model answers without the verdict's tool goes on to the next model |
 | [2308](2308.md) | done | 2026-12-01 | The old iPhone app is gone; DotNext is the phone app |
 | [2307](2307.md) | done | 2026-12-01 | Default native push delivery to DotNext |

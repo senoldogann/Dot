@@ -20,6 +20,16 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2317: a run whose model could not answer says so where Dot switched.
+    "%@ cannot answer (%@); Dot goes on with %@": "%1$@ yanıt veremiyor (%2$@); Dot %3$@ ile devam ediyor",
+    "%@ cannot answer; Dot goes on with %@": "%1$@ yanıt veremiyor; Dot %2$@ ile devam ediyor",
+    "it declined the task": "görevi reddetti",
+    "its credits are spent": "kredisi bitti",
+    "its quota is used up": "kotası doldu",
+    "its replies stayed empty": "yanıtları boş kaldı",
+    "its service's content filter stopped the reply": "servisinin içerik filtresi yanıtı durdurdu",
+    "the plan's usage window is spent": "planın kullanım penceresi doldu",
+    "too many requests": "çok fazla istek",
     # Item 2305: Day by day on the Speed page, each day's numbers of the last 14 days.
     "Day by day": "Gün gün",
     "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda.",

@@ -100,6 +100,40 @@
         }
       }
     },
+    "%@ cannot answer (%@); Dot goes on with %@": {
+      "comment": "Chat: the run's model could not answer and Dot switched; the arguments are the model chosen, why, and the model now used",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cannot answer (%2$@); Dot goes on with %3$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ yanıt veremiyor (%2$@); Dot %3$@ ile devam ediyor"
+          }
+        }
+      }
+    },
+    "%@ cannot answer; Dot goes on with %@": {
+      "comment": "Chat: the run's model could not answer and Dot switched; the arguments are the two models",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cannot answer; Dot goes on with %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ yanıt veremiyor; Dot %2$@ ile devam ediyor"
+          }
+        }
+      }
+    },
     "%@ could not be pulled: %@": {
       "comment": "Pull sheet: the pull failed; the first argument is the model, the second Ollama's words",
       "localizations": {
@@ -24559,6 +24593,61 @@
         }
       }
     },
+    "it declined the task": {
+      "comment": "Why a model was replaced: it refused the task",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "görevi reddetti"
+          }
+        }
+      }
+    },
+    "its credits are spent": {
+      "comment": "Why a model cannot answer: the account's credits are spent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kredisi bitti"
+          }
+        }
+      }
+    },
+    "its quota is used up": {
+      "comment": "Why a model cannot answer: the provider's quota is spent (add credit there)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kotası doldu"
+          }
+        }
+      }
+    },
+    "its replies stayed empty": {
+      "comment": "Why a model was replaced: it answered with nothing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yanıtları boş kaldı"
+          }
+        }
+      }
+    },
+    "its service's content filter stopped the reply": {
+      "comment": "Why a model was replaced: the provider's filter blocked the reply",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "servisinin içerik filtresi yanıtı durdurdu"
+          }
+        }
+      }
+    },
     "keys api key providers token": {
       "comment": "Settings search synonyms of AI services (space separated)",
       "localizations": {
@@ -25054,6 +25143,17 @@
         }
       }
     },
+    "the plan's usage window is spent": {
+      "comment": "Why a model cannot answer: the plan's usage window is used up until it resets",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planın kullanım penceresi doldu"
+          }
+        }
+      }
+    },
     "the web app's Home and Settings › Scheduled tasks": {
       "comment": "Where on the Mac: the activity, the brief, the watchers",
       "localizations": {
@@ -25083,6 +25183,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "yapılacak"
+          }
+        }
+      }
+    },
+    "too many requests": {
+      "comment": "Why a model cannot answer: the provider's rate limit",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "çok fazla istek"
           }
         }
       }
