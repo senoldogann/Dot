@@ -289,7 +289,7 @@ const ABOUT_KINDS = {
 };
 
 /** Tell the settings' rows that what they count of the notes changed (item 2297): the nav reads its values again. */
-export function memoryCountsChanged() {
+function memoryCountsChanged() {
   window.dispatchEvent(new CustomEvent("dot:memory-counts"));
 }
 
