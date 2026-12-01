@@ -122,7 +122,7 @@ from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
 from dotagent.store.db import Store
-from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, prune_loop_states
+from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, maintain_store
 from dotagent.store.models import (
     WORKING_STATUSES,
     AgentRecord,
@@ -732,7 +732,7 @@ class Scheduler:
             completed, self._maintaining_store = self._maintaining_store, None
             completed.result()
         self._store_maintained_from = now
-        self._maintaining_store = asyncio.create_task(prune_loop_states(self._runtime.store), name="store-maintenance")
+        self._maintaining_store = asyncio.create_task(maintain_store(self._runtime.store), name="store-maintenance")
 
     async def _scout_if_due(self, now: float) -> None:
         """Start the plugin scout's night (item 711) in a task when its daily time has passed since its last night

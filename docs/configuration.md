@@ -111,6 +111,14 @@ A screenshot file that something outside Dot removed is left out of its message 
 message saying "(a screenshot that is no longer on disk)", and logged as `screenshot_missing`: the chat goes on (item
 824).
 
+**Free space inside the database** (item 2300). When the freelist exceeds 25% of the database or 50 MiB, the daemon
+reclaims the pages in batches of up to 1,000 while no run is working. It checks for newly started runs between batches
+and lets the next hourly pass pick up the remaining pages. A database that still needs incremental vacuuming enabled
+is compacted at daemon startup, after snapshot retention and before the scheduler, API and hourly backup start, if
+the freelist exceeds the threshold and no command run is still working. A legacy database that becomes eligible
+during the day is converted on the next eligible start. An online backup holds a SQLite snapshot and can delay a
+checkpoint until its read ends.
+
 **The planner's statistics** (item 647). As it opens the database, the daemon has SQLite make the statistics its
 query planner reads (`PRAGMA optimize`), for the tables that have none or have grown much, and again as it closes it; it
 takes a few milliseconds. Without them SQLite read the events of one kind of a run (its bill, its steps) through those

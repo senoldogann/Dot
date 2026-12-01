@@ -1,4 +1,6 @@
-"""Retention of the internal snapshots a resumed run reads."""
+"""Daemon retention of loop snapshots and reclamation of free SQLite pages."""
+
+import sqlite3
 
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.core.errors import StoreError
@@ -14,7 +16,43 @@ async def prune_loop_states(store: Store) -> None:
     """Remove superseded loop snapshots and record the number of rows removed."""
     try:
         deleted: int = await store.forget_superseded_events(LOOP_STATE_EVENT)
-    except StoreError as error:
-        log.warning("loop_snapshot_retention_failed", error=error.message, context=error.context)
+    except (StoreError, sqlite3.Error) as error:
+        log.warning("loop_snapshot_retention_failed", error=str(error), exc_info=True)
         return
     log.info("loop_snapshot_retention", deleted=deleted)
+
+
+async def reclaim_space_at_start(store: Store) -> None:
+    """Convert a large legacy freelist before the daemon starts runs or its backup task."""
+    try:
+        if await store.incremental_vacuum_enabled():
+            await reclaim_space_when_idle(store)
+            return
+        before: int = await store.large_freelist_bytes()
+        if before == 0:
+            return
+        if await store.active_run_owners():
+            log.info("store_compaction_deferred", free_bytes=before)
+            return
+        await store.compact()
+        log.info("store_compacted", free_bytes_before=before, free_bytes_after=await store.reclaimable_bytes())
+    except (StoreError, sqlite3.Error) as error:
+        log.warning("store_startup_compaction_failed", error=str(error), exc_info=True)
+
+
+async def reclaim_space_when_idle(store: Store) -> None:
+    """Reclaim a large freelist in small transactions on stores with incremental vacuuming enabled."""
+    try:
+        before: int = await store.large_freelist_bytes()
+        if before == 0 or not await store.incremental_vacuum_enabled() or await store.active_run_owners():
+            return
+        await store.return_free_pages_when_idle()
+        log.info("store_pages_reclaimed", free_bytes_before=before, free_bytes_after=await store.reclaimable_bytes())
+    except (StoreError, sqlite3.Error) as error:
+        log.warning("store_incremental_compaction_failed", error=str(error), exc_info=True)
+
+
+async def maintain_store(store: Store) -> None:
+    """Remove redundant snapshots and reclaim the disk space when idle."""
+    await prune_loop_states(store)
+    await reclaim_space_when_idle(store)
