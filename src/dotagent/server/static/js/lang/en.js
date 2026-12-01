@@ -345,6 +345,7 @@ const CORE = {
   "sidebar.loading": "Loading chats…",
   "sidebar.more": "More",
   "sidebar.moreFor": "More for {title}",
+  "sidebar.actionsFor": "Actions for {title}",
   "sidebar.unpin": "Unpin",
   "sidebar.rename": "Rename",
   "sidebar.copyLink": "Copy link",

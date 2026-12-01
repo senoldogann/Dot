@@ -6,6 +6,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2350](2350.md) | done | 2026-12-01 | The small-window scaffold test leaves the prompt's new tools their room |
+| [2349](2349.md) | done | 2026-12-01 | The address's key is kept before the page's words load |
+| [2348](2348.md) | done | 2026-12-01 | A bot's and a group chat's sidebar button has its own name |
 | [2347](2347.md) | done | 2026-12-01 | Dot Next's confirmation of a passkey shows where, under what name and when it was made |
 | [2346](2346.md) | done | 2026-12-01 | The live view judges what the phone's screen shows, not the app alone |
 | [2345](2345.md) | done | 2026-12-01 | The sandbox denies the ports of the configured phone addresses too |

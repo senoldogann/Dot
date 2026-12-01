@@ -104,7 +104,9 @@ export function withMenu(row, name, items) {
       class: "side-more",
       type: "button",
       title: t("sidebar.more"),
-      "aria-label": t("sidebar.moreFor", { title: name }),
+      // Not "More for …": an agent's card on its page names its own menu so (item 2348), and two buttons of one name
+      // left a screen reader, and a test, to find the wrong one first.
+      "aria-label": t("sidebar.actionsFor", { title: name }),
       "aria-haspopup": "menu",
       "aria-expanded": "false",
     },

@@ -9,6 +9,23 @@ const TOUCH = "(hover: none) and (pointer: coarse)";
 
 // Take the opening address before the catalogue loads. The browser can navigate within this document while it waits.
 let openingHash = typeof location === "undefined" ? "" : location.hash;
+// The key the address brought is kept for this tab at once, as main.js keeps the key it tries (item 559): a page
+// loaded again before the catalogue came, and before main.js read the address, found no key anywhere and drew the
+// sign-in screen (item 2349).
+keepOpeningToken(openingHash);
+
+/** Keep the key of `hash` (`#token=...`) for this tab, where main.js's `tokenTrying` reads it; nothing else. */
+function keepOpeningToken(hash) {
+  const value = new URLSearchParams(hash.slice(1)).get("token");
+  if (value === null || value === "") {
+    return;
+  }
+  try {
+    sessionStorage.setItem("dot.tokenTrying", value);
+  } catch {
+    // A tab whose storage is blocked tries the key from the address alone, as main.js does.
+  }
+}
 
 /** The fragment this document opened with, read once during startup. */
 export function takeOpeningHash() {

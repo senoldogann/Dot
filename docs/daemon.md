@@ -1480,8 +1480,9 @@ or streamed, is answered 413 and read no further (item 942). The one route that 
 `PUT /api/attachments/stream`, is not read whole: a declared length over 200 MiB is answered 413 at once, and the route
 counts the rest as it writes it (item 1933). A page a run showed
 (`/pages/<id>`) needs none: its id cannot be guessed, and it is served sandboxed (see [Tools](runs.md#tools)). `dotx url` puts
-the token in the fragment of the address (`#token=…`), so it never reaches the server or a log; the page keeps it in the
-browser's local storage and removes it from the address bar. A page that cannot sign in says why: a token the daemon
+the token in the fragment of the address (`#token=…`), so it never reaches the server or a log; the page keeps it for its
+tab at once, before its words load (item 2349), and in the browser's local storage once the daemon proves it (item 559),
+and removes it from the address bar. A page that cannot sign in says why: a token the daemon
 does not take is asked for again, a daemon that does not answer is to be started, and one that answered with an error is
 running, and the page shows that error. Pages are served with a strict content security policy and no CORS headers.
 
