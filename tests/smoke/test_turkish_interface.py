@@ -194,7 +194,11 @@ async def test_switching_the_interface_language_loads_only_the_selected_catalogu
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch()
         try:
-            page: Page = await browser.new_page(reduced_motion="reduce")
+            # Without the service worker: the choice reloads the page, which registers the worker again under the
+            # new language's address, and Playwright's wait for that reload then never ends although the page has
+            # loaded (measured: the document answered, `load` fired, the new catalogue came); every later click and
+            # expect waits on it. What is tested is which catalogue the page asks for.
+            page: Page = await browser.new_page(reduced_motion="reduce", service_workers="block")
             catalogues: set[str] = set()
 
             def record(request: Request) -> None:
