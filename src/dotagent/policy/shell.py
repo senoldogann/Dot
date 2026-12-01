@@ -11,6 +11,7 @@ followed."""
 
 import fnmatch
 import os
+import posixpath
 import re
 import shlex
 import tempfile
@@ -4023,15 +4024,25 @@ def _open_operands(args: list[str]) -> tuple[list[str], list[str]]:
 def _open_target(word: str) -> str:
     """What ``open`` opens for ``word``, without letter case and a trailing slash: a ``file:`` address as the path macOS
     opens, its ``%`` escapes read and its query and fragment dropped, so that ``file:///tmp/x.command?`` is judged as
-    ``/tmp/x.command`` (item 2387, the independent review of the branch); any other word as written."""
+    ``/tmp/x.command`` (item 2387, the independent review of the branch); a path without its ``.`` and ``..`` parts;
+    any other address as written."""
     folded: str = word.casefold()
-    if _OPEN_SCHEME.match(folded) is None or not folded.startswith("file:"):
+    if _OPEN_SCHEME.match(folded) is not None and not folded.startswith("file:"):
         return folded.rstrip("/")
+    if _OPEN_SCHEME.match(folded) is None:
+        return _plain_path(folded)
     try:
         path: str = urlsplit(folded).path
     except ValueError:
         return folded.rstrip("/")
-    return unquote(path).rstrip("/")
+    return _plain_path(unquote(path))
+
+
+def _plain_path(path: str) -> str:
+    """``path`` with its ``.`` and ``x/..`` parts taken out and no trailing slash, as Launch Services resolves it:
+    ``Terminal.app/.`` and ``Terminal.app/Contents/..`` open the application (item 2387, the second independent
+    review of the branch)."""
+    return posixpath.normpath(path).rstrip("/") if path else path
 
 
 def _shell_statements(script: str) -> list[str]:

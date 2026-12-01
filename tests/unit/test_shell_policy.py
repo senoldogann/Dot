@@ -1139,6 +1139,12 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("open 'file:///System/Applications/Utilities/Terminal.app?'", "ask", "ask", "ask"),
     ("open 'file:///tmp/x.webloc#'", "allow", "allow", "ask"),
     ("open file:///tmp/report.pdf", "allow", "allow", "allow"),
+    # A bundle's path with a . or a x/.. part opens the application (item 2387, the second review of the branch).
+    ("open /System/Applications/Utilities/Terminal.app/.", "ask", "ask", "ask"),
+    ("open /System/Applications/Utilities/Terminal.app/./", "ask", "ask", "ask"),
+    ("open /System/Applications/Utilities/Terminal.app/Contents/..", "ask", "ask", "ask"),
+    ("open file:///System/Applications/Utilities/Terminal.app/.", "ask", "ask", "ask"),
+    ("open ./notes/../report.pdf", "allow", "allow", "allow"),
 ]
 
 
