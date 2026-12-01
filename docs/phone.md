@@ -161,13 +161,16 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the phone is removed, as its APNs device does; one made with the Mac's token belongs to none and stays. Settings ›
    General › Notifications off drops the subscription.
 
-4. Dot's iPhone app (items 997 and 1353, `ios/`, installed from Xcode for now; what follows is the first app, `ios/Dot`.
-   Its rewrite Dot Next, `ios/Next`, opens on the owner's bots instead (items 1881-1885): Dot large on top and one row
+4. [Dot Next](../ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
+   owner's bots (items 1881-1885): Dot large on top and one row
    per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name, what it
    should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
    instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
-   off, as the web's Agents page makes one) or a group chat (a team of the owner's bots, or a ready team, item 2061:
+   off, as the web's Agents page makes one; Dot's own first, then the catalogue's by category with a search, item 2286,
+   `GET /api/agent-templates/catalogue`, a catalogue bot's page saying where it comes from and the actions it starts
+   with; or from a profile pasted or the address of its file, item 2287, `POST /api/agent-templates/import`, which fills
+   the form with its actions shown and **Give it every action** to lift them) or a group chat (a team of the owner's bots, or a ready team, item 2061:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
    two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
    once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
@@ -205,8 +208,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents, the pre-push
    hook's code reviews), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
    item 1912, and holds it: a newer chat of the bot shows only in the list, Dot's own work in a section of its own at
-   the end, item 1923; a new chat's half-written words are kept per bot, item 1914) is a native SwiftUI app over the
-   item 1912; a new chat's half-written words are kept per bot, item 1914; each row, a bot's and a chat's, says where it
+   the end, item 1923. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
    stands, strongest first: Needs you in the accent while an approval, a question or a secret waits, Working… shimmering
    and a small live mark for its time while a run works, Waiting for N helpers while the run waits on them, Waiting ·
    what works in the background (a helper let go, a background command, its loop), else its last line, with the unread
@@ -222,11 +224,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    `helpers` and `background` and are read again when a chat's revision moves, item 1920; chats selected together are deleted
    in one request and leave every screen at once, coming back if the Mac refuses, and the list refills with older chats
    after a deletion, item 1964-1965; Settings › General › Language chooses English or Türkçe whatever the iPhone's,
-   item 1966; the owner card in Settings opens Profile, where you can edit your name and Dot’s name and see the paired Mac)
-   is a native SwiftUI app over the
-   daemon's own API: the chat list with the agents strip, a chat that opens from what the phone holds and catches up by the events
-   after the last one, answers that stream in (a file an answer's words name is its name after its kind's symbol, in
-   the words, and opens a preview sheet, an image zoomable, a PDF's pages, a text by its format (Markdown drawn as an
+   item 1966. The owner card in Settings opens Profile, where you can edit your name and Dot's name and see the paired Mac.
+
+   A chat opens from what the phone holds and catches up from its last event. Answers stream in. A file named in
+   an answer opens in a preview sheet, an image zoomable, a PDF's pages, a text by its format (Markdown drawn as an
    answer is, its tables as grids and its source a tap away; JSON laid out; code coloured, numbered and never wrapped;
    plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts, each drawn as it
    scrolls into sight so a file of 200 KB or 5,000 rows opens at once, its end scrolling clear of the floating Open on
@@ -234,35 +235,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
-   table's long cells wrap inside their rows, its columns fitting the screen, item 1961), the approvals and questions a run asks with Allow and Not now (one card that pages through a run's waiting steps and the questions, secrets' cards and kept steps a run left and went on without until they are answered, item 2223, the
-   arrow beside Allow holding Allow once, Always allow in this chat and Allow all, as the web's, [The daemon](daemon.md)), one capsule
-   over the composer (item 1390) whose segments are the run's status (waiting on you with its clock,
-   waiting on N helpers; a run that simply works has no segment and the capsule no Stop, item 2105: the transcript's
-   live line says it works and the composer's button, the field empty, is its Stop; or N helpers keep working in the background once a message of yours released the run from its wait, item 1351,
-   or once the run ended done and left them at work: "5 helpers", the line under the chat's title "5 helpers working" instead of
-   "Done · 1 min ago", and the chat's row in the list, item 1466; while the chat is open the app asks for the list of helpers
-   every 8 seconds as long as one is live, and keeps the last count, dimmed, with no link),
-   the chat's loops and the queue, each a button that opens its own sheet (the queue's has an up and a down arrow, Send now, which stops the run at work and starts the message in its place, item 2106, and Remove for each message,
-   and Resume when a stop held it), never stacked and not drawn when there is nothing to say,
-   a run inspector (no plan: the pill's Plan n/m opens it, item 1996; helpers with the ones at work first, each group newest first with its count, item 1467, the chat's schedules and loops with switches), the Schedules list and the models; the
-   web UI stays as it is and opens full screen from Settings › Open web UI. The second slice (item 1361) adds a new chat
-   (the pencil of the list: a message starts a chat of its own on the model and reasoning level picked, as the web's home
-   does since item 1350, `POST /api/runs`; a model that cannot answer is refused by name with a button that sends the
-   message on the default model) and an agent's first message from the strip when it has no chat; the model and level of
-   a chat in the inspector's sheet (**Model for this chat**, kept by the daemon as the web's composer keeps them,
-   `PATCH /api/threads/{id}`; a follow-up that names none of them starts on them, as the daemon gives a message each
-   choice it leaves out from its chat, item 2071, and the Run section's **Model used** shows the model the newest run
-   worked on); older messages
-   (reaching the top of a chat reads a page of older runs, `GET /api/runs?before=`, and keeps the reader's place); a
-   tap on a step's line opens its arguments and result (clipped, and it says how much was left out); a hold on a
-   message offers Quote, Copy, Select text, the seven reactions on what Dot said, and Edit from here on your own message
-   (`POST /api/runs/{id}/rewind`, the files kept as they are; not while a run works); a swipe to the right on any message (from away from the screen's edge, which is the back gesture's) quotes it: a chip with its first line stands above the text, and the message sent starts with the quote as `> lines`, which Dot reads and the chat shows as a quote (item 1972; the web's Quote button in a message's foot does the same); what is typed and not sent is kept
-   for each chat, and for a new chat, across launches; the composer's microphone dictates on the iPhone (Apple's Speech
-   framework, `requiresOnDeviceRecognition`: no audio leaves the phone; it asks for the speech and the microphone
-   permissions when first pressed, and ends in a line, with a way to the app's page in Settings when a permission is
-   off, whenever it cannot start; a pause while you speak loses nothing, item 2050); and the Live Activity, its rows
-   and a notification's Open action open the chat of their run (`dotagent://run/<run id>`, or the alert's `#/runs/<id>`
-   route). What it still leaves to the web UI is in `roadmap/1353.md`.
+   table's long cells wrap inside their rows and its columns fit the screen. The chat shows what Dot needs from you
+   above the composer. It supports queued messages, drafts, attachments and dictation, and a message's menu lets you
+   quote it, copy it or react. Live Activity taps and task notifications open the linked run's chat.
 
    **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you as the web's home does (item
    2184): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
@@ -272,140 +247,38 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    then tidy Downloads and what Dot can do, each filling the composer. Unlike the web it names no owner and offers no
    sign-ins or pairing, which are set up on the Mac.
 
-   **On a bad link (items 1370, 1371 and 1391)** the app draws what it holds first and never makes the owner wait for the
-   network. The list, the agents, each chat (its newest runs and their last 400 events, its queue, schedules and
-   reactions), the models and the schedules are kept on the phone, one file each, written whole or not at all, in a
-   layout with a version, within 24 MB (the chats read longest ago go first); a file that does not read is dropped and
-   read from Dot again. A chat that was open before opens in its first frame. A chat opens with its newest twenty runs; a quiet *Load
-   earlier activity* pill above its first message reads the thirty before them (`GET /api/runs?before=`), on a tap or
-   once the owner's own scroll reaches it, the message that was first staying at the top; the pages read are held while
-   the app runs and never kept on the phone, so a chat opens again with its newest (item 2115). What it asks Dot is asked together and
-   tried again: a read gives up after 10 seconds, is tried three times with a growing wait and a little chance in it,
-   and while the phone has no link at all it waits for the link rather than spending its tries; a second ask for what is
-   already being read waits for that one, and leaving a chat cancels what it was reading. A chat that was away through
-   a long run does not read the whole run: at 500 events or more it asks for the newest 400
-   (`GET /api/runs/{id}/events?tail=400`; an older Dot answers with the run's first events and no
-   `X-Dot-Events-Tail` header, and the app then reads the pages as before) and says that some steps are not shown. One
-   quiet line in the chat capsule and chat list says *Mac asleep or unreachable since HH:MM* after five seconds
-   without a link. The time is the last successful contact in the phone's time zone. Before the first contact,
-   the line has no time. DotNext uses this line both for a lost phone network and a Mac that stops answering.
-   **What is done with no link is kept and sent when it
-   returns, once and in order**: a message shows at once under the chat as *Waiting to send* (with *Retry now* and
-   *Edit*) and goes with the key Dot starts a message once by (`POST /api/threads/{id}/queue` sent again after an answer
-   that was lost is the same message; a message that waited more than a day is left to the owner to send again, as
-   Dot keeps a key for a day); an answer to an approval or a question goes when the link is back, and says so when the
-   question had expired meanwhile or was answered on the Mac; a stop, a removal from the queue and a new order of it go
-   the same way (a removal is sent as Remove is pressed, item 2134, and its message shows again if Dot refuses it).
-   In the queue's sheet **Run separately**, under a message Dot says may run on its own, starts it now as a task of
-   its own of the chat (item 2131). A photo of a message is kept beside it until it is sent. After the app leaves the screen it keeps its
-   streams for 20 seconds (a call that ends, a quick look at another app) and then closes them, with no timer left
-   running; back in front, they open at once from the last event they read, and the list is read again. The system may
-   also give it a moment to refresh while it is out of sight (a background refresh, a push that says there is something
-   new; iOS decides, and it may never). After the list is read, the chats that moved on are read ahead, six at most,
-   three on a cellular link or a hotspot, and none with Low Data Mode on. A socket that died without a word (a path that died while the phone slept, a Wi-Fi that gave way to the cellular link) is not waited for: a connection that has answered nothing in 8 seconds, and an open stream that has said nothing for 35 seconds (Dot writes a keepalive every 15 seconds), are dropped and the stream goes on, from the last event read, on a new connection. It adds what a page on iOS cannot have: the runs at work on the lock screen and in the Dynamic Island (a Live Activity). Its look (items 1380 to 1382 and 1640 to 1644, `ios/README.md`
-   › The design) is calm and adult: by default one neutral graphite family taken from the web app's Graphite theme, in two looks that follow
-   the system (a card is never darker than its ground), no accent hue (the primary action is the ink itself, a link is told by
-   its underline; colour is only amber for what waits on you and a muted red for what failed). Settings › Appearance › Theme
-   offers the web's fifteen themes by the web's names, each a row with a swatch of its page, card and action and a checkmark
-   on the chosen one (item 2282): a theme other than Graphite brings its page, cards, inks and its action's colour (the send
-   button, the switches, the chosen chip), made from the web's own palettes by `ios/Next/scripts/theme_palettes.mjs`
-   (`tests/js/phonethemes.test.js` fails when the web's palettes change and the phone's do not), every one held to the same
-   contrast as Graphite's in light, dark and Increase Contrast; the choice takes at once, with no relaunch, and stays on this
-   phone (the share sheet keeps Graphite). Flat cards with a hairline, one
-   recipe for every sheet (the app's ground and one "Done"), text that follows Dynamic Type, and Liquid Glass on iOS 26 (a thin
-   material before it) for the floating chrome only: the composer bar, the capsule over it, the agents' chips (Dot wears its own
-   face and every other agent the bot, one neutral disc whatever its id, item 1462; a ring on each that turns, once in four
-   seconds, while the agent works and is amber while it waits for you), the compose and settings buttons of the title bar; the
-   Allow and Not now of an approval are flat buttons on the loudest card in a chat; message text, cards and lists are never glass. Its icons are the web app's own, Lucide's
-   (item 1461: `scripts/export_ios_icons.py` writes them from the web app's `icons.js`, so an icon the web app changes
-   reaches the phone; the licence reads in Settings › About › Licences; the Live Activity and the share extension, which are
-   other targets, still draw the system's symbols). What it still leaves to the web UI is in
-   `roadmap/1353.md`. The
-   app's notifications are its own, through APNs: Settings in the app opens the
-   iPhone's Settings › Dot, where they are switched (item 1005; the web push switches do nothing in the app). The
-   app asks once for the tailnet address (`https://<mac>.<tailnet>.ts.net`; it loads nothing else) and is signed in with
-   a code as a browser is: the code of Settings › Phone typed in the app, which trades it for the phone's own key
-   (`POST /api/phone/pair`, no token needed) and keeps it in its Keychain (or the web UI's page hands the key over, one
-   `dot.paired` message, taken from the daemon's own page alone). It registers what
-   Apple gives it with the key: `POST /api/phone/apns` (the device token and the environment; the token that starts a
-   Live Activity by push goes by `POST /api/phone/live-start-token` since item 1425, not here) and, for the Live Activity once opened, `POST /api/phone/apns/activity` (`DELETE` once it was swiped
-   away, and when the app opens with none). Only a phone's own key registers
-   (403 for the Mac's token). The daemon pushes through APNs with the key of `[apns]` (`key_path`, a `.p8` file outside
-   Dot's home, never logged; `key_id`, `team_id`, `topic`), and pushes nothing through it while they are empty. An alert
-   says the title Web Push says and a fixed line ("Open Dot to see it."), never the question, the draft or the result,
-   since Apple reads what APNs carries, and sets the app's badge to how many things wait on you (item 1422, the `count`
-   of `GET /api/needs-you`: a number, nothing of what they are); a message Dot wrote to you goes as "Dot has a message for you". An approval of a
-   step of low or medium risk has Approve and Deny on the lock screen (item 1008), each after Face ID or the passcode,
-   which the app sends as the app's page does (`POST /api/approvals/{id}/decision` with the phone's key, no note, no
-   "don't ask again"); a step of high risk (money, a message or a post sent for you, a credential), a question, a
-   secret and a handoff open Dot, where you see what is asked. An answer that does not reach the daemon is said in a
-   notification of its own ("Dot did not get your answer"); one the daemon no longer waits for is let go. Another
-   app's Share sheet has Dot (item 1009): a page's address, a text or up to four pictures (sent as JPEG, 2,048 px on the
-   longer side at most) go to Dot as a new chat, with the words you add of what to do with it ("Look at this." when you
-   add none), through `POST /api/attachments` and `POST /api/runs` with the phone's key; the share sheet reads the
-   address the app was given (which a build with `DOT_HOST` held to that host) and its key, and sends nothing until you
-   tap Send. A picture is made small without being opened whole (ImageIO), as a large photo opened whole took more than
-   a share sheet may hold. Dot Next has its own share sheet (item 2143, "Send to Dot"): from X, LinkedIn, Safari or any
+   **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.
+   The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
+   using the time of the last successful contact. Messages and supported queue changes go into a durable outbox and
+   send in order when the link returns. A message keeps the same idempotency key across retries. See
+   [the engine](../ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
+   [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
+
+   **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
+   in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names,
+   each a row with a swatch of its page, card and action and a checkmark on the chosen one: a theme brings its page,
+   cards, inks and its action's colour, made from the web's own palettes by `ios/Next/scripts/theme_palettes.mjs`
+   (`tests/js/phonethemes.test.js` fails when the web's palettes change and the phone's do not), every one held to the
+   same contrast as Graphite's in light, dark and Increase Contrast; the choice takes at once, with no relaunch, and stays
+   on this phone (the share sheet keeps Graphite). Settings › Appearance › Dot's messages draws Dot's words in a bubble
+   (the default) or plain on the page at the full width.
+
+   **Send to Dot** (item 2143): from X, LinkedIn, Safari or any
    app, a post's or a page's address, a text or up to four pictures go with the words you add, to a new chat with Dot
    or one of your agents, or into one of your eight most recent chats (the list Dot Next keeps, read again from the Mac
    when it answers). The message is kept first in Dot Next's app group (`v2/share-inbox/`), then sent at once with the
    phone's key (`POST /api/runs`, or `POST /api/threads/{id}/queue` for a chat, its pictures through the attachment
    upload) under a key of its own; when your Mac does not answer, the sheet says so and Dot Next sends it from its
    outbox once it reaches the Mac, as any message you type there, with the same key, so it starts once. A refusal
-   (the key no longer taken, a message too long) is said in the sheet, and nothing is kept. The phone has one Live
-   Activity (item 1093): on glass, "Dot" and how many
-   runs are at work ("2 at work", "All done"), and a row for each run of yours (not a helper's, a schedule's, a
-   watcher's or Dot's own), the runs at work first, then those that ended last, four at most: its chat's title (40
-   characters at most), what it does now (item 1004: "Thinking", "Browsing the web", "Searching the web", "Running a
-   command", "Reading files", "Writing files", "Using your Mac", "Using <app>" for a connected app, "Working with
-   helpers", "Writing the answer"; never what the step was about: no address, file, command or words of the model) or,
-   once it ended, the agent that worked on it, and its status in its colour (Working, Waiting, Done, Failed, Stopped).
-   The Dynamic Island shows what the newest run at work does now, as the symbol of its tool (a globe browsing, a
-   terminal running a command…), pulsing; an orange hand while a run waits for you, a check once none works (item
-   1113). A row's status stays whole on its line; the title gives way. The app opens the activity itself when you
-   start a run in it (a message, a
-   queued message, a resume or a loop: the page posts `{type: "working"}`), unless one is up, and it comes without a
-   notification (item 1096). A run started on the Mac, or by a schedule, opens no activity, but for a phone that gave
-   its push-to-start token (items 1425 and 1445, iOS 17.2 and later, `POST /api/phone/live-start-token`, which the app sends as
-   soon as iOS hands it over): the daemon starts the
-   activity there by push, with the notification Apple requires of a start (a fixed title and line), when the phone shows
-   none and the app is not in the foreground, at once for a command that ended in the background and for any other row
-   of the activity (a run of yours, or the run that goes on in your chat when an agent's order came back or a run was
-   resumed) once it has worked 30 seconds, and at most once in ten minutes for a phone (a schedule's run is no row of the
-   activity, item 1096, so it starts none). You are notified when a
-   run of yours ends or waits for you, as you allowed Dot's notifications in the iPhone's Settings. The daemon can keep
-   the alert of a run's end from a phone whose app shows Dot (item 1420): the app says so with `POST /api/phone/activity`
-   (in [the app's calls](#the-iphone-apps-calls) below), a lease that it renews every 25 seconds, and for as long as it
-   holds the end of a run, of a schedule's run and of a campaign are not sent to that phone as alerts, while what asks
-   something of you (an approval, a question, a secret, a hand-off), a draft, what Dot tells you and its own warnings
-   are sent whatever it says, and so is every Live Activity update. The app sends the lease (item 1440), and agrees with it
-   (item 1446): while it is active and shows a chat, an alert about that chat (a run of it or of its helpers, by the run
-   its route names) is not drawn, whatever kind it is, since an approval or a question of that chat is its own card; an
-   alert about another chat is a banner with its sound, and so is every alert while the app is inactive or shows the list. The app's pushes come in three kinds that each phone switches for itself (item 1421,
-   `GET` and `PUT /api/phone/push-settings`): *needs you* (an approval, a question, a secret, a hand-off, the end of a run that is blocked or waits on you, and Dot's own
-   failures you are to look at: a schedule that did not run or was switched off, learning that stopped, a restart after
-   an unexpected stop), *ready* (a draft written for you to send, what Dot tells you on its own) and *done* (a run that
-   succeeded or failed without waiting on you, or a schedule's run or campaign that ended). All three are on until the phone
-   says otherwise. A kind that is off is not sent to that phone, and a schedule's own level of notices (Settings › Scheduled tasks) still decides whether the end
-   of its run is told at all. Once the app sent
-   the activity's token every change goes to it, and an activity whose token came before its run started waits a
-   minute for it (one opened by a request that started no run, a message queued behind a held queue, ends then); a step goes at most every four seconds, the latest kept, with APNs's priority that spares the battery; a start,
-   "Waiting" while an approval waits, and an end go at once. An ended run stays a row 15 minutes, and once no row is
-   left the activity ends and goes; a run that ended where no event told of it (closed as the daemon started, its
-   command's process gone) is read as ended within a minute (item 1108). One you swipe away is forgotten once the app has told so (at once while it runs,
-   else when it next opens: until then the changes go to the one that is gone), and the next run you start in the app
-   opens a new one; one older than the eight hours iOS keeps one is forgotten; a daemon that starts again goes on
-   showing the runs still at work on the one it finds, and ends it when none is. One with no change for four hours is
-   marked stale. A token APNs calls gone (410,
-   `Unregistered`, `BadDeviceToken`, `DeviceTokenNotForTopic`) is forgotten, and so are a phone's tokens when it is
-   removed.
+   (the key no longer taken, a message too long) is said in the sheet, and nothing is kept.
 
 On a phone Dot works as an iPhone app does (item 1079): a menu (a chat's "…", a row's "…") is a sheet from the foot
 of the screen, its choices in groups and Cancel at the foot; a finger's hold of a chat's row in the sidebar opens the
 same sheet, as a right-click does with a mouse; a swipe from the screen's left edge does what the button at the top
-left does (back, or the list of chats), and in the iPhone app it is the only swipe back: WebKit's own went back in the
-history at the same time, to the chat opened before (item 1272; it takes a new build of the app, and in a Safari tab
-Safari's own swipe goes back in the history, which a page cannot turn off, so on a phone's touch screen a link of the sidebar, a notification tapped, the toast's Open and the home after the open chat was deleted take the place of the page left in the history instead of adding one: what it leaves behind is nothing to go back to, and the swipe is Dot's, item 1321; a page opened by a link of a page keeps its place, and Back leads to it); a row of a list and a chat's row darken while pressed, with no grey box of the
+left does (back, or the list of chats). In Safari, the system's swipe goes back in the browser's history. A sidebar
+link, a notification tap, a toast's Open button and the return home after deleting the open chat replace the current
+history entry on a touch screen (item 1321). Links from within a page keep their place, so Back returns to it. A row
+of a list and a chat's row darken while pressed, with no grey box of the
 browser, and nothing stays tinted after a tap (item 1086: every style of a pointer resting on something applies only
 where a pointer can rest, `@media (hover: hover)`, which `tests/unit/test_touch_hover.py` holds), and a sheet takes
 the focus itself, so that its first choice is not drawn ringed; a queued message moves a place up or down from its own two 44 px arrows (item 1348: a drag on a row took the swipe
@@ -838,26 +711,24 @@ found blocked. The app opens the chat so the owner can read an ask before answer
 English or Turkish task notice. The web uses Settings › General's language for the same task notices. The alert
 contains fixed copy and the chat's route. Task content stays in the chat. A stopped task stays quiet.
 
-The web and older app still carry routine warnings and ends, campaign ends, drafts, the morning brief and watcher
-notices. DotNext's notification switches cover questions and approvals and the three task outcomes above. The other
-notices stay on their existing surfaces, including the web and the channels that already deliver them.
+The web also carries routine warnings and ends, campaign ends, drafts, the morning brief and watcher notices.
+Dot Next's notification switches cover questions and approvals and the three task outcomes above.
 
-The daemon's `[apns].topic` selects one application. It defaults to `dev.dotagent.phone.next` for DotNext
-(item 2307). To keep using the older app, set `topic = "dev.dotagent.phone"` under `[apns]` in the Mac's
-`config.toml`. Restart the daemon after changing the topic, then open the selected app to register its tokens again.
-A phone already paired with the Mac keeps its pairing. The apps can install side by side. Remove unused phone
-registrations in Settings › Phone when switching topics.
+The daemon defaults to `[apns].topic = "dev.dotagent.phone.next"` (item 2307). If your config explicitly sets the
+retired app's topic (`dev.dotagent.phone`), update it and restart the daemon. Pair and open Dot Next to register its
+tokens. Remove the retired app's phone registration in Settings › Phone. Dot Next has its own Keychain and app group, so
+the retired app's pairing and local drafts do not transfer.
 
-On a paired iPhone, DotNext asks iOS for notification permission and registers with APNs when it comes to the
-foreground. Allow notifications in iOS Settings › Notifications › Dot Next. DotNext's own Settings › Notifications
+On a paired iPhone, Dot Next asks iOS for notification permission and registers with APNs when it comes to the
+foreground. Allow notifications in iOS Settings › Notifications › Dot Next. Dot Next's own Settings › Notifications
 controls which task alerts the Mac sends to this phone. A task that ends waiting on you or blocked uses
-**Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. The Mac keeps task end alerts
-quiet while DotNext reports it is in the foreground. An alert naming the current chat's latest run shows only its
-badge while that chat is open. A bot profile's Notifications switch controls counts on the phone's home.
+**Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. An alert naming the current chat's
+latest run shows only its badge while that chat is open. A bot profile's Notifications switch controls counts on the
+phone's home.
 
-If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` matches the selected app's bundle ID.
-APNs refused the push for that topic, so Dot drops the rejected token. Open the paired app after correcting the
-topic so it can register again.
+If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` is `dev.dotagent.phone.next`. APNs refused
+the push for that topic, so Dot drops the rejected token. Open Dot Next after correcting the topic so it can register
+again.
 
 DotNext signs for team `79DZ4AA4DW` and embeds `dev.dotagent.phone.next.liveactivity`. If signing reports that the
 profile lacks `aps-environment`, enable **Push Notifications** on App ID `dev.dotagent.phone.next` in Apple Developer
@@ -872,7 +743,7 @@ What the native iPhone app asks of the daemon, as a contract the app can be writ
 `/api` of the tailnet address the app was given (`https://<mac>.<tailnet>.ts.net`); bodies and answers are JSON.
 
 **Auth.** `Authorization: Bearer phone.<id>.<secret>`: the phone's own key, from pairing with the code of Settings › Phone
-(`POST /api/phone/pair`). A call that belongs to one phone (its lease, its switches, its tokens) answers **403** to the
+(`POST /api/phone/pair`). A call that belongs to one phone (its switches, its tokens) answers **403** to the
 Mac's own token, which belongs to none; `GET /api/needs-you`, `GET /api/away` and `GET` and `POST /api/away/read` are
 read with either. With no valid token every call is a **401** (`a valid bearer token is required`), also with the key of a
 phone that was removed. A request from another origin is a 403 and one to a host that is not Dot's a 421, before that.
@@ -886,7 +757,6 @@ paired`) and nothing is kept for it.
 
 | Call | Auth | Item | Answer |
 | ---- | ---- | ---- | ------ |
-| `POST /api/phone/activity` | the phone's key | 1420 | 200, the lease |
 | `GET /api/phone/push-settings` | the phone's key | 1421 | 200, the three switches |
 | `PUT /api/phone/push-settings` | the phone's key | 1421 | 200, the switches kept |
 | `GET /api/needs-you` | any token | 1422, 1423 | 200, `{count, items}` |
@@ -912,67 +782,12 @@ paired`) and nothing is kept for it.
 
 What changed in calls and replies that were there before: **every alert push carries `aps.badge`**, how many things
 wait on you (item 1422; [below](#what-the-daemon-pushes-to-the-app)); `GET /api/away` lists more runs and says each run's
-`source` (item 1424); and removing a phone (`DELETE /api/phone/phones/{id}`, the Mac's token alone) also drops its lease,
-its switches and its push-to-start token. The registrations the app made before are as they were: `POST
+`source` (item 1424); and removing a phone (`DELETE /api/phone/phones/{id}`, the Mac's token alone) also drops its switches
+and its push-to-start token. The registrations the app made before are as they were: `POST
 /api/phone/apns` (`{"device_token", "start_token", "environment"}`: the device token in lowercase hex; `start_token`,
 a key that must be there, `null` (a token in it is kept and never read: the token that starts a Live Activity goes by
 `POST /api/phone/live-start-token`); and `"sandbox"` or `"production"`), `POST /api/phone/apns/activity` (`{"run_id":
 "fleet", "token"}`) and `DELETE /api/phone/apns/activity` (with `?token=` to forget one activity's token), each 204.
-
-### POST /api/phone/activity
-
-The app says it is in the foreground, which chat it shows, or that it left (item 1420). The daemon keeps a *lease* for
-the phone in memory: while it holds, the alerts of a run's end are not sent to the phone as APNs alerts (a good agent
-app's phone keeps its ordinary alerts quiet in the foreground the same way); the app says it again every 25 seconds, and a lease it does not
-renew (the phone lost its network, iOS suspended the app) ends by itself, which is the safe side: the alerts go.
-
-Body:
-
-```json
-{"state": "foreground", "chat": "thr_mf3k2x1a_9c04d1", "ttl_s": 45}
-```
-
-- `state`: `foreground` or `background`. `background` ends the lease at once.
-- `chat` (optional): the thread id on screen, 1 to 64 characters; `null` or left out when the app shows no chat (the
-  list, Settings). The daemon only records it with the lease and says it back: while the lease holds the end of a run is
-  not sent to the phone for this chat or for another, so it changes nothing yet; the app sends it so that a rule for the
-  chat on screen can come without a new contract.
-- `ttl_s` (optional): how many seconds the lease holds, more than 0; 45 when left out, and values over 90 are taken as 90.
-
-Reply, 200:
-
-```json
-{"state": "foreground", "chat": "thr_mf3k2x1a_9c04d1", "ttl_s": 45.0, "expires_at": 1764000045.0}
-```
-
-`ttl_s` is the time as the daemon took it (capped), `expires_at` is when it ends, in seconds since the epoch. After
-`background` the reply is `{"state": "background", "chat": null, "ttl_s": 0.0, "expires_at": null}`.
-
-While a lease holds, the older app shows successful, failed and blocked task ends and the ends of scheduled runs
-and campaigns in the app. The daemon keeps those alerts quiet for every chat. Everything else is sent whatever the lease says: an approval, a question (also one a run left), a secret and a
-hand-off, a draft written for you, what Dot tells you on its own and its own warnings (a schedule that did not run or was
-switched off, learning that stopped, a restart). The Live Activity is not touched by the lease, nor are the other phones,
-nor the web push of a browser. A phone that is removed loses its lease.
-
-The iPhone app makes the lease (item 1440): it says `foreground` as its scene becomes active and again every 25 seconds while
-the scene stays so, `foreground` with the new `chat` (the thread id) at once when the chat on its screen changes (`null`
-on the list and in Settings), and `background` at once when the scene goes inactive (a system sheet, the app switcher) or
-to the background, once. A report is one try with an 8-second wait and does not wait for a link, and one is on its way at
-a time with only the newest behind it, so a poor link never piles requests up and `background` is never overtaken by an
-older `foreground`. A report that does not get through is only logged, never shown: the lease ends by itself within 45
-seconds, which is the safe side (the alerts go). An app that is not paired says nothing.
-
-The same moment decides what the app draws (item 1446): while the app is active and shows a chat, an alert about that chat,
-the run its `route` names being one of that chat's runs or its helpers', is handed to iOS with no banner and no sound and
-is not added to the list of alerts (`willPresent` answers none); an alert about another chat is a banner with its sound
-and its place in the list as before, an alert that names no run (a campaign, a schedule, Dot's own message) is drawn too,
-and so is every alert while the app is inactive (a system sheet, the app switcher) or shows the list or Settings. What the
-daemon holds back (the `done` kind's three events) and what the app does not draw (an alert about the chat in front of
-the owner) are one quiet.
-
-Errors: 403 for the Mac's token; 422 for a `state` that is neither `foreground` nor `background`, a `chat` that is empty
-or over 64 characters, a `ttl_s` that is not a number above 0, or any other key (the lease is as it was); 404 for a phone
-removed while the call was on its way.
 
 ### GET /api/phone/push-settings and PUT /api/phone/push-settings
 
@@ -1007,14 +822,8 @@ Errors: 403 for the Mac's token; 422 for a `PUT` that is not the three booleans 
 phone removed while its `PUT` was on its way. Web push to a browser has its own switch (Settings › General ›
 Notifications) and is not changed by these.
 
-The iPhone app has these switches in Settings, under **Notifications** (item 1441), each with one line of what it means
-("Needs you": Dot waits on your answer, or something it does on its own needs a look; "Ready": a draft is ready to send, or
-Dot has news for you; "Done": a task, a schedule or a campaign has finished, or failed). It reads them with a `GET` when
-Settings opens and again when the phone's link comes back, and writes all three with a `PUT` when one is flipped: the
-switch moves at once, a second flip while a write is on its way waits and goes after it with the latest of all three, and
-a write the daemon does not keep (a refusal, or no answer) puts the switches back to what the daemon held and says so in a
-plain line. With no answer to the read the phone shows the switches as it last knew them (kept in `awareness.json` of the
-cache folder), dimmed, and they do not move: a switch that cannot be kept is no switch.
+Dot Next uses this endpoint for its [task notification settings](#dotnext-push-and-live-activities). The `ready`
+field remains part of the API for compatibility.
 
 ### POST /api/phone/metrics and GET /api/phone/metrics
 
@@ -1144,7 +953,7 @@ Reply, 200:
 - `id`: the approval's id, which the decision routes take. `run_id`: the run that asks, and `thread_id`: the chat to open
   (for a helper's run the chat of the run at the top). `agent`: who asks, the owner's agent that works on the run or
   `Dot`. `since`: when it was asked, in seconds since the epoch. `route`: the link that opens the run in the app
-  (`dotagent://run/<run id>`; an alert's own route is `#/runs/<run id>`, as before).
+  (`dotagent://run/<run id>`, retained for API compatibility; Dot Next notifications carry `#/runs/<run id>`).
 - `kind`: `approval` (a step a run asks leave for), `question` (`ask_user`), `secret` (`ask_secret`) or `handoff` (a
   step only you can do, which the run waits for or kept for you: see Hand-offs below).
 - `title`: what is asked, on one line of at most 120 characters (code points: the cut is made on those, with no mark that it was
@@ -1182,32 +991,6 @@ Answer it as before with `POST /api/approvals/{id}/decision`. What is **not** a 
 that Dot meets without a step the policy hands over (it asks you with `ask_user`, a `question`, or with `ask_secret`, a
 `secret`): the browser tools give the daemon no sure sign that a page is one only you can pass, so none is recorded.
 
-**The iPhone app's inbox** (item 1442). The app reads this list when it starts, when it comes to the front or the link is
-back, when the chat list is pulled down, when an alert arrives or a push wakes it, and when a notice of its stream says a
-card was asked or answered, a question was left or a run ended; it draws the list from the last read at once (`awareness.json`
-in the cache folder) and puts `count` on the app's icon after every read (`UNUserNotificationCenter.setBadgeCount`). While
-anything waits, the chat list has one card at its top (the count on a badge, and what the newest asks) that opens the
-inbox, newest first. Each row says who asks and in which chat, and what: an approval says what Dot wants to do (the line
-taken apart as the chat's card takes it) with **Allow once** and **Deny**; a question shows its options as buttons, the
-recommended one marked, or a field for words when it offers none; both answer through the outbox and the decision route
-above, as the chat's card does. **Allow once is not offered for an approval whose line is 120 code points long**: the
-daemon cuts a title there (it counts code points, so a line of combining marks or an emoji sequence is cut at 120 of them
-and reads as fewer characters) and says nothing of it, so that line may be the start of a longer one, and the row says to
-read all of it in the chat (Deny stays). **A secret is never answered on the phone**: its row says "Dot needs a secret: enter it
-on your Mac" and has no field or button that takes a value. A hand-off and a kind the app does not know are answered in
-the chat, which each row opens (`dotagent://run/<run id>`).
-
-**The hand-off card** (item 1444). A chat whose run waits for a step only the owner can do in the browser (a `handoff` row of
-this list) shows one calm card in its transcript: "Dot is waiting for you in the browser on `<host>`", a line that Dot
-cannot go on until the step is done, and a button, **Open in Safari**, that opens the run's page of the web UI on the
-address the app already holds (`https://<mac>/#/runs/<run id>`) in the system's browser, where **Take over** lets the
-owner do the step from the phone ([Daemon](daemon.md)); the chat stays one tap away by the deep link
-(`dotagent://run/<run id>`), and the inbox's row says the same words with the same button. The card says what the daemon's
-fixed line says and nothing else: the host is shown only when it is plainly a host (letters, digits, `-`, `.`, `_`, `:`; no
-space, path, `@` or query), so no credential, address part, page text or typed word can come to it through the line, and
-without a host it says only that Dot is waiting. The step is not answered with a tap on the phone: the run goes on when
-the owner hands the browser back or answers in the web UI.
-
 ### POST /api/phone/live-start-token and DELETE /api/phone/live-start-token
 
 The token that starts the phone's Live Activity by push (item 1425; `Activity<DotFleetAttributes>.pushToStartTokenUpdates`,
@@ -1226,9 +1009,7 @@ switched off). A token APNs calls gone, and a removed phone, are forgotten too. 
 a token that is not lowercase hex of 64 to 512 characters or a body with another key; 404 for a phone removed while the
 call was on its way (nothing is kept).
 
-The iPhone app sends the token (item 1445) as `Activity<DotFleetAttributes>.pushToStartTokenUpdates` gives it, the one it
-holds when it starts and each change after, once each (a token the daemon already has is not sent again, and one that is
-not 64 to 512 characters of lowercase hex is not sent at all); it needs iOS 18, which is above the 17.2 it asks. The
+Dot Next sends the token it holds at startup and again when ActivityKit changes it. The
 device's registration still carries `start_token: null`. The app sends the `DELETE` when the phone's key is forgotten
 (Settings › Forget this phone's key, or a changed address), with the key it held, and when Live Activities are switched off
 for Dot in the iPhone's settings (switched on again, the token goes again); a `DELETE` that does not get through (no link)
@@ -1238,7 +1019,7 @@ ActivityKit gives once the activity started, goes as it did (`POST /api/phone/ap
 What the daemon does with it: when a row of the Live Activity is at work (a command that ended in the background at once,
 any other row after 30 seconds of work: a run of the owner's, or the run that goes on in their chat when an agent's order
 came back or a run was resumed), the phone has no activity registered (`POST
-/api/phone/apns/activity`), its lease (`POST /api/phone/activity`) is not foreground, and no start was sent to it in the
+/api/phone/apns/activity`), and no start was sent to it in the
 last ten minutes for the runs at work, it posts this to APNs, to the phone's token, with `apns-push-type: liveactivity`,
 `apns-topic: <bundle id>.push-type.liveactivity` and `apns-priority: 10`:
 
@@ -1313,16 +1094,6 @@ is a 422); the daemon takes it within the last seven days and never after now. R
 /api/away/read` takes `{"until": 1764003600.0}` (the `until` of the card that was shown: a number of 0 or more, no other
 key, or a 422) and answers 200 with the same shape, where the mark stands now: it never moves back and never past now. The
 first visit from any device marks it and shows nothing, so the card never pours out history.
-
-**The iPhone app's card** (item 1443). The app reads the mark when it starts, comes to the front or the link is back, and
-when the chat list is pulled down. No device has set it yet: the app marks the moment (`POST` with the phone's now) and
-shows nothing, so the card never pours out history. Otherwise it reads `GET /api/away?since=` against the mark and, when
-Dot did anything in that time, shows one flat card at the top of the chat list: how many things Dot did on its own and how
-they ended, the three newest (each a row that opens its chat) and how many more there are, and, when it did, how many
-approvals Dot answered for you. Putting the card away marks the `until` of the card that was shown (`POST
-/api/away/read`), so that the Mac and every phone agree on what is news; the card goes at once, and a mark that does not
-get through (no link, no answer) is kept in `awareness.json` and sent first by the next read, so a card put away stays away.
-The card is drawn from the last read, kept in the same file, before the network answers.
 
 ### The Activity tab of Dot Next (item 1826)
 
@@ -1535,10 +1306,9 @@ An **alert** (`alert_payload`):
   Dot's pages, always starting `#/`: `#/runs/<run id>`, `#/campaigns/<id>`, `#/settings/schedules`,
   `#/settings/memory` or `#/runs`. DotNext task alerts use `title-loc-key` and `loc-key` so iOS resolves the
   title and body in the app's language.
-- An **approval** of a step of low or medium risk adds `"category": "DOT_APPROVAL"` to `aps` and `"approval_id":
-  "<approval id>"` next to `route`: the app's notification offers Approve and Deny, each after Face ID, and answers with
-  `POST /api/approvals/{id}/decision`. A step of high risk, a question, a secret and a hand-off are alerts without the
-  category: they open the app.
+- With a non-Dot Next topic, the daemon can also send a low- or medium-risk approval with
+  `"category": "DOT_APPROVAL"` in `aps` and `"approval_id"` beside `route`. Dot Next opens the chat for approval and
+  question alerts.
 
 The **Live Activity** (`DotFleetAttributes` of `ios/Shared`) is told with `live_update_payload` (`"event": "update"`,
 `content-state`, `stale-date`), ended with `live_end_payload` (`"event": "end"`, the last `content-state`,
@@ -1550,6 +1320,4 @@ priority 5; a start, a wait and an end go at once at priority 10.
 **Which pushes a phone is told.** Each event is one of three kinds, switched by `PUT /api/phone/push-settings`: `needs_you`
 (`approval_requested`, `question_left`, the end of a run that is blocked or waits on you, a schedule that did not run or was switched off, learning that stopped, a restart
 after an unexpected stop), `ready` (a draft written for you, what Dot tells you on its own) and `done` (a run's
-successful or failed end that does not wait on you, a schedule's run at its notice level, or a campaign's end). A kind that is off is not sent to that phone. While
-the phone's lease (`POST /api/phone/activity`) holds, the `done` kind's three events are not sent to it as alerts; nothing
-else is held back by it. A phone that is removed is sent nothing.
+successful or failed end that does not wait on you, a schedule's run at its notice level, or a campaign's end). A kind that is off is not sent to that phone. A phone that is removed is sent nothing.

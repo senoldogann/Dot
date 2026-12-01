@@ -38,8 +38,7 @@ public enum CacheRules {
     }
 }
 
-/// The cache on disk, under the engine's own `v2/` folder of DotNext's app group (plan §11: the old app's files are
-/// never read or written here). One file per chat and one for the list, each written atomically.
+/// The cache on disk, under the engine's own `v2/` folder of DotNext's app group. One file per chat and one for the list, each written atomically.
 public struct SyncCache: Sendable {
     public let folder: URL
     private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "cache")

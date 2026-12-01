@@ -1,7 +1,7 @@
 // The rules of a phone's reads on a bad link (item 1521): how long a read waits for an answer, how often it is tried, how
 // long it waits between tries, which failures are tried again, and when a chat that was away reads the end of a long run
-// instead of all of it. Pure, so that they run under Node without a page; api.js does the asking. They are the iPhone
-// app's own rules (`ios/README.md`, "On a bad link"): a read gives up after 10 s, is tried three times with a wait that
+// instead of all of it. Pure, so that they run under Node without a page; api.js does the asking.
+// A read gives up after 10 s, is tried three times with a wait that
 // grows and has a little chance in it, and what will not change is never asked again.
 
 /** How long one try of a read waits for the answer to begin and end. */

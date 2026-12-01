@@ -1,7 +1,7 @@
 // The system page: how the daemon is doing, the emergency stop, the health checks and the models each provider offers.
 
 import { DOT_ID, dotFace, lookOf, rememberLook } from "../actors.js";
-import { api, clearToken, inPhoneApp, openPhoneAppSettings } from "../api.js";
+import { api, clearToken } from "../api.js";
 import {
   AUTO_COMPUTER,
   AUTO_LINES,
@@ -184,25 +184,6 @@ function statusFacts(status) {
   return [groups, el("dl", { class: "kv kv-wide-rows" }, wideEntry(t("views.system.connectedAppsLeftOut"), leftOutServers(status.mcp_failures)))];
 }
 
-/** Notifications in Dot's iPhone app (item 1005): the app's own, through APNs, switched in the iPhone's Settings; the
- * browser's switches would do nothing there, as its web view has no web push. */
-function buildAppNotifications() {
-  return section(
-    t("views.system.notifications"),
-    null,
-    el(
-      "div",
-      { class: "card-pad stack" },
-      el(
-        "p",
-        { class: "hint" },
-        t("views.system.theDotAppTellsYou"),
-      ),
-      el("button", { class: "btn", type: "button", onclick: openPhoneAppSettings }, icon("settings"), t("views.system.openIphoneSettings")),
-    ),
-  );
-}
-
 /** Whether the page runs as an iPhone's or an iPad's Home Screen app. */
 function phoneHomeScreen() {
   const agent = navigator.userAgent;
@@ -213,9 +194,6 @@ function phoneHomeScreen() {
 /** Notifications, on the desktop and on the phone: the one setting that also depends on what the browser allows.
  * Returns the card and the function that stops what it listens to. */
 function buildNotifications() {
-  if (inPhoneApp()) {
-    return { element: buildAppNotifications(), dispose: () => undefined };
-  }
   const setting = switchSetting({
     label: t("views.system.notifications"),
     hint: "",
@@ -3166,7 +3144,7 @@ export function mountGeneral(root, ctx) {
     buildNameCard(),
     look.element,
     notifications.element,
-    ...(inPhoneApp() ? [] : [buildDesktopAppCard()]),
+    buildDesktopAppCard(),
     buildComposerCard(),
     voice.element,
     buildChatCard(),

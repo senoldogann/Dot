@@ -17,7 +17,7 @@ public struct LinkState: Sendable, Equatable {
     public static let down: LinkState = LinkState(online: false, interface: "none")
 }
 
-/// The device's link, watched; moved from the old app's `LinkMonitor` with the interface added. `report` is what the
+/// The device's link, watched. `report` is what the
 /// system's path monitor calls and what a test calls to play a link that goes, comes back or changes interface.
 public final class LinkWatcher: @unchecked Sendable {
     private let lock: NSLock = NSLock()

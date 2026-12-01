@@ -1,5 +1,4 @@
 import ActivityKit
-import Foundation
 
 /// The key the daemon keeps the activity's token under, `FLEET_ID` in `notify/apns.py`.
 let fleetActivityId: String = "fleet"
@@ -44,7 +43,4 @@ extension DotFleetAttributes.ContentState {
     var tapRunId: String? {
         rows.first { $0.status == "waiting" }?.runId ?? rows.first { $0.status == "working" }?.runId ?? rows.first?.runId
     }
-
-    /// The link a tap on the card opens (`dotagent://run/<id>`).
-    var tapURL: URL? { tapRunId.flatMap { DotDeepLink.url(forRun: $0) } }
 }

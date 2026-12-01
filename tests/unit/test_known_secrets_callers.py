@@ -135,6 +135,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # An agent is exported only if its words hold none; the file has the values masked.
     "server/routes_agents.py:agents_router.export_agent": (False,),
     "server/routes_agents.py:agents_router.use_template": (False,),
+    # A template imported from pasted words or an address (item 2287) is refused when its words hold a secret.
+    "server/routes_agents.py:agents_router.import_template": (False,),
     # The prompt of a run on the Claude plan or OpenCode (items 1055, 1691 and 1695), as Dot's own loop builds it: the
     # owner's lines and the harness's texts, a line that holds a value the gate refuses by left out.
     "agent/handover.py:prompt_facts": (False,),

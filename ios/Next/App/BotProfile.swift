@@ -202,7 +202,7 @@ struct BotProfile: View {
     private func changeModel(_ record: AgentRecord, to ref: String) async -> SettingsFailure? {
         let request: AgentRequest = AgentRequest(
             name: record.name, role: record.role, instructions: record.instructions, model: ref, effort: record.effort, approvals: record.approvals,
-            tools: record.tools, look: record.look, refuses: record.refuses)
+            tools: record.tools, look: record.look, refuses: record.refuses, source: nil)
         switch await model.write({ api throws(DaemonRequestError) in try await api.updateAgent(record.id, request) }) {
         case .success:
             await model.loadAgents()
@@ -404,7 +404,7 @@ struct BotEditPage: View {
         let record: AgentRecord = bot.record
         let request: AgentRequest = AgentRequest(
             name: String(trimmed.prefix(AgentRequest.nameLimit)), role: record.role, instructions: record.instructions, model: record.model, effort: record.effort,
-            approvals: record.approvals, tools: record.tools, look: look, refuses: record.refuses)
+            approvals: record.approvals, tools: record.tools, look: look, refuses: record.refuses, source: nil)
         switch await model.write({ api throws(DaemonRequestError) in try await api.updateAgent(record.id, request) }) {
         case .success:
             await model.loadAgents()

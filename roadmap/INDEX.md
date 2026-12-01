@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2308](2308.md) | done | 2026-12-01 | The old iPhone app is gone; DotNext is the phone app |
 | [2307](2307.md) | done | 2026-12-01 | Default native push delivery to DotNext |
 | [2305](2305.md) | done | 2026-12-01 | Settings › Speed shows each day's numbers, day by day, on the web and the phone |
 | [2304](2304.md) | done | 2026-12-01 | Each day's numbers are kept: faster, smarter, more fluid, cheaper, day by day |
@@ -21,6 +22,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2290](2290.md) | done | 2026-12-01 | A helper's chat on the phone shows and sends the model the helper ran on |
 | [2289](2289.md) | done | 2026-12-01 | Bots and group chats share one profile |
 | [2288](2288.md) | done | 2026-12-01 | The phone follows a chat's helpers live too, while the chat is on screen |
+| [2287](2287.md) | done | 2026-12-01 | Import a bot from a pasted profile or the address of its file |
+| [2286](2286.md) | done | 2026-12-01 | Ready-made bots from two open collections, by category, with a search |
 | [2285](2285.md) | done | 2026-12-01 | The phone's Agents page shows each bot's face and the group chats |
 | [2283](2283.md) | done | 2026-12-01 | Dot's messages in a bubble or plain, as the owner chooses, on the web and the phone |
 | [2282](2282.md) | done | 2026-12-01 | The web's themes on the phone |

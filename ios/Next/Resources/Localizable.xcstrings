@@ -1721,6 +1721,17 @@
         }
       }
     },
+    "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": {
+      "comment": "Import: what the address field takes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz."
+          }
+        }
+      }
+    },
     "A forgotten note waits %lld days here, then it is deleted for good.": {
       "comment": "Memory: how long the trash keeps a note",
       "localizations": {
@@ -2221,7 +2232,7 @@
       }
     },
     "Actions": {
-      "comment": "Agents: the tools an agent may use\nInspector cost row: the seconds the tools took\nSpeed: the tools a step ran\nVoiceOver: a row's menu of actions",
+      "comment": "Agents: the tools an agent may use\nInspector cost row: the seconds the tools took\nNew bot: the actions an imported bot may use\nSpeed: the tools a step ran\nVoiceOver: a row's menu of actions",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3668,6 +3679,17 @@
         }
       }
     },
+    "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": {
+      "comment": "Templates: what the catalogue's bots are (item 2286)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar."
+          }
+        }
+      }
+    },
     "Brief": {
       "comment": "Work order: what is asked",
       "localizations": {
@@ -3785,6 +3807,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yayıncı: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "By %@, %@": {
+      "comment": "Template: a catalogue bot's author and licence",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By %1$@, %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ lisansı"
           }
         }
       }
@@ -5348,6 +5387,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Özel yazı boyutu"
+          }
+        }
+      }
+    },
+    "Customer support": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müşteri desteği"
           }
         }
       }
@@ -7015,6 +7065,17 @@
         }
       }
     },
+    "Dot's own": {
+      "comment": "Templates: the group of the bots Dot ships",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un kendi botları"
+          }
+        }
+      }
+    },
     "Dot's own initiative": {
       "comment": "Usage source: Dot's own runs",
       "localizations": {
@@ -7572,6 +7633,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boş: oturumlar yaptıklarını buraya yazar."
+          }
+        }
+      }
+    },
+    "Engineering": {
+      "comment": "Template category: software engineering",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılım"
           }
         }
       }
@@ -8606,6 +8678,17 @@
         }
       }
     },
+    "From the text you pasted": {
+      "comment": "New bot: an import of pasted text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapıştırdığın metinden"
+          }
+        }
+      }
+    },
     "Full name": {
       "comment": "Vault form: a contact's name",
       "localizations": {
@@ -8657,6 +8740,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub"
+          }
+        }
+      }
+    },
+    "Give it every action": {
+      "comment": "New bot: lifts an imported bot's bounds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ona her eylemi ver"
           }
         }
       }
@@ -9416,6 +9510,28 @@
         }
       }
     },
+    "Import from text or a link": {
+      "comment": "New bot: reads a shared profile into the form (item 2287)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metinden ya da bağlantıdan içe aktar"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "comment": "New bot: the section of what an import read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan"
+          }
+        }
+      }
+    },
     "In Dot": {
       "comment": "Skills elsewhere: Dot has it already",
       "localizations": {
@@ -9658,6 +9774,17 @@
         }
       }
     },
+    "It gets every action, as a bot you write does.": {
+      "comment": "New bot: an imported bot given every action",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senin yazdığın bir bot gibi her eylemi alır."
+          }
+        }
+      }
+    },
     "It goes out from %@ as it stands on the card.": {
       "comment": "Confirmation of a draft's Send from the owner's Gmail or Outlook; the argument is the account",
       "localizations": {
@@ -9724,6 +9851,17 @@
         }
       }
     },
+    "It needs: %@": {
+      "comment": "New bot: what an imported bot needs; the argument is that",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İhtiyaç duyduğu: %@"
+          }
+        }
+      }
+    },
     "It resets at %@.": {
       "comment": "Usage limit card; the argument is the clock time",
       "localizations": {
@@ -9742,6 +9880,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birkaç saat içinde sıfırlanır."
+          }
+        }
+      }
+    },
+    "It starts with only the actions its job leans on: %@.": {
+      "comment": "New bot: an imported bot's actions; the argument is their list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca işinin dayandığı eylemlerle başlar: %@."
           }
         }
       }
@@ -9973,6 +10122,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "İşleri %@ onay kipinde başlar."
+          }
+        }
+      }
+    },
+    "Its words are someone else's, so it starts with only these actions: %@. Give it more on the Mac.": {
+      "comment": "Template: a catalogue bot's actions; the argument is their list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri başkasına ait; bu yüzden yalnızca şu eylemlerle başlar: %@. Fazlasını Mac'ten verirsin."
+          }
+        }
+      }
+    },
+    "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.": {
+      "comment": "New bot: what an imported draft is (item 2287)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri başkasına ait: oku, istediğini değiştir. Oluştur'a basana kadar hiçbir şey oluşturulmaz ve çalışmaz."
           }
         }
       }
@@ -11011,6 +11182,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kampanya ulaşıldı olarak işaretlensin mi?"
+          }
+        }
+      }
+    },
+    "Marketing": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pazarlama"
           }
         }
       }
@@ -12294,6 +12476,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz ilerleme kaydedilmedi"
+          }
+        }
+      }
+    },
+    "No ready-made bot matches “%@”.": {
+      "comment": "Templates: a search found nothing; the argument is the search",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ile eşleşen hazır bot yok."
           }
         }
       }
@@ -14004,6 +14197,17 @@
         }
       }
     },
+    "Operations": {
+      "comment": "Template category: running a company",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operasyon"
+          }
+        }
+      }
+    },
     "Optional": {
       "comment": "AI services: an optional service without a key\nHealth checks: an optional check failed",
       "localizations": {
@@ -14055,6 +14259,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçenekler"
+          }
+        }
+      }
+    },
+    "Or the address of its file": {
+      "comment": "Import: the field of a profile's address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya da dosyasının adresi"
           }
         }
       }
@@ -14363,6 +14578,17 @@
         }
       }
     },
+    "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.": {
+      "comment": "Import: what the text field takes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir botun profilini (bir PROFILE.md, --- başlıklı Markdown) ya da düz talimatlarını yapıştır."
+          }
+        }
+      }
+    },
     "Paste image": {
       "comment": "Composer + menu: adds the image on the clipboard",
       "localizations": {
@@ -14491,6 +14717,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İzinler"
+          }
+        }
+      }
+    },
+    "Personal": {
+      "comment": "Template category: the owner's private life",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel"
           }
         }
       }
@@ -14880,6 +15117,17 @@
         }
       }
     },
+    "Product": {
+      "comment": "Template category: product management",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürün"
+          }
+        }
+      }
+    },
     "Product %lld of %lld": {
       "comment": "VoiceOver: which product of a card's products is shown; the arguments are its place and the count",
       "localizations": {
@@ -14898,7 +15146,7 @@
       }
     },
     "Productivity": {
-      "comment": "Connect apps: a section of services",
+      "comment": "Connect apps: a section of services\nTemplate category: bots for the owner's own day",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14921,6 +15169,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Profil"
+          }
+        }
+      }
+    },
+    "Profile or instructions": {
+      "comment": "Import: the field of a pasted profile",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil ya da talimatlar"
           }
         }
       }
@@ -15427,6 +15686,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okuyun, düzenleyin, sonra kaydedin."
+          }
+        }
+      }
+    },
+    "Read it": {
+      "comment": "Import: reads the profile into the new bot's form",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oku"
           }
         }
       }
@@ -16048,7 +16318,7 @@
       }
     },
     "Research": {
-      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up",
+      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up\nTemplate category",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16586,6 +16856,17 @@
         }
       }
     },
+    "Sales": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satış"
+          }
+        }
+      }
+    },
     "Same as /btw": {
       "comment": "Composer command: what /side does",
       "localizations": {
@@ -16912,6 +17193,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbetlerde ara"
+          }
+        }
+      }
+    },
+    "Search the ready-made bots": {
+      "comment": "Templates: the search field's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır botlarda ara"
           }
         }
       }
@@ -22892,6 +23184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konum"
+          }
+        }
+      }
+    },
+    "Where it comes from": {
+      "comment": "Template: the source of a catalogue bot's words (item 2286)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereden geliyor"
           }
         }
       }
