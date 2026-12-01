@@ -15,7 +15,8 @@ difference between the instructions and now, in place of any earlier note.
 Whether the chat was told is read from the chat itself, never kept beside it (:func:`note_to_tell`): the newest such
 note among the messages its history holds is the one that stands, so a note a rewind took out, one a run was cut before
 writing, or one a schedule's condensed history left out is simply written again. The rules are never kept: when a part
-that is rules differs (a deploy, another mode or approval, the owner's free mode), when the chat's history was written
+that is rules differs (a deploy, another mode or approval, the owner's free mode), when the kept parts hold a value
+saved as a secret since, when the chat's history was written
 anew (a compaction, a rewind to a version before), when the differences have grown long or when the kept instructions
 no longer fit the run's window, the instructions are written again as they stand, and the pin with them; a note of the
 old instructions still in the history is then said to hold no more.
@@ -27,6 +28,7 @@ from collections.abc import Mapping, Sequence
 from typing import Literal
 
 from dotagent.agent.prompt import PromptSection
+from dotagent.core.text import mask_known
 from dotagent.core.types import FrozenModel
 
 # The note's first line, and the note of a chat whose instructions list again what holds.
@@ -51,8 +53,9 @@ PIN_EVENT: str = "prompt_pin"
 REPIN_CHARS: int = 6_000
 
 # Why a run's instructions are the chat's kept ones ("kept") or were written again: the chat's first run, rules that
-# differ, a history written anew, differences grown long, kept instructions that no longer fit the run's window.
-PinReason = Literal["kept", "first", "rules", "history", "size", "window"]
+# differ, kept instructions that hold a value Dot holds as a secret now, a history written anew, differences grown
+# long, kept instructions that no longer fit the run's window.
+PinReason = Literal["kept", "first", "rules", "secret", "history", "size", "window"]
 
 
 class PromptPin(FrozenModel):
@@ -131,12 +134,25 @@ def _written(sections: Sequence[PromptSection], texts: Mapping[str, str], tail: 
     return "\n\n".join(part for part in parts if part) + tail
 
 
+def holds_secret(pin: PromptPin, held: Sequence[str]) -> bool:
+    """Whether a listed part ``pin`` keeps holds one of ``held``, the values Dot holds as secrets now: the parts are
+    masked as they are written, and a value saved as a secret after that (or a note of it, item 2375) would else go
+    to the provider with every later message of the chat (item 2376)."""
+    return any(mask_known(text, held) != text for text in pin.pinned.values())
+
+
 def pin_prompt(
-    sections: Sequence[PromptSection], rules: str, tail: str, version: int, pin: PromptPin | None
+    sections: Sequence[PromptSection],
+    rules: str,
+    tail: str,
+    version: int,
+    pin: PromptPin | None,
+    held: Sequence[str],
 ) -> PinnedPrompt:
     """The instructions of a run of a chat whose kept instructions are ``pin`` (``None``: it keeps none) and whose
-    history is at ``version``, from the parts of its prompt as they stand (``sections``), the digest of its rules and
-    what is written after the parts (``tail``); see the module."""
+    history is at ``version``, from the parts of its prompt as they stand (``sections``, masked by ``held``, the
+    values Dot holds as secrets now), the digest of its rules and what is written after the parts (``tail``); see the
+    module."""
     order: list[str] = [part.key for part in sections if part.listed]
     now: dict[str, str] = {part.key: part.text for part in sections if part.listed}
     since: str = "" if pin is None else changes_note(order, pin.pinned, now)
@@ -145,6 +161,8 @@ def pin_prompt(
         if pin is None
         else "rules"
         if pin.rules != rules
+        else "secret"
+        if holds_secret(pin, held)
         else "history"
         if pin.version != version
         else "size"
@@ -164,12 +182,14 @@ def pin_prompt(
     )
 
 
-def written_again(sections: Sequence[PromptSection], rules: str, tail: str, kept: PinnedPrompt) -> PinnedPrompt:
+def written_again(
+    sections: Sequence[PromptSection], rules: str, tail: str, kept: PinnedPrompt, held: Sequence[str]
+) -> PinnedPrompt:
     """The instructions written as they stand in place of ``kept``, which do not fit the run's window with every tool
     (they list something that is gone since, so those of the moment are smaller): the chat keeps these from here on.
     Left as they were, the kept ones would fail the same measure at every later message and the chat would keep
     nothing again (the pre-push review)."""
-    fresh: PinnedPrompt = pin_prompt(sections, rules, tail, kept.pin.version, None)
+    fresh: PinnedPrompt = pin_prompt(sections, rules, tail, kept.pin.version, None, held)
     return fresh.model_copy(update={"reason": "window", "changed": kept.changed})
 
 

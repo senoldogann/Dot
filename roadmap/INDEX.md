@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2376](2376.md) | done | 2026-12-01 | Kept instructions that hold a value saved as a secret since are written again |
 | [2375](2375.md) | done | 2026-12-01 | A run that read outside content does not wake a clean note |
 | [2374](2374.md) | done | 2026-12-01 | A terminal asks for a password only while its prompt is the last thing printed |
 | [2373](2373.md) | done | 2026-12-01 | A folder the code hides from its scratch count stops it |

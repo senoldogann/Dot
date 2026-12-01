@@ -428,10 +428,11 @@ answer keeps its words, Ollama's too.
   newest such note in it being the one that stands, so a note a rewind took out or a task was cut before writing is
   written again; a compaction that folded it away has it handed again. The rules are never kept: a change of them (a
   new version of Dot, another mode or approval, your free mode), a history written anew (a compaction, a rewind to a
-  version before), differences past 6,000 characters or kept instructions that no longer fit the model's window with
-  every tool write the instructions again as they stand, and a note of the
+  version before), kept instructions that hold a value saved as a secret since they were written (item 2376: the
+  parts are masked as they are written), differences past 6,000 characters or kept instructions that no longer fit the
+  model's window with every tool write the instructions again as they stand, and a note of the
   old ones still in the chat is said to hold no more. Each run records which it was (`prompt_pin`: `reason` `first`,
-  `kept`, `rules`, `history`, `size` or `window`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
+  `kept`, `rules`, `secret`, `history`, `size` or `window`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
   from the run before it in 21 of 59 follow-ups of 2026-11-29 and 11-30, which read 0 to 1 % of their first step from
   the cache where the others read 92 %. A window too small for every tool, a run on your Claude plan and a part handed to a plain helper, whose chat no second run follows, get the
   instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing
