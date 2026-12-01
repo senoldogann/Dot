@@ -48,6 +48,30 @@ from dotagent.vault.masking import MASK, in_address, mask_error, masked
         # IDNA 2003 maps ß to ss: straße.de is never read as strasse.de, another site, and matches no page instead.
         ("https://strasse.de/login", ("https://straße.de",), False),
         ("https://xn--strae-oqa.de/login", ("https://straße.de",), False),
+        # Another host of the login's domain by the Public Suffix List (item 2318): Apple signs App Store Connect in on
+        # idmsa.apple.com. Two sites of a domain anyone may have a name under (GitHub Pages, Heroku) are two domains.
+        ("https://idmsa.apple.com/appleauth", ("https://appstoreconnect.apple.com",), True),
+        ("https://accounts.google.com/signin", ("mail.google.com",), True),
+        ("https://login.example.co.uk/", ("mail.example.co.uk",), True),
+        ("https://shop.example.co.uk/login", ("mail.example.co.uk",), False),
+        # Only a sign-in host of the domain: the list misses domains that host anyone's pages (the security review of
+        # item 2318), and a blog, a tenant or a Google Site is not where the provider signs in.
+        ("https://evil.wordpress.com/", ("login.wordpress.com",), False),
+        ("https://evil.zendesk.com/", ("support.zendesk.com",), False),
+        ("https://sites.google.com/view/x", ("accounts.google.com",), False),
+        ("https://developer.apple.com/account", ("appstoreconnect.apple.com",), False),
+        ("https://login.evil.my.salesforce.com/", ("login.salesforce.com",), False),
+        ("https://login.evil.wordpress.com/", ("login.wordpress.com",), False),
+        ("https://other.co.uk/login", ("example.co.uk",), False),
+        ("https://bob.github.io/login", ("https://alice.github.io",), False),
+        ("https://evil.herokuapp.com/", ("myapp.herokuapp.com",), False),
+        ("https://github.io/", ("alice.github.io",), False),
+        ("http://idmsa.apple.com/", ("appstoreconnect.apple.com",), False),
+        ("https://idmsa.apple.com:8443/", ("appstoreconnect.apple.com",), False),
+        ("https://10.0.0.2/", ("10.0.0.1",), False),
+        # A wildcard rule (*.ck) and its exception (!www.ck).
+        ("https://a.b.ck/", ("c.b.ck",), False),
+        ("https://login.www.ck/", ("y.www.ck",), True),
     ],
 )
 def test_a_login_is_filled_on_its_own_sites_alone(url: str, websites: tuple[str, ...], fills: bool) -> None:
@@ -503,18 +527,21 @@ async def test_connect_without_the_1password_app_says_so_and_that_the_vault_keep
 
 
 def test_a_login_refused_on_another_page_sends_the_run_to_its_own_site_and_proposes_no_wider_one() -> None:
-    """Item 1208: App Store Connect signs in on account.apple.com, which a login of appstoreconnect.apple.com is not
-    filled on; the run is sent to the login's own site, and told to tell the owner, never which site to widen it to."""
+    """Item 1208: a site that signs in on another domain (the Azure portal on login.microsoftonline.com) is not filled
+    on; the run is sent to the login's own site, and told to tell the owner, never which site to widen it to. Apple's
+    sign-in host is of the login's own domain and fills (item 2318)."""
     websites: tuple[str, ...] = ("https://appstoreconnect.apple.com/login?x=1",)
-    assert not fills_on("https://account.apple.com/sign-in", websites)
-    apple: str = elsewhere_advice("https://account.apple.com/sign-in", websites, "Dot's vault")
-    assert "browser_open https://appstoreconnect.apple.com and" in apple
-    assert "sends you back to account.apple.com" in apple and "tell the owner" in apple
-    # What the owner does once, by where the login is kept (item 1958): the run that met Apple's sign-in told them
+    assert fills_on("https://account.apple.com/sign-in", websites)
+    portal: tuple[str, ...] = ("https://portal.azure.com/signin?x=1",)
+    assert not fills_on("https://login.microsoftonline.com/common", portal)
+    azure: str = elsewhere_advice("https://login.microsoftonline.com/common", portal, "Dot's vault")
+    assert "browser_open https://portal.azure.com and" in azure
+    assert "sends you back to login.microsoftonline.com" in azure and "tell the owner" in azure
+    # What the owner does once, by where the login is kept (item 1958): the run that met another sign-in told them
     # nothing they could act on.
-    assert "add a login for that host in Settings › Vault, with the same user name and password" in apple
-    assert "signs in on account.apple.com" in apple
-    assert "apple.com (" not in apple and "should be" not in apple
+    assert "add a login for that host in Settings › Vault, with the same user name and password" in azure
+    assert "signs in on login.microsoftonline.com" in azure
+    assert "microsoftonline.com (" not in azure and "should be" not in azure
     bank: str = elsewhere_advice("https://mybank-signin.co.uk/login", ("mybank.co.uk",), "1Password")
     assert "add that host to the item's websites in 1Password" in bank
     assert "co.uk " not in bank.replace("mybank-signin.co.uk", "").replace("mybank.co.uk", "")

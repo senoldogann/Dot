@@ -503,10 +503,17 @@ Both modes share what follows.
   alone. A form with no method is a form that sends by GET, to a browser: before a password or a code goes into it, Dot
   makes it send by POST, and keeps it so as it is sent (item 775). A vault login's
   password is in the Mac's Keychain (service `dot-vault`), never in Dot's database, whose record of a login holds its
-  site and username alone. It fills only on the login's own site; on another page the refusal sends the run to the
-  login's own site to fill there, and when that site sends it back to a page the login does not name
-  (`account.apple.com`, where App Store Connect signs in), it does not fill and tells you so in one line; whether the
-  login should name that page too is yours to decide (item 1208), and the line says the one step that does it if you
+  site and username alone. It fills only on the login's own site: the host the login names, a host under it, or a
+  sign-in host of the same domain by the Public Suffix List (item 2318: a login of `appstoreconnect.apple.com` fills on
+  `idmsa.apple.com` and `account.apple.com`, where Apple signs in; two sites of GitHub Pages or Heroku are two domains,
+  since anyone may have a name there). A sign-in host is one label right before the domain (`idmsa.apple.com`, never a
+  name under another host), and that label is `idmsa`, `appleid`, `account`, `accounts`, `login`, `signin`, `sign-in`,
+  `auth` or `sso`, names a platform keeps for itself: the list misses some domains that host anyone's pages (a blog of
+  `wordpress.com`, a Zendesk tenant, a Google Site), and those never get a login saved for the provider's own site. Dot carries the list (`vault/public_suffix_list.dat`, the date in
+  `vault/suffixes.py`). On a page of another domain the refusal sends the run to the login's own site to fill there,
+  and when that site sends it back to a page of a domain the login does not name (the Azure portal signs in on
+  `login.microsoftonline.com`), it does not fill and tells you so in one line; whether the login should name that page
+  too is yours to decide (item 1208), and the line says the one step that does it if you
   know the page as the site's own (item 1958): in Dot's vault, which keeps one website a login, a login of its own
   for that host with the same username and password (Settings › Vault); in 1Password, the host added to the item's
   websites. A run never adds a host to a login; a field in a frame of another site (App Store
