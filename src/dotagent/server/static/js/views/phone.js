@@ -182,6 +182,11 @@ function paymentsSection(keys, reload) {
         t("views.phone.addPasskey"),
       )
     : null;
+  // The phones whose Face ID approves payments, and those that wait for one's approval (item 2342): one the owner does
+  // not know stands out here.
+  const phones = keys.phones.map((id) => setRow({ title: t("views.phone.phoneApproves", { id }), lead: t("views.phone.phoneApprovesLead") }));
+  const waiting = keys.pending.map((key) => setRow({ title: t("views.phone.phoneWaits", { id: key.phone_id }), lead: t("views.phone.phoneWaitsLead") }));
+  rows.unshift(...phones, ...waiting);
   const empty = setRow({ title: t("views.phone.noPasskeys"), lead: passkeysWork() ? "" : t("views.phone.passkeysNotHere") });
   const section = setSection({
     title: t("views.phone.payments"),
