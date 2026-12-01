@@ -4,7 +4,9 @@ consulting with no helper that can answer, and the rest of `withheld_tools`. Bot
 gives for a home with the browser off, no skill and no helper. No model is called."""
 
 import asyncio
+import time
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,7 +15,7 @@ import pytest_asyncio
 from dotagent.agent.loop import run_helpers, run_skills, withheld_tools
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
-from dotagent.phone.asks import PhoneAsk
+from dotagent.phone.asks import WAKEABLE_TOOLS, PhoneAsk, PhoneLink
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.skills.types import SKILL_TOOL
 from dotagent.store.models import RunRecord
@@ -96,3 +98,26 @@ async def test_the_phones_tools_are_offered_only_while_dot_next_is_open(runtime:
     finally:
         waiting.cancel()
         await asyncio.gather(waiting, return_exceptions=True)
+
+
+async def test_a_phone_that_can_be_woken_is_offered_its_calendars_and_reminders_but_not_its_location(
+    runtime: Runtime,
+) -> None:
+    # Item 2335: with a background push to wake Dot Next, the calendars and reminders are asked of a closed app; the
+    # location stays an ask of the app on the screen (roadmap item 2333, O5).
+    thread = await runtime.store.create_thread("Phone woken", "ui")
+    run: RunRecord = await runtime.store.create_run(
+        thread.id, "Look.", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "ask", False, None,
+        None,
+    )  # fmt: skip
+
+    async def wake() -> int:
+        return 1
+
+    # A link of its own, so that the module's runtime keeps no waker for the tests after this one.
+    link: PhoneLink = PhoneLink(time.monotonic)
+    link.wake_with(wake)
+    wakes: Runtime = replace(runtime, phone_link=link)
+    withheld: frozenset[str] = await withheld_tools(wakes, run, [], frozenset(runtime.registry.tools), False, False, ())
+    assert not WAKEABLE_TOOLS & withheld
+    assert withheld >= PHONE_APP_TOOLS - WAKEABLE_TOOLS

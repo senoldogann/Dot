@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2336](2336.md) | done | 2026-12-01 | The loop mark test reads the row once |
+| [2335](2335.md) | done | 2026-12-01 | Dot Next answers Dot's calendar and reminder asks while it is closed, and "Take My iPhone Back" |
 | [2334](2334.md) | done | 2026-12-01 | Dot reads and drives the owner's iPhone once they hand it over, with the Mac's rules and stricter |
 | [2333](2333.md) | done | 2026-12-01 | The owner's iPhone as a computer: the approach, what must hold and what only asks |
 | [2332](2332.md) | done | 2026-12-01 | An answer to a question shows once |

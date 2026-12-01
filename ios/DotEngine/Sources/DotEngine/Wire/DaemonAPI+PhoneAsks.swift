@@ -117,6 +117,35 @@ public actor PhoneAskLoop {
 
     private func answered(_ id: String) { answering[id] = nil }
 
+    /// Item 2335: the app was woken in the background by the daemon's push, which it sends when no request of this
+    /// phone waits for an ask. Takes the asks that wait and answers each, one after another, until the daemon has none
+    /// (its long poll answers 204) or `seconds` are spent; iOS gives a woken app about 30. Returns how many were
+    /// answered. A failure is logged and ends the round: the run that asked is told by the daemon when no answer comes.
+    public func answerWaiting(within seconds: Double) async -> Int {
+        guard loop == nil else { return 0 }
+        let began: Double = clock.now()
+        var answered: Int = 0
+        while clock.now() - began < seconds {
+            let ask: PhoneAsk?
+            do {
+                ask = try await api.nextAsk()
+            } catch {
+                logger.warning("a woken ask request failed error=\(error.description, privacy: .public)")
+                break
+            }
+            guard let ask else { break }
+            let answer: PhoneAnswer = await handler.answer(ask)
+            do {
+                try await api.answerAsk(ask.id, answer: answer)
+                answered += 1
+            } catch {
+                logger.warning("a woken answer was not taken ask=\(ask.id, privacy: .public) error=\(String(describing: error), privacy: .public)")
+                break
+            }
+        }
+        return answered
+    }
+
     /// The asks taken and not answered yet (tests).
     public var unanswered: Int { answering.count }
 }

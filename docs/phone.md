@@ -875,7 +875,16 @@ A run reads the calendars of the owner's iPhone, adds an event or a reminder the
 four tools in the group `phone_app`: `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add` and
 `phone_location`. Dot Next does them on the phone, through EventKit and Core Location (when in use). A run has these tools
 only when Dot Next is open on a paired phone as it starts, its request waiting on the link below (item 2127): a run
-started while the phone is away is not offered tools that could only say it cannot be reached. The group is off at a
+started while the phone is away is not offered tools that could only say it cannot be reached. Where the daemon sends
+APNs pushes (item 2335), the calendars and reminders are offered with Dot Next closed too: an ask that finds no phone
+waiting sends every paired phone a background push (`apns-push-type: background`, priority 5, `{"aps":
+{"content-available": 1}, "dot": "asks"}`, nothing of the ask), iOS wakes Dot Next for about 30 seconds, and it takes
+and answers the asks that wait (`PhoneAskLoop.answerWaiting`), the phone locked or not: its key and EventKit's store are
+readable after the first unlock. The ask waits 25 s for the woken phone, then says it cannot be reached; iOS sends a few
+such pushes an hour, later in Low Power Mode, and none to an app swiped away. The location is never asked of a woken
+phone: served unseen it would be the owner's live location given silently (roadmap item 2333, O5), so it stays an ask
+of Dot Next on the screen. An App Intent, "Take My iPhone Back from Dot", ends a task's hold of the phone from Siri,
+the Action button or a Shortcut ([Dot and your iPhone](phone-control.md)). The group is off at a
 run's first step, as every group but core, and is turned on with `use_tools`.
 
 For the owner's events a run reads one source, the first it has (item 2127, the run's instructions under Calendars):

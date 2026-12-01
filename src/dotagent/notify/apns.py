@@ -70,7 +70,7 @@ _GONE_STATUS: int = 410
 _JWT_PARTS: int = 32
 
 type LiveStatus = Literal["working", "waiting", "done", "failed"]
-type PushType = Literal["alert", "liveactivity"]
+type PushType = Literal["alert", "liveactivity", "background"]
 # How soon APNs delivers a push: at once (10, an alert, a start, a wait, an end), or when it suits the phone's battery
 # (5, a step of a run at work, which comes often; Apple limits the pushes of priority 10 a Live Activity takes).
 type PushPriority = Literal["10", "5"]
@@ -157,6 +157,11 @@ def approval_payload(title: str, route: str, approval_id: str) -> JsonObject:
         "route": route,
         "approval_id": approval_id,
     }
+
+
+# What a background push that wakes Dot Next for Dot's asks carries (item 2335): no alert, nothing of the ask, which the
+# app takes from the daemon over its own link.
+WAKE_PAYLOAD: JsonObject = {"aps": {"content-available": 1}, "dot": "asks"}
 
 
 def live_update_payload(state: FleetState, now: float) -> JsonObject:
@@ -303,7 +308,9 @@ class ApnsSender:
         payload: JsonObject,
     ) -> ApnsReply:
         """Post ``payload`` to the device of ``device_token`` at ``priority``; a Live Activity's at its own topic."""
-        topic: str = self._config.topic if push_type == "alert" else f"{self._config.topic}.push-type.liveactivity"
+        topic: str = (
+            f"{self._config.topic}.push-type.liveactivity" if push_type == "liveactivity" else self._config.topic
+        )
         headers: dict[str, str] = {
             "authorization": f"bearer {await self._bearer()}",
             "apns-topic": topic,

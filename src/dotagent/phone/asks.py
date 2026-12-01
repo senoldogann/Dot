@@ -33,6 +33,17 @@ POLL_S: float = 20.0
 PRESENT_S: float = 4.0
 # How long an ask waits for a waiting phone to take it before the phone is taken as gone.
 TAKE_S: float = 6.0
+# How long an ask waits for a phone woken by a background push to come (item 2335): iOS gives a woken app about 30 s,
+# and the push itself may take some seconds.
+WAKE_S: float = 25.0
+# The asks a woken phone answers with its screen locked (item 2335): EventKit's store is readable after the first
+# unlock. Not the location: served unseen it would be the owner's live location given silently (roadmap item 2333,
+# O5), so it is asked only while Dot Next is open.
+WAKEABLE_KINDS: frozenset[str] = frozenset({"calendar_events", "calendar_add", "reminder_add"})
+WAKEABLE_TOOLS: frozenset[str] = frozenset({"phone_calendar_events", "phone_calendar_add", "phone_reminder_add"})
+
+# Send a background push to the paired phones that wakes Dot Next; how many were sent.
+type Waker = Callable[[], Awaitable[int]]
 _ID_BYTES: int = 9
 # The most an answer may list.
 MOST_EVENTS: int = 100
@@ -235,6 +246,38 @@ class PhoneLink:
         self._now: Callable[[], float] = now
         self._phones: dict[str, _Phone] = {}
         self._pending: dict[str, _Pending] = {}
+        # Set whenever a phone's request starts to wait: what a woken phone's arrival is waited on by.
+        self._heard: asyncio.Event = asyncio.Event()
+        # How a phone not on its screen is woken (item 2335); ``None`` while the daemon sends no APNs push.
+        self._waker: Waker | None = None
+
+    def wake_with(self, waker: Waker) -> None:
+        """Wake the phones with ``waker`` from now on: the daemon's APNs sender, once it has one."""
+        self._waker = waker
+
+    def can_wake(self) -> bool:
+        """Whether an ask of :data:`WAKEABLE_KINDS` can reach a phone that is not on its screen."""
+        return self._waker is not None
+
+    async def _woken(self, kind: str) -> str | None:
+        """The phone present after a wake (item 2335): none for an ask that is not woken for, with no waker, with no
+        phone the push could go to, or when none comes within :data:`WAKE_S`."""
+        if self._waker is None or kind not in WAKEABLE_KINDS:
+            return None
+        self._heard.clear()
+        sent: int = await self._waker()
+        log.info("phone_woken", kind=kind, pushes=sent)
+        if sent == 0:
+            return None
+        try:
+            async with asyncio.timeout(WAKE_S):
+                while self.present() is None:
+                    await self._heard.wait()
+                    self._heard.clear()
+        except TimeoutError:
+            log.info("phone_wake_unanswered", kind=kind)
+            return None
+        return self.present()
 
     def present(self) -> str | None:
         """The phone an ask goes to: of those waiting now or gone less than :data:`PRESENT_S` ago, the one heard last;
@@ -252,6 +295,7 @@ class PhoneLink:
         the phone's request was dropped (checked each second, so that a phone that left the screen takes nothing)."""
         phone: _Phone = self._phones.setdefault(phone_id, _Phone(waiting=0, left_at=self._now()))
         phone.waiting += 1
+        self._heard.set()
         try:
             async with asyncio.timeout(wait_s):
                 while not phone.queue:
@@ -307,14 +351,16 @@ class PhoneLink:
         )
 
     async def ask(self, ask: PhoneAsk, answer_s: float) -> PhoneAnswer:
-        """Hand ``ask`` to the phone present now and wait up to ``answer_s`` for its answer (the first time, the owner
-        may have to say yes to iOS's permission). Raises :class:`PhoneUnreachable` when no phone holds Dot Next open,
+        """Hand ``ask`` to the phone present now, or to one a background push woke (:data:`WAKEABLE_KINDS`, item 2335),
+        and wait up to ``answer_s`` for its answer (the first time, the owner may have to say yes to iOS's permission).
+        Raises :class:`PhoneUnreachable` when no phone holds Dot Next open and none came when woken,
         when the phone does not take the ask within :data:`TAKE_S`, or does not answer in time."""
-        phone_id: str | None = self.present()
+        phone_id: str | None = self.present() or await self._woken(ask.kind)
         if phone_id is None:
             raise PhoneUnreachable(
-                "the iPhone cannot be reached now: Dot Next answers only while it is open on the owner's iPhone "
-                "(iOS stops an app in the background). Ask the owner to open Dot Next and try again, or go on "
+                "the iPhone cannot be reached now: Dot Next answers only while it is open on the owner's iPhone, and "
+                "for the calendars and reminders also when a push wakes it, which iOS may hold back (a few an hour, "
+                "none to an app the owner swiped away). Ask the owner to open Dot Next and try again, or go on "
                 "without it.",
                 {"ask": ask.kind},
             )

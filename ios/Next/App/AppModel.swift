@@ -380,7 +380,7 @@ final class AppModel {
         start(host: host, key: key)
     }
 
-    static var loopbackAllowed: Bool {
+    nonisolated static var loopbackAllowed: Bool {
         #if DEBUG
             true
         #else
@@ -551,6 +551,22 @@ final class AppModel {
             Task { await asks?.stop() }
         default: break
         }
+    }
+
+    /// Woken in the background by the daemon's push (item 2335): answers the calendar and reminder asks that wait, within
+    /// the time iOS gives a woken app. Nothing when the phone is not paired or the asks' loop already runs (in front).
+    func answerWokenAsks() async -> Int {
+        guard let asks else { return 0 }
+        return await asks.answerWaiting(within: 25)
+    }
+
+    /// The daemon this phone is paired with, read from its stores as `load()` reads them, for an App Intent that runs
+    /// without the app's screen (item 2335); `nil` when it is not paired.
+    nonisolated static func pairedAPI() throws(KeychainError) -> DaemonAPI? {
+        guard let key: String = try PhoneKeyStore().read(), let host: DaemonHost = HostStore().load(loopbackAllowed: loopbackAllowed) else {
+            return nil
+        }
+        return DaemonAPI(host: host, key: key, session: DaemonAPI.makeSession(), streamSession: DaemonAPI.makeStreamSession())
     }
 
     /// Reads the handover of this iPhone (item 2334): a question that waits opens its sheet. An older daemon, or one with

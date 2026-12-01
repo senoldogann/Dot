@@ -41,7 +41,7 @@ from dotagent.events import (
 from dotagent.llm.price_list import keep_prices
 from dotagent.loop_watch import LoopWatch
 from dotagent.notify.apns import ApnsSender, HttpTransport, apns_set, read_key
-from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, watch_apns
+from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, wake_phones, watch_apns
 from dotagent.notify.health import NotifyHealth
 from dotagent.notify.needs_you import needs_you_count
 from dotagent.notify.owner import tell_owner
@@ -449,6 +449,8 @@ async def run_daemon(config: AppConfig) -> int:
                     ),
                     name="apns",
                 )
+                # Dot Next is woken for Dot's asks when it is not on the screen (item 2335).
+                runtime.phone_link.wake_with(functools.partial(wake_phones, runtime.store, sender))
                 phone.mark_live("apns")
                 apns.add_done_callback(functools.partial(_log_push_end, phone, "apns"))
                 cleanup.push_async_callback(_cancelled, apns)

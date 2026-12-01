@@ -30,6 +30,7 @@ from dotagent.notify.apns import (
     DOT_NEXT_TOPIC,
     FLEET_ID,
     FLEET_ROWS,
+    WAKE_PAYLOAD,
     ApnsReply,
     ApnsSender,
     FleetState,
@@ -525,3 +526,24 @@ async def watch_apns(watch: ApnsWatch, feed: Subscription, stopping: asyncio.Eve
             await watch.flush(time.time())
         except DotError as error:
             log.warning("apns_flush_failed", error=error.message)
+
+
+# A background push goes "when it suits": Apple takes no other priority for one.
+_BACKGROUND: PushPriority = "5"
+
+
+async def wake_phones(store: Store, sender: ApnsSender) -> int:
+    """Send every paired phone's Dot Next a background push that wakes it to take Dot's asks (item 2335); how many
+    APNs took. One that fails keeps no other from its push, and is logged."""
+    sent: int = 0
+    for device in await store.list_apns_devices():
+        try:
+            reply: ApnsReply = await sender.send(
+                device.environment, device.device_token, "background", _BACKGROUND, WAKE_PAYLOAD
+            )
+        except DotError as error:
+            log.warning("apns_wake_failed", phone=device.phone_id, error=error.message)
+            continue
+        if reply.status == _APNS_OK:
+            sent += 1
+    return sent

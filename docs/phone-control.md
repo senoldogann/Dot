@@ -43,7 +43,8 @@ phone at a time, and a task that asks while another holds it, or waits for its a
 a helper asks for itself. `GET /api/phone/lease` says who holds it and which question waits.
 
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
-page, or Settings › Phone on the Mac; `DELETE /api/phone/lease`), and when you take it: before each call and each frame
+page, Settings › Phone on the Mac, or the App Intent "Take My iPhone Back from Dot" from Siri, the Action button or a
+Shortcut; `DELETE /api/phone/lease`), and when you take it: before each call and each frame
 of the live view Dot looks at the app in front, and another app than the one it left there (you switched apps, a call
 came in) or a locked phone ends the hold. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
 same app is not seen; the next step is judged on the live screen, so a screen you moved stops the batch.
@@ -87,6 +88,13 @@ While a task holds the phone, its live view (Dot's computer in the side panel on
 run's stream `GET /api/runs/{id}/screencast`) shows the phone's screen, about two pictures a second, under "iPhone ·
 <app>". No frame of a password manager or of Dot's own app is sent, and a frame whose app changed while it was taken is
 dropped and ends the hold. The phone itself shows what Dot does.
+
+## With the phone locked
+
+What needs the screen needs the phone unlocked and handed over. Without it, Dot Next answers the calendar and reminder
+asks of the `phone_app` tools when a push wakes it, locked or not ([Phone](phone.md), item 2335). iOS lets no app send
+an iMessage or an SMS without your tap, nor a server start a Shortcut, nor an app open on a locked phone: a message Dot
+sends for you goes from the Mac's Messages, from the same Apple ID, and asks where it asks today.
 
 ## Away from home
 

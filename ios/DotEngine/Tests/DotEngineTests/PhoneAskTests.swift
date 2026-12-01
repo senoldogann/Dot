@@ -97,4 +97,17 @@ final class PhoneAskTests: XCTestCase {
         let running: Bool = await loop.running
         XCTAssertFalse(running, "a daemon from before item 2051 answers 404, and the phone stops asking")
     }
+
+    func testAWokenAppAnswersTheAsksThatWaitAndStopsWhenThereAreNone() async throws {
+        let daemon: FakeDaemon = FakeDaemon(version: "1.0")
+        daemon.queueAsk(#"{"id":"ask_w1","kind":"location"}"#)
+        daemon.queueAsk(#"{"id":"ask_w2","kind":"location"}"#)
+        let loop: PhoneAskLoop = PhoneAskLoop(api: daemon.api(), handler: Handler(), clock: SystemClock())
+        let answered: Int = await loop.answerWaiting(within: 10)
+        XCTAssertEqual(answered, 2, "item 2335: every ask that waited is answered in the round a push woke")
+        XCTAssertNotNil(daemon.phoneAnswers["ask_w1"])
+        XCTAssertNotNil(daemon.phoneAnswers["ask_w2"])
+        let running: Bool = await loop.running
+        XCTAssertFalse(running, "a woken round starts no loop")
+    }
 }
