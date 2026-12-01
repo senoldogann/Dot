@@ -13,6 +13,7 @@ import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { ROUTINE_SOURCES } from "./routinewords.js";
 import { pageCard } from "./pageframe.js";
 import { prose } from "./prose.js";
+import { reportNote } from "./reportnote.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
@@ -42,6 +43,8 @@ export const BACKGROUND_SOURCE = "background";
 // The source of a run that goes on with the lead's chat when a work order it gave came back at rest (item 1075): its
 // goal is Dot's note, not the owner's message.
 export const WORK_ORDER_SOURCE = "work_order";
+// The source of a run a helper's report started (item 1351): its goal is Dot's note with the report, not the owner's.
+export const HELPER_REPORT_SOURCE = "helper_report";
 // The source of an agent's first meeting with the owner (item 993, agent/welcome.py): its goal is Dot's words for that
 // meeting, not the owner's, so the conversation draws none.
 export const WELCOME_SOURCE = "welcome";
@@ -526,11 +529,13 @@ function turn(past, editFromHereOf, known, signal, reactions) {
       ? el("div", { class: "note restart-note" }, icon("bolt"), el("span", null, t("history.continuedWhereTheTaskAbove")))
       : past.source === BACKGROUND_SOURCE
         ? backgroundNote(past.goal)
-        : past.source === WORK_ORDER_SOURCE
-          ? workOrderNote(past.goal)
-          : ROUTINE_SOURCES.has(past.source)
-            ? routineMessage({ goal: past.goal, threadId: past.thread_id })
-            : userMessage({ text: past.goal, sentAt: past.created_at, files: [], editFromHere: editFromHereOf(past) });
+        : past.source === HELPER_REPORT_SOURCE
+          ? reportNote(past.goal)
+          : past.source === WORK_ORDER_SOURCE
+            ? workOrderNote(past.goal)
+            : ROUTINE_SOURCES.has(past.source)
+              ? routineMessage({ goal: past.goal, threadId: past.thread_id })
+              : userMessage({ text: past.goal, sentAt: past.created_at, files: [], editFromHere: editFromHereOf(past) });
   const element = el("section", { class: ended ? "turn" : "turn turn-working" }, asked, ops, answer);
   if (ended) {
     if (known !== undefined) {

@@ -5,6 +5,7 @@
 // time it took beside it (item 374), that the reader can fold away. A group is timed from the moment the work began (the
 // start of the run or the last message) to the moment it ended, so the groups of a run add up to the time the run took.
 
+import { reportNote } from "./reportnote.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
 import { approvalCard, fromEvent, LEFT_IN_RUN } from "./approvals.js";
 import { sentFiles, sentPictures } from "./attachments.js";
@@ -1606,6 +1607,11 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // holds your words, and they stand as your message, though the reaction vouches for nothing.
       if (record.data.owner_text !== undefined) {
         place(scope, userMessage({ text: record.data.owner_text, sentAt: record.ts, files, editFromHere: null }), record.ts);
+        return;
+      }
+      // A helper's report (item 2329) is Dot's note, folded, never your message.
+      if (record.data.source === "helper_report") {
+        place(scope, reportNote(text), record.ts);
         return;
       }
       // Dot's words that you did a step kept for you (item 482) are no message of yours.

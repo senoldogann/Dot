@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2329: a helper's report folded.
+    "A helper reported back": "Bir yardımcı raporunu getirdi",
     # Item 2328: drafts in a sliding row.
     "Drafts": "Taslaklar",
     # Item 2317: a run whose model could not answer says so where Dot switched.

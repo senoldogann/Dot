@@ -203,6 +203,28 @@ final class ConversationTests: XCTestCase {
         }
     }
 
+    /// A helper's report (item 2329) is its own folded row with the report the helper wrote, not the note's words to the
+    /// model around it; a note without the marks is kept whole.
+    func testAHelpersReportIsItsOwnRowWithTheReportAlone() {
+        let note: String = """
+            [system note] A helper that kept working in the background ended.
+            <delegate_content nonce="15a9" run="run_h">
+            Most directories now show Gistsmith live.
+            </delegate_content nonce="15a9">
+            """
+        XCTAssertEqual(helperReportWords(note), "Most directories now show Gistsmith live.")
+        XCTAssertEqual(helperReportWords("  A plain note.  "), "A plain note.")
+        // Read by the run at work, the report folds as well.
+        let read: EventRecord = event(
+            11, "steer", ["text": .string(note), "of_dot": .bool(true), "source": .string("helper_report"), "helper_run_id": .string("run_h")])
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Looking.", []), read,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Done.")]),
+        ], pageEvents: nil)
+        let items: [TranscriptItem] = conversation(of: live, pending: [], streaming: true, context: .none)
+        XCTAssertTrue(items.contains(.helperReport(id: "n:11", text: "Most directories now show Gistsmith live.")), "\(items.map(\.id))")
+    }
+
     /// A `show_cards` products card (item 2123) stands where it was shown, after a chart of the same event, live and
     /// from the view's shown events after a cold open; an item with a link that is not https, a bad currency or a
     /// foreign image name is left out or loses the name, and the others are numbered again.
