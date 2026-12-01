@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2393](2393.md) | done | 2026-12-01 | A held phone still keeps its alert tokens and answers Dot's asks |
 | [2389](2389.md) | done | 2026-12-01 | Undo looks at a file again as it puts it back |
 | [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
 | [2387](2387.md) | done | 2026-12-01 | `open` reads an address by its scheme, and one an application acts on asks |
