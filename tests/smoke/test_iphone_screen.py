@@ -372,8 +372,11 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
             }  # fmt: skip
             assert (await client.put("/phone/take", json=signed, headers=key)).status_code == 200
             assert desk.config.take == "idle_then_ask"
-            # The same signature sent again is refused: each is taken once.
+            # The same signature sent again is refused, and so is the same rule and second signed again (an ECDSA
+            # signature can be rewritten): each is taken once.
             assert (await client.put("/phone/take", json=signed, headers=key)).status_code == 403
+            resigned: dict[str, object] = {**signed, "signature": _sign(face, take_message("idle_then_ask", now))}
+            assert (await client.put("/phone/take", json=resigned, headers=key)).status_code == 403
 
 
 def _app(name: str, inner: str) -> str:

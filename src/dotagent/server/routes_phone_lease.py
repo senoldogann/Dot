@@ -100,7 +100,7 @@ def _desk(ctx: ServerContext) -> PhoneDesk:
 def phone_lease_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
     keys: PaymentKeys = PaymentKeys(payment_keys_path())
-    # The rule's signatures taken, by when (item 2342): each is taken once.
+    # What a rule's signatures signed (phone, rule, second), by when it was taken (item 2342): each is taken once.
     spent: dict[str, float] = {}
 
     async def _signed(phone: str, message: bytes, signature: str) -> bool:
@@ -150,10 +150,16 @@ def phone_lease_router(ctx: ServerContext) -> APIRouter:
         for old, at in tuple(spent.items()):
             if now - at > 2 * _TAKE_SKEW_S:
                 del spent[old]
-        fresh: bool = abs(now - body.at) <= _TAKE_SKEW_S and body.signature not in spent
-        if not fresh or not await _signed(phone, take_message(body.take, body.at), body.signature):
+        # Kept by what was signed, not by the signature's bytes, which ECDSA lets be written more than one way; held
+        # while the signature is judged, so that two sends at once cannot both pass, and let go when it does not hold,
+        # so that a forged one cannot use up the owner's.
+        signed_what: str = f"{phone}:{body.take}:{body.at}"
+        if abs(now - body.at) > _TAKE_SKEW_S or signed_what in spent:
             raise PhoneRefused(_NOT_THE_OWNER, {"take": body.take})
-        spent[body.signature] = now
+        spent[signed_what] = now
+        if not await _signed(phone, take_message(body.take, body.at), body.signature):
+            del spent[signed_what]
+            raise PhoneRefused(_NOT_THE_OWNER, {"take": body.take})
         desk: PhoneDesk = _desk(ctx)
         await asyncio.to_thread(set_setting, config_path(), "phone", "take", body.take)
         desk.set_take(body.take)
