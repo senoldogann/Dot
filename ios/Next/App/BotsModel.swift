@@ -31,7 +31,7 @@ extension AppModel {
             agents: agents, rows: rows, pinned: pinned, gone: gone, teams: teams,
             bots: DotEngine.bots(
                 agents: agents, rows: rows, pinned: pinned, fallbackDot: Self.fallbackDot, gone: gone, teams: Set(teams.map(\.record.id))),
-            groups: DotEngine.groupChats(teams: teams, rows: rows, gone: gone))
+            groups: DotEngine.groupChats(teams: teams, rows: rows, gone: gone, pinned: pinned))
         botsMemo = built
         return built
     }
@@ -179,14 +179,37 @@ extension AppModel {
 
     /// Marks every unread chat of a bot seen; the first refusal, or `nil` when every chat was marked.
     func markRead(_ bot: Bot) async -> SettingsFailure? {
-        for row in bot.chats where row.summary.unread {
+        if let failure = await markSeen(bot.chats) { return failure }
+        // A home chat outside the list's window is the agents list's copy: read it again so its dot goes.
+        await loadAgents()
+        return nil
+    }
+
+    /// Marks every unread chat of a group chat seen (item 2326); the first refusal, or `nil` when every chat was marked.
+    func markRead(_ group: GroupChat) async -> SettingsFailure? {
+        await markSeen(group.chats)
+    }
+
+    /// Marks the unread ones of `chats` seen, one by one; the first refusal stops it.
+    private func markSeen(_ chats: [ThreadRow]) async -> SettingsFailure? {
+        for row in chats where row.summary.unread {
             if case .failure(let box) = await write({ api throws(DaemonRequestError) in try await api.markSeen(thread: row.summary.id) }) {
                 return box.failure
             }
         }
-        // A home chat outside the list's window is the agents list's copy: read it again so its dot goes.
-        await loadAgents()
         return nil
+    }
+
+    /// Removes a team (item 2326): its bots stay the owner's, and its chats stay, as Dot's.
+    func deleteTeam(_ id: String) async -> SettingsFailure? {
+        switch await write({ api throws(DaemonRequestError) in try await api.deleteTeam(id) }) {
+        case .success:
+            pinnedBots.removeAll { $0 == id }
+            mutedBots.remove(id)
+            await loadTeams()
+            return nil
+        case .failure(let box): return box.failure
+        }
     }
 
     func togglePin(_ id: String) {

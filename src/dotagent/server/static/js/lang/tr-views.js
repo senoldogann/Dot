@@ -140,6 +140,7 @@ export const TR_VIEWS = {
   "views.agents.agentFile": "Bot dosyası",
   "views.agents.more": "Daha fazla",
   "views.agents.moreActions": "Daha fazla eylem",
+  "views.agents.readyMadeBots": "Hazır botlar",
   "views.agents.newTeam": "Yeni ekip",
   "views.agents.putAgentsOfYoursTogether": "Botlarınızı bir ekip olarak bir araya getirin",
   "views.agents.importAnAgent": "Bir botu içe aktar",

@@ -303,6 +303,54 @@ async def test_the_catalogue_shows_by_category_with_a_search_and_its_bot_gets_on
                 await browser.close()
 
 
+@pytest.mark.browser
+async def test_the_ready_made_bots_are_a_click_away_from_where_bots_are_looked_for(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2327: the owner could not find the ready-made bots, which stood behind the Bots page's Teams pane. The
+    sidebar's bots menu, the new bot's dialog and the page's own "…" lead to them: the page on its Bots part, the single
+    bots shown and in sight, the search with them. Wide and on a phone."""
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                for width, scheme in ((1280, "light"), (390, "dark")):
+                    page: Page = await _open(browser, address, "/agents", width, scheme)
+                    await page.goto(f"{address}/#/runs")
+                    if width < 860:
+                        await page.get_by_role("button", name="Show sidebar").click()
+                    await page.get_by_role("button", name="Your bots", exact=True).click()
+                    menu: Locator = page.get_by_role("menu", name="Your bots")
+                    await menu.get_by_role("menuitem", name="Ready-made bots").click()
+                    await expect(page).to_have_url(f"{address}/#/settings/agents?ready=bots")
+                    singles: Locator = page.get_by_role("group", name="Ready-made bots").get_by_role(
+                        "button", name=re.compile("^Single bots")
+                    )
+                    await expect(singles).to_have_attribute("aria-pressed", "true")
+                    await expect(page.get_by_role("searchbox", name="Search the ready-made bots")).to_be_in_viewport()
+                    assert await _overflow(page) <= 0
+                    await page.screenshot(path=tmp_path / f"ready-bots-{width}-{scheme}.png")
+                    await page.close()
+                # The new bot's dialog leads there too, and closes as it does.
+                page = await _open(browser, address, "/agents", 1280, "light")
+                await page.goto(f"{address}/#/runs")
+                await page.get_by_role("button", name="New bot", exact=True).click()
+                dialog: Locator = page.get_by_role("dialog")
+                await dialog.get_by_role("link", name="Start from a ready-made bot").click()
+                await expect(page).to_have_url(f"{address}/#/settings/agents?ready=bots")
+                await expect(dialog).to_have_count(0)
+                await expect(page.get_by_role("searchbox", name="Search the ready-made bots")).to_be_in_viewport()
+                # The page's "…" shows them from its Teams part.
+                await page.get_by_role("button", name="Teams", exact=True).click()
+                await page.get_by_role("button", name="More actions").click()
+                more: Locator = page.get_by_role("menu", name="More actions")
+                await more.get_by_role("menuitem", name="Ready-made bots").click()
+                await expect(page.get_by_role("searchbox", name="Search the ready-made bots")).to_be_in_viewport()
+                await page.close()
+            finally:
+                await browser.close()
+
+
 # A profile as awesome-grokbot writes one (item 2287): its front matter names Slack, which Dot reads in its Chrome.
 SHARED_PROFILE: str = """---
 name: Brand Pulse

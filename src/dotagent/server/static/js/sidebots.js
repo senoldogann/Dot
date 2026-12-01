@@ -2,11 +2,14 @@
 // chats, then each bot, every row with its drawn face (never two letters), its name, where it stands in one line
 // (Needs you, Working…, else its newest chat's last words) and the age of that chat, with the unread dot. A bot's row
 // opens its conversation, a group chat's its page; a group chat's row says where it stands as a bot's does (item 2277).
-// What each row says is `sidebotwords.js`'s (pure).
+// What each row says is `sidebotwords.js`'s (pure). Each row has its menu (item 2326), as a chat's row does: a
+// right-click, a finger's hold, the context-menu key and the button at its right open it (`withMenu`).
 
 import { el } from "./dom.js";
 import { actorFace, liven } from "./actors.js";
 import { t } from "./i18n.js";
+import { icon } from "./icons.js";
+import { closeMenu, menuOpenedBy, openMenu, openOnHold } from "./menu.js";
 
 /** A bot's face for its row: living while one of its chats works, still otherwise. */
 function botFace(entry) {
@@ -83,4 +86,61 @@ export function teamRow(entry, ageSlot, current, onNavigate) {
     link.setAttribute("aria-current", "page");
   }
   return link;
+}
+
+/**
+ * A bot's or a group chat's row with its menu (item 2326), as a chat's row has one (sidebar.js `chatRow`): its button
+ * at the right, shown where the pointer rests or the focus is, and on a touch screen left to a screen reader (a hold
+ * opens the menu there, as the phone's home does); a right-click, a finger's hold and the context-menu key open it too.
+ * `items` is read as the menu opens; a row with no choice now (Dot with nothing unread) opens none.
+ * @param {HTMLElement} row
+ * @param {string} name
+ * @param {() => Array<import("./menu.js").MenuEntry>} items
+ */
+export function withMenu(row, name, items) {
+  const more = el(
+    "button",
+    {
+      class: "side-more",
+      type: "button",
+      title: t("sidebar.more"),
+      "aria-label": t("sidebar.moreFor", { title: name }),
+      "aria-haspopup": "menu",
+      "aria-expanded": "false",
+    },
+    icon("ellipsis"),
+  );
+  // A menu the row opened has no `button`: `openMenu` takes only one left out (`undefined`) as none.
+  /** @param {{ at: { x: number, y: number }, back: HTMLElement, button?: HTMLElement }} where */
+  const open = (where) => {
+    const choices = items();
+    if (choices.length === 0) {
+      return false;
+    }
+    openMenu({ label: name, items: choices, ...where });
+    return true;
+  };
+  more.addEventListener("click", () => {
+    if (menuOpenedBy(more)) {
+      closeMenu();
+      return;
+    }
+    const box = more.getBoundingClientRect();
+    open({ at: { x: box.left, y: box.bottom + 4 }, back: more, button: more });
+  });
+  row.addEventListener("keydown", (event) => {
+    if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+      event.preventDefault();
+      const box = row.getBoundingClientRect();
+      open({ at: { x: box.left + 16, y: box.bottom }, back: row });
+    }
+  });
+  const wrapper = el("div", { class: "side-bot-row" }, row, more);
+  openOnHold(wrapper, () => ({ label: name, items: items(), back: row }));
+  wrapper.addEventListener("contextmenu", (event) => {
+    if (open({ at: { x: event.clientX, y: event.clientY }, back: row })) {
+      event.preventDefault();
+    }
+  });
+  return wrapper;
 }

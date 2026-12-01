@@ -67,14 +67,17 @@ final class BotsTests: XCTestCase {
             agents: agents, rows: led, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: ["team-1", "team-2"])
         XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "Dot keeps its own and the one no bot wears, not the team's")
         XCTAssertEqual(built[0].unread, 1, "the team's unread chat is not Dot's")
-        let groups: [GroupChat] = groupChats(teams: [desk, idle], rows: led, gone: [])
+        let groups: [GroupChat] = groupChats(teams: [desk, idle], rows: led, gone: [], pinned: [])
         XCTAssertEqual(groups.map(\.id), ["team-1", "team-2"], "in the teams' own order")
+        XCTAssertEqual(
+            groupChats(teams: [desk, idle], rows: led, gone: [], pinned: ["team-2"]).map(\.id), ["team-2", "team-1"],
+            "a pinned group chat first (item 2326)")
         XCTAssertEqual(groups[0].chats.map(\.summary.id), ["g1", "g2"], "the chat that moved last first")
         XCTAssertEqual(groups[0].latest?.summary.id, "g1")
         XCTAssertEqual(groups[0].unread, 1)
         XCTAssertEqual(groups[0].asks, 2)
         XCTAssertNil(groups[1].latest, "a team with no chat yet")
-        XCTAssertEqual(groupChats(teams: [desk], rows: led, gone: ["g1"])[0].chats.map(\.summary.id), ["g2"], "a chat being deleted is gone")
+        XCTAssertEqual(groupChats(teams: [desk], rows: led, gone: ["g1"], pinned: [])[0].chats.map(\.summary.id), ["g2"], "a chat being deleted is gone")
         // What waits on the owner in any of its chats is the group's state; with none, the strongest of its chats.
         XCTAssertEqual(groupState(groups[0]), .needsYou)
         XCTAssertEqual(groupState(groups[1]), .rest)
