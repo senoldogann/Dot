@@ -482,7 +482,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   resumed run works, and opens when the resumed run ends done; a queue held because a run failed stays held until you
   resume it. A resumed run keeps the ledger and the progress ladder of the run it goes on from when those were stored,
   and its note says so; when they were not, the note says they start again (see
-  [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)).
+  [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)). A run stores them, masked as its events
+  are, after the calls of each step and after a compaction, the newest alone kept (item 2272); a step that changed
+  neither, under the same secrets Dot holds, stores nothing new, and a string masked once is not masked again while
+  those secrets stay the same; a secret Dot comes to hold mid-run is masked in all of it at the next store (item 2320).
 - What a run starts in a process group of its own (a shell command, a terminal session, a Claude Code program, a
   code-mode script) is written down while it works, one file under `process-groups` in Dot's home (its process group,
   when its leader started, the run, the start of its command, and the Dot process that started it), and forgotten when

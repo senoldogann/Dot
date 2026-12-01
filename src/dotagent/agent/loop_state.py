@@ -8,10 +8,18 @@ Only the newest snapshot of a run is ever read, so a run keeps only that one (it
 older ones out of the store. Kept, they were 7,992 rows and 112 MB of the owner's store in two days (2026-11-29 and
 11-30, 78 % of all event bytes; 572 of the 1,892 events of the longest run), since a snapshot repeats the ledger's
 every action and was written twice a step.
+
+Masking the snapshot was most of the loop's own time on a step (item 2320: 9 ms a step at 30 steps, 22 ms at 150, the
+ledger's every string run through the secrets' patterns twice a step). A run keeps what it last stored
+(:class:`KeptLoopState`): a snapshot the same as that one, under the same secrets, is not stored again, and a string
+masked for it under the same secrets is not masked again. Once the secrets Dot holds change (one learned mid-run),
+every string is masked again, so what is stored is what masking the whole snapshot gives, byte for byte.
 """
 
 import asyncio
 import sqlite3
+from collections.abc import Mapping
+from dataclasses import dataclass
 
 from pydantic import JsonValue, ValidationError
 
@@ -19,7 +27,7 @@ from dotagent.agent.continuity import RunLedger
 from dotagent.agent.progress import WatchState
 from dotagent.core.errors import DotError
 from dotagent.core.logs import get_logger
-from dotagent.core.text import redact_json
+from dotagent.core.text import redact_json_by, redact_known
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.events import EventBus
 from dotagent.secrets import known_secrets
@@ -49,14 +57,50 @@ class LoopState(FrozenModel):
     refusal_narrowed: bool = False
 
 
-async def remember_loop_state(bus: EventBus, store: Store, run_id: str, state: LoopState) -> None:
-    """Store ``state`` for ``run_id`` in place of the snapshots it stored before. A store that refuses is logged: the
-    step goes on, and the next one tries. The older snapshots that could not be taken out are logged as that, apart
-    from a snapshot that was not stored: the newest one is there then, and a resumed run reads it."""
+@dataclass(frozen=True)
+class KeptLoopState:
+    """The snapshot a run stored last: its state, the secrets it was masked under, and each string of it as masked."""
+
+    state: LoopState
+    known: tuple[str, ...]
+    masked: Mapping[str, str]
+
+
+def masked_loop_state(
+    state: LoopState, known: tuple[str, ...], before: KeptLoopState | None
+) -> tuple[JsonValue, dict[str, str]]:
+    """``state`` as it is stored, masked as :func:`dotagent.core.text.redact_json` masks it under ``known``, and each
+    string of it as masked. A string ``before`` masked under the same secrets is taken from it; under others, every
+    string is masked again. Pure: the strings are those of this snapshot alone, so they never outgrow it."""
+    recalled: Mapping[str, str] = before.masked if before is not None and before.known == known else {}
+    masked: dict[str, str] = {}
+
+    def mask(text: str) -> str:
+        done: str | None = masked.get(text)
+        if done is None:
+            done = recalled.get(text)
+            if done is None:
+                done = redact_known(text, known)
+            masked[text] = done
+        return done
+
+    return redact_json_by(state.model_dump(mode="json"), mask), masked
+
+
+async def remember_loop_state(
+    bus: EventBus, store: Store, run_id: str, state: LoopState, before: KeptLoopState | None
+) -> KeptLoopState | None:
+    """Store ``state`` for ``run_id`` in place of the snapshots it stored before, and give what is stored now for the
+    next call (``before`` is what the last one gave): a state the same as ``before``'s, under the same secrets, is not
+    stored again. A store that refuses is logged, ``before`` is given back and the next call tries again: the step goes
+    on. The older snapshots that could not be taken out are logged as that, apart from a snapshot that was not stored:
+    the newest one is there then, and a resumed run reads it."""
     # The ledger keeps each call's arguments as the model sent them: masked as a call's own event masks them (item 551),
     # since the snapshot is an event of the store (the pages' reads leave it out, item 1170).
     known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
-    masked: JsonValue = redact_json(state.model_dump(mode="json"), known)
+    if before is not None and before.state == state and before.known == known:
+        return before
+    masked, strings = masked_loop_state(state, known, before)
     data: JsonObject = masked if isinstance(masked, dict) else {}
     try:
         kept: EventRecord = await bus.emit(run_id, LOOP_STATE_EVENT, data, True)
@@ -67,7 +111,8 @@ async def remember_loop_state(bus: EventBus, store: Store, run_id: str, state: L
             error=str(exc),
             error_type=type(exc).__name__,
         )
-        return
+        return before
+    stored: KeptLoopState = KeptLoopState(state=state, known=known, masked=strings)
     try:
         await store.forget_events_before(run_id, LOOP_STATE_EVENT, kept.id)
     except (DotError, sqlite3.Error, OSError) as exc:
@@ -77,6 +122,7 @@ async def remember_loop_state(bus: EventBus, store: Store, run_id: str, state: L
             error=str(exc),
             error_type=type(exc).__name__,
         )
+    return stored
 
 
 async def load_loop_state(store: Store, run_id: str) -> LoopState | None:
