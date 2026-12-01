@@ -279,6 +279,32 @@ async def test_the_owner_switching_apps_or_locking_takes_the_phone_back() -> Non
             await desk.aclose()
 
 
+async def test_a_frame_while_a_batch_opens_an_app_tells_no_touch() -> None:
+    """Item 2366: the live view's frame between two steps of a batch that changed apps saw another app than the one
+    Dot left, ended the hold as touched, and the batch's next step fell as not held."""
+    told: Told = Told()
+    with _wda() as phone:
+        desk: PhoneDesk = _desk(phone, told, "ask")
+        try:
+            await _allowed(desk, told, "run_a")
+            await desk.read_screen("run_a")
+            frames: list[tuple[bytes, str] | None] = []
+
+            async def frame_then_let_through(review: StepReview) -> None:
+                frames.append(await desk.frame("run_a"))
+
+            steps: list[PhoneStep] = [PhoneStep(action="open_app", bundle=SAFARI), PhoneStep(action="tap", x=5, y=5)]
+            outcome: ActOutcome = await desk.act("run_a", steps, frame_then_let_through)
+            assert [report.sent for report in outcome.reports] == ["sent", "sent"]
+            assert frames and frames[0] is not None and frames[0][1] == SAFARI
+            assert told.ended == [] and desk.handover.lease is not None
+            # Between batches a switch is the owner's again.
+            phone.front = MESSAGES
+            assert await desk.frame("run_a") is None and told.ended == [("run_a", "touched")]
+        finally:
+            await desk.aclose()
+
+
 async def test_idle_on_the_charger_hands_the_phone_over_unasked_and_unplugging_takes_it_back() -> None:
     told: Told = Told()
     with _wda() as phone:

@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2366](2366.md) | done | 2026-12-01 | A batch that changes apps no longer ends its own hold while the live view is open |
 | [2365](2365.md) | done | 2026-12-01 | A `[phone] wda_urls` address that writes out port 443 or 80 no longer closes the whole web |
 | [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
