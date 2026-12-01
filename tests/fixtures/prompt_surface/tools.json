@@ -74,7 +74,7 @@
       "additionalProperties": false,
       "properties": {
         "fields": {
-          "description": "Instead of name: 2-4 that go together.",
+          "description": "Instead of name: 1-4 on one card, each its own name.",
           "items": {
             "additionalProperties": false,
             "properties": {

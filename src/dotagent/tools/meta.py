@@ -719,16 +719,20 @@ class AskSecretArgs(ToolArgs):
     label: str = Field(min_length=1, max_length=120, description="The card's title: what it is and its least access.")
     why: str = Field(min_length=1, max_length=1500, description="Why you need it, and how to make it, step by step.")
     fields: list[SecretField] = Field(
-        default_factory=list, max_length=4, min_length=0, description="Instead of name: 2-4 that go together."
+        default_factory=list,
+        max_length=4,
+        min_length=0,
+        description="Instead of name: 1-4 on one card, each its own name.",
     )
     replace: bool = Field(default=False, description="True to ask again for one this chat holds that is wrong.")
 
     @model_validator(mode="after")
     def _one_shape(self) -> Self:
-        if (self.name == "") == (not self.fields):
-            raise ValueError("give either name (one secret) or fields (several), not both")
-        if len(self.fields) == 1:
-            raise ValueError("fields are for 2 to 4 that go together; one secret takes name")
+        # A model that writes one field in fields means one secret, as name does (item 2411: 7 of 9 calls refused).
+        if self.name == "" and not self.fields:
+            raise ValueError("name the secret: name for one, or fields for 1 to 4 on one card")
+        if self.name != "" and self.fields:
+            raise ValueError("give either name or fields, not both: a field of fields has its own name")
         return self
 
 
