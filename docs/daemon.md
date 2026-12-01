@@ -1976,12 +1976,15 @@ the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the wind
   says; a version it cannot read is not installed), and starts it again. The dialog says what is left: the package as it
   was, put back, or, when even that failed, that Dot will not start until it is installed again. The marker says the
   older version throughout, so that the next start of the app tries the upgrade again. The marker's version is the
-  upgrade that finished: it is written once `uv` ended well and the daemon was asked to restart. An upgrade cut part
-  way (item 2394) is done again, whole, at the next start, even where the package's metadata folder already names the
-  app's version (uv names it before it has installed the rest): the package is upgraded when it is older than the app,
-  or when the marker is behind the app and the package is not newer. Quitting the app ends the upgrade's `uv` (the app
-  waits up to three seconds for it, as for an install); a cut upgrade runs no put back and no restart, says nothing in
-  a dialog, and `installer.log` says it was cut.
+  upgrade that finished: it is written once `uv` ended well, and the daemon is asked to restart only after it is
+  written. A marker that cannot be written is said in the dialog: no restart is asked, and the next start installs the
+  engine again. An upgrade cut part way (item 2394) is done again, whole, at the next start. That holds where the
+  package's metadata folder already names the app's version (uv names it before it has installed the rest), and where
+  no folder names one (uv removed the old packages and had not installed the new ones). The package is upgraded when
+  it is older than the app, or when the marker is behind the app and the package is not newer or names no version. A
+  redo that fails puts back the marker's version, never the app's own. Quitting the app ends the upgrade's `uv` (the
+  app waits up to three seconds for it, as for an install). A cut upgrade runs no put back and no restart, shows no
+  dialog, and `installer.log` says it was cut.
 
 Build it on your Mac with the Rust toolchain and Node installed:
 

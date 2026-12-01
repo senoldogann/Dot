@@ -56,7 +56,8 @@ impl Drop for Scratch {
 /// after it marked the environment broken; `conflict-with-constraints` and `network-down` when it is given
 /// `--constraints`; a requirements entry whose hash is 64 zeros, when the command has `--require-hashes`, which is
 /// what a wrong hash does to `uv pip sync`. With `hang-uv` it names the new version's metadata folder and then waits,
-/// as a `uv` that the app's exit cuts part way.
+/// as a `uv` that the app's exit cuts part way; with `hang-uv-bare` it waits once it removed the old version's
+/// folder and before it names the new one.
 const FAKE_UV: &str = r#"#!/bin/sh
 root=$(cd "$(dirname "$0")/.." && pwd)
 echo "uv $*" >> "$root/calls.log"
@@ -120,6 +121,7 @@ env="$UV_TOOL_DIR/dotagent-macos"
 site="$env/lib/python3.13/site-packages"
 mkdir -p "$env/bin" "$site"
 rmdir "$site"/dotagent_macos-*.dist-info 2>/dev/null
+if [ -e "$root/hang-uv-bare" ]; then exec sleep 30; fi
 mkdir "$site/dotagent_macos-$version.dist-info"
 if [ -e "$root/hang-uv" ]; then exec sleep 30; fi
 cp "$root/fake-python" "$env/bin/python"
@@ -1535,14 +1537,21 @@ fn an_app_that_updated_itself_upgrades_the_package_it_installed_and_asks_for_a_r
 #[test]
 fn an_upgrade_is_owed_by_the_package_or_by_a_marker_behind_the_app() {
     // The package older than the app: an app that updated itself.
-    assert!(upgrade_owed("0.1.0", "0.1.0", "0.2.0"));
+    assert!(upgrade_owed(Some("0.1.0"), "0.1.0", "0.2.0"));
     // The package at the app's version and the marker behind it: an upgrade that was cut after uv named the version.
-    assert!(upgrade_owed("0.2.0", "0.1.0", "0.2.0"));
-    // Both at the app's version: the upgrade finished.
-    assert!(!upgrade_owed("0.2.0", "0.2.0", "0.2.0"));
+    assert!(upgrade_owed(Some("0.2.0"), "0.1.0", "0.2.0"));
+    // No metadata folder and the marker behind: an upgrade cut after uv removed the old packages.
+    assert!(upgrade_owed(None, "0.1.0", "0.2.0"));
+    // Both at the app's version, or no folder with the marker at it: the upgrade finished.
+    assert!(!upgrade_owed(Some("0.2.0"), "0.2.0", "0.2.0"));
+    assert!(!upgrade_owed(None, "0.2.0", "0.2.0"));
     // A package newer than the app is left alone, whatever the marker says.
-    assert!(!upgrade_owed("0.3.0", "0.1.0", "0.2.0"));
-    assert!(!upgrade_owed("0.3.0", "0.3.0", "0.2.0"));
+    assert!(!upgrade_owed(Some("0.3.0"), "0.1.0", "0.2.0"));
+    assert!(!upgrade_owed(Some("0.3.0"), "0.3.0", "0.2.0"));
+    // What a failed upgrade puts back: the package when it is older than the app, else the marker, never the app.
+    assert_eq!(version_before(Some("0.1.0"), "0.1.0", "0.2.0"), "0.1.0");
+    assert_eq!(version_before(Some("0.2.0"), "0.1.0", "0.2.0"), "0.1.0");
+    assert_eq!(version_before(None, "0.1.0", "0.2.0"), "0.1.0");
 }
 
 /// The package's metadata folder renamed to `version`, as an upgrade that uv cut part way leaves it: the new version is
@@ -1589,20 +1598,21 @@ fn an_upgrade_cut_after_uv_named_the_new_version_is_done_again_at_the_next_start
     assert_eq!(fixture.calls().len(), 2);
 }
 
-#[test]
-fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start() {
-    let fixture = Fixture::new("upgrade-quit");
+/// An upgrade to 0.2.0 that the app quits in while the stand-in uv waits at `hang` (it made `left` of the package's
+/// metadata folder), and the next start, which does it again, whole.
+fn quit_in_an_upgrade_and_start_again(test: &str, hang: &str, left: Option<&str>) {
+    let fixture = Fixture::new(test);
     complete_install(&fixture, "0.1.0");
-    fixture.scratch.write("hang-uv", "");
+    fixture.scratch.write(hang, "");
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
     let installer = Installer::new(Some(ctx.clone()));
     let upgrading = installer.clone();
     let upgrade = thread::spawn(move || upgrading.keep_in_step());
-    // uv has named the new version and waits: the app quits.
-    let named = Instant::now() + Duration::from_secs(10);
-    while installed_version(&ctx.runtime()).as_deref() != Some("0.2.0") {
-        assert!(Instant::now() < named, "uv never named the new version");
+    // uv has got where the test waits for it, and waits: the app quits.
+    let got_there = Instant::now() + Duration::from_secs(10);
+    while installed_version(&ctx.runtime()).as_deref() != left {
+        assert!(Instant::now() < got_there, "uv never got to {hang}");
         thread::sleep(TICK);
     }
     let quit = Instant::now();
@@ -1618,7 +1628,7 @@ fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start
     let said = said.expect("the cut is said");
     assert!(said.contains("stopped as the app quit"), "{said}");
     assert!(!installer.shared.upgrading.load(Ordering::SeqCst));
-    // No put back and no restart ran, and the marker still says 0.1.0 though the package is named 0.2.0.
+    // No put back and no restart ran, and the marker still says 0.1.0.
     assert_eq!(
         fixture.calls(),
         ["uv --no-config tool install --reinstall --python 3.13 dotagent-macos==0.2.0"]
@@ -1627,9 +1637,10 @@ fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start
         fixture.marker().map(|marker| marker.version),
         Some("0.1.0".to_string())
     );
-    // The next start does the upgrade again, whole.
-    fs::remove_file(fixture.scratch.path("hang-uv")).expect("uv no longer waits");
-    let next = Installer::new(Some(ctx));
+    // The install still counts as complete: the next start does the upgrade again, whole.
+    assert!(fixture.ctx.found().done().is_some_and(Steps::complete));
+    fs::remove_file(fixture.scratch.path(hang)).expect("uv no longer waits");
+    let next = Installer::new(Some(ctx.clone()));
     let said = next
         .keep_in_step()
         .expect("the upgrade works")
@@ -1642,9 +1653,81 @@ fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start
             "python -P -m dotagent service restart --when-idle"
         ]
     );
+    assert_eq!(installed_version(&ctx.runtime()).as_deref(), Some("0.2.0"));
     assert_eq!(
         fixture.marker().map(|marker| marker.version),
         Some("0.2.0".to_string())
+    );
+}
+
+#[test]
+fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start() {
+    quit_in_an_upgrade_and_start_again("upgrade-quit", "hang-uv", Some("0.2.0"));
+}
+
+#[test]
+fn an_upgrade_cut_after_uv_removed_the_old_package_is_done_again_at_the_next_start() {
+    quit_in_an_upgrade_and_start_again("upgrade-quit-bare", "hang-uv-bare", None);
+}
+
+#[test]
+fn a_redo_that_fails_puts_back_the_version_the_marker_says_and_never_the_apps() {
+    let (fixture, ctx, requirements) = upgrade_after_a_failure("redo-fails");
+    // An upgrade to 0.2.0 was cut after uv named it; the redo breaks the environment.
+    name_the_package(&fixture, "0.1.0", "0.2.0");
+    fixture.scratch.write("break-uv-once", "");
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
+    assert!(words.contains("could not be updated to 0.2.0"), "{words}");
+    assert!(
+        words.contains("put back at 0.1.0, and Dot works as before"),
+        "{words}"
+    );
+    let runtime = ctx.runtime();
+    let pins = runtime.dir.join("rollback-constraints.txt");
+    assert_eq!(
+        fixture.calls(),
+        [
+            venv_line(&runtime),
+            sync_line(&runtime, &requirements, true),
+            "python -P -c import dotagent.server.daemon".to_string(),
+            venv_line(&runtime),
+            rollback_line(&runtime, "0.1.0", Some(&pins)),
+            "python -P -c import dotagent.server.daemon".to_string(),
+        ]
+    );
+    assert_eq!(installed_version(&runtime).as_deref(), Some("0.1.0"));
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.1.0".to_string())
+    );
+}
+
+#[test]
+fn an_upgrade_whose_marker_cannot_be_written_asks_no_restart() {
+    let fixture = Fixture::new("upgrade-marker-held");
+    complete_install(&fixture, "0.1.0");
+    let staging = fixture.ctx.runtime().dir.join(format!(".{MARKER}.tmp"));
+    fs::create_dir(&staging).expect("a folder at the staging name");
+    fs::write(staging.join("held"), "x").expect("a file in it");
+    fs::set_permissions(&staging, fs::Permissions::from_mode(0o500))
+        .expect("a folder that is held");
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    let said = keep_in_step(&ctx, &AtomicBool::new(false));
+    fs::set_permissions(&staging, fs::Permissions::from_mode(0o700)).expect("the folder is let go");
+    let words = said.expect_err("the marker could not be written");
+    assert!(
+        words.contains("marker could not be written") && words.contains("not asked to restart"),
+        "{words}"
+    );
+    // uv ran, the daemon was not asked to restart, and the marker still says 0.1.0 for the next start.
+    assert_eq!(
+        fixture.calls(),
+        ["uv --no-config tool install --reinstall --python 3.13 dotagent-macos==0.2.0"]
+    );
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.1.0".to_string())
     );
 }
 

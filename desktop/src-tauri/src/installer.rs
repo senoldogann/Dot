@@ -2361,10 +2361,11 @@ pub fn wanted(ctx: &Context) -> bool {
 /// the package stays as it was, or, when the failed upgrade left an environment that does not start, is installed again
 /// (`put_back`).
 ///
-/// The marker's version is the upgrade that finished: it is written once `uv` ended well and the daemon was asked to
-/// restart, so that an upgrade cut part way (the app quit, `cancel`, or was ended) is done again at the next start even
-/// where the package's metadata folder already names the app's version (`upgrade_owed`). A cut upgrade leaves no put back
-/// and no words for the person: only the log says it, and the next start does it again.
+/// The marker's version is the upgrade that finished: it is written once `uv` ended well, and the daemon is asked to
+/// restart only after it is, so that an upgrade cut part way (the app quit, `cancel`, or was ended) is done again at the
+/// next start even where the package's metadata folder already names the app's version, or names none
+/// (`upgrade_owed`). A cut upgrade leaves no put back and no words for the person: only the log says it, and the next
+/// start does it again. A redo that fails puts back the marker's version, never the app's (`version_before`).
 pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>, String> {
     let runtime = ctx.runtime();
     let seen = found(&ctx.home, &ctx.user_home, false);
@@ -2408,15 +2409,18 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
     }
     link_tools(&runtime, &ctx.tools)
         .map_err(|error| format!("The link to the app's tools could not be made: {error}"))?;
-    let Some(installed) = installed_version(&runtime) else {
-        return Ok(None);
-    };
-    if !upgrade_owed(&installed, &marker.version, &ctx.version) {
+    let installed = installed_version(&runtime);
+    if !upgrade_owed(installed.as_deref(), &marker.version, &ctx.version) {
         return Ok(None);
     }
+    let before = version_before(installed.as_deref(), &marker.version, &ctx.version);
     log.line(&format!(
-        "the package is {installed}, the last upgrade that finished is {}, and the app is {}: upgrading",
-        marker.version, ctx.version
+        "the package is {}, the last upgrade that finished is {}, and the app is {}: upgrading",
+        installed
+            .as_deref()
+            .unwrap_or("named by no metadata folder"),
+        marker.version,
+        ctx.version
     ));
     let attempt = |what: &str, plans: &[Plan]| -> Result<(), String> {
         let mut lines = Vec::new();
@@ -2458,7 +2462,7 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         if cancel.load(Ordering::SeqCst) {
             return cut(&error);
         }
-        let after = put_back(ctx, &runtime, &installed, &log, &attempt);
+        let after = put_back(ctx, &runtime, before, &log, &attempt);
         return Err(format!(
             "Dot's engine could not be updated to {}: {error}. {after} Its log is {}.",
             ctx.version,
@@ -2469,13 +2473,10 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         link_dotx(&runtime)
             .map_err(|error| format!("The link to dotx could not be made: {error}"))?;
     }
-    let restart = dotx_restart(&ctx.tools, &runtime);
-    let restarted = attempt("dotx service restart --when-idle", &[restart]);
-    if let Err(error) = &restarted {
-        if cancel.load(Ordering::SeqCst) {
-            return cut(error);
-        }
-    }
+    // The marker first, and the restart only once it is written: a marker that can never be written (a file made
+    // immutable) has every start sync the package again, and asks no restart of the daemon each time. The restart
+    // returns at once (`--when-idle`), so that an app that quits between the two is a short window; the daemon then
+    // takes the new engine at its next start.
     write_marker(
         &runtime,
         &Marker {
@@ -2483,8 +2484,15 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
             steps: Some(steps),
         },
     )
-    .map_err(|error| format!("The install's marker could not be written: {error}"))?;
-    match restarted {
+    .map_err(|error| {
+        format!(
+            "Dot's engine is {} now, but the install's marker could not be written: {error}. The daemon was not asked to restart, and the next start of the app installs the engine again. The log is {}.",
+            ctx.version,
+            log.path.display()
+        )
+    })?;
+    let restart = dotx_restart(&ctx.tools, &runtime);
+    match attempt("dotx service restart --when-idle", &[restart]) {
         Ok(()) => Ok(Some(format!(
             "Dot's engine is {} now. Dot restarts once no run works.",
             ctx.version
@@ -2498,11 +2506,26 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
 }
 
 /// Whether the package is owed an upgrade to the app's version: it is older than the app, or the last upgrade that
-/// finished (`marker`, the marker's version) is older than the app while the package is not newer than it. That is an
-/// upgrade cut part way: `uv` may have named the new version's metadata folder and not installed the rest, and the
+/// finished (`marker`, the marker's version) is older than the app while the package is not newer than it, or names
+/// no version at all (`installed` is `None`). Those are an upgrade cut part way: `uv` may have named the new version's
+/// metadata folder and not installed the rest, or removed the old packages and not installed the new ones, and the
 /// daemon was never asked to restart, so it is done again, whole. A package newer than the app is left alone.
-fn upgrade_owed(installed: &str, marker: &str, app: &str) -> bool {
-    older(installed, app) || (older(marker, app) && !older(app, installed))
+fn upgrade_owed(installed: Option<&str>, marker: &str, app: &str) -> bool {
+    match installed {
+        Some(installed) => older(installed, app) || (older(marker, app) && !older(app, installed)),
+        None => older(marker, app),
+    }
+}
+
+/// The version a failed upgrade puts back (`put_back`): the package's, when it is older than the app (the upgrade
+/// that failed is the first); else the marker's, the last upgrade that finished, for an upgrade done again after a cut
+/// left the package named at the app's version or named by no folder. The app's own version is never put back that
+/// way: it would come from PyPI without the hashes the app's requirements carry; the next start's sync installs it.
+fn version_before<'a>(installed: Option<&'a str>, marker: &'a str, app: &str) -> &'a str {
+    match installed {
+        Some(installed) if older(installed, app) => installed,
+        _ => marker,
+    }
 }
 
 /// What the app does after `uv` failed to upgrade the package from `installed`: `uv` replaces the environment in place,
