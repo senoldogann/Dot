@@ -210,7 +210,8 @@ row is a command only when all of these hold:
   holds a file and no words, dated from five seconds before Dot handed a picture to Messages to a minute after, is
   Dot's own and is never read as a message (a picture of yours with no words in that minute is let go with it: send
   it again, or with a word), and so is a row of a file with the name of a picture Dot sent in the hour before, a copy
-  that came late (item 806);
+  that came late (item 806). The pictures Dot sent are kept in its store before Messages has them, so this holds for
+  a row read after Dot started again (item 2378);
 - it is words: a sticker, an app's message, a payment, or any rich content Messages gives a bundle of its own, is never
   a command (a link preview is read as the link it holds);
 - it is not only a link that Dot wrote: Messages may split the link at the end of one of Dot's messages into a row of

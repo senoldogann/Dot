@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2378](2378.md) | done | 2026-12-01 | A picture Dot sent over iMessage is its own after a restart too |
 | [2377](2377.md) | done | 2026-12-01 | A run that goes on from a command firing takes the main model |
 | [2376](2376.md) | done | 2026-12-01 | Kept instructions that hold a value saved as a secret since are written again |
 | [2375](2375.md) | done | 2026-12-01 | A run that read outside content does not wake a clean note |

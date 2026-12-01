@@ -95,6 +95,24 @@ class SentLog(FrozenModel):
     sent: tuple[SentWords, ...]
 
 
+# The key of the kv table that holds the pictures Dot sent lately (item 2378), so that the row Messages writes for one,
+# read after a restart, is known as Dot's as the words of item 918 are, and starts no run.
+PICTURES_KEY: str = "imessage.pictures"
+
+
+class SentPicture(FrozenModel):
+    """A picture Dot handed to Messages: when, and the name of the copy it handed."""
+
+    at: float
+    name: str
+
+
+class SentPictures(FrozenModel):
+    """The pictures Dot sent lately, the oldest first, as the kv table keeps them."""
+
+    sent: tuple[SentPicture, ...]
+
+
 # How long a file a message brought, which Messages is still bringing down from iCloud, is waited for, and how often it
 # is looked at meanwhile (item 806).
 FILES_WAIT_S: float = 15.0
@@ -627,6 +645,11 @@ class IMessageChannel:
         sent: str | None = await self._store.kv_get(SENT_KEY)
         if sent is not None:
             self._sent.extend((words.at, words.text) for words in SentLog.model_validate_json(sent).sent)
+        pictures: str | None = await self._store.kv_get(PICTURES_KEY)
+        if pictures is not None:
+            self._pictures_sent.extend(
+                (picture.at, picture.name) for picture in SentPictures.model_validate_json(pictures).sent
+            )
         if self._staging is not None:
             await asyncio.to_thread(self._staging.sweep_old, self._clock())
 
@@ -1035,14 +1058,21 @@ class IMessageChannel:
     async def send_picture(self, picture: Picture) -> None:
         """Send ``picture`` to the owner as a message of its own, with no words (item 617). Messages is handed a copy
         of the file in Dot's staging folder (see :mod:`~dotagent.channels.staging`), which is removed a while after
-        the send, or at once when Messages did not take it. The send is kept in mind for a while, for the row Messages
-        writes for it, which has no marker and is flagged as the owner's like any row (:meth:`_dots_own_picture`)."""
+        the send, or at once when Messages did not take it. The send is kept in mind for a while, and in the store
+        (item 2378), for the row Messages writes for it, which has no marker and is flagged as the owner's like any row
+        (:meth:`_dots_own_picture`)."""
         handle: str = self._reply_handle()
         if self._staging is None:
             raise ChannelError("this channel has no folder to send pictures from", {})
         sent_at: float = self._clock()
         staged: Staged = await asyncio.to_thread(self._staging.stage, picture, sent_at)
-        self._pictures_sent.append((sent_at, staged.path.name))
+        # Written in the store before Messages has it, so that a daemon started again in between knows it too.
+        async with self._keeping:
+            self._pictures_sent.append((sent_at, staged.path.name))
+            kept: SentPictures = SentPictures(
+                sent=tuple(SentPicture(at=at, name=name) for at, name in self._pictures_sent)
+            )
+            await self._store.kv_set(PICTURES_KEY, kept.model_dump_json())
         try:
             await self._script("AppleScript", PICTURE_SCRIPT, (str(staged.path), handle), (), self._timeout_s)
         except DesktopError as error:
