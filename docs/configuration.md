@@ -153,7 +153,8 @@ back, the first time) and keeps its numbers in the database's `daily_metrics` ta
 `metrics.jsonl` (mode 0600) in `[store] backup_dir`, beside the copies; a prune leaves both. A database whose table is
 empty (a fresh start) takes that file's days back before it reads anything, so the days before it go on. The numbers
 hold no text of your chats, and nothing leaves this Mac. What they are is under Settings › Maintenance › Speed
-([The daemon](daemon.md)) and in `src/dotagent/store/daily.py`.
+([The daemon](daemon.md)) and in `src/dotagent/store/daily.py`. The daily thumbs-down count uses reactions still on answers when
+the day is read. Tokens per completed goal include the day's runs under your goals, including their delegated helpers.
 
 **Free space** (item 1938). The daemon looks at the free space of the disk of Dot's home every five minutes: below
 `[store] min_free_gb` GiB (5) it tells you once (*Your Mac's disk is nearly full*, logged as `disk_space_low`), and

@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2403](2403.md) | done | 2026-12-02 | The daily numbers count active thumbs down and the tokens of delegated helpers |
 | [2402](2402.md) | done | 2026-12-02 | The scheduler keeps broken commands and cancelled starts switched off |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |
