@@ -129,7 +129,7 @@ export function mount(root, ctx) {
     allGrid,
   );
   const scoutGrid = el("div", { class: "scout-grid" });
-  // What the nightly look does and found stands behind the (i) beside the part's name (item 848).
+  // What the scout's look does and found stands behind the (i) beside the part's name (item 848).
   const scoutAbout = aboutToggle("", t("views.plugins.aboutTheProposals"), "hint scout-line");
   const scoutLine = scoutAbout.note;
   const lookButton = el("button", { class: "btn sm scout-look", type: "button" }, icon("refresh"), t("views.plugins.lookNow"));
@@ -322,8 +322,8 @@ export function mount(root, ctx) {
     lookButton.disabled = scout.running;
     lookButton.replaceChildren(...(scout.running ? [el("span", { class: "spinner", "aria-hidden": "true" }), t("views.plugins.looking")] : [icon("refresh"), t("views.plugins.lookNow")]));
     const when = scout.last_run === null ? t("views.plugins.dotHasNotLookedYet") : t("views.plugins.lastLookedFormatLastSummary", { format: TIME.format(new Date(scout.last_run * 1000)), last_summary: scout.last_summary });
-    const nightly = scout.time === "off" ? t("views.plugins.theNightlyLookIsOff") : t("views.plugins.dotLooksEveryNightAt", { time: scout.time });
-    scoutLine.textContent = `${nightly} ${when}`;
+    const schedule = scout.time === "off" ? t("views.plugins.scheduledLooksAreOff") : t("views.plugins.pluginLookSchedule", { time: scout.time });
+    scoutLine.textContent = `${schedule} ${when}`;
     const parts = scout.proposals.map(proposalCard);
     if (parts.length === 0) {
       parts.push(emptyPanel("sparkles", t("views.plugins.nothingWaiting"), t("views.plugins.whatTheNextLookFinds")));

@@ -1506,7 +1506,7 @@ event and approval.
   starts once the stop is released); a run that a schedule or a campaign was starting when the file appeared ends as an
   emergency stop as soon as it exists; the reflection and the harness's step neither start nor go on (one under way is
   cancelled, as at the daemon's stop, and the harness's probe ends with the commands it started, item 683); nor does the
-  nightly look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items
+  scheduled look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items
   711 and 712), nor the repair night (one under way is cancelled with its session of Claude Code and what it started,
   and its problem is left as it was; [Self-repair](repair.md), item 921), nor the fast model's hourly pass over the
   notes without a kind (one under way is cancelled, and what it recorded stays; item 1975)

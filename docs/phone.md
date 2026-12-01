@@ -683,17 +683,28 @@ contains fixed copy and the chat's route. Task content stays in the chat. A stop
 The web also carries routine warnings and ends, campaign ends, drafts, the morning brief and watcher notices.
 Dot Next's notification switches cover questions and approvals and the three task outcomes above.
 
-The daemon defaults to `[apns].topic = "dev.dotagent.phone.next"`. If your config explicitly sets the retired
-app's topic (`dev.dotagent.phone`), update it and restart the daemon. Pair and open Dot Next to register its tokens.
-Remove the retired app's phone registration in Settings › Phone. Dot Next has its own Keychain and app group, so
+The daemon defaults to `[apns].topic = "dev.dotagent.phone.next"` (item 2307). If your config explicitly sets the
+retired app's topic (`dev.dotagent.phone`), update it and restart the daemon. Pair and open Dot Next to register its
+tokens. Remove the retired app's phone registration in Settings › Phone. Dot Next has its own Keychain and app group, so
 the retired app's pairing and local drafts do not transfer.
+
+On a paired iPhone, Dot Next asks iOS for notification permission and registers with APNs when it comes to the
+foreground. Allow notifications in iOS Settings › Notifications › Dot Next. Dot Next's own Settings › Notifications
+controls which task alerts the Mac sends to this phone. A task that ends waiting on you or blocked uses
+**Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. An alert naming the current chat's
+latest run shows only its badge while that chat is open. A bot profile's Notifications switch controls counts on the
+phone's home.
+
+If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` is `dev.dotagent.phone.next`. APNs refused
+the push for that topic, so Dot drops the rejected token. Open Dot Next after correcting the topic so it can register
+again.
 
 DotNext signs for team `79DZ4AA4DW` and embeds `dev.dotagent.phone.next.liveactivity`. If signing reports that the
 profile lacks `aps-environment`, enable **Push Notifications** on App ID `dev.dotagent.phone.next` in Apple Developer
 › Certificates, Identifiers & Profiles and refresh or regenerate the app's provisioning profile. Automatic signing
 also needs an App ID and profile for the widget extension. A topic-restricted APNs key must allow
-`dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its profile, `development` for an Xcode install
-and `production` for distribution.
+`dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its signing profile. Use `development`
+for a development profile (including a cable install built in Release) and `production` for a distribution profile.
 
 ## The iPhone app's calls
 
@@ -1079,7 +1090,7 @@ again every 30 seconds while it is on screen and when it is pulled down.
   each with why, the skill it would write (its description, when it fits, its steps) and, for a merge, that Use puts the
   other skills to rest; Use writes it (asking first when a step may come from content others can write; none offered for
   one that cannot be applied now) and Drop drops it (`POST /api/skills/proposals/{id}/accept`, `DELETE
-  /api/skills/proposals/{id}`); and the plugins the nightly scout proposes (`GET /api/plugin-scout`), each with what it
+  /api/skills/proposals/{id}`); and the plugins the scout proposes (`GET /api/plugin-scout`), each with what it
   does, why it fits, what it needs, its publisher and its review's risk; Install (asking first when its review rates it
   medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Skills and
   Installed plugins (item 2082) list the learned skills with their versions and the installed plugins, and pin, rest, wake,
