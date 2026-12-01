@@ -36,7 +36,7 @@ private func aboutProvider(_ provider: String) -> ProviderAbout {
             site: "ollama.com", needed: false)
     case "typesafe":
         ProviderAbout(
-            use: String(localized: "Optional: an extra checker that reads button labels no rule knows and checks what a campaign claims.", comment: "AI services: what TypeSafe's key is for"),
+            use: String(localized: "Optional: an extra checker that reads button labels no rule knows and checks what a task in goal mode claims.", comment: "AI services: what TypeSafe's key is for"),
             site: "console.typesafe.ai", needed: false)
     default:
         ProviderAbout(use: "", site: "", needed: false)

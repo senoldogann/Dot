@@ -32,7 +32,7 @@ final class BotsTests: XCTestCase {
         [
             row("t1", actor: nil, updated: 100, unread: false, asks: 0, title: "Morning brief", last: "Three meetings today"),
             row("t2", actor: "a1", updated: 300, unread: true, asks: 1, title: "Sources", last: "Which of these should I read?"),
-            row("t3", actor: "camp-1", updated: 400, unread: true, asks: 0, title: "Campaign", last: "Session 2 done"),
+            row("t3", actor: "gone-1", updated: 400, unread: true, asks: 0, title: "Old helper", last: "Report written"),
             row("t4", actor: "a1", updated: 200, unread: false, asks: 0, title: "Older", last: "Done"),
         ]
     }
@@ -40,7 +40,7 @@ final class BotsTests: XCTestCase {
     func testAChatBelongsToItsAgentAndEveryOtherChatToDot() {
         let built: [Bot] = bots(agents: agents, rows: rows, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: [])
         XCTAssertEqual(built.map(\.id), ["dot", "a1", "a2"], "Dot first, then the one that moved last, then one with no chat")
-        XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "a campaign's chat is Dot's")
+        XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "a chat no known bot wears is Dot's")
         XCTAssertEqual(built[1].chats.map(\.summary.id), ["t2", "t4"], "the chat that moved last first")
         XCTAssertEqual(built[1].latest?.summary.id, "t2")
         XCTAssertEqual(built[1].unread, 1)
@@ -65,7 +65,7 @@ final class BotsTests: XCTestCase {
         led.append(row("g2", actor: "team-1", updated: 450, unread: false, asks: 2, title: "Newsletter", last: "Which list?"))
         let built: [Bot] = bots(
             agents: agents, rows: led, pinned: [], fallbackDot: record("dot", "Dot", role: "", created: 0), gone: [], teams: ["team-1", "team-2"])
-        XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "Dot keeps its own and the campaign's, not the team's")
+        XCTAssertEqual(built[0].chats.map(\.summary.id), ["t3", "t1"], "Dot keeps its own and the one no bot wears, not the team's")
         XCTAssertEqual(built[0].unread, 1, "the team's unread chat is not Dot's")
         let groups: [GroupChat] = groupChats(teams: [desk, idle], rows: led, gone: [])
         XCTAssertEqual(groups.map(\.id), ["team-1", "team-2"], "in the teams' own order")
@@ -203,7 +203,7 @@ final class BotsTests: XCTestCase {
               "paused_at":null,"refuses":""},"latest":null,"latest_title":null,
               "home":{"id":"t1","title":"Scout","source":"ui","created_at":5,"updated_at":6,"pinned_at":null,"run_count":1,"latest_run_id":"r1",
               "latest_status":"blocked","latest_mode":"chat","latest_created_at":5,"unread":false,"actor_id":"a1","last_message":"Hi",
-              "last_role":"assistant","loop_cron":null,"loop_next_at":null,"team":null,"campaign_id":null}}]
+              "last_role":"assistant","loop_cron":null,"loop_next_at":null,"team":null}}]
             """
         let decoded: [AgentSummary] = try JSONDecoder().decode([AgentSummary].self, from: Data(json.utf8))
         XCTAssertEqual(decoded.map(\.record.name), ["Dot", "Scout"])

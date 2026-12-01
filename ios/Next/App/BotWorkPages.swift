@@ -84,8 +84,8 @@ func dueText(_ due: DueWords) -> String {
 
 private func objectiveStateWords(_ objective: ObjectiveRecord) -> String {
     switch objective.status {
-    case "active": String(localized: "Active", comment: "Campaign: Dot keeps working on it")
-    case "done": String(localized: "Done", comment: "Campaign session: ended done")
+    case "active": String(localized: "Active", comment: "Objective: Dot keeps working on it")
+    case "done": String(localized: "Done", comment: "Objective: done")
     case "dropped": String(localized: "Let go", comment: "Objective: the owner and Dot let it go")
     default: objective.status
     }
@@ -203,7 +203,7 @@ struct WorkOrderPage: View {
         SettingsScroll(title: String(localized: "Work order", comment: "Title of one work order's page")) {
             if order.tainted { Notice(tone: .info, message: outsideWords, dismiss: nil) }
             GroupedSection(header: nil, footer: nil) {
-                ListRow(systemImage: nil, title: String(localized: "State", comment: "Campaign: its status"), description: nil, accessory: .detail(workStateWords(order)))
+                ListRow(systemImage: nil, title: String(localized: "State", comment: "Work order or objective: its status"), description: nil, accessory: .detail(workStateWords(order)))
                 if !view.agentName.isEmpty {
                     ListRow(systemImage: nil, title: String(localized: "Given to", comment: "Work order: the bot that has it"), description: nil, accessory: .detail(view.agentName))
                 }
@@ -257,7 +257,7 @@ struct ObjectivesPage: View {
                     let active: [ObjectiveRecord] = objectives.filter(\.isActive)
                     let over: [ObjectiveRecord] = objectives.filter { !$0.isActive }
                     if !active.isEmpty {
-                        GroupedSection(header: String(localized: "Active", comment: "Campaign: Dot keeps working on it"), footer: over.isEmpty ? footer : nil) {
+                        GroupedSection(header: String(localized: "Active", comment: "Objective: Dot keeps working on it"), footer: over.isEmpty ? footer : nil) {
                             ForEach(active) { objective in row(objective) }
                         }
                     }
@@ -309,8 +309,8 @@ struct ObjectivePage: View {
         SettingsScroll(title: String(localized: "Objective", comment: "Title of one objective's page")) {
             if objective.hasOutsideWords { Notice(tone: .info, message: outsideWords, dismiss: nil) }
             GroupedSection(header: nil, footer: nil) {
-                ListRow(systemImage: nil, title: String(localized: "State", comment: "Campaign: its status"), description: nil, accessory: .detail(objectiveStateWords(objective)))
-                ListRow(systemImage: nil, title: String(localized: "Started", comment: "Campaign: when it started"), description: nil, accessory: .detail(dayText(objective.createdAt, locale: locale)))
+                ListRow(systemImage: nil, title: String(localized: "State", comment: "Work order or objective: its status"), description: nil, accessory: .detail(objectiveStateWords(objective)))
+                ListRow(systemImage: nil, title: String(localized: "Started", comment: "Objective: when it started"), description: nil, accessory: .detail(dayText(objective.createdAt, locale: locale)))
             }
             GroupedSection(header: String(localized: "Title", comment: "Work order: what it is"), footer: nil) { WorkTextCard(text: objective.title) }
             if !objective.why.isEmpty {

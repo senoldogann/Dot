@@ -205,7 +205,6 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
     public let key: String
     public let attachments: [String]
     public let mode: String
-    public let standing: Bool
     /// What the owner chose in the chat's settings before the first message (PLAN §24); left out, the daemon's.
     public let model: String?
     public let effort: String?
@@ -227,7 +226,6 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
         self.key = key
         self.attachments = attachments
         self.mode = start.choices.mode
-        self.standing = false
         self.model = start.choices.model
         self.effort = start.choices.effort
         self.speed = start.choices.speed
@@ -240,7 +238,7 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case goal, key, attachments, mode, standing, model, effort, speed, approvals, once
+        case goal, key, attachments, mode, model, effort, speed, approvals, once
         case agentId = "agent_id"
         case teamId = "team_id"
         case goalMode = "goal_mode"

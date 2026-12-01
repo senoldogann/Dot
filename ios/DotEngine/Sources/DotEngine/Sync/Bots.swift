@@ -2,7 +2,7 @@ import Foundation
 
 /// A bot of the phone's home (PLAN §27, item 1881): Dot or one of the owner's agents, with the chats it wears. A chat
 /// belongs to the agent whose face it wears (`actor_id`); a chat a team leads is the team's (`GroupChat`, item 2277);
-/// every other chat (Dot's own, a schedule's, a code review's, a campaign's) belongs to Dot.
+/// every other chat (Dot's own, a schedule's, a code review's) belongs to Dot.
 public struct Bot: Sendable, Hashable, Identifiable {
     public let record: AgentRecord
     /// Its chats, the one that moved last first.

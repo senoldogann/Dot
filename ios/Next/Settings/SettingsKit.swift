@@ -22,8 +22,6 @@ enum SettingsPage: Hashable, Sendable {
     case system
     case usage
     case maintenance
-    case campaigns
-    case campaign(String)
     case keys
     case key(String)
     /// Your posts on X and LinkedIn as tasks (item 2144).

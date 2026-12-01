@@ -46,7 +46,7 @@ final class SettingsDetailTests: XCTestCase {
             #"{"id":"ag","name":"Scout","role":"","instructions":"","model":"","effort":null,"approvals":null,"tools":[],"created_at":0,"updated_at":0,"made_by":null,"look":{"shape":"pebble","expression":"happy","colour":"teal"},"paused_at":null,"refuses":""}"#
         let list: [AgentListItem] = try decode(
             [AgentListItem].self,
-            #"[{"record":\#(agent),"latest":null,"latest_title":null,"home":{"id":"thr_1","title":"Hello","source":"ui","created_at":0,"updated_at":5,"pinned_at":null,"run_count":1,"latest_run_id":"r","latest_status":"done","latest_mode":"task","latest_created_at":0,"unread":false,"actor_id":"ag","last_message":"","last_role":"agent","loop_cron":null,"loop_next_at":null,"team":null,"campaign_id":null}}]"#)
+            #"[{"record":\#(agent),"latest":null,"latest_title":null,"home":{"id":"thr_1","title":"Hello","source":"ui","created_at":0,"updated_at":5,"pinned_at":null,"run_count":1,"latest_run_id":"r","latest_status":"done","latest_mode":"task","latest_created_at":0,"unread":false,"actor_id":"ag","last_message":"","last_role":"agent","loop_cron":null,"loop_next_at":null,"team":null}}]"#)
         XCTAssertEqual(list.first?.home?.id, "thr_1")
         let record: AgentRecordView = try XCTUnwrap(list.first?.record)
         let body: [String: Any] = try object(

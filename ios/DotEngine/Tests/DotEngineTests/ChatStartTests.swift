@@ -68,7 +68,7 @@ final class ChatStartTests: XCTestCase {
         XCTAssertEqual(sent["effort"]?.string, "high")
         XCTAssertEqual(sent["plan_first"]?.bool, true)
         XCTAssertNil(sent["agent_id"], "a team's chat begins with team_id alone")
-        XCTAssertEqual(sent["standing"]?.bool, false)
+        XCTAssertNil(sent["standing"], "campaigns are gone (item 2309): a start names none")
     }
 
     func testAStartKeptByAnEarlierBuildReadsAsNoTeam() throws {

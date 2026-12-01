@@ -18,7 +18,7 @@ final class SettingsLiveUITests: XCTestCase {
     private func open(_ app: XCUIApplication, _ row: String) {
         // The row's own label ("Chat", or "This Mac, Connected"), never a tab of the same start ("Chats").
         let button: XCUIElement = app.scrollViews.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", row, row + ",")).firstMatch
-        // A row above the screen (back from a page the list was scrolled for, such as Campaigns) is brought down; a row
+        // A row above the screen (back from a page the list was scrolled for, such as Agents) is brought down; a row
         // below it, up. Only up left "Usage limits and caps" under the navigation bar on GitHub's runner.
         let middle: CGFloat = app.windows.firstMatch.frame.midY
         for _ in 0..<6 where button.exists && !button.isHittable && button.frame.midY < middle { app.swipeDown() }
@@ -171,28 +171,6 @@ final class SettingsLiveUITests: XCTestCase {
         chat.tap()
         sleep(3)
         back(app)
-        back(app)
-        back(app)
-
-        // Campaigns: the seeded campaign is stopped (it asks first), then resumed (item 1895).
-        open(app, "Campaigns")
-        let campaign: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "E2E campaign")).firstMatch
-        XCTAssertTrue(campaign.waitForExistence(timeout: 10))
-        campaign.tap()
-        let stop: XCUIElement = app.buttons["Stop"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 10))
-        for _ in 0..<6 where !stop.isHittable { app.swipeUp() }
-        stop.tap()
-        XCTAssertTrue(app.staticTexts["Stop this campaign?"].waitForExistence(timeout: 5), "Stop asks first")
-        // The dialog's own Stop: the page's row lies under the dialog and cannot be tapped.
-        let confirm: XCUIElement? = app.buttons.matching(identifier: "Stop").allElementsBoundByIndex.first { $0.isHittable }
-        XCTAssertNotNil(confirm, "the dialog's Stop")
-        confirm?.tap()
-        let resume: XCUIElement = app.buttons["Resume"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 10), "stopped")
-        XCTAssertTrue(app.staticTexts["Stopped"].exists)
-        resume.tap()
-        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10), "resumed")
         back(app)
         back(app)
 
