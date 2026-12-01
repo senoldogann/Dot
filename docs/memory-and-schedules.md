@@ -531,7 +531,8 @@ from the command ("Run the command in ~/reports, killed after 300 s: ./run-daily
 and no watched sources. Making one is weighed as running its command: the shell guard's risk and flags for it, at least
 of medium risk and marked `persistence`, its tool `schedule_create`, so that a rule or a "don't ask again" given for the
 command alone does not cover it (yolo and free mode ask nothing new). The owner's message in the chat of such a
-schedule starts a run of a model, not the command. Scheduled tasks shows a **Command** badge on its row, the command
+schedule starts a run of a model, not the command, and so does your **Allow once** or **I did it** to a step a firing
+kept for you: it goes on on the main model, with your yes for that step (item 2377). Scheduled tasks shows a **Command** badge on its row, the command
 and its folder in **Details** with **Last result**, the newest firing's answer, red when it failed (`last_result` in
 `GET /api/schedules`); its editor has **Command**, **Folder** and **Time limit** where a goal and the model's choices
 stand, and the phone's edit sheet shows the command, its folder and time limit and the last result (the command is
