@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2292](2292.md) | done | 2026-12-01 | A call of the old key that fails after a new key is saved does not pause the model or say its money is spent |
 | [2291](2291.md) | done | 2026-12-01 | A task that fails keeps its queue for the owner, even when the queue waited for a free task |
 | [2280](2280.md) | done | 2026-12-01 | The answers to a run's questions reach the run that goes on with its task, not the queue behind it |
 | [2279](2279.md) | done | 2026-12-01 | A card's number keeps every digit typed on the phone, and main's iPhone tests pass again |
