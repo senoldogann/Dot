@@ -18,8 +18,8 @@ job that asks it needs no ``uv sync``.
 
 import sys
 
-# Folders nothing of the macOS jobs reads. A unit test that reads one (test_ios_icons.py reads ios/, the item records'
-# tests read roadmap/) runs on Linux, in `checks`, which every pull request that is more than prose runs.
+# Folders nothing of the macOS jobs reads. A unit test that reads one (the item records' tests read roadmap/) runs on
+# Linux, in `checks`, which every pull request that is more than prose runs.
 _NOT_READ_UNDER: tuple[str, ...] = ("ios/", "roadmap/", "changes/", "docs/", ".github/ISSUE_TEMPLATE/")
 
 _NOT_READ: frozenset[str] = frozenset(

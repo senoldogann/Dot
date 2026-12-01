@@ -2,7 +2,7 @@
 
 import { isAway, onAway } from "./infront.js";
 import { loadLooks } from "./actors.js";
-import { ApiError, clearToken, forgetImages, hasToken, loadToken, onAuthLost, pairWithCode, setToken, tellPhoneApp, unreachable } from "./api.js";
+import { ApiError, clearToken, forgetImages, hasToken, loadToken, onAuthLost, pairWithCode, setToken, unreachable } from "./api.js";
 import { lineOf } from "./linewords.js";
 import { noteRefused } from "./linkfacts.js";
 import { followSharedAppearance } from "./sharedappearance.js";
@@ -878,7 +878,6 @@ async function connect() {
   if (snapshot.outdated && reloadForBuild(snapshot.status.pages)) {
     return;
   }
-  tellPhoneApp();
   void tellShellLanguage();
   beginSession();
 }

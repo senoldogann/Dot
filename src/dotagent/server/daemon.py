@@ -35,7 +35,6 @@ from dotagent.loop_watch import LoopWatch
 from dotagent.notify.apns import ApnsSender, HttpTransport, apns_set, read_key
 from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, watch_apns
 from dotagent.notify.health import NotifyHealth
-from dotagent.notify.leases import PhoneLeases
 from dotagent.notify.needs_you import needs_you_count
 from dotagent.notify.owner import tell_owner
 from dotagent.notify.push import PUSH_KINDS, watch_pushes
@@ -384,8 +383,6 @@ async def run_daemon(config: AppConfig) -> int:
             # The phone hears what the desktop notifications say, from before the start's own work (the restart below,
             # the firings the scheduler's first tick finds missed) until the runs are stopped on the way out.
             phone: NotifyHealth = NotifyHealth()
-            # Which phones show Dot now: the route the app renews it through and the watch of its alerts share them.
-            leases: PhoneLeases = PhoneLeases()
             feed: Subscription = await cleanup.enter_async_context(runtime.bus.subscribe_kinds(PUSH_KINDS))
             pusher: asyncio.Task[None] = asyncio.create_task(
                 watch_pushes(runtime.store, feed, runtime.push_keys, stopping, runtime.config.notify.push_hosts),
@@ -416,7 +413,6 @@ async def run_daemon(config: AppConfig) -> int:
                         ApnsWatch(
                             runtime.store,
                             sender,
-                            leases,
                             functools.partial(_waiting_on_owner, runtime.store, manager),
                         ),
                         apns_feed,
@@ -574,7 +570,6 @@ async def run_daemon(config: AppConfig) -> int:
                 reactions=reactions,
                 phones=phones,
                 notifications=phone,
-                leases=leases,
                 loop_watch=loop_watch,
             )
             server: DotServer = DotServer(serving_config(create_app(context)), stopping)

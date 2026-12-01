@@ -775,7 +775,6 @@ TR: dict[str, str] = {
     'Discard': 'Vazgeç',
     'Discard your changes?': 'Değişikliklerinden vazgeçilsin mi?',
     'Done or failed': 'Bitti ya da başarısız oldu',
-    'Dot Next gets notifications once it replaces the old Dot app on this iPhone; until then the old app keeps them. These switches are kept on your Mac for this phone.': "Dot Next bildirimleri bu iPhone'daki eski Dot uygulamasının yerini aldığında alır; o zamana kadar bildirimler eski uygulamada kalır. Bu anahtarlar Mac'inde bu telefon için saklanır.",
     'Dot Next may not use the camera': 'Dot Next kamerayı kullanamıyor',
     'Dot Next version': 'Dot Next sürümü',
     'Dot answered with an error (HTTP %lld). Look at Dot on the Mac.': "Dot bir hatayla yanıt verdi (HTTP %lld). Mac'teki Dot'a bak.",

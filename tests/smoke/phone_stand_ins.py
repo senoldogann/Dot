@@ -15,7 +15,6 @@ import pytest
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.core.paths import ensure_layout
-from dotagent.notify.leases import PhoneLeases
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
@@ -38,11 +37,9 @@ def own_home_of(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @asynccontextmanager
-async def served(
-    home: Path, leases: PhoneLeases | None = None
-) -> AsyncIterator[tuple[httpx.AsyncClient, int, Runtime]]:
+async def served(home: Path) -> AsyncIterator[tuple[httpx.AsyncClient, int, Runtime]]:
     """A daemon on ``home`` that a reverse proxy presents as ``TAILNET_NAME``: a client of its API (``/api``), its port
-    and its runtime. ``leases`` are the activity leases it keeps, where a test moves the clock."""
+    and its runtime."""
     await asyncio.to_thread(
         (home / "config.toml").write_text,
         f'[browser]\nheadless = true\n\n[server]\nreach = ["{TAILNET_NAME}"]\n',
@@ -63,7 +60,6 @@ async def served(
             port=port,
             started_at=time.time(),
             stopping=stopping,
-            leases=PhoneLeases() if leases is None else leases,
         )
         server: DotServer = DotServer(serving_config(create_app(context)), stopping)
         serving: asyncio.Task[None] = asyncio.create_task(server.serve(sockets=[listener]))
