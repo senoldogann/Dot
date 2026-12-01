@@ -794,21 +794,16 @@ _OPEN_RUNS: tuple[str, ...] = (
     ".jar",
 )
 _OPEN_INSTALLS: tuple[str, ...] = (".pkg", ".mpkg")
-# The addresses ``open`` hands to what reaches the network (item 2193): the browser, the Finder's mount of a share,
-# Screen Sharing, the terminal's ssh.
-_OPEN_NETWORK: tuple[str, ...] = (
-    "http://",
-    "https://",
-    "ftp://",
-    "ftps://",
-    "sftp://",
-    "smb://",
-    "afp://",
-    "nfs://",
-    "vnc://",
-    "ssh://",
-    "telnet://",
+# The schemes of the addresses ``open`` hands to what reaches the network (item 2193): the browser, the Finder's mount
+# of a share, Screen Sharing, the terminal's ssh. An address is read by its scheme, with or without ``//`` after it
+# (``https:host/`` opens in the browser too, item 2387).
+_OPEN_NETWORK: frozenset[str] = frozenset(
+    {"http", "https", "ftp", "ftps", "sftp", "smb", "afp", "nfs", "vnc", "ssh", "telnet"}
 )
+# Files that hold an address, which ``open`` opens as the address it holds (item 2387).
+_OPEN_ADDRESS_FILES: tuple[str, ...] = (".webloc", ".inetloc")
+# A word ``open`` reads as an address: a scheme, then a colon (RFC 3986), never a path, which begins otherwise.
+_OPEN_SCHEME: re.Pattern[str] = re.compile(r"([a-z][a-z0-9+.\-]*):")
 # The terminal apps ``open -a`` or ``open -b`` can hand a file to, which run it as a script (item 385); a name is
 # matched inside the app's name or bundle id (``com.apple.Terminal``).
 _TERMINAL_APPS: tuple[str, ...] = (
@@ -3935,7 +3930,21 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
             # before the address below, so that ``open -a Safari …`` asks of the application and not of the weaker
             # upload alone.
             return [_finding("medium", ("privilege",), "opens an application, which runs with your rights")]
-        if any(target.startswith(_OPEN_NETWORK) or "$" in target or "`" in target for target in files):
+        schemes: list[str] = [scheme for scheme in map(_open_scheme, files) if scheme is not None]
+        if any(scheme not in _OPEN_NETWORK for scheme in schemes) or any(
+            target.endswith(".fileloc") for target in files
+        ):
+            # An address of another scheme is handed to the application that claims it, which acts as it opens
+            # (``shortcuts://run-shortcut?name=…`` runs a shortcut), outside Dot's sandbox; a ``.fileloc`` opens the
+            # file it names, an application among them (item 2387).
+            return [
+                _finding("medium", ("privilege",), "opens an address an application acts on, outside Dot's sandbox")
+            ]
+        if (
+            schemes
+            or any(target.endswith(_OPEN_ADDRESS_FILES) for target in files)
+            or any("$" in target or "`" in target for target in files)
+        ):
             # The address leaves the Mac as a request of the browser's or the share's, which the line's words do not
             # show: a run that read outside content may be made to open one (item 2193). One the line makes only as it
             # runs (a variable, a command's output) may be any address.
@@ -3956,6 +3965,16 @@ def _kill_operands(args: list[str]) -> tuple[str, list[str]]:
     if rest[:1] == ["--"]:
         rest = rest[1:]
     return signal, rest
+
+
+def _open_scheme(target: str) -> str | None:
+    """The scheme of ``target`` when ``open`` reads it as an address (item 2387): a word that begins with a scheme and a
+    colon, ``https:host`` as ``https://host``; ``None`` for a path and for a ``file:`` address, which opens the file it
+    names and is judged as that file."""
+    found: re.Match[str] | None = _OPEN_SCHEME.match(target)
+    if found is None or found.group(1) == "file":
+        return None
+    return found.group(1)
 
 
 def _lists_signals(command: str, args: Sequence[str]) -> bool:

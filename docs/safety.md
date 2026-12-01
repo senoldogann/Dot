@@ -597,7 +597,10 @@ what it reaches (item 2193): an application (`open -a Terminal`, `open -b com.ap
 address (`open https://…`, a share's `smb://` or `afp://`, a remote login's `ssh://` or `vnc://`, or one the line makes
 only as it runs, `open "$URL"`) reaches the network as an upload does, so it asks in the cautious preset and, in the
 others, once the run has read untrusted content, while an application the line names comes first (`open -a Safari
-https://…` carries `privilege`); a file opened in its application (`open report.pdf`) stays a read-only line.
+https://…` carries `privilege`). An address is read by its scheme, with or without `//` (`open https:host/…`), and a
+`.webloc` or `.inetloc` as the address it holds; an address of any other scheme, which an application acts on as it
+opens (`open shortcuts://run-shortcut?name=…`), and a `.fileloc`, carry `privilege` (item 2387). A file opened in its
+application (`open report.pdf`) stays a read-only line.
 
 An upload (the flag `upload`: a file chosen in a page's upload control with `browser_upload`, which many pages send as
 soon as it is chosen; a `curl -T` or a form sent with a file; a push; a copy to another machine) is in no preset's

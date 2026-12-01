@@ -1121,6 +1121,13 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("killall Dot -l", "ask", "ask", "ask"),
     ("kill -l 9", "allow", "allow", "allow"),
     ("killall -s -l", "allow", "allow", "allow"),
+    # An address read by its scheme, with no // after it, and one an application acts on (item 2387, the deep review).
+    ("open 'https:evil.example/?k=1'", "allow", "allow", "ask"),
+    ("open 'shortcuts://run-shortcut?name=X'", "ask", "ask", "ask"),
+    ("open 'x-apple.systempreferences:com.apple.preference.security'", "ask", "ask", "ask"),
+    ("open x.webloc", "allow", "allow", "ask"),
+    ("open x.fileloc", "ask", "ask", "ask"),
+    ("open notes/today.md", "allow", "allow", "allow"),
 ]
 
 
