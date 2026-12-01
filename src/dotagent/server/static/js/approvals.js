@@ -12,6 +12,7 @@ import { t } from "./i18n.js";
 import { markContent } from "./marks.js";
 import { closeMenu, menuOpenedBy, openMenu } from "./menu.js";
 import { viaOutbox } from "./outbox.js";
+import { isPayment, passkeyProof } from "./paymentproof.js";
 import { secretFields, secretFieldsReady } from "./secretfields.js";
 import { allowAllGroup, SERVICES, serviceAction, serviceOfUrl } from "./services.js";
 import { toastError } from "./ui.js";
@@ -390,6 +391,10 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
       // With no link the answer is kept and sent once the link is back, in order with what else was done in the chat
       // (item 1523); a card that was closed meanwhile is told then.
       const answer = remember ? { approve, note, remember } : { approve, note };
+      // A payment's yes carries the owner's own proof (item 2339): a passkey of this device, which a click cannot give.
+      if (approve && isPayment(approval)) {
+        answer.proof = await passkeyProof(approval.id);
+      }
       decided = await viaOutbox({ kind: "answer", chat: chat ?? approval.runId, method: "POST", path: `/approvals/${approval.id}/decision`, body: answer }, () =>
         api.post(`/approvals/${approval.id}/decision`, answer),
       );

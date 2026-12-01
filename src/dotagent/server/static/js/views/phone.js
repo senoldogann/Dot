@@ -9,6 +9,7 @@
 // item 1197).
 
 import { api, blobUrl, holdsPhoneKey, unreachable } from "../api.js";
+import { addPasskey, passkeysWork } from "../paymentproof.js";
 import { copyText, duration, el } from "../dom.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, inlineLoading, loadingPanel, segmented, setCard, setRow, setSection, switchRowSetting } from "../panels.js";
@@ -95,6 +96,106 @@ function iphoneSection(view) {
     lead: t("views.phone.webdriveragentOnThePhoneWhich"),
     body: setCard(row),
   });
+}
+
+const TAKE_RULES = {
+  ask: t("views.phone.takeAsk"),
+  idle_then_ask: t("views.phone.takeIdleThenAsk"),
+  idle_only: t("views.phone.takeIdleOnly"),
+};
+
+/**
+ * The card of the iPhone's handover (item 2334, `GET /api/phone/lease`): the owner's `[phone] take`, which only Dot
+ * Next changes, and who holds the phone or asks for it, with Take back; `reload` draws it again after.
+ */
+function handoverSection(lease, reload) {
+  const rule = setRow({ title: TAKE_RULES[lease.take], lead: t("views.phone.takeChangeOnPhone") });
+  let lead = t("views.phone.nobodyHoldsIt");
+  if (lease.held !== null) {
+    lead = t("views.phone.heldByATask", { left: lasted(lease.held.left_s) });
+  } else if (lease.asked !== null) {
+    lead = t("views.phone.askedForTheIphone", { minutes: lease.asked.minutes });
+  }
+  const back =
+    lease.held === null && lease.asked === null
+      ? null
+      : el(
+          "button",
+          {
+            class: "btn sm",
+            type: "button",
+            onclick: () =>
+              attempt(async () => {
+                await api.del("/phone/lease");
+                toast("ok", t("views.phone.takenBack"));
+                await reload();
+              }),
+          },
+          t("views.phone.takeBack"),
+        );
+  const holder = setRow({ title: "iPhone", lead, control: back });
+  holder.dataset.phoneLease = lease.held !== null ? "held" : lease.asked !== null ? "asked" : "free";
+  return setSection({
+    title: t("views.phone.handover"),
+    lead: t("views.phone.handoverLead"),
+    body: setCard(rule, holder),
+  });
+}
+
+/**
+ * The card of the passkeys that approve payments (item 2339, `GET /api/payments/keys`): each with whether a paired
+ * iPhone confirmed it, Remove, and Add a passkey of this device; `reload` draws it again after.
+ */
+function paymentsSection(keys, reload) {
+  const rows = keys.passkeys.map((key) =>
+    setRow({
+      title: key.label,
+      lead: key.confirmed_by !== null ? t("views.phone.passkeyConfirmed") : t("views.phone.passkeyWaiting"),
+      control: el(
+        "button",
+        {
+          class: "btn sm",
+          type: "button",
+          onclick: () =>
+            attempt(async () => {
+              await api.del(`/payments/passkeys/${encodeURIComponent(key.id)}`);
+              await reload();
+            }),
+        },
+        t("views.phone.remove"),
+      ),
+    }),
+  );
+  const add = passkeysWork()
+    ? el(
+        "button",
+        {
+          class: "btn sm",
+          type: "button",
+          onclick: () =>
+            attempt(async () => {
+              await addPasskey(navigator.platform || t("views.phone.thisBrowser"));
+              toast("ok", t("views.phone.passkeyAdded"));
+              await reload();
+            }),
+        },
+        t("views.phone.addPasskey"),
+      )
+    : null;
+  // The phones whose Face ID approves payments, and those that wait for one's approval (item 2342): one the owner does
+  // not know stands out here.
+  const phones = keys.phones.map((id) => setRow({ title: t("views.phone.phoneApproves", { id }), lead: t("views.phone.phoneApprovesLead") }));
+  const waiting = keys.pending.map((key) => setRow({ title: t("views.phone.phoneWaits", { id: key.phone_id }), lead: t("views.phone.phoneWaitsLead") }));
+  rows.unshift(...phones, ...waiting);
+  const empty = setRow({ title: t("views.phone.noPasskeys"), lead: passkeysWork() ? "" : t("views.phone.passkeysNotHere") });
+  const section = setSection({
+    title: t("views.phone.payments"),
+    lead: t("views.phone.paymentsLead"),
+    actions: add,
+    body: setCard(...(rows.length > 0 ? rows : [empty])),
+  });
+  section.dataset.payments = String(keys.passkeys.length);
+  return section;
 }
 
 /** A step's mark: a tick once it is done, else its number; the step to do now stands out in the accent. */
@@ -546,9 +647,12 @@ export function mount(root, ctx) {
   const sections = el("div", { class: "set-sections" }, iphoneSlot, reachSlot, setupSlot, signIn, paired);
 
   async function loadIphone() {
-    const view = await api.get("/iphone");
+    const [view, lease, keys] = await Promise.all([api.get("/iphone"), api.get("/phone/lease"), api.get("/payments/keys")]);
     if (!disposed) {
-      iphoneSlot.replaceChildren(...(view.enabled ? [iphoneSection(view)] : []));
+      iphoneSlot.replaceChildren(
+        ...(view.enabled ? [iphoneSection(view), handoverSection(lease, loadIphone)] : []),
+        paymentsSection(keys, loadIphone),
+      );
     }
   }
 

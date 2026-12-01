@@ -16,6 +16,7 @@ import pytest
 from dotagent import cli_ui
 from dotagent.cli_ui import ApprovalPayload, TerminalUi, UiOptions
 from dotagent.config import ServerConfig, load_default_config
+from dotagent.core.errors import PaymentNotProven
 from dotagent.store.models import ApprovalRecord
 
 _ARRIVES_S: float = 5.0
@@ -153,3 +154,34 @@ async def test_a_card_that_asks_for_a_secret_is_never_answered_yes_in_the_termin
     await ui._ask_approval(request)
     assert desk.decided == [("apr_2", False, "")]
     assert "Dot's page" in asked[0]
+
+
+class _PaymentDesk(_Desk):
+    """A desk whose broker refuses a payment's yes without the owner's proof (item 2339), as the daemon does."""
+
+    async def resolve(self, approval_id: str, approve: bool, note: str) -> None:
+        if approve:
+            raise PaymentNotProven("a payment is approved only with your own proof", {"approval_id": approval_id})
+        await super().resolve(approval_id, approve, note)
+
+
+async def test_a_yes_typed_on_a_payment_says_where_it_is_given_and_leaves_the_card_open(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Item 2339: the terminal gives no proof of the owner, so a yes typed on a payment is refused; the prompt says
+    where the payment is approved and goes on, and nothing is decided."""
+
+    async def typed_at_the_prompt(prompt: str, fresh: bool = False) -> str:
+        return "y"
+
+    monkeypatch.setattr(cli_ui, "read_line", typed_at_the_prompt)
+    desk: _PaymentDesk = _PaymentDesk()
+    ui: TerminalUi = TerminalUi(
+        desk, _SERVER, UiOptions(interactive=True, stream_text=False, show_thinking=False, verbose=False)
+    )
+    request: ApprovalPayload = ApprovalPayload(
+        approval_id="apr_3", tool="browser_act", summary="Pay 12 EUR", severity="high", args={}
+    )
+    await ui._ask_approval(request)
+    assert desk.decided == []
+    assert "Face ID in Dot Next" in capsys.readouterr().err

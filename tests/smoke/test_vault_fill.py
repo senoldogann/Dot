@@ -521,7 +521,7 @@ async def test_in_auto_the_owner_answers_the_fill_and_not_the_review_model(runti
             await asyncio.sleep(_POLL_S)
     assert "Fill your login This site (127.0.0.1) from 1Password" in asked.summary, asked.summary
     assert "whatever your rules say" in asked.summary
-    await runtime.approvals.resolve(asked.id, True, UI_SOURCE, "")
+    await runtime.approvals.resolve(asked.id, True, UI_SOURCE, "", None)
     filled: ToolResult = await filling
     _unseen(filled.text)
 

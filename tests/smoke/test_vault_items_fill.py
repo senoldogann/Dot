@@ -497,7 +497,7 @@ async def _fill(
         return await _call(ctx, gate, "browser_fill_login", arguments)
     filling: asyncio.Task[ToolResult] = asyncio.create_task(_call(ctx, gate, "browser_fill_login", arguments))
     asked: ApprovalRecord = await _asked(runtime, ctx.run_id)
-    await runtime.approvals.resolve(asked.id, True, UI_SOURCE, "")
+    await runtime.approvals.resolve(asked.id, True, UI_SOURCE, "", None)
     return await filling
 
 
@@ -1236,7 +1236,7 @@ async def test_a_run_of_the_loop_fills_a_login_after_a_yes_and_the_model_reads_n
         assert asked.tool == "browser_fill_login" and "vault_fill" in asked.args["flags"]  # type: ignore[operator]
         # The run waits: the model was asked twice (it opened the page, and asked for the fill) and no more.
         assert len(model.requests) == 2
-        await runtime.approvals.resolve(asked.id, True, UI_SOURCE, "")
+        await runtime.approvals.resolve(asked.id, True, UI_SOURCE, "", None)
         async with asyncio.timeout(_ANSWER_WITHIN_S):
             ended: RunRecord = await manager.wait(run.id)
     finally:
@@ -1351,7 +1351,7 @@ async def test_a_new_accounts_login_waits_for_the_owners_yes_outside_yolo_as_a_f
         )
         asked: ApprovalRecord = await _asked(runtime, run.id)
         assert asked.tool == "browser_create_login" and "vault_fill" in asked.args["flags"]  # type: ignore[operator]
-        await runtime.approvals.resolve(asked.id, False, UI_SOURCE, "")
+        await runtime.approvals.resolve(asked.id, False, UI_SOURCE, "", None)
         async with asyncio.timeout(_ANSWER_WITHIN_S):
             await manager.wait(run.id)
     finally:

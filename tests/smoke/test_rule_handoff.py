@@ -215,7 +215,7 @@ async def test_a_hand_it_to_me_rule_stops_the_write_asks_and_the_run_goes_on_whe
                 await browser.close()
     finally:
         if (await runtime.store.get_approval(asked.id)).status == "pending":
-            await manager.decide(asked.id, True, "test", "")
+            await manager.decide(asked.id, True, "test", "", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended
@@ -263,7 +263,7 @@ async def test_a_hand_off_of_a_browser_step_offers_the_takeover(
                 await browser.close()
     finally:
         if (await runtime.store.get_approval(asked.id)).status == "pending":
-            await manager.decide(asked.id, True, "test", "")
+            await manager.decide(asked.id, True, "test", "", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended
@@ -298,7 +298,7 @@ async def test_an_earlier_rule_that_allows_the_write_does_not_keep_the_hand_off_
         asked: ApprovalRecord = await _pending(runtime, run.id)
         assert (asked.severity, asked.tool) == ("handoff", "write_file") and _WHY in asked.summary
         assert not await asyncio.to_thread(notes.exists), "Dot wrote the file the hand-off was for"
-        await manager.decide(asked.id, True, "test", "")
+        await manager.decide(asked.id, True, "test", "", None)
     finally:
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)

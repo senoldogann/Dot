@@ -648,6 +648,13 @@ Both modes share what follows.
   A call cut at its limit then takes the rest of the launch, which Playwright ends after 30 seconds at most, past its
   own clock: its `tool_result` says how long its tool ran (`ran_s`) and the log says `tool_overran` when that is five
   seconds past the limit (item 1406: a `browser_requests` call had run 102 s on a limit of 45).
+- WebDriverAgent on your iPhone is never reached by the browser or the web tools (item 2343): ports 8100 and 9100,
+  and the port each address of `[phone] wda_urls` names (one that names none adds nothing), are refused at every host, for a page Dot's Chrome opens, a
+  resource or a fetch a page makes, Safari's pages, `web_fetch` (whatever `[web] allow_private_hosts` says), a video's
+  address and a scan's target. Only the phone tools, with their handover and rules, drive the phone. With `[browser]
+  debug_port` set (0, none, by default), a script of a run reaches Dot's Chrome over DevTools on this Mac, and what it
+  makes Chrome load outside the pages Dot intercepts is judged by nothing of this: leave it at 0 while the phone is on.
+  Code mode reaches no network at all.
 - `[browser] allowed_hosts` and `blocked_hosts` limit the sites of the browser tools and of `web_fetch`, and the
   addresses a call of the web-research server's tools holds (`web_scrape`, `web_extract`, `web_map` and
   `web_crawl_start`, item 583: checked as `web_fetch`'s is, and a long one is flagged as it is, see

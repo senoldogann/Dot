@@ -60,7 +60,7 @@ user's account may; Dot's own code is among what it loads and runs.
 import asyncio
 import os
 import stat
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from dotagent.core.errors import ConfigError
@@ -126,6 +126,8 @@ def sandbox_profile(
     launch_agents: Path,
     closed: tuple[Path, ...] = (),
     open_folders: tuple[Path, ...] = (),
+    *,
+    phone_ports: Collection[int],
 ) -> str:
     """A profile that allows everything but reading or changing ``sealed``, changing ``unwritable``, changing anything
     in ``closed`` but in ``open_folders`` (Dot's home and its logs, but for the run's own workspace, item 676: the
@@ -135,9 +137,11 @@ def sandbox_profile(
     outside it: opening anything through Launch Services, starting :data:`HANDING_PROGRAMS` where macOS installs them or
     the services of :data:`HANDING_SERVICES` they would hand something to, creating a job of launchd, writing into
     ``launch_agents``, where launchd finds the jobs it starts at a login, and looking up the clipboard's service
-    (:data:`CLIPBOARD_SERVICES`). The paths must be resolved: the sandbox
-    matches the path a file has, not the link a process names it by. Apple Events are not among them: macOS does not
-    hold this profile to ``appleevent-send``."""
+    (:data:`CLIPBOARD_SERVICES`); and reaching any address at ``phone_ports``, those of WebDriverAgent on the owner's
+    iPhone (items 2337, 2345, :func:`dotagent.phone.ports.phone_ports`): WebDriverAgent asks for no password, so a
+    process of a run that reached it would drive the phone around the phone tools, their handover and their rules. The
+    paths must be resolved: the sandbox matches the path a file has, not the link a process names it by. Apple Events
+    are not among them: macOS does not hold this profile to ``appleevent-send``."""
     ancestors: list[Path] = sorted(
         {
             folder
@@ -164,6 +168,9 @@ def sandbox_profile(
     rules.append(f"(deny mach-lookup {_filters('global-name', HANDING_SERVICES)})")
     rules.append(f"(deny mach-lookup {_filters('global-name', CLIPBOARD_SERVICES)})")
     rules.append("(deny job-creation)")
+    if phone_ports:
+        denied: str = " ".join(f'(remote tcp "*:{port}")' for port in sorted(set(phone_ports)))
+        rules.append(f"(deny network-outbound {denied})")
     return "\n".join(rules)
 
 
@@ -221,13 +228,23 @@ def build_sandbox(
     launch_agents: Path,
     closed: tuple[Path, ...] = (),
     open_folders: tuple[Path, ...] = (),
+    *,
+    phone_ports: Collection[int],
 ) -> Sandbox:
     """The sandbox of a run's processes: a command may neither read nor change ``sealed`` (Dot's own files) nor change
     ``unwritable`` (what Dot loads and runs) nor anything in ``closed`` but in ``open_folders`` (item 676); a search may
     not read any ``protected`` location either. Neither has another program act for it (:func:`sandbox_profile`)."""
     return Sandbox(
-        commands=(SANDBOX_EXEC, "-p", sandbox_profile(sealed, unwritable, launch_agents, closed, open_folders)),
-        search=(SANDBOX_EXEC, "-p", sandbox_profile(protected, unwritable, launch_agents, closed, open_folders)),
+        commands=(
+            SANDBOX_EXEC,
+            "-p",
+            sandbox_profile(sealed, unwritable, launch_agents, closed, open_folders, phone_ports=phone_ports),
+        ),
+        search=(
+            SANDBOX_EXEC,
+            "-p",
+            sandbox_profile(protected, unwritable, launch_agents, closed, open_folders, phone_ports=phone_ports),
+        ),
     )
 
 

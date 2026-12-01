@@ -526,7 +526,7 @@ async def test_an_approval_card_offers_to_make_a_rule_of_its_action(
                 await browser.close()
     finally:
         if (await runtime.store.get_approval(asked.id)).status == "pending":
-            await manager.decide(asked.id, True, "test", "")
+            await manager.decide(asked.id, True, "test", "", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended
@@ -586,7 +586,7 @@ async def test_a_card_the_guard_raised_offers_no_rule_and_says_why(
                 await browser.close()
     finally:
         if (await runtime.store.get_approval(asked.id)).status == "pending":
-            await manager.decide(asked.id, False, "test", "")
+            await manager.decide(asked.id, False, "test", "", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended
@@ -638,7 +638,7 @@ async def test_a_card_for_a_change_of_dots_own_files_offers_no_rule_and_says_why
                 await browser.close()
     finally:
         if (await runtime.store.get_approval(asked.id)).status == "pending":
-            await manager.decide(asked.id, False, "test", "")
+            await manager.decide(asked.id, False, "test", "", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended

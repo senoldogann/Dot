@@ -25,6 +25,7 @@ from dotagent.agent.executor import _run_checked
 from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.config import BrowserConfig, load_default_config
 from dotagent.llm.types import ToolCall, ToolSpec
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import PreparedCall, ToolResult, ok
 from dotagent.tools.context import ToolContext
@@ -223,7 +224,12 @@ def _session(tmp_path: Path, driver: _Driver) -> BrowserSession:
     (tmp_path / "profile").mkdir()
     (tmp_path / "downloads").mkdir()
     session: BrowserSession = BrowserSession(
-        config, load_default_config().server, tmp_path / "profile", tmp_path / "downloads", no_runs_at_work
+        config,
+        load_default_config().server,
+        DEFAULT_PHONE_PORTS,
+        tmp_path / "profile",
+        tmp_path / "downloads",
+        no_runs_at_work,
     )
     # The driver is given, so that nothing starts a Node process: ``_driver`` returns what the session holds.
     session._playwright = cast(Any, driver)

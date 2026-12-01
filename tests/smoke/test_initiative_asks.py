@@ -163,7 +163,7 @@ async def test_in_a_chat_of_the_initiative_the_step_asks_the_owner_in_every_mode
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(step))
     question: ApprovalRecord = await _pending(room.store)
     assert question.tool == step.tool
-    await room.broker.resolve(question.id, True, "test", "")
+    await room.broker.resolve(question.id, True, "test", "", None)
     async with asyncio.timeout(WAIT_S):
         done: Authorization = await asked
     assert done.decision.answered_by == "user"
@@ -180,7 +180,7 @@ async def test_in_yolo_the_step_goes_unasked_and_is_recorded_and_a_payment_is_th
     paid: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(PAYMENT))
     handed: ApprovalRecord = await _pending(room.store)
     assert (handed.tool, handed.severity) == (PAYMENT.tool, "handoff")
-    await room.broker.resolve(handed.id, False, "test", "")
+    await room.broker.resolve(handed.id, False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await paid
@@ -191,7 +191,7 @@ async def test_the_owners_no_refuses_it_and_a_rule_that_allows_it_does_not_answe
     gate: RunGate = _gate(room, "ask", owners_word=True)
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(POST))
     question: ApprovalRecord = await _pending(room.store)
-    await room.broker.resolve(question.id, False, "test", "not this text")
+    await room.broker.resolve(question.id, False, "test", "not this text", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await asked
@@ -212,7 +212,7 @@ async def test_a_hand_off_stays_the_owners(room: Room, approvals: ApprovalMode, 
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(step))
     question: ApprovalRecord = await _pending(room.store)
     assert question.severity == "handoff", question.severity
-    await room.broker.resolve(question.id, False, "test", "")
+    await room.broker.resolve(question.id, False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await asked
@@ -262,7 +262,7 @@ async def test_a_run_nobody_is_there_for_keeps_the_step_and_the_owners_yes_lets_
         assert done.decision.answered_by == "user"
     asked: asyncio.Task[Authorization] = asyncio.create_task(carried.authorize_recorded(step))
     question: ApprovalRecord = await _pending(room.store)
-    await room.broker.resolve(question.id, False, "test", "")
+    await room.broker.resolve(question.id, False, "test", "", None)
     with pytest.raises(ApprovalRejected):
         async with asyncio.timeout(WAIT_S):
             await asked
@@ -293,7 +293,7 @@ async def test_the_yes_lets_through_no_other_send_and_no_other_run(room: Room, o
         asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(step))
         question: ApprovalRecord = await _pending(room.store)
         assert question.summary.startswith(step.summary), question.summary
-        await room.broker.resolve(question.id, False, "test", "")
+        await room.broker.resolve(question.id, False, "test", "", None)
         with pytest.raises(ApprovalRejected):
             async with asyncio.timeout(WAIT_S):
                 await asked
@@ -311,7 +311,7 @@ async def test_a_yes_that_reached_the_run_at_work_has_it_ask_the_owner_rather_th
     alone.owner_answers_sends()
     asked: asyncio.Task[Authorization] = asyncio.create_task(alone.authorize_recorded(POST))
     question: ApprovalRecord = await _pending(room.store)
-    await room.broker.resolve(question.id, True, "test", "")
+    await room.broker.resolve(question.id, True, "test", "", None)
     async with asyncio.timeout(WAIT_S):
         assert (await asked).decision.answered_by == "user"
     assert len(await room.store.list_approvals("left", 10)) == 1
@@ -346,7 +346,7 @@ async def test_a_question_that_waits_for_the_owner_holds_no_other_run_on_its_sit
     other: RunGate = _gate(room, "yolo", owners_word=False, locks=shared)
     async with asyncio.timeout(WAIT_S):
         assert (await other.authorize_recorded(POST)).decision.answered_by == "yolo"
-    await room.broker.resolve(question.id, True, "test", "")
+    await room.broker.resolve(question.id, True, "test", "", None)
     async with asyncio.timeout(WAIT_S):
         assert (await asked).decision.answered_by == "user"
 
@@ -386,7 +386,7 @@ async def test_a_send_of_a_run_that_read_outside_content_is_kept_but_its_yes_ask
     carried.allow_send_once(kept.digest)
     asked: asyncio.Task[Authorization] = asyncio.create_task(carried.authorize_recorded(MAIL))
     question: ApprovalRecord = await _pending(room.store)
-    await room.broker.resolve(question.id, True, "test", "")
+    await room.broker.resolve(question.id, True, "test", "", None)
     async with asyncio.timeout(WAIT_S):
         assert (await asked).decision.answered_by == "user"
 
@@ -402,7 +402,7 @@ async def test_in_free_mode_nothing_is_asked_and_off_again_it_is(room: Room) -> 
     room.broker.switch_free(False)
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(POST))
     question: ApprovalRecord = await _pending(room.store)
-    await room.broker.resolve(question.id, True, "test", "")
+    await room.broker.resolve(question.id, True, "test", "", None)
     async with asyncio.timeout(WAIT_S):
         assert (await asked).decision.answered_by == "user"
 
@@ -440,7 +440,7 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
 
 async def _refused_pending(runtime: Runtime) -> ApprovalRecord:
     question: ApprovalRecord = await _pending(runtime.store)
-    await runtime.approvals.resolve(question.id, False, "test", "")
+    await runtime.approvals.resolve(question.id, False, "test", "", None)
     return question
 
 

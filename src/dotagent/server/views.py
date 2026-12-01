@@ -54,6 +54,7 @@ from dotagent.llm.types import Effort, OneMessage, Speed, WindowSource
 from dotagent.mcp.catalogue import ServiceKind
 from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
 from dotagent.notify.keys import keys_problem
+from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
 from dotagent.repair.claude import ClaudeAccount, WorkerChoice
 from dotagent.repair.night import FastSeen, LiveSession, RepairSession
@@ -800,6 +801,8 @@ class DecisionRequest(FrozenModel):
     # ``agent.declined.CLI_DECIDER``), which a run of its own process records. Both are the owner's; a no from ``cli``
     # carries no words of theirs to a card that asks for a secret (``tools.meta``).
     by: Literal["ui", "cli"] = "ui"
+    # A payment's yes carries the owner's own proof (item 2339): Face ID in Dot Next, a passkey in the web UI.
+    proof: PaymentProof | None = None
 
 
 class RuleRequest(FrozenModel):

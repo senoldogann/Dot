@@ -19,6 +19,7 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.families import model_family
 from dotagent.llm.traits import is_known_label
 from dotagent.llm.types import KNOWN_PROVIDERS, Effort, answers_role, custom_provider_name, split_model_ref
+from dotagent.phone.types import TakeRule
 from dotagent.policy.types import ApprovalMode, Preset, QuestionMode
 from dotagent.store.models import BrowserMode, NotifyLevel
 from dotagent.web.ladder import SearchEngine
@@ -1576,6 +1577,18 @@ class PhoneConfig(FrozenModel):
     # How long the phone stays out of reach (or unclear) before the owner is told, once until it is up again.
     notify_after_s: float = Field(ge=0, allow_inf_nan=False)
     request_timeout_s: float = Field(gt=0, allow_inf_nan=False)
+    # How a run comes to hold the phone (item 2334, docs/phone-control.md): ``ask`` the owner, take it unasked while
+    # it charges and is idle else ask (``idle_then_ask``), or only then and never ask (``idle_only``).
+    take: TakeRule
+    # How long a call waits for the owner's answer before it goes on without the phone.
+    take_wait_s: float = Field(gt=0, allow_inf_nan=False)
+    # How long the phone's screen stays unchanged on its charger before it counts as idle.
+    idle_s: float = Field(gt=0, allow_inf_nan=False)
+    # How long one hold lasts at most, in minutes.
+    lease_minutes: int = Field(ge=1, le=30)
+    # The steps of one phone_act at most, and how long a step waits for the screen to settle before the next.
+    max_batch_steps: int = Field(ge=1)
+    settle_ms: int = Field(ge=0)
 
     @field_validator("wda_urls")
     @classmethod

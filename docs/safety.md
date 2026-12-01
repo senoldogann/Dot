@@ -296,6 +296,45 @@ amount, the money hand-off holds in every mode, `yolo` and free mode too: Dot ne
 plain numbers compared with the number on the page, whatever its currency, so list sites that bill in one currency.
 Empty by default.
 
+**Your yes to a payment is your body's, not a tap's** (item 2339, your word of 2026-12-01). The daemon takes a yes to a
+payment's card only with a proof that you gave it yourself, judged in `ApprovalBroker` under every route that decides
+(the pages, Dot Next, a kept step's "Allow once", the terminal) and in every mode, yolo and free mode included:
+
+- in Dot Next, Face ID signs the card's own message (`dot-payment:<id>`) with the phone's Secure Enclave key, which iOS
+  uses only after Face ID or Touch ID, with no passcode to fall back on, and which never leaves the phone; the phone
+  registered its public key with its own key (`POST /api/phone/payment-key`);
+- in the web UI, a passkey of the device (WebAuthn, ES256, user verification required: Touch ID, Face ID, the device's
+  PIN) signs the card's own challenge. A passkey is added in Settings › Phone (`POST /api/payments/passkeys`) and
+  answers nothing until a paired iPhone confirms it after Face ID (`POST /api/payments/passkeys/{id}/confirm`), so one a
+  task made with the installation's token approves nothing. Passkeys need a secure page with a name: Dot at its
+  Tailscale name or at `localhost`, not at an address of numbers.
+
+A yes without a proof that holds is refused (403) and the card stays open; a no needs none, and so does a hand-off's
+yes, which says you paid yourself. No click in Dot's window, no tap WebDriverAgent makes, no "don't ask again", no
+phone's key and no token answers a payment. On the Mac that closes one path in particular: a click on the payment's
+card in Dot's own window, which the desktop tools let a yolo run make (Dot's window is refused in every mode but
+yolo), approves nothing without your Touch ID or Face ID. The terminal of a `dotx` command cannot give a proof, so a
+payment is approved in Dot Next or the web UI. The keys are kept in `payment_keys.json` of Dot's home, which the agent
+neither reads nor writes; removing a phone removes its key and the passkeys it confirmed.
+
+**Who adds a Face ID key, and what this does not bound** (item 2342, the independent security review of item 2339). The
+installation's token pairs a phone, so a phone's key is no proof of you. Only the first Face ID key ever is trusted on
+first use (on a Dot where no phone's Face ID key was registered yet, a task with the installation's token can be
+that first one: Dot Next registers its key each time it starts, so open it once after updating, and Settings › Phone
+lists the phones that approve payments, where one you do not know stands out); every later one, from a new device or a phone whose Face ID changed, waits until a phone that already
+approves payments approves it with Face ID in Dot Next › This Mac, and the phones that approve payments are told. The
+trust on first use never opens again, a removed phone's key included; if you lose every phone, remove
+`payment_keys.json` from Dot's home by hand, and the next phone's key is trusted. Allowing a handover of the phone and
+changing `[phone] take` need the same Face ID signature. The proof is kept with the yes and judged again where the yes
+is used (the waiting run, a yes decided in another process, a kept step's permit), so a row written as approved without
+it is not used.
+
+O4 holds against every route that decides, every click and tap, every phone's key and the installation's token, and
+every run the sandbox holds. **It does not bound a run you started in yolo**: such a run has no sandbox and your rights
+on this Mac, so it can write Dot's own files and database (`payment_keys.json`, a card's row with a proof it made from
+keys it wrote) and change Dot's code. No rule inside Dot can stop a program with your rights; the sandbox of a run
+nobody started (item 2016) and the guard's asks outside yolo are what keep runs off those files.
+
 **Decision order**, strictest first:
 
 1. *Auto-review* denies actions that read secrets or send data out (`secret_access`, `exfiltration`), whatever else is
@@ -1222,8 +1261,11 @@ a run, and neither asks you:
   database they would hand the work to, whatever program asks, creates no job of launchd, and writes nothing into
   `~/Library/LaunchAgents`, where launchd finds the jobs it starts at a login. Nor can it look up the clipboard's
   service (item 534: no `pbpaste`, no `the clipboard` of an AppleScript, no `NSPasteboard`, whatever the line says;
-  `pbcopy` fails too, `desktop_clipboard_write` puts text there from Dot's own process). These rules are best-effort, as
-  the guard's are. An application that is open is still driven (Mail, Calendar), with its own powers; `desktop_open_app`
+  `pbcopy` fails too, `desktop_clipboard_write` puts text there from Dot's own process). Nor can it reach any address at
+  the ports of WebDriverAgent on your iPhone, 8100, 9100 and the port of each address of `[phone] wda_urls` (items
+  2337, 2345): WebDriverAgent asks for no password, and only
+  the phone tools, with their handover and rules, drive the phone ([Dot and your iPhone](phone-control.md)). These
+  rules are best-effort, as the guard's are. An application that is open is still driven (Mail, Calendar), with its own powers; `desktop_open_app`
   opens one from Dot's own process, and asks first for one whose bundle is not on the sealed system volume, however it
   names it: by the bundle's path, or by a name or a bundle id Launch Services resolves to one, which a run that
   registered a bundle it made can give it too. Settings › Rules switches it while the daemon runs (under Advanced, "Keep

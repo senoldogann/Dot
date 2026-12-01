@@ -103,7 +103,7 @@ async def _answered_by_the_owner(room: Room, gate: RunGate, action: ActionInfo) 
             event = await events.queue.get()
         approval_id: object = event.data["approval_id"]
         assert isinstance(approval_id, str)
-        await room.broker.resolve(approval_id, True, "user", "")
+        await room.broker.resolve(approval_id, True, "user", "", None)
         return await authorizing
 
 

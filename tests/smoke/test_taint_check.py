@@ -292,6 +292,6 @@ async def test_in_auto_a_step_whose_instructions_are_too_long_to_read_together_g
             await asyncio.sleep(0.05)
     (card,) = pending
     assert "too long for the review model to read" in card.summary
-    await room.broker.resolve(card.id, True, "test", "")
+    await room.broker.resolve(card.id, True, "test", "", None)
     async with asyncio.timeout(WAIT_S):
         assert (await asked).decision.answered_by == "user"

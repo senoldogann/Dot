@@ -107,7 +107,7 @@ async def _answer_each_question(runtime: Runtime, run_id: str, approve: bool, as
         for approval in await runtime.store.list_approvals("pending", 20):
             if approval.run_id == run_id:
                 asked.append(approval)
-                await runtime.approvals.resolve(approval.id, approve, "test", "")
+                await runtime.approvals.resolve(approval.id, approve, "test", "", None)
         await asyncio.sleep(_POLL_S)
 
 
@@ -299,7 +299,7 @@ async def test_a_message_reaches_the_agent_at_work_and_stop_stops_it(
     asked: ApprovalRecord = await _asked_of_the_owner(runtime, run.id)
     # Said while the agent waits for the owner: it reads the message once its step ends.
     manager.steer(run.id, "In your last sentence, also say the word PERSIMMON.", ())
-    await runtime.approvals.resolve(asked.id, True, "test", "")
+    await runtime.approvals.resolve(asked.id, True, "test", "", None)
     done: RunRecord = await asyncio.wait_for(manager.wait(run.id), RUN_TIMEOUT_S)
     assert done.status == "done", done.result
     assert "PERSIMMON" in done.result.upper()

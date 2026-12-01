@@ -25,7 +25,7 @@ from dotagent.agent.progress import Rung
 from dotagent.agent.questions import QuestionOption, stored_options, takes_several, typed_answer
 from dotagent.agent.resume import CallEnd, HandOff
 from dotagent.config import ServerConfig
-from dotagent.core.errors import RunConflict
+from dotagent.core.errors import PaymentNotProven, RunConflict
 from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.text import truncate_tail
 from dotagent.core.types import FrozenModel, JsonObject
@@ -123,6 +123,13 @@ class LimitPayload(Payload):
     tokens: int
     max_minutes: float
     max_tokens: int
+
+
+# What the terminal says when the owner types yes on a payment (item 2339): the proof is given elsewhere.
+PAYMENT_ELSEWHERE: str = (
+    "a payment is approved with your Face ID in Dot Next or a passkey in the web UI, never here: the card stays open "
+    "there and the task waits for it"
+)
 
 
 class ApprovalPayload(Payload):
@@ -392,7 +399,9 @@ class RuntimeDesk:
         return await self._runtime.store.get_approval(approval_id)
 
     async def resolve(self, approval_id: str, approve: bool, note: str) -> None:
-        await self._runtime.approvals.resolve(approval_id, approve, CLI_DECIDER, note)
+        # A payment's yes needs the owner's own proof (item 2339), which the terminal cannot give: it is refused, and
+        # the card stays open for Dot Next or the web UI.
+        await self._runtime.approvals.resolve(approval_id, approve, CLI_DECIDER, note, None)
 
 
 class TerminalUi:
@@ -842,3 +851,7 @@ class TerminalUi:
             await self._desk.resolve(request.approval_id, approve, note)
         except RunConflict:
             self._say_decided(await self._desk.record(request.approval_id))
+        except PaymentNotProven:
+            # A payment's yes needs the owner's own proof (item 2339), which no terminal gives: the card stays open
+            # where it can be given, and the run keeps waiting for it.
+            self._line(self._paint(f"    {PAYMENT_ELSEWHERE}", "33"))

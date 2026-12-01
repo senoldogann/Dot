@@ -149,6 +149,9 @@ struct MacPage: View {
                 }
             }
             if let awakeProblem { FailureBanner(failure: awakeProblem, macPlace: String(localized: "Settings › Phone", comment: "Where on the Mac: the Phone page"), retry: nil) }
+            PhoneHandoverSection()
+            PendingPaymentKeysSection()
+            PaymentPasskeysSection()
             GroupedSection(
                 header: String(localized: "This phone's key", comment: "This Mac section: the phone's own key"),
                 footer: String(
@@ -168,6 +171,7 @@ struct MacPage: View {
             await diagnoseNow()
             setup = await model.read { api throws(DaemonRequestError) in try await api.phoneSetup() }
             health = await model.read { api throws(DaemonRequestError) in try await api.health() }.value
+            await model.lookAtPhoneLease()
         }
         .toastHost($toast, seconds: 2) { _ in }
     }

@@ -50,6 +50,7 @@ from dotagent.core.paths import (
     mcp_sign_ins_dir,
     meetings_profile_dir,
     opencode_dir,
+    payment_keys_path,
     phones_path,
     pid_path,
     playbooks_dir,
@@ -91,9 +92,18 @@ from dotagent.notify.money import MoneyTeller
 from dotagent.notify.push import PushKeys, read_or_create_keys
 from dotagent.oauth.accounts import Accounts
 from dotagent.oauth.keychain import Keychain, keychain_file
+from dotagent.payments.keys import PaymentKeys, payment_proven
 from dotagent.phone.asks import PhoneLink
 from dotagent.phone.desk import PhoneDesk
 from dotagent.phone.devicectl import XcrunDevicectl, run_command
+from dotagent.phone.handover import (
+    PHONE_GIVEN_BACK_EVENT,
+    PHONE_TAKE_ASKED_EVENT,
+    PhoneHandover,
+    take_asked_data,
+)
+from dotagent.phone.ports import phone_ports
+from dotagent.phone.types import LeaseEnd, TakeAsk
 from dotagent.phone.wda import WdaClient
 from dotagent.plugins.catalog import PluginShelf, load_plugins, plugin_roots
 from dotagent.plugins.types import PluginCatalog
@@ -363,8 +373,16 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
     return (*core, build_desktop_tools(), (build_apple_tool(),), build_safari_tools())
 
 
-def _phone(config: AppConfig) -> PhoneDesk | None:
-    """The owner's iPhone, reached over WebDriverAgent, while ``[phone] enabled``."""
+def _phone(config: AppConfig, bus: EventBus) -> PhoneDesk | None:
+    """The owner's iPhone, reached over WebDriverAgent, while ``[phone] enabled``: a question of the handover goes on
+    the run's events (which push it to the owner's phone), and so does the end of a hold."""
+
+    async def announce(ask: TakeAsk) -> None:
+        await bus.emit(ask.run_id, PHONE_TAKE_ASKED_EVENT, take_asked_data(ask), True)
+
+    async def ended(run_id: str, why: LeaseEnd) -> None:
+        await bus.emit(run_id, PHONE_GIVEN_BACK_EVENT, {"why": why}, True)
+
     if not config.phone.enabled:
         return None
     return PhoneDesk(
@@ -372,6 +390,9 @@ def _phone(config: AppConfig) -> PhoneDesk | None:
         WdaClient(config.phone.wda_urls, config.phone.request_timeout_s),
         XcrunDevicectl(run_command),
         time.monotonic,
+        PhoneHandover(time.monotonic, announce, ended),
+        tuple(config.server.reach),
+        asyncio.sleep,
     )
 
 
@@ -401,6 +422,8 @@ def _guarded_files(config: AppConfig) -> tuple[Path, ...]:
         env_lock_path(env_file_path()),
         token_path(),
         phones_path(),
+        # What proves a payment's yes (item 2339): a key written there would answer payments.
+        payment_keys_path(),
         hooks_path(),
         hooks_path().with_name(f"{hooks_path().name}.lock"),
         vapid_path(),
@@ -499,7 +522,9 @@ async def _run_sandbox(config: AppConfig, protected: tuple[Path, ...], dot_paths
     launch_agents: Path = Path(await asyncio.to_thread(os.path.realpath, Path.home() / "Library" / "LaunchAgents"))
     closed: tuple[Path, ...] = await asyncio.to_thread(expand_protected, [], (dot_home(), log_dir()))
     workspace: tuple[Path, ...] = await asyncio.to_thread(expand_protected, [], (workspace_dir(),))
-    built: Sandbox = build_sandbox(sealed, protected, dot_paths, launch_agents, closed, workspace)
+    built: Sandbox = build_sandbox(
+        sealed, protected, dot_paths, launch_agents, closed, workspace, phone_ports=phone_ports(config.phone.wda_urls)
+    )
     # The profile matches paths: a hard link to a sealed file made outside the sandbox is a path it does not name.
     for linked, names in (await asyncio.to_thread(hard_linked, sealed)).items():
         log.warning("sealed_file_has_other_names", path=str(linked), names=names)
@@ -652,7 +677,9 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             else None
         )
         peers: Peers = Peers()
-        browsers: BrowserPool = BrowserPool(config.browser, config.server, downloads_dir(), peers.threads)
+        browsers: BrowserPool = BrowserPool(
+            config.browser, config.server, phone_ports(config.phone.wda_urls), downloads_dir(), peers.threads
+        )
         router: ModelRouter = ModelRouter(config, _call_recorder(store, bus), login_env)
         search_keys: SearchKeys = SearchKeys(
             ollama=ollama_key is not None,
@@ -664,6 +691,8 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         router.on_money_pause(MoneyTeller(bus))
         approvals: ApprovalBroker = ApprovalBroker(store, bus, config.policy.approval_timeout_s)
         approvals.switch_free(config.policy.free)
+        # A payment's yes needs the owner's own proof (item 2339), judged by the keys they registered.
+        approvals.prove_payments_with(partial(payment_proven, PaymentKeys(payment_keys_path())))
         assistant: Assistant = Assistant(config.assistant, await asyncio.to_thread(mac_first_name))
         roles: ModelRoles = ModelRoles(config.models, config.initiative.look_model, learning_of(config.harness))
         prices: PriceList = open_price_list()
@@ -698,7 +727,12 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             ),
             safari=SafariDesk(),
             terminals=Terminals(config.shell.terminal_sessions, config.shell.terminal_idle_s, shell_env),
-            web=WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts),
+            web=WebClient(
+                config.web,
+                config.browser.allowed_hosts,
+                config.browser.blocked_hosts,
+                phone_ports(config.phone.wda_urls),
+            ),
             search_keys=search_keys,
             mcp=mcp,
             builtin_names=frozenset(server.name for server in bundled),
@@ -719,7 +753,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             undo_dir=undo_dir(),
             notify=show_notification,
             peers=peers,
-            phone=_phone(config),
+            phone=_phone(config, bus),
             phone_link=PhoneLink(time.monotonic),
             transcriber=Transcriber(voice_dir()),
             prices=prices,

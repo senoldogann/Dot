@@ -75,7 +75,7 @@ async def test_an_answer_is_what_the_run_gets(room: tuple[Store, EventBus, RunRe
         while (await asyncio.wait_for(feed.queue.get(), 10)).kind != "approval_requested":
             continue
     [pending] = await store.list_approvals("pending", 10)
-    await broker.resolve(pending.id, "approved", "owner", "")
+    await broker.resolve(pending.id, "approved", "owner", "", None)
     outcome: ApprovalOutcome = await asyncio.wait_for(asking, 10)
     assert (outcome.status, outcome.decided_by) == ("approved", "owner")
     assert await _kinds(store, run) == ["approval_requested", "approval_decided"]

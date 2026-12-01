@@ -34,6 +34,7 @@ from dotagent.browser.types import SecretKind, Step
 from dotagent.config import AppConfig
 from dotagent.core.errors import ToolExecutionError, ToolInputError
 from dotagent.core.outcomes import OutcomeCheck, StepReport, render_outcomes, render_step, tally_of
+from dotagent.phone.ports import phone_ports
 from dotagent.policy.elements import Element, StepAssessment, assessment_for, combine_assessments
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.safari.desk import PageRule
@@ -284,7 +285,11 @@ def _rule(ctx: ToolContext) -> PageRule:
 
     def refusal(url: str) -> str | None:
         verdict: UrlVerdict = check_browser_url(
-            url, config.browser.allowed_hosts, config.browser.blocked_hosts, config.server
+            url,
+            config.browser.allowed_hosts,
+            config.browser.blocked_hosts,
+            config.server,
+            phone_ports(config.phone.wda_urls),
         )
         return None if verdict.allowed else verdict.reason
 

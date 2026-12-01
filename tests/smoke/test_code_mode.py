@@ -112,7 +112,7 @@ async def _answering(runtime: Runtime, run_id: str, decide: Callable[[str], bool
             if approval.run_id == run_id and approval.status == "pending" and approval.id not in answered:
                 answered.add(approval.id)
                 asked.append(approval.summary)
-                await runtime.approvals.resolve(approval.id, decide(approval.summary), UI_SOURCE, "")
+                await runtime.approvals.resolve(approval.id, decide(approval.summary), UI_SOURCE, "", None)
         await asyncio.sleep(0.05)
 
 

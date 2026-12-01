@@ -25,7 +25,7 @@ from dotagent.cli_commands import RunCommand
 from dotagent.cli_daemon import probe_daemon, prove_daemon
 from dotagent.cli_ui import TerminalUi, UiOptions, print_result
 from dotagent.config import ServerConfig
-from dotagent.core.errors import ConfigError, NotFoundError, RunConflict, ServiceError
+from dotagent.core.errors import ConfigError, NotFoundError, PaymentNotProven, RunConflict, ServiceError
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import token_path
 from dotagent.core.text import stream_lines
@@ -44,6 +44,7 @@ _CALL_TIMEOUT_S: float = 15.0
 _STREAM_QUIET_S: float = 60.0
 _BODY_CHARS: int = 300
 _CONFLICT: int = 409
+_FORBIDDEN: int = 403
 _NOT_FOUND: int = 404
 _FINISHED: str = "run_finished"
 _DECIDED: str = "approval_decided"
@@ -193,7 +194,17 @@ class DaemonApi:
 
     async def decide(self, approval_id: str, approve: bool, note: str) -> None:
         decision: DecisionRequest = DecisionRequest(approve=approve, note=note, remember=False, by="cli")
-        await self._call("POST", f"/api/approvals/{approval_id}/decision", decision)
+        try:
+            await self._call("POST", f"/api/approvals/{approval_id}/decision", decision)
+        except ServiceError as exc:
+            # The daemon refuses a payment's yes that carries no proof of the owner (item 2339) with a 403.
+            if exc.context.get("status") == _FORBIDDEN and "a payment is approved only" in str(
+                exc.context.get("body", "")
+            ):
+                raise PaymentNotProven(
+                    "the daemon refused the yes: a payment needs the owner's own proof", exc.context
+                ) from exc
+            raise
 
     async def events(self, run_id: str, after: int) -> AsyncIterator[EventRecord]:
         """The events of ``run_id`` and of the runs it delegated to, stored after ``after`` and then live, until the

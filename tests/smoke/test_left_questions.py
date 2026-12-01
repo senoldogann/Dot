@@ -169,9 +169,9 @@ async def test_a_run_nobody_answers_leaves_its_question_and_the_answer_starts_a_
 
         # An empty answer is refused and leaves the question open.
         with pytest.raises(InvalidValueError):
-            await manager.decide(left[0].id, True, UI_SOURCE, " ")
+            await manager.decide(left[0].id, True, UI_SOURCE, " ", None)
         assert (await runtime.store.get_approval(left[0].id)).status == "left"
-        decided: ApprovalRecord = await manager.decide(left[0].id, True, UI_SOURCE, ANSWER)
+        decided: ApprovalRecord = await manager.decide(left[0].id, True, UI_SOURCE, ANSWER, None)
         assert (decided.status, decided.note) == ("approved", ANSWER)
         newest: RunRecord = (await runtime.store.list_runs(1, asked.thread_id))[0]
         assert newest.id != asked.id
@@ -192,7 +192,7 @@ async def test_a_run_nobody_answers_leaves_its_question_and_the_answer_starts_a_
         ]
         # A question is answered once.
         with pytest.raises(RunConflict):
-            await manager.decide(left[0].id, True, UI_SOURCE, ANSWER)
+            await manager.decide(left[0].id, True, UI_SOURCE, ANSWER, None)
         assert len(await runtime.store.list_runs(5, asked.thread_id)) == 2
 
 
@@ -223,7 +223,7 @@ async def test_the_run_an_answer_starts_is_of_the_agent_that_asked(login_env: di
         )
         await _ended(manager, asked)
         left: list[ApprovalRecord] = await runtime.store.list_left_questions(asked.id)
-        await manager.decide(left[0].id, True, UI_SOURCE, ANSWER)
+        await manager.decide(left[0].id, True, UI_SOURCE, ANSWER, None)
         newest: RunRecord = (await runtime.store.list_runs(1, asked.thread_id))[0]
         # It goes on within the bounds of the agent that asked, as a resumed run does.
         assert (newest.id != asked.id, newest.agent_id) == (True, scout.id)
@@ -240,7 +240,7 @@ async def test_an_answer_while_the_run_works_reaches_that_run(login_env: dict[st
         async with runtime.bus.subscribe(None) as subscription:
             run: RunRecord = await _start(manager, UI_SOURCE, "yolo")
             left: EventRecord = await _next(subscription, QUESTION_LEFT_EVENT)
-        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER)
+        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
         assert (await _ended(manager, run)).status == "done"
         assert [record.id for record in await runtime.store.list_runs(5, run.thread_id)] == [run.id]
         assert [event.data["text"] for event in await _events(runtime, run) if event.kind == "steer"] == [CARRIED]
@@ -257,7 +257,7 @@ async def test_an_answer_during_the_last_step_is_read_before_the_run_ends(login_
             left: EventRecord = await _next(subscription, QUESTION_LEFT_EVENT)
         async with asyncio.timeout(_TIME_LIMIT_S):
             await model.entered.wait()
-        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER)
+        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
         model.release.set()
         ended: RunRecord = await _ended(manager, run)
         assert (ended.status, ended.result, ended.steps) == ("done", "port.txt holds 8431.", 2)
@@ -273,7 +273,7 @@ async def test_an_answer_a_stopped_run_did_not_read_stays_in_its_thread(login_en
             left: EventRecord = await _next(subscription, QUESTION_LEFT_EVENT)
         async with asyncio.timeout(_TIME_LIMIT_S):
             await model.entered.wait()
-        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER)
+        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
         manager.cancel(run.id)
         assert (await _ended(manager, run)).status == "cancelled"
         assert [event.data["text"] for event in await _events(runtime, run) if event.kind == "steer"] == [CARRIED]
@@ -290,7 +290,7 @@ async def test_a_question_asked_with_wait_in_a_run_the_user_watches_waits_for_it
             run: RunRecord = await _start(manager, UI_SOURCE, "ask")
             asked: EventRecord = await _next(subscription, "approval_requested")
         assert (await runtime.store.get_run(run.id)).status == "blocked"
-        await manager.decide(str(asked.data["approval_id"]), True, UI_SOURCE, ANSWER)
+        await manager.decide(str(asked.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
         assert (await _ended(manager, run)).status == "done"
         events: list[EventRecord] = await _events(runtime, run)
         # The answer is the option the question offered, so the run reads it as chosen (item 192).
@@ -318,7 +318,7 @@ async def test_a_question_asked_without_wait_in_a_run_the_user_watches_goes_on_a
             await model.entered.wait()
         # The run works on while the question waits on the chat.
         assert (await runtime.store.get_run(run.id)).status == "running"
-        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER)
+        await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
         model.release.set()
         ended: RunRecord = await _ended(manager, run)
         events: list[EventRecord] = await _events(runtime, run)
@@ -348,7 +348,7 @@ async def test_the_run_an_answer_starts_once_the_run_that_asked_ended_tainted_is
         # It ended having read content others can author.
         await runtime.bus.emit(asked.id, "tool_result", {"tool": "web_fetch", "text": "", "tainted": True}, True)
         (left,) = await runtime.store.list_left_questions(asked.id)
-        await manager.decide(left.id, True, UI_SOURCE, ANSWER)
+        await manager.decide(left.id, True, UI_SOURCE, ANSWER, None)
         newest: RunRecord = (await runtime.store.list_runs(1, asked.thread_id))[0]
         queued: EventRecord | None = await runtime.store.last_event(newest.id, "run_queued")
         assert newest.id != asked.id
@@ -369,7 +369,7 @@ async def test_a_question_of_a_run_sent_with_plan_first_waits_though_it_is_asked
             )
             asked: EventRecord = await _next(subscription, "approval_requested")
         assert (await runtime.store.get_run(run.id)).status == "blocked"
-        await manager.decide(str(asked.data["approval_id"]), True, UI_SOURCE, ANSWER)
+        await manager.decide(str(asked.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
         assert (await _ended(manager, run)).status == "done"
 
 
@@ -428,6 +428,6 @@ async def test_an_answer_waits_while_a_run_of_another_process_works_on_the_threa
             elsewhere.id, ASK_USER_TOOL, QUESTION, "question", {"question": QUESTION, "options": []}
         )
         with pytest.raises(RunConflict):
-            await manager.decide(left.id, True, UI_SOURCE, ANSWER)
+            await manager.decide(left.id, True, UI_SOURCE, ANSWER, None)
         assert (await runtime.store.get_approval(left.id)).status == "left"
         assert [record.id for record in await runtime.store.list_runs(5, thread.id)] == [elsewhere.id]

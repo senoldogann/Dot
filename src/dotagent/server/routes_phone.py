@@ -17,12 +17,13 @@ from dotagent.config import load_user_config
 from dotagent.config_edit import set_setting
 from dotagent.core.errors import ConfigError, NotFoundError, PairingRefused, PhoneOnly, PhoneSetupError
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import config_path
+from dotagent.core.paths import config_path, payment_keys_path
 from dotagent.events import SYSTEM_RUN_ID
 from dotagent.notify.apns import FLEET_ID
 from dotagent.notify.apns_watch import LIVE_REGISTERED_EVENT
 from dotagent.notify.live_start import forget_live_start_token, keep_live_start_token
 from dotagent.notify.settings import PushSettings, forget_push_settings, keep_push_settings, push_settings_of
+from dotagent.payments.keys import PaymentKeys
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE, refuse_from_a_phone
 from dotagent.server.pairing import PairingCode, Redeemed, new_code, redeem, shown_code
@@ -209,6 +210,8 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         await forget_push_settings(ctx.runtime.store, phone_id)
         await forget_live_start_token(ctx.runtime.store, phone_id)
         await forget_reports(ctx.runtime.store, phone_id)
+        # Its Face ID key and the passkeys it confirmed answer no payment any more (item 2339).
+        await asyncio.to_thread(PaymentKeys(payment_keys_path()).forget_phone, phone_id)
         return Response(status_code=204)
 
     @router.post("/phone/apns", status_code=204)

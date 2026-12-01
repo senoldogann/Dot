@@ -24,6 +24,20 @@ final class PhonePushDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         push.receivedDeviceToken(token)
     }
 
+    /// A background push of the daemon (item 2335): it woke the app to answer Dot's asks while it is not on the screen.
+    nonisolated func application(
+        _ application: UIApplication, didReceiveRemoteNotification info: [AnyHashable: Any],
+        fetchCompletionHandler completion: @escaping @Sendable (UIBackgroundFetchResult) -> Void
+    ) {
+        let asks: Bool = (info["dot"] as? String) == "asks"
+        Task { @MainActor in
+            guard asks else { return completion(.noData) }
+            let answered: Int = await model.answerWokenAsks()
+            PhonePush.log.info("woken for asks answered=\(answered, privacy: .public)")
+            completion(answered > 0 ? .newData : .noData)
+        }
+    }
+
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
         PhonePush.log.error("APNs registration failed error=\(error.localizedDescription, privacy: .public)")
     }

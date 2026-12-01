@@ -82,6 +82,10 @@ final class AppModel {
     @ObservationIgnored private(set) var engine: Engine?
     /// Dot's asks to this phone (item 2051): its calendars, reminders and place, taken while the app is in front.
     @ObservationIgnored private var asks: PhoneAskLoop?
+    /// The handover of this iPhone to a task (item 2334), as the daemon last said it; `nil` before the first look.
+    var phoneLease: PhoneLease?
+    /// The question of a task that asks for this iPhone, shown as a sheet until it is answered.
+    var phoneQuestion: PhoneAsked?
     @ObservationIgnored private var push: PhonePush?
     var requestedRun: String?
     @ObservationIgnored private(set) var visiblePushThread: String?
@@ -376,7 +380,7 @@ final class AppModel {
         start(host: host, key: key)
     }
 
-    static var loopbackAllowed: Bool {
+    nonisolated static var loopbackAllowed: Bool {
         #if DEBUG
             true
         #else
@@ -413,6 +417,7 @@ final class AppModel {
             }
         }
         Task { await engine.supervisor.start() }
+        Task { await Self.registerPaymentFace(api) }
         adoptShares(engine)
         let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
         self.asks = asks
@@ -533,6 +538,7 @@ final class AppModel {
             PhaseMeter.resume()
             perf.appeared()
             Task { await asks?.start() }
+            Task { await lookAtPhoneLease() }
             adoptShares(engine)
             Task {
                 await engine.supervisor.enterForeground()
@@ -546,6 +552,30 @@ final class AppModel {
             Task { await asks?.stop() }
         default: break
         }
+    }
+
+    /// Woken in the background by the daemon's push (item 2335): answers the calendar and reminder asks that wait, within
+    /// the time iOS gives a woken app. Nothing when the phone is not paired or the asks' loop already runs (in front).
+    func answerWokenAsks() async -> Int {
+        guard let asks else { return 0 }
+        return await asks.answerWaiting(within: 25)
+    }
+
+    /// The daemon this phone is paired with, read from its stores as `load()` reads them, for an App Intent that runs
+    /// without the app's screen (item 2335); `nil` when it is not paired.
+    nonisolated static func pairedAPI() throws(KeychainError) -> DaemonAPI? {
+        guard let key: String = try PhoneKeyStore().read(), let host: DaemonHost = HostStore().load(loopbackAllowed: loopbackAllowed) else {
+            return nil
+        }
+        return DaemonAPI(host: host, key: key, session: DaemonAPI.makeSession(), streamSession: DaemonAPI.makeStreamSession())
+    }
+
+    /// Reads the handover of this iPhone (item 2334): a question that waits opens its sheet. An older daemon, or one with
+    /// `[phone]` off, leaves nothing to show.
+    func lookAtPhoneLease() async {
+        guard case .loaded(let lease) = await read({ api throws(DaemonRequestError) in try await api.phoneLease() }) else { return }
+        phoneLease = lease
+        phoneQuestion = lease.asked
     }
 
     /// Takes what the share sheet kept and could not send into the outbox (item 2143): it goes when the link is up, as
@@ -670,8 +700,61 @@ extension AppModel {
     /// Answers an ask through the outbox (an answer says the same twice, plan §11) and remembers that this phone
     /// answered it, for the transcript's "by you on this phone".
     func decide(_ ask: Ask, approve: Bool, note: String, remember: Bool, thread: String) {
+        if approve && ask.isPayment {
+            approvePayment(ask)
+            return
+        }
         answeredHere.insert(ask.id)
         perform(.decision(approval: ask.id, run: ask.runId, thread: thread, approve: approve, note: note, remember: remember))
+    }
+
+    /// A payment's yes (item 2339): Face ID signs the card's own message with this phone's Secure Enclave key, and the
+    /// yes goes at once with it, never through the outbox. Cancelled Face ID sends nothing and leaves the card as it is.
+    func approvePayment(_ ask: Ask) {
+        guard let engine else { return }
+        let signature: String
+        do throws(PaymentFaceError) {
+            signature = try PaymentFace.sign(
+                paymentMessage(approval: ask.id), reason: String(localized: "Approve this payment.", comment: "Face ID prompt: why a payment asks"))
+        } catch {
+            if case .unavailable(let why) = error { askPhases[ask.id] = .refused(why) }
+            return
+        }
+        askPhases[ask.id] = .submitting
+        answeredHere.insert(ask.id)
+        Task {
+            do throws(DaemonRequestError) {
+                _ = try await engine.api.approvePayment(
+                    approval: ask.id, proof: PaymentProofBody(phone: phoneId(ofKey: engine.api.key) ?? "", signature: signature))
+            } catch {
+                if error.statusCode == 409 || error.statusCode == 404 {
+                    askPhases[ask.id] = .answeredElsewhere
+                } else if let code = error.statusCode {
+                    askPhases[ask.id] = .refused("HTTP \(code)")
+                } else {
+                    askPhases[ask.id] = .retry(String(describing: error))
+                }
+            }
+        }
+    }
+
+    /// Registers this phone's Face ID key with the daemon (item 2339), at each start; a phone with no Secure Enclave
+    /// registers none, and approves payments nowhere but in the web UI.
+    nonisolated static func registerPaymentFace(_ api: DaemonAPI) async {
+        let key: String
+        do throws(PaymentFaceError) {
+            key = try PaymentFace.publicKey()
+        } catch {
+            PaymentFace.log.warning("no Face ID key error=\(String(describing: error), privacy: .public)")
+            return
+        }
+        do throws(DaemonRequestError) {
+            let sent: PaymentKeysView = try await api.setPaymentKey(publicKey: key)
+            // Item 2342: a key sent while another was registered waits for that phone's Face ID.
+            if sent.sent == "pending" { PaymentFace.log.info("Face ID key waits for a registered phone's approval") }
+        } catch {
+            PaymentFace.log.warning("Face ID key not registered error=\(String(describing: error), privacy: .public)")
+        }
     }
 
     /// Gives a secret at once (never through the outbox's file: a secret is kept nowhere on the phone).

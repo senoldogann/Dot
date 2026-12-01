@@ -252,6 +252,24 @@ class PhoneUnreachableError(PhoneError):
     """No address of WebDriverAgent on the phone answered."""
 
 
+class PhoneLockedError(PhoneError):
+    """The phone is locked: WebDriverAgent can neither read its screen nor act on it."""
+
+
+class PhoneNotHanded(PhoneError):
+    """The run does not hold the phone (item 2334): the owner did not hand it over, took it back, or it is busy."""
+
+
+class PaymentNotProven(DotError):
+    """A payment's yes came without the owner's own proof (item 2339): Face ID in Dot Next or a passkey in the web
+    UI, which no tap, click, key or token gives."""
+
+
+class PhoneRuleRefused(PhoneError):
+    """A rule of the phone that holds in every mode refused the call (item 2334): a password manager, Wallet, or Dot's
+    own app or web UI."""
+
+
 class DesktopStepNotSent(DesktopError):
     """A step of a desktop batch was refused before any input went to an application (item 1146): its target was no
     longer what was reviewed, the pointer was not where the step before left it."""

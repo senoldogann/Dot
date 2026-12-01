@@ -224,7 +224,7 @@ async def test_an_answer_waits_for_the_task_that_asked_while_another_works_on_it
         gates["FORM"].set()
         await _ended(runtime, form.id)
         other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
-        await manager.decide(question.id, True, UI_SOURCE, "me@example.com")
+        await manager.decide(question.id, True, UI_SOURCE, "me@example.com", None)
         # The answer is the form task's: it waits in the thread's queue rather than steer the run at work.
         (waiting,) = await runtime.store.list_queued(form.thread_id)
         assert isinstance(waiting, QueuedMessage)
@@ -256,7 +256,7 @@ async def test_with_one_task_a_chat_the_answer_goes_to_the_run_at_work_as_before
         gates["FORM"].set()
         await _ended(runtime, form.id)
         await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
-        await manager.decide(question.id, True, UI_SOURCE, "me@example.com")
+        await manager.decide(question.id, True, UI_SOURCE, "me@example.com", None)
         assert await runtime.store.list_queued(form.thread_id) == []
 
 
@@ -299,15 +299,15 @@ async def test_the_answers_to_several_questions_reach_the_run_the_first_answer_s
         ]
         gates["FORM"].set()
         await _ended(runtime, form.id)
-        await manager.decide(questions[0].id, True, UI_SOURCE, "ALPHA two weekends")
+        await manager.decide(questions[0].id, True, UI_SOURCE, "ALPHA two weekends", None)
 
         async def continued() -> bool:
             return (await runtime.store.list_runs(1, form.thread_id))[0].id != form.id
 
         await _until(continued, "the continuation of the form task")
         (after,) = await runtime.store.list_runs(1, form.thread_id)
-        await manager.decide(questions[1].id, True, UI_SOURCE, "01.01.2001")
-        await manager.decide(questions[2].id, True, UI_SOURCE, "Mornings")
+        await manager.decide(questions[1].id, True, UI_SOURCE, "01.01.2001", None)
+        await manager.decide(questions[2].id, True, UI_SOURCE, "Mornings", None)
         assert await runtime.store.list_queued(form.thread_id) == [], "the answers wait behind their own task"
         gates["ALPHA"].set()
         assert (await _ended(runtime, after.id)).status == "done"
@@ -337,8 +337,8 @@ async def test_send_now_hands_a_queued_answer_to_the_run_that_goes_on_with_its_t
         gates["FORM"].set()
         await _ended(runtime, form.id)
         other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
-        await manager.decide(first.id, True, UI_SOURCE, "ALPHA two weekends")
-        await manager.decide(second.id, True, UI_SOURCE, "01.01.2001")
+        await manager.decide(first.id, True, UI_SOURCE, "ALPHA two weekends", None)
+        await manager.decide(second.id, True, UI_SOURCE, "01.01.2001", None)
         assert len(await runtime.store.list_queued(form.thread_id)) == 2, "both wait behind the other task"
         gates["XCOM"].set()
         await _ended(runtime, other.id)
@@ -416,7 +416,7 @@ async def test_a_task_that_fails_holds_its_queue_for_the_owner_though_it_waited_
         )
         assert await runtime.store.queue_hold_reason(form.thread_id) == "tasks"
         # The answer starts the form task's continuation, which fails.
-        await manager.decide(question.id, True, UI_SOURCE, "BROKEN address")
+        await manager.decide(question.id, True, UI_SOURCE, "BROKEN address", None)
 
         async def continued() -> bool:
             return (await runtime.store.list_runs(1, form.thread_id))[0].id != form.id
@@ -457,7 +457,7 @@ async def test_a_kept_steps_answer_waits_for_the_task_that_kept_it_while_another
         gates["FORM"].set()
         await _ended(runtime, form.id)
         other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
-        await manager.decide(kept.id, True, UI_SOURCE, "Signed in by hand.")
+        await manager.decide(kept.id, True, UI_SOURCE, "Signed in by hand.", None)
         (waiting,) = await runtime.store.list_queued(form.thread_id)
         assert waiting.answers == kept.id and waiting.text == "Signed in by hand."
         assert (await runtime.store.get_approval(kept.id)).status == "approved"
@@ -496,8 +496,8 @@ async def test_a_continuation_started_from_the_queue_takes_the_kept_steps_answer
         gates["FORM"].set()
         await _ended(runtime, form.id)
         other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
-        await manager.decide(question.id, True, UI_SOURCE, "ALPHA two weekends")
-        await manager.decide(kept.id, True, UI_SOURCE, "")
+        await manager.decide(question.id, True, UI_SOURCE, "ALPHA two weekends", None)
+        await manager.decide(kept.id, True, UI_SOURCE, "", None)
         assert len(await runtime.store.list_queued(form.thread_id)) == 2, "both wait behind the other task"
         gates["XCOM"].set()
         await _ended(runtime, other.id)

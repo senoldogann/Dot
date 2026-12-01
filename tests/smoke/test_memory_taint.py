@@ -116,5 +116,5 @@ async def test_a_search_that_returns_a_tainted_note_taints_the_run_and_its_next_
             assert (asked.tool, TAINT_REASON in asked.summary) == ("memory_save", True)
             # The search result itself says the run is tainted now; it started untainted.
             assert ("memory_search", True) in await _results(runtime, run.id)
-            await manager.decide(asked.id, False, UI_SOURCE, "")
+            await manager.decide(asked.id, False, UI_SOURCE, "", None)
             assert (await _ended(manager, run.id)).status == "done"

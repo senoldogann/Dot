@@ -666,7 +666,8 @@ _DELEGATED: str = (
 # provider's cache (8 of 26 cold first steps within an hour, 2026-11-17); phone_status says it when it matters.
 _PHONE: str = (
     "The owner's iPhone answers over WebDriverAgent, and phone_status says whether it is reachable and whether it is "
-    "locked. A locked phone can be neither read nor driven: the owner unlocks it."
+    "locked. A locked phone can be neither read nor driven: the owner unlocks it. Read and drive it only with the "
+    "phone_* tools, which ask the owner to hand it over first; never reach WebDriverAgent another way."
 )
 # Where the run's scripts reach Dot's own Chrome (item 265), told to a run with a tool that runs its scripts.
 _DEVTOOLS: str = (

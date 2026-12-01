@@ -45,6 +45,7 @@ from dotagent.config_edit import (
 from dotagent.core.errors import BrowserError, ConfigError, InvalidValueError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import chrome_data_dir, config_path
+from dotagent.phone.ports import phone_ports
 from dotagent.server.context import ServerContext
 from dotagent.server.views import (
     BrowserDebugPortRequest,
@@ -406,7 +407,12 @@ def browser_router(ctx: ServerContext) -> APIRouter:
         that says what to do."""
         await asyncio.to_thread(known_profile, name)
         await free_for_import(name, False)
-        readable: int = await readable_cookies(session.config, ctx.runtime.config.server, profile_dir(name))
+        readable: int = await readable_cookies(
+            session.config,
+            ctx.runtime.config.server,
+            phone_ports(ctx.runtime.config.phone.wda_urls),
+            profile_dir(name),
+        )
         if readable == 0:
             raise BrowserError(
                 'Chrome could not read the copied cookies; allow Chrome to use "Chrome Safe Storage" in the Keychain '

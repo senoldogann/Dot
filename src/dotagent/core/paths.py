@@ -43,6 +43,12 @@ def hooks_path() -> Path:
     return dot_home() / "hooks.json"
 
 
+def payment_keys_path() -> Path:
+    """The public keys that prove a payment's yes (item 2339): each paired phone's Face ID key and the passkeys a phone
+    confirmed. A row written there would answer payments, so the agent neither reads nor writes it."""
+    return dot_home() / "payment_keys.json"
+
+
 def phones_path() -> Path:
     """The phones paired with Dot (item 670): each one's id, name and dates, and the SHA-256 of its key, not the key."""
     return dot_home() / "phones.json"

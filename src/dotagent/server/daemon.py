@@ -41,13 +41,14 @@ from dotagent.events import (
 from dotagent.llm.price_list import keep_prices
 from dotagent.loop_watch import LoopWatch
 from dotagent.notify.apns import ApnsSender, HttpTransport, apns_set, read_key
-from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, watch_apns
+from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, wake_phones, watch_apns
 from dotagent.notify.health import NotifyHealth
 from dotagent.notify.needs_you import needs_you_count
 from dotagent.notify.owner import tell_owner
 from dotagent.notify.push import PUSH_KINDS, watch_pushes
 from dotagent.notify.tell_ledger import TELL_SOURCE_KINDS, watch_tells
 from dotagent.oauth.accounts import keep_revoking
+from dotagent.phone.desk import give_back_when_runs_end
 from dotagent.phone.keeper import keep_phone
 from dotagent.proactive.defaults import give_defaults_safely
 from dotagent.proactive.mentioning import mention_loop
@@ -448,6 +449,8 @@ async def run_daemon(config: AppConfig) -> int:
                     ),
                     name="apns",
                 )
+                # Dot Next is woken for Dot's asks when it is not on the screen (item 2335).
+                runtime.phone_link.wake_with(functools.partial(wake_phones, runtime.store, sender))
                 phone.mark_live("apns")
                 apns.add_done_callback(functools.partial(_log_push_end, phone, "apns"))
                 cleanup.push_async_callback(_cancelled, apns)
@@ -496,6 +499,12 @@ async def run_daemon(config: AppConfig) -> int:
                 )
                 phone_task.add_done_callback(_log_phone_end)
                 cleanup.push_async_callback(_cancelled, phone_task)
+                # A run that ends gives the phone back (item 2334).
+                give_back: asyncio.Task[None] = asyncio.create_task(
+                    give_back_when_runs_end(runtime.phone, runtime.bus, stopping), name="phone-give-back"
+                )
+                give_back.add_done_callback(_log_phone_end)
+                cleanup.push_async_callback(_cancelled, give_back)
             # The runs of dotx commands work on the pages as this daemon's own do, and their chats' queues move here.
             relay: asyncio.Task[None] = asyncio.create_task(manager.relay_elsewhere(), name="relay")
             relay.add_done_callback(_log_relay_end)

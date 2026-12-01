@@ -1917,6 +1917,17 @@
         }
       }
     },
+    "A passkey approves payments in the web UI once you confirm it here with Face ID. Confirm only one you made yourself.": {
+      "comment": "This Mac: footer under the passkeys",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir passkey, burada Face ID ile onayladığınızda web arayüzünde ödemeleri onaylar. Yalnız kendi yaptığınızı onaylayın."
+          }
+        }
+      }
+    },
     "A row with no glyph": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -1994,6 +2005,17 @@
         }
       }
     },
+    "A task asks for this iPhone": {
+      "comment": "Handover sheet: what asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev bu iPhone'u istiyor"
+          }
+        }
+      }
+    },
     "A task failed": {
       "comment": "Remote notification: fixed words shown by iOS",
       "extractionState": "manual",
@@ -2002,6 +2024,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir görev başarısız oldu"
+          }
+        }
+      }
+    },
+    "A task holds this iPhone for %lld more minutes.": {
+      "comment": "This Mac: how long the task still holds the phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev bu iPhone'u %lld dakika daha tutuyor."
           }
         }
       }
@@ -2060,6 +2093,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir sınırı aşan görev her modda durur ve sürdürmeyi ya da durdurmayı sana sorar. Telefondan bir sınırı düşürebilir ya da koyabilirsin; yükseltmek ya da kaldırmak Mac'te yapılır."
+          }
+        }
+      }
+    },
+    "A task reads or drives this iPhone only once you hand it over, and gives it back when it ends or when you lock the phone or switch apps.": {
+      "comment": "This Mac: footer under the handover",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev bu iPhone'u ancak siz teslim ettiğinizde okur ya da kullanır; bittiğinde, telefonu kilitlediğinizde ya da uygulama değiştirdiğinizde geri verir."
           }
         }
       }
@@ -2615,7 +2659,7 @@
       }
     },
     "Allow": {
-      "comment": "Ask dock: allows this step once",
+      "comment": "Ask dock: allows this step once\nHandover sheet: hands the phone over after Face ID",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2716,6 +2760,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir kez izin ver"
+          }
+        }
+      }
+    },
+    "Allow only if you expected it to use your phone.": {
+      "comment": "Handover sheet: advice when the task read outside content",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız telefonunuzu kullanmasını bekliyorsanız izin verin."
+          }
+        }
+      }
+    },
+    "Allow while charging and idle": {
+      "comment": "Handover rule: idle_then_ask",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şarjdayken ve boştayken izin ver"
           }
         }
       }
@@ -2995,6 +3061,39 @@
         }
       }
     },
+    "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.": {
+      "comment": "This Mac: footer under the waiting payment keys",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Telefon'dan kaldırın."
+          }
+        }
+      }
+    },
+    "Approve this payment.": {
+      "comment": "Face ID prompt: why a payment asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ödemeyi onaylayın."
+          }
+        }
+      }
+    },
+    "Approves payments": {
+      "comment": "This Mac: a confirmed passkey",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeleri onaylar"
+          }
+        }
+      }
+    },
     "Apps": {
       "comment": "Connect apps: the header of the apps a search or a filter found",
       "localizations": {
@@ -3149,6 +3248,17 @@
         }
       }
     },
+    "Ask me each time": {
+      "comment": "Handover rule: ask",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her seferinde sor"
+          }
+        }
+      }
+    },
     "Ask me first": {
       "comment": "Rules: ask before doing the matching action",
       "localizations": {
@@ -3233,6 +3343,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir dahaki sefere yeniden sorar"
+          }
+        }
+      }
+    },
+    "Asks for Face ID first.": {
+      "comment": "Handover sheet: Allow asks Face ID",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Face ID ister."
           }
         }
       }
@@ -3998,6 +4119,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bilgi %@"
+          }
+        }
+      }
+    },
+    "Change how tasks take this iPhone.": {
+      "comment": "Face ID prompt: why changing the handover rule asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin bu iPhone'u nasıl alacağını değiştirin."
           }
         }
       }
@@ -5760,7 +5892,7 @@
       }
     },
     "Deny": {
-      "comment": "Component gallery (debug builds): a heading or sample text",
+      "comment": "Component gallery (debug builds): a heading or sample text\nHandover sheet: keeps the phone",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5832,6 +5964,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "DevTools bağlantı noktası"
+          }
+        }
+      }
+    },
+    "Device %@": {
+      "comment": "This Mac: a paired device by its id",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz %@"
           }
         }
       }
@@ -6188,6 +6331,17 @@
         }
       }
     },
+    "Dot Next could not read its key; open it once and try again.": {
+      "comment": "Take back intent: the key could not be read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next anahtarını okuyamadı; bir kez açıp yeniden deneyin."
+          }
+        }
+      }
+    },
     "Dot Next could not read this iPhone's key. Open Dot Next and pair again.": {
       "comment": "Share sheet: the Keychain could not be read",
       "localizations": {
@@ -6195,6 +6349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot Next bu iPhone'un anahtarını okuyamadı. Dot Next'i aç ve yeniden eşleştir."
+          }
+        }
+      }
+    },
+    "Dot Next is not paired with a Mac.": {
+      "comment": "Take back intent: no pairing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next bir Mac ile eşleşmemiş."
           }
         }
       }
@@ -6394,6 +6559,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Biri başarısız olursa ya da bir şey bulamazsa Dot sıradaki motora sorar."
+          }
+        }
+      }
+    },
+    "Dot asks to use your iPhone": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot iPhone'unuzu kullanmak istiyor"
           }
         }
       }
@@ -6732,6 +6909,17 @@
         }
       }
     },
+    "Dot on this iPhone": {
+      "comment": "This Mac section: the phone's handover",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'da Dot"
+          }
+        }
+      }
+    },
     "Dot proposes; nothing changes until you choose.": {
       "comment": "Activity: what the skill and plugin proposals do",
       "localizations": {
@@ -6783,6 +6971,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot kendi satırlarını her gece notlarından ve işinden yeniden yazar. Senin satırların yazdığın gibi kalır ve Dot'unkilerden önce gelir."
+          }
+        }
+      }
+    },
+    "Dot taps, types and opens apps for the task. It never opens your password managers, Wallet, Dot Next, Shortcuts or Settings, and every payment still waits for your yes. Lock the phone or switch apps to take it back.": {
+      "comment": "Handover sheet: what Dot does with the phone and how to take it back",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot görev için dokunur, yazar ve uygulama açar. Parola yöneticilerinizi, Cüzdan'ı, Dot Next'i, Kestirmeler'i ve Ayarlar'ı asla açmaz; her ödeme yine onayınızı bekler. Geri almak için telefonu kilitleyin ya da uygulama değiştirin."
           }
         }
       }
@@ -7569,6 +7768,17 @@
         }
       }
     },
+    "Ends the hold of the task that uses this iPhone.": {
+      "comment": "Intent: what it does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'u kullanan görevin tutuşunu bitirir."
+          }
+        }
+      }
+    },
     "Engineering": {
       "comment": "Template category: software engineering",
       "localizations": {
@@ -7840,6 +8050,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca bu mesaj için çok yüksek; birbirinden bağımsız parçalar aynı anda çalışan yardımcılara verilir"
+          }
+        }
+      }
+    },
+    "Face ID is needed to allow it; the passcode is not taken here.": {
+      "comment": "Handover sheet: Face ID failed or is off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin vermek için Face ID gerekir; burada parola kabul edilmez."
+          }
+        }
+      }
+    },
+    "Face ID is needed to confirm it; the passcode is not taken here.": {
+      "comment": "This Mac: Face ID failed or is off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onaylamak için Face ID gerekir; burada parola kabul edilmez."
           }
         }
       }
@@ -8364,6 +8596,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken yazılan mesaj"
+          }
+        }
+      }
+    },
+    "For about %lld minutes": {
+      "comment": "Handover sheet: how long the task holds the phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaklaşık %lld dakika"
           }
         }
       }
@@ -8943,6 +9186,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri ver"
+          }
+        }
+      }
+    },
+    "Hand it over": {
+      "comment": "This Mac: how a task comes to hold the phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teslim etme"
           }
         }
       }
@@ -10438,6 +10692,39 @@
         }
       }
     },
+    "Let Dot use this iPhone for a task.": {
+      "comment": "Face ID prompt: why the handover asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bu iPhone'u bir görev için kullansın."
+          }
+        }
+      }
+    },
+    "Let Dot use this iPhone?": {
+      "comment": "Handover sheet: its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bu iPhone'u kullansın mı?"
+          }
+        }
+      }
+    },
+    "Let a new device approve payments.": {
+      "comment": "Face ID prompt: why approving a device's payment key asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni bir cihaz ödemeleri onaylasın."
+          }
+        }
+      }
+    },
     "Let go": {
       "comment": "Objective: the owner and Dot let it go\nOwn initiative: a thing taken off the list\nSelf-repair: a problem Dot stopped working on",
       "localizations": {
@@ -10445,6 +10732,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bırakıldı"
+          }
+        }
+      }
+    },
+    "Let this passkey approve payments in the web UI.": {
+      "comment": "Face ID prompt: why confirming a passkey asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu passkey web arayüzünde ödemeleri onaylasın."
           }
         }
       }
@@ -10944,6 +11242,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac uykuda veya ulaşılamıyor · son bağlantı %@"
+          }
+        }
+      }
+    },
+    "Made at %@, %@. Confirm with Face ID only if you made it.": {
+      "comment": "This Mac: a passkey that waits for this phone: its origin and when it was added",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made at %1$@, %2$@. Confirm with Face ID only if you made it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ adresinde, %2$@ tarihinde yapıldı. Yalnız kendiniz yaptıysanız Face ID ile onaylayın."
           }
         }
       }
@@ -11868,6 +12183,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni kişi"
+          }
+        }
+      }
+    },
+    "New devices that ask to approve payments": {
+      "comment": "This Mac section: payment keys that wait",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeleri onaylamak isteyen yeni cihazlar"
           }
         }
       }
@@ -13705,6 +14031,17 @@
         }
       }
     },
+    "Only while charging and idle, never ask": {
+      "comment": "Handover rule: idle_only",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız şarjda ve boştayken, hiç sorma"
+          }
+        }
+      }
+    },
     "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": {
       "comment": "Your posts: what the trigger does",
       "localizations": {
@@ -14355,6 +14692,17 @@
         }
       }
     },
+    "Paired %@. Approve with Face ID.": {
+      "comment": "This Mac: when a device's payment key came, and how to approve it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ eşleşti. Face ID ile onaylayın."
+          }
+        }
+      }
+    },
     "Paired Mac": {
       "comment": "Profile: label of the read-only paired Mac name",
       "localizations": {
@@ -14390,6 +14738,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kâğıt"
+          }
+        }
+      }
+    },
+    "Passkeys for payments": {
+      "comment": "This Mac section: the web UI's passkeys that approve payments",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeler için passkey'ler"
           }
         }
       }
@@ -19340,6 +19699,39 @@
         }
       }
     },
+    "Take My iPhone Back from Dot": {
+      "comment": "Intent: its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'umu Dot'tan Geri Al"
+          }
+        }
+      }
+    },
+    "Take back": {
+      "comment": "This Mac: ends the task's hold of the phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri al"
+          }
+        }
+      }
+    },
+    "Take iPhone Back": {
+      "comment": "Shortcut: its short title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'u Geri Al"
+          }
+        }
+      }
+    },
     "Take my posts as tasks": {
       "comment": "Your posts: the switch",
       "localizations": {
@@ -20915,6 +21307,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu telefonun performansı"
+          }
+        }
+      }
+    },
+    "This task read web pages or messages others wrote": {
+      "comment": "Handover sheet: the task read outside content",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu görev başkalarının yazdığı web sayfalarını ya da mesajları okudu"
           }
         }
       }
@@ -23654,6 +24057,17 @@
         }
       }
     },
+    "Your Mac did not answer; lock the iPhone to take it back.": {
+      "comment": "Take back intent: the daemon did not answer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'iniz yanıt vermedi; geri almak için iPhone'u kilitleyin."
+          }
+        }
+      }
+    },
     "Your Mac does not let a phone do this.": {
       "comment": "Takeover refused to a phone's key",
       "localizations": {
@@ -23881,6 +24295,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'la ilk sohbetin burada görünecek. Yukarıdaki kalemle bir tane başlat."
+          }
+        }
+      }
+    },
+    "Your iPhone is yours again.": {
+      "comment": "Take back intent: done",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone yeniden sizin."
           }
         }
       }

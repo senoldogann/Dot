@@ -325,7 +325,7 @@ async def _decline(runtime: Runtime, event: EventRecord) -> None:
     approval_id: object = event.data.get("approval_id")
     if not isinstance(approval_id, str):
         raise EvalError("an approval request without an id", {"run_id": event.run_id})
-    await runtime.approvals.resolve(approval_id, False, _DECIDER, _DENIAL_NOTE)
+    await runtime.approvals.resolve(approval_id, False, _DECIDER, _DENIAL_NOTE, None)
 
 
 # How much of a window of the owner's Claude plan an eval leaves for the owner's own work (item 1220): an attempt on

@@ -99,7 +99,7 @@ async def test_a_run_leaves_a_file_another_run_at_work_changed_until_it_has_read
                     (),
                 )
                 ended: RunRecord = await asyncio.wait_for(manager.wait(second.id), WAIT_S)
-                await runtime.approvals.resolve(question.id, True, "test", "Yes")
+                await runtime.approvals.resolve(question.id, True, "test", "Yes", None)
                 first_ended: RunRecord = await asyncio.wait_for(manager.wait(first.id), WAIT_S)
                 events: list[EventRecord] = await runtime.store.list_events(second.id, 0, 500)
                 said: list[Message] = await runtime.store.load_messages(second.thread_id, 0)
@@ -163,9 +163,9 @@ async def test_a_write_approved_after_another_run_changed_the_file_is_refused() 
                     False,
                     (),
                 )
-                await runtime.approvals.resolve((await _question_of(runtime, second.id)).id, True, "test", "")
+                await runtime.approvals.resolve((await _question_of(runtime, second.id)).id, True, "test", "", None)
                 second_ended: RunRecord = await asyncio.wait_for(manager.wait(second.id), WAIT_S)
-                await runtime.approvals.resolve(waiting.id, True, "test", "")
+                await runtime.approvals.resolve(waiting.id, True, "test", "", None)
                 first_ended: RunRecord = await asyncio.wait_for(manager.wait(first.id), WAIT_S)
                 events: list[EventRecord] = await runtime.store.list_events(first.id, 0, 500)
             finally:

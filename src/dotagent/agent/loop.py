@@ -329,6 +329,7 @@ from dotagent.memory.service import (
 )
 from dotagent.oauth.providers import PROVIDERS
 from dotagent.oauth.tokens import Account
+from dotagent.phone.asks import WAKEABLE_TOOLS
 from dotagent.proactive import INITIATIVE_SOURCE, NOTICE_SOURCE, UNWATCHED_SOURCES, WATCHER_SOURCE
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
@@ -3237,8 +3238,9 @@ async def withheld_tools(
         names |= {name for name in offered if group_of(name) == ACCOUNTS_GROUP}
     # Only a paired phone's request waits on the link, so a phone present is a paired one (item 2127): a run started
     # while Dot Next is not open is not offered tools that could only say the phone cannot be reached.
+    # A phone that can be woken by a push answers the calendars and reminders while Dot Next is closed (item 2335).
     if runtime.phone_link.present() is None:
-        names |= PHONE_APP_TOOLS
+        names |= PHONE_APP_TOOLS - (WAKEABLE_TOOLS if runtime.phone_link.can_wake() else frozenset())
     if not team and CREATE_AGENT_TOOL not in offered:
         names |= {MESSAGE_AGENT_TOOL, *WORK_ORDER_TOOLS}
     if run.agent_id is not None:

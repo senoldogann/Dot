@@ -18,6 +18,7 @@ from dotagent.browser.safety import refuse_secret_field
 from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.browser.types import PageView, Step
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -89,7 +90,12 @@ async def _session(
     tmp_path_factory: pytest.TempPathFactory, downloads: Path, extra: str
 ) -> AsyncIterator[BrowserSession]:
     session: BrowserSession = BrowserSession(
-        _config(tmp_path_factory, extra), SERVER, tmp_path_factory.mktemp("profile"), downloads, no_runs_at_work
+        _config(tmp_path_factory, extra),
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        tmp_path_factory.mktemp("profile"),
+        downloads,
+        no_runs_at_work,
     )
     yield session
     await session.aclose()

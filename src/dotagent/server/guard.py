@@ -20,6 +20,7 @@ import os
 import re
 import secrets
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -329,6 +330,31 @@ def refuse_from_a_phone(scope: Scope, what: str) -> None:
         raise PhoneRefused(f"a phone cannot {what}: do it on your Mac", {"phone": True})
 
 
+# What a phone a run holds may still do (item 2338): read, and end the hold (``DELETE /api/phone/lease``).
+_READING_METHODS: frozenset[str] = frozenset({"GET", "HEAD", "OPTIONS"})
+PHONE_LEASE_PATH: str = "/api/phone/lease"
+_HELD_PHONE: str = (
+    "Dot is using this iPhone for a task, so nothing it sends counts as your answer until you take it back: lock the "
+    "phone, switch apps, or press Take back"
+)
+
+# Whether a run holds the paired phone of this id now (:meth:`dotagent.phone.handover.PhoneHandover.leased_phone`).
+type HeldPhone = Callable[[str], bool]
+
+
+def held_phone_refusal(method: str, path: str, held: bool) -> Refusal | None:
+    """Why a request made with the key of a paired phone must not be served while a run holds that phone (item 2338,
+    the owner's yes of 2026-12-01): every write is refused (an approval answered, a message or a share sent, free mode
+    switched), whatever screen of the phone it came from, so that no answer the owner alone gives rests on what the
+    phone tools refuse to drive. A read is served, and so is the hold's own route, where the owner takes the phone
+    back."""
+    if not held or method.upper() in _READING_METHODS:
+        return None
+    if path == PHONE_LEASE_PATH or path.startswith(f"{PHONE_LEASE_PATH}/"):
+        return None
+    return Refusal(status=_HTTP_FORBIDDEN, message=_HELD_PHONE)
+
+
 def check_request(
     path: str,
     host: str | None,
@@ -436,8 +462,11 @@ class LocalGuard:
         reach: frozenset[str],
         hook_hosts: frozenset[str],
         phones: PairedPhones | None = None,
+        held: HeldPhone | None = None,
     ) -> None:
         self._app: ASGIApp = app
+        # Whether a run holds a paired phone (item 2338); ``None`` where no phone can be held.
+        self._held: HeldPhone | None = held
         self._token: str = token
         self._port: int = port
         self._reach: frozenset[str] = reach
@@ -471,6 +500,8 @@ class LocalGuard:
             (self._reach | self._hook_hosts) if is_hook_call(path) else self._reach,
             phone,
         )
+        if refusal is None and phone is not None and self._held is not None:
+            refusal = held_phone_refusal(str(scope.get("method", "")), path, self._held(phone))
         if refusal is None:
             if phone is not None and self._phones is not None:
                 scope.setdefault("state", {})[PHONE_STATE] = phone

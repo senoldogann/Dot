@@ -14,6 +14,7 @@ import pytest_asyncio
 
 from dotagent.browser.session import BrowserSession, PageReady, RenderedDocument, no_runs_at_work
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -57,7 +58,12 @@ def config(tmp_path_factory: pytest.TempPathFactory) -> BrowserConfig:
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def browser(config: BrowserConfig, tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[BrowserSession]:
     session: BrowserSession = BrowserSession(
-        config, SERVER, tmp_path_factory.mktemp("profile"), tmp_path_factory.mktemp("downloads"), no_runs_at_work
+        config,
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        tmp_path_factory.mktemp("profile"),
+        tmp_path_factory.mktemp("downloads"),
+        no_runs_at_work,
     )
     yield session
     await session.aclose()

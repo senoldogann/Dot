@@ -19,6 +19,7 @@ from dotagent.phone.asks import (
     PhoneLink,
     PhoneUnreachable,
     RefusedAnswer,
+    ReminderAddAsk,
 )
 from dotagent.tools.phone_app import (
     PHONE_LOCATION_TOOL,
@@ -234,3 +235,48 @@ async def test_a_dropped_request_takes_no_ask() -> None:
 
 def test_the_wire_moments_carry_their_offset() -> None:
     assert dt.datetime.fromisoformat(_add("2026-11-28T09:00", "").start).utcoffset() == dt.timedelta(hours=3)
+
+
+# --- item 2335: a phone not on its screen, woken by a background push
+
+
+def _reminder(ask_id: str) -> ReminderAddAsk:
+    return ReminderAddAsk(id=ask_id, kind="reminder_add", title="Call Ada", due=None, notes="", list="")
+
+
+async def test_a_reminder_wakes_the_phone_and_the_woken_phone_takes_it() -> None:
+    link = PhoneLink(_Clock())
+    woken: list[int] = []
+
+    async def wake() -> int:
+        woken.append(1)
+        # The woken app's first request comes while the ask waits.
+        asyncio.get_running_loop().call_soon(polled.set_result, None)
+        return 1
+
+    polled: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+    link.wake_with(wake)
+    assert link.can_wake()
+    asking = asyncio.ensure_future(link.ask(_reminder("ask_w"), 5.0))
+    await polled
+    taken = await link.next_ask("phone_a", 5.0, _never_gone)
+    assert taken == _reminder("ask_w") and woken == [1]
+    link.answer("phone_a", "ask_w", CreatedAnswer(kind="created", id="R1", calendar="Reminders"))
+    assert (await asking).kind == "created"
+
+
+async def test_the_location_is_never_asked_of_a_woken_phone_and_a_wake_with_no_phone_fails_at_once() -> None:
+    link = PhoneLink(_Clock())
+    woken: list[int] = []
+
+    async def wake() -> int:
+        woken.append(1)
+        return 0
+
+    link.wake_with(wake)
+    with pytest.raises(PhoneUnreachable, match="only while it is open"):
+        await link.ask(LocationAsk(id="ask_l", kind="location"), 5.0)
+    assert woken == [], "the owner's location is not served to a phone woken unseen"
+    with pytest.raises(PhoneUnreachable):
+        await link.ask(_reminder("ask_r"), 5.0)
+    assert woken == [1], "no phone the push could go to: the ask fails at once rather than waiting"

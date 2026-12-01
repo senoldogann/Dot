@@ -48,6 +48,7 @@ from dotagent.browser.types import ActOutcome, Attachment, PageView, Screenshot,
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError, ForbiddenUrlError, ToolExecutionError
 from dotagent.core.paths import ensure_layout
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
@@ -368,7 +369,7 @@ async def test_a_tab_of_dot_opens_in_a_window_of_its_own(
     background tab is hidden there, so its page drew no frame and its timers ran 8 a second); a second thread's tab is
     in another window again."""
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         await session.open_url("own-window", f"{site}/", True)
@@ -385,7 +386,7 @@ async def test_the_colour_scheme_chosen_reaches_new_tabs_and_the_connection_stay
     """Item 354: in the Chrome of the user a new colour scheme lets go of nothing; the tabs Dot opens after it are told
     it, as the tab of another thread, opened before, keeps working."""
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         await session.open_url("before", f"{site}/", True)
@@ -411,7 +412,7 @@ async def test_back_in_the_chrome_of_the_user_takes_no_longer_than_a_page(
     from the cache, with no load or DOMContentLoaded: Back is done once the page is committed, not after the whole
     navigation timeout (item 339: each Back took 30 s, then failed). On the tab's first page there is no page before."""
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         first: PageView = await session.open_url("back", f"{site}/mine", True)
@@ -431,7 +432,7 @@ async def test_the_agent_works_in_tabs_of_its_own_and_the_tabs_of_the_user_stay(
     chrome: ScratchChrome, attach_config: BrowserConfig, site: str, tmp_path: Path
 ) -> None:
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         attachment: Attachment = await session.attachment()
@@ -469,7 +470,7 @@ async def test_a_page_is_read_quietly_in_a_tab_behind_the_users_and_the_tab_clos
     chrome: ScratchChrome, attach_config: BrowserConfig, site: str, tmp_path: Path
 ) -> None:
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         assert session.quiet_reads and not session.human_like
@@ -520,7 +521,7 @@ async def test_the_tabs_a_dot_that_did_not_end_cleanly_left_are_closed_by_the_ne
     # pid 1 (launchd) stands for a Dot that still runs.
     _write_ledger(path, {str(ended.pid): [crashed], "1": [living]})
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     others: list[str] = [f"{site}/mine", f"{site}/living", f"{site}/users"]
     try:
@@ -539,7 +540,7 @@ async def test_a_tab_the_user_opens_meanwhile_is_not_taken_over(
     chrome: ScratchChrome, attach_config: BrowserConfig, site: str, tmp_path: Path
 ) -> None:
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         await session.open_url("agent", f"{site}/", True)
@@ -557,7 +558,7 @@ async def test_a_tab_that_a_tab_of_the_agent_opens_is_the_agents_and_closes_with
     chrome: ScratchChrome, attach_config: BrowserConfig, site: str, tmp_path: Path
 ) -> None:
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         view: PageView = await session.open_url("agent", f"{site}/", True)
@@ -581,7 +582,7 @@ async def test_a_click_that_asks_for_two_tabs_stops_at_the_one_chrome_opened(
     """The batch waits for the tabs Chrome made, not for those the page asked for (item 342): the blocked second popup
     holds no step."""
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         view: PageView = await session.open_url("two", f"{site}/two", True)
@@ -605,7 +606,9 @@ async def test_a_session_reports_that_chrome_has_quit_and_works_again_when_chrom
     """Chrome quits: the session says so (item 341), a step meanwhile says Chrome is not running; Chrome is back: the
     next step connects again by itself, and the owner is told once, as Chrome asks for its Allow then."""
     first: ScratchChrome = await start_chrome(data_dir, f"{site}/mine")
-    session: BrowserSession = BrowserSession(attach_config, SERVER, data_dir, tmp_path / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, data_dir, tmp_path / "downloads", no_runs_at_work
+    )
     told: list[str] = []
 
     async def notice() -> None:
@@ -640,7 +643,9 @@ async def test_a_reconnection_whose_notice_fails_connects_all_the_same(
     show, is logged, and the step connects all the same. Before, its error was the step's, and every later step's, as
     the session stayed lost."""
     first: ScratchChrome = await start_chrome(data_dir, f"{site}/mine")
-    session: BrowserSession = BrowserSession(attach_config, SERVER, data_dir, tmp_path / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, data_dir, tmp_path / "downloads", no_runs_at_work
+    )
 
     async def failing() -> None:
         raise ToolExecutionError("the notification could not be shown", {"code": 1})
@@ -669,7 +674,9 @@ async def test_a_chrome_that_restarted_and_refuses_says_so_in_one_line(
     """Item 341: after Chrome went away, a connection it does not accept (the Allow not given in time) says that Chrome
     was closed or restarted and what to do, not only that it refused."""
     first: ScratchChrome = await start_chrome(data_dir, f"{site}/mine")
-    session: BrowserSession = BrowserSession(attach_config, SERVER, data_dir, tmp_path / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, data_dir, tmp_path / "downloads", no_runs_at_work
+    )
     try:
         await session.open_url("agent", f"{site}/", True)
         await stop_chrome(first)
@@ -695,7 +702,7 @@ async def test_a_connection_that_chrome_refuses_is_reported_without_the_secret_p
     wrong: str = "00000000-0000-4000-8000-000000000000"
     (chrome.data_dir / _PORT_FILE).write_text(f"{chrome.port}\n/devtools/browser/{wrong}\n", encoding="utf-8")
     session: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         with pytest.raises(BrowserError, match="did not accept the connection") as raised:
@@ -728,7 +735,9 @@ async def test_an_allow_nobody_clicked_is_not_waited_for_again_by_a_run_nobody_w
     silent.listen()
     port: int = silent.getsockname()[1]
     config: BrowserConfig = _silent_chrome(data_dir, port, tmp_path)
-    session: BrowserSession = BrowserSession(config, SERVER, data_dir, tmp_path / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        config, SERVER, DEFAULT_PHONE_PORTS, data_dir, tmp_path / "downloads", no_runs_at_work
+    )
     session.watch_for(lambda thread_id: thread_id == "schedule")
 
     async def took(thread_id: str, refusal: str) -> float:
@@ -768,10 +777,15 @@ async def test_a_script_reaches_the_runs_own_tab_every_time_while_three_chromes_
     await asyncio.to_thread(third_dir.mkdir, mode=0o700)
     third: ScratchChrome = await start_chrome(third_dir, f"{site}/other")
     own: BrowserSession = BrowserSession(
-        own_config, SERVER, browser_data_dir("own", own_config.profile), own_home / "downloads", no_runs_at_work
+        own_config,
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        browser_data_dir("own", own_config.profile),
+        own_home / "downloads",
+        no_runs_at_work,
     )
     attached: BrowserSession = BrowserSession(
-        attach_config, SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config, SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     try:
         await own.open_url("own", f"{site}/other", True)
@@ -789,7 +803,9 @@ async def test_a_session_moves_between_dots_own_chrome_and_the_chrome_of_the_use
     chrome: ScratchChrome, own_config: BrowserConfig, own_home: Path, site: str
 ) -> None:
     own_profile: Path = browser_data_dir("own", own_config.profile)
-    session: BrowserSession = BrowserSession(own_config, SERVER, own_profile, own_home / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        own_config, SERVER, DEFAULT_PHONE_PORTS, own_profile, own_home / "downloads", no_runs_at_work
+    )
     try:
         assert (session.mode, session.connected) == ("own", False)
         home_page: PageView = await session.open_url("own", f"{site}/", True)
@@ -823,7 +839,9 @@ async def test_a_switch_that_chrome_refuses_leaves_the_session_where_it_was(
     wrong: str = "00000000-0000-4000-8000-000000000000"
     (chrome.data_dir / _PORT_FILE).write_text(f"{chrome.port}\n/devtools/browser/{wrong}\n", encoding="utf-8")
     own_profile: Path = browser_data_dir("own", own_config.profile)
-    session: BrowserSession = BrowserSession(own_config, SERVER, own_profile, own_home / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        own_config, SERVER, DEFAULT_PHONE_PORTS, own_profile, own_home / "downloads", no_runs_at_work
+    )
     try:
         with pytest.raises(BrowserError, match="did not accept the connection"):
             await adopt_mode(session, "attach", never_opened)
@@ -843,7 +861,12 @@ async def test_a_switch_to_the_chrome_of_the_user_while_it_is_closed_opens_it_fi
         opened.append(await spawn_chrome(directory, f"{site}/mine"))
 
     session: BrowserSession = BrowserSession(
-        own_config, SERVER, browser_data_dir("own", own_config.profile), own_home / "downloads", no_runs_at_work
+        own_config,
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        browser_data_dir("own", own_config.profile),
+        own_home / "downloads",
+        no_runs_at_work,
     )
     try:
         assert profile_holder_pid(data_dir) is None
@@ -871,7 +894,9 @@ async def test_a_chrome_opened_with_its_remote_debugging_off_is_named_and_the_se
         opened.append(await spawn_chrome_without_debugging(directory, f"{site}/mine"))
 
     own_profile: Path = browser_data_dir("own", own_config.profile)
-    session: BrowserSession = BrowserSession(own_config, SERVER, own_profile, own_home / "downloads", no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        own_config, SERVER, DEFAULT_PHONE_PORTS, own_profile, own_home / "downloads", no_runs_at_work
+    )
     try:
         with pytest.raises(BrowserError, match="does not allow remote debugging"):
             await adopt_mode(session, "attach", open_as_a_click_does)
@@ -1187,7 +1212,12 @@ async def test_a_tab_a_page_opens_on_the_interface_is_reset_in_the_chrome_of_the
     (the same site as a server of the run's own, whatever its port) is stopped by the check when the thread takes the
     tab in and again when it is read: the opener is told, and the view is a blank page."""
     session: BrowserSession = BrowserSession(
-        attach_config, _daemon_at(interface), chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config,
+        _daemon_at(interface),
+        DEFAULT_PHONE_PORTS,
+        chrome.data_dir,
+        tmp_path / "downloads",
+        no_runs_at_work,
     )
     try:
         view: PageView = await session.open_url("agent", f"{bait}/to-interface", True)
@@ -1208,7 +1238,12 @@ async def test_a_page_that_sends_itself_to_the_interface_after_it_settled_takes_
     """Item 554: a page that goes to the interface on a timer, after the view of it was taken, is reset before the
     next step runs in it (a click at a point needs no ref the page was read for) and before the next view shows it."""
     session: BrowserSession = BrowserSession(
-        attach_config, _daemon_at(interface), chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config,
+        _daemon_at(interface),
+        DEFAULT_PHONE_PORTS,
+        chrome.data_dir,
+        tmp_path / "downloads",
+        no_runs_at_work,
     )
     try:
         for read in ("act", "snapshot"):
@@ -1232,7 +1267,12 @@ async def test_a_frame_that_holds_the_interface_is_left_for_a_blank_page_in_the_
 ) -> None:
     """Item 554: a page that frames the interface is shown without the frame, and with a note that it was left."""
     session: BrowserSession = BrowserSession(
-        attach_config, _daemon_at(interface), chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        attach_config,
+        _daemon_at(interface),
+        DEFAULT_PHONE_PORTS,
+        chrome.data_dir,
+        tmp_path / "downloads",
+        no_runs_at_work,
     )
     try:
         opened: PageView = await session.open_url("agent", f"{bait}/framed", True)

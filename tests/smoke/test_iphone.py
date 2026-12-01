@@ -24,8 +24,9 @@ from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.phone.desk import PhoneDesk
+from dotagent.phone.handover import PhoneHandover
 from dotagent.phone.keeper import keep_once
-from dotagent.phone.types import PhoneState
+from dotagent.phone.types import LeaseEnd, PhoneState, TakeAsk
 from dotagent.phone.wda import WdaClient
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
@@ -178,9 +179,25 @@ async def login_env() -> dict[str, str]:
     return await read_login_env(load_default_config().shell.login_env_timeout_s, ())
 
 
+async def _quiet(run_id: str, why: LeaseEnd) -> None:
+    return None
+
+
+async def _nobody_asked(ask: TakeAsk) -> None:
+    return None
+
+
 def _desk(phone: PhoneStandIn, devices: FakeDevices, clock: Callable[[], float]) -> PhoneDesk:
     config = _config(load_default_config(), phone).phone
-    return PhoneDesk(config, WdaClient(config.wda_urls, config.request_timeout_s), devices, clock)
+    return PhoneDesk(
+        config,
+        WdaClient(config.wda_urls, config.request_timeout_s),
+        devices,
+        clock,
+        PhoneHandover(clock, _nobody_asked, _quiet),
+        (),
+        asyncio.sleep,
+    )
 
 
 @pytest_asyncio.fixture(loop_scope="module")
@@ -221,7 +238,12 @@ async def test_a_run_asks_the_phone_status_through_the_real_registry_and_sends_o
         try:
             # The Dot Next app's tools (item 2051) are always registered and withheld from a run while
             # Dot Next is not open.
-            assert [name for name in runtime.registry.tools if _wda_tool(name)] == ["phone_status"]
+            assert [name for name in runtime.registry.tools if _wda_tool(name)] == [
+                "phone_status",
+                "phone_snapshot",
+                "phone_screenshot",
+                "phone_act",
+            ]
             await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
             manager: RunManager = RunManager(runtime)
             try:
@@ -467,6 +489,10 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
                 link: Locator = page.locator('[data-iphone="locked"]')
                 await expect(link).to_contain_text("Reachable but locked: unlock it, and Dot reaches it again.")
                 await expect(page.get_by_role("heading", name="Dot's link to your iPhone")).to_be_visible()
+                # The handover (item 2334): the owner's rule, and that no task holds the phone.
+                await expect(page.get_by_role("heading", name="Handing over your iPhone")).to_be_visible()
+                await expect(page.locator('[data-phone-lease="free"]')).to_contain_text("No task holds it")
+                await expect(page.get_by_text("Taken unasked while it charges")).to_be_visible()
                 await page.screenshot(path=tmp_path / f"iphone-link-{name}.png", full_page=True)
                 await context.close()
         finally:

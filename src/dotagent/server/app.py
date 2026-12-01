@@ -3,6 +3,7 @@
 import asyncio
 import functools
 import mimetypes
+from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -26,6 +27,7 @@ from dotagent.core.errors import (
     McpError,
     NotFoundError,
     PairingRefused,
+    PaymentNotProven,
     PhoneOnly,
     PhoneRefused,
     PhoneSetupError,
@@ -49,6 +51,7 @@ from dotagent.core.text import redact_json, redact_secrets, truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.hooks.model import MOST_BODY as HOOK_MOST
 from dotagent.mcp.masking import masked_context
+from dotagent.phone.desk import PhoneDesk
 from dotagent.previews.quicklook import QuickLook, open_quick_look
 from dotagent.server.bodylimit import MOST as BODY_MOST
 from dotagent.server.bodylimit import PUBLIC_MOST as PUBLIC_BODY_MOST
@@ -78,8 +81,10 @@ from dotagent.server.routes_keys import keys_router
 from dotagent.server.routes_mcp import mcp_router
 from dotagent.server.routes_mentions import mentions_router
 from dotagent.server.routes_pages import pages_router
+from dotagent.server.routes_payments import payments_router
 from dotagent.server.routes_phone import phone_router
 from dotagent.server.routes_phone_asks import phone_asks_router
+from dotagent.server.routes_phone_lease import phone_lease_router
 from dotagent.server.routes_phone_metrics import phone_metrics_router
 from dotagent.server.routes_proactive import proactive_router
 from dotagent.server.routes_providers import providers_router
@@ -115,6 +120,7 @@ _FAULT_CHARS: int = 500
 _STATUS_BY_ERROR: tuple[tuple[type[DotError], int], ...] = (
     (PairingRefused, 403),
     (PhoneRefused, 403),
+    (PaymentNotProven, 403),
     (PhoneOnly, 403),
     (VaultRefused, 403),
     (TooManyRequests, 429),
@@ -206,6 +212,12 @@ class _AnswerFaults:
             await _fault_response(exc)(scope, receive, send)
 
 
+def _phone_held(ctx: ServerContext, phone_id: str) -> bool:
+    """Whether a run holds the paired phone ``phone_id`` now (item 2338), for the guard."""
+    desk: PhoneDesk | None = ctx.runtime.phone
+    return desk is not None and desk.handover.leased_phone(phone_id)
+
+
 def create_app(ctx: ServerContext) -> FastAPI:
     """Build the application for one running Dot; the guard wraps everything, the UI files answer last, as they were
     when it was built (item 309, :mod:`dotagent.server.kept_pages`)."""
@@ -225,6 +237,8 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(tells_router(ctx))
     app.include_router(iphone_router(ctx))
     app.include_router(phone_asks_router(ctx))
+    app.include_router(phone_lease_router(ctx))
+    app.include_router(payments_router(ctx))
     app.include_router(threads_router(ctx))
     app.include_router(rules_router(ctx))
     app.include_router(memories_router(ctx))
@@ -311,6 +325,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
         reach=frozenset(ctx.runtime.config.server.reach),
         hook_hosts=frozenset(ctx.runtime.config.server.hook_hosts),
         phones=phones,
+        held=partial(_phone_held, ctx),
     )
     # Added last to be the outermost layer, so that the pages' answers go through gzip as much as the API's (item 381).
     app.add_middleware(GzipExceptEventStreams)

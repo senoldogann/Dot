@@ -256,7 +256,7 @@ async def test_a_subscription_gets_the_question_and_the_end_and_goes_when_its_se
     assert headers["ttl"] == "600"
     assert len(body) > 100 and b"Which colour" not in body, "the message travels encrypted"
 
-    await manager.decide(question.id, True, "test", "blue")
+    await manager.decide(question.id, True, "test", "blue", None)
     async with asyncio.timeout(_RUN_WAIT_S):
         ended: RunRecord = await manager.wait(run.id)
     assert ended.status == "done", ended

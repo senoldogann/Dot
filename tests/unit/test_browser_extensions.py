@@ -35,6 +35,7 @@ from dotagent.browser.extensions import (
 from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.config import load_default_config
 from dotagent.core.errors import BrowserError
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.tools.browser_extensions import load_flags
 
 
@@ -195,7 +196,9 @@ def test_a_load_is_an_install_that_lasts_and_a_protected_folder_is_a_secret_read
 def test_the_owners_own_chrome_gets_no_extension(tmp_path: Path) -> None:
     defaults = load_default_config()
     attach = defaults.browser.model_copy(update={"mode": "attach"})
-    session: BrowserSession = BrowserSession(attach, defaults.server, tmp_path, tmp_path, no_runs_at_work)
+    session: BrowserSession = BrowserSession(
+        attach, defaults.server, DEFAULT_PHONE_PORTS, tmp_path, tmp_path, no_runs_at_work
+    )
     for call in (session.load_extension(tmp_path), session.list_extensions(), session.remove_extension(A)):
         with pytest.raises(BrowserError, match="Dot's own Chrome only"):
             asyncio.run(call)

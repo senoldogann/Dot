@@ -705,7 +705,7 @@ async def test_a_thing_whose_run_left_the_owner_a_question_waits_for_their_answe
         assert not initiative.working()
         assert [run.id for run in await runtime.store.list_runs(10, None)] == [asked.id]
         [question] = await runtime.store.list_left_questions(asked.id)
-        await manager.decide(question.id, True, "ui", "Yes, put them live")
+        await manager.decide(question.id, True, "ui", "Yes, put them live", None)
         answered: RunRecord = (await runtime.store.list_runs(1, asked.thread_id))[0]
         assert answered.id != asked.id
         async with asyncio.timeout(_LIMIT_S):
@@ -740,7 +740,7 @@ async def test_a_thing_whose_question_the_owner_skipped_is_tried_again_or_let_go
         await _settled(initiative)
         [asked] = await runtime.store.list_runs(10, None)
         [question] = await runtime.store.list_left_questions(asked.id)
-        await manager.decide(question.id, False, "ui", "")
+        await manager.decide(question.id, False, "ui", "", None)
         assert [run.id for run in await runtime.store.list_runs(10, None)] == [asked.id]
         async with runtime.bus.subscribe(None) as subscription:
             await initiative.tick(10_100.0)

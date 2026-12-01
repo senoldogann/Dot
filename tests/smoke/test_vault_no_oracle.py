@@ -499,7 +499,7 @@ async def _asked_about_opening(lab: _Lab, address: str, filled: bool) -> bool:
             ]
             if pending:
                 assert RIGHT not in pending[0].summary, "the question shows the step masked"
-                await lab.runtime.approvals.resolve(pending[0].id, True, UI_SOURCE, "")
+                await lab.runtime.approvals.resolve(pending[0].id, True, UI_SOURCE, "", None)
                 (outcome,) = await running
                 assert not outcome.result.is_error, outcome.result.text
                 return True

@@ -43,6 +43,7 @@ from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.store.models import EventRecord, RunRecord
 from dotagent.tools.meta import FINISH_TOOL
@@ -165,7 +166,7 @@ def _median_ms(seconds: list[float]) -> float:
 
 async def test_browser_use_in_an_attached_chrome(chrome: ScratchChrome, site: str, tmp_path: Path) -> None:
     session: BrowserSession = BrowserSession(
-        _attach_config(tmp_path), SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+        _attach_config(tmp_path), SERVER, DEFAULT_PHONE_PORTS, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
     )
     timings: dict[str, list[float]] = {
         "connect": [],
@@ -180,7 +181,12 @@ async def test_browser_use_in_an_attached_chrome(chrome: ScratchChrome, site: st
     # A connection as the daemon's first browser call makes it: the driver started, Chrome connected to.
     for _ in range(_RUNS):
         fresh: BrowserSession = BrowserSession(
-            _attach_config(tmp_path), SERVER, chrome.data_dir, tmp_path / "downloads", no_runs_at_work
+            _attach_config(tmp_path),
+            SERVER,
+            DEFAULT_PHONE_PORTS,
+            chrome.data_dir,
+            tmp_path / "downloads",
+            no_runs_at_work,
         )
         try:
             started: float = time.monotonic()

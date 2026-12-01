@@ -27,6 +27,14 @@ const EMPTY_STATES = {
   elsewhere: { mark: "terminal", title: t("computer.workingElsewhere"), hint: t("computer.thisTaskWasStartedFrom") },
 };
 
+// The address of a frame of the owner's iPhone (item 2334): the app in front, by its bundle id.
+const IPHONE_PREFIX = "iphone://";
+
+/** What the view says it shows: a page's address, or "iPhone · <app>" while the run holds the owner's iPhone. */
+function shownAddress(url) {
+  return url.startsWith(IPHONE_PREFIX) ? t("computer.iphone", { app: url.slice(IPHONE_PREFIX.length) }) : url;
+}
+
 /**
  * The Dot's computer section of the side panel for the run `runId`, which is `active` (still going on in the daemon),
  * `elsewhere` (going on in a dotx command) and `held` (the reader has its browser); `name` is the actor whose browser
@@ -128,7 +136,7 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
     const first = image.hidden;
     image.hidden = false;
     empty.hidden = true;
-    address.textContent = frame.url;
+    address.textContent = shownAddress(frame.url);
     if (first) {
       paint();
     }

@@ -286,7 +286,7 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                 await page.screenshot(path=str(tmp_path / "home-named-1280-light.png"), full_page=True)
 
                 # The question is answered: the line and the strip follow, then the runs end.
-                await manager.decide(question.id, True, "test", "blue")
+                await manager.decide(question.id, True, "test", "blue", None)
                 await expect(page.locator(".home-who .avatar")).to_have_attribute("data-state", "working")
                 # The answered run may finish before the line repaints: it works or it ended, and nothing waits.
                 await expect(now_line).to_have_text(re.compile("^Working on [12] tasks? · [12] ended today"))
@@ -308,4 +308,4 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
     finally:
         await asyncio.to_thread(stop.touch)
         if (await runtime.store.get_approval(question.id)).status == "pending":
-            await manager.decide(question.id, True, "test", "blue")
+            await manager.decide(question.id, True, "test", "blue", None)

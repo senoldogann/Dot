@@ -9,7 +9,20 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2350](2350.md) | done | 2026-12-01 | The small-window scaffold test leaves the prompt's new tools their room |
 | [2349](2349.md) | done | 2026-12-01 | The address's key is kept before the page's words load |
 | [2348](2348.md) | done | 2026-12-01 | A bot's and a group chat's sidebar button has its own name |
+| [2347](2347.md) | done | 2026-12-01 | Dot Next's confirmation of a passkey shows where, under what name and when it was made |
+| [2346](2346.md) | done | 2026-12-01 | The live view judges what the phone's screen shows, not the app alone |
+| [2345](2345.md) | done | 2026-12-01 | The sandbox denies the ports of the configured phone addresses too |
+| [2344](2344.md) | done | 2026-12-01 | While a task holds the iPhone, every paired phone's writes are refused |
+| [2343](2343.md) | done | 2026-12-01 | Dot's browser and web tools never reach WebDriverAgent on the owner's iPhone |
+| [2342](2342.md) | done | 2026-12-01 | A phone paired with the token alone approves no payment: Face ID keys are trusted once, then approved |
+| [2340](2340.md) | done | 2026-12-01 | The iPhone is taken unasked while it charges idle by default, and the handover's ask is the owner's |
+| [2339](2339.md) | done | 2026-12-01 | A payment's yes needs the owner's body: Face ID in Dot Next, a confirmed passkey in the web UI |
+| [2338](2338.md) | done | 2026-12-01 | The guard refuses every write made with the key of the phone a task holds |
+| [2337](2337.md) | done | 2026-12-01 | The sandbox keeps a run's processes off WebDriverAgent's ports on the owner's iPhone |
 | [2336](2336.md) | done | 2026-12-01 | The loop mark test reads the row once |
+| [2335](2335.md) | done | 2026-12-01 | Dot Next answers Dot's calendar and reminder asks while it is closed, and "Take My iPhone Back" |
+| [2334](2334.md) | done | 2026-12-01 | Dot reads and drives the owner's iPhone once they hand it over, with the Mac's rules and stricter |
+| [2333](2333.md) | done | 2026-12-01 | The owner's iPhone as a computer: the approach, what must hold and what only asks |
 | [2332](2332.md) | done | 2026-12-01 | An answer to a question shows once |
 | [2331](2331.md) | done | 2026-12-01 | A Mail draft is sent once more after Mail crashed before the send |
 | [2330](2330.md) | done | 2026-12-01 | MCP servers may ask Dot to confirm a call |

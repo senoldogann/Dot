@@ -294,7 +294,7 @@ async def test_the_sections_show_what_waits_and_what_works_wide_and_on_a_phone(
     finally:
         await asyncio.to_thread(gate.write_text, "go", encoding="utf-8")
         MODEL.script = ScriptedProvider(_PROVIDER, [_FINISH] * 8)
-        await manager.decide(question.id, True, "test", "blue")
+        await manager.decide(question.id, True, "test", "blue", None)
         async with asyncio.timeout(_RUN_WAIT_S):
             for run_id in (asking.id, working.id, delegated.id):
                 ended: RunRecord = await manager.wait(run_id)
