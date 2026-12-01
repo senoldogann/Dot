@@ -872,7 +872,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Waits           | `wait_until` (item 887, in the core since item 2262): a wait in code for a check, an address or a file             |
 | Web             | `web_search`, `web_fetch`, `web_crawl`, `web_extract`, `judge_items`                                               |
 | Travel          | `search_flights` (items 2145–2146): [on-demand Kiwi.com flight quotes](extending.md#flight-quotes-in-chat) |
-| Browser         | `browser_open`, `browser_snapshot`, `browser_find`, `browser_links`, `browser_read_text`, `browser_requests`, `browser_extract` (item 714), `browser_console` and `browser_viewport` (item 746), `browser_wait_text`, `browser_act`, `browser_eval`, `browser_scroll`, `browser_screenshot`, `browser_upload`, `browser_back`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_create_login` (item 740), and, while 1Password is connected or the vault holds a login, `browser_logins` and `browser_fill_login` (items 493 and 621) |
+| Browser         | `browser_open`, `browser_snapshot`, `browser_find`, `browser_links`, `browser_read_text`, `browser_requests`, `browser_extract` (item 714), `browser_console` and `browser_viewport` (item 746), `browser_wait_text`, `browser_act`, `browser_eval`, `browser_scroll`, `browser_screenshot`, `browser_upload`, `browser_back`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_create_login` (item 740), `browser_extension_load`, `browser_extension_list` and `browser_extension_remove` (item 2322), and, while 1Password is connected or the vault holds a login, `browser_logins` and `browser_fill_login` (items 493 and 621) |
 | Vault           | `vault_contacts` (item 621): the contact details you saved in Settings › Vault and the billing address of each card, for a run to type where a form asks; it never shows a password, a card number, an expiry or a security code (a card is kept, and no tool of a run fills it) |
 | Meetings        | `meeting_join`, `meeting_read`, `meeting_post`, `meeting_leave` (item 1138): notes of the owner's Google Meet call, answers to whoever speaks to Dot there (item 1150); a task's post asks the owner every time ([Meetings](meetings.md)) |
 | Video           | `watch_video` (item 1212, tool group `video`): a video file or a link, as frames with their moments and a transcript by the minute ([Watching videos](video.md)) |
@@ -1252,7 +1252,13 @@ application refuses leaves the draft "Not sent" with what the application said, 
 `send` answers whether it sent, and an answer of false (no account to send from) is a refusal too: the script ends in
 the error "Mail did not send the message" (item 558). A message to several people is handed over one recipient at a
 time, and one that fails partway leaves the draft "Not sent" with the names of those it had reached, which you take off
-the recipients before you send it again, or they get it twice. A second press, here or on another screen, finds the
+the recipients before you send it again, or they get it twice. When Apple Mail crashed or quit while it was making
+the email (`osascript` error -609 or -600 at a statement before the send, which its error names), nothing went out:
+Dot starts Mail, waits until it answers (up to 30 seconds), and tries the same send once more (item 2331); a failure of
+that second try is what the card says, with what Dot did ("Dot started it again and tried once more, which failed
+too"). Mail gone at the send itself is never tried again, as the email may have left: the card says to look in Mail's
+Sent mailbox first. A draft in your Gmail or Outlook (`mail_draft`, item 2047) does not go through Mail at all: Send
+sends it through the account. A Mail draft names no sending account, so Dot does not move it to one. A second press, here or on another screen, finds the
 draft taken (409). A draft the daemon was handing over when it stopped is marked "Not sent" at its next
 start, as whether it went out is not known: look in Mail's Sent mailbox or the conversation in Messages before you send
 it again. Drafts are kept in the `drafts` table and go with their chat, or with the events of their run when those age

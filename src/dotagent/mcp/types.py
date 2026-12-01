@@ -1,6 +1,9 @@
 """What Dot knows about the tools, resources and prompts of an MCP server."""
 
+from mcp.types import CallToolResult
+
 from dotagent.core.types import FrozenModel, JsonObject
+from dotagent.mcp.elicitation import ElicitationRecord
 
 
 class ToolHints(FrozenModel):
@@ -22,6 +25,14 @@ class McpTool(FrozenModel):
     hints: ToolHints
     startup_timeout_s: float
     call_timeout_s: float
+
+
+class McpAnswer(FrozenModel):
+    """What a call of a server's tool came to: its result, and the requests for input the server made while it ran,
+    each with Dot's answer (item 2330), in the order they came."""
+
+    result: CallToolResult
+    elicitations: tuple[ElicitationRecord, ...]
 
 
 RESOURCE_TOOL: str = "mcp_resource"
