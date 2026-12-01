@@ -244,7 +244,8 @@ private struct VaultField<Box: View>: View {
                 if let trailing { Text(trailing).textRole(.footnote).foregroundStyle(Tone.secondary) }
             }
             .accessibilityHidden(true)
-            box().textRole(.body).accessibilityLabel(label)
+            // The trailing word (a card's brand) is drawn in the hidden row above: the field says it after its name.
+            box().textRole(.body).accessibilityLabel(trailing.map { "\(label), \($0)" } ?? label)
             if let problem {
                 Text(problem).textRole(.footnote).foregroundStyle(Tone.failure).fixedSize(horizontal: false, vertical: true)
             }
@@ -252,6 +253,55 @@ private struct VaultField<Box: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Space.groupedGutter).padding(.vertical, Space.s)
         .frame(minHeight: Metric.rowWithDescription)
+    }
+}
+
+/// A number-pad field whose text is shaped as it is typed (a card number's groups, an expiry's slash), in the body role
+/// with digits of one width. It is UIKit's own field because the shaping must land before the next key does: a SwiftUI
+/// field takes a text changed in `onChange` a frame later and writes it over whatever was typed meanwhile (measured: 14
+/// of 16 digits of a card number kept, and no digit after an expiry's slash), and a binding that shapes in its setter is
+/// never shown.
+private struct ShapedDigitsField: UIViewRepresentable {
+    @Binding var text: String
+    let placeholder: String
+    /// The text to keep for what the field holds; the flag says a character was just deleted.
+    let shape: (_ typed: String, _ deleting: Bool) -> String
+
+    func makeUIView(context: Context) -> UITextField {
+        let field: UITextField = UITextField()
+        field.keyboardType = .numberPad
+        field.textColor = UIColor.dynamic(\.text)
+        field.addTarget(context.coordinator, action: #selector(Coordinator.typed(_:)), for: .editingChanged)
+        // As wide as its row gives it, whatever it holds.
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.field = self
+        let traits: UITraitCollection = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(context.environment.dynamicTypeSize))
+        let size: CGFloat = UIFontMetrics(forTextStyle: TypeRole.body.uiTextStyle).scaledValue(for: TypeRole.body.points.size, compatibleWith: traits)
+        field.font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+        field.placeholder = placeholder
+        if field.text != text { field.text = text }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(field: self) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var field: ShapedDigitsField
+
+        init(field: ShapedDigitsField) { self.field = field }
+
+        /// A key landed: the field takes its shaped text at once, and the form is told.
+        @objc func typed(_ box: UITextField) {
+            let typed: String = box.text ?? ""
+            let shaped: String = field.shape(typed, typed.count < field.text.count)
+            if shaped != typed { box.text = shaped }
+            if field.text != shaped { field.text = shaped }
+        }
     }
 }
 
@@ -458,22 +508,21 @@ private struct VaultCardSheet: View {
                     trailing: number.isEmpty || cardBrand(cardDigits(number) ?? "") == "other" ? nil : vaultBrandName(cardBrand(cardDigits(number) ?? "")),
                     problem: numberProblem.map(cardNumberWords)
                 ) {
-                    TextField(existing.map { String(localized: "Saved: •••• \($0.last4 ?? "")", comment: "Vault form: a saved card number's empty box; the argument is its last four digits") } ?? String("1234 5678 9012 3456"), text: $number)
-                        .keyboardType(.numberPad).monospacedDigit().privacySensitive()
-                        .onChange(of: number) { _, typed in
-                            let shaped: String = cardNumberTyping(typed)
-                            if shaped != typed { number = shaped }
-                        }
-                        .accessibilityIdentifier("vaultForm.number")
+                    ShapedDigitsField(
+                        text: $number,
+                        placeholder: existing.map { String(localized: "Saved: •••• \($0.last4 ?? "")", comment: "Vault form: a saved card number's empty box; the argument is its last four digits") } ?? String("1234 5678 9012 3456"),
+                        shape: { typed, _ in cardNumberTyping(typed) }
+                    )
+                    .privacySensitive()
+                    .accessibilityIdentifier("vaultForm.number")
                 }
                 VaultField(label: String(localized: "Expiry (MM / YY)", comment: "Vault form: a card's expiry"), trailing: nil, problem: expiryWrong.map(expiryWords)) {
-                    TextField(existing == nil ? String(localized: "MM/YY", comment: "Vault form: the expiry's placeholder") : keptPlaceholder, text: $expiry)
-                        .keyboardType(.numberPad).monospacedDigit()
-                        .onChange(of: expiry) { before, typed in
-                            let shaped: String = expiryTyping(typed, deleting: typed.count < before.count)
-                            if shaped != typed { expiry = shaped }
-                        }
-                        .accessibilityIdentifier("vaultForm.expiry")
+                    ShapedDigitsField(
+                        text: $expiry,
+                        placeholder: existing == nil ? String(localized: "MM/YY", comment: "Vault form: the expiry's placeholder") : keptPlaceholder,
+                        shape: { typed, deleting in expiryTyping(typed, deleting: deleting) }
+                    )
+                    .accessibilityIdentifier("vaultForm.expiry")
                 }
                 VaultField(
                     label: String(localized: "Security code (optional)", comment: "Vault form: a card's security code"), trailing: nil,

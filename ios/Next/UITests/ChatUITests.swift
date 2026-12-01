@@ -375,7 +375,7 @@ final class ChatUITests: XCTestCase {
     func testPostCardsShowTheirThreadAndUseADraft() {
         for (name, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
             let app: XCUIApplication = launch("n2-post-cards", defaults: extra)
-            let rows: XCUIElementQuery = app.otherElements.matching(identifier: "shownPosts")
+            let rows: XCUIElementQuery = app.scrollViews.matching(identifier: "shownPosts")
             XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), name)
             let cards: XCUIElementQuery = app.otherElements.matching(identifier: "postCard")
             XCTAssertEqual(cards.count, 4, name)
@@ -386,6 +386,8 @@ final class ChatUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(first.size.width, 280, name)
             XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "postOpen").count, 2, name)
             XCTAssertGreaterThanOrEqual(app.buttons.matching(identifier: "postCopy").firstMatch.frame.height, 44, name)
+            // The chat opens at its end, where the drafts' row is: the posted row is brought into sight before its swipe.
+            for _ in 0..<4 where !rows.element(boundBy: 0).isHittable { app.swipeDown() }
             rows.element(boundBy: 0).swipeLeft()
             XCTAssertLessThan(cards.element(boundBy: 0).frame.minX, first.minX, "\(name): the row scrolls sideways")
             rows.element(boundBy: 0).swipeRight()
@@ -395,8 +397,8 @@ final class ChatUITests: XCTestCase {
             add(postedShot)
 
             let use: XCUIElement = app.buttons.matching(identifier: "postUse").firstMatch
-            app.swipeUp()
             XCTAssertTrue(use.waitForExistence(timeout: 5), name)
+            for _ in 0..<4 where !use.isHittable { app.swipeUp() }
             XCTAssertTrue(app.staticTexts["Diego Ramos"].exists, "\(name): the reply shows the post it answers")
             XCTAssertTrue(app.staticTexts["Answers his point first"].exists, "\(name): the note is shown")
             let replyShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())

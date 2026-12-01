@@ -77,8 +77,8 @@ final class VaultUITests: XCTestCase {
         app.buttons["Card"].tap()
         type(app, "vaultForm.number", "4242424242424241")
         XCTAssertTrue(app.staticTexts["This number does not look right: check its digits."].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Visa"].exists, "the brand by the first digits")
         let number: XCUIElement = app.textFields["vaultForm.number"]
+        XCTAssertEqual(number.label, "Card number, Visa", "the brand by the first digits, said with the field's name")
         XCTAssertEqual(number.value as? String, "4242 4242 4242 4241", "grouped as the card prints it")
         number.typeText(XCUIKeyboardKey.delete.rawValue + "2")
         XCTAssertTrue(gone(app.staticTexts["This number does not look right: check its digits."]))

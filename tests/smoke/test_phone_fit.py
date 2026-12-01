@@ -26,6 +26,7 @@ from typing import TypedDict
 import httpx
 import pytest
 from playwright.async_api import Browser, FloatRect, Locator, Page, Playwright, async_playwright, expect
+from touch_screen import touch_screen
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -228,13 +229,8 @@ async def _phone(playwright: Playwright, browser: Browser, device: str, address:
     return page
 
 
-# How many frames a page is given to report its touch screen and to stand still (about 5 s at 60 frames a second).
+# How many frames a page is given to stand still (about 5 s at 60 frames a second).
 _SETTLE_FRAMES: int = 300
-# Whether the page's style sheets see a touch screen, read at the next frame: app.css gives a field 16 px under
-# `(pointer: coarse)` only.
-_COARSE_NEXT_FRAME: str = (
-    "() => new Promise((done) => requestAnimationFrame(() => done(matchMedia('(pointer: coarse)').matches)))"
-)
 _NEXT_FRAME: str = "() => new Promise((done) => requestAnimationFrame(() => done(null)))"
 
 
@@ -244,11 +240,7 @@ async def _settled_fit(page: Page, where: str, iphone: bool) -> Fit:
     at its size without one, `(pointer: coarse)` not yet in force); and once two measures a frame apart agree, which
     replaces a pause of 300 ms."""
     if not iphone:
-        for _ in range(_SETTLE_FRAMES):
-            if await page.evaluate(_COARSE_NEXT_FRAME):
-                break
-        else:
-            raise AssertionError(f"{where}: the browser never reported a touch screen (pointer: coarse)")
+        await touch_screen(page, where)
     fit: Fit = await page.evaluate(_FIT)
     for _ in range(_SETTLE_FRAMES):
         await page.evaluate(_NEXT_FRAME)
