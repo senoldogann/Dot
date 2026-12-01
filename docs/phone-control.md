@@ -114,7 +114,9 @@ WebDriverAgent stops away from home, Dot cannot start it again until the phone i
 
 **WebDriverAgent has no password and listens on every network of the phone.** Whoever reaches its port can drive the
 phone: a program on your Mac (the sandbox of a run's processes denies ports 8100 and 9100 and the port of each `[phone]
-wda_urls` address at every address, items 2337 and 2345, and Dot's browser and web tools refuse them, item 2343; an
+wda_urls` address at every address, items 2337 and 2345, and Dot's browser and web tools refuse them, item 2343,
+its browser loading no extension while the phone is on, item 2363; a redirect hop a frame of another site starts is
+sent before Dot can judge it, [Browser](browser-and-computer-use.md); an
 address in `wda_urls` that names no port, WebDriverAgent behind a proxy on 80 or 443, is guarded by none of this, and a
 run you started in yolo has no sandbox), and anyone on the same
 Wi-Fi as the phone, in a café or a hotel. Run

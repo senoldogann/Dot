@@ -73,6 +73,12 @@ no further switch (measured 2026-12-01), and Dot adds none. What it does and wha
   every question but a payment is; a yolo run that read outside content has the review model check it first. A folder
   in a protected location is refused as a read of one. The owner's own Chrome (`attach`) gets none: the three tools
   refuse there.
+- While the iPhone is on (`[phone] enabled`), Dot's Chrome loads no extension (item 2363), in every mode: an
+  extension's MV3 service worker sends requests that neither Dot's route nor its guard of a tab reads, so it would
+  reach WebDriverAgent on the phone, which asks for no password, past the phone tools' handover and rules.
+  `browser_extension_load` is refused with that reason, and at a start of Chrome those loaded before are passed over
+  (the owner is told, as for one Chrome did not load) and stay recorded: they load again at a start once the phone is
+  off.
 - Chrome runs a copy of the folder that Dot keeps in the profile (`dot-extensions/`, with the record
   `dot-extensions.json`), which a run's commands can neither read nor change: what runs later is what was approved.
   The copy leaves a repository's `.git` out and is refused for a folder with a symbolic link or a special file in it,
@@ -654,7 +660,11 @@ Both modes share what follows.
   address and a scan's target. Only the phone tools, with their handover and rules, drive the phone. With `[browser]
   debug_port` set (0, none, by default), a script of a run reaches Dot's Chrome over DevTools on this Mac, and what it
   makes Chrome load outside the pages Dot intercepts is judged by nothing of this: leave it at 0 while the phone is on.
-  Code mode reaches no network at all.
+  Code mode reaches no network at all. What else is not judged, as Chrome itself runs outside the sandbox of a run's
+  processes: an extension's service worker, which is why no extension loads while the phone is on (item 2363); the
+  hops of a redirect a frame of another site starts by itself (above), which reach their server, a `307` keeping the
+  method and body of a form's post; and a page's WebSocket, which Chrome opens with a `GET` whose answer the page
+  cannot read unless the server speaks WebSocket, so it cannot drive WebDriverAgent.
 - `[browser] allowed_hosts` and `blocked_hosts` limit the sites of the browser tools and of `web_fetch`, and the
   addresses a call of the web-research server's tools holds (`web_scrape`, `web_extract`, `web_map` and
   `web_crawl_start`, item 583: checked as `web_fetch`'s is, and a long one is flagged as it is, see

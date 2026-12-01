@@ -5,12 +5,15 @@ refusal of the owner's own Chrome."""
 import asyncio
 import os
 from pathlib import Path
+from typing import cast
 
 import pytest
+from playwright.async_api import BrowserContext
 from pydantic import JsonValue
 
 from dotagent.browser.extensions import (
     COPIES_NAME,
+    PHONE_ON_REFUSAL,
     RECORD_NAME,
     ChromeLoaded,
     LoadedExtension,
@@ -232,3 +235,22 @@ def test_a_record_that_cannot_be_read_is_set_aside_for_the_owner(tmp_path: Path)
     assert aside.read_text() == "garbage"
     assert aside.parent == tmp_path
     assert read_records(tmp_path) == ()
+
+
+def test_while_the_phone_is_on_no_extension_is_loaded_nor_loaded_again_and_the_record_stays(tmp_path: Path) -> None:
+    """Item 2363: an extension's service worker sends requests no rule of Dot reads, so while the iPhone is on Dot's
+    Chrome loads none, neither a run's load nor, at a start, those runs loaded before, which stay recorded."""
+    defaults = load_default_config()
+    own = defaults.browser.model_copy(update={"mode": "own"})
+    session: BrowserSession = BrowserSession(
+        own, defaults.server, DEFAULT_PHONE_PORTS, tmp_path, tmp_path, no_runs_at_work
+    )
+    session.refuse_extensions(PHONE_ON_REFUSAL)
+    with pytest.raises(BrowserError, match="iPhone is on"):
+        asyncio.run(session.load_extension(_extension(tmp_path)))
+    kept: tuple[LoadedExtension, ...] = (_record(A, "/p/a"),)
+    write_records(tmp_path, kept)
+    # Nothing of Chrome is reached: every record is passed over with the reason.
+    asyncio.run(session._load_recorded_extensions(cast(BrowserContext, None)))
+    assert session.extensions_missed() == {A: PHONE_ON_REFUSAL}
+    assert read_records(tmp_path) == kept and not (tmp_path / COPIES_NAME).exists()
