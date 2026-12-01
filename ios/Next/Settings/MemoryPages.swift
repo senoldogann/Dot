@@ -19,8 +19,9 @@ struct NotesState: Sendable {
     let total: Int
 }
 
-/// Settings › Agents › Memory, what a phone needs of it (PLAN §26): the runs' proposed rewrites of the owner's notes
-/// (item 1711) to Use or Drop, a search, a new note, and every note, newest change first, to read, edit, pin or forget,
+/// Settings › Agents › Memory, what a phone needs of it (PLAN §26): at its head what Dot knows about you, the owner's
+/// lines and the notes about them, each saved from a page asking whether it is right (items 2211 and 2297), then the
+/// runs' proposed rewrites of the owner's notes (item 1711) to Use or Drop, a search, a new note, and every note, newest change first, to read, edit, pin or forget,
 /// and the trash to bring a forgotten note back from. The learning's inner workings are the Mac's.
 struct MemoryPage: View {
     @Environment(AppModel.self) private var model: AppModel
@@ -33,6 +34,9 @@ struct MemoryPage: View {
     @State private var deciding: String?
     @State private var adding: Bool = false
     @State private var notice: String?
+    @State private var about: Loadable<AboutYouNotes> = .loading
+    @State private var editingAbout: MemoryNote?
+    @State private var forgetting: MemoryNote?
 
     private var macPlace: String { String(localized: "Settings › Memory", comment: "Where on the Mac: the Memory page") }
     private let pageSize: Int = 30
@@ -44,6 +48,18 @@ struct MemoryPage: View {
             if let notice {
                 Text(notice).textRole(.footnote).foregroundStyle(Tone.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.groupedGutter)
             }
+            OwnerLinesSection()
+            switch about {
+            case .loaded(let notes):
+                AboutYouNotesSection(
+                    about: notes, deciding: deciding,
+                    right: { note in Task { await vouch(note) } },
+                    edit: { note in editingAbout = note },
+                    forget: { note in forgetting = note })
+            // A Mac older than item 2297 has no notes about you to show; the rest of the page is there.
+            case .failed(.daemonTooOld), .loading: EmptyView()
+            case .failed(let failure): FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await loadAbout() } })
+            }
             LoadedPage(state: proposals, macPlace: macPlace, retry: { Task { await load() } }) { list in
                 GroupedSection(
                     header: String(localized: "Proposed changes", comment: "Memory: runs' rewrites of the owner's notes"),
@@ -54,7 +70,6 @@ struct MemoryPage: View {
                     ForEach(list) { note in proposalCard(note) }
                 }
             }
-            OwnerLinesSection()
             GroupedSection(header: String(localized: "Search", comment: "Memory: the search section"), footer: nil) {
                 HStack(spacing: Space.s) {
                     Symbol(name: "magnifyingglass", context: .row).foregroundStyle(Tone.secondary)
@@ -107,7 +122,22 @@ struct MemoryPage: View {
             }
         }
         .sheet(item: $opened) { note in
-            MemoryNoteSheet(note: note) { change in await apply(change, to: note) }
+            MemoryNoteSheet(note: note, startsEditing: false) { change in await apply(change, to: note) }
+        }
+        .sheet(item: $editingAbout) { note in
+            MemoryNoteSheet(note: note, startsEditing: true) { change in await apply(change, to: note) }
+        }
+        .confirmationDialog(
+            String(localized: "Forget this note?", comment: "Memory: confirm forgetting a note"),
+            isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }), titleVisibility: .visible, presenting: forgetting
+        ) { note in
+            Button(String(localized: "Forget", comment: "Memory: sends a note to the trash"), role: .destructive) {
+                Task {
+                    if let failure = await apply(.forget, to: note) { problem = failure }
+                }
+            }
+        } message: { _ in
+            Text(String(localized: "It goes to the trash, where it can be restored for a while.", comment: "Memory: what forgetting does"))
         }
         .sheet(isPresented: $adding) {
             MemoryNewNoteSheet { write in await add(write) }
@@ -161,9 +191,31 @@ struct MemoryPage: View {
 
     private func load() async {
         notice = nil
+        await loadAbout()
         proposals = await model.read { api throws(DaemonRequestError) in try await api.proposedNotes() }
         await loadNotes(count: max(notes.value?.items.count ?? pageSize, pageSize))
         if hits != nil { await search() }
+    }
+
+    private func loadAbout() async {
+        about = await model.read { api throws(DaemonRequestError) in try await api.aboutYou() }
+    }
+
+    /// Says a note about the owner is right as it was shown (item 2297): tasks are handed it again. A note changed since
+    /// is refused (409), and the notes about the owner are read again either way.
+    private func vouch(_ note: MemoryNote) async {
+        deciding = note.id
+        let id: String = note.id
+        let shown: Double = note.updatedAt
+        switch await model.write({ api throws(DaemonRequestError) in try await api.vouchMemory(id, updatedAt: shown) }) {
+        case .success:
+            problem = nil
+            notice = String(localized: "Tasks are handed this note again.", comment: "Memory: a note about the owner was said to be right")
+        case .failure(let box): problem = box.failure
+        }
+        await loadAbout()
+        await loadNotes(count: max(notes.value?.items.count ?? pageSize, pageSize))
+        deciding = nil
     }
 
     /// Reads the first `count` notes, the newest change first, in pages of at most 200 (the daemon's most).
@@ -234,6 +286,7 @@ struct MemoryPage: View {
         case .success:
             problem = nil
             notice = nil
+            await loadAbout()
             await loadNotes(count: max(notes.value?.items.count ?? pageSize, pageSize))
             if hits != nil { await search() }
             return nil
@@ -267,6 +320,8 @@ enum NoteChange: Sendable {
 /// after a confirmation).
 struct MemoryNoteSheet: View {
     let note: MemoryNote
+    /// Whether the sheet opens on the editor (a note about the owner's Edit, item 2297) rather than on the note.
+    let startsEditing: Bool
     let apply: (NoteChange) async -> SettingsFailure?
     @Environment(\.dismiss) private var dismiss: DismissAction
     @State private var editing: Bool = false
@@ -339,6 +394,7 @@ struct MemoryNoteSheet: View {
         .onAppear {
             content = note.content
             tags = note.tags.joined(separator: ", ")
+            editing = startsEditing
         }
     }
 

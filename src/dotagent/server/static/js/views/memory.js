@@ -1,7 +1,6 @@
-// Settings › Memory (items 218 and 566): add a note, look things up by meaning or by words, narrow the notes to the lessons, the
-// preferences or the ones saved while a run read outside content, correct a note (in a dialog, item 615) and forget what
-// is out of date. Under the
-// notes: what Dot knows about you and how its learning fares. The notes are read a page at a time (item 218). Item 584: the
+// Settings › Memory (items 218 and 566): at its head what Dot knows about you (item 2297), then add a note, look things up by
+// meaning or by words, narrow the notes to the lessons, the preferences or the ones saved while a run read outside content,
+// correct a note (in a dialog, item 615) and forget what is out of date. Under the notes: how its learning fares. The notes are read a page at a time (item 218). Item 584: the
 // notes can be listed by when and how often they were used, pinned (a pinned note never rests) and, when the nightly
 // reflection merged notes that say the same, the merge taken back; the notes that rested long are proposed to be forgotten,
 // and a forgotten note waits in a trash (memorylife.js).
@@ -281,6 +280,43 @@ function memoryRow({ record, similarity, score, rested }, actions) {
   }
   paintRow();
   return row;
+}
+
+// What a note about you is, by its kind (item 2297).
+const ABOUT_KINDS = {
+  profile: t("views.memory.aboutYou"),
+  fact: t("views.memory.aFact"),
+};
+
+/** Tell the settings' rows that what they count of the notes changed (item 2297): the nav reads its values again. */
+export function memoryCountsChanged() {
+  window.dispatchEvent(new CustomEvent("dot:memory-counts"));
+}
+
+/**
+ * One note about you (item 2297): its words, its kind and age, and Edit and Forget; a note a task saved while reading a page
+ * asks whether it is right, and Right says so in one tap. `actions` is `{ right(record), edit(record), forget(record) }`.
+ */
+function aboutRow(record, actions) {
+  return el(
+    "div",
+    { class: "about-note", dataset: { about: record.id } },
+    el("div", { class: "note-text" }, codeText(record.content)),
+    el(
+      "div",
+      { class: "note-meta" },
+      el("span", { class: "chip" }, ABOUT_KINDS[record.kind] ?? record.kind),
+      el("span", { class: "note-age", title: dateTimeFull(record.updated_at) }, ago(record.updated_at)),
+    ),
+    record.tainted ? el("div", { class: "about-check" }, icon("alert"), el("span", null, t("views.memory.savedFromAPageDot"))) : null,
+    el(
+      "div",
+      { class: "about-actions" },
+      record.tainted ? el("button", { class: "btn sm primary", type: "button", onclick: () => actions.right(record) }, t("views.memory.right")) : null,
+      el("button", { class: "btn sm ghost", type: "button", onclick: () => actions.edit(record) }, t("views.memory.edit")),
+      el("button", { class: "btn sm ghost danger", type: "button", onclick: () => actions.forget(record) }, t("views.memory.forget")),
+    ),
+  );
 }
 
 /**
@@ -583,6 +619,7 @@ export function mount(root, ctx) {
     }
     await api.del(`/memories/${record.id}`);
     toast("ok", t("views.memory.forgotten"));
+    memoryCountsChanged();
     for (const node of root.querySelectorAll("[data-memory]")) {
       if (node.dataset.memory === record.id) {
         node.remove();
@@ -631,11 +668,14 @@ export function mount(root, ctx) {
   async function editNote(record, text, tagList) {
     await api.patch(`/memories/${record.id}`, { content: text, tags: tagList });
     toast("ok", t("views.memory.noteUpdated"));
+    // An edit vouches for the words: a note about you that waited for a look waits no more.
+    memoryCountsChanged();
     // The daemon took the change: reading the notes again failing says nothing of the save, so it does not fail the
     // dialog (the review of item 615); the page shows what it read last.
     try {
       await reload();
       await loadAsked();
+      await loadAbout();
     } catch (error) {
       console.warn("the notes could not be read again", error);
     }
@@ -752,7 +792,7 @@ export function mount(root, ctx) {
   const proposed = proposedSection(lifeHooks);
   const trash = trashSection(lifeHooks);
   async function refreshLife() {
-    await Promise.all([changes.load(), waiting.load(), proposed.load(), trash.load()]);
+    await Promise.all([changes.load(), waiting.load(), proposed.load(), trash.load(), loadAbout()]);
   }
   const narrowing = segmented(FILTERS, filter, (id) => {
     filter = id;
@@ -783,7 +823,7 @@ export function mount(root, ctx) {
     class: "textarea",
     rows: "3",
     maxlength: "6000",
-    placeholder: t("views.memory.oneLineEachForExample"),
+    placeholder: t("views.memory.tellDotSomethingAboutYou"),
     "aria-label": t("views.memory.yourLines"),
   });
   const saveOwn = el("button", { class: "btn", type: "button" }, t("views.memory.saveYourLines"));
@@ -808,6 +848,48 @@ export function mount(root, ctx) {
       toast("ok", t("views.memory.yourLinesAreKeptThe"));
     }),
   );
+
+  // The notes about you (item 2297): kind profile, then fact, each the one changed last first. A note a task saved while
+  // reading a page is handed to no task until you say it is right; Right does in one tap what saving it unchanged does.
+  const aboutRows = el("div", { class: "about-notes" });
+  const aboutCount = el("span", { class: "badge b-warn", hidden: true });
+  const aboutActions = {
+    right: (record) => attempt(() => vouchNote(record)),
+    edit: (record) => openEdit(record),
+    forget: (record) => attempt(() => forgetNote(record)),
+  };
+  function paintAbout(view) {
+    aboutRows.replaceChildren(
+      ...(view.notes.length === 0
+        ? [el("p", { class: "muted about-empty" }, t("views.memory.noNotesAboutYouYet"))]
+        : view.notes.map((record) => aboutRow(record, aboutActions))),
+    );
+    aboutCount.hidden = view.to_check === 0;
+    aboutCount.textContent = t("views.memory.toCheck", { count: view.to_check });
+    aboutNotesRow.hidden = false;
+  }
+  async function loadAbout() {
+    const view = await api.get("/memories/about-you");
+    if (!disposed) {
+      paintAbout(view);
+    }
+  }
+  /** Say a note is right as it was shown: a note changed since is refused, and the notes about you are read again. */
+  async function vouchNote(record) {
+    try {
+      await api.post(`/memories/${encodeURIComponent(record.id)}/vouch`, { updated_at: record.updated_at });
+    } catch (error) {
+      if (error.status === 409) {
+        attempt(loadAbout);
+      }
+      throw error;
+    }
+    toast("ok", t("views.memory.tasksAreHandedThisNote"));
+    memoryCountsChanged();
+    await loadAbout();
+    await reload();
+    await loadAsked();
+  }
 
   // How Dot's learning fares (review O25): when the reflection, the lessons and the skills last went well, their
   // failures in a row with the last error, and why learning has stopped, if it has.
@@ -874,6 +956,9 @@ export function mount(root, ctx) {
     body: el("div", { class: "set-card note-card" }, el("div", { class: "note-bar" }, expandAll, orderBox.element), holder, foot),
   });
   notesSection.classList.add("notes-section");
+  const aboutNotesRow = setRow({ title: [t("views.memory.notesAboutYou"), aboutCount], lead: t("views.memory.whatTasksSavedAboutYou"), body: aboutRows });
+  aboutNotesRow.hidden = true;
+  aboutNotesRow.dataset.aboutNotes = "";
   const ownerSection = setSection({
     title: t("views.memory.whatDotKnowsAboutYou"),
     actions: ownerHint,
@@ -884,16 +969,18 @@ export function mount(root, ctx) {
         lead: t("views.memory.correctionsAndFactsInYour"),
         body: el("div", { class: "owner-edit" }, ownLines, el("div", { class: "owner-save" }, saveOwn)),
       }),
+      aboutNotesRow,
     ),
   });
   ownerSection.hidden = true;
+  ownerSection.dataset.aboutYou = "";
   const learningSection = setSection({ title: t("views.memory.howLearningFares"), actions: learningHint, body: learningCard });
   learningSection.hidden = true;
   learningSection.dataset.learning = "";
   learningSection.classList.add("learning-section");
 
   ctx.head.setLead(t("views.memory.notesDotKeepsBetweenTasks"));
-  root.append(asked, el("div", { class: "set-sections" }, composer, changes.element, waiting.element, proposed.element, notesSection, trash.element, ownerSection, learningSection));
+  root.append(asked, el("div", { class: "set-sections" }, ownerSection, composer, changes.element, waiting.element, proposed.element, notesSection, trash.element, learningSection));
   attempt(reload);
   attempt(refreshLife);
   attempt(loadAsked);
