@@ -19,6 +19,7 @@ import pytest_asyncio
 from playwright.async_api import Browser, Download, Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
+from dotagent.agent.template_catalogue import catalogue
 from dotagent.agent.templates import TEAMS, TEMPLATES, AgentTeam, AgentTemplate
 from dotagent.config import load_default_config
 from dotagent.core.paths import env_file_path
@@ -231,6 +232,72 @@ async def test_a_home_that_cannot_list_its_tools_says_so_on_the_cards_and_marks_
                 chief = page.locator('.template-card[data-template="chief-of-staff"]')
                 await chief.locator(".template-tools > summary").click()
                 await expect(chief.locator(".template-tool-chips .chip.missing")).to_have_count(0)
+                await page.close()
+            finally:
+                await browser.close()
+
+
+@pytest.mark.browser
+async def test_the_catalogue_shows_by_category_with_a_search_and_its_bot_gets_only_the_actions_its_card_lists(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2286: under Dot's own templates, the catalogue's in a fold per category, drawn when opened, each card with
+    where its words come from; a search over both shows the cards that hold it and says when none does; a catalogue
+    card's Use makes a bot with the actions the card lists, not every action. On a phone the folds and the search
+    fit."""
+    entries = catalogue()
+    categories: list[str] = list(dict.fromkeys(entry.category for entry in entries))
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                page: Page = await _open(browser, address, "/agents", 1280, "light")
+                await _singles(page)
+                groups: Locator = page.locator(".catalogue-group")
+                await expect(groups).to_have_count(len(categories))
+                await expect(page.locator(".catalogue-card")).to_have_count(0)
+                engineering: list[str] = [entry.id for entry in entries if entry.category == "engineering"]
+                fold: Locator = page.locator('.catalogue-group[data-category="engineering"]')
+                await expect(fold.locator("summary")).to_have_text(f"Engineering{len(engineering)}")
+                await fold.locator("summary").click()
+                cards: Locator = fold.locator(".catalogue-card")
+                await expect(cards).to_have_count(len(engineering))
+                chosen = next(entry for entry in entries if entry.id == engineering[0])
+                card: Locator = page.locator(f'.catalogue-card[data-template="{chosen.id}"]')
+                await expect(card.locator(".template-source")).to_contain_text(
+                    f"{chosen.source.collection} by {chosen.source.author}, {chosen.source.licence}"
+                )
+                await expect(card.locator(".template-source a")).to_have_attribute("href", chosen.source.url)
+                await expect(card.locator(".template-tools > summary")).to_have_text(f"Actions ({len(chosen.tools)})")
+                await page.screenshot(path=tmp_path / "catalogue-1280-light.png", full_page=True)
+
+                search: Locator = page.get_by_role("searchbox", name="Search the ready-made bots")
+                await search.fill("mergisi")
+                awesome: list[str] = [entry.id for entry in entries if entry.source.author == "mergisi"]
+                await expect(page.locator(".catalogue-card:visible")).to_have_count(len(awesome))
+                await expect(page.locator(".template-card:visible")).to_have_count(0)
+                await search.fill("copy editor")
+                await expect(page.locator(".template-card:visible")).to_have_count(1)
+                await search.fill("nothing like this anywhere")
+                await expect(page.locator("[data-search-nothing]")).to_have_text(
+                    "No ready-made bot matches “nothing like this anywhere”."
+                )
+                await search.fill("")
+                await expect(page.locator(".template-card:visible")).to_have_count(len(TEMPLATES))
+                await expect(cards).to_have_count(len(engineering))
+
+                phone: Page = await _open(browser, address, "/agents", 390, "dark")
+                await _singles(phone)
+                await phone.get_by_role("searchbox", name="Search the ready-made bots").fill("inbox")
+                assert await _overflow(phone) <= 0
+                await phone.screenshot(path=tmp_path / "catalogue-390-dark.png", full_page=True)
+                await phone.close()
+
+                await card.get_by_role("button", name=f"Use the template {chosen.name}").click()
+                await expect(page).to_have_url(_AGENT_URL)
+                record: AgentRecord = await runtime.store.get_agent(page.url.rpartition("/")[2])
+                assert record.tools == chosen.tools, "a catalogue bot gets the actions its card lists"
+                assert record.source == chosen.source.url
                 await page.close()
             finally:
                 await browser.close()

@@ -45,4 +45,37 @@ final class TeamsTests: XCTestCase {
         XCTAssertEqual(team.record.agents, ["a1"])
         XCTAssertEqual(team.members.first?.name, "Scout")
     }
+
+    /// Item 2286: the gallery shows Dot's own first, then the catalogue by category in its order; a search keeps the
+    /// templates whose name, role, category or source holds it, and leaves out a group with none.
+    func testTheGalleryGroupsTheCatalogueAndASearchNarrowsIt() throws {
+        let data: Data = Data(
+            #"""
+            [{"id":"copy-editor","name":"Copy Editor","role":"Rewrites a draft","instructions":"…","tools":["read_file"],
+              "look":{"shape":"circle","expression":"happy","colour":"cream"},"needs":"","schedule":"","cron":"","task":"",
+              "refuses":[],"questions":[]},
+             {"id":"gbt-pr-reviewer","name":"PR Reviewer","role":"Risk-first pull request reviewer","instructions":"…",
+              "tools":["read_file","web_fetch"],"look":{"shape":"circle","expression":"happy","colour":"ink"},
+              "needs":"GitHub connected to Dot","schedule":"","cron":"","task":"","refuses":[],"questions":[],
+              "category":"engineering","source":{"collection":"Grok Bot Templates","repo":"cobusgreyling/grok-bot-templates",
+              "path":"templates/engineering/pr-reviewer/template.yaml","commit":"4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+              "author":"Cobus Greyling","licence":"MIT","url":"https://github.com/x"}},
+             {"id":"agb-daily-brief","name":"Daily Brief","role":"Morning briefing","instructions":"…","tools":["read_file"],
+              "look":{"shape":"circle","expression":"happy","colour":"blue"},"needs":"","schedule":"","cron":"","task":"",
+              "refuses":[],"questions":[],"category":"productivity","source":{"collection":"Awesome Grok Bot",
+              "repo":"mergisi/awesome-grokbot","path":"bots/productivity/daily-brief/PROFILE.md",
+              "commit":"6210f2034c5737d1be100e227c8d308d9757ecf4","author":"mergisi","licence":"CC0-1.0","url":"https://github.com/y"}}]
+            """#.utf8)
+        let read: [BotTemplate] = try JSONDecoder().decode([BotTemplate].self, from: data)
+        XCTAssertNil(read[0].source, "one of Dot's own names no source")
+        XCTAssertEqual(read[1].source?.licence, "MIT")
+        let shelf: TemplateShelf = TemplateShelf(own: [read[0]], catalogue: [read[1], read[2]])
+        let label: (String) -> String = { $0 == "engineering" ? "Yazılım" : $0 }
+        let all: [TemplateGroup] = templateGroups(shelf, query: "", label: label, own: "Dot's own")
+        XCTAssertEqual(all.map(\.category), [nil, "productivity", "engineering"], "Dot's own, then the catalogue's order")
+        XCTAssertEqual(templateGroups(shelf, query: " yazılım ", label: label, own: "Dot's own").map(\.id), ["engineering"])
+        XCTAssertEqual(templateGroups(shelf, query: "mergisi", label: label, own: "Dot's own").flatMap(\.templates).map(\.id), ["agb-daily-brief"])
+        XCTAssertEqual(templateGroups(shelf, query: "dot's own", label: label, own: "Dot's own").map(\.id), [""])
+        XCTAssertTrue(templateGroups(shelf, query: "nothing like it", label: label, own: "Dot's own").isEmpty)
+    }
 }

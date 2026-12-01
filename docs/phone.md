@@ -160,7 +160,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
    instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
-   off, as the web's Agents page makes one) or a group chat (a team of the owner's bots, or a ready team, item 2061:
+   off, as the web's Agents page makes one; Dot's own first, then the catalogue's by category with a search, item 2286,
+   `GET /api/agent-templates/catalogue`, a catalogue bot's page saying where it comes from and the actions it starts
+   with) or a group chat (a team of the owner's bots, or a ready team, item 2061:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
    two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
    once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a

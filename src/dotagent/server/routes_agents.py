@@ -13,6 +13,8 @@ from dotagent.agent.loop import AGENT_CORE_TOOLS
 from dotagent.agent.playbooks import PlaybookEntry, list_playbooks, release_playbooks
 from dotagent.agent.team_load import LOAD_WINDOW_S, BotLoad, bot_load
 from dotagent.agent.team_review import REVIEW_PERIODS, TeamReviewState
+from dotagent.agent.template_catalogue import catalogue, find_any_template
+from dotagent.agent.template_profile import CatalogueTemplate
 from dotagent.agent.templates import (
     TEAMS,
     TEMPLATES,
@@ -108,7 +110,11 @@ def _checked(request: AgentRequest, known: frozenset[str]) -> AgentRequest:
 
 
 def _template_request(chosen: AgentTemplate) -> AgentRequest:
-    """What a template's Use asks for: a copy of it, which the owner then changes as any agent."""
+    """What a template's Use asks for: a copy of it, which the owner then changes as any agent. One of Dot's own is made
+    with every tool, whatever it names (item 2242, the owner's word of 2026-11-30: the owner narrows an agent's tools on
+    its page when they want to; the template's list is the tools its role leans on). One of the catalogue is
+    third-party words (item 2286): it is made with the tools it names and no more, and keeps where it came from."""
+    source: str = chosen.source.url if isinstance(chosen, CatalogueTemplate) else ""
     return AgentRequest(
         name=chosen.name,
         role=chosen.role,
@@ -116,11 +122,10 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
         model="",
         effort=None,
         approvals=None,
-        # Every tool, whatever the template names (item 2242, the owner's word of 2026-11-30): the owner narrows an
-        # agent's tools on its page when they want to. The template's list is the tools its role leans on.
-        tools=None,
+        tools=None if source == "" else list(chosen.tools),
         look=chosen.look,
         refuses="\n".join(chosen.refuses),
+        source=source,
     )
 
 
@@ -408,6 +413,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             None,
             checked.look,
             checked.refuses or "",
+            checked.source,
         )
 
     @router.post("/agents/instructions")
@@ -453,11 +459,17 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         """The agents to start from (item 315), in the gallery's order."""
         return list(TEMPLATES)
 
+    @router.get("/agent-templates/catalogue")
+    async def template_catalogue() -> list[CatalogueTemplate]:
+        """The ready-made bots of the catalogue (item 2286): templates of open collections, each with its category and
+        its source, in the gallery's order; Dot's own come first, from ``/agent-templates``."""
+        return list(catalogue())
+
     @router.post("/agent-templates/{template_id}/use", status_code=201)
     async def use_template(template_id: str, use: TemplateUse | None = None) -> AgentRecord:
-        """An agent made from a template: a copy, which the owner then changes as any agent, with what the owner
-        answered its questions in its instructions (item 876)."""
-        chosen: AgentTemplate = find_template(template_id)
+        """An agent made from a template, Dot's own or the catalogue's: a copy, which the owner then changes as any
+        agent, with what the owner answered its questions in its instructions (item 876)."""
+        chosen: AgentTemplate = find_any_template(template_id)
         request: AgentRequest = _template_request(chosen)
         if use is not None and any(answer.strip() for answer in use.answers):
             known_now: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)

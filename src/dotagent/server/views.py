@@ -98,6 +98,8 @@ from dotagent.voice.desktopapp import AppState, VoicePane
 from dotagent.voice.wav import MAX_PIECE_BYTES
 
 _GOAL_CHARS: int = 50_000
+# The longest address an agent's instructions came from (item 2286).
+SOURCE_CHARS: int = 2000
 _TEXT_CHARS: int = 20_000
 _NAME_CHARS: int = 120
 # What the composer picks for one message (item 318): at most this many servers and skills, each by its name.
@@ -1183,6 +1185,9 @@ class AgentRequest(FrozenModel):
     look: AgentLook | None = None
     # What it never does, a line each (item 875); None keeps what a saved agent has, and a new one has none.
     refuses: str | None = Field(default=None, max_length=REFUSES_CHARS)
+    # Where a new agent's instructions came from (item 2286): the address of a template or an import, an http(s) one;
+    # empty or left out for the owner's own. A change of an agent keeps the one it has.
+    source: str = Field(default="", max_length=SOURCE_CHARS, pattern=r"^(https?://\S+)?$")
 
 
 class TemplateUse(FrozenModel):

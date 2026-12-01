@@ -300,6 +300,125 @@ function templateCard(template, onUse, known) {
   );
 }
 
+/** Where a catalogue template's words come from (item 2286): its collection, author and licence, and the file itself. */
+function templateSource(source) {
+  const label = t("views.agents.source");
+  return el(
+    "div",
+    { class: "template-fact template-source", title: label },
+    icon("link"),
+    el("span", { class: "visually-hidden" }, `${label}: `),
+    el(
+      "span",
+      null,
+      t("views.agents.fromCollection", { collection: source.collection, author: source.author, licence: source.licence }),
+      " · ",
+      el("a", { href: source.url, target: "_blank", rel: "noopener noreferrer" }, t("views.agents.seeTheOriginal")),
+    ),
+  );
+}
+
+/** A catalogue template's card (item 2286): a template's card with where its words come from. Its bot is made with the
+    actions the card lists and no more, since its words are a third party's; the owner adds others on the bot's page. */
+function catalogueCard(template, onUse, known) {
+  const card = templateCard(template, onUse, known);
+  card.classList.replace("template-card", "catalogue-card");
+  card.querySelector(".template-facts")?.append(templateSource(template.source));
+  return card;
+}
+
+// The catalogue's categories in the gallery's order (`template_profile.CATEGORIES`), each with its name on the screen.
+const CATEGORY_LABELS = /** @type {const} */ ({
+  productivity: "views.agents.category.productivity",
+  sales: "views.agents.category.sales",
+  marketing: "views.agents.category.marketing",
+  support: "views.agents.category.support",
+  operations: "views.agents.category.operations",
+  product: "views.agents.category.product",
+  engineering: "views.agents.category.engineering",
+  research: "views.agents.category.research",
+  personal: "views.agents.category.personal",
+});
+const CATALOGUE_CATEGORIES = Object.keys(CATEGORY_LABELS);
+
+/** A category's name on the screen; one the page does not know keeps its own. */
+function categoryLabel(category) {
+  const key = CATEGORY_LABELS[category];
+  return key === undefined ? category : t(key);
+}
+
+/** The words a search of the ready-made bots looks in: the name, the role, the category and where it comes from. */
+function searchWords(template) {
+  const from = template.source === undefined ? t("views.agents.dotsOwn") : `${template.source.collection} ${template.source.author}`;
+  const category = template.category === undefined ? "" : categoryLabel(template.category);
+  return `${template.name} ${template.role} ${category} ${from}`.toLocaleLowerCase();
+}
+
+/**
+ * The catalogue in the gallery (item 2286): a fold per category, closed, whose cards are drawn when it is first opened,
+ * so that fifty cards cost nothing until they are looked at. `filter(query)` shows the cards whose words hold `query`,
+ * opening the folds that have one and hiding the rest, and returns how many it shows; an empty query shows every fold
+ * as it was.
+ */
+function catalogueGallery(entries, onUse, known) {
+  // Whether a search shows only the cards that hold it: a fold opened meanwhile keeps showing those.
+  let searching = false;
+  const groups = CATALOGUE_CATEGORIES.map((category) => ({ category, entries: entries.filter((entry) => entry.category === category) }))
+    .filter((group) => group.entries.length > 0)
+    .map((group) => {
+      const grid = el("div", { class: "template-grid" });
+      // How many it holds, or how many of them a search shows.
+      const count = el("span", { class: "agents-count" }, String(group.entries.length));
+      const fold = el("details", { class: "catalogue-group", dataset: { category: group.category } }, el("summary", null, icon("chevron"), el("span", null, categoryLabel(group.category)), count), grid);
+      let drawn = null;
+      const draw = (shown) => {
+        const key = shown.map((entry) => entry.id).join(" ");
+        if (drawn !== key) {
+          grid.replaceChildren(...shown.map((entry) => catalogueCard(entry, onUse, known)));
+          drawn = key;
+        }
+      };
+      fold.addEventListener("toggle", () => {
+        if (fold.open && !searching) {
+          draw(group.entries);
+        }
+      });
+      return { ...group, fold, count, draw, wasOpen: false };
+    });
+  function filter(query) {
+    let shown = 0;
+    for (const group of groups) {
+      if (query === "") {
+        group.fold.hidden = false;
+        group.count.textContent = String(group.entries.length);
+        if (searching) {
+          group.fold.open = group.wasOpen;
+        }
+        if (group.fold.open) {
+          group.draw(group.entries);
+        }
+        shown += group.entries.length;
+        continue;
+      }
+      if (!searching) {
+        group.wasOpen = group.fold.open;
+      }
+      const matches = group.entries.filter((entry) => searchWords(entry).includes(query));
+      group.fold.hidden = matches.length === 0;
+      group.count.textContent = String(matches.length);
+      if (matches.length > 0) {
+        group.draw(matches);
+        group.fold.open = true;
+      }
+      shown += matches.length;
+    }
+    searching = query !== "";
+    return shown;
+  }
+  const element = el("div", { class: "catalogue-groups" }, groups.map((group) => group.fold));
+  return { element, filter };
+}
+
 /** A team's card (item 504): its name and what it does, the faces and names of its agents, those the owner has
     already marked Yours (`owned`, their names in lower case, item 512), and Use team, which makes the ones the owner
     lacks and puts the team under Your teams (item 610; `added` says it is there already, and Use then brings back an
@@ -773,7 +892,7 @@ function mountList(root, ctx) {
     try {
       // The tools this home has, so that a card marks one it lacks. A home that cannot list them still shows the
       // templates, their tools unmarked, and says above them that it could not tell which are missing.
-      const [listed, teams, named, summaries, mine] = await Promise.all([
+      const [listed, teams, named, summaries, mine, community] = await Promise.all([
         api.get("/agent-templates"),
         api.get("/agent-teams"),
         api.get("/tools").then(
@@ -794,12 +913,42 @@ function mountList(root, ctx) {
             return new Set();
           },
         ),
+        // The catalogue (item 2286): one that cannot be read leaves Dot's own, and says so where it would be.
+        api.get("/agent-templates/catalogue").then(
+          (entries) => ({ entries, problem: null }),
+          (error) => ({ entries: [], problem: error }),
+        ),
       ]);
       // The agents the owner has, by name as Use team reads them, for the marks of a team's card.
       const owned = new Set(summaries.records.map(({ record }) => record.name.trim().toLowerCase()));
       const known = named.names === null ? null : new Set(named.names);
       const listingProblem = named.problem;
       const byId = new Map(listed.map((template) => [template.id, template]));
+      // Dot's own first, then the catalogue by category (item 2286), with a search over both.
+      const ownCards = listed.map((template) => ({ template, card: templateCard(template, useTemplate, known) }));
+      const ownHead = el("h3", { class: "template-group-head" }, t("views.agents.dotsOwn"));
+      const ownGrid = el("div", { class: "template-grid" }, ownCards.map(({ card }) => card));
+      const gallery = catalogueGallery(community.entries, useTemplate, known);
+      const nothing = el("p", { class: "muted", hidden: true, dataset: { searchNothing: "" } });
+      const search = el("input", {
+        class: "input catalogue-search",
+        type: "search",
+        autocomplete: "off",
+        placeholder: t("views.agents.searchTheReadyMadeBots"),
+        "aria-label": t("views.agents.searchTheReadyMadeBots"),
+      });
+      search.addEventListener("input", () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        let shown = 0;
+        for (const { template, card } of ownCards) {
+          card.hidden = query !== "" && !searchWords(template).includes(query);
+          shown += card.hidden ? 0 : 1;
+        }
+        ownHead.hidden = shown === 0;
+        shown += gallery.filter(query);
+        nothing.hidden = shown > 0;
+        nothing.textContent = t("views.agents.noReadyMadeBotMatches", { query: search.value.trim() });
+      });
       if (!disposed) {
         // `replaceChildren` draws a null as the word "null": the cards' note is a child only when there is one. What each
         // pane is for stands behind the (i) of the head, the shown pane's (item 848).
@@ -839,12 +988,20 @@ function mountList(root, ctx) {
                     t("views.agents.theActionsCouldNotBe2", { message: listingProblem.message }),
                   ),
                 ]),
-            el("div", { class: "template-grid" }, listed.map((template) => templateCard(template, useTemplate, known))),
+            search,
+            ownHead,
+            ownGrid,
+            el("h3", { class: "template-group-head" }, t("views.agents.fromOtherCollections")),
+            el("p", { class: "hint" }, t("views.agents.fromOtherCollectionsHint")),
+            community.problem === null
+              ? gallery.element
+              : el("p", { class: "hint", dataset: { catalogueUnknown: "" } }, t("views.agents.theCatalogueCouldNotBe", { message: community.problem.message })),
+            nothing,
           ),
         };
         const choices = [
           { id: "teams", label: t("views.agents.teamsLength", { length: teams.length }) },
-          { id: "single", label: t("views.agents.singleAgentsLength", { length: listed.length }) },
+          { id: "single", label: t("views.agents.singleAgentsLength", { length: listed.length + community.entries.length }) },
         ];
         const buttons = choices.map((choice) => el("button", { type: "button", dataset: { pane: choice.id }, onclick: () => show(choice.id) }, choice.label));
         const show = (id) => {

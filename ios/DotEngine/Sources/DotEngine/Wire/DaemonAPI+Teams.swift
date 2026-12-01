@@ -38,7 +38,9 @@ public struct TeamEdit: Codable, Sendable, Hashable {
 
 /// A bot to start from (`GET /api/agent-templates`, `AgentTemplate`): what its card shows, the questions its Use asks
 /// first (three at most), and the schedule it suggests (`schedule` in words, `cron` and `task` as one is made; all
-/// three empty for one that runs when asked).
+/// three empty for one that runs when asked). One of the catalogue (`GET /api/agent-templates/catalogue`, item 2286)
+/// has its `category` and its `source` too, and its bot is made with its `tools` alone; one of Dot's own has neither,
+/// and its bot gets every action.
 public struct BotTemplate: Codable, Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
@@ -49,6 +51,63 @@ public struct BotTemplate: Codable, Sendable, Hashable, Identifiable {
     public let cron: String
     public let task: String
     public let questions: [String]
+    public let tools: [String]
+    public let category: String?
+    public let source: TemplateSourceView?
+}
+
+/// Where a catalogue template's words come from (`TemplateSource`): the collection, its repository, the file at a
+/// pinned commit, its author and licence, and the file's address.
+public struct TemplateSourceView: Codable, Sendable, Hashable {
+    public let collection: String
+    public let repo: String
+    public let path: String
+    public let commit: String
+    public let author: String
+    public let licence: String
+    public let url: String
+}
+
+/// The gallery's templates (item 2286): Dot's own, then the catalogue's.
+public struct TemplateShelf: Sendable, Hashable {
+    public let own: [BotTemplate]
+    public let catalogue: [BotTemplate]
+
+    public init(own: [BotTemplate], catalogue: [BotTemplate]) {
+        self.own = own
+        self.catalogue = catalogue
+    }
+}
+
+/// A group of the gallery: Dot's own (`category` `nil`) or a category of the catalogue, with the templates it shows.
+public struct TemplateGroup: Sendable, Hashable, Identifiable {
+    public let category: String?
+    public let templates: [BotTemplate]
+    public var id: String { category ?? "" }
+}
+
+/// The catalogue's categories in the gallery's order (`template_profile.CATEGORIES`).
+public let templateCategories: [String] = [
+    "productivity", "sales", "marketing", "support", "operations", "product", "engineering", "research", "personal",
+]
+
+/// The gallery's groups for `query` (the web's search of the ready-made bots): Dot's own first, then each category of
+/// the catalogue in its order, each with the templates whose name, role, category (in the words `label` gives it) or
+/// source holds the query, without regard to case; a group with none is left out, and an empty query keeps every one.
+public func templateGroups(_ shelf: TemplateShelf, query: String, label: (String) -> String, own: String) -> [TemplateGroup] {
+    let wanted: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    func matches(_ template: BotTemplate) -> Bool {
+        if wanted.isEmpty { return true }
+        let from: String = template.source.map { "\($0.collection) \($0.author)" } ?? own
+        let words: String = "\(template.name) \(template.role) \(template.category.map(label) ?? "") \(from)".lowercased()
+        return words.contains(wanted)
+    }
+    let mine: [BotTemplate] = shelf.own.filter(matches)
+    let theirs: [TemplateGroup] = templateCategories.compactMap { category in
+        let shown: [BotTemplate] = shelf.catalogue.filter { $0.category == category && matches($0) }
+        return shown.isEmpty ? nil : TemplateGroup(category: category, templates: shown)
+    }
+    return (mine.isEmpty ? [] : [TemplateGroup(category: nil, templates: mine)]) + theirs
 }
 
 /// A team to start from (`GET /api/agent-teams`, `AgentTeam`): `members` names its bots' templates.
@@ -102,6 +161,11 @@ extension DaemonAPI {
     /// The bots to start from, in the gallery's order.
     public func botTemplates() async throws(DaemonRequestError) -> [BotTemplate] {
         try await get("/api/agent-templates", query: [])
+    }
+
+    /// The catalogue's bots to start from (item 2286), in the gallery's order.
+    public func templateCatalogue() async throws(DaemonRequestError) -> [BotTemplate] {
+        try await get("/api/agent-templates/catalogue", query: [])
     }
 
     /// A bot made from a template, with the owner's answers to its questions in its instructions.

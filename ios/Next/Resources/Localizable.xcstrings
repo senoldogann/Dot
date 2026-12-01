@@ -3518,6 +3518,17 @@
         }
       }
     },
+    "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": {
+      "comment": "Templates: what the catalogue's bots are (item 2286)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar."
+          }
+        }
+      }
+    },
     "Brief": {
       "comment": "Work order: what is asked",
       "localizations": {
@@ -3635,6 +3646,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yayıncı: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "By %@, %@": {
+      "comment": "Template: a catalogue bot's author and licence",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By %1$@, %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ lisansı"
           }
         }
       }
@@ -5154,6 +5182,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Özel yazı boyutu"
+          }
+        }
+      }
+    },
+    "Customer support": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müşteri desteği"
           }
         }
       }
@@ -6766,6 +6805,17 @@
         }
       }
     },
+    "Dot's own": {
+      "comment": "Templates: the group of the bots Dot ships",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un kendi botları"
+          }
+        }
+      }
+    },
     "Dot's own initiative": {
       "comment": "Usage source: Dot's own runs",
       "localizations": {
@@ -7279,6 +7329,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boş: oturumlar yaptıklarını buraya yazar."
+          }
+        }
+      }
+    },
+    "Engineering": {
+      "comment": "Template category: software engineering",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılım"
           }
         }
       }
@@ -9567,6 +9628,17 @@
         }
       }
     },
+    "Its words are someone else's, so it starts with only these actions: %@. Give it more on the Mac.": {
+      "comment": "Template: a catalogue bot's actions; the argument is their list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri başkasına ait; bu yüzden yalnızca şu eylemlerle başlar: %@. Fazlasını Mac'ten verirsin."
+          }
+        }
+      }
+    },
     "Judged by": {
       "comment": "Objective: how progress is judged",
       "localizations": {
@@ -10601,6 +10673,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kampanya ulaşıldı olarak işaretlensin mi?"
+          }
+        }
+      }
+    },
+    "Marketing": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pazarlama"
           }
         }
       }
@@ -11818,6 +11901,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz ilerleme kaydedilmedi"
+          }
+        }
+      }
+    },
+    "No ready-made bot matches “%@”.": {
+      "comment": "Templates: a search found nothing; the argument is the search",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ile eşleşen hazır bot yok."
           }
         }
       }
@@ -13473,6 +13567,17 @@
         }
       }
     },
+    "Operations": {
+      "comment": "Template category: running a company",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operasyon"
+          }
+        }
+      }
+    },
     "Optional": {
       "comment": "AI services: an optional service without a key\nHealth checks: an optional check failed",
       "localizations": {
@@ -13953,6 +14058,17 @@
         }
       }
     },
+    "Personal": {
+      "comment": "Template category: the owner's private life",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel"
+          }
+        }
+      }
+    },
     "Phone": {
       "comment": "Vault form: a phone number",
       "localizations": {
@@ -14316,6 +14432,17 @@
         }
       }
     },
+    "Product": {
+      "comment": "Template category: product management",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürün"
+          }
+        }
+      }
+    },
     "Product %lld of %lld": {
       "comment": "VoiceOver: which product of a card's products is shown; the arguments are its place and the count",
       "localizations": {
@@ -14334,7 +14461,7 @@
       }
     },
     "Productivity": {
-      "comment": "Connect apps: a section of services",
+      "comment": "Connect apps: a section of services\nTemplate category: bots for the owner's own day",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15473,7 +15600,7 @@
       }
     },
     "Research": {
-      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up",
+      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up\nTemplate category",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15989,6 +16116,17 @@
         }
       }
     },
+    "Sales": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satış"
+          }
+        }
+      }
+    },
     "Same as /btw": {
       "comment": "Composer command: what /side does",
       "localizations": {
@@ -16293,6 +16431,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbetlerde ara"
+          }
+        }
+      }
+    },
+    "Search the ready-made bots": {
+      "comment": "Templates: the search field's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır botlarda ara"
           }
         }
       }
@@ -22064,6 +22213,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konum"
+          }
+        }
+      }
+    },
+    "Where it comes from": {
+      "comment": "Template: the source of a catalogue bot's words (item 2286)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereden geliyor"
           }
         }
       }

@@ -392,6 +392,9 @@ class AgentRecord(FrozenModel):
     look: AgentLook | None
     paused_at: float | None
     refuses: str = ""
+    # The address its instructions came from (item 2286): the file of a catalogue template, or what an import read;
+    # empty for an agent the owner wrote or one of Dot's own templates.
+    source: str = ""
 
 
 class BotLoadRow(FrozenModel):

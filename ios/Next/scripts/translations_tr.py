@@ -20,6 +20,21 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2286: the catalogue of ready-made bots, by category, with a search.
+    "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar.",
+    "By %@, %@": "%1$@, %2$@ lisansı",
+    "Customer support": "Müşteri desteği",
+    "Dot's own": "Dot'un kendi botları",
+    "Engineering": "Yazılım",
+    "Its words are someone else's, so it starts with only these actions: %@. Give it more on the Mac.": "Sözleri başkasına ait; bu yüzden yalnızca şu eylemlerle başlar: %@. Fazlasını Mac'ten verirsin.",
+    "Marketing": "Pazarlama",
+    "No ready-made bot matches “%@”.": "“%@” ile eşleşen hazır bot yok.",
+    "Operations": "Operasyon",
+    "Personal": "Kişisel",
+    "Product": "Ürün",
+    "Sales": "Satış",
+    "Search the ready-made bots": "Hazır botlarda ara",
+    "Where it comes from": "Nereden geliyor",
     # Item 2225: a team's chat opens as a chat does.
     "Bots and chats": "Botlar ve sohbetler",
     # Item 2222: the live line of a desktop step that waits for the owner to step away from the Mac.

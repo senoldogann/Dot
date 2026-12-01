@@ -157,37 +157,79 @@ struct NewTeamSheet: View {
     }
 }
 
-/// The bots to start from: each with its face, name and job; one opens its page.
+/// A catalogue category's name on the screen (item 2286), the web's `views.agents.category.*`.
+func templateCategoryName(_ category: String) -> String {
+    switch category {
+    case "productivity": String(localized: "Productivity", comment: "Template category: bots for the owner's own day")
+    case "sales": String(localized: "Sales", comment: "Template category")
+    case "marketing": String(localized: "Marketing", comment: "Template category")
+    case "support": String(localized: "Customer support", comment: "Template category")
+    case "operations": String(localized: "Operations", comment: "Template category: running a company")
+    case "product": String(localized: "Product", comment: "Template category: product management")
+    case "engineering": String(localized: "Engineering", comment: "Template category: software engineering")
+    case "research": String(localized: "Research", comment: "Template category")
+    case "personal": String(localized: "Personal", comment: "Template category: the owner's private life")
+    default: category
+    }
+}
+
+/// The bots to start from (item 2286): Dot's own first, then the catalogue's by category, with a search over both; each
+/// with its face, name and job, and a catalogue bot with where it comes from; one opens its page.
 struct BotTemplatesPage: View {
     let made: (AgentRecord) -> Void
     @Environment(AppModel.self) private var model: AppModel
-    @State private var templates: Loadable<[BotTemplate]> = .loading
+    @State private var templates: Loadable<TemplateShelf> = .loading
+    @State private var query: String = ""
+
+    private var ownWords: String { String(localized: "Dot's own", comment: "Templates: the group of the bots Dot ships") }
 
     var body: some View {
         SettingsScroll(title: String(localized: "Templates", comment: "New bot: the bots to start from")) {
-            LoadedPage(state: templates, macPlace: agentsOnTheMac, retry: { Task { await load() } }) { templates in
-                GroupedSection(header: nil, footer: nil) {
-                    ForEach(templates) { template in
-                        NavigationLink {
-                            BotTemplatePage(template: template, made: made)
-                        } label: {
-                            HStack(spacing: Space.s) {
-                                BotFace(id: template.id, look: template.look, size: 32).accessibilityHidden(true)
-                                ListRow(systemImage: nil, title: template.name, description: template.role, accessory: .chevron)
-                            }
-                            .padding(.leading, Space.groupedGutter)
-                        }
-                        .buttonStyle(RowPressStyle())
-                        .accessibilityIdentifier("template.\(template.id)")
+            LoadedPage(state: templates, macPlace: agentsOnTheMac, retry: { Task { await load() } }) { shelf in
+                let groups: [TemplateGroup] = templateGroups(shelf, query: query, label: templateCategoryName, own: ownWords)
+                if groups.isEmpty {
+                    Text(String(localized: "No ready-made bot matches “\(query)”.", comment: "Templates: a search found nothing; the argument is the search"))
+                        .textRole(.footnote).foregroundStyle(Tone.secondary).padding(.horizontal, Space.xs)
+                }
+                ForEach(groups) { group in
+                    GroupedSection(header: group.category.map(templateCategoryName) ?? ownWords, footer: footer(of: group, in: groups)) {
+                        ForEach(group.templates) { template in row(template) }
                     }
                 }
             }
         }
+        .searchable(text: $query, prompt: String(localized: "Search the ready-made bots", comment: "Templates: the search field's placeholder"))
         .task { await load() }
     }
 
+    /// Under the first group of the catalogue: what its bots are and what they start with.
+    private func footer(of group: TemplateGroup, in groups: [TemplateGroup]) -> String? {
+        guard group.category != nil, groups.first(where: { $0.category != nil }) == group else { return nil }
+        return String(
+            localized: "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.",
+            comment: "Templates: what the catalogue's bots are (item 2286)")
+    }
+
+    private func row(_ template: BotTemplate) -> some View {
+        NavigationLink {
+            BotTemplatePage(template: template, made: made)
+        } label: {
+            HStack(spacing: Space.s) {
+                BotFace(id: template.id, look: template.look, size: 32).accessibilityHidden(true)
+                ListRow(
+                    systemImage: nil, title: template.name,
+                    description: template.source.map { "\(template.role) · \($0.collection)" } ?? template.role, accessory: .chevron)
+            }
+            .padding(.leading, Space.groupedGutter)
+        }
+        .buttonStyle(RowPressStyle())
+        .accessibilityIdentifier("template.\(template.id)")
+    }
+
     private func load() async {
-        templates = await model.read { api throws(DaemonRequestError) in try await api.botTemplates() }
+        templates = await model.read { api throws(DaemonRequestError) in
+            TemplateShelf(own: try await api.botTemplates(), catalogue: try await api.templateCatalogue())
+        }
     }
 }
 
@@ -196,6 +238,7 @@ private struct BotTemplatePage: View {
     let template: BotTemplate
     let made: (AgentRecord) -> Void
     @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.openURL) private var openURL: OpenURLAction
     @State private var answers: [String]
     @State private var schedule: Bool = false
     @State private var making: Bool = false
@@ -228,6 +271,25 @@ private struct BotTemplatePage: View {
                         }
                         .padding(Space.groupedGutter)
                     }
+                }
+            }
+            if let source = template.source {
+                GroupedSection(
+                    header: String(localized: "Where it comes from", comment: "Template: the source of a catalogue bot's words (item 2286)"),
+                    footer: String(
+                        localized: "Its words are someone else's, so it starts with only these actions: \(template.tools.joined(separator: ", ")). Give it more on the Mac.",
+                        comment: "Template: a catalogue bot's actions; the argument is their list")
+                ) {
+                    Button {
+                        if let link = URL(string: source.url), link.scheme == "https" { openURL(link) }
+                    } label: {
+                        ListRow(
+                            systemImage: "link", title: source.collection,
+                            description: String(localized: "By \(source.author), \(source.licence)", comment: "Template: a catalogue bot's author and licence"),
+                            accessory: .chevron)
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .accessibilityIdentifier("template.source")
                 }
             }
             if !template.schedule.isEmpty {

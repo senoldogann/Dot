@@ -171,6 +171,11 @@
           "title": "Role",
           "type": "string"
         },
+        "source": {
+          "default": "",
+          "title": "Source",
+          "type": "string"
+        },
         "tools": {
           "items": {
             "type": "string"
