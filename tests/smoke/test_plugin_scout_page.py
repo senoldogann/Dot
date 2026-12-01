@@ -217,7 +217,7 @@ async def test_proposals_are_shown_installed_and_skipped_wide_and_on_a_phone(
                     await reports.locator(".scout-details > summary").click()
                     await expect(reports.locator(".scout-fit")).to_have_text("82%")
                     await expect(reports.locator(".scout-findings")).to_contain_text("weekly-report/pull.py")
-                    await expect(section.locator(".scout-line")).to_contain_text("Dot looks every night at 03:30")
+                    await expect(section.locator(".scout-line")).to_contain_text("Scheduled look · Mon 03:30")
                     await expect(section.locator(".scout-refused > summary")).to_have_text(
                         "1 plugin refused by Dot's review"
                     )

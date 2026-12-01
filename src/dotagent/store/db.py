@@ -424,11 +424,14 @@ def _awake(among: AwakeNotes) -> tuple[str, tuple[object, ...]]:
 _RECENT_IMAGE_S: float = 60.0
 # How many free pages one step of ``_return_free_pages`` hands back (4 MB at 4 KB a page).
 _VACUUM_PAGES: int = 1000
+_LARGE_FREELIST_BYTES: int = 50 * 1024 * 1024
 # The keys of the key/value table under which a chat's kept instructions stand (item 2268), each followed by the chat's
 # id.
 PROMPT_PIN_KEY: str = "prompt_pin:"
 # How many rows of stored text a delete reads at a time, to find the screenshots still named (``_named_images``).
 _ROWS_PER_READ: int = 2000
+# Snapshot payloads can be large, so commit their removal in smaller batches than ordinary reads.
+_SUPERSEDED_EVENTS_PER_WRITE: int = 128
 # The random bytes of a shown page's id. The id is all that serves the page (``GET /pages/<id>``), so it is too
 # long to guess, as the API's token is.
 _PAGE_ID_BYTES: int = 18
@@ -3478,11 +3481,46 @@ class Store:
                     if left == 0 or (free is not None and left >= free):
                         return
                     free = left
-                    async with self._db.execute(f"PRAGMA incremental_vacuum({_VACUUM_PAGES})") as cursor:
-                        await cursor.fetchall()
+                    await self._vacuum_step()
             except sqlite3.Error as error:
                 log.warning("free_pages_not_returned", error=str(error))
                 return
+
+    async def _vacuum_step(self) -> None:
+        async with self._db.execute(f"PRAGMA incremental_vacuum({_VACUUM_PAGES})") as cursor:
+            await cursor.fetchall()
+
+    async def incremental_vacuum_enabled(self) -> bool:
+        rows: list[aiosqlite.Row] = await self._all("PRAGMA auto_vacuum", ())
+        return int(rows[0][0]) == 2
+
+    async def large_freelist_bytes(self) -> int:
+        """Free bytes above the maintenance threshold, or zero. Read the logical sizes together, including the WAL."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT freelist_count, page_count, page_size"
+            " FROM pragma_freelist_count(), pragma_page_count(), pragma_page_size()",
+            (),
+        )
+        free, total, size = (int(value) for value in rows[0])
+        free_bytes: int = free * size
+        return free_bytes if free * 4 > total or free_bytes > _LARGE_FREELIST_BYTES else 0
+
+    async def return_free_pages_when_idle(self) -> None:
+        """In incremental mode, reclaim free pages in steps, letting any new run take priority between steps."""
+        while await self._unit(self._vacuum_step_when_idle):
+            pass
+        # A concurrent snapshot reader (including a backup) may postpone the checkpoint. PASSIVE never waits for it.
+        async with self._write_lock:
+            await self._all("PRAGMA wal_checkpoint(PASSIVE)", ())
+
+    async def _vacuum_step_when_idle(self) -> bool:
+        # The write transaction has already begun, so a run in another process cannot start between this check and
+        # the vacuum step. Check the mode here as well: the loop must make progress on every successful step.
+        occupied = await self._one(f"SELECT 1 FROM runs WHERE status IN ({_OCCUPIED_SQL}) LIMIT 1", ())
+        if occupied is not None or not await self.incremental_vacuum_enabled() or await self._free_pages() == 0:
+            return False
+        await self._vacuum_step()
+        return True
 
     async def _free_pages(self) -> int:
         """How many pages inside the database file are free."""
@@ -4935,6 +4973,27 @@ class Store:
         )
         await self._db.commit()
         return cursor.rowcount
+
+    async def forget_superseded_events(self, kind: str) -> int:
+        """Keep the highest event ID of this kind for every run. Find IDs without a write transaction and delete
+        in short transactions, so other writers can commit between batches."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT id FROM (SELECT id, MAX(id) OVER (PARTITION BY run_id) AS newest FROM events WHERE kind = ?)"
+            " WHERE id < newest",
+            (kind,),
+        )
+        deleted: int = 0
+        for start in range(0, len(rows), _SUPERSEDED_EVENTS_PER_WRITE):
+            ids: tuple[int, ...] = tuple(int(row["id"]) for row in rows[start : start + _SUPERSEDED_EVENTS_PER_WRITE])
+            deleted += await self._delete_events_by_id(ids)
+        return deleted
+
+    @_writing
+    async def _delete_events_by_id(self, ids: tuple[int, ...]) -> int:
+        marks: str = ", ".join("?" for _ in ids)
+        async with self._db.execute(f"DELETE FROM events WHERE id IN ({marks})", ids) as cursor:
+            await self._db.commit()
+            return cursor.rowcount
 
     async def last_event(self, run_id: str, kind: str) -> EventRecord | None:
         """The newest event of ``kind`` of a run, or ``None`` when it has none."""

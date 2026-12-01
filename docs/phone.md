@@ -1314,7 +1314,7 @@ again every 30 seconds while it is on screen and when it is pulled down.
   each with why, the skill it would write (its description, when it fits, its steps) and, for a merge, that Use puts the
   other skills to rest; Use writes it (asking first when a step may come from content others can write; none offered for
   one that cannot be applied now) and Drop drops it (`POST /api/skills/proposals/{id}/accept`, `DELETE
-  /api/skills/proposals/{id}`); and the plugins the nightly scout proposes (`GET /api/plugin-scout`), each with what it
+  /api/skills/proposals/{id}`); and the plugins the scout proposes (`GET /api/plugin-scout`), each with what it
   does, why it fits, what it needs, its publisher and its review's risk; Install (asking first when its review rates it
   medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Skills and
   Installed plugins (item 2082) list the learned skills with their versions and the installed plugins, and pin, rest, wake,

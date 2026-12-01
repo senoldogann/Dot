@@ -56,6 +56,7 @@ from dotagent.server.phones import PairedPhones
 from dotagent.server.thread_sync import watch_revisions
 from dotagent.store.backup import keep_backups
 from dotagent.store.db import Store
+from dotagent.store.maintenance import prune_loop_states, reclaim_space_at_start
 from dotagent.store.models import RunRecord
 from dotagent.store.space import floor_bytes, watch_space
 
@@ -445,6 +446,8 @@ async def run_daemon(config: AppConfig) -> int:
             )
             cleanup.push_async_callback(runtime.snapshots.stop)
             recovered: int = await manager.recover()
+            await prune_loop_states(runtime.store)
+            await reclaim_space_at_start(runtime.store)
             if unclean:
                 log.warning("daemon_restarted_after_unclean_end", runs_cut_off=recovered)
                 await runtime.bus.emit(

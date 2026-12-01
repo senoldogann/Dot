@@ -147,8 +147,8 @@ class DaemonConfig(FrozenModel):
 
 class StoreConfig(FrozenModel):
     """What ``dotx prune --apply`` deletes of the database (``[store]``): the events of the runs that ended more than
-    ``retention_days`` days ago, and with them the screenshots only those events name. Nothing of the database is
-    deleted by itself; the daemon thins only its own copies of it.
+    ``retention_days`` days ago, and with them the screenshots only those events name. The daemon keeps only the
+    newest loop snapshot of each run, sweeping older snapshots at startup and hourly.
     The copies of the database (item 526): made every ``backup_every_hours`` hours while the daemon runs (0: none),
     kept in ``backup_dir`` (``<home>/backups`` when empty), the newest ``backup_keep_hourly`` and one of each of the
     last ``backup_keep_days`` days. Below ``min_free_gb`` GiB free on the disk (0: no floor), the owner is told once and
@@ -1366,9 +1366,7 @@ class NotifyConfig(FrozenModel):
 
 
 class ScoutConfig(FrozenModel):
-    """The plugin scout (item 711, docs/extending.md): when it looks each night for plugins worth proposing and for
-    updates of those installed, and how much one night may read. It installs nothing: each proposal waits for the
-    owner."""
+    """When the plugin scout looks and how much it may read per look. Proposals wait for the owner."""
 
     time: str
     leads_per_night: int = Field(ge=0, le=200)
@@ -1378,10 +1376,23 @@ class ScoutConfig(FrozenModel):
 
     @field_validator("time")
     @classmethod
-    def _time_of_day(cls, value: str) -> str:
-        if value != "off" and _TIME_OF_DAY.fullmatch(value) is None:
-            raise ValueError('[scout] time is a time of day as "03:30" (24-hour) or "off"')
-        return value
+    def _schedule_time(cls, value: str) -> str:
+        weekday, _, clock = value.rpartition(" ")
+        days: tuple[str, ...] = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        if value == "off" or (_TIME_OF_DAY.fullmatch(clock) is not None and (clock == value or weekday in days)):
+            return value
+        raise ValueError(
+            '[scout] time must be "off", a daily time such as "03:30", or a weekday and time such as "Mon 03:30"'
+        )
+
+    @property
+    def cron(self) -> str | None:
+        """The scout's schedule in the scheduler's time zone, or no schedule when switched off."""
+        if self.time == "off":
+            return None
+        weekday, _, clock = self.time.rpartition(" ")
+        hour, minute = clock.split(":")
+        return f"{int(minute)} {int(hour)} * * {weekday or '*'}"
 
 
 class RepairConfig(FrozenModel):
