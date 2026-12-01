@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2336](2336.md) | done | 2026-12-01 | The loop mark test reads the row once |
 | [2331](2331.md) | done | 2026-12-01 | A Mail draft is sent once more after Mail crashed before the send |
 | [2330](2330.md) | done | 2026-12-01 | MCP servers may ask Dot to confirm a call |
 | [2324](2324.md) | done | 2026-12-01 | A run works in Dot's browser and never copies a browser's session |
