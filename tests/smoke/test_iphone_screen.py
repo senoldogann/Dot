@@ -372,6 +372,8 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
             }  # fmt: skip
             assert (await client.put("/phone/take", json=signed, headers=key)).status_code == 200
             assert desk.config.take == "idle_then_ask"
+            # The same signature sent again is refused: each is taken once.
+            assert (await client.put("/phone/take", json=signed, headers=key)).status_code == 403
 
 
 def _app(name: str, inner: str) -> str:

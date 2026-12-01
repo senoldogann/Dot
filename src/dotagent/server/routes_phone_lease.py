@@ -69,7 +69,8 @@ class TakeSetting(FrozenModel):
     signature: str = Field(min_length=1, max_length=4096)
 
 
-# How far the second a rule's signature names may be from the daemon's: a signature is used once, and soon.
+# How far the second a rule's signature names may be from the daemon's: a signature is taken within this and once
+# (``spent``, kept as long as it could still be fresh), so a captured one cannot be sent again.
 _TAKE_SKEW_S: int = 300
 _NOT_THE_OWNER: str = (
     "this needs the Face ID of a phone that approves payments (Dot Next asks it); a paired phone's key alone is not "
@@ -99,6 +100,8 @@ def _desk(ctx: ServerContext) -> PhoneDesk:
 def phone_lease_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
     keys: PaymentKeys = PaymentKeys(payment_keys_path())
+    # The rule's signatures taken, by when (item 2342): each is taken once.
+    spent: dict[str, float] = {}
 
     async def _signed(phone: str, message: bytes, signature: str) -> bool:
         """Whether the registered Face ID key of ``phone`` signed ``message`` (item 2342)."""
@@ -143,9 +146,14 @@ def phone_lease_router(ctx: ServerContext) -> APIRouter:
         phone's key may change it (Dot Next asks Face ID first): a run that reads the installation's token could
         otherwise set the phone to be taken unasked."""
         phone: str = asking_phone(http)
-        fresh: bool = abs(time.time() - body.at) <= _TAKE_SKEW_S
+        now: float = time.time()
+        for old, at in tuple(spent.items()):
+            if now - at > 2 * _TAKE_SKEW_S:
+                del spent[old]
+        fresh: bool = abs(now - body.at) <= _TAKE_SKEW_S and body.signature not in spent
         if not fresh or not await _signed(phone, take_message(body.take, body.at), body.signature):
             raise PhoneRefused(_NOT_THE_OWNER, {"take": body.take})
+        spent[body.signature] = now
         desk: PhoneDesk = _desk(ctx)
         await asyncio.to_thread(set_setting, config_path(), "phone", "take", body.take)
         desk.set_take(body.take)
