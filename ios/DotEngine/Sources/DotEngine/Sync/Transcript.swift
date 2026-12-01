@@ -629,6 +629,8 @@ private func runItems(
             }
         case "steer":
             guard let text: String = event.data["text"]?.string, !text.isEmpty else { continue }
+            // An answer to a question the run left (item 2332): the question's own line shows it, once.
+            if event.data["question_id"]?.string != nil { continue }
             if event.data["of_dot"]?.bool == true || event.data["vouches"]?.bool == false {
                 items.append(Built(item: .note(id: "n:\(event.id)", text: text), category: .note, start: event.ts, end: event.ts))
             } else if let timeline {

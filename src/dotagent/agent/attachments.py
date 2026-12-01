@@ -128,6 +128,10 @@ class UserInput(FrozenModel):
     of_dot: bool = False
     # The helper whose report the note is (item 1686), which its ``steer`` event names; ``None`` for any other.
     helper_run_id: str | None = None
+    # The owner's answer to the question ``question_id`` names (item 2332): the question's own line shows it, so its
+    # ``steer`` event names the question for a page to draw it once. A kept step's note names its question too
+    # (item 482) and is drawn as Dot's words.
+    answers_question: bool = False
 
     def owners_own(self) -> bool:
         """Whether these are the owner's own words: a message, the answer to a question, or a queued message they sent
@@ -531,8 +535,13 @@ def steer_event(sent: UserInput, tainted: bool) -> JsonObject:
     nothing (item 482) says so, with whether the run is ``tainted``, as it was before it; a note about a reaction of
     the owner (item 586) says which kind it is, and one that carries the owner's own message on says which, for the
     page to draw. A note of Dot's from another run says ``of_dot``, and a helper's report its ``source``
-    (``helper_report``) and the helper's ``helper_run_id`` (item 1686)."""
-    data: JsonObject = {"text": sent.text, "files": attachment_summary(sent.files)}
+    (``helper_report``) and the helper's ``helper_run_id`` (item 1686). The answer to a question a run left names the
+    question (``question_id``, item 2332): the question's own line shows the answer, so a page draws it once."""
+    data: JsonObject = {
+        "text": sent.text,
+        "files": attachment_summary(sent.files),
+        **({"question_id": sent.question_id} if sent.answers_question and sent.question_id is not None else {}),
+    }
     if sent.vouches:
         return data
     return {

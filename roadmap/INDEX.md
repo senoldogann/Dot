@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2332](2332.md) | done | 2026-12-01 | An answer to a question shows once |
 | [2324](2324.md) | done | 2026-12-01 | A run works in Dot's browser and never copies a browser's session |
 | [2318](2318.md) | done | 2026-12-01 | A login fills on every host of its domain |
 | [2317](2317.md) | done | 2026-12-01 | The phone says when a run's model was replaced |
