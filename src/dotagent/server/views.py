@@ -18,6 +18,7 @@ from dotagent.agent.skill_history import VersionDetail
 from dotagent.agent.skill_proposals import ProposalView
 from dotagent.agent.team_load import BotLoad
 from dotagent.agent.team_review import ReviewEvery, TeamReview
+from dotagent.agent.template_profile import MOST_PROFILE_CHARS
 from dotagent.agent.templates import MOST_TEMPLATE_QUESTIONS, TEMPLATE_ANSWER_CHARS
 from dotagent.agent.welcome import LANGUAGE_CHARS
 from dotagent.browser.look import PageLook
@@ -97,6 +98,8 @@ from dotagent.voice.desktopapp import AppState, VoicePane
 from dotagent.voice.wav import MAX_PIECE_BYTES
 
 _GOAL_CHARS: int = 50_000
+# The longest address an agent's instructions came from (item 2286).
+SOURCE_CHARS: int = 2000
 _TEXT_CHARS: int = 20_000
 _NAME_CHARS: int = 120
 # What the composer picks for one message (item 318): at most this many servers and skills, each by its name.
@@ -1160,6 +1163,22 @@ class AgentRequest(FrozenModel):
     look: AgentLook | None = None
     # What it never does, a line each (item 875); None keeps what a saved agent has, and a new one has none.
     refuses: str | None = Field(default=None, max_length=REFUSES_CHARS)
+    # Where a new agent's instructions came from (item 2286): the address of a template or an import, an http(s) one;
+    # empty or left out for the owner's own. A change of an agent keeps the one it has.
+    source: str = Field(default="", max_length=SOURCE_CHARS, pattern=r"^(https?://\S+)?$")
+
+
+class TemplateImport(FrozenModel):
+    """What the owner imports a bot from (item 2287): text they pasted, or the address of a file, one of the two."""
+
+    text: str = Field(default="", max_length=MOST_PROFILE_CHARS)
+    url: str = Field(default="", max_length=SOURCE_CHARS)
+
+    @model_validator(mode="after")
+    def _one_of_them(self) -> Self:
+        if (self.text.strip() == "") == (self.url.strip() == ""):
+            raise ValueError("give either the text of a profile or the address of one, not both")
+        return self
 
 
 class TemplateUse(FrozenModel):

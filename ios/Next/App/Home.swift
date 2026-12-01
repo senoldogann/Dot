@@ -705,6 +705,9 @@ struct NewBotSheet: View {
     @State private var lacking: Bool = false
     @State private var written: Bool = false
     @State private var problem: SettingsFailure?
+    /// What an import read (item 2287), filling the fields; its actions are the bot's unless the owner gives it every one.
+    @State private var draft: BotDraft?
+    @State private var everyAction: Bool = false
     @FocusState private var nameFocused: Bool
     @FocusState private var instructionsFocused: Bool
 
@@ -738,6 +741,41 @@ struct NewBotSheet: View {
                             description: nil, detail: nil
                         ) { BotTemplatesPage(made: made) }
                         .accessibilityIdentifier("newBot.templates")
+                        NavigationRow(
+                            systemImage: "square.and.arrow.down",
+                            title: String(localized: "Import from text or a link", comment: "New bot: reads a shared profile into the form (item 2287)"),
+                            description: nil, detail: nil
+                        ) { ImportBotPage { read in fill(read) } }
+                        .accessibilityIdentifier("newBot.import")
+                    }
+                    if let draft {
+                        GroupedSection(
+                            header: String(localized: "Imported", comment: "New bot: the section of what an import read"),
+                            footer: String(
+                                localized: "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.",
+                                comment: "New bot: what an imported draft is (item 2287)")
+                        ) {
+                            ListRow(
+                                systemImage: "doc.text",
+                                title: draft.source.isEmpty
+                                    ? String(localized: "From the text you pasted", comment: "New bot: an import of pasted text") : draft.source,
+                                description: String(localized: "It needs: \(draft.needs)", comment: "New bot: what an imported bot needs; the argument is that"),
+                                accessory: .none)
+                        }
+                        GroupedSection(
+                            header: String(localized: "Actions", comment: "New bot: the actions an imported bot may use"),
+                            footer: everyAction
+                                ? String(localized: "It gets every action, as a bot you write does.", comment: "New bot: an imported bot given every action")
+                                : String(
+                                    localized: "It starts with only the actions its job leans on: \(draft.tools.joined(separator: ", ")).",
+                                    comment: "New bot: an imported bot's actions; the argument is their list")
+                        ) {
+                            ToggleRow(
+                                systemImage: "bolt",
+                                title: String(localized: "Give it every action", comment: "New bot: lifts an imported bot's bounds"),
+                                description: nil, isOn: $everyAction)
+                            .accessibilityIdentifier("newBot.everyAction")
+                        }
                     }
                     GroupedSection(header: String(localized: "Name", comment: "Rename alert: the field of the chat's new name"), footer: nil) {
                         TextField(String(localized: "Researcher, Editor, Trader…", comment: "New bot: example names in the name field"), text: $name)
@@ -826,13 +864,30 @@ struct NewBotSheet: View {
             return
         }
         making = true
+        let request: AgentRequest? =
+            draft.map { read in
+                AgentRequest.drafted(
+                    name: name, does: does, instructions: instructions, refuses: read.refuses, tools: everyAction ? nil : read.tools, source: read.source)
+            } ?? AgentRequest.newBot(name: name, does: does, instructions: instructions)
         Task {
-            switch await model.createBot(name: name, does: does, instructions: instructions) {
+            switch await model.createBot(request) {
             case .success(let record): made(record)
             case .failure(let box): problem = box.failure
             }
             making = false
         }
+    }
+
+    /// The fields as an import read them (item 2287), its actions the bot's until the owner gives it every one.
+    private func fill(_ read: BotDraft) {
+        draft = read
+        everyAction = false
+        name = read.name
+        does = read.role
+        instructions = read.instructions
+        written = false
+        lacking = false
+        problem = nil
     }
 
     private func write() {

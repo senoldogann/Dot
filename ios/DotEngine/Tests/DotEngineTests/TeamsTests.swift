@@ -45,4 +45,60 @@ final class TeamsTests: XCTestCase {
         XCTAssertEqual(team.record.agents, ["a1"])
         XCTAssertEqual(team.members.first?.name, "Scout")
     }
+
+    /// Item 2286: the gallery shows Dot's own first, then the catalogue by category in its order; a search keeps the
+    /// templates whose name, role, category or source holds it, and leaves out a group with none.
+    func testTheGalleryGroupsTheCatalogueAndASearchNarrowsIt() throws {
+        let data: Data = Data(
+            #"""
+            [{"id":"copy-editor","name":"Copy Editor","role":"Rewrites a draft","instructions":"…","tools":["read_file"],
+              "look":{"shape":"circle","expression":"happy","colour":"cream"},"needs":"","schedule":"","cron":"","task":"",
+              "refuses":[],"questions":[]},
+             {"id":"gbt-pr-reviewer","name":"PR Reviewer","role":"Risk-first pull request reviewer","instructions":"…",
+              "tools":["read_file","web_fetch"],"look":{"shape":"circle","expression":"happy","colour":"ink"},
+              "needs":"GitHub connected to Dot","schedule":"","cron":"","task":"","refuses":[],"questions":[],
+              "category":"engineering","source":{"collection":"Grok Bot Templates","repo":"cobusgreyling/grok-bot-templates",
+              "path":"templates/engineering/pr-reviewer/template.yaml","commit":"4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+              "author":"Cobus Greyling","licence":"MIT","url":"https://github.com/x"}},
+             {"id":"agb-daily-brief","name":"Daily Brief","role":"Morning briefing","instructions":"…","tools":["read_file"],
+              "look":{"shape":"circle","expression":"happy","colour":"blue"},"needs":"","schedule":"","cron":"","task":"",
+              "refuses":[],"questions":[],"category":"productivity","source":{"collection":"Awesome Grok Bot",
+              "repo":"mergisi/awesome-grokbot","path":"bots/productivity/daily-brief/PROFILE.md",
+              "commit":"6210f2034c5737d1be100e227c8d308d9757ecf4","author":"mergisi","licence":"CC0-1.0","url":"https://github.com/y"}}]
+            """#.utf8)
+        let read: [BotTemplate] = try JSONDecoder().decode([BotTemplate].self, from: data)
+        XCTAssertNil(read[0].source, "one of Dot's own names no source")
+        XCTAssertEqual(read[1].source?.licence, "MIT")
+        let shelf: TemplateShelf = TemplateShelf(own: [read[0]], catalogue: [read[1], read[2]])
+        let label: (String) -> String = { $0 == "engineering" ? "Yazılım" : $0 }
+        let all: [TemplateGroup] = templateGroups(shelf, query: "", label: label, own: "Dot's own")
+        XCTAssertEqual(all.map(\.category), [nil, "productivity", "engineering"], "Dot's own, then the catalogue's order")
+        XCTAssertEqual(templateGroups(shelf, query: " yazılım ", label: label, own: "Dot's own").map(\.id), ["engineering"])
+        XCTAssertEqual(templateGroups(shelf, query: "mergisi", label: label, own: "Dot's own").flatMap(\.templates).map(\.id), ["agb-daily-brief"])
+        XCTAssertEqual(templateGroups(shelf, query: "dot's own", label: label, own: "Dot's own").map(\.id), [""])
+        XCTAssertTrue(templateGroups(shelf, query: "nothing like it", label: label, own: "Dot's own").isEmpty)
+    }
+
+    /// Item 2287: an import's draft is read as the daemon writes it, and the bot made from it names the draft's actions
+    /// (or none, every action, when the owner gave it every one) and keeps where its words came from.
+    func testAnImportsDraftMakesABotWithItsActionsAndItsSource() throws {
+        let data: Data = Data(
+            #"""
+            {"name":"Brand Pulse","role":"Reads mentions","instructions":"You are Brand Pulse.","refuses":["Reply to anyone","Post"],
+             "tools":["read_file","web_fetch"],"needs":"The web","source":"https://raw.githubusercontent.com/a/b/main/PROFILE.md"}
+            """#.utf8)
+        let draft: BotDraft = try JSONDecoder().decode(BotDraft.self, from: data)
+        let request: AgentRequest = try XCTUnwrap(
+            AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: draft.refuses, tools: draft.tools, source: draft.source))
+        let sent: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
+        XCTAssertEqual(sent["tools"] as? [String], ["read_file", "web_fetch"])
+        XCTAssertEqual(sent["refuses"] as? String, "Reply to anyone\nPost")
+        XCTAssertEqual(sent["source"] as? String, draft.source)
+        let every: AgentRequest = try XCTUnwrap(
+            AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: [], tools: nil, source: ""))
+        let open: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(every)) as? [String: Any])
+        XCTAssertNil(open["tools"], "every action: none named")
+        XCTAssertNil(open["source"], "pasted text has no address")
+        XCTAssertNil(AgentRequest.drafted(name: " ", does: "", instructions: "", refuses: [], tools: nil, source: ""))
+    }
 }

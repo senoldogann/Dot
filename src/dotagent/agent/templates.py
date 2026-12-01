@@ -120,6 +120,14 @@ _MAIL: tuple[str, ...] = ("apple_script",)
 _SHELL: tuple[str, ...] = ("shell",)
 _TERMINAL: tuple[str, ...] = ("terminal_open", "terminal_send", "terminal_read", "terminal_close")
 
+# The tool sets a template from outside Dot is made with (items 2286 and 2287, ``template_profile``): the web's, the
+# browser's, the words-and-files set every template names, and the owner's signed-in mailbox, read and drafted in.
+WEB_TOOLS: tuple[str, ...] = _WEB
+BROWSER_TOOLS: tuple[str, ...] = _BROWSER
+TEXT_TOOLS: tuple[str, ...] = _TEXT
+MAILBOX_TOOLS: tuple[str, ...] = ("mail_search", "mail_read", "mail_draft")
+DRAFTS_ONLY: str = _DRAFTS_ONLY
+
 
 def _steps(*lines: str) -> str:
     return "\n".join(f"- {line}" for line in lines)

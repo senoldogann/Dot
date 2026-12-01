@@ -293,6 +293,46 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertEqual(first.frame.minX + first.frame.width / 2, window.midX, accuracy: 1, "\(name): equal insets left and right")
     }
 
+    /// Items 2286 and 2287: the templates hold the catalogue under Dot's own, a search narrows them, and a catalogue
+    /// bot's page says where it comes from; Import reads pasted instructions into the new bot's form, its actions shown
+    /// and every action off. Nothing is made.
+    func testTheTemplatesShowTheCatalogueAndImportFillsTheNewBotForm() throws {
+        let app: XCUIApplication = try launch()
+        XCTAssertTrue(app.buttons["home.bot.dot"].waitForExistence(timeout: 20), "Dot, featured on the home")
+        app.buttons["home.newBot"].tap()
+        app.buttons["home.newBot.bot"].tap()
+
+        let importRow: XCUIElement = app.buttons["newBot.import"]
+        XCTAssertTrue(importRow.waitForExistence(timeout: 10))
+        importRow.tap()
+        let text: XCUIElement = app.textViews["import.text"].exists ? app.textViews["import.text"] : app.textFields["import.text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        text.tap()
+        text.typeText("You are Brand Pulse, a bot that reads public mentions of the brand on the web and drafts a short digest.")
+        shot(app, "import")
+        app.buttons["import.read"].tap()
+        let every: XCUIElement = app.switches["newBot.everyAction"]
+        XCTAssertTrue(every.waitForExistence(timeout: 20), "the form, filled, shows the draft's actions")
+        XCTAssertEqual(every.value as? String, "0", "every action is off: the draft's actions only")
+        shot(app, "import-form")
+
+        let templates: XCUIElement = app.buttons["newBot.templates"]
+        XCTAssertTrue(templates.waitForExistence(timeout: 10))
+        templates.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'template.'")).firstMatch.waitForExistence(timeout: 20))
+        let search: XCUIElement = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "a search over the ready-made bots")
+        search.tap()
+        search.typeText("mergisi")
+        let catalogued: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'template.agb-'")).firstMatch
+        XCTAssertTrue(catalogued.waitForExistence(timeout: 10), "a catalogue bot of awesome-grokbot")
+        XCTAssertFalse(app.buttons["template.copy-editor"].exists, "the search leaves Dot's own that do not hold it")
+        shot(app, "catalogue")
+        catalogued.tap()
+        XCTAssertTrue(app.buttons["template.source"].waitForExistence(timeout: 10), "where its words come from")
+        shot(app, "catalogue-template")
+    }
+
     /// The "+" (PLAN §27): a bot from a template, its question answered and its schedule added switched off; then a group
     /// chat of Scribe, the seeded bot, whose box starts a chat with the team. The script reads both on the daemon's side.
     func testThePlusMakesABotFromATemplateAndAGroupChat() throws {
