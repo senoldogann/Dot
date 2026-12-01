@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2406](2406.md) | done | 2026-12-02 | Code mode cleans up a cancelled bridge and probes each protected path set |
 | [2405](2405.md) | done | 2026-12-02 | Terminal idle cleanup continues after a failed round |
 | [2404](2404.md) | done | 2026-12-02 | Outside-triggered schedule runs keep their trust boundary and checks stop their process group |
 | [2403](2403.md) | done | 2026-12-02 | The daily numbers count active thumbs down and the tokens of delegated helpers |
