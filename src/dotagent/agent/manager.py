@@ -3518,8 +3518,8 @@ class RunManager:
         working: RunHandle | None = self._active_on(message.thread_id)
         if asked is not None and (working is None or not await self._takes_answers_of(working, asked)):
             raise InvalidValueError(
-                "the answer to a question goes on with the task that asked, not with the run at work: it stays in the "
-                "queue",
+                "the answer to a question or a kept step goes on with the task that asked, not with the run at "
+                "work: it stays in the queue",
                 {"message_id": message_id, "thread_id": message.thread_id, "approval_id": message.answers},
             )
         if working is None:
@@ -3536,8 +3536,8 @@ class RunManager:
                 # taken the chat.
                 if not await self._takes_answers_of(handle, asked):
                     raise InvalidValueError(
-                        "the answer to a question goes on with the task that asked, not with the run at work: it stays "
-                        "in the queue",
+                        "the answer to a question or a kept step goes on with the task that asked, not with the "
+                        "run at work: it stays in the queue",
                         {"message_id": message_id, "thread_id": taken.thread_id, "approval_id": question.id},
                     )
                 try:
@@ -4173,7 +4173,7 @@ class RunManager:
             and not await self._takes_answers_of(active, asked)
         ):
             # Another task works on the thread now: the answer is the task's that kept the step, so it waits in the
-            # thread's queue and starts that task's continuation once the run at work has ended (:meth:`_start_kept`),
+            # thread's queue and starts that task's continuation once the run at work has ended (:meth:`_start_answer`),
             # as the answer to one of its questions does (item 1984); the run that goes on with the task takes it.
             waiting: QueuedMessage = await self._runtime.store.add_queued_answer(asked, record.id, said, source)
             await self._queue_changed(asked.thread_id, None, None, None)
