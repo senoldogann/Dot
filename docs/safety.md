@@ -307,7 +307,9 @@ payment's card only with a proof that you gave it yourself, judged in `ApprovalB
   PIN) signs the card's own challenge. A passkey is added in Settings › Phone (`POST /api/payments/passkeys`) and
   answers nothing until a paired iPhone confirms it after Face ID (`POST /api/payments/passkeys/{id}/confirm`), so one a
   task made with the installation's token approves nothing. Passkeys need a secure page with a name: Dot at its
-  Tailscale name or at `localhost`, not at an address of numbers.
+  Tailscale name or at `localhost`, not at an address of numbers: at one (Dot.app loads `127.0.0.1`), Settings › Phone
+  offers no **Add a passkey** and says to open Dot at its Tailscale name, and a payment's Allow says to approve it in
+  Dot Next (item 2379).
 
 A yes without a proof that holds is refused (403) and the card stays open; a no needs none, and so does a hand-off's
 yes, which says you paid yourself. No click in Dot's window, no tap WebDriverAgent makes, no "don't ask again", no
