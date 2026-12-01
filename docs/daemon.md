@@ -622,9 +622,14 @@ tables, image galleries and choices, whose tap writes the chosen words into the 
 choice does; while a message is half-written the tap is refused ("Finish the message in the composer first"), so your
 draft is never lost. A channel's step line for the call says "showed cards in the web view": the channel draws none.
 Social posts (item 2188) are post cards set as X or LinkedIn sets a post: the account's round face, its name (for your
-own post **Posted** or **Draft**) and handle, the text as written, a copy button and one action across the foot, **Open
-on X** (or LinkedIn) for a posted post and **Use this draft** for a draft (the daemon shares a draft through `POST /post-shares`, item 2356, [Runs](runs.md); the cards' Share button is item 2358's), which writes its words into the message box
-and sends nothing, as a choice does. A reply draft shows the post it answers above it, the author's name, verified mark
+own post **Posted** or **Draft**) and handle, the text as written, a copy button and the actions across the foot:
+**Open on X** (or the post's platform) for a posted post; **Discard** and **Share** (**Reply** for a reply) for a draft,
+which publish it through `POST /post-shares` (item 2358, [Runs](runs.md)), with **Use this draft** in the card's menu,
+which writes its words into the message box and sends nothing, as a choice does. The card then says where its share
+stands: queued with its time ("Shares at 19:30") and **Cancel**, "Sharing…", **Posted** with **Open on X**, the reason
+and **Try again**, "May have been posted" with **Open profile**, or **Cancelled**; the first Share on a platform with no
+account of yours set asks on the card which account to post as. Share is off, saying why, for a draft with characters
+you cannot see, with pictures, on Instagram, or from an earlier Dot. A reply draft shows the post it answers above it, the author's name, verified mark
 and handle, the two faces joined by a thread line; a short note of the run's stands quietly under the text. Your own
 handle, when the run leaves the author out, is the one of Settings › Mentions. Posts next to each other scroll sideways
 as one row, the cards as tall as each other. A daemon's word that a draft was cancelled dims it as **Cancelled**; one

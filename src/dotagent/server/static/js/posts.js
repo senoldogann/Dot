@@ -1,6 +1,7 @@
 // What the social post card (item 2188, `postcard.js`) reads of a post, pure so it can be tested alone
-// (tests/js/posts.test.js): which address opens a post, how an earlier Dot's draft is read as a post, and the handle as
-// the card writes it.
+// (tests/js/posts.test.js): which address opens a post, how an earlier Dot's draft is read as a post, the handle as the
+// card writes it, and what became of the owner's Share (item 2358): the daemon's `post_draft_settled` read into the
+// card's state, and why a draft cannot be shared, as the daemon refuses it (`posts/shares.py`).
 
 import { productLink } from "./products.js";
 
@@ -11,8 +12,37 @@ import { productLink } from "./products.js";
  * @typedef {{kind: "post", platform: string, state: "draft" | "posted", text: string, author: Author | null,
  *   url: string | null, in_reply_to: Replied | null, note: string | null, media: Media[]}} Post
  * @typedef {{kind: "post_draft", platform: string, account: string, text: string, media: Media[]}} PostDraft
- * @typedef {{status: "cancelled"} | {status: "published", text: string, url: string}} DraftOutcome
+ * @typedef {"draft" | "queued" | "sharing" | "published" | "failed" | "unknown" | "cancelled"} ShareStatus
+ * @typedef {{status: ShareStatus, shareId: string | null, url: string | null, error: string | null,
+ *   dueAt: number | null, text: string | null, handle: string | null}} DraftOutcome
  */
+
+/** The states a card hears, as `posts/shares.py` names them (`SettledStatus`). */
+const SHARE_STATUSES = /** @type {ShareStatus[]} */ (["draft", "queued", "sharing", "published", "failed", "unknown", "cancelled"]);
+/** A share's state in the store (`PostShareState`) as the card says it (`_STATUS_OF`). */
+const STATUS_OF_STATE = /** @type {Record<string, ShareStatus>} */ ({
+  queued: "queued",
+  sharing: "sharing",
+  shared: "published",
+  failed: "failed",
+  unknown: "unknown",
+  discarded: "cancelled",
+});
+// The characters Unicode counts as control or format characters, but a line break, the zero-width joiner and the tags
+// of a subdivision's flag, which a draft may hold (`hidden_characters`).
+const HIDDEN = /[\p{Cc}\p{Cf}]/u;
+const ALLOWED_HIDDEN = new Set(["\n", "‍"]);
+const TAGS_FIRST = 0xe0020;
+const TAGS_LAST = 0xe007f;
+// Where an account's own page is, for a share that may have been posted ("Open profile"); Mastodon's is on its instance.
+const PROFILES = /** @type {Record<string, string>} */ ({
+  x: "https://x.com/{handle}",
+  linkedin: "https://www.linkedin.com/in/{handle}/",
+  facebook: "https://www.facebook.com/{handle}",
+  threads: "https://www.threads.net/@{handle}",
+  bluesky: "https://bsky.app/profile/{handle}",
+  instagram: "https://www.instagram.com/{handle}/",
+});
 
 /**
  * The platforms a post card knows, their names and the hosts of their posts' pages, as `cards.py` checks them (item
@@ -90,4 +120,115 @@ export function settledLink(url, platform) {
 /** "@handle", or nothing for an account with none. @param {Author} author */
 export function handleText(author) {
   return author.handle === "" ? "" : `@${author.handle}`;
+}
+
+/** @param {unknown} value */
+function textOrNull(value) {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+/**
+ * The card's state a `post_draft_settled` event's data says (`settled_data`), or `null` for data that is not one: an
+ * unknown status, or a published post without its words and address.
+ * @param {Record<string, unknown>} data
+ * @returns {DraftOutcome | null}
+ */
+export function draftOutcome(data) {
+  const status = SHARE_STATUSES.find((known) => known === data.status);
+  if (status === undefined) {
+    return null;
+  }
+  const text = typeof data.text === "string" && data.text.trim() !== "" ? data.text : null;
+  const url = textOrNull(data.url);
+  if (status === "published" && (text === null || url === null)) {
+    return null;
+  }
+  const due = data.due_at;
+  return {
+    status,
+    shareId: textOrNull(data.share_id),
+    url,
+    error: textOrNull(data.error),
+    dueAt: status === "queued" && typeof due === "number" && Number.isFinite(due) ? due : null,
+    text,
+    handle: textOrNull(data.handle),
+  };
+}
+
+/**
+ * The card's state the answer to a press says (a `PostShareRecord`), as the event that follows it will.
+ * @param {Record<string, unknown>} record
+ * @returns {DraftOutcome | null}
+ */
+export function outcomeOfShare(record) {
+  const status = typeof record.state === "string" ? STATUS_OF_STATE[record.state] : undefined;
+  if (status === undefined) {
+    return null;
+  }
+  return draftOutcome({
+    status,
+    share_id: record.id,
+    url: record.url,
+    error: record.error,
+    due_at: record.due_at,
+    text: record.text,
+    handle: record.handle,
+  });
+}
+
+/**
+ * The characters of `text` the owner cannot see or that turn its direction, as `U+XXXX`, each once, as the daemon finds
+ * them (`hidden_characters`): a draft that holds one is not shared.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function hiddenCharacters(text) {
+  const found = new Set();
+  for (const character of text) {
+    const code = character.codePointAt(0) ?? 0;
+    if (ALLOWED_HIDDEN.has(character) || (code >= TAGS_FIRST && code <= TAGS_LAST) || !HIDDEN.test(character)) {
+      continue;
+    }
+    found.add(`U+${code.toString(16).toUpperCase().padStart(4, "0")}`);
+  }
+  return [...found];
+}
+
+/**
+ * Why the draft cannot be shared, as the key of the words the card says, or `null` when it can: an earlier Dot's draft
+ * or a platform the daemon does not share on, Instagram (a post there needs a picture), a post with pictures, hidden
+ * characters. The daemon refuses each of these itself (`PostShares.share`); the card says it before the press.
+ * @param {Post} post
+ * @param {boolean} current whether the stored card is a `post`, not an earlier Dot's `post_draft`
+ * @returns {"posts.shareOffPlatform" | "posts.shareOffInstagram" | "posts.shareOffMedia" | "posts.shareOffHidden" | null}
+ */
+export function shareBlock(post, current) {
+  if (!current || !(post.platform in PLATFORMS)) {
+    return "posts.shareOffPlatform";
+  }
+  if (post.platform === "instagram") {
+    return "posts.shareOffInstagram";
+  }
+  if (post.media.length > 0) {
+    return "posts.shareOffMedia";
+  }
+  return hiddenCharacters(post.text).length > 0 ? "posts.shareOffHidden" : null;
+}
+
+/**
+ * The account's own page on its platform, for a share that may have been posted ("Open profile"): `null` without a
+ * handle, or for one that is not a handle there.
+ * @param {string} platform
+ * @param {string | null} handle
+ * @returns {string | null}
+ */
+export function profileLink(platform, handle) {
+  const bare = (handle ?? "").trim().replace(/^@/, "");
+  if (platform === "mastodon") {
+    const [user = "", instance = "", ...rest] = bare.split("@");
+    const fits = rest.length === 0 && /^[A-Za-z0-9_]{1,30}$/.test(user) && /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(instance);
+    return fits ? `https://${instance.toLowerCase()}/@${user}` : null;
+  }
+  const pattern = PROFILES[platform];
+  return pattern === undefined || !/^[A-Za-z0-9._-]{1,100}$/.test(bare) ? null : pattern.replace("{handle}", bare);
 }

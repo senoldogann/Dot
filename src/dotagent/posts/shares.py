@@ -187,13 +187,15 @@ def fenced_text(text: str, nonce: str) -> str:
 
 def settled_data(share: PostShareRecord) -> JsonObject:
     """What the card hears of ``share`` (``post_draft_settled``): the card, the share's state as the card says it, the
-    post's address and words once posted, why it failed or may have posted, when it is due, and the share's id."""
+    post's address and words once posted, why it failed or may have posted, when it is due, the share's id and the
+    account it goes out as (the card's "Open profile" for a share that may have been posted)."""
     status: SettledStatus = _STATUS_OF[share.state]
     data: JsonObject = {
         "cards_event_id": share.event_id,
         "card_index": share.card_index,
         "status": status,
         "share_id": share.id,
+        "handle": share.handle,
         "url": share.url,
         "error": share.error,
         "due_at": share.due_at if share.state == "queued" else None,
@@ -210,6 +212,7 @@ def draft_again_data(share: PostShareRecord) -> JsonObject:
         "card_index": share.card_index,
         "status": "draft",
         "share_id": None,
+        "handle": None,
         "url": None,
         "error": None,
         "due_at": None,

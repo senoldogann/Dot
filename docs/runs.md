@@ -1119,8 +1119,9 @@ and stored with the other images. A choice, like a page's, writes its words into
 words are the run's own, which a run that read untrusted pages can word, so only your send makes them your message;
 while the box holds a half-written message the tap is refused, so that draft is never lost. Dot Next draws the chart
 cards natively where they were shown, live and after a cold reopen (Swift Charts, in Dot's chart palette; a chart that
-breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft puts
-the words in the composer after any draft there); it does not draw the other cards (tables, choices, image galleries),
+breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft, in
+a draft's menu, puts the words in the composer after any draft there; Share, Reply and Discard, and where a share
+stands, as on the web, item 2358); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
 
 **Sharing a post card (item 2356).** A post card's draft is published by the owner's press alone, and only with its
@@ -1152,8 +1153,9 @@ at your profile") when one of its steps was classified as a public post, else `f
 `POST /api/post-shares/{id}/retry` queues again; a share a stopped daemon left at work is `unknown` at the next start.
 Every change is a `post_draft_settled` event on the card's run (`cards_event_id`, `card_index`, `status` — `draft`,
 `queued`, `sharing`, `published` with the words and `url`, `failed`, `unknown` or `cancelled` for a discarded card —,
-`url`, `error`, `due_at`, `share_id`), on the lifecycle stream as it happens and replayed after the run's end when the
-chat is opened later. A chat's shares go with it. Asked to prepare, draft or suggest posts or replies, a run shows
+`url`, `error`, `due_at`, `share_id`, `handle`), on the lifecycle stream as it happens, replayed after the run's end
+when the chat is opened later, and in the chat view's `shown_events` for the phone. A share run's opening is drawn as
+Dot's note, not as your message. A chat's shares go with it. Asked to prepare, draft or suggest posts or replies, a run shows
 them as post cards' drafts (a reply with the post it answers in `in_reply_to`) and posts nothing; asked to post, it
 posts (item 2359).
 

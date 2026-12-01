@@ -5141,20 +5141,23 @@ class Store:
         )
         return [_event(row) for row in rows]
 
-    async def shown_events_for_runs(self, run_ids: Sequence[str], page_kind: str, cards_kind: str) -> list[EventRecord]:
-        """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events and
+    async def shown_events_for_runs(
+        self, run_ids: Sequence[str], page_kind: str, cards_kind: str, settled_kind: str
+    ) -> list[EventRecord]:
+        """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events,
         those of their ``cards_kind`` events that hold a chart, a products card or a social post (``post``, and an
-        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws. A card event of tables or choices alone is
-        left out by the query itself, so its rows (up to 40 by 8 cells) are never read."""
+        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws, and their ``settled_kind`` events, what
+        became of a post card's Share (item 2358). A card event of tables or choices alone is left out by the query
+        itself, so its rows (up to 40 by 8 cells) are never read."""
         if not run_ids:
             return []
         marks: str = ", ".join("?" for _ in run_ids)
         rows = await self._all(
-            f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind = ? OR (kind = ? AND EXISTS ("
+            f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind IN (?, ?) OR (kind = ? AND EXISTS ("
             "SELECT 1 FROM json_each(events.data, '$.cards') WHERE CASE WHEN json_each.type = 'object' "
             "THEN json_extract(json_each.value, '$.kind') END IN ('chart', 'products', 'post', 'post_draft')"
             "))) ORDER BY id",
-            (*run_ids, page_kind, cards_kind),
+            (*run_ids, page_kind, settled_kind, cards_kind),
         )
         return [_event(row) for row in rows]
 

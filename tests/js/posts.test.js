@@ -4,7 +4,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { handleText, platformName, postLink, postOf, settledLink } from "../../src/dotagent/server/static/js/posts.js";
+import {
+  draftOutcome,
+  handleText,
+  hiddenCharacters,
+  outcomeOfShare,
+  platformName,
+  postLink,
+  postOf,
+  profileLink,
+  settledLink,
+  shareBlock,
+} from "../../src/dotagent/server/static/js/posts.js";
 
 test("a post opens only on its own platform's site, over plain https", () => {
   assert.equal(postLink("https://x.com/owner/status/1", "x"), "https://x.com/owner/status/1");
@@ -55,4 +66,87 @@ test("a draft turns posted only on a post's own page: on X its status address wi
     assert.equal(settledLink(bad, "x"), null, bad);
   }
   assert.equal(settledLink("https://www.linkedin.com/feed/update/urn:li:activity:1", "linkedin"), "https://www.linkedin.com/feed/update/urn:li:activity:1");
+});
+
+// What became of a Share (item 2358): the daemon's `post_draft_settled` (`posts/shares.py` `settled_data`) as the card's state.
+const SETTLED = { cards_event_id: 7, card_index: 1, share_id: "shr_1", url: null, error: null, due_at: null, handle: "owner_x" };
+
+test("each state a share is in reads as the card's state, with only what that state shows", () => {
+  assert.deepEqual(draftOutcome({ ...SETTLED, status: "queued", due_at: 1_800_000_000 }), {
+    status: "queued",
+    shareId: "shr_1",
+    url: null,
+    error: null,
+    dueAt: 1_800_000_000,
+    text: null,
+    handle: "owner_x",
+  });
+  assert.equal(draftOutcome({ ...SETTLED, status: "sharing", due_at: 1_800_000_000 })?.dueAt, null, "only a queued share has a time");
+  const posted = draftOutcome({ ...SETTLED, status: "published", url: "https://x.com/owner_x/status/9", text: "Hello" });
+  assert.equal(posted?.url, "https://x.com/owner_x/status/9");
+  assert.equal(posted?.text, "Hello");
+  assert.equal(draftOutcome({ ...SETTLED, status: "failed", error: "The page asked for a sign-in." })?.error, "The page asked for a sign-in.");
+  assert.equal(draftOutcome({ ...SETTLED, status: "unknown", error: "may have posted" })?.status, "unknown");
+  assert.equal(draftOutcome({ ...SETTLED, status: "cancelled" })?.status, "cancelled");
+  assert.deepEqual(draftOutcome({ cards_event_id: 7, card_index: 1, status: "draft", share_id: null, url: null, error: null, due_at: null, handle: null }), {
+    status: "draft",
+    shareId: null,
+    url: null,
+    error: null,
+    dueAt: null,
+    text: null,
+    handle: null,
+  });
+  // An earlier Dot's word that a draft was published or cancelled, without the fields item 2356 added.
+  assert.equal(draftOutcome({ cards_event_id: 7, card_index: 1, status: "cancelled" })?.status, "cancelled");
+  assert.equal(draftOutcome({ status: "published", text: "Hi", url: "https://x.com/a/status/1" })?.shareId, null);
+});
+
+test("a settled word the card cannot draw is not read", () => {
+  assert.equal(draftOutcome({ ...SETTLED, status: "posted" }), null);
+  assert.equal(draftOutcome({ ...SETTLED, status: "published", url: "https://x.com/owner_x/status/9", text: " " }), null);
+  assert.equal(draftOutcome({ ...SETTLED, status: "published", url: null, text: "Hello" }), null);
+  assert.equal(draftOutcome({ ...SETTLED, status: "queued", due_at: "19:30" })?.dueAt, null);
+});
+
+test("the answer to a press reads as the event that follows it", () => {
+  const record = { id: "shr_1", state: "queued", due_at: 1_800_000_000, url: null, error: null, text: "Hello", handle: "owner_x" };
+  assert.equal(outcomeOfShare(record)?.status, "queued");
+  assert.equal(outcomeOfShare(record)?.dueAt, 1_800_000_000);
+  assert.equal(outcomeOfShare({ ...record, state: "shared", url: "https://x.com/owner_x/status/9" })?.status, "published");
+  assert.equal(outcomeOfShare({ ...record, state: "discarded" })?.status, "cancelled");
+  assert.equal(outcomeOfShare({ ...record, state: "lost" }), null);
+});
+
+test("hidden and direction-changing characters are found as the daemon finds them; emoji joiners and line breaks are not", () => {
+  assert.deepEqual(hiddenCharacters("Plain words\nand a line"), []);
+  assert.deepEqual(hiddenCharacters("Family 👨‍👩‍👧 and a flag 🏴\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}"), []);
+  assert.deepEqual(hiddenCharacters("Pay ‮evil‬ here​ and ​"), ["U+202E", "U+202C", "U+200B"]);
+  assert.deepEqual(hiddenCharacters("tab\there\u0007"), ["U+0009", "U+0007"]);
+});
+
+/** @param {Partial<import("../../src/dotagent/server/static/js/posts.js").Post>} parts */
+function draft(parts) {
+  return { kind: /** @type {const} */ ("post"), platform: "x", state: /** @type {const} */ ("draft"), text: "Hi", author: null, url: null, in_reply_to: null, note: null, media: [], ...parts };
+}
+
+test("Share is off with its reason where the daemon would refuse the draft", () => {
+  assert.equal(shareBlock(draft({}), true), null);
+  assert.equal(shareBlock(draft({ platform: "mastodon" }), true), null);
+  assert.equal(shareBlock(draft({ platform: "instagram" }), true), "posts.shareOffInstagram");
+  assert.equal(shareBlock(draft({ media: [{ name: "0123456789abcdef01234567.png", alt: "Shot" }] }), true), "posts.shareOffMedia");
+  assert.equal(shareBlock(draft({ text: "Hi‮" }), true), "posts.shareOffHidden");
+  assert.equal(shareBlock(draft({ platform: "Pinterest" }), true), "posts.shareOffPlatform");
+  assert.equal(shareBlock(draft({}), false), "posts.shareOffPlatform", "an earlier Dot's post_draft has no Share");
+});
+
+test("a share that may have been posted opens the account's own page on its platform", () => {
+  assert.equal(profileLink("x", "owner_x"), "https://x.com/owner_x");
+  assert.equal(profileLink("x", "@owner_x"), "https://x.com/owner_x");
+  assert.equal(profileLink("bluesky", "owner.bsky.social"), "https://bsky.app/profile/owner.bsky.social");
+  assert.equal(profileLink("threads", "owner"), "https://www.threads.net/@owner");
+  assert.equal(profileLink("mastodon", "owner@Mastodon.Social"), "https://mastodon.social/@owner");
+  for (const [platform, handle] of [["x", null], ["x", ""], ["x", "a/b"], ["x", "a@b.c"], ["mastodon", "owner"], ["mastodon", "a@b@c.d"], ["pinterest", "owner"]]) {
+    assert.equal(profileLink(platform ?? "", handle ?? null), null, `${platform} ${handle}`);
+  }
 });

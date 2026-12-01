@@ -396,15 +396,26 @@ final class ChatUITests: XCTestCase {
             postedShot.lifetime = .keepAlways
             add(postedShot)
 
-            let use: XCUIElement = app.buttons.matching(identifier: "postUse").firstMatch
-            XCTAssertTrue(use.waitForExistence(timeout: 5), name)
-            for _ in 0..<4 where !use.isHittable { app.swipeUp() }
+            // A draft's foot is Discard and Reply (item 2358); "Use this draft" is in the card's menu. The second reply was
+            // shared and waits for its time, with Cancel.
+            let more: XCUIElement = app.buttons.matching(identifier: "postMore").firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 5), name)
+            for _ in 0..<4 where !more.isHittable { app.swipeUp() }
+            XCTAssertTrue(app.buttons.matching(identifier: "postShare").firstMatch.exists, "\(name): a draft has Share")
+            XCTAssertTrue(app.buttons.matching(identifier: "postDiscard").firstMatch.exists, "\(name): a draft has Discard")
+            XCTAssertTrue(app.buttons["Reply"].exists, "\(name): a reply draft's Share says Reply")
+            XCTAssertTrue(app.buttons.matching(identifier: "postCancel").firstMatch.exists, "\(name): a queued share has Cancel")
+            XCTAssertTrue(
+                app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Shares at '")).firstMatch.exists, "\(name): a queued share says its time")
             XCTAssertTrue(app.staticTexts["Diego Ramos"].exists, "\(name): the reply shows the post it answers")
             XCTAssertTrue(app.staticTexts["Answers his point first"].exists, "\(name): the note is shown")
             let replyShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
             replyShot.name = "post-cards-replies-\(name)"
             replyShot.lifetime = .keepAlways
             add(replyShot)
+            more.tap()
+            let use: XCUIElement = app.buttons["Use this draft"]
+            XCTAssertTrue(use.waitForExistence(timeout: 5), name)
             use.tap()
             let field: XCUIElement = app.descendants(matching: .any)["composer.field"]
             XCTAssertTrue(field.waitForExistence(timeout: 5), name)
