@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2385](2385.md) | done | 2026-12-01 | A run on the Claude plan's extra usage is not ended as limited |
 | [2384](2384.md) | done | 2026-12-01 | A channel's stop and tells reach the tasks that run beside each other in its chat |
 | [2382](2382.md) | done | 2026-12-01 | The desktop app makes the UI's window before the installer's goes |
 | [2381](2381.md) | done | 2026-12-01 | A try of a schedule whose agent was deleted is dropped |

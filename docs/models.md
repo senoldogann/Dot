@@ -602,8 +602,10 @@ answer keeps its words, Ollama's too.
   fails, is stopped or is cut at its limits lets the session go, and so does a rewind, and the next run starts a new
   one that hears the chat with its first message. The run's limits
   (`run_max_minutes`, `run_max_tokens`) bind it as they bind OpenCode's agent, and a reply cut at the model's output
-  limit ends the run failed. When the plan's window is used up, the run ends failed and says which window and when it
-  resets: nothing moves the run to another model on its own. A program that writes nothing for
+  limit ends the run failed. When the plan's window is used up and your plan's extra usage does not take the calls
+  past it, the run ends failed and says which window and when it resets: nothing moves the run to another model on its
+  own. A run on extra usage goes on (item 2385), and a passing "rate limit" of the API is a failure, not the plan's
+  limit; an eval stops at a window used up all the same, as extra usage is paid. A program that writes nothing for
   `[providers.claude_code] silence_s` (600 s) while none of Dot's tools works for it is ended, and the run fails saying
   so. A program that ends before its result with nobody ending it (killed from outside, crashed, exited by itself) is
   a cut, and the run is not lost (items 1580 and 1581). Dot says how the program ended, in the log line
