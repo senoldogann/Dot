@@ -1,7 +1,7 @@
 """The sidebar's sections show three rows each (item 2281, the owner's ask of 2026-12-01): the rest stand behind a Show
 more that says how many, opens them, says Show less once open and keeps that over a reload; the chat open on the page
-stands in its section wherever it is; a search lists everything it finds. Scripted runs, served by a real server,
-wide and on a phone."""
+stands in its section wherever it is; a search lists everything it finds. And Dot's messages stand in a bubble or plain
+as Settings › Appearance chooses (item 2283). Scripted runs, served by a real server, wide and on a phone."""
 
 import asyncio
 import time
@@ -183,4 +183,33 @@ async def test_the_chat_open_on_the_page_stands_in_its_section_wherever_it_is(
         await expect(rows.last).to_have_attribute("aria-current", "page")
         await expect(_today(page).get_by_role("button", name="Show 2 more")).to_be_visible()
     finally:
+        await page.close()
+
+
+async def test_dots_messages_stand_in_a_bubble_or_plain_as_the_settings_choose(
+    browser: Browser, address: str, chats: list[RunRecord]
+) -> None:
+    page: Page = await _page(browser, address, 1280)
+    words: Locator = page.locator(".answer > .prose").first
+    fill: str = "(node) => getComputedStyle(node).backgroundColor"
+    try:
+        await page.goto(f"{address}/#/runs/{chats[-1].id}")
+        await expect(words).to_contain_text("Done: call mum.")
+        assert await words.evaluate(fill) != "rgba(0, 0, 0, 0)", "Dot's words stand in a bubble by default"
+        await page.goto(f"{address}/#/settings/appearance")
+        choice: Locator = page.get_by_role("group", name="Dot's messages")
+        await expect(choice.get_by_role("button", name="In a bubble")).to_have_attribute("aria-pressed", "true")
+        await choice.get_by_role("button", name="Plain").click()
+        await page.goto(f"{address}/#/runs/{chats[-1].id}")
+        await expect(words).to_contain_text("Done: call mum.")
+        assert await words.evaluate(fill) == "rgba(0, 0, 0, 0)", "plain words stand on no fill"
+        assert await words.evaluate("(node) => getComputedStyle(node).paddingLeft") == "0px"
+        # The owner's own bubble keeps its fill.
+        mine: Locator = page.locator(".bubble.user").first
+        assert await mine.evaluate(fill) != "rgba(0, 0, 0, 0)"
+        # The choice is kept, and painted before the first paint after a reload.
+        await page.reload()
+        assert await page.evaluate("document.documentElement.dataset.dotMessages") == "plain"
+    finally:
+        await page.evaluate("localStorage.removeItem('dot.messageStyle')")
         await page.close()
