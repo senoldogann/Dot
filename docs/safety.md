@@ -1260,7 +1260,8 @@ a run, and neither asks you:
   `~/Library/LaunchAgents`, where launchd finds the jobs it starts at a login. Nor can it look up the clipboard's
   service (item 534: no `pbpaste`, no `the clipboard` of an AppleScript, no `NSPasteboard`, whatever the line says;
   `pbcopy` fails too, `desktop_clipboard_write` puts text there from Dot's own process). Nor can it reach any address at
-  the ports of WebDriverAgent on your iPhone, 8100 and 9100 (item 2337): WebDriverAgent asks for no password, and only
+  the ports of WebDriverAgent on your iPhone, 8100, 9100 and the port of each address of `[phone] wda_urls` (items
+  2337, 2345): WebDriverAgent asks for no password, and only
   the phone tools, with their handover and rules, drive the phone ([Dot and your iPhone](phone-control.md)). These
   rules are best-effort, as the guard's are. An application that is open is still driven (Mail, Calendar), with its own powers; `desktop_open_app`
   opens one from Dot's own process, and asks first for one whose bundle is not on the sealed system volume, however it
