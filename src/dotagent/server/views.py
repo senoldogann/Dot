@@ -18,6 +18,7 @@ from dotagent.agent.skill_history import VersionDetail
 from dotagent.agent.skill_proposals import ProposalView
 from dotagent.agent.team_load import BotLoad
 from dotagent.agent.team_review import ReviewEvery, TeamReview
+from dotagent.agent.template_profile import MOST_PROFILE_CHARS
 from dotagent.agent.templates import MOST_TEMPLATE_QUESTIONS, TEMPLATE_ANSWER_CHARS
 from dotagent.agent.welcome import LANGUAGE_CHARS
 from dotagent.browser.look import PageLook
@@ -53,7 +54,6 @@ from dotagent.llm.types import Effort, OneMessage, Speed, WindowSource
 from dotagent.mcp.catalogue import ServiceKind
 from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
 from dotagent.notify.keys import keys_problem
-from dotagent.notify.leases import LeaseState
 from dotagent.policy.types import ApprovalMode
 from dotagent.repair.claude import ClaudeAccount, WorkerChoice
 from dotagent.repair.night import FastSeen, LiveSession, RepairSession
@@ -98,6 +98,8 @@ from dotagent.voice.desktopapp import AppState, VoicePane
 from dotagent.voice.wav import MAX_PIECE_BYTES
 
 _GOAL_CHARS: int = 50_000
+# The longest address an agent's instructions came from (item 2286).
+SOURCE_CHARS: int = 2000
 _TEXT_CHARS: int = 20_000
 _NAME_CHARS: int = 120
 # What the composer picks for one message (item 318): at most this many servers and skills, each by its name.
@@ -294,28 +296,6 @@ class LiveStartRegistration(FrozenModel):
     .pushToStartTokenUpdates`` gives it to the app (iOS 17.2 and later), in hex."""
 
     token: str = Field(pattern=APNS_TOKEN)
-
-
-class ActivityRequest(FrozenModel):
-    """What the iPhone app says of itself (item 1420): ``foreground`` (with the chat on screen, a thread id, when it
-    shows one, and for how many seconds this holds: 45 when it names none, at most 90) or ``background``, which ends the
-    lease at once. The daemon only records ``chat`` with the lease and says it back: the quiet holds for every chat, so
-    it changes nothing yet."""
-
-    state: LeaseState
-    chat: str | None = Field(default=None, min_length=1, max_length=64)
-    ttl_s: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-
-
-class ActivityLeaseView(FrozenModel):
-    """The lease the daemon holds for the phone after :class:`ActivityRequest` (item 1420): how long it holds
-    (``ttl_s``, as capped) and until when (``expires_at``, seconds since the epoch); a ``background`` has none (0 and
-    ``None``)."""
-
-    state: LeaseState
-    chat: str | None
-    ttl_s: float
-    expires_at: float | None
 
 
 class PairedView(FrozenModel):
@@ -521,6 +501,9 @@ class StartRunRequest(FrozenModel):
     # Commands that must exit 0 before the run (with standing, the campaign) is done (item 1853). Not with an agent, a
     # team or a loop.
     proof: list[ProofSpec] = Field(default_factory=list, max_length=MAX_PROOF_CHECKS)
+    # The run the owner's Retry sent this message again for (item 2303): kept as the new run's ``retried`` event, so
+    # that the daily numbers count retries. None for any other message.
+    retry_of: str | None = Field(default=None, min_length=1, max_length=64)
     key: MessageKey | None = None
     # Who sent it: Dot's pages and phones (``ui``), or ``dotx run``, which hands its run to the daemon (``cli``) and
     # keeps the source a run of its own process has. The two weigh the same for the policy
@@ -1183,6 +1166,22 @@ class AgentRequest(FrozenModel):
     look: AgentLook | None = None
     # What it never does, a line each (item 875); None keeps what a saved agent has, and a new one has none.
     refuses: str | None = Field(default=None, max_length=REFUSES_CHARS)
+    # Where a new agent's instructions came from (item 2286): the address of a template or an import, an http(s) one;
+    # empty or left out for the owner's own. A change of an agent keeps the one it has.
+    source: str = Field(default="", max_length=SOURCE_CHARS, pattern=r"^(https?://\S+)?$")
+
+
+class TemplateImport(FrozenModel):
+    """What the owner imports a bot from (item 2287): text they pasted, or the address of a file, one of the two."""
+
+    text: str = Field(default="", max_length=MOST_PROFILE_CHARS)
+    url: str = Field(default="", max_length=SOURCE_CHARS)
+
+    @model_validator(mode="after")
+    def _one_of_them(self) -> Self:
+        if (self.text.strip() == "") == (self.url.strip() == ""):
+            raise ValueError("give either the text of a profile or the address of one, not both")
+        return self
 
 
 class TemplateUse(FrozenModel):

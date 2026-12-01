@@ -9,7 +9,7 @@ import signal
 import socket
 import stat
 import time
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import AsyncExitStack
 from functools import partial
 from pathlib import Path
@@ -17,6 +17,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 
+from dotagent import STARTED_AT
 from dotagent.agent.loop import warm_help_vectors
 from dotagent.agent.manager import RunManager
 from dotagent.agent.reactions import Reactions
@@ -29,13 +30,19 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import db_path, dot_home, phones_path, pid_path, running_mark_path, token_path
 from dotagent.desktop.flight import FlightOverlay
 from dotagent.desktop.show_dot import dot_shower
-from dotagent.events import DAEMON_RESTARTED_EVENT, SYSTEM_RUN_ID, DaemonRestarted, EventBus, Subscription
+from dotagent.events import (
+    DAEMON_READY_EVENT,
+    DAEMON_RESTARTED_EVENT,
+    SYSTEM_RUN_ID,
+    DaemonRestarted,
+    EventBus,
+    Subscription,
+)
 from dotagent.llm.price_list import keep_prices
 from dotagent.loop_watch import LoopWatch
 from dotagent.notify.apns import ApnsSender, HttpTransport, apns_set, read_key
 from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, watch_apns
 from dotagent.notify.health import NotifyHealth
-from dotagent.notify.leases import PhoneLeases
 from dotagent.notify.needs_you import needs_you_count
 from dotagent.notify.owner import tell_owner
 from dotagent.notify.push import PUSH_KINDS, watch_pushes
@@ -92,6 +99,19 @@ class DotServer(uvicorn.Server):
     async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
         self._stopping.set()
         await super().shutdown(sockets=sockets)
+
+
+class ReadyServer(DotServer):
+    """The daemon's own server, which tells ``ready`` once it serves (item 2303)."""
+
+    def __init__(self, config: uvicorn.Config, stopping: asyncio.Event, ready: Callable[[], Awaitable[None]]) -> None:
+        super().__init__(config, stopping)
+        self._ready: Callable[[], Awaitable[None]] = ready
+
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        await super().startup(sockets=sockets)
+        if self.started:
+            await self._ready()
 
 
 def serving_config(app: FastAPI) -> uvicorn.Config:
@@ -334,6 +354,13 @@ async def _cancelled(task: asyncio.Task[None]) -> None:
     await asyncio.wait({task})
 
 
+async def _tell_ready(bus: EventBus, unclean: bool) -> None:
+    """Record how long this start took to serve (item 2303), from the start of Dot's code in the process."""
+    seconds: float = round(time.monotonic() - STARTED_AT, 3)
+    await bus.emit(SYSTEM_RUN_ID, DAEMON_READY_EVENT, {"seconds": seconds, "unclean": unclean}, True)
+    log.info("daemon_ready", seconds=seconds, unclean=unclean)
+
+
 async def run_daemon(config: AppConfig) -> int:
     """Serve until SIGINT or SIGTERM, or until a restart is asked (``POST /api/system/restart``, item 409): then
     ``RESTART_CODE`` is returned, so that the service's launchd job starts the daemon again; 0 otherwise.
@@ -384,8 +411,6 @@ async def run_daemon(config: AppConfig) -> int:
             # The phone hears what the desktop notifications say, from before the start's own work (the restart below,
             # the firings the scheduler's first tick finds missed) until the runs are stopped on the way out.
             phone: NotifyHealth = NotifyHealth()
-            # Which phones show Dot now: the route the app renews it through and the watch of its alerts share them.
-            leases: PhoneLeases = PhoneLeases()
             feed: Subscription = await cleanup.enter_async_context(runtime.bus.subscribe_kinds(PUSH_KINDS))
             pusher: asyncio.Task[None] = asyncio.create_task(
                 watch_pushes(runtime.store, feed, runtime.push_keys, stopping, runtime.config.notify.push_hosts),
@@ -416,7 +441,6 @@ async def run_daemon(config: AppConfig) -> int:
                         ApnsWatch(
                             runtime.store,
                             sender,
-                            leases,
                             functools.partial(_waiting_on_owner, runtime.store, manager),
                         ),
                         apns_feed,
@@ -574,10 +598,11 @@ async def run_daemon(config: AppConfig) -> int:
                 reactions=reactions,
                 phones=phones,
                 notifications=phone,
-                leases=leases,
                 loop_watch=loop_watch,
             )
-            server: DotServer = DotServer(serving_config(create_app(context)), stopping)
+            server: DotServer = ReadyServer(
+                serving_config(create_app(context)), stopping, functools.partial(_tell_ready, runtime.bus, unclean)
+            )
             scheduler_loop.add_done_callback(functools.partial(_end_with_scheduler, server))
             stopper: asyncio.Task[None] = asyncio.create_task(_stop_server_on(stop, server), name="stop-server")
             cleanup.push_async_callback(_cancelled, stopper)

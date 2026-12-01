@@ -7,7 +7,7 @@ done, failed or stopped; an ended row stays :data:`DISMISS_AFTER_S`. The activit
 those that ended last, at most :data:`FLEET_ROWS`, and how many are at work. The app opens it itself when the owner
 starts a run on the phone, which brings no notification; it sends back the activity's token, and every change after
 goes to that token; once no row is left the activity ends and goes. A run started on the Mac opens none, but for a
-phone that gave its push-to-start token (item 1425): when the phone shows no activity and is not in the foreground, a
+phone that gave its push-to-start token (item 1425): when the phone shows no activity, a
 run of Dot's own that works, or any run that has worked :data:`START_AFTER_S`, starts one by push, with the alert Apple
 requires, at most once in :data:`START_EVERY_S`. While a run works its row says what it does now
 (item 1004: thinking, browsing the web, running a command; :mod:`dotagent.notify.live_now`), the activity changed for
@@ -47,7 +47,6 @@ from dotagent.notify.apns import (
     localized_live_start_payload,
     short_title,
 )
-from dotagent.notify.leases import PhoneLeases
 from dotagent.notify.live_now import PROGRESS_KINDS, THINKING, WAITING, WORKING, LiveNow, live_now
 from dotagent.notify.live_start import forget_live_start_token, live_start_token_of
 from dotagent.notify.owner import OWNER_TOLD_EVENT
@@ -58,7 +57,6 @@ from dotagent.notify.push import (
     message_group,
     notice_message,
     push_message,
-    quiet_while_shown,
 )
 from dotagent.notify.settings import push_settings_of
 from dotagent.proactive import UNWATCHED_SOURCES
@@ -178,15 +176,12 @@ class ApnsWatch:
         self,
         store: Store,
         sender: ApnsSender,
-        leases: PhoneLeases | None = None,
         badge: Callable[[], Awaitable[int]] | None = None,
     ) -> None:
         self._store: Store = store
         self._sender: ApnsSender = sender
         # How many things wait on the owner (item 1422): the number an alert sets the app's badge to. None: no badge.
         self._badge: Callable[[], Awaitable[int]] | None = badge
-        # Which phones show Dot now (item 1420): the alerts of a run's end are not sent to them. None: every alert goes.
-        self._leases: PhoneLeases | None = leases
         # The runs the activity shows, by id (item 1093).
         self._rows: dict[str, _Row] = {}
         # When the activity was last told, and whether a step came since that waits its turn (item 1004).
@@ -208,18 +203,14 @@ class ApnsWatch:
             await self._store.delete_apns_device(device.phone_id)
             log.info("apns_device_gone", phone=device.phone_id, status=reply.status, reason=reply.reason)
 
-    async def alert(self, message: PushMessage, now: float, kind: str) -> None:
+    async def alert(self, message: PushMessage, kind: str) -> None:
         group: PushGroup | None = message_group(kind, message)
         if self._sender.topic != DOT_NEXT_TOPIC:
-            await self._alert(alert_payload(message.title, message.route), now, kind, group)
+            await self._alert(alert_payload(message.title, message.route), group)
         elif message.title_tr is not None:
-            await self._alert(localized_alert_payload(message.title, message.route), now, kind, group)
+            await self._alert(localized_alert_payload(message.title, message.route), group)
         else:
             log.info("apns_notice_outside_dotnext_task_alerts", kind=kind)
-
-    def _shown(self, phone_id: str, now: float) -> bool:
-        """Whether the app of ``phone_id`` said it is in the foreground and its lease still holds at ``now``."""
-        return self._leases is not None and self._leases.live(phone_id, now) is not None
 
     async def _badged(self, payload: JsonObject) -> JsonObject:
         """``payload`` with the badge of what waits on the owner (item 1422); as it was when that cannot be counted: an
@@ -236,19 +227,14 @@ class ApnsWatch:
             log.warning("apns_badge_not_counted", error=str(error))
             return payload
 
-    async def _alert(self, payload: JsonObject, now: float, kind: str, group: PushGroup | None) -> None:
-        """Send ``payload``, the alert of an event of ``kind`` told as the kind of push ``group``
+    async def _alert(self, payload: JsonObject, group: PushGroup | None) -> None:
+        """Send ``payload``, an alert told as the kind of push ``group``
         (:func:`dotagent.notify.push.message_group`), to every phone that is told pushes of that kind (item 1421: each
-        phone switches the three kinds of :data:`dotagent.notify.push.PUSH_GROUPS` for itself) and, for the end of a
-        run, which the app shows itself, is not showing Dot now (item 1420)."""
-        quiet: bool = quiet_while_shown(kind)
+        phone switches the three kinds of :data:`dotagent.notify.push.PUSH_GROUPS` for itself)."""
         payload = await self._badged(payload)
         for device in await self._store.list_apns_devices():
             if group is not None and not (await push_settings_of(self._store, device.phone_id)).wants(group):
                 log.info("apns_alert_switched_off", phone=device.phone_id, group=group)
-                continue
-            if quiet and self._shown(device.phone_id, now):
-                log.info("apns_alert_kept_quiet", phone=device.phone_id)
                 continue
             try:
                 reply: ApnsReply = await self._sender.send(
@@ -318,7 +304,7 @@ class ApnsWatch:
 
     async def _start_where_none_shows(self, now: float) -> None:
         """Start the Live Activity by push (item 1425, iOS 17.2 and later) on every phone whose app gave its
-        push-to-start token, shows none, is not in the foreground (its lease, item 1420) and was not started on in
+        push-to-start token, shows none and was not started on in
         :data:`START_EVERY_S`, when a row at work is worth it: a run nobody watches, or one that has worked
         :data:`START_AFTER_S`. The start carries the rows as they stand, and an alert with a fixed title and line, which
         Apple requires of it. The token the activity then sends goes the way it did when the app opened one
@@ -339,7 +325,7 @@ class ApnsWatch:
             else live_start_payload(state, now)
         )
         for device in await self._store.list_apns_devices():
-            if device.phone_id in showing or self._shown(device.phone_id, now):
+            if device.phone_id in showing:
                 continue
             started: tuple[float, frozenset[str]] | None = self._started.get(device.phone_id)
             if started is not None and (now - started[0] < START_EVERY_S or worth <= started[1]):
@@ -382,7 +368,7 @@ class ApnsWatch:
         if event.run_id == SYSTEM_RUN_ID:
             notice: PushMessage | None = notice_message(event)
             if notice is not None:
-                await self.alert(apns_message(event, notice), now, event.kind)
+                await self.alert(apns_message(event, notice), event.kind)
             return
         if event.kind in PROGRESS_KINDS:
             await self.progress(event, now)
@@ -393,12 +379,10 @@ class ApnsWatch:
         if message is not None and answerable is not None and self._sender.topic != DOT_NEXT_TOPIC:
             await self._alert(
                 approval_payload(message.title, message.route, answerable),
-                now,
-                event.kind,
                 message_group(event.kind, message),
             )
         elif message is not None:
-            await self.alert(message, now, event.kind)
+            await self.alert(message, event.kind)
         if not follows_live(run):
             # Known as no row's while it works, so that its steps are passed over without a read.
             if event.kind == "run_finished":

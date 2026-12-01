@@ -1,9 +1,8 @@
-# DotNext: the rewrite of Dot for iPhone and iPad
+# Dot Next for iPhone and iPad
 
-The native app that replaces `ios/Dot` wave by wave (the plan lives in the owner's workspace,
-`ios-rewrite-2026-11-24/PLAN.md`). It installs beside the old app: bundle id `dev.dotagent.phone.next`, app group
-`group.dev.dotagent.phone.next`, its own Keychain access group, URL scheme `dotnext://`, display name "Dot Next". iOS 26
-and later, iPhone and iPad. DotNext has its own APNs topic and Live Activity extension (item 2042).
+Dot Next is Dot's native app for iOS and iPadOS 26 or later. The Xcode target and scheme are `DotNext`.
+Its bundle ID and APNs topic are `dev.dotagent.phone.next`, its app group is `group.dev.dotagent.phone.next`,
+and its URL scheme is `dotnext://`. The app embeds the Live Activity and share extensions.
 [Phone setup](../../docs/phone.md#dotnext-push-and-live-activities) describes signing and selecting that topic.
 
 Wave N0 gave the design system, the components and the gallery; wave N1-client the engine (`ios/DotEngine`, below)
@@ -130,7 +129,7 @@ each tap wrote; it never sends a draft (a send goes through the Mac's own Mail o
 A Swift package (iOS 26 and macOS 26; Foundation, Network, Security only: no UIKit, so the Mac app can use it):
 `Contract/` (the daemon's sync contract, `docs/phone.md` "A chat kept in sync"), `Wire/` (HTTP, SSE parser, host,
 retry policy), `Sync/` (the pure reducers of a chat and the list, frames, delivery states, the transcript filter, the
-clock, the link), `Store/` (`SyncStore`, `Supervisor`, `Engine`), `Outbox/` (moved from the old app), `Cache/`
+clock, the link), `Store/` (`SyncStore`, `Supervisor`, `Engine`), `Outbox/`, `Cache/`
 (`v2/` of the app group, kept with the daemon it came from: a reset Dot, another `store_id`, drops it and the outbox's doings
 for the old chats, their words kept in the new chat's draft; `docs/phone.md` "Which daemon"), `Pairing/` (typed code,
 Keychain). `swift test` in `ios/DotEngine` runs its tests on the Mac;

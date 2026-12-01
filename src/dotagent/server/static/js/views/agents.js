@@ -300,6 +300,125 @@ function templateCard(template, onUse, known) {
   );
 }
 
+/** Where a catalogue template's words come from (item 2286): its collection, author and licence, and the file itself. */
+function templateSource(source) {
+  const label = t("views.agents.source");
+  return el(
+    "div",
+    { class: "template-fact template-source", title: label },
+    icon("link"),
+    el("span", { class: "visually-hidden" }, `${label}: `),
+    el(
+      "span",
+      null,
+      t("views.agents.fromCollection", { collection: source.collection, author: source.author, licence: source.licence }),
+      " · ",
+      el("a", { href: source.url, target: "_blank", rel: "noopener noreferrer" }, t("views.agents.seeTheOriginal")),
+    ),
+  );
+}
+
+/** A catalogue template's card (item 2286): a template's card with where its words come from. Its bot is made with the
+    actions the card lists and no more, since its words are a third party's; the owner adds others on the bot's page. */
+function catalogueCard(template, onUse, known) {
+  const card = templateCard(template, onUse, known);
+  card.classList.replace("template-card", "catalogue-card");
+  card.querySelector(".template-facts")?.append(templateSource(template.source));
+  return card;
+}
+
+// The catalogue's categories in the gallery's order (`template_profile.CATEGORIES`), each with its name on the screen.
+const CATEGORY_LABELS = /** @type {const} */ ({
+  productivity: "views.agents.category.productivity",
+  sales: "views.agents.category.sales",
+  marketing: "views.agents.category.marketing",
+  support: "views.agents.category.support",
+  operations: "views.agents.category.operations",
+  product: "views.agents.category.product",
+  engineering: "views.agents.category.engineering",
+  research: "views.agents.category.research",
+  personal: "views.agents.category.personal",
+});
+const CATALOGUE_CATEGORIES = Object.keys(CATEGORY_LABELS);
+
+/** A category's name on the screen; one the page does not know keeps its own. */
+function categoryLabel(category) {
+  const key = CATEGORY_LABELS[category];
+  return key === undefined ? category : t(key);
+}
+
+/** The words a search of the ready-made bots looks in: the name, the role, the category and where it comes from. */
+function searchWords(template) {
+  const from = template.source === undefined ? t("views.agents.dotsOwn") : `${template.source.collection} ${template.source.author}`;
+  const category = template.category === undefined ? "" : categoryLabel(template.category);
+  return `${template.name} ${template.role} ${category} ${from}`.toLocaleLowerCase();
+}
+
+/**
+ * The catalogue in the gallery (item 2286): a fold per category, closed, whose cards are drawn when it is first opened,
+ * so that fifty cards cost nothing until they are looked at. `filter(query)` shows the cards whose words hold `query`,
+ * opening the folds that have one and hiding the rest, and returns how many it shows; an empty query shows every fold
+ * as it was.
+ */
+function catalogueGallery(entries, onUse, known) {
+  // Whether a search shows only the cards that hold it: a fold opened meanwhile keeps showing those.
+  let searching = false;
+  const groups = CATALOGUE_CATEGORIES.map((category) => ({ category, entries: entries.filter((entry) => entry.category === category) }))
+    .filter((group) => group.entries.length > 0)
+    .map((group) => {
+      const grid = el("div", { class: "template-grid" });
+      // How many it holds, or how many of them a search shows.
+      const count = el("span", { class: "agents-count" }, String(group.entries.length));
+      const fold = el("details", { class: "catalogue-group", dataset: { category: group.category } }, el("summary", null, icon("chevron"), el("span", null, categoryLabel(group.category)), count), grid);
+      let drawn = null;
+      const draw = (shown) => {
+        const key = shown.map((entry) => entry.id).join(" ");
+        if (drawn !== key) {
+          grid.replaceChildren(...shown.map((entry) => catalogueCard(entry, onUse, known)));
+          drawn = key;
+        }
+      };
+      fold.addEventListener("toggle", () => {
+        if (fold.open && !searching) {
+          draw(group.entries);
+        }
+      });
+      return { ...group, fold, count, draw, wasOpen: false };
+    });
+  function filter(query) {
+    let shown = 0;
+    for (const group of groups) {
+      if (query === "") {
+        group.fold.hidden = false;
+        group.count.textContent = String(group.entries.length);
+        if (searching) {
+          group.fold.open = group.wasOpen;
+        }
+        if (group.fold.open) {
+          group.draw(group.entries);
+        }
+        shown += group.entries.length;
+        continue;
+      }
+      if (!searching) {
+        group.wasOpen = group.fold.open;
+      }
+      const matches = group.entries.filter((entry) => searchWords(entry).includes(query));
+      group.fold.hidden = matches.length === 0;
+      group.count.textContent = String(matches.length);
+      if (matches.length > 0) {
+        group.draw(matches);
+        group.fold.open = true;
+      }
+      shown += matches.length;
+    }
+    searching = query !== "";
+    return shown;
+  }
+  const element = el("div", { class: "catalogue-groups" }, groups.map((group) => group.fold));
+  return { element, filter };
+}
+
 /** A team's card (item 504): its name and what it does, the faces and names of its agents, those the owner has
     already marked Yours (`owned`, their names in lower case, item 512), and Use team, which makes the ones the owner
     lacks and puts the team under Your teams (item 610; `added` says it is there already, and Use then brings back an
@@ -459,10 +578,11 @@ function toolPicks(names, chosen) {
 }
 
 /**
- * The form that makes an agent (`record` null) or changes one. `onSaved(record)` runs with the saved agent; `onCancel`
- * closes the form.
+ * The form that makes an agent (`record` null) or changes one. `draft`, for a new one, is what an import read (item
+ * 2287): the form opens filled with it, the actions its words lean on ticked rather than every action, and says where
+ * it came from; nothing is made until Create. `onSaved(record)` runs with the saved agent; `onCancel` closes the form.
  */
-export function agentForm({ record, onSaved, onCancel }) {
+export function agentForm({ record, draft, onSaved, onCancel }) {
   const defaults = getSnapshot().status;
   const name = el("input", { class: "input", type: "text", maxlength: "60", autocomplete: "off", placeholder: t("views.agents.scout"), "aria-label": t("views.agents.name") });
   const role = el("input", { class: "input", type: "text", maxlength: "120", autocomplete: "off", placeholder: t("views.agents.findsAndChecksSources"), "aria-label": t("views.agents.role") });
@@ -563,7 +683,9 @@ export function agentForm({ record, onSaved, onCancel }) {
   const toolsLoaded = api
     .get("/tools")
     .then((names) => {
-      picks = toolPicks(names, record === null ? [] : record.tools);
+      // A draft's actions, as it names them: never every action for words that came from outside (item 2287). An empty
+      // list would tick every box, so a draft whose actions this home lacks ticks none and asks for them at Create.
+      picks = toolPicks(names, record !== null ? record.tools : draft === null ? [] : draft.tools);
       tools.replaceChildren(picks.element);
       toolsListed = true;
     })
@@ -575,7 +697,28 @@ export function agentForm({ record, onSaved, onCancel }) {
     role.value = record.role;
     instructions.value = record.instructions;
     refuses.value = record.refuses ?? "";
+  } else if (draft !== null) {
+    name.value = draft.name;
+    role.value = draft.role;
+    instructions.value = draft.instructions;
+    refuses.value = draft.refuses.join("\n");
   }
+  // What an import read, said above the fields (item 2287): where from, what it needs, and that nothing runs yet.
+  const drafted =
+    draft === null
+      ? null
+      : el(
+          "div",
+          { class: "note agent-draft-note", dataset: { draftSource: draft.source } },
+          icon("info"),
+          el(
+            "div",
+            null,
+            el("p", null, draft.source === "" ? t("views.agents.draftFromYourText") : t("views.agents.draftFromAddress", { address: draft.source })),
+            el("p", null, t("views.agents.draftNeeds", { needs: draft.needs })),
+            el("p", null, t("views.agents.draftNothingRunsUntil")),
+          ),
+        );
   // The writer (item 2150) turns the name, the role line and what the box holds into instructions, for the actions
   // ticked (all of them, said as null, when the boxes widen the agent).
   const writer = instructionsWriter({
@@ -631,6 +774,8 @@ export function agentForm({ record, onSaved, onCancel }) {
       // Y5).
       tools: picks.widens() ? null : picked,
       look: look.value(),
+      // Where a new bot's words came from (item 2287), kept on it; a change keeps what it has.
+      source: record === null && draft !== null ? draft.source : "",
     };
     save.disabled = true;
     try {
@@ -651,6 +796,7 @@ export function agentForm({ record, onSaved, onCancel }) {
     el(
       "div",
       { class: "card-pad stack" },
+      drafted,
       el(
         "div",
         { class: "form-grid" },
@@ -773,7 +919,7 @@ function mountList(root, ctx) {
     try {
       // The tools this home has, so that a card marks one it lacks. A home that cannot list them still shows the
       // templates, their tools unmarked, and says above them that it could not tell which are missing.
-      const [listed, teams, named, summaries, mine] = await Promise.all([
+      const [listed, teams, named, summaries, mine, community] = await Promise.all([
         api.get("/agent-templates"),
         api.get("/agent-teams"),
         api.get("/tools").then(
@@ -794,12 +940,42 @@ function mountList(root, ctx) {
             return new Set();
           },
         ),
+        // The catalogue (item 2286): one that cannot be read leaves Dot's own, and says so where it would be.
+        api.get("/agent-templates/catalogue").then(
+          (entries) => ({ entries, problem: null }),
+          (error) => ({ entries: [], problem: error }),
+        ),
       ]);
       // The agents the owner has, by name as Use team reads them, for the marks of a team's card.
       const owned = new Set(summaries.records.map(({ record }) => record.name.trim().toLowerCase()));
       const known = named.names === null ? null : new Set(named.names);
       const listingProblem = named.problem;
       const byId = new Map(listed.map((template) => [template.id, template]));
+      // Dot's own first, then the catalogue by category (item 2286), with a search over both.
+      const ownCards = listed.map((template) => ({ template, card: templateCard(template, useTemplate, known) }));
+      const ownHead = el("h3", { class: "template-group-head" }, t("views.agents.dotsOwn"));
+      const ownGrid = el("div", { class: "template-grid" }, ownCards.map(({ card }) => card));
+      const gallery = catalogueGallery(community.entries, useTemplate, known);
+      const nothing = el("p", { class: "muted", hidden: true, dataset: { searchNothing: "" } });
+      const search = el("input", {
+        class: "input catalogue-search",
+        type: "search",
+        autocomplete: "off",
+        placeholder: t("views.agents.searchTheReadyMadeBots"),
+        "aria-label": t("views.agents.searchTheReadyMadeBots"),
+      });
+      search.addEventListener("input", () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        let shown = 0;
+        for (const { template, card } of ownCards) {
+          card.hidden = query !== "" && !searchWords(template).includes(query);
+          shown += card.hidden ? 0 : 1;
+        }
+        ownHead.hidden = shown === 0;
+        shown += gallery.filter(query);
+        nothing.hidden = shown > 0;
+        nothing.textContent = t("views.agents.noReadyMadeBotMatches", { query: search.value.trim() });
+      });
       if (!disposed) {
         // `replaceChildren` draws a null as the word "null": the cards' note is a child only when there is one. What each
         // pane is for stands behind the (i) of the head, the shown pane's (item 848).
@@ -839,12 +1015,20 @@ function mountList(root, ctx) {
                     t("views.agents.theActionsCouldNotBe2", { message: listingProblem.message }),
                   ),
                 ]),
-            el("div", { class: "template-grid" }, listed.map((template) => templateCard(template, useTemplate, known))),
+            search,
+            ownHead,
+            ownGrid,
+            el("h3", { class: "template-group-head" }, t("views.agents.fromOtherCollections")),
+            el("p", { class: "hint" }, t("views.agents.fromOtherCollectionsHint")),
+            community.problem === null
+              ? gallery.element
+              : el("p", { class: "hint", dataset: { catalogueUnknown: "" } }, t("views.agents.theCatalogueCouldNotBe", { message: community.problem.message })),
+            nothing,
           ),
         };
         const choices = [
           { id: "teams", label: t("views.agents.teamsLength", { length: teams.length }) },
-          { id: "single", label: t("views.agents.singleAgentsLength", { length: listed.length }) },
+          { id: "single", label: t("views.agents.singleAgentsLength", { length: listed.length + community.entries.length }) },
         ];
         const buttons = choices.map((choice) => el("button", { type: "button", dataset: { pane: choice.id }, onclick: () => show(choice.id) }, choice.label));
         const show = (id) => {
@@ -1029,6 +1213,7 @@ function mountList(root, ctx) {
     closeEditor();
     editor = agentForm({
       record: null,
+      draft: null,
       // An agent just made meets you at once in its first chat (item 993): it greets you in its role and asks what you
       // want from it.
       onSaved: (saved) => attempt(() => meet(saved, ctx)),
@@ -1051,6 +1236,40 @@ function mountList(root, ctx) {
       agents: owners,
       chosen,
       onSaved: (saved) => ctx.navigate(`/teams/${saved.id}`),
+      onCancel: closeEditor,
+    });
+    editorSlot.replaceChildren(editor.element);
+    editor.element.scrollIntoView({ block: "start", behavior: "smooth" });
+    editor.focus();
+  }
+
+  /**
+   * A bot read from a profile the owner pastes or the address of one (item 2287), opened in the new bot's form as a
+   * draft to read, change and save; the dialog shows why the daemon could not read it, and nothing is made.
+   */
+  async function openImport() {
+    const text = el("textarea", { class: "textarea", rows: "8", "aria-label": t("views.agents.profileText"), placeholder: t("views.agents.pasteAProfile") });
+    const url = el("input", { class: "input", type: "url", autocomplete: "off", "aria-label": t("views.agents.profileAddress"), placeholder: t("views.agents.profileAddressExample") });
+    let draft = null;
+    const { closed } = formDialog({
+      title: t("views.agents.importFromTextOrALink"),
+      description: t("views.agents.importDescription"),
+      body: [field(t("views.agents.profileText"), text, ""), field(t("views.agents.profileAddress"), url, t("views.agents.profileAddressHint"))],
+      submitLabel: t("views.agents.readIt"),
+      valid: () => (text.value.trim() === "") !== (url.value.trim() === ""),
+      onSubmit: async () => {
+        draft = await api.post("/agent-templates/import", url.value.trim() === "" ? { text: text.value } : { url: url.value.trim() });
+        return true;
+      },
+    });
+    if (!(await closed) || draft === null || disposed) {
+      return;
+    }
+    closeEditor();
+    editor = agentForm({
+      record: null,
+      draft,
+      onSaved: (saved) => attempt(() => meet(saved, ctx)),
       onCancel: closeEditor,
     });
     editorSlot.replaceChildren(editor.element);
@@ -1083,6 +1302,7 @@ function mountList(root, ctx) {
       items: [
         { label: t("views.agents.newTeam"), icon: "users", title: t("views.agents.putAgentsOfYoursTogether"), run: () => attempt(() => openTeamEditor()) },
         { label: t("views.agents.importAnAgent"), icon: "upload", title: t("views.agents.makeAnAgentFromA"), run: () => chooser.click() },
+        { label: t("views.agents.importFromTextOrALink"), icon: "link", title: t("views.agents.makeABotFromAProfile"), run: () => attempt(openImport) },
         "separator",
         { label: t("views.agents.handoffs"), icon: "branch", title: t("views.agents.todaySMessagesBetweenAgents"), run: () => ctx.navigate("/team") },
       ],
@@ -1346,6 +1566,16 @@ function who(record, face, overload) {
     el("div", { class: "home-name" }, record.name),
     record.role === "" ? null : el("p", { class: "home-greeting" }, record.role),
     record.made_by === null ? null : el("p", { class: "home-greeting agent-made" }, t("views.agents.madeByDotInOne")),
+    // Where its instructions came from (items 2286 and 2287): a template of the catalogue or an import.
+    (record.source ?? "") === ""
+      ? null
+      : el(
+          "p",
+          { class: "home-greeting agent-source" },
+          t("views.agents.instructionsFrom"),
+          " ",
+          el("a", { href: record.source, target: "_blank", rel: "noopener noreferrer" }, record.source),
+        ),
     record.paused_at === null
       ? null
       : el(
@@ -1633,6 +1863,7 @@ function mountPage(root, ctx, agentId) {
     closeForm();
     form = agentForm({
       record,
+      draft: null,
       onSaved: () => attempt(reload),
       onCancel: () => greet(record),
     });

@@ -209,6 +209,38 @@ public struct SpeedRow: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+/// `GET /api/diagnostics/daily` (item 2305): the days asked for, oldest first and today last, and their rows of the
+/// daemon's daily numbers (item 2304), today's as its events say so far.
+public struct DailyView: Codable, Sendable, Hashable {
+    public let days: [String]
+    public let today: String
+    public let rows: [DailyRow]
+
+    public init(days: [String], today: String, rows: [DailyRow]) {
+        self.days = days
+        self.today = today
+        self.rows = rows
+    }
+}
+
+/// One number of one day: its name, what it is for (a model, a source, an ending; empty for the whole day), its value
+/// and how many samples it was made of.
+public struct DailyRow: Codable, Sendable, Hashable {
+    public let day: String
+    public let name: String
+    public let dim: String
+    public let value: Double
+    public let n: Int
+
+    public init(day: String, name: String, dim: String, value: Double, n: Int) {
+        self.day = day
+        self.name = name
+        self.dim = dim
+        self.value = value
+        self.n = n
+    }
+}
+
 /// `GET /api/licences` (item 2214): the Python packages beside the daemon and the tools Dot uses, each with its
 /// licence and page.
 public struct LicencesView: Codable, Sendable, Hashable {

@@ -54,8 +54,7 @@ public enum DaemonHostError: Error, Equatable, CustomStringConvertible {
 /// Parses what the owner typed into the daemon's host.
 ///
 /// Accepts `mac.tailnet.ts.net` or `https://mac.tailnet.ts.net/`; refuses any other scheme, a port, credentials, a
-/// path, a query, a fragment and any host not under `.ts.net`. `buildHost` is the `DOT_HOST` the app was built for
-/// (its `WKAppBoundDomains` entry), `nil` when the build names none; when set, only that host is accepted.
+/// path, a query, a fragment and any host not under `.ts.net`. When `buildHost` is supplied, only that host is accepted.
 public func parseDaemonHost(_ input: String, buildHost: String?) -> Result<DaemonHost, DaemonHostError> {
     let trimmed: String = input.trimmingCharacters(in: .whitespacesAndNewlines)
     if trimmed.isEmpty {

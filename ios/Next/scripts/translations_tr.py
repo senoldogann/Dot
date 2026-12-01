@@ -20,6 +20,66 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2305: Day by day on the Speed page, each day's numbers of the last 14 days.
+    "Day by day": "Gün gün",
+    "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda.",
+    "One bar a day for the last %lld days; today's, on the right, is counted so far.": "Son %lld günün her biri için bir çubuk; sağdaki bugünün, şimdiye kadar sayılanı.",
+    "Faster": "Daha hızlı",
+    "Smarter": "Daha akıllı",
+    "Smoother": "Daha akıcı",
+    "Cheaper": "Daha ucuz",
+    "Until you see Dot's first words": "Dot'un ilk sözlerini görene kadar",
+    "Until a model writes its first word": "Bir modelin ilk kelimesine kadar",
+    "A chat task, from your message to its end": "Bir sohbet görevi, mesajından sonuna kadar",
+    "Dot's own wait between two steps (the slowest 1 in 20)": "Dot'un iki adım arasındaki kendi beklemesi (en yavaş 20'de 1)",
+    "Dot's start, until it answers": "Dot'un açılıp yanıt vermesine kadar",
+    "Tasks the check found done": "Kontrolün bitti dediği görevler",
+    "Tasks you stopped": "Durdurduğun görevler",
+    "Messages you sent again (Retry)": "Yeniden gönderdiğin mesajlar (Yeniden dene)",
+    "Times you stepped in while a task worked": "Bir görev çalışırken araya girdiğin anlar",
+    "Questions tasks left you": "Görevlerin sana bıraktığı sorular",
+    "Times a task went round in circles": "Bir görevin yerinde saydığı anlar",
+    "Steps that failed": "Başarısız olan adımlar",
+    "Model use per finished task": "Bitmiş görev başına model kullanımı",
+    "Share the model reused from its earlier reading": "Modelin önceki okumasından yeniden kullandığı pay",
+    "%@ s": "%@ sn",
+    "%@ min": "%@ dk",
+    "%@ M": "%@ milyon",
+    "%@ k": "%@ bin",
+    "%lld points": "%lld puan",
+    "Nothing yet today": "Bugün henüz yok",
+    "Same as yesterday": "Dünküyle aynı",
+    "%@ less than yesterday": "Dünden %@ az",
+    "%@ more than yesterday": "Dünden %@ fazla",
+    # Item 2287: import a bot from a pasted profile or the address of its file.
+    "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz.",
+    "From the text you pasted": "Yapıştırdığın metinden",
+    "Give it every action": "Ona her eylemi ver",
+    "Import from text or a link": "Metinden ya da bağlantıdan içe aktar",
+    "Imported": "İçe aktarılan",
+    "It gets every action, as a bot you write does.": "Senin yazdığın bir bot gibi her eylemi alır.",
+    "It needs: %@": "İhtiyaç duyduğu: %@",
+    "It starts with only the actions its job leans on: %@.": "Yalnızca işinin dayandığı eylemlerle başlar: %@.",
+    "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.": "Sözleri başkasına ait: oku, istediğini değiştir. Oluştur'a basana kadar hiçbir şey oluşturulmaz ve çalışmaz.",
+    "Or the address of its file": "Ya da dosyasının adresi",
+    "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.": "Bir botun profilini (bir PROFILE.md, --- başlıklı Markdown) ya da düz talimatlarını yapıştır.",
+    "Profile or instructions": "Profil ya da talimatlar",
+    "Read it": "Oku",
+    # Item 2286: the catalogue of ready-made bots, by category, with a search.
+    "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar.",
+    "By %@, %@": "%1$@, %2$@ lisansı",
+    "Customer support": "Müşteri desteği",
+    "Dot's own": "Dot'un kendi botları",
+    "Engineering": "Yazılım",
+    "Its words are someone else's, so it starts with only these actions: %@. Give it more on the Mac.": "Sözleri başkasına ait; bu yüzden yalnızca şu eylemlerle başlar: %@. Fazlasını Mac'ten verirsin.",
+    "Marketing": "Pazarlama",
+    "No ready-made bot matches “%@”.": "“%@” ile eşleşen hazır bot yok.",
+    "Operations": "Operasyon",
+    "Personal": "Kişisel",
+    "Product": "Ürün",
+    "Sales": "Satış",
+    "Search the ready-made bots": "Hazır botlarda ara",
+    "Where it comes from": "Nereden geliyor",
     # Item 2297: the notes about the owner, each one saved from a page said to be right in one tap.
     "Notes about you": "Seninle ilgili notlar",
     "What tasks saved about who you are, newest first. A note saved from a page Dot read is not handed to tasks until you say it is right.": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez.",
@@ -775,7 +835,6 @@ TR: dict[str, str] = {
     'Discard': 'Vazgeç',
     'Discard your changes?': 'Değişikliklerinden vazgeçilsin mi?',
     'Done or failed': 'Bitti ya da başarısız oldu',
-    'Dot Next gets notifications once it replaces the old Dot app on this iPhone; until then the old app keeps them. These switches are kept on your Mac for this phone.': "Dot Next bildirimleri bu iPhone'daki eski Dot uygulamasının yerini aldığında alır; o zamana kadar bildirimler eski uygulamada kalır. Bu anahtarlar Mac'inde bu telefon için saklanır.",
     'Dot Next may not use the camera': 'Dot Next kamerayı kullanamıyor',
     'Dot Next version': 'Dot Next sürümü',
     'Dot answered with an error (HTTP %lld). Look at Dot on the Mac.': "Dot bir hatayla yanıt verdi (HTTP %lld). Mac'teki Dot'a bak.",
@@ -2578,6 +2637,9 @@ TR.update(
         "Reset to default": "Varsayılana dön",
     }
 )
+
+# Item 2305: one percentage point, and more.
+EN_PLURALS.update({"%lld points": ("%lld point", "%lld points")})
 # Item 2289: bots and group chats share one profile.
 TR.update(
     {

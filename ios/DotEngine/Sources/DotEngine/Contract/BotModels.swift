@@ -121,10 +121,12 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     public let tools: [String]?
     public let look: AgentLook?
     public let refuses: String?
+    /// Where a new bot's words came from (item 2287): the address an import read; `nil` for none.
+    public let source: String?
 
     public init(
         name: String, role: String, instructions: String, model: String, effort: String?, approvals: String?, tools: [String]?, look: AgentLook?,
-        refuses: String?
+        refuses: String?, source: String?
     ) {
         self.name = name
         self.role = role
@@ -135,14 +137,15 @@ public struct AgentRequest: Codable, Sendable, Hashable {
         self.tools = tools
         self.look = look
         self.refuses = refuses
+        self.source = source
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, role, instructions, model, effort, approvals, tools, look, refuses
+        case name, role, instructions, model, effort, approvals, tools, look, refuses, source
     }
 
     /// `effort` and `approvals` are required by the daemon, `null` for the configured ones, so they are written even
-    /// when `nil`; `tools`, `look` and `refuses` are left out when `nil` (the daemon's own defaults).
+    /// when `nil`; `tools`, `look`, `refuses` and `source` are left out when `nil` (the daemon's own defaults).
     public func encode(to encoder: any Encoder) throws {
         var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(name, forKey: .name)
@@ -154,6 +157,7 @@ public struct AgentRequest: Codable, Sendable, Hashable {
         try container.encodeIfPresent(tools, forKey: .tools)
         try container.encodeIfPresent(look, forKey: .look)
         try container.encodeIfPresent(refuses, forKey: .refuses)
+        try container.encodeIfPresent(source, forKey: .source)
     }
 
     /// The longest name and role the daemon takes (`AgentRequest`: 60 and 120 characters).
@@ -171,15 +175,40 @@ public struct AgentRequest: Codable, Sendable, Hashable {
         let firstLine: String = job.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
         return AgentRequest(
             name: String(trimmedName.prefix(nameLimit)), role: String(firstLine.prefix(roleLimit)), instructions: written, model: "",
-            effort: nil, approvals: nil, tools: nil, look: nil, refuses: nil)
+            effort: nil, approvals: nil, tools: nil, look: nil, refuses: nil, source: nil)
+    }
+
+    /// A new bot from an import's draft (item 2287), as the owner left the form: its name, what it does and its
+    /// instructions as `newBot` reads them, what it never does, the actions it may use (`nil` for every action, the
+    /// owner's choice; the draft's own otherwise) and where its words came from. `nil` when the name is empty.
+    public static func drafted(
+        name: String, does: String, instructions: String, refuses: [String], tools: [String]?, source: String
+    ) -> AgentRequest? {
+        guard let made: AgentRequest = newBot(name: name, does: does, instructions: instructions) else { return nil }
+        return AgentRequest(
+            name: made.name, role: made.role, instructions: made.instructions, model: "", effort: nil, approvals: nil, tools: tools, look: nil,
+            refuses: refuses.joined(separator: "\n"), source: source.isEmpty ? nil : source)
     }
 
     /// The same agent under another name (Rename in a bot's menu): every other field as saved.
     public static func renamed(_ record: AgentRecord, to name: String) -> AgentRequest {
         AgentRequest(
             name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(nameLimit)), role: record.role, instructions: record.instructions,
-            model: record.model, effort: record.effort, approvals: record.approvals, tools: record.tools, look: record.look, refuses: record.refuses)
+            model: record.model, effort: record.effort, approvals: record.approvals, tools: record.tools, look: record.look, refuses: record.refuses,
+            source: nil)
     }
+}
+
+/// A bot as an import reads it (`POST /api/agent-templates/import`, `BotDraft`, item 2287): nothing of it is made until
+/// the owner creates it.
+public struct BotDraft: Codable, Sendable, Hashable {
+    public let name: String
+    public let role: String
+    public let instructions: String
+    public let refuses: [String]
+    public let tools: [String]
+    public let needs: String
+    public let source: String
 }
 
 /// What the daemon's instructions writer is asked (`POST /api/agents/instructions`, item 2150): the bot's name, the

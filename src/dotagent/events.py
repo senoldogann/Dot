@@ -20,6 +20,9 @@ SNAPSHOT_FAILED_EVENT: str = "snapshot_failed"
 # The event of Dot itself at a start after the daemon before it did not end cleanly (it was killed, crashed, or ended
 # with an error).
 DAEMON_RESTARTED_EVENT: str = "daemon_restarted"
+# The event of Dot itself once a start serves (item 2303): ``{"seconds": s, "unclean": bool}``, the seconds from the
+# start of Dot's code in the process (:data:`dotagent.STARTED_AT`) to the server taking requests.
+DAEMON_READY_EVENT: str = "daemon_ready"
 # The event of a run put in the queue, which names the run it was queued on behalf of.
 RUN_QUEUED_EVENT: str = "run_queued"
 _PARENT_KEY: str = "parent_run_id"

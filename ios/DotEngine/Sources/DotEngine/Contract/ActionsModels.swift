@@ -197,10 +197,12 @@ public struct RetryRun: Codable, Sendable, Hashable {
     public let threadId: String?
     public let agentId: String?
     public let attachments: [String]
+    /// The run this message is sent again for, which the daemon's daily numbers count as a retry (item 2303).
+    public let retryOf: String
 
     public init(
         goal: String, key: String, mode: String, model: String?, effort: String?, speed: String, approvals: String?, goalMode: Bool?, threadId: String?,
-        agentId: String?, attachments: [String]
+        agentId: String?, attachments: [String], retryOf: String
     ) {
         self.goal = goal
         self.key = key
@@ -213,6 +215,7 @@ public struct RetryRun: Codable, Sendable, Hashable {
         self.threadId = threadId
         self.agentId = agentId
         self.attachments = attachments
+        self.retryOf = retryOf
     }
 
     enum CodingKeys: String, CodingKey {
@@ -220,5 +223,6 @@ public struct RetryRun: Codable, Sendable, Hashable {
         case goalMode = "goal_mode"
         case threadId = "thread_id"
         case agentId = "agent_id"
+        case retryOf = "retry_of"
     }
 }

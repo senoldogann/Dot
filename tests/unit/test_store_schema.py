@@ -25,7 +25,8 @@ _PINNED: dict[int, str] = {
     2: "f4541a5d75d0ecad92930e7e8e7927faad4393c2932e327ef693ccd26e02b5e2",
     3: "34e5b2b5ed4e94713a3be3b69d0474f77f1ff58d129517dbf5ab20f0adf8865d",
     4: "52e3aafe7aafd714a93384054fb11e7b352a331fe913298c9aa02914bcadae32",
-    5: "43aa8e0d73311926fc77546b14ec1289bfd181d81e5434b632a8141f55a24397",
+    5: "2bea28fe0085a2d9bf3de59c4a3dd4958c9a44dc6daa2b74bba26e7ce2ea7687",
+    6: "791698a39d26da8a4306a94ff7688ed3222bb251d0aafe7119286def321976f6",
 }
 
 
@@ -111,6 +112,30 @@ async def test_a_database_from_before_versions_is_copied_then_brought_to_the_ver
     again: Store = await Store.open(database, tmp_path / "images")
     await again.close()
     assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v0").glob("dot-*.sqlite3.gz"))) == 1
+
+
+async def test_a_version_5_database_takes_the_daily_numbers_in_the_step_to_version_6_after_a_copy(
+    tmp_path: Path,
+) -> None:
+    """Version 6 adds the table of each day's numbers (item 2304) to a database without it, copied first."""
+    database: Path = tmp_path / "dot.sqlite3"
+    first: Store = await Store.open(database, tmp_path / "images")
+    await first.close()
+    old: sqlite3.Connection = sqlite3.connect(database)
+    try:
+        old.execute("DROP TABLE daily_metrics")
+        old.execute("PRAGMA user_version = 5")
+        old.commit()
+    finally:
+        old.close()
+    store: Store = await Store.open(database, tmp_path / "images")
+    try:
+        assert await store.last_metrics_day() is None
+    finally:
+        await store.close()
+    assert _version(database) == SCHEMA_VERSION
+    assert _tables_digest(database) == _PINNED[SCHEMA_VERSION]
+    assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v5").glob("dot-*.sqlite3.gz"))) == 1
 
 
 async def test_a_version_4_databases_notes_take_the_kind_the_rules_tell_in_the_step_to_version_5(

@@ -4,8 +4,11 @@ versions (item 1794), and the licences of what Dot uses. Each is read when it is
 
 import asyncio
 import os
+import time
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query
 
@@ -27,7 +30,20 @@ from dotagent.server.diagnostics import (
     read_tail,
 )
 from dotagent.server.licences import LicencesView, read_licences
+from dotagent.store.daily import DailyMetric, local_day
 from dotagent.store.perf import PerfTable, PerfWindow
+
+# How many days the Speed page's daily numbers show at most (item 2304), today among them.
+DAILY_DAYS_MOST: int = 60
+
+
+class DailyView(FrozenModel):
+    """The daily numbers of the last days (item 2304): the days asked for, oldest first and today last, and their rows;
+    the kept rows of the days before today, and today's as its events say so far (``today``)."""
+
+    days: list[str]
+    today: str
+    rows: list[DailyMetric]
 
 
 class StallsView(FrozenModel):
@@ -126,6 +142,21 @@ def about_router(ctx: ServerContext) -> APIRouter:
         """Where the runs' seconds went in the last ``window`` (24h or 7d), stage by stage: each row's count, p50, p95,
         p99, longest and how many took over 3 s (item 2003). Settings › Maintenance › Speed."""
         return await ctx.runtime.store.perf(window)
+
+    @router.get("/diagnostics/daily")
+    async def daily(days: Annotated[int, Query(ge=1, le=DAILY_DAYS_MOST)]) -> DailyView:
+        """The daily numbers of the last ``days`` days, today's read now (item 2304). Settings › Maintenance › Speed."""
+        zone: ZoneInfo = ctx.runtime.schedule_zone
+        now: float = time.time()
+        today: date = local_day(now, zone)
+        shown: list[date] = [today - timedelta(days=back) for back in range(days - 1, -1, -1)]
+        kept: list[DailyMetric] = await ctx.runtime.store.daily_metrics(shown[0].isoformat())
+        live: tuple[DailyMetric, ...] = await ctx.runtime.store.day_metrics(today, zone, now)
+        return DailyView(
+            days=[day.isoformat() for day in shown],
+            today=today.isoformat(),
+            rows=[row for row in kept if row.day != today.isoformat()] + list(live),
+        )
 
     @router.get("/diagnostics/programs")
     async def programs() -> ProgramsView:

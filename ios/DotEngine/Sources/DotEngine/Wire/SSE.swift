@@ -1,6 +1,5 @@
 import Foundation
 
-// Moved from the old app (`ios/Dot/Data/SSE.swift`) with its tests.
 
 /// One message of an event stream: its `event` name, its `data` lines joined by a newline, and its `id` if it had one.
 public struct SSEMessage: Equatable, Sendable {

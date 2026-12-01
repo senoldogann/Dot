@@ -6,7 +6,7 @@ the desktop shell (``app.png``, 1024 px, for ``npm run icons``) and its menu bar
 
 On a phone (item 1069, the owner's choice of 2026-11-09) the icon is flat: the two eyes in white, alone, on a tile of
 black, with no ball, light or gold, so that it reads as one plain sign on a home screen. The web app's icons, the home
-screen's touch icons and the iPhone app's are drawn so (:func:`phone_tile_svg`), and the desktop app's on the macOS
+screen's touch icons are drawn so (:func:`phone_tile_svg`), and the desktop app's on the macOS
 tile (:func:`mac_tile_svg`); the favicon, the wordmark's o and the menu bar keep the ball, in the same black and white
 (item 1081, the owner's ask that the new mark be everywhere).
 
@@ -22,7 +22,6 @@ installed), then ``npm run icons`` in ``desktop/``."""
 import asyncio
 from pathlib import Path
 
-from PIL import Image
 from playwright.async_api import async_playwright
 
 HERE: Path = Path(__file__).resolve().parent
@@ -111,8 +110,6 @@ def phone_tile_svg(scale: float) -> str:
     )
 
 
-IOS_ICON: Path = HERE.parents[1] / "ios" / "Dot" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png"
-
 # The eyes on a phone's tile, and on the maskable one, which a phone may cut to a circle: well inside its safe zone.
 PHONE_SCALE: float = 5.2
 MASKABLE_SCALE: float = 4.4
@@ -164,10 +161,6 @@ async def main() -> None:
     await render(STATIC / "icons" / "icon-96.png", phone_tile_svg(PHONE_SCALE), 96)
     for size in TOUCH_PX:
         await render(STATIC / "icons" / f"touch-icon-{size}.png", phone_tile_svg(PHONE_SCALE), size)
-    # The iPhone app's icon is the same tile (item 1081), opaque, as Xcode wants an app icon.
-    await render(IOS_ICON, phone_tile_svg(PHONE_SCALE), APP_PX)
-    with Image.open(IOS_ICON) as drawn:
-        drawn.convert("RGB").save(IOS_ICON)
     # The 180 px files at the root, which iOS tries by name when a page names no icon: the same artwork.
     tile: bytes = (STATIC / "icons" / "touch-icon-180.png").read_bytes()
     for name in ROOT_TOUCH:

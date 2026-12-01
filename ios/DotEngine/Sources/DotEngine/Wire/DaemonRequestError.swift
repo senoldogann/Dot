@@ -1,6 +1,6 @@
 import Foundation
 
-/// A request to the daemon that did not succeed. Moved from the old app (`ios/Dot/Adapters/DaemonClient.swift`).
+/// A request to the daemon that did not succeed.
 public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
     /// The daemon answered with a status other than 2xx.
     case status(path: String, code: Int, body: String)

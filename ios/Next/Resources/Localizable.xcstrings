@@ -23,6 +23,17 @@
         }
       }
     },
+    "%@ M": {
+      "comment": "Speed › Day by day: millions; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ milyon"
+          }
+        }
+      }
+    },
     "%@ MB": {
       "comment": "Maintenance › Performance: megabytes",
       "localizations": {
@@ -254,6 +265,17 @@
         }
       }
     },
+    "%@ k": {
+      "comment": "Speed › Day by day: thousands; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bin"
+          }
+        }
+      }
+    },
     "%@ late": {
       "comment": "Work order: how late it is; the argument is a span such as 2 h",
       "localizations": {
@@ -261,6 +283,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ gecikti"
+          }
+        }
+      }
+    },
+    "%@ less than yesterday": {
+      "comment": "Speed › Day by day: the argument is how much less",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünden %@ az"
+          }
+        }
+      }
+    },
+    "%@ min": {
+      "comment": "Speed › Day by day: minutes; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dk"
+          }
+        }
+      }
+    },
+    "%@ more than yesterday": {
+      "comment": "Speed › Day by day: the argument is how much more",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünden %@ fazla"
           }
         }
       }
@@ -349,6 +404,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekibi şu an %@ inceliyor. Sıklığı burada seçersen bu bot yönetici olur."
+          }
+        }
+      }
+    },
+    "%@ s": {
+      "comment": "Speed › Day by day: seconds; the argument is the figure",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sn"
           }
         }
       }
@@ -994,6 +1060,35 @@
         }
       }
     },
+    "%lld points": {
+      "comment": "Speed › Day by day: percentage points; the argument is how many",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld point"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld points"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld puan"
+          }
+        }
+      }
+    },
     "%lld pt": {
       "comment": "Appearance: the body text's size in points",
       "localizations": {
@@ -1604,6 +1699,17 @@
         }
       }
     },
+    "A chat task, from your message to its end": {
+      "comment": "Speed › Day by day: how long a chat's task took, median",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sohbet görevi, mesajından sonuna kadar"
+          }
+        }
+      }
+    },
     "A connected app is added on your Mac, as Dot runs its command outside the sandbox. One you added can be taken back here.": {
       "comment": "Skills elsewhere: why a server is added on the Mac alone",
       "localizations": {
@@ -1611,6 +1717,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlı uygulama Mac'inde eklenir, çünkü Dot onun komutunu korumalı alanın dışında çalıştırır. Eklediğin birini buradan geri alabilirsin."
+          }
+        }
+      }
+    },
+    "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": {
+      "comment": "Import: what the address field takes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz."
           }
         }
       }
@@ -2115,7 +2232,7 @@
       }
     },
     "Actions": {
-      "comment": "Agents: the tools an agent may use\nInspector cost row: the seconds the tools took\nSpeed: the tools a step ran\nVoiceOver: a row's menu of actions",
+      "comment": "Agents: the tools an agent may use\nInspector cost row: the seconds the tools took\nNew bot: the actions an imported bot may use\nSpeed: the tools a step ran\nVoiceOver: a row's menu of actions",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3562,6 +3679,17 @@
         }
       }
     },
+    "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": {
+      "comment": "Templates: what the catalogue's bots are (item 2286)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar."
+          }
+        }
+      }
+    },
     "Brief": {
       "comment": "Work order: what is asked",
       "localizations": {
@@ -3679,6 +3807,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yayıncı: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "By %@, %@": {
+      "comment": "Template: a catalogue bot's author and licence",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By %1$@, %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ lisansı"
           }
         }
       }
@@ -4108,6 +4253,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan ya da seni bekleyen sohbetler silinmez; önce durdur ya da yanıtla."
+          }
+        }
+      }
+    },
+    "Cheaper": {
+      "comment": "Speed › Day by day: the group of how much model use a task takes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha ucuz"
           }
         }
       }
@@ -5235,6 +5391,17 @@
         }
       }
     },
+    "Customer support": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müşteri desteği"
+          }
+        }
+      }
+    },
     "Daily": {
       "comment": "Manager review: once a day",
       "localizations": {
@@ -5297,6 +5464,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gün"
+          }
+        }
+      }
+    },
+    "Day by day": {
+      "comment": "Speed: each day's numbers of the last 14 days (item 2305)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gün gün"
           }
         }
       }
@@ -6887,6 +7065,17 @@
         }
       }
     },
+    "Dot's own": {
+      "comment": "Templates: the group of the bots Dot ships",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un kendi botları"
+          }
+        }
+      }
+    },
     "Dot's own initiative": {
       "comment": "Usage source: Dot's own runs",
       "localizations": {
@@ -6905,6 +7094,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Günde Dot'un kendi girişimi"
+          }
+        }
+      }
+    },
+    "Dot's own wait between two steps (the slowest 1 in 20)": {
+      "comment": "Speed › Day by day: Dot's gap between steps, 95th percentile",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un iki adım arasındaki kendi beklemesi (en yavaş 20'de 1)"
           }
         }
       }
@@ -6960,6 +7160,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un ayarı"
+          }
+        }
+      }
+    },
+    "Dot's start, until it answers": {
+      "comment": "Speed › Day by day: the longest start of the day",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un açılıp yanıt vermesine kadar"
           }
         }
       }
@@ -7426,6 +7637,17 @@
         }
       }
     },
+    "Engineering": {
+      "comment": "Template category: software engineering",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılım"
+          }
+        }
+      }
+    },
     "English": {
       "comment": "A language's name",
       "localizations": {
@@ -7807,6 +8029,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hızlı model"
+          }
+        }
+      }
+    },
+    "Faster": {
+      "comment": "Speed › Day by day: the group of how fast Dot answers",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha hızlı"
           }
         }
       }
@@ -8445,6 +8678,17 @@
         }
       }
     },
+    "From the text you pasted": {
+      "comment": "New bot: an import of pasted text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapıştırdığın metinden"
+          }
+        }
+      }
+    },
     "Full name": {
       "comment": "Vault form: a contact's name",
       "localizations": {
@@ -8496,6 +8740,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub"
+          }
+        }
+      }
+    },
+    "Give it every action": {
+      "comment": "New bot: lifts an imported bot's bounds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ona her eylemi ver"
           }
         }
       }
@@ -9255,6 +9510,28 @@
         }
       }
     },
+    "Import from text or a link": {
+      "comment": "New bot: reads a shared profile into the form (item 2287)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metinden ya da bağlantıdan içe aktar"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "comment": "New bot: the section of what an import read",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan"
+          }
+        }
+      }
+    },
     "In Dot": {
       "comment": "Skills elsewhere: Dot has it already",
       "localizations": {
@@ -9497,6 +9774,17 @@
         }
       }
     },
+    "It gets every action, as a bot you write does.": {
+      "comment": "New bot: an imported bot given every action",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senin yazdığın bir bot gibi her eylemi alır."
+          }
+        }
+      }
+    },
     "It goes out from %@ as it stands on the card.": {
       "comment": "Confirmation of a draft's Send from the owner's Gmail or Outlook; the argument is the account",
       "localizations": {
@@ -9563,6 +9851,17 @@
         }
       }
     },
+    "It needs: %@": {
+      "comment": "New bot: what an imported bot needs; the argument is that",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İhtiyaç duyduğu: %@"
+          }
+        }
+      }
+    },
     "It resets at %@.": {
       "comment": "Usage limit card; the argument is the clock time",
       "localizations": {
@@ -9581,6 +9880,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birkaç saat içinde sıfırlanır."
+          }
+        }
+      }
+    },
+    "It starts with only the actions its job leans on: %@.": {
+      "comment": "New bot: an imported bot's actions; the argument is their list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca işinin dayandığı eylemlerle başlar: %@."
           }
         }
       }
@@ -9812,6 +10122,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "İşleri %@ onay kipinde başlar."
+          }
+        }
+      }
+    },
+    "Its words are someone else's, so it starts with only these actions: %@. Give it more on the Mac.": {
+      "comment": "Template: a catalogue bot's actions; the argument is their list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri başkasına ait; bu yüzden yalnızca şu eylemlerle başlar: %@. Fazlasını Mac'ten verirsin."
+          }
+        }
+      }
+    },
+    "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.": {
+      "comment": "New bot: what an imported draft is (item 2287)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri başkasına ait: oku, istediğini değiştir. Oluştur'a basana kadar hiçbir şey oluşturulmaz ve çalışmaz."
           }
         }
       }
@@ -10854,6 +11186,17 @@
         }
       }
     },
+    "Marketing": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pazarlama"
+          }
+        }
+      }
+    },
     "Max": {
       "comment": "Reasoning level",
       "localizations": {
@@ -11052,6 +11395,17 @@
         }
       }
     },
+    "Messages you sent again (Retry)": {
+      "comment": "Speed › Day by day: retries",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden gönderdiğin mesajlar (Yeniden dene)"
+          }
+        }
+      }
+    },
     "Messages, labels, and headings scale with this size.": {
       "comment": "Appearance: under the preview sentence",
       "localizations": {
@@ -11147,6 +11501,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Model adı"
+          }
+        }
+      }
+    },
+    "Model use per finished task": {
+      "comment": "Speed › Day by day: tokens per finished task",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmiş görev başına model kullanımı"
           }
         }
       }
@@ -12115,6 +12480,17 @@
         }
       }
     },
+    "No ready-made bot matches “%@”.": {
+      "comment": "Templates: a search found nothing; the argument is the search",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ile eşleşen hazır bot yok."
+          }
+        }
+      }
+    },
     "No recap yet.": {
       "comment": "Inspector: the run has no recap",
       "localizations": {
@@ -12254,6 +12630,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İzleyici yok"
+          }
+        }
+      }
+    },
+    "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": {
+      "comment": "Speed › Day by day: before the first night",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda."
           }
         }
       }
@@ -12940,6 +13327,17 @@
         }
       }
     },
+    "Nothing yet today": {
+      "comment": "Speed › Day by day: no sample today",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün henüz yok"
+          }
+        }
+      }
+    },
     "Notifications": {
       "comment": "Component gallery (debug builds): a heading or sample text\nSettings row",
       "localizations": {
@@ -13380,6 +13778,17 @@
         }
       }
     },
+    "One bar a day for the last %lld days; today's, on the right, is counted so far.": {
+      "comment": "Speed › Day by day: footnote; the argument is how many days",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son %lld günün her biri için bir çubuk; sağdaki bugünün, şimdiye kadar sayılanı."
+          }
+        }
+      }
+    },
     "One fact, like: I work from Oulu": {
       "comment": "Memory: the owner's line field",
       "localizations": {
@@ -13788,6 +14197,17 @@
         }
       }
     },
+    "Operations": {
+      "comment": "Template category: running a company",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operasyon"
+          }
+        }
+      }
+    },
     "Optional": {
       "comment": "AI services: an optional service without a key\nHealth checks: an optional check failed",
       "localizations": {
@@ -13839,6 +14259,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçenekler"
+          }
+        }
+      }
+    },
+    "Or the address of its file": {
+      "comment": "Import: the field of a profile's address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya da dosyasının adresi"
           }
         }
       }
@@ -14147,6 +14578,17 @@
         }
       }
     },
+    "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.": {
+      "comment": "Import: what the text field takes",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir botun profilini (bir PROFILE.md, --- başlıklı Markdown) ya da düz talimatlarını yapıştır."
+          }
+        }
+      }
+    },
     "Paste image": {
       "comment": "Composer + menu: adds the image on the clipboard",
       "localizations": {
@@ -14275,6 +14717,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İzinler"
+          }
+        }
+      }
+    },
+    "Personal": {
+      "comment": "Template category: the owner's private life",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel"
           }
         }
       }
@@ -14664,6 +15117,17 @@
         }
       }
     },
+    "Product": {
+      "comment": "Template category: product management",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürün"
+          }
+        }
+      }
+    },
     "Product %lld of %lld": {
       "comment": "VoiceOver: which product of a card's products is shown; the arguments are its place and the count",
       "localizations": {
@@ -14682,7 +15146,7 @@
       }
     },
     "Productivity": {
-      "comment": "Connect apps: a section of services",
+      "comment": "Connect apps: a section of services\nTemplate category: bots for the owner's own day",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14705,6 +15169,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Profil"
+          }
+        }
+      }
+    },
+    "Profile or instructions": {
+      "comment": "Import: the field of a pasted profile",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil ya da talimatlar"
           }
         }
       }
@@ -14984,6 +15459,17 @@
         }
       }
     },
+    "Questions tasks left you": {
+      "comment": "Speed › Day by day: questions tasks asked the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin sana bıraktığı sorular"
+          }
+        }
+      }
+    },
     "Queue": {
       "comment": "Follow-up setting: queued after the run",
       "localizations": {
@@ -15200,6 +15686,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okuyun, düzenleyin, sonra kaydedin."
+          }
+        }
+      }
+    },
+    "Read it": {
+      "comment": "Import: reads the profile into the new bot's form",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oku"
           }
         }
       }
@@ -15821,7 +16318,7 @@
       }
     },
     "Research": {
-      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up",
+      "comment": "Chat mode: Dot looks things up and changes nothing\nConnect apps: a section of services\nNew schedule mode: look things up\nTemplate category",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16359,6 +16856,17 @@
         }
       }
     },
+    "Sales": {
+      "comment": "Template category",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satış"
+          }
+        }
+      }
+    },
     "Same as /btw": {
       "comment": "Composer command: what /side does",
       "localizations": {
@@ -16377,6 +16885,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone ile aynı"
+          }
+        }
+      }
+    },
+    "Same as yesterday": {
+      "comment": "Speed › Day by day: no change since yesterday",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünküyle aynı"
           }
         }
       }
@@ -16674,6 +17193,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbetlerde ara"
+          }
+        }
+      }
+    },
+    "Search the ready-made bots": {
+      "comment": "Templates: the search field's placeholder",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır botlarda ara"
           }
         }
       }
@@ -17657,6 +18187,17 @@
         }
       }
     },
+    "Share the model reused from its earlier reading": {
+      "comment": "Speed › Day by day: the share of a step's input the provider's cache served",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelin önceki okumasından yeniden kullandığı pay"
+          }
+        }
+      }
+    },
     "Share with all bots": {
       "comment": "Skills: make this bot's skill available to all",
       "localizations": {
@@ -18144,6 +18685,28 @@
         }
       }
     },
+    "Smarter": {
+      "comment": "Speed › Day by day: the group of how well tasks end",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha akıllı"
+          }
+        }
+      }
+    },
+    "Smoother": {
+      "comment": "Speed › Day by day: the group of stalls and failed steps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha akıcı"
+          }
+        }
+      }
+    },
     "Snapshots": {
       "comment": "Settings: capturing a Mac window for a message (item 2213)",
       "localizations": {
@@ -18482,6 +19045,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu türden adımlar bu sohbette sormadan yapılır"
+          }
+        }
+      }
+    },
+    "Steps that failed": {
+      "comment": "Speed › Day by day: the share of tool calls that failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısız olan adımlar"
           }
         }
       }
@@ -19204,6 +19778,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevler şu modda başlar"
+          }
+        }
+      }
+    },
+    "Tasks the check found done": {
+      "comment": "Speed › Day by day: the share of goal checks that said achieved",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrolün bitti dediği görevler"
+          }
+        }
+      }
+    },
+    "Tasks you stopped": {
+      "comment": "Speed › Day by day: tasks the owner stopped",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdurduğun görevler"
           }
         }
       }
@@ -20616,6 +21212,28 @@
         }
       }
     },
+    "Times a task went round in circles": {
+      "comment": "Speed › Day by day: the watchdog's warnings",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görevin yerinde saydığı anlar"
+          }
+        }
+      }
+    },
+    "Times you stepped in while a task worked": {
+      "comment": "Speed › Day by day: the owner's messages to a task at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev çalışırken araya girdiğin anlar"
+          }
+        }
+      }
+    },
     "Timestamps": {
       "comment": "General section: how clocks read",
       "localizations": {
@@ -21173,6 +21791,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okunmamış"
+          }
+        }
+      }
+    },
+    "Until a model writes its first word": {
+      "comment": "Speed › Day by day: a model's first token, median",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir modelin ilk kelimesine kadar"
+          }
+        }
+      }
+    },
+    "Until you see Dot's first words": {
+      "comment": "Speed › Day by day: from a message to the first words of the task's own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un ilk sözlerini görene kadar"
           }
         }
       }
@@ -22544,6 +23184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konum"
+          }
+        }
+      }
+    },
+    "Where it comes from": {
+      "comment": "Template: the source of a catalogue bot's words (item 2286)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereden geliyor"
           }
         }
       }
