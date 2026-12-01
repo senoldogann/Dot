@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2371](2371.md) | done | 2026-12-01 | The iPhone's outbox never writes over a file it could not open |
 | [2370](2370.md) | done | 2026-12-01 | A question to Dot Next while a task holds the iPhone fails at once, saying why |
 | [2369](2369.md) | done | 2026-12-01 | Duo Mobile, Okta Verify, KeePassium, Strongbox and 2FAS are secrets apps on the iPhone |
 | [2368](2368.md) | done | 2026-12-01 | A phone step that names a ref lands on the element it is judged on |
