@@ -210,6 +210,37 @@ def element_at(elements: Sequence[PhoneElement], x: int, y: int) -> PhoneElement
     return min(reversed(holding), key=lambda element: element.width * element.height, default=None)
 
 
+def middle_refusal(screen: PhoneScreen, element: PhoneElement) -> str | None:
+    """Why a tap at the middle of ``element`` (one of ``screen``'s elements), where a step that names it by its ref
+    taps, would not land on it, or ``None``: the middle is off the screen, under the keyboard (a cell half behind it
+    whose middle is the send key), or on a smaller element that is not part of it: one outside it, or one inside it
+    with words of its own (a button inside a row). The step is judged on the element it names, so it must land there
+    (item 2368); a text inside a button that says what the button says is part of it."""
+    x, y = element.center
+    if screen.width > 0 and screen.height > 0 and not (0 <= x < screen.width and 0 <= y < screen.height):
+        return "the middle of the element is off the screen: swipe it into view and take a new phone_snapshot"
+    if screen.keyboard is not None and screen.keyboard.holds(x, y):
+        return (
+            "the middle of the element is under the keyboard, where a tap presses a key: swipe the element into view "
+            "or close the keyboard, then take a new phone_snapshot"
+        )
+    landing: PhoneElement | None = element_at(screen.elements, x, y)
+    if landing is None or landing.ref == element.ref:
+        return None
+    inside: bool = (
+        element.x <= landing.x
+        and landing.x + landing.width <= element.x + element.width
+        and element.y <= landing.y
+        and landing.y + landing.height <= element.y + element.height
+    )
+    if inside and landing.text in element.text:
+        return None
+    return (
+        f"the middle of the element is on another one, {REF_PREFIX}{landing.ref} ({landing.kind}), where the tap would "
+        f"land: name {REF_PREFIX}{landing.ref} if that is what to tap"
+    )
+
+
 def screen_digest(screen: PhoneScreen) -> tuple[str | None, tuple[tuple[str, str, str, str | None], ...]]:
     """What stays the same while nobody touches the screen: the app and each element's kind, words and value (the
     handover's idle test reads two of these some seconds apart)."""

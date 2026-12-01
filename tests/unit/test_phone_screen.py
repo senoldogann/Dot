@@ -12,6 +12,7 @@ from dotagent.phone.safety import app_role, assess_step, refusal_for_screen, ref
 from dotagent.phone.snapshot import (
     element_at,
     element_for_ref,
+    middle_refusal,
     parse_ref,
     parse_source,
     point_target,
@@ -308,6 +309,33 @@ def test_a_tap_on_the_keyboard_is_judged_as_the_key_it_presses() -> None:
     letter: PhoneElement | None = point_target(screen, 10, 540)
     assert letter is not None and "message_send" not in assess_step(tap, letter, "messaging", False).flags
     assert "credential" in assess_step(tap, letter, "other", True).flags
+
+
+def test_a_ref_step_lands_on_the_element_it_names_or_is_not_sent() -> None:
+    """Item 2368: a ref step taps its element's middle and is judged on that element, so a middle under the keyboard,
+    off the screen or on another control is refused; a text inside a button that says what it says is part of it."""
+    keyboard: str = _KEYBOARD_SOURCE.replace(
+        "<XCUIElementTypeKeyboard ",
+        '<XCUIElementTypeCell label="Draft" visible="true" x="0" y="500" width="393" height="80"/>'
+        '<XCUIElementTypeCell label="Far" visible="true" x="0" y="900" width="393" height="80"/>'
+        "<XCUIElementTypeKeyboard ",
+    )
+    screen: PhoneScreen = parse_source(keyboard, MESSAGES)
+    assert "under the keyboard" in (middle_refusal(screen, _named(screen, "Draft")) or "")
+    assert "off the screen" in (middle_refusal(screen, _named(screen, "Far")) or "")
+    assert middle_refusal(screen, _named(screen, "Message")) is None
+    row: PhoneScreen = _app_screen(
+        "com.apple.mobilemail",
+        "Mail",
+        '<XCUIElementTypeCell label="Ada" visible="true" x="0" y="100" width="393" height="80"/>'
+        '<XCUIElementTypeButton label="Delete" visible="true" x="150" y="110" width="90" height="60"/>'
+        '<XCUIElementTypeButton label="Send" visible="true" x="10" y="300" width="90" height="40"/>'
+        '<XCUIElementTypeStaticText label="Send" visible="true" x="20" y="305" width="70" height="30"/>',
+    )
+    refused: str | None = middle_refusal(row, _named(row, "Ada"))
+    assert refused is not None and f"p{_named(row, 'Delete').ref}" in refused
+    assert middle_refusal(row, _named(row, "Delete")) is None
+    assert middle_refusal(row, next(e for e in row.elements if e.kind == "Button" and e.label == "Send")) is None
 
 
 def test_a_step_without_what_it_needs_is_refused_and_its_target_comes_from_the_screen_read() -> None:

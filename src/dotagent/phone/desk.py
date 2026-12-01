@@ -35,6 +35,7 @@ from dotagent.phone.keeper import next_state
 from dotagent.phone.safety import app_role, refusal_for_screen, refusal_for_step, screen_role
 from dotagent.phone.snapshot import (
     element_for_ref,
+    middle_refusal,
     parse_ref,
     parse_source,
     point_target,
@@ -391,6 +392,10 @@ class PhoneDesk:
                     "phone_snapshot",
                     {"ref": step.ref},
                 )
+            # A tap or a typing step taps the element's middle: what is judged is where it lands (item 2368).
+            off: str | None = middle_refusal(live, target) if step.action in ("tap", "type") else None
+            if off is not None:
+                raise PhoneError(off, {"ref": step.ref})
         elif step.action == "tap" and step.x is not None and step.y is not None:
             target = point_target(live, step.x, step.y)
         else:

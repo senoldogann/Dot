@@ -17,7 +17,9 @@ A run has four tools for it, in the group `phone`:
   of the screen), `home` and `open_app` (a bundle id). Each step is judged again against the live screen right before
   it is sent; a step whose element is no longer the one the run read is not sent (its kind, words, and the words on its
   row, item 2367: refs count the screen's elements in order, so a mail come in above moves a ref onto another mail's
-  Delete), and the result says, step by step, what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
+  Delete), and a `tap` or `type` that names a ref, which taps the element's middle, is not sent when that middle is off
+  the screen, under the keyboard or on another element than the one named (item 2368: the step is judged on what it
+  names); the result says, step by step, what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
 
 What the phone's screen shows is content others wrote: it is fenced and marks the run as one that read outside content.
 Typed text is counted in an approval card, never shown.
