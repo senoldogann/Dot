@@ -69,7 +69,8 @@ then Dot can go on".
 These are refusals of the phone tools themselves, in yolo and free mode too:
 
 - **Password managers, Wallet and authenticators** (Passwords, 1Password, Bitwarden, LastPass, Dashlane, Keeper, Proton
-  Pass, Enpass, NordPass, Google's and Microsoft's Authenticator, Authy), and screens whose title is Settings'
+  Pass, Enpass, NordPass, Google's and Microsoft's Authenticator, Authy, Duo
+  Mobile, Okta Verify, KeePassium, Strongbox, 2FAS: item 2369), and screens whose title is Settings'
   Passwords or Passkeys, Wallet & Apple Pay, or an account's Payment & Shipping: never read, never opened, never cast.
   An app is known by the bundle id iOS gives before a word of its screen is read.
 - **Dot Next, and Dot's web UI in a browser** (a page whose title is Dot's or whose address is a host of `[server]

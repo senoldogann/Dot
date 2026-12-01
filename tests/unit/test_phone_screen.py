@@ -165,6 +165,10 @@ def test_the_digest_of_a_screen_changes_with_what_it_shows_only() -> None:
         "com.1password.1password",
         "com.8bit.bitwarden",
         "com.google.Authenticator",
+        "com.duosecurity.duomobile",
+        "com.okta.mobile",
+        "com.keepassium.ios",
+        "com.markmcguill.strongbox",
     ],
 )
 def test_a_secrets_app_is_never_read_nor_opened_nor_driven(bundle: str) -> None:
@@ -176,6 +180,18 @@ def test_a_secrets_app_is_never_read_nor_opened_nor_driven(bundle: str) -> None:
     assert refusal_for_step(_tap("p1"), screen, screen.elements[0], OWN_HOSTS) is not None
     # Going home from it is the way out, and is let through.
     assert refusal_for_step(PhoneStep(action="home"), screen, None, OWN_HOSTS) is None
+
+
+@pytest.mark.parametrize("name", ["Duo Mobile", "Okta Verify", "KeePassium", "Strongbox", "2FAS Auth"])
+def test_a_second_factor_or_vault_of_a_bundle_not_listed_is_known_by_its_name(name: str) -> None:
+    """Item 2369: a tap on Approve in Duo Mobile gives away the owner's second factor; whatever its bundle id, the name
+    the phone gives the app tells it."""
+    screen: PhoneScreen = _app_screen(
+        "com.example.unlisted",
+        name,
+        '<XCUIElementTypeButton label="Approve" visible="true" x="1" y="1" width="9" height="9"/>',
+    )
+    assert refusal_for_step(_tap("p1"), screen, screen.elements[0], OWN_HOSTS) is not None
 
 
 def test_settings_passwords_pane_and_payment_panes_are_secrets_by_their_title() -> None:
