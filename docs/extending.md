@@ -627,6 +627,19 @@ The composer's `/` menu lists MCP prompts by server and name. Pick a prompt, fil
 insert its text into the draft. Review and edit the draft before sending it as a message. Text and embedded text
 resources can be inserted. A starter with images, audio, or other non-text content shows an error.
 
+**A server that asks for input during a call** (MCP elicitation, item 2330). Dot's client says it can be asked, so a
+server such as Gmail's that wants a confirmation before it sends asks Dot instead of refusing the call. The call that
+asks has already passed Dot's own rules: you said yes to it, or the run's mode lets it through without asking
+([Freedom](freedom.md)). So Dot answers a pure confirmation itself, with yes: a form with no fields, or whose fields are
+all confirmations (a yes/no whose name says yes, such as `confirm`, or a choice with exactly one option that says yes,
+such as `send` of send/cancel); an optional field that is not one is left empty. Dot declines everything else and never
+makes up a value: a field you would type (a name, an amount), a choice with no plain yes, an address the server wants
+you to open (a sign-in or a payment page), a request during a call the server declares read-only, one that comes while
+no call of Dot's is out to that server, and one that comes while several are and none of them is the one acting call
+(the protocol does not say which call a request is about). The call's step shows each request: Dot's line with what it
+answered and why, then the server's own words, fenced as data. Nothing new is asked in any mode, and a call the gate
+holds (a payment, a message in a chat Dot opened itself) is not sent until you say yes, as before.
+
 **A server comes with Dot** (item 583): `web-research`, the MCP server of the package `dotagent-web-research` (1.4.9,
 item 653), which Dot's own package depends on, so that every install has it ready and on. Its search is a rung of Dot's
 own `web_search` since item 655, which Dot asks with the query a run gave `web_search` (Settings › Web search orders it
