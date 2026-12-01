@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
 | [2387](2387.md) | done | 2026-12-01 | `open` reads an address by its scheme, and one an application acts on asks |
 | [2386](2386.md) | done | 2026-12-01 | A `-l` after a pid or a name no longer makes a kill line read-only |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
