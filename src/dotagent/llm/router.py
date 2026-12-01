@@ -430,13 +430,15 @@ class ModelRouter:
         recorded; after a reply, a recorder that fails raises its own error, as any failed write of the run does. A
         failure that says the model cannot answer for a while pauses the model, and a reply ends its pause."""
         started: float = time.monotonic()
-        # When the first word of the reply came (item 404); a retry's reset is not a word.
+        # When the first word of the reply came (item 404); a retry's reset is not a word, the start of a tool call is
+        # (item 2303), and is told to no listener: it carries no words.
         first: list[float] = []
 
         async def timed(delta: StreamDelta) -> None:
             if not first and delta.kind != "reset":
                 first.append(time.monotonic() - started)
-            await sink(delta)
+            if delta.kind != "call":
+                await sink(delta)
 
         # The connector that serves the call: one a key change retired meanwhile speaks for the old key alone.
         served: list[ChatProvider] = []

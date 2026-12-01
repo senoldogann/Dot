@@ -302,6 +302,9 @@ def fold_responses_event(
         return _with_thinking(state, "\n\n")
     if kind == "response.output_item.added" and state.text and get_str(get_obj(data, "item"), "type") == "message":
         return _with_text(state, "\n\n")
+    if kind == "response.output_item.added" and get_str(get_obj(data, "item"), "type") == "function_call":
+        # A call's start is the reply's first word when it has no words before it (item 2303).
+        return state, (StreamDelta(kind="call", text=""),)
     if kind == "response.output_item.done":
         items: dict[int, JsonObject] = {**state.items, get_int(data, "output_index"): get_obj(data, "item")}
         return state.model_copy(update={"items": items}), ()

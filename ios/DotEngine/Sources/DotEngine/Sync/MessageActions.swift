@@ -182,7 +182,7 @@ public func retryRun(cut: RewindView, choices: ChatChoices?, past: RunRecord, ef
     return RetryRun(
         goal: cut.text, key: key, mode: choices?.mode ?? past.mode, model: choices?.model, effort: effort, speed: choices?.speed ?? "standard",
         approvals: choices?.approvals, goalMode: choices?.goalMode, threadId: cut.threadId, agentId: past.agentId,
-        attachments: cut.files.map(\.id))
+        attachments: cut.files.map(\.id), retryOf: past.id)
 }
 
 /// A model reference as the owner reads it: the provider apart from the model ("opencode_go:deepseek-v4.1-flash" →

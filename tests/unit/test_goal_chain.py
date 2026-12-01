@@ -95,6 +95,22 @@ def test_a_check_model_whose_server_is_down_goes_on_to_the_next_model_too() -> N
     assert cannot_answer_reason(ProviderHttpError("provider answered HTTP 400", 400, {})) is None
 
 
+def test_a_model_that_answers_without_the_verdicts_tool_passes_the_check_on() -> None:
+    """Item 2311: the owner's runs of 2026-12-01 05:27-05:40 ended "not verified" because the first model of the chain
+    (ollama:gemma4:cloud) wrote its verdict as JSON text and called no tool; Claude, next in line, was never asked."""
+    asked: list[str] = []
+    no_tool = ProviderProtocolError(
+        "the review model did not call goal_verdict",
+        {"model": "ollama:gemma4:cloud", "finish": "stop", "tool_calls": [], "text": '{"decision": "achieved"}'},
+    )
+    chain = check_with_standby(
+        [("gemma", _fails(asked, "gemma", no_tool)), ("review", _answers(asked, "review"))], "run_1"
+    )
+    assert asyncio.run(chain(_REQUEST)) == _ACHIEVED
+    assert asked == ["gemma", "review"]
+    assert cannot_answer_reason(no_tool) == "answered without the verdict's tool"
+
+
 def test_an_error_that_says_nothing_of_the_model_being_spent_is_raised_at_once() -> None:
     asked: list[str] = []
     broken = ProviderProtocolError("the verdict holds no decision", {})

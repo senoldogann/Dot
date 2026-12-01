@@ -30,6 +30,37 @@ TR: dict[str, str] = {
     "its service's content filter stopped the reply": "servisinin içerik filtresi yanıtı durdurdu",
     "the plan's usage window is spent": "planın kullanım penceresi doldu",
     "too many requests": "çok fazla istek",
+    # Item 2305: Day by day on the Speed page, each day's numbers of the last 14 days.
+    "Day by day": "Gün gün",
+    "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda.",
+    "One bar a day for the last %lld days; today's, on the right, is counted so far.": "Son %lld günün her biri için bir çubuk; sağdaki bugünün, şimdiye kadar sayılanı.",
+    "Faster": "Daha hızlı",
+    "Smarter": "Daha akıllı",
+    "Smoother": "Daha akıcı",
+    "Cheaper": "Daha ucuz",
+    "Until you see Dot's first words": "Dot'un ilk sözlerini görene kadar",
+    "Until a model writes its first word": "Bir modelin ilk kelimesine kadar",
+    "A chat task, from your message to its end": "Bir sohbet görevi, mesajından sonuna kadar",
+    "Dot's own wait between two steps (the slowest 1 in 20)": "Dot'un iki adım arasındaki kendi beklemesi (en yavaş 20'de 1)",
+    "Dot's start, until it answers": "Dot'un açılıp yanıt vermesine kadar",
+    "Tasks the check found done": "Kontrolün bitti dediği görevler",
+    "Tasks you stopped": "Durdurduğun görevler",
+    "Messages you sent again (Retry)": "Yeniden gönderdiğin mesajlar (Yeniden dene)",
+    "Times you stepped in while a task worked": "Bir görev çalışırken araya girdiğin anlar",
+    "Questions tasks left you": "Görevlerin sana bıraktığı sorular",
+    "Times a task went round in circles": "Bir görevin yerinde saydığı anlar",
+    "Steps that failed": "Başarısız olan adımlar",
+    "Model use per finished task": "Bitmiş görev başına model kullanımı",
+    "Share the model reused from its earlier reading": "Modelin önceki okumasından yeniden kullandığı pay",
+    "%@ s": "%@ sn",
+    "%@ min": "%@ dk",
+    "%@ M": "%@ milyon",
+    "%@ k": "%@ bin",
+    "%lld points": "%lld puan",
+    "Nothing yet today": "Bugün henüz yok",
+    "Same as yesterday": "Dünküyle aynı",
+    "%@ less than yesterday": "Dünden %@ az",
+    "%@ more than yesterday": "Dünden %@ fazla",
     # Item 2287: import a bot from a pasted profile or the address of its file.
     "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz.",
     "From the text you pasted": "Yapıştırdığın metinden",
@@ -2616,6 +2647,9 @@ TR.update(
         "Reset to default": "Varsayılana dön",
     }
 )
+
+# Item 2305: one percentage point, and more.
+EN_PLURALS.update({"%lld points": ("%lld point", "%lld points")})
 # Item 2289: bots and group chats share one profile.
 TR.update(
     {
