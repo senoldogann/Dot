@@ -842,6 +842,14 @@ function mountList(root, ctx) {
   let disposed = false;
   let ticket = 0;
   let teamsTicket = 0;
+  // The ready-made bots asked for (item 2327: `?ready=bots`, from the sidebar's bots menu, the new bot's dialog and the
+  // page's own "…"): the gallery of single bots is shown and brought into sight once it is drawn.
+  let revealReady = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ready") === "bots";
+  if (revealReady) {
+    shownPane = "single";
+  }
+  /** Shows the single bots' gallery of the drawn templates and brings it into sight; null until they are drawn. */
+  let showReady = null;
   // The agents the owner has, for the editor of a team, as the list read them last.
   let owners = [];
   const holder = el("div", null, loadingPanel());
@@ -1043,6 +1051,10 @@ function mountList(root, ctx) {
           }
         };
         show(shownPane);
+        showReady = () => {
+          show("single");
+          templates.scrollIntoView({ block: "start", behavior: "smooth" });
+        };
         templates.replaceChildren(
           el(
             "div",
@@ -1055,6 +1067,10 @@ function mountList(root, ctx) {
           panes.teams,
           panes.single,
         );
+        if (revealReady) {
+          revealReady = false;
+          showReady();
+        }
       }
     } catch (error) {
       if (!disposed) {
@@ -1304,6 +1320,7 @@ function mountList(root, ctx) {
         { label: t("views.agents.newTeam"), icon: "users", title: t("views.agents.putAgentsOfYoursTogether"), run: () => attempt(() => openTeamEditor()) },
         { label: t("views.agents.importAnAgent"), icon: "upload", title: t("views.agents.makeAnAgentFromA"), run: () => chooser.click() },
         { label: t("views.agents.importFromTextOrALink"), icon: "link", title: t("views.agents.makeABotFromAProfile"), run: () => attempt(openImport) },
+        { label: t("views.agents.readyMadeBots"), icon: "layers", run: () => revealReadyBots() },
         "separator",
         { label: t("views.agents.handoffs"), icon: "branch", title: t("views.agents.todaySMessagesBetweenAgents"), run: () => ctx.navigate("/team") },
       ],
@@ -1350,7 +1367,17 @@ function mountList(root, ctx) {
     review.element,
     work.element,
   );
-  showPart(tabs.value());
+  // The page asked to show the ready-made bots (item 2327, `?ready=bots`) opens on its Bots part.
+  showPart(revealReady ? "agents" : tabs.value());
+  /** The ready-made bots from the page's "…": its Bots part, the single bots' gallery, in sight (once drawn). */
+  function revealReadyBots() {
+    showPart("agents");
+    if (showReady === null) {
+      revealReady = true;
+    } else {
+      showReady();
+    }
+  }
   const stopLifecycle = onLifecycle((event) => {
     if (event.kind === "run_started" || event.kind === "run_finished") {
       attempt(reload);

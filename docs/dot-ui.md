@@ -42,7 +42,8 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
-  page, then All bots and New bot. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
+  page, then All bots, New bot and Ready-made bots (item 2327, `#/settings/agents?ready=bots`: the Bots page with the
+  single ready-made bots open and in sight). Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
   2256, where two letters stood: the phone draws each bot's face) is the look the page remembers for the bot, a group
   chat's two of its bots' faces. While a row's run works, the face lives (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
   each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it

@@ -40,7 +40,7 @@ import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
-import { botChats, botEntries, teamChats, teamEntries } from "./sidebotwords.js";
+import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onStreamBack, readFailed } from "./state.js";
@@ -877,6 +877,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       "separator",
       { label: t("sidebar.allAgents"), icon: "users", run: () => openPage("#/agents") },
       { label: t("sidebar.newBot"), icon: "plus", run: () => void attempt(openNewBotDialog) },
+      // The ready-made bots (item 2327) stood only inside the Bots page's gallery, where the owner did not find them.
+      { label: t("sidebar.readyBots"), icon: "layers", run: () => openPage(READY_BOTS_HREF) },
     ];
     const box = agentsButton.getBoundingClientRect();
     openMenu({ label: t("sidebar.yourAgents"), items, at: { x: box.left, y: box.bottom + 4 }, back: agentsButton, button: agentsButton });

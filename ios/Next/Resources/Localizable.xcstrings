@@ -15633,6 +15633,17 @@
         }
       }
     },
+    "Ready-made bots": {
+      "comment": "Agents: opens the bots to start from (item 2327)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır botlar"
+          }
+        }
+      }
+    },
     "Reasoning": {
       "comment": "Chat settings row: the model's reasoning level\nModel picker: the level of reasoning",
       "localizations": {

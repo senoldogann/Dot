@@ -139,6 +139,7 @@ export const EN_VIEWS = {
   "views.agents.agentFile": "Bot file",
   "views.agents.more": "More",
   "views.agents.moreActions": "More actions",
+  "views.agents.readyMadeBots": "Ready-made bots",
   "views.agents.newTeam": "New team",
   "views.agents.putAgentsOfYoursTogether": "Put bots of yours together as a team",
   "views.agents.importAnAgent": "Import a bot",

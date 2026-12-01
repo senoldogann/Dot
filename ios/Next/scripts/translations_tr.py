@@ -35,6 +35,8 @@ TR: dict[str, str] = {
     "Remove…": "Kaldır…",
     "Remove %@?": "%@ kaldırılsın mı?",
     "Only the team goes. Its bots stay yours, and so do its chats, which stay as chats with Dot.": "Yalnızca ekip gider. Botları sizin kalır, sohbetleri de; onlar Dot ile sohbet olarak kalır.",
+    # Item 2327: the ready-made bots under Settings › Agents.
+    "Ready-made bots": "Hazır botlar",
     # Item 2305: Day by day on the Speed page, each day's numbers of the last 14 days.
     "Day by day": "Gün gün",
     "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda.",

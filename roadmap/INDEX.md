@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2327](2327.md) | done | 2026-12-01 | The ready-made bots are a click away |
 | [2326](2326.md) | done | 2026-12-01 | A group chat's row and a bot's row have their menu |
 | [2324](2324.md) | done | 2026-12-01 | A run works in Dot's browser and never copies a browser's session |
 | [2318](2318.md) | done | 2026-12-01 | A login fills on every host of its domain |

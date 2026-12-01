@@ -9,6 +9,9 @@ const DOT_ID = "dot";
 const WORKING = new Set(["queued", "running", "ending"]);
 // How many of a group chat's bots its row shows the faces of: two, in the square a bot's face takes.
 const TEAM_FACES = 2;
+// Where the ready-made bots are (item 2327): the Bots page with its gallery of single bots open and in sight
+// (views/agents.js reads `ready`). The sidebar's bots menu and the new bot's dialog lead there.
+export const READY_BOTS_HREF = "#/settings/agents?ready=bots";
 
 /**
  * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest", line: string,
