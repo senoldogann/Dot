@@ -18,6 +18,7 @@ import pytest_asyncio
 
 from dotagent.agent.busy import ROUTE_TOOL, SEPARATE_TOOL
 from dotagent.agent.manager import RunManager
+from dotagent.agent.parking import handed_back_text
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import NotFoundError, ProviderError
 from dotagent.core.types import JsonObject
@@ -433,3 +434,84 @@ async def test_a_task_that_fails_holds_its_queue_for_the_owner_though_it_waited_
         assert [run.id for run in await runtime.store.list_runs(10, form.thread_id)] == [after.id, form.id]
         assert [message.text for message in await runtime.store.list_queued(form.thread_id)] == ["Then print the form."]
         assert await runtime.store.queue_hold_reason(form.thread_id) == "owner"
+
+
+async def _kept(runtime: Runtime, run: RunRecord) -> ApprovalRecord:
+    """A hand-off ``run`` kept for the owner (item 482): a sign-in nobody answered in time."""
+    return await runtime.store.create_kept_approval(
+        run.id, "shell", "sign in to the site", "handoff", {}, "kept-digest", time.time() + 3600.0, run.thread_id, None
+    )
+
+
+async def test_a_kept_steps_answer_waits_for_the_task_that_kept_it_while_another_works_on_its_thread(
+    login_env: dict[str, str],
+) -> None:
+    """A run kept a step for the owner and ended; another task of the chat works on its thread when they answer "I did
+    it". The answer is the kept step's task's: it waits in the thread's queue (it is not steered into the other task,
+    nor can Send now hand it there) and starts that task's continuation once the other has ended."""
+    gates: dict[str, asyncio.Event] = {"FORM": asyncio.Event(), "XCOM": asyncio.Event()}
+    model: _Asked = _Asked(gates, "/")
+    async with _served(login_env, model, 2) as (runtime, manager, client):
+        form: RunRecord = await _start(manager, "Fill the FORM on the site.", None)
+        kept: ApprovalRecord = await _kept(runtime, form)
+        gates["FORM"].set()
+        await _ended(runtime, form.id)
+        other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
+        await manager.decide(kept.id, True, UI_SOURCE, "Signed in by hand.")
+        (waiting,) = await runtime.store.list_queued(form.thread_id)
+        assert waiting.answers == kept.id and waiting.text == "Signed in by hand."
+        assert (await runtime.store.get_approval(kept.id)).status == "approved"
+        steer: httpx.Response = await client.post(f"/api/queue/{waiting.id}/steer")
+        assert steer.status_code == 422, steer.text
+        gates["XCOM"].set()
+        await _ended(runtime, other.id)
+        assert not any(event.kind == "steer" for event in await runtime.store.list_events(other.id, 0, 1000))
+
+        async def continued() -> bool:
+            return (await runtime.store.list_runs(1, form.thread_id))[0].id not in (form.id, other.id)
+
+        await _until(continued, "the continuation of the form task")
+        (after,) = await runtime.store.list_runs(1, form.thread_id)
+        assert after.goal == "Fill the FORM on the site.\n\nSigned in by hand."
+        assert await runtime.store.list_queued(form.thread_id) == []
+        assert (await _ended(runtime, after.id)).status == "done"
+        told: str = handed_back_text(kept.id, "Signed in by hand.")
+        assert any(told in said for said in model.said)
+
+
+async def test_a_continuation_started_from_the_queue_takes_the_kept_steps_answer_of_its_task(
+    login_env: dict[str, str],
+) -> None:
+    """The answer to a question and the answer to a step the same task kept waited behind another task; when it ended,
+    the question's answer started the task's continuation and the kept step's answer went to that run with it, as Dot's
+    words that vouch for nothing, instead of starting the same task once more after it."""
+    gates: dict[str, asyncio.Event] = {"FORM": asyncio.Event(), "XCOM": asyncio.Event(), "ALPHA": asyncio.Event()}
+    model: _Asked = _Asked(gates, "/")
+    async with _served(login_env, model, 2) as (runtime, manager, _client):
+        form: RunRecord = await _start(manager, "Fill the FORM on the site.", None)
+        question: ApprovalRecord = await runtime.approvals.leave(
+            form.id, ASK_USER_TOOL, "Weekends a month?", "low", {"question": "Weekends a month?"}
+        )
+        kept: ApprovalRecord = await _kept(runtime, form)
+        gates["FORM"].set()
+        await _ended(runtime, form.id)
+        other: RunRecord = await _start(manager, "Go to XCOM and improve my account.", form.thread_id)
+        await manager.decide(question.id, True, UI_SOURCE, "ALPHA two weekends")
+        await manager.decide(kept.id, True, UI_SOURCE, "")
+        assert len(await runtime.store.list_queued(form.thread_id)) == 2, "both wait behind the other task"
+        gates["XCOM"].set()
+        await _ended(runtime, other.id)
+
+        async def continued() -> bool:
+            return (await runtime.store.list_runs(1, form.thread_id))[0].id not in (form.id, other.id)
+
+        await _until(continued, "the continuation of the form task")
+        (after,) = await runtime.store.list_runs(1, form.thread_id)
+        assert await runtime.store.list_queued(form.thread_id) == [], "the kept step's answer went with the first"
+        gates["ALPHA"].set()
+        assert (await _ended(runtime, after.id)).status == "done"
+        assert len(await runtime.store.list_runs(10, form.thread_id)) == 3
+        steers = [event for event in await runtime.store.list_events(after.id, 0, 1000) if event.kind == "steer"]
+        assert [(event.data["text"], event.data["vouches"]) for event in steers] == [
+            (handed_back_text(kept.id, ""), False)
+        ]

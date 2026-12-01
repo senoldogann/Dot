@@ -6513,9 +6513,10 @@ class Store:
 
     @_writing
     async def add_queued_answer(self, asked: RunRecord, question_id: str, answer: str, source: str) -> QueuedMessage:
-        """Put the owner's ``answer`` to the question card ``question_id`` of the run ``asked`` at the end of that run's
-        chat's queue (item 1984), with the choices of the run that asked: another run works there now, and the answer
-        starts the continuation of the task that asked once that run has ended, as the queue's next message."""
+        """Put the owner's ``answer`` to the card ``question_id`` of the run ``asked`` at the end of that run's chat's
+        queue (item 1984), with the choices of the run that asked: another run works there now, and the answer starts
+        the continuation of the task that asked once that run has ended, as the queue's next message. The card is a
+        question the run left or a step kept for the owner (item 2298), whose answer is their note."""
         row = await self._one(
             "SELECT COALESCE(MAX(position), 0) AS top FROM queued_messages WHERE thread_id = ?", (asked.thread_id,)
         )

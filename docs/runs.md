@@ -545,7 +545,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   several questions, the first answer starts its continuation and the others, given while it works, reach it as
   answers at its next step instead of waiting behind it; the continuation is told which of its questions are still
   open, so that it does not ask them again; one that starts from the queue takes the other queued answers to the same
-  run with it; and Send now on a queued answer hands it to that run. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
+  run with it; and Send now on a queued answer hands it to that run. The answer to a step a task kept for the owner ("I did it", "Allow once", the yes to a kept send)
+  follows the same rule (item 2298): given while another task works on the thread, it waits in the queue as the
+  owner's note and goes on with the task that kept the step, still as Dot's words that vouch for nothing. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
   Deleting a chat deletes its lanes. With `chat_tasks = 1` all of this is as before.
 - Where a message goes in a chat with several tasks (item 2012, slice 2): with `chat_tasks` above 1, a message sent

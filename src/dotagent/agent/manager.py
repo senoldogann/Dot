@@ -474,6 +474,19 @@ def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> Us
     )
 
 
+def kept_answer_words(record: ApprovalRecord, note: str) -> tuple[str, str | None]:
+    """What the run the owner's yes to the step ``record`` kept for them reaches is told (items 482, 483, 922), with
+    their ``note``: Dot's words, which vouch for nothing, and the fingerprint of a kept send it may do once (``None``
+    for any other step). A hand-off they did themselves, a send of a chat of Dot's own initiative (done exactly as its
+    card showed it once, when the card showed all of it), or a step allowed once."""
+    if record.severity == "handoff":
+        return handed_back_text(record.id, note), None
+    if is_kept_send(record.args):
+        exact: bool = record.args.get(EXACT_KEY) is True
+        return allowed_send_text(record.id, record.summary, note, exact), record.digest if exact else None
+    return allowed_text(record.id, note), None
+
+
 def _still_open_note(questions: Sequence[ApprovalRecord]) -> str:
     """What the run an answer starts is told of the other questions the run that asked left, which the owner has not
     answered yet (item 2280): their answers come as messages while it works, so it does not ask them again. Empty when
@@ -3489,7 +3502,9 @@ class RunManager:
         as the chat's next run is refused, as is one queued with picks (item 318), which a run at work cannot take: it
         stays in the queue to start a run of its own. The message leaves the queue as it is before it is sent, so that
         nothing starts, changes or removes it meanwhile, and goes back when the run ended in that moment. The follow-up
-        of a reaction (item 586) goes with what it follows up, as a note that vouches for nothing (:meth:`tell`)."""
+        of a reaction (item 586) goes with what it follows up, as a note that vouches for nothing (:meth:`tell`). The
+        answer to a question or to a step kept for the owner goes only to a run that takes the answers of its task
+        (:meth:`_takes_answers_of`, items 2280 and 2298), as such an answer."""
         store: Store = self._runtime.store
         message: QueuedMessage = await store.get_queued(message_id)
         if message.picks != NO_PICKS:
@@ -3499,12 +3514,12 @@ class RunManager:
                 {"message_id": message_id, "thread_id": message.thread_id},
             )
         question: ApprovalRecord | None = None if message.answers is None else await store.get_approval(message.answers)
-        asked: RunRecord | None = None if question is None else await store.get_run(question.run_id)
+        asked: RunRecord | None = None if question is None else await self._asker_of(question)
         working: RunHandle | None = self._active_on(message.thread_id)
         if asked is not None and (working is None or not await self._takes_answers_of(working, asked)):
             raise InvalidValueError(
-                "the answer to a question goes on with the task that asked, not with the run at work: it stays in the "
-                "queue",
+                "the answer to a question or a kept step goes on with the task that asked, not with the run at "
+                "work: it stays in the queue",
                 {"message_id": message_id, "thread_id": message.thread_id, "approval_id": message.answers},
             )
         if working is None:
@@ -3521,12 +3536,12 @@ class RunManager:
                 # taken the chat.
                 if not await self._takes_answers_of(handle, asked):
                     raise InvalidValueError(
-                        "the answer to a question goes on with the task that asked, not with the run at work: it stays "
-                        "in the queue",
+                        "the answer to a question or a kept step goes on with the task that asked, not with the "
+                        "run at work: it stays in the queue",
                         {"message_id": message_id, "thread_id": taken.thread_id, "approval_id": question.id},
                     )
                 try:
-                    handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
+                    self._hand_answer(handle, question, asked, taken.text)
                 except asyncio.QueueShutDown as exc:
                     raise RunConflict("the run is not active", {"run_id": handle.run_id}) from exc
             elif taken.follow_up is None:
@@ -4112,21 +4127,16 @@ class RunManager:
         """Decide a kept step as :meth:`_decide_kept` says, at ``now``."""
         if not approve:
             return await self._runtime.approvals.resolve(record.id, False, source, note)
-        if record.severity == "handoff":
-            await self._carry_kept(record, source, handed_back_text(record.id, note), note, None)
-            return await self._runtime.approvals.resolve(record.id, True, source, note)
-        if is_kept_send(record.args):
+        if record.severity == "handoff" or is_kept_send(record.args):
             # A send of a chat of Dot's own initiative (item 922): no yes is stored for any run of the chat to find. The
             # run it reaches may do the step exactly as its card showed it, once; any other asks the owner again.
-            exact: bool = record.args.get(EXACT_KEY) is True
-            told: str = allowed_send_text(record.id, record.summary, note, exact)
-            await self._carry_kept(record, source, told, note, record.digest if exact else None)
+            await self._carry_kept(record, source, note)
             return await self._runtime.approvals.resolve(record.id, True, source, note)
         hours: float = self._runtime.config.policy.permit_hours
         granted: ApprovalRecord = await self._runtime.approvals.grant(record, source, note, now + hours * 3600.0)
         delivered: bool = False
         try:
-            await self._carry_kept(record, source, allowed_text(record.id, note), note, None)
+            await self._carry_kept(record, source, note)
             delivered = True
         finally:
             if not delivered:
@@ -4135,16 +4145,16 @@ class RunManager:
         await self._runtime.approvals.announce(granted)
         return granted
 
-    async def _carry_kept(
-        self, record: ApprovalRecord, source: str, text: str, note: str, send_once: str | None
-    ) -> None:
+    async def _carry_kept(self, record: ApprovalRecord, source: str, note: str) -> None:
         """Tell the step's chat what the owner answered to a step kept for them (items 482, 483), in Dot's words
-        ``text``: the run working there reads them as the next thing it is told, and otherwise a new run goes on from
-        the goal of the run that kept it, starting tainted when that run ended tainted; a session of a campaign that
-        ended is followed by the campaign's next session instead, whose brief carries the answer (item 484). The words
-        are Dot's: they clear no taint, and only the ``note`` the owner wrote is their instruction, which is all the new
-        run's goal adds to the goal it goes on from. ``send_once`` is the fingerprint of a kept send the owner said yes
-        to, which the run their answer reaches may do once (item 922)."""
+        (:func:`kept_answer_words`): the run working there reads them as the next thing it is told when it takes the
+        answers of the run that kept it (:meth:`_takes_answers_of`), and otherwise a new run goes on from the goal of
+        the run that kept it, starting tainted when that run ended tainted; a session of a campaign that ended is
+        followed by the campaign's next session instead, whose brief carries the answer (item 484). With several tasks
+        a chat, an answer given while another task works on the thread waits in its queue for the task that kept the
+        step, as a question's answer does (items 1984, 2280). The words are Dot's: they clear no taint, and only the
+        ``note`` the owner wrote is their instruction, which is all the new run's goal adds to the goal it goes on
+        from."""
         # A step a delegated run kept is answered to the run at the top, which delegated it (item 485).
         asked: RunRecord = await self._root_of(record.run_id)
         said: str = note.strip()
@@ -4156,18 +4166,31 @@ class RunManager:
             # The session that kept it, or the campaign's session at work now, which found it waiting (item 484).
             else self._handles.get(asked.id) or await self._session_at_work(record.scope_campaign_id)
         )
+        if (
+            active is not None
+            and record.scope_campaign_id is None
+            and self._runtime.config.agent.chat_tasks > 1
+            and not await self._takes_answers_of(active, asked)
+        ):
+            # Another task works on the thread now: the answer is the task's that kept the step, so it waits in the
+            # thread's queue and starts that task's continuation once the run at work has ended (:meth:`_start_answer`),
+            # as the answer to one of its questions does (item 1984); the run that goes on with the task takes it.
+            waiting: QueuedMessage = await self._runtime.store.add_queued_answer(asked, record.id, said, source)
+            await self._queue_changed(asked.thread_id, None, None, None)
+            log.info(
+                "kept_step_handed_back",
+                approval_id=record.id,
+                run_id=active.run_id,
+                delivered="queue",
+                message_id=waiting.id,
+            )
+            return
         if active is not None:
-            if is_kept_send(record.args):
-                # The owner is there now: a send this run cannot do on their yes asks them rather than keeps another
-                # card (the pre-push review of item 922).
-                active.gate.owner_answers_sends()
-            if send_once is not None:
-                active.gate.allow_send_once(send_once)
             try:
-                active.inbox.put_nowait(UserInput(text=text, files=(), question_id=record.id, vouches=False, said=said))
+                self._hand_kept(active, record, said)
             except asyncio.QueueShutDown:
                 await active.finished.wait()
-                await self._carry_kept(record, source, text, note, send_once)
+                await self._carry_kept(record, source, note)
                 return
             log.info("kept_step_handed_back", approval_id=record.id, run_id=active.run_id, delivered="steer")
             return
@@ -4180,6 +4203,29 @@ class RunManager:
                 "a run of another process is working on this thread; answer once it has ended",
                 {"approval_id": record.id, "thread_id": asked.thread_id, "run_id": newest.id},
             )
+        run: RunRecord = await self._launch_kept(record, asked, newest, source, said)
+        log.info("kept_step_handed_back", approval_id=record.id, run_id=run.id, delivered="run")
+
+    def _hand_kept(self, handle: RunHandle, record: ApprovalRecord, said: str) -> None:
+        """Give the run at work ``handle`` the owner's answer to the step ``record`` kept for them, with their words
+        ``said``, as the next thing it is told: Dot's words, which vouch for nothing (item 482), and a kept send it may
+        do once (item 922). Raises :class:`asyncio.QueueShutDown` when the run reads nothing more."""
+        text, send_once = kept_answer_words(record, said)
+        if is_kept_send(record.args):
+            # The owner is there now: a send this run cannot do on their yes asks them rather than keeps another card
+            # (the pre-push review of item 922).
+            handle.gate.owner_answers_sends()
+        if send_once is not None:
+            handle.gate.allow_send_once(send_once)
+        handle.inbox.put_nowait(UserInput(text=text, files=(), question_id=record.id, vouches=False, said=said))
+
+    async def _launch_kept(
+        self, record: ApprovalRecord, asked: RunRecord, newest: RunRecord, source: str, said: str
+    ) -> RunRecord:
+        """Start the run that goes on from the goal of the run ``asked``, at the top of the one that kept the step
+        ``record``, with the owner's answer to it and their words ``said``, on its thread, whose newest run is
+        ``newest`` (items 482, 483)."""
+        text, send_once = kept_answer_words(record, said)
         # The goal, which the review model reads as the owner's, is theirs alone; the run reads Dot's words too.
         goal: str = asked.goal if said == "" else f"{asked.goal}\n\n{said}"
         opening: str = f"{asked.goal}\n\n{text}"
@@ -4210,7 +4256,7 @@ class RunManager:
         if send_once is not None:
             # Before its first step, which the run's start awaits nothing of yet.
             self._handles[run.id].gate.allow_send_once(send_once)
-        log.info("kept_step_handed_back", approval_id=record.id, run_id=run.id, delivered="run")
+        return run
 
     async def _root_of(self, run_id: str) -> RunRecord:
         """The run at the top of the delegations of ``run_id``: the run itself when nobody delegated it (item 485)."""
@@ -4347,14 +4393,20 @@ class RunManager:
         return run
 
     async def _start_answer(self, message: QueuedMessage, question_id: str) -> RunRecord:
-        """Start a queued answer to the question card ``question_id`` (item 1984, :meth:`_carry_on`) as the
-        continuation of the run that asked, now that the run before it on the thread has ended."""
+        """Start a queued answer to the card ``question_id`` as the continuation of the task it is for, now that the run
+        before it on the thread has ended: the answer to a question (item 1984, :meth:`_carry_on`) goes on from the run
+        that asked, the answer to a step kept for the owner (:meth:`_carry_kept`) from the run at the top of the one
+        that kept it, as each does when no run works there."""
         store: Store = self._runtime.store
-        question: ApprovalRecord = await store.get_approval(question_id)
-        asked: RunRecord = await store.get_run(question.run_id)
+        card: ApprovalRecord = await store.get_approval(question_id)
+        asked: RunRecord = await self._asker_of(card)
         newest: RunRecord = (await store.list_runs(1, asked.thread_id))[0]
-        vouches: bool = not can_ask_user(asked.source, asked.parent_run_id, asked.approvals)
-        run: RunRecord = await self._launch_answer(question, asked, newest, message.source, message.text, vouches)
+        run: RunRecord
+        if card.kept_until is not None:
+            run = await self._launch_kept(card, asked, newest, message.source, message.text)
+        else:
+            vouches: bool = not can_ask_user(asked.source, asked.parent_run_id, asked.approvals)
+            run = await self._launch_answer(card, asked, newest, message.source, message.text, vouches)
         # The run has started: a fault while the others are handed to it leaves them in the queue, where Send now or
         # the queue's next turn reaches them, and never reads as the run not started, which would start it again.
         try:
@@ -4377,10 +4429,27 @@ class RunManager:
             return True
         return goes_on_from(await self._runtime.store.get_run(handle.run_id), asked)
 
+    async def _asker_of(self, card: ApprovalRecord) -> RunRecord:
+        """The run whose task the answer to ``card`` goes on with: the run that asked a question, or the run at the top
+        of the one that kept a step for the owner (item 485)."""
+        if card.kept_until is not None:
+            return await self._root_of(card.run_id)
+        return await self._runtime.store.get_run(card.run_id)
+
+    def _hand_answer(self, handle: RunHandle, card: ApprovalRecord, asked: RunRecord, text: str) -> None:
+        """Give the run at work ``handle``, which takes the answers of ``asked`` (:meth:`_takes_answers_of`), the
+        owner's answer ``text`` to ``card`` that waited in the queue: as the answer to a question of ``asked`` (item
+        2280), or as Dot's words of a step kept for them (:meth:`_hand_kept`), each with what it does to trust when it
+        is given to the run at work at once. Raises :class:`asyncio.QueueShutDown` when the run reads nothing more."""
+        if card.kept_until is not None:
+            self._hand_kept(handle, card, text)
+        else:
+            handle.inbox.put_nowait(_answer_input(card, asked, text))
+
     async def _hand_queued_answers(self, run: RunRecord, asked: RunRecord, started_by: str) -> None:
-        """Hand the run ``run``, which a queued answer (``started_by``) to a question of ``asked`` started, the other
-        answers to the questions of ``asked`` that wait in its chat's queue (item 2280): each goes to it as its own
-        answer, at its next step, instead of starting one more run of the same task after it. One the run can no
+        """Hand the run ``run``, which a queued answer (``started_by``) to a card of the task of ``asked`` started, the
+        other answers to its questions and kept steps that wait in its chat's queue (item 2280): each goes to it as its
+        own answer, at its next step, instead of starting one more run of the same task after it. One the run can no
         longer read goes back to the queue."""
         store: Store = self._runtime.store
         handle: RunHandle | None = self._handles.get(run.id)
@@ -4389,8 +4458,8 @@ class RunManager:
         for message in await store.list_queued(run.thread_id):
             if message.id == started_by or message.answers is None:
                 continue
-            question: ApprovalRecord = await store.get_approval(message.answers)
-            if question.run_id != asked.id:
+            card: ApprovalRecord = await store.get_approval(message.answers)
+            if (await self._asker_of(card)).id != asked.id:
                 continue
             try:
                 taken: QueuedMessage = await store.take_queued(message.id)
@@ -4399,13 +4468,11 @@ class RunManager:
                 log.info("queued_answer_not_handed", run_id=run.id, message_id=message.id, error=exc.message)
                 continue
             try:
-                handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
+                self._hand_answer(handle, card, asked, taken.text)
             except asyncio.QueueShutDown:
                 await store.put_back_queued(taken)
                 return
-            log.info(
-                "question_answered", approval_id=question.id, run_id=run.id, delivered="steer", message_id=taken.id
-            )
+            log.info("question_answered", approval_id=card.id, run_id=run.id, delivered="steer", message_id=taken.id)
 
     async def _decide_for_session(
         self, question: ApprovalRecord, approve: bool, source: str, note: str
