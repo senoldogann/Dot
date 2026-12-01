@@ -53,6 +53,12 @@ final class ToolsSettingsUITests: XCTestCase {
         snapshots.terminate()
         let speed: XCUIApplication = launch("settings-speed")
         XCTAssertTrue(speed.staticTexts["shell"].waitForExistence(timeout: 15))
+        // Day by day (item 2305): a row a number, its words, today's value and its change since yesterday.
+        speed.buttons["Day by day"].tap()
+        let stopped: XCUIElement = speed.descendants(matching: .any)["speed.daily.stopped"]
+        XCTAssertTrue(stopped.waitForExistence(timeout: 15))
+        XCTAssertTrue(stopped.label.contains("Tasks you stopped"), stopped.label)
+        XCTAssertTrue(stopped.label.contains("yesterday"), stopped.label)
         speed.terminate()
         let licences: XCUIApplication = launch("settings-licences")
         XCTAssertTrue(licences.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "fastapi")).firstMatch.waitForExistence(timeout: 15))

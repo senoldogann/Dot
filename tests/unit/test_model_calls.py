@@ -166,6 +166,30 @@ async def test_the_first_word_of_a_reply_is_timed_and_a_reply_without_words_is_n
     assert calls[1].first_token_seconds is None and call_event_data(calls[1])["first_token_seconds"] is None
 
 
+async def test_a_reply_of_calls_alone_is_timed_at_its_first_call_which_no_listener_hears() -> None:
+    """A reply that is a tool call and no words (91 % of the owner's OpenAI steps recorded no first token) is timed at
+    the call's start, which the codec tells with no words and the router hands to no listener (item 2303)."""
+    calls: list[ModelCall] = []
+    router: ModelRouter = ModelRouter(load_default_config(), keeping(calls), {})
+
+    async def calling(sink: DeltaSink) -> ModelReply:
+        await asyncio.sleep(0.02)
+        await sink(StreamDelta(kind="call", text=""))
+        await sink(StreamDelta(kind="call", text=""))
+        return REPLY
+
+    await router.register("ollama", StreamingProvider(calling))
+    seen: list[str] = []
+
+    async def collect(delta: StreamDelta) -> None:
+        seen.append(delta.kind)
+
+    await router.complete(REF, REQUEST, collect, ORIGIN)
+    assert seen == []
+    first: float | None = calls[0].first_token_seconds
+    assert first is not None and 0.02 <= first <= calls[0].seconds
+
+
 async def test_a_reply_is_recorded_with_its_run_purpose_and_tokens() -> None:
     calls: list[ModelCall] = []
     router: ModelRouter = await router_with(reply, keeping(calls))

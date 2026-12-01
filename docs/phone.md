@@ -91,7 +91,9 @@ item 678), though one added can be taken back here. **Models › The night's lea
 self-improvement runs or turns it off (item 2213, `PUT /api/harness/schedule`), and **Maintenance › Snapshots** switches
 the Mac's window captures and their capture and feedback settings (`POST /api/snapshots/settings`). **Maintenance ›
 Speed** and **Open source licences** (item 2214) show the Mac's Speed table for the last day or week and the licences of
-what Dot uses, read only.
+what Dot uses, read only; Speed's **Day by day** (item 2305) shows each day's numbers of the last 14 days as the web's
+does (`GET /api/diagnostics/daily`): a section a group, a row a number with today's value, its change since yesterday
+and a bar a day.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
 **Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed.
 In Settings, **Skills** lists learned skills and their

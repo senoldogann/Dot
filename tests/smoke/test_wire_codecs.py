@@ -181,7 +181,8 @@ def test_chat_stream_assembles_tool_call_and_usage_chunk_without_choices() -> No
     ]
     assert reply.finish == "tool_calls"
     assert (reply.usage.input_tokens, reply.usage.output_tokens, reply.usage.cached_tokens) == (120, 30, 100)
-    assert [delta.kind for delta in deltas] == ["thinking", "text"]
+    # The call's start is told once, with no words, for the router's first token (item 2303).
+    assert [delta.kind for delta in deltas] == ["thinking", "text", "call"]
 
 
 def test_responses_stream_prefers_terminal_output_and_keeps_replayable_items() -> None:

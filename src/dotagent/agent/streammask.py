@@ -154,7 +154,10 @@ class StreamMask:
 
     async def __call__(self, delta: StreamDelta) -> None:
         self._raise_failed()
-        kind: Literal["text", "thinking", "reset"] = delta.kind
+        kind: Literal["text", "thinking", "reset", "call"] = delta.kind
+        if kind == "call":
+            # Words to show come as text and thinking; the router hands no call on (item 2303).
+            return
         if kind == "reset":
             async with self._turn:
                 self._drop_heard()

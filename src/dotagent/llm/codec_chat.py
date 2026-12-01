@@ -325,6 +325,9 @@ def fold_chat_event(
     calls: tuple[PartialCall, ...] = state.calls
     for entry in get_objects(delta, "tool_calls"):
         calls = _fold_call(calls, entry)
+    if len(calls) > len(state.calls):
+        # A call's start is the reply's first word when it has no words before it (item 2303).
+        deltas.append(StreamDelta(kind="call", text=""))
     usage_object: JsonObject = get_obj(data, "usage") or get_obj(choice, "usage")
     new_state: ChatState = state.model_copy(
         update={

@@ -21,8 +21,10 @@ import struct
 import tempfile
 import time
 from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable, Sequence
+from datetime import date
 from pathlib import Path
 from typing import Concatenate, Literal, cast, get_args
+from zoneinfo import ZoneInfo
 
 import aiosqlite
 from pydantic import JsonValue, TypeAdapter, ValidationError
@@ -47,6 +49,7 @@ from dotagent.notify.tells import (
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
 from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs, uses_of_schedules
+from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
@@ -1662,7 +1665,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 5
+SCHEMA_VERSION: int = 6
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1770,6 +1773,16 @@ async def _tell_kinds(connection: aiosqlite.Connection) -> None:
     await connection.executemany("UPDATE memories SET kind = ?, kind_by = 'rule' WHERE id = ?", told)
 
 
+async def _make_daily_metrics(connection: aiosqlite.Connection) -> None:
+    """Version 6 (item 2304): each day's numbers of how Dot did (:mod:`dotagent.store.daily`), one row a day, name and
+    what it is for, which the nightly pass writes and no prune deletes."""
+    await connection.execute(
+        "CREATE TABLE IF NOT EXISTS daily_metrics ("
+        " day TEXT NOT NULL, name TEXT NOT NULL, dim TEXT NOT NULL, value REAL NOT NULL, n INTEGER NOT NULL,"
+        " PRIMARY KEY (day, name, dim))"
+    )
+
+
 # The steps after the additive layer, each under the version it brings the database to, in order. Version 1 is the
 # additive layer itself, which every open applies: no step.
 _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]], ...] = (
@@ -1777,6 +1790,7 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (3, _make_run_ledger),
     (4, _make_chat_index),
     (5, _tell_kinds),
+    (6, _make_daily_metrics),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),
@@ -5263,6 +5277,62 @@ class Store:
         }
         self._run_counts[model] = {run_id: (events[run_id], one) for run_id, one in counts.items()}
         return profile_of(model, recent, counts)
+
+    async def first_activity_at(self) -> float | None:
+        """When the oldest run the store holds (or its ledger of deleted chats) was created; ``None`` when none is."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT MIN(at) AS at FROM (SELECT MIN(created_at) AS at FROM runs"
+            " UNION ALL SELECT MIN(created_at) FROM run_ledger)",
+            (),
+        )
+        return None if row is None or row["at"] is None else float(row["at"])
+
+    async def last_metrics_day(self) -> str | None:
+        """The newest day the daily numbers hold (item 2304), ``YYYY-MM-DD``; ``None`` before the first."""
+        row: aiosqlite.Row | None = await self._one("SELECT MAX(day) AS day FROM daily_metrics", ())
+        return None if row is None or row["day"] is None else str(row["day"])
+
+    async def put_day_metrics(self, day: str, rows: Sequence[DailyMetric]) -> None:
+        """Keep ``rows`` as the numbers of ``day``, in place of any it had, whole or not at all."""
+
+        async def statements() -> None:
+            await self._db.execute("DELETE FROM daily_metrics WHERE day = ?", (day,))
+            await self._db.executemany(
+                "INSERT INTO daily_metrics(day, name, dim, value, n) VALUES (?, ?, ?, ?, ?)",
+                [(row.day, row.name, row.dim, row.value, row.n) for row in rows if row.day == day],
+            )
+
+        await self._unit(statements)
+
+    @_writing
+    async def restore_metrics(self, rows: Sequence[DailyMetric]) -> None:
+        """Keep ``rows``, numbers of days the file beside the copies held (item 2304), each in place of its own."""
+        await self._db.executemany(
+            "INSERT OR REPLACE INTO daily_metrics(day, name, dim, value, n) VALUES (?, ?, ?, ?, ?)",
+            [(row.day, row.name, row.dim, row.value, row.n) for row in rows],
+        )
+        await self._db.commit()
+
+    async def daily_metrics(self, since: str) -> list[DailyMetric]:
+        """The daily numbers from the day ``since`` on, by day."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT day, name, dim, value, n FROM daily_metrics WHERE day >= ? ORDER BY day, name, dim", (since,)
+        )
+        return [
+            DailyMetric(
+                day=str(row["day"]),
+                name=str(row["name"]),
+                dim=str(row["dim"]),
+                value=float(row["value"]),
+                n=int(row["n"]),
+            )
+            for row in rows
+        ]
+
+    async def day_metrics(self, day: date, zone: ZoneInfo, until: float) -> tuple[DailyMetric, ...]:
+        """The numbers of the local ``day`` as its events and runs say up to ``until`` (item 2304), read on a read-only
+        connection."""
+        return await asyncio.to_thread(read_day, self._database, day, zone, until)
 
     async def perf(self, window: PerfWindow) -> PerfTable:
         """Where the runs' seconds went in the last ``window``, stage by stage (item 2003), read on a read-only

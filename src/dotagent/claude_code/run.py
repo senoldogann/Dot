@@ -175,6 +175,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import claude_code_dir
 from dotagent.core.text import redact_known, truncate_middle
 from dotagent.core.types import JsonObject
+from dotagent.llm.calls import CALL_EVENT, ModelCall, call_event_data
 from dotagent.llm.claude_code import FAST_SETTINGS, ClaudeCodeProvider
 from dotagent.llm.router import ModelRef, offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
@@ -606,6 +607,9 @@ class _Quiet:
     # When the program last wrote a line (``heard`` also moves when a call of Dot's tool ends): a cut says how long it
     # had been silent (item 1580).
     wrote: float = field(default_factory=time.monotonic)
+    # When the model was last asked for a reply (item 2303): a message sent, a call of Dot's tool ended or a step ended,
+    # from which a step's ``model_call`` counts its seconds and its first word.
+    asked: float = field(default_factory=time.monotonic)
     # The tools whose call, since the last step began, was an action the policy keeps for the owner even in yolo (a
     # message or mail sent for them, a payment, a public post): a program cut now may have done it without the model
     # reading its result, and the run is not continued (item 1581). A step that begins says the model read the results.
@@ -682,7 +686,7 @@ async def _watched_call(
         raise
     finally:
         quiet.working -= 1
-        quiet.heard = time.monotonic()
+        quiet.heard = quiet.asked = time.monotonic()
 
 
 async def _after_call(agent: AgentRun, outcome: ToolOutcome) -> ToolResult:
@@ -718,6 +722,8 @@ class _Step:
     """A reply of the model: its blocks' text and thinking, the tools it called, its tokens and why it stopped."""
 
     started: float
+    # When the model was asked for it (``_Quiet.asked``).
+    asked: float
     input_tokens: int
     cached_tokens: int
     output_tokens: int = 0
@@ -728,6 +734,23 @@ class _Step:
 
     def text(self, kind: BlockKind) -> str:
         return "".join(text for index, text in sorted(self.texts.items()) if self.kinds.get(index) == kind)
+
+
+def plan_step_call(run_id: str, model: str, step: _Step, ended: float) -> ModelCall:
+    """A step of a run on the Claude plan as a ``model_call`` (item 2303): from when the model was asked to the step's
+    end, its first word when its reply began (the program's ``message_start``), and its tokens. Pure."""
+    return ModelCall(
+        run_id=run_id,
+        purpose="step",
+        model=model,
+        session_key=f"{run_id}:plan",
+        seconds=max(0.0, ended - step.asked),
+        first_token_seconds=max(0.0, step.started - step.asked),
+        input_tokens=step.input_tokens,
+        output_tokens=step.output_tokens,
+        cached_tokens=step.cached_tokens,
+        error=None,
+    )
 
 
 @dataclass(frozen=True)
@@ -817,6 +840,7 @@ class _Follow:
         that it is the owner's own words (item 1685)."""
         self.sent += 1
         self.pending.append(_Pending(text=text, images=images, keep=keep, own=own))
+        self.quiet.asked = time.monotonic()
         try:
             self.stdin.write(user_line(text, images).encode("utf-8"))
             await self.stdin.drain()
@@ -1017,7 +1041,10 @@ class _Follow:
                 self.quiet.outward.clear()
                 self.stream.begin(await asyncio.to_thread(known_secrets, filled=True))
                 self.step = _Step(
-                    started=time.monotonic(), input_tokens=event.input_tokens, cached_tokens=event.cached_tokens
+                    started=time.monotonic(),
+                    asked=self.quiet.asked,
+                    input_tokens=event.input_tokens,
+                    cached_tokens=event.cached_tokens,
                 )
             case BlockBegan() if self.step is not None:
                 self.step.kinds[event.index] = event.kind
@@ -1073,6 +1100,12 @@ class _Follow:
             },
             True,
         )
+        # The step as a model call of the plan (item 2303), as the router records Dot's own: the plan's steps are
+        # measured by Dot alone, which hands them no request of its own. Its tokens are the run's already (above).
+        await self.emit(
+            CALL_EVENT, call_event_data(plan_step_call(run_id, self.agent.run.model, step, time.monotonic())), True
+        )
+        self.quiet.asked = time.monotonic()
         if step.stop_reason == "tool_use":
             await self.keep_to_limits()
 
@@ -1131,7 +1164,7 @@ class _Follow:
         self.step = None
         self.steps_before = self.steps
         self.quiet.outward.clear()
-        self.quiet.heard = self.quiet.wrote = time.monotonic()
+        self.quiet.heard = self.quiet.wrote = self.quiet.asked = time.monotonic()
         return lost
 
     async def keep_to_limits(self) -> None:

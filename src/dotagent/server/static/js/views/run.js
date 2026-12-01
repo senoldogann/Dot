@@ -1536,6 +1536,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           thread_id: cut.back_to === null ? null : cut.thread_id,
           agent_id: past.agent_id,
           attachments: cut.files.map((file) => file.id),
+          // The run this message is sent again for, which the daily numbers count as a retry (item 2303).
+          retry_of: past.id,
         };
         const next = await api.post("/runs", { ...body, key: keys.of("run", body) });
         keys.sent();

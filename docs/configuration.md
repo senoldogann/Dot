@@ -147,6 +147,14 @@ service uninstall`), move `dot.sqlite3` and its `dot.sqlite3-wal` and `dot.sqlit
 left beside the copy would be applied to it), unpack the copy in its place (`gunzip -c <copy> > "<home>/dot.sqlite3"`),
 and start the daemon again (`dotx service install`).
 
+**Each day's numbers** (item 2304). Once a day, at the scheduler's first look after midnight (it looks every hour), the
+daemon reads each whole day it has not kept yet from the runs and their events (from the oldest run, at most 60 days
+back, the first time) and keeps its numbers in the database's `daily_metrics` table and, first, as lines of
+`metrics.jsonl` (mode 0600) in `[store] backup_dir`, beside the copies; a prune leaves both. A database whose table is
+empty (a fresh start) takes that file's days back before it reads anything, so the days before it go on. The numbers
+hold no text of your chats, and nothing leaves this Mac. What they are is under Settings › Maintenance › Speed
+([The daemon](daemon.md)) and in `src/dotagent/store/daily.py`.
+
 **Free space** (item 1938). The daemon looks at the free space of the disk of Dot's home every five minutes: below
 `[store] min_free_gb` GiB (5) it tells you once (*Your Mac's disk is nearly full*, logged as `disk_space_low`), and
 again only after the disk rose above it (`disk_space_recovered`). While it is low, a copy of the database that would

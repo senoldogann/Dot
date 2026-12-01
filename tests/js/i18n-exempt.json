@@ -179,5 +179,20 @@
   "true false null": "the keywords of a language the change view colours, never shown as words",
   "true false null yes no on off": "the keywords of a language the change view colours, never shown as words",
   "Gmail": "a product's own name, the same in every language",
-  "Outlook": "a product's own name, the same in every language"
+  "Outlook": "a product's own name, the same in every language",
+  "first_text_p50": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "first_token_p50": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "run_done_p50": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "gap_daemon_p95": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "daemon_ready_max": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "achieved_share": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "ending": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "retries": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "steers": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "questions": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "stalls": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "tool_errors": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "tokens_per_done": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "cache_share": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
+  "daily-change ${said.tone}": "a class name, not shown"
 }

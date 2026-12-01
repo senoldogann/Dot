@@ -642,7 +642,7 @@ answered, the goal check, the watchdog's second opinion, lessons, descriptions o
 tokens the provider served from its prompt cache. A call's seconds include the retries its connector made and the waits
 between them. Every model call of a run leaves a `model_call` event with its purpose, model, seconds, the seconds its
 first streamed word took (`first_token_seconds`, item 404: the prompt's processing, which the provider's cache shortens;
-null when nothing streamed) and tokens (and, for a call that failed or was cut off, the error), and its tokens count in
+the start of a tool call counts as a word since item 2303; null when nothing streamed) and tokens (and, for a call that failed or was cut off, the error), and its tokens count in
 the run's totals; runs made before calls were timed have none, are left out of the table and are counted below it. A
 **Tools** table lists the 15 tools whose calls took the most seconds: calls, failures, seconds in all, the median call
 and the seconds spent at the gate (waiting for your approval or the review model's answer), which the seconds include.

@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 import pytest
 import pytest_asyncio
 
+from dotagent.agent.first_text import FIRST_TEXT_EVENT
 from dotagent.agent.first_words import FIRST_WORDS_EVENT
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
@@ -19,7 +20,7 @@ from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment,
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
-from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
+from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply, StreamDelta
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
@@ -177,3 +178,35 @@ async def test_a_schedules_run_and_first_words_off_say_nothing_first(login_env: 
         assert (await manager.wait(run.id)).status == "done"
         assert _lines(await _events(runtime, run.id)) == []
     assert model.asked == []
+
+
+class _Speaking(_Model):
+    """The run's first step streams words before its call: the owner sees them first."""
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        if not request.session_key.endswith(":first_words"):
+            await self.step.wait()
+            await sink(StreamDelta(kind="thinking", text="Weighing it."))
+            await sink(StreamDelta(kind="text", text="  "))
+            await sink(StreamDelta(kind="text", text="Reading the notes."))
+        return await super().complete(request, sink)
+
+
+async def test_the_first_words_the_owner_sees_are_timed_once_from_the_runs_start(login_env: dict[str, str]) -> None:
+    """Item 2303: the first streamed words of the run's own reply, not the first words' line, are timed from the run's
+    start, once; a schedule's run, which nobody waits on, records none."""
+    model: _Speaking = _Speaking()
+    model.line.set()
+    async with _running(login_env, model, True) as (runtime, manager):
+        run: RunRecord = await _start(manager, UI_SOURCE)
+        await asyncio.sleep(0.3)
+        model.step.set()
+        assert (await manager.wait(run.id)).status == "done"
+        events: list[EventRecord] = await _until(runtime, run.id, FIRST_TEXT_EVENT, 1)
+        (timed,) = [event for event in events if event.kind == FIRST_TEXT_EVENT]
+        seconds: object = timed.data["seconds"]
+        assert isinstance(seconds, float) and 0.3 <= seconds <= timed.ts - run.created_at + 0.001
+        assert timed.data["model"] == SCRIPTED_MODEL and timed.data["says"] in ("update", "either", "message")
+        scheduled: RunRecord = await _start(manager, SCHEDULE_SOURCE)
+        assert (await manager.wait(scheduled.id)).status == "done"
+        assert [event for event in await _events(runtime, scheduled.id) if event.kind == FIRST_TEXT_EVENT] == []

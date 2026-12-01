@@ -121,6 +121,7 @@ final class MessageActionsTests: XCTestCase {
         let encoded: [String: JSONValue] = try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(body))
         XCTAssertEqual(encoded["goal_mode"], .bool(true), "the daemon's own key names")
         XCTAssertEqual(encoded["thread_id"], .string("thr_1"))
+        XCTAssertEqual(encoded["retry_of"], .string("run_a"), "the daily numbers count it as a retry of the run (item 2303)")
     }
 
     func testAModelReferenceSplitsIntoItsProviderAndItsModel() {

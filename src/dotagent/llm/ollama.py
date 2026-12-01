@@ -340,6 +340,9 @@ def apply_chunk(
             thinking += reasoning
             deltas.append(StreamDelta(kind="thinking", text=reasoning))
         calls = calls + _parse_tool_calls(message.get("tool_calls"), context)
+        if len(calls) > len(state.tool_calls):
+            # A call's start is the reply's first word when it has no words before it (item 2303).
+            deltas.append(StreamDelta(kind="call", text=""))
     done: bool = chunk.get("done") is True
     usage: Usage = state.usage
     done_reason: str | None = state.done_reason

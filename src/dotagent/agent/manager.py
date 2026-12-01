@@ -25,6 +25,7 @@ from dotagent.agent.attachments import (
 from dotagent.agent.busy import OpenTask, RouteVerdict, is_separate, route_message
 from dotagent.agent.chat_choices import MessageChoices, ResumeChoices, message_choices, resume_choices
 from dotagent.agent.chat_title import give_chat_title, thread_title, titles_chat
+from dotagent.agent.first_text import measures_first_text, record_first_text
 from dotagent.agent.first_words import tell_first_words, tells_first_words
 from dotagent.agent.gate import HANDBACK_EVENT, TAINT_EVENTS, TAKEOVER_EVENT, RunGate, tainted_after
 from dotagent.agent.held_notes import dismiss_held_note, save_held_note
@@ -5130,6 +5131,7 @@ class RunManager:
         restated: tuple[int, ...] = ()
         goal_blocked: bool = False
         first_words: asyncio.Task[None] | None = None
+        first_text: asyncio.Task[None] | None = None
         titling: asyncio.Task[None] | None = None
         try:
             async with self._place_for(run):
@@ -5142,6 +5144,9 @@ class RunManager:
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
+                # When the owner sees the run's own first words (item 2303), for the daily numbers.
+                if measures_first_text(run.source, run.parent_run_id, UI_SOURCE):
+                    first_text = asyncio.create_task(record_first_text(runtime.bus, run))
                 # A new chat is named by what it is about, not by its first line cut at 60 characters (item 2261).
                 if runtime.config.agent.chat_titles and run.source == UI_SOURCE and run.parent_run_id is None:
                     first_title: str = thread_title(run.goal)
@@ -5191,6 +5196,8 @@ class RunManager:
         finally:
             if first_words is not None:
                 first_words.cancel()
+            if first_text is not None:
+                first_text.cancel()
             if titling is not None:
                 titling.cancel()
             runtime.peers.end(run.id)
