@@ -57,6 +57,7 @@ from dotagent.memory.service import (
 from dotagent.policy.drafting import DraftedRule
 from dotagent.proactive.brief import read_state
 from dotagent.scheduler import SCHEDULE_SOURCE
+from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.loops import is_loop
 from dotagent.scheduler.plans import (
     ScheduleRequest,
@@ -112,7 +113,7 @@ from dotagent.server.views import (
     UsageQuery,
     VouchRequest,
 )
-from dotagent.store.db import Store
+from dotagent.store.db import Store, command_unreadable
 from dotagent.store.models import (
     AgentRecord,
     Behavior,
@@ -120,6 +121,7 @@ from dotagent.store.models import (
     MemoryScore,
     RuleRecord,
     RunRecord,
+    ScheduleCommand,
     ScheduleFiring,
     ScheduleOptions,
     ScheduleRecord,
@@ -165,11 +167,25 @@ def uncovers_preapproved(rule: RuleRecord, rules: list[RuleRecord]) -> bool:
 RULES_CHANGED_EVENT: str = "rules_changed"
 
 
+async def last_command_result(store: Store, record: ScheduleRecord) -> str | None:
+    """The answer of the newest ended firing of the command schedule ``record`` (item 2323): its exit line and the end
+    of its output. ``None`` for a schedule of a model's runs and for one that has not ended a firing yet."""
+    if record.options.command is None:
+        return None
+    ended: list[RunRecord] = await store.schedule_runs(record.id, SCHEDULE_SOURCE, 1)
+    return ended[0].result if ended else None
+
+
 def _schedule_view(
-    record: ScheduleRecord, zone: ZoneInfo, agents: dict[str, AgentRecord], brief_id: str | None
+    record: ScheduleRecord,
+    zone: ZoneInfo,
+    agents: dict[str, AgentRecord],
+    brief_id: str | None,
+    last_result: str | None,
 ) -> ScheduleView:
     """``record`` as the UI shows it, with the agent of ``agents`` its runs run as (item 462); ``brief_id`` is the
-    schedule that is the morning brief (item 570)."""
+    schedule that is the morning brief (item 570); ``last_result`` the answer of a command schedule's newest firing
+    (:func:`last_command_result`)."""
     agent: AgentRecord | None = None if record.options.agent_id is None else agents.get(record.options.agent_id)
     return ScheduleView(
         record=record,
@@ -187,6 +203,7 @@ def _schedule_view(
         ),
         brief=record.id == brief_id,
         ran_once=ran_once(record),
+        last_result=last_result,
     )
 
 
@@ -490,7 +507,11 @@ async def thread_automations(ctx: ServerContext, thread_id: str) -> list[ThreadA
     return [
         ThreadAutomation(
             schedule=_schedule_view(
-                record, await schedule_zone(record.options, ctx.runtime.schedule_zone), agents, brief_id
+                record,
+                await schedule_zone(record.options, ctx.runtime.schedule_zone),
+                agents,
+                brief_id,
+                await last_command_result(store, record),
             ),
             loop=is_loop(record),
         )
@@ -513,6 +534,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
             await schedule_zone(record.options, zone),
             await agents_by_id(),
             (await read_state(store)).schedule_id,
+            await last_command_result(store, record),
         )
 
     @router.get("/schedules")
@@ -520,7 +542,13 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
         agents: dict[str, AgentRecord] = await agents_by_id()
         brief_id: str | None = (await read_state(store)).schedule_id
         return [
-            _schedule_view(record, await schedule_zone(record.options, zone), agents, brief_id)
+            _schedule_view(
+                record,
+                await schedule_zone(record.options, zone),
+                agents,
+                brief_id,
+                await last_command_result(store, record),
+            )
             for record in sorted(await store.list_schedules(), key=schedule_order)
         ]
 
@@ -547,9 +575,10 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/schedules", status_code=201)
     async def add_schedule(request: ScheduleCreateRequest) -> ScheduleView:
+        command: ScheduleCommand | None = request.command
         plan: ScheduleRequest = ScheduleRequest(
             name=request.name,
-            goal=request.goal,
+            goal=request.goal if command is None else command_goal(command),
             cron=request.cron,
             at=request.at,
             mode=request.mode,
@@ -567,6 +596,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 agent_id=request.agent_id,
                 precheck=request.precheck,
                 watch=watch_sources(request.watch),
+                command=command,
             ),
         )
         if not request.enabled:
@@ -575,16 +605,27 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
 
     @router.patch("/schedules/{schedule_id}")
     async def change_schedule(schedule_id: str, request: ScheduleUpdateRequest) -> ScheduleView:
-        kept: ScheduleOptions = (await store.get_schedule(schedule_id)).options
+        current: ScheduleRecord = await store.get_schedule(schedule_id)
+        kept: ScheduleOptions = current.options
+        if command_unreadable(current) and "command" not in request.model_fields_set:
+            # Kept as it reads, it would be a goal's schedule whose goal names a command a model then runs (item 2323).
+            raise InvalidValueError(
+                "this schedule's command cannot be read: send a new command, or null to make it a goal's; "
+                "it stays switched off until it is switched on",
+                {"schedule_id": schedule_id},
+            )
         # A change that does not name the agent keeps the schedule's (item 462): only an explicit null makes it Dot's.
         agent_id: str | None = request.agent_id if "agent_id" in request.model_fields_set else kept.agent_id
         # Its check likewise (item 1855): left out it stays, null removes it.
         precheck: str | None = request.precheck if "precheck" in request.model_fields_set else kept.precheck
         # Its watched sources likewise (item 2138): left out they stay, an empty list removes them.
         watch: tuple[str, ...] = watch_sources(request.watch) if "watch" in request.model_fields_set else kept.watch
+        # Its command likewise (item 2323): left out it stays, as a client from before it sends none, null removes it;
+        # a command schedule's goal is what its command runs, whatever goal a client sends.
+        command: ScheduleCommand | None = request.command if "command" in request.model_fields_set else kept.command
         plan: ScheduleRequest = ScheduleRequest(
             name=request.name,
-            goal=request.goal,
+            goal=request.goal if command is None else command_goal(command),
             cron=request.cron,
             at=request.at,
             mode=request.mode,
@@ -607,6 +648,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 from_outside=kept.from_outside,
                 precheck=precheck,
                 watch=watch,
+                command=command,
             ),
         )
         # Left out, on or off stays as it is now, not as a form saw it when it opened (item 723).

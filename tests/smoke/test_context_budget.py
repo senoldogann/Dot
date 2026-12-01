@@ -168,7 +168,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # owner's 74 answers ran past 2,000 characters): 37,067 measured here; the system prompt is unchanged.
 # Raised by 100 for the two lines of `schedule_create`'s goal that keep today out of a repeating goal (item 2274: a
 # daily goal began "Today, 30 November 2026, these were published"): 37,135 measured here.
-BUDGET_TOKENS: int = 37_200
+# Raised by 300 for command schedules (item 2323: `schedule_create`'s command, cwd and timeout, and the Schedules
+# line that keeps daily automation in Dot rather than launchd): 37,447 measured here, on main with item 2324.
+BUDGET_TOKENS: int = 37_500
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -189,7 +191,8 @@ BUDGET_TOKENS: int = 37_200
 # Raised by 50 for the batch of 2026-11-29 above (system 9,355 measured here).
 # Raised by 50 for the line that keeps the lines shown as Dot works in the owner's language (item 2260: 73 of 92 Sonnet
 # step lines were English in Turkish chats), with the line of the `waits` group out (system 9,432 measured here).
-SYSTEM_BUDGET_TOKENS: int = 9_450
+# Raised by 100 for the Schedules line of item 2323 above (system 9,502 measured here).
+SYSTEM_BUDGET_TOKENS: int = 9_550
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).
@@ -231,7 +234,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_450
 # Raised by 500 for the post card of item 2188 above (26,901 measured here).
 # Raised by 350 for `scope_add` and `scope_list` of item 2215 above (27,258 measured here).
 # Raised by 100 for `schedule_create`'s goal of item 2274 above (27,339 measured here).
-TOOLS_BUDGET_TOKENS: int = 27_400
+# Raised by 250 for `schedule_create`'s command fields of item 2323 above (27,581 measured here).
+TOOLS_BUDGET_TOKENS: int = 27_650
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

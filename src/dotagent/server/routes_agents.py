@@ -8,8 +8,8 @@ from collections.abc import Sequence
 from fastapi import APIRouter
 
 from dotagent.agent import team_review_service
+from dotagent.agent.bounds import AGENT_CORE_TOOLS
 from dotagent.agent.instructions_writer import WriterQuestion, WrittenInstructions, tool_lines, write_instructions
-from dotagent.agent.loop import AGENT_CORE_TOOLS
 from dotagent.agent.playbooks import PlaybookEntry, list_playbooks, release_playbooks
 from dotagent.agent.team_load import LOAD_WINDOW_S, BotLoad, bot_load
 from dotagent.agent.team_review import REVIEW_PERIODS, TeamReviewState

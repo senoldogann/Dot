@@ -2916,7 +2916,7 @@
     }
   },
   {
-    "description": "Run a goal later, once or repeatedly, without the user being present. Use it when the user asks for something to happen at a time or on a rhythm ('every weekday at 9', 'tomorrow at 18:30'). Times are the Mac's local time. Each run goes on in this chat with this chat's settings. Check schedule_list first so you do not create a duplicate.",
+    "description": "Run a goal later, once or repeatedly, without the user being present. Use it when the user asks for something to happen at a time or on a rhythm ('every weekday at 9', 'tomorrow at 18:30'). Times are the Mac's local time. Each run goes on in this chat with this chat's settings. A script that does the whole job takes command instead of goal: it runs with no model. Check schedule_list first so you do not create a duplicate.",
     "name": "schedule_create",
     "parameters": {
       "additionalProperties": false,
@@ -2925,12 +2925,22 @@
           "description": "For a single run: the local date and time, for example '2026-10-06T09:30'. Give cron or at.",
           "type": "string"
         },
+        "command": {
+          "description": "Instead of a goal: a zsh command line each time runs with no model, for a script that does the whole job (for example '~/reports/run-daily.sh'). It runs as the shell tool runs it, under the same rules and sandbox; its exit code and the end of its output are kept, and a failure is told as a failed task is. Daily automation goes here, never in launchd, cron or another scheduler outside Dot.",
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
         "cron": {
           "description": "For a recurring schedule: five fields (minute hour day-of-month month day-of-week) in this Mac's local time, for example '0 9 * * 1-5' for 09:00 on weekdays. A schedule may not repeat more often than every 5 minutes by default.",
           "type": "string"
         },
+        "cwd": {
+          "description": "With command: the folder it runs in. Defaults to the workspace.",
+          "type": "string"
+        },
         "goal": {
-          "description": "The complete task for the future run. It goes on in this chat, with this chat's model, reasoning level, speed, approvals and goal mode, without anyone watching, so it must say everything it needs: what to do, where to look, how to report. With cron the same words run every time: say what to do each time, never today's date or what happened today; what changes between runs goes in a file the goal names, which each run reads first and brings up to date.",
+          "description": "The complete task for the future run of a model. It goes on in this chat, with this chat's model, reasoning level, speed, approvals and goal mode, without anyone watching, so it must say everything it needs: what to do, where to look, how to report. With cron the same words run every time: say what to do each time, never today's date or what happened today; what changes between runs goes in a file the goal names, which each run reads first and brings up to date. Give goal or command.",
           "maxLength": 4000,
           "minLength": 10,
           "type": "string"
@@ -2948,11 +2958,15 @@
           "maxLength": 80,
           "minLength": 1,
           "type": "string"
+        },
+        "timeout_s": {
+          "description": "With command: seconds before it is killed. Defaults to the shell's default.",
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "required": [
-        "name",
-        "goal"
+        "name"
       ],
       "type": "object"
     }

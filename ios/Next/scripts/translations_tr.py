@@ -30,6 +30,11 @@ TR: dict[str, str] = {
     "its service's content filter stopped the reply": "servisinin içerik filtresi yanıtı durdurdu",
     "the plan's usage window is spent": "planın kullanım penceresi doldu",
     "too many requests": "çok fazla istek",
+    # Item 2323: a command schedule's command, folder, time limit and last result on the schedule edit sheet.
+    "Command, no model": "Komut, model yok",
+    "In %@, stopped after %lld s": "%@ içinde, %lld sn sonra durdurulur",
+    "In the workspace, stopped after %lld s": "Çalışma klasöründe, %lld sn sonra durdurulur",
+    "Last result": "Son sonuç",
     # Item 2305: Day by day on the Speed page, each day's numbers of the last 14 days.
     "Day by day": "Gün gün",
     "No whole day has been counted yet: Dot counts each day once it is over, and today's so far is below.": "Henüz bütün bir gün sayılmadı: Dot her günü bittikten sonra sayar; bugünün şimdiye kadarkisi aşağıda.",

@@ -26,7 +26,7 @@ from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import ChatRequest, Message, ModelReply, StreamDelta, system_message, user_message
 from dotagent.runtime import Runtime
 from dotagent.secrets import known_secrets
-from dotagent.store.models import WORKING_STATUSES, ApprovalRecord, EventRecord, RunRecord
+from dotagent.store.models import COMMAND_PROVIDER, WORKING_STATUSES, ApprovalRecord, EventRecord, RunRecord
 
 log = get_logger(__name__)
 
@@ -188,7 +188,8 @@ async def _written(runtime: Runtime, run: RunRecord, record: str) -> tuple[str, 
     problem is raised when neither writes one."""
     fast: ModelRef = parse_model_ref(runtime.roles.fast())
     own: ModelRef = parse_model_ref(run.model)
-    order: list[ModelRef] = [fast] if fast.label == own.label else [fast, own]
+    # A command schedule's run asked no model (item 2323): the fast one alone writes its recap.
+    order: list[ModelRef] = [fast] if fast.label == own.label or own.provider == COMMAND_PROVIDER else [fast, own]
     problem: ProviderError | MissingSecretError | None = None
     for ref in order:
         try:

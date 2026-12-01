@@ -9,7 +9,7 @@ import pytest
 
 from dotagent.policy.engine import decide
 from dotagent.policy.types import ActionInfo
-from dotagent.tools.shell import ShellArgs, _classify_shell
+from dotagent.tools.shell import ShellArgs, classify_shell
 
 RELEASES: tuple[str, ...] = (
     # The line of 2026-10-30 that put a local build live (item 850), through the runner it went through.
@@ -64,7 +64,7 @@ NOT_RELEASES: tuple[str, ...] = (
 
 
 def _info(line: str, workspace: Path) -> ActionInfo:
-    return _classify_shell(ShellArgs(command=line), workspace, (), ())
+    return classify_shell(ShellArgs(command=line), workspace, (), ())
 
 
 @pytest.mark.parametrize("line", RELEASES)

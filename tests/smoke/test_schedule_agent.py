@@ -16,7 +16,7 @@ import pytest_asyncio
 from form_dialogs import keeps_inside_the_window
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
 
-from dotagent.agent.loop import AGENT_CORE_TOOLS
+from dotagent.agent.bounds import AGENT_CORE_TOOLS
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.core.types import JsonObject

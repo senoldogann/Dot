@@ -12,10 +12,10 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from dotagent.agent.bounds import agent_tools as bounded_agent_tools
 from dotagent.agent.executor import ToolOutcome, execute_calls
 from dotagent.agent.gate import RunGate
 from dotagent.agent.loop import (
-    AGENT_CORE_TOOLS,
     NOT_FOR_DELEGATED_RUNS,
     AgentRun,
     HandedNotes,
@@ -185,11 +185,9 @@ async def tool_context(
 
 
 async def agent_tools(runtime: Runtime, agent_id: str | None) -> frozenset[str] | None:
-    """The tools the agent ``agent_id`` is bounded to, with the core ones (item 86); ``None`` when it is not bounded."""
-    record: AgentRecord | None = None if agent_id is None else await runtime.store.get_agent(agent_id)
-    if record is None or not record.tools:
-        return None
-    return frozenset(record.tools) | frozenset(AGENT_CORE_TOOLS)
+    """The tools the agent ``agent_id`` is bounded to, with the core ones (item 86); ``None`` when it is not bounded
+    (:func:`dotagent.agent.bounds.agent_tools`)."""
+    return await bounded_agent_tools(runtime.store, agent_id)
 
 
 async def prompt_facts(agent: AgentRun, ref: ModelRef, offered: frozenset[str]) -> PromptFacts:

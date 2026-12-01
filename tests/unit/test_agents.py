@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotagent.agent.loop import AGENT_CORE_TOOLS
+from dotagent.agent.bounds import AGENT_CORE_TOOLS
 from dotagent.agent.prompt import AgentBrief, build_system_prompt, collect_prompt_inputs
 from dotagent.agent.templates import TEMPLATES
 from dotagent.core.errors import InvalidValueError

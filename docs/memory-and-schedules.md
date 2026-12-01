@@ -513,6 +513,35 @@ the store's key/value table (`scheduler.watch.<id>`) and go with the schedule. A
 this way: such a source fails every time, and the schedule runs as before. Each schedule's quiet runs, and the tokens
 they saved at its runs' mean, are counted in Usage ([Models](models.md), item 2139).
 
+**A command each time, no model** (item 2323). A schedule may run a command line instead of a goal: the bot's
+`schedule_create` takes `command` (with `cwd`, its folder, and `timeout_s`, which defaults to `[shell]
+default_timeout_s` and is held to `max_timeout_s`) in place of `goal`, for a script that does the whole job, such as a
+daily `~/reports/run-daily.sh`. Daily automation belongs here: the system prompt and the tool tell the bot never to
+put it in launchd, cron or another scheduler outside Dot, which Dot could not show, stop or record (a run of
+2026-12-01 wrote a launchd job for a daily script, which no page showed). Each firing starts a run that asks no model
+(its model reads `command:shell`): its one step is the run's own `shell` tool with the command, so the run's gate
+weighs it with your rules, preset and the schedule's approvals, the shell guard reads it, it runs in the sandbox (a
+schedule's run keeps it in every mode) with the environment a run's commands get, and the run's page shows it as a
+step. The run ends done when the command exits 0 and failed otherwise or past its time limit; its answer is the exit
+line (`[exit 3 in 0.4s]`) and the last 2,000 characters of the output, so the schedule's history, the end it tells you
+(as any failed scheduled task is told, at its notification level), its row of failed runs that switches it off and
+**Stop** and its switch work as for a model's run; a stop kills the command's processes. The schedule's goal is written
+from the command ("Run the command in ~/reports, killed after 300 s: ./run-daily.sh"), and it is a `task` with no check
+and no watched sources. Making one is weighed as running its command: the shell guard's risk and flags for it, at least
+of medium risk and marked `persistence`, its tool `schedule_create`, so that a rule or a "don't ask again" given for the
+command alone does not cover it (yolo and free mode ask nothing new). The owner's message in the chat of such a
+schedule starts a run of a model, not the command. Scheduled tasks shows a **Command** badge on its row, the command
+and its folder in **Details** with **Last result**, the newest firing's answer, red when it failed (`last_result` in
+`GET /api/schedules`); its editor has **Command**, **Folder** and **Time limit** where a goal and the model's choices
+stand, and the phone's edit sheet shows the command, its folder and time limit and the last result (the command is
+changed on the Mac; an edit there keeps it). `command` in `POST` and `PATCH /api/schedules` makes or changes
+one; left out of a `PATCH` it stays, `null` makes the schedule a goal's again (send that goal too).
+A schedule held by an agent whose tools do not include `shell` cannot hold a command: `schedule_create` refuses it, and
+a firing of one made before ends failed without running it ("this schedule's agent may not run commands"), by the
+same bound that keeps the shell from that agent's own runs. A command the store cannot read switches its schedule off
+(its status says why, it shows no next time and never fires, nor by **Run now** or its hook, which answer 409), and a
+`PATCH` of it must send `command`: a new one, or `null` with a goal; it stays off until you switch it on.
+
 **A reply goes to the chat it belongs to** (item 926). When a run sends a message for you (a mail's Send, a mail
 command, a script), Dot keeps the mail addresses that step and the run's calls so far named (the field To, a command's
 recipient) by the run's chat. A run that reads your mail on its own (a schedule such as one that reads your inbox every

@@ -5,15 +5,22 @@ flag: the policy asks for approval once the run has read untrusted content. Swit
 user (``dotx schedule``).
 """
 
+import asyncio
 import time
-from typing import Literal
+from pathlib import Path
+from typing import Literal, Self
 from zoneinfo import ZoneInfo
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
+from dotagent.agent.bounds import agent_runs_commands
+from dotagent.config import ShellConfig
+from dotagent.core.errors import ToolInputError
 from dotagent.core.types import JsonObject
-from dotagent.policy.types import ActionInfo, Risk
+from dotagent.policy.paths import expand_path
+from dotagent.policy.types import ActionInfo, Flag, Risk
 from dotagent.scheduler import DAEMON_NOTE
+from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import (
     ScheduleRequest,
     create_schedule,
@@ -27,7 +34,14 @@ from dotagent.scheduler.plans import (
 )
 from dotagent.scheduler.timing import Timing, describe_timing, plan_timing
 from dotagent.store.db import Store
-from dotagent.store.models import ChatChoices, ChatMode, RunRecord, ScheduleOptions, ScheduleRecord
+from dotagent.store.models import (
+    ChatChoices,
+    ChatMode,
+    RunRecord,
+    ScheduleCommand,
+    ScheduleOptions,
+    ScheduleRecord,
+)
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
@@ -40,6 +54,7 @@ from dotagent.tools.base import (
     ok,
 )
 from dotagent.tools.context import ToolContext
+from dotagent.tools.shell import ShellArgs, classify_shell
 
 _TIMEOUT_S: float = 30.0
 _SUMMARY_CHARS: int = 600
@@ -63,16 +78,32 @@ def _action(tool: str, summary: str, risk: Risk) -> ActionInfo:
 
 class CreateArgs(ToolArgs):
     name: str = Field(min_length=1, max_length=80, description="A short label, for example 'Weekday news digest'.")
-    goal: str = Field(
+    goal: str | None = Field(
+        default=None,
         min_length=10,
         max_length=4000,
         description=(
-            "The complete task for the future run. It goes on in this chat, with this chat's model, reasoning level, "
-            "speed, approvals and goal mode, without anyone watching, so it must say everything it needs: what to do, "
-            "where to look, how to report. With cron the same words run every time: say what to do each time, never "
-            "today's date or what happened today; what changes between runs goes in a file the goal names, which each "
-            "run reads first and brings up to date."
+            "The complete task for the future run of a model. It goes on in this chat, with this chat's model, "
+            "reasoning level, speed, approvals and goal mode, without anyone watching, so it must say everything it "
+            "needs: what to do, where to look, how to report. With cron the same words run every time: say what to do "
+            "each time, never today's date or what happened today; what changes between runs goes in a file the goal "
+            "names, which each run reads first and brings up to date. Give goal or command."
         ),
+    )
+    command: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=4000,
+        description=(
+            "Instead of a goal: a zsh command line each time runs with no model, for a script that does the whole job "
+            "(for example '~/reports/run-daily.sh'). It runs as the shell tool runs it, under the same rules and "
+            "sandbox; its exit code and the end of its output are kept, and a failure is told as a failed task is. "
+            "Daily automation goes here, never in launchd, cron or another scheduler outside Dot."
+        ),
+    )
+    cwd: str | None = Field(default=None, description="With command: the folder it runs in. Defaults to the workspace.")
+    timeout_s: int | None = Field(
+        default=None, ge=1, description="With command: seconds before it is killed. Defaults to the shell's default."
     )
     cron: str | None = Field(
         default=None,
@@ -92,6 +123,16 @@ class CreateArgs(ToolArgs):
             "task may act on the Mac and the web; research only reads and reports. Leave it out to keep this chat's."
         ),
     )
+
+    @model_validator(mode="after")
+    def _goal_or_command(self) -> Self:
+        if (self.goal is None) == (self.command is None):
+            raise ValueError("give goal for a model's run or command for a command, one of the two")
+        if self.command is None and (self.cwd is not None or self.timeout_s is not None):
+            raise ValueError("cwd and timeout_s go with command")
+        if self.command is not None and self.mode == "research":
+            raise ValueError("a command schedule runs as a task: leave mode out")
+        return self
 
 
 def schedule_mode(asked: Literal["task", "research"] | None, chat: ChatMode) -> Literal["task", "research"]:
@@ -153,11 +194,56 @@ def create_action(name: str, when: str, mode: str, goal: str) -> ActionInfo:
     return _action("schedule_create", "", "medium").model_copy(update={"summary": summary})
 
 
+# The risks of a step, least first.
+_RISKS: tuple[Risk, ...] = ("safe", "low", "medium", "high")
+
+
+def command_create_action(name: str, when: str, shell: ActionInfo) -> ActionInfo:
+    """The step of making the command schedule ``name`` (item 2323), weighed as running its command now and at every
+    firing is: the shell guard's step for the command (``shell``, :func:`dotagent.tools.shell.classify_shell`), its
+    kind, flags and target, at least of medium risk and marked ``persistence``, since it starts runs by itself. Its
+    tool is ``schedule_create``, so that a rule or a "don't ask again" given for the command alone does not cover it."""
+    risk: Risk = shell.risk if _RISKS.index(shell.risk) >= _RISKS.index("medium") else "medium"
+    flags: tuple[Flag, ...] = shell.flags if "persistence" in shell.flags else (*shell.flags, "persistence")
+    return shell.model_copy(
+        update={
+            "tool": "schedule_create",
+            "risk": risk,
+            "flags": flags,
+            "summary": _clip(f'Schedule "{name}" ({when}, no model): {shell.summary}', _SUMMARY_CHARS),
+        }
+    )
+
+
+def goal_of(args: CreateArgs) -> str:
+    """The goal of ``args`` that schedule a model's run; a call that gives a command has none."""
+    if args.goal is None:
+        raise ToolInputError("this schedule runs a command, not a goal", {"command": args.command})
+    return args.goal
+
+
+def schedule_command(args: CreateArgs, shell: ShellConfig) -> ScheduleCommand | None:
+    """The command ``args`` schedule, its time limit the one given or the shell's default, held to the shell's most;
+    ``None`` for a goal."""
+    if args.command is None:
+        return None
+    asked: int = shell.default_timeout_s if args.timeout_s is None else args.timeout_s
+    return ScheduleCommand(command=args.command, cwd=args.cwd, timeout_s=min(asked, shell.max_timeout_s))
+
+
 def _create_tool() -> RegisteredTool:
     def classify(args: CreateArgs, ctx: ToolContext) -> ActionInfo:
         when: str = describe_timing(tool_timing(args.cron, args.at, ctx), ctx.runtime.schedule_zone)
+        if args.command is not None:
+            shell: ActionInfo = classify_shell(
+                ShellArgs(command=args.command, cwd=args.cwd, timeout_s=None),
+                ctx.workspace,
+                ctx.runtime.protected,
+                ctx.runtime.dot_paths,
+            )
+            return command_create_action(args.name, when, shell)
         mode: str = "this chat's mode" if args.mode is None else args.mode
-        return create_action(args.name, when, mode, args.goal)
+        return create_action(args.name, when, mode, goal_of(args))
 
     async def run(args: CreateArgs, ctx: ToolContext) -> ToolResult:
         zone: ZoneInfo = ctx.runtime.schedule_zone
@@ -167,15 +253,29 @@ def _create_tool() -> RegisteredTool:
         current: RunRecord = await store.get_run(ctx.run_id)
         owner: RunRecord = current if current.parent_run_id is None else await store.get_run(current.parent_run_id)
         choices: ChatChoices | None = await store.chat_choices(owner.thread_id)
+        command: ScheduleCommand | None = schedule_command(args, ctx.runtime.config.shell)
+        chat_mode: ChatMode = owner.mode if choices is None else choices.mode
+        if command is not None and not await agent_runs_commands(ctx.runtime.store, owner.agent_id):
+            # Its firings would run as this agent, whose tools do not hold the shell (item 86).
+            raise ToolInputError(
+                "this agent may not run commands, so it cannot schedule one: its tools do not include shell",
+                {"agent_id": owner.agent_id},
+            )
+        if command is not None and command.cwd is not None:
+            folder: Path = expand_path(command.cwd, ctx.workspace)
+            if not await asyncio.to_thread(folder.is_dir):
+                raise ToolInputError("the folder of the command does not exist", {"cwd": command.cwd})
         request: ScheduleRequest = ScheduleRequest(
             name=args.name,
-            goal=args.goal,
+            goal=command_goal(command) if command is not None else goal_of(args),
             cron=args.cron,
             at=args.at,
-            mode=schedule_mode(args.mode, owner.mode if choices is None else choices.mode),
+            mode="task" if command is not None else schedule_mode(args.mode, chat_mode),
             # A run that read a page or a mail may be making its words a schedule: each firing then starts tainted
             # (the review of 2026-11-01), so what reaches other people or lasts asks first.
-            options=chat_options(owner, choices).model_copy(update={"from_outside": ctx.ever_tainted()}),
+            options=chat_options(owner, choices).model_copy(
+                update={"from_outside": ctx.ever_tainted(), "command": command}
+            ),
         )
         record: ScheduleRecord = await create_schedule(
             store, ctx.runtime.config.scheduler, zone, request, time.time(), owner.thread_id
@@ -192,6 +292,11 @@ def _create_tool() -> RegisteredTool:
             "when": schedule_timing(record, zone),
         }
         await ctx.runtime.bus.emit(ctx.run_id, SCHEDULE_MADE_EVENT, made, True)
+        if command is not None:
+            return ok(
+                f"Scheduled: {render_schedule(record, zone)}\nEach time runs the command with no model, in this chat, "
+                f"under its approvals; its exit code and output are kept as the task's answer. {DAEMON_NOTE}"
+            )
         return ok(
             f"Scheduled: {render_schedule(record, zone)}\nEach run goes on in this chat, with its model, reasoning "
             f"level, speed, approvals and goal mode. {DAEMON_NOTE}"
@@ -202,8 +307,9 @@ def _create_tool() -> RegisteredTool:
         description=(
             "Run a goal later, once or repeatedly, without the user being present. Use it when the user asks for "
             "something to happen at a time or on a rhythm ('every weekday at 9', 'tomorrow at 18:30'). Times are the "
-            "Mac's local time. Each run goes on in this chat with this chat's settings. Check schedule_list first so "
-            "you do not create a duplicate."
+            "Mac's local time. Each run goes on in this chat with this chat's settings. A script that does the whole "
+            "job takes command instead of goal: it runs with no model. Check schedule_list first so you do not create "
+            "a duplicate."
         ),
         args_model=CreateArgs,
         modes=ACTING_MODES,

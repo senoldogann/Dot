@@ -18,7 +18,7 @@ from dotagent.policy.drafting import DraftedRule, RuleDraft, rule_from_draft
 from dotagent.policy.engine import match_rule
 from dotagent.policy.types import ActionInfo
 from dotagent.store.models import Behavior, RuleRecord
-from dotagent.tools.shell import ShellArgs, _classify_shell
+from dotagent.tools.shell import ShellArgs, classify_shell
 
 TOOLS: frozenset[str] = frozenset({"shell", "browser_open", "browser_act", "write_file"})
 WORDS: RuleWordsRequest = RuleWordsRequest(
@@ -47,7 +47,7 @@ def _fits(rule: DraftedRule, action: ActionInfo) -> bool:
 
 def _shell(command: str, workspace: Path) -> ActionInfo:
     """A shell command as the shell tool shows it to the policy: its summary, a line break, the command."""
-    return _classify_shell(ShellArgs(command=command), workspace, (), ())
+    return classify_shell(ShellArgs(command=command), workspace, (), ())
 
 
 def _page(url: str) -> ActionInfo:
