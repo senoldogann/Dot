@@ -438,8 +438,11 @@ class ModelRouter:
                 first.append(time.monotonic() - started)
             await sink(delta)
 
+        # The connector that serves the call: one a key change retired meanwhile speaks for the old key alone.
+        served: list[ChatProvider] = []
         try:
             async with self._leased(ref.provider) as provider:
+                served.append(provider)
                 reply: ModelReply = await provider.complete(request, timed)
         except asyncio.CancelledError:
             await self._record_failure(
@@ -447,7 +450,7 @@ class ModelRouter:
             )
             raise
         except Exception as error:
-            begun: Pause | None = self._pause(ref, error)
+            begun: Pause | None = self._pause(ref, error) if self._in_service(ref.provider, served) else None
             await self._record_failure(
                 _failed(ref, request, origin, time.monotonic() - started, _first(first), type(error).__name__)
             )
@@ -464,8 +467,10 @@ class ModelRouter:
         Raises :class:`MissingSecretError` when there is no key, and the connector's own error otherwise."""
         started: float = time.monotonic()
         ref: ModelRef = ModelRef(provider="google", model=request.model)
+        served: list[ChatProvider] = []
         try:
             async with self._leased(ref.provider) as provider:
+                served.append(provider)
                 if not isinstance(provider, GoogleProvider):
                     raise ConfigError("the google provider is not Google's connector", {"provider": provider.name})
                 picture: GeneratedImage = await provider.generate_image(request)
@@ -473,12 +478,20 @@ class ModelRouter:
             await self._record_failure(_image_call(ref, origin, time.monotonic() - started, None, CANCELLED))
             raise
         except Exception as error:
-            self._pause(ref, error)
+            if self._in_service(ref.provider, served):
+                self._pause(ref, error)
             await self._record_failure(_image_call(ref, origin, time.monotonic() - started, None, type(error).__name__))
             raise
         self._pauses.pop(ref.label, None)
         await self._recorder(_image_call(ref, origin, time.monotonic() - started, picture, None))
         return picture
+
+    def _in_service(self, name: str, served: Sequence[ChatProvider]) -> bool:
+        """Whether a call that failed speaks for the key of ``name`` in use now: it failed before it had a connector
+        (none could be made), or its connector, the one of ``served``, is still the provider's. A connector a key
+        change retired while the call went on (:meth:`retire`) speaks for the old key alone, whose failure pauses no
+        model the new key serves and tells the owner nothing of its money."""
+        return not served or self._providers.get(name) is served[0]
 
     def _pause(self, ref: ModelRef, error: Exception) -> Pause | None:
         """Pause the model of ``ref`` after ``error``; the newest error decides how long, as the provider's latest
