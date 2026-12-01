@@ -182,6 +182,8 @@ async def test_the_digest_counts_what_schedules_and_campaigns_did_and_what_was_d
         "Ship 2.0",
     )
     assert str(rows[built.id]["answer"]).startswith("The build passed; pushed with")
+    # Each run's chat (item 2289): a group chat's profile counts the runs of its team's chats by it.
+    assert rows[session.id]["thread_id"] == goal_chat.id
     for absent in (_SECRET, _SUMMARY_MARK, _ARGS_MARK):
         assert absent not in shown.text, absent
     # The moment is kept within the week.

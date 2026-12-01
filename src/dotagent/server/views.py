@@ -2639,6 +2639,9 @@ class ActivityRow(FrozenModel):
     # The chat of the run a delegated run's work came from at the top (item 1074): a work order's attempt outlives the
     # lead's turn that gave it, and stands under that chat, which works while it does. None for any other row.
     root_thread_id: str | None = None
+    # The chat the row's run works in, or the chat a due schedule fires into (item 2289): a group chat's profile shows
+    # the activity of its team's chats by it. None for a row of no chat (a lesson, a campaign's session, a run of none).
+    thread_id: str | None = None
 
 
 class ActivityView(FrozenModel):
@@ -2710,6 +2713,8 @@ class AwayRun(FrozenModel):
     created_at: float
     finished_at: float | None
     answer: str
+    # The chat the run worked in (item 2289), so that a group chat's profile counts the runs of its team's chats.
+    thread_id: str | None = None
 
 
 class AwayDecisions(FrozenModel):

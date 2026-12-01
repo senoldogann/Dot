@@ -821,6 +821,8 @@ public struct NamedRecord: Codable, Sendable, Hashable {
     public let id: String
     public let name: String
     public let role: String?
+    /// What a team is for (`TeamRecord.purpose`, item 2289); `nil` for an agent's record, which has a role instead.
+    public let purpose: String?
 }
 
 public struct TeamSummary: Codable, Sendable, Hashable {
@@ -835,6 +837,12 @@ public struct TeamMember: Codable, Sendable, Hashable {
     public let id: String
     public let name: String
     public let look: AgentLook?
+
+    public init(id: String, name: String, look: AgentLook?) {
+        self.id = id
+        self.name = name
+        self.look = look
+    }
 }
 
 /// A schedule of a chat as its view lists it (the daemon's `ThreadAutomation`): its id, name and the message it sends.

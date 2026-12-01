@@ -1754,6 +1754,17 @@
         }
       }
     },
+    "A group chat's routines are made in its chats: ask Dot for one there.": {
+      "comment": "Schedules: where a group chat's routines are made",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir grup sohbetinin rutinleri sohbetlerinde yapılır: orada Dot'tan bir tane iste."
+          }
+        }
+      }
+    },
     "A helper failed: %@": {
       "comment": "Tool row: work handed to a helper that failed; the argument is its title",
       "localizations": {
@@ -2260,6 +2271,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ modelini favorilere ekle"
+          }
+        }
+      }
+    },
+    "Add a bot": {
+      "comment": "Group edit: the owner's bots not in the group",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bot ekle"
           }
         }
       }
@@ -4175,7 +4197,7 @@
       }
     },
     "Chats": {
-      "comment": "Group chat: the team's chats\nTitle of the chat list",
+      "comment": "Title of the chat list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4801,6 +4823,17 @@
         }
       }
     },
+    "Configure the group": {
+      "comment": "Group profile: the section of what the group is and runs on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu yapılandır"
+          }
+        }
+      }
+    },
     "Confirmations": {
       "comment": "General section: which actions ask first",
       "localizations": {
@@ -5216,6 +5249,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu botun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar."
+          }
+        }
+      }
+    },
+    "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": {
+      "comment": "Group profile: what the Notifications switch does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grubun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar."
           }
         }
       }
@@ -6606,6 +6650,17 @@
         }
       }
     },
+    "Dot leads them in the group's chats and hands each the part its role fits.": {
+      "comment": "Group profile: what the group's bots do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot grubun sohbetlerinde onları yönetir ve her birine rolüne uyan parçayı verir."
+          }
+        }
+      }
+    },
     "Dot learns from its own tasks how to work better on this Mac; you choose the habits and tips it follows.": {
       "comment": "Activity: what the proposals of Self-improvement are",
       "localizations": {
@@ -6613,6 +6668,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot kendi işlerinden bu Mac'te nasıl daha iyi çalışacağını öğrenir; izleyeceği alışkanlıkları ve ipuçlarını sen seçersin."
+          }
+        }
+      }
+    },
+    "Dot names them in this order. Drag one to move it; a bot taken out stays yours.": {
+      "comment": "Group edit: what the order and taking a bot out do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot onları bu sırayla anar. Yerini değiştirmek için birini sürükle; çıkarılan bot senin kalır."
           }
         }
       }
@@ -6912,6 +6978,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un mesajları"
+          }
+        }
+      }
+    },
+    "Dot's model": {
+      "comment": "Group profile: its chats run on Dot's model, unless a chat chose its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un modeli"
           }
         }
       }
@@ -7297,6 +7374,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buradan düzenlensin mi?"
+          }
+        }
+      }
+    },
+    "Edit group": {
+      "comment": "Title of a group chat's edit page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu düzenle"
           }
         }
       }
@@ -8756,6 +8844,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grup sohbeti"
+          }
+        }
+      }
+    },
+    "Group chat · %lld bots": {
+      "comment": "Group profile: the line under its name when it has no purpose; the argument is how many bots",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Group chat · %lld bot"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Group chat · %lld bots"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup sohbeti · %lld bot"
           }
         }
       }
@@ -11902,6 +12019,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listelenen uygulama yok"
+          }
+        }
+      }
+    },
+    "No bot is left in this group: Edit to put one in.": {
+      "comment": "Group profile: a team whose bots were all deleted or taken out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grupta hiç bot kalmadı: birini eklemek için Düzenle'ye dokun."
           }
         }
       }
@@ -20110,6 +20238,17 @@
         }
       }
     },
+    "The objectives of the work Dot hands this group's bots show here.": {
+      "comment": "Objectives: what a group chat's page lists",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un bu grubun botlarına verdiği işlerin hedefleri burada görünür."
+          }
+        }
+      }
+    },
     "The open models of an OpenCode Go subscription.": {
       "comment": "AI services: what OpenCode Go's key is for",
       "localizations": {
@@ -22482,6 +22621,17 @@
         }
       }
     },
+    "What is it for?": {
+      "comment": "Group edit: the field of its purpose",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne için?"
+          }
+        }
+      }
+    },
     "What is it for? (optional)": {
       "comment": "New group chat: the field of its purpose",
       "localizations": {
@@ -22544,6 +22694,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neye ihtiyaç duyar"
+          }
+        }
+      }
+    },
+    "What its chats did": {
+      "comment": "Group profile: the Activity row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbetleri ne yaptı"
           }
         }
       }
@@ -22676,6 +22837,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken"
+          }
+        }
+      }
+    },
+    "When a bot of this group and another one message each other, it shows here for the day.": {
+      "comment": "Hand-offs: what a group chat's page lists",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grubun bir botu ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür."
           }
         }
       }

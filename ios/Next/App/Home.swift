@@ -248,7 +248,7 @@ struct HomeList: View {
         if !model.groups.isEmpty {
             sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
             ForEach(model.groups) { group in
-                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, now: .now) }
+                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: model.mutedBots.contains(group.id), now: .now) }
                     .buttonStyle(RowPressStyle())
                     .background(selection?.bot == group.id ? Tone.nested : Color.clear)
                     .id(group.id)
@@ -338,7 +338,7 @@ struct HomeList: View {
     /// The rows with something unread or waiting on the owner, in the home's order: Dot, the group chats, the bots.
     private var unreadRows: [String] {
         let waits: (Bot) -> Bool = { bot in !model.mutedBots.contains(bot.id) && (bot.unread > 0 || bot.asks > 0) }
-        return bots.prefix(1).filter(waits).map(\.id) + model.groups.filter { $0.unread > 0 || $0.asks > 0 }.map(\.id) + bots.dropFirst().filter(waits).map(\.id)
+        return bots.prefix(1).filter(waits).map(\.id) + model.groups.filter { !model.mutedBots.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.map(\.id) + bots.dropFirst().filter(waits).map(\.id)
     }
 
     /// "N unread ⌄": each tap goes to the next bot or group chat with something unread.
@@ -541,7 +541,7 @@ struct HomeResults: View {
             if !finds.groups.isEmpty {
                 section(String(localized: "Group chats", comment: "Home: the header of the owner's teams"), more: finds.bots.isEmpty ? .bots : nil) {
                     ForEach(finds.groups) { group in
-                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, now: .now) }
+                        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: { TeamRowView(group: group, muted: false, now: .now) }
                             .buttonStyle(RowPressStyle())
                     }
                 }
@@ -858,6 +858,8 @@ struct NewBotSheet: View {
 /// day or a live mark while it works, and the unread dot.
 struct TeamRowView: View {
     let group: GroupChat
+    /// Its profile's Notifications switched off (item 2289): no unread dot, and the bell crossed out, as a bot's row.
+    let muted: Bool
     let now: Date
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
@@ -872,6 +874,7 @@ struct TeamRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(group.team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                    if muted { Image(systemName: "bell.slash").font(.system(.caption2, weight: .semibold)).foregroundStyle(Tone.tertiary) }
                     Spacer(minLength: Space.xs)
                     if let latest = group.latest {
                         RowTrailing(state: state, time: rowTime(latest.summary.updatedAt, now: now))
@@ -880,7 +883,7 @@ struct TeamRowView: View {
                 HStack(alignment: .center, spacing: Space.xs) {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
-                    if group.unread > 0 || group.asks > 0 {
+                    if group.unread > 0 || group.asks > 0, !muted {
                         Circle().fill(Tone.action).frame(width: 9, height: 9)
                     }
                 }

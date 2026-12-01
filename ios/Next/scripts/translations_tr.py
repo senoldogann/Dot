@@ -2612,3 +2612,23 @@ TR.update(
 
 # Item 2305: one percentage point, and more.
 EN_PLURALS.update({"%lld points": ("%lld point", "%lld points")})
+# Item 2289: bots and group chats share one profile.
+TR.update(
+    {
+        "A group chat's routines are made in its chats: ask Dot for one there.": "Bir grup sohbetinin rutinleri sohbetlerinde yapılır: orada Dot'tan bir tane iste.",
+        "Add a bot": "Bot ekle",
+        "Configure the group": "Grubu yapılandır",
+        "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": "Bu grubun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar.",
+        "Dot leads them in the group's chats and hands each the part its role fits.": "Dot grubun sohbetlerinde onları yönetir ve her birine rolüne uyan parçayı verir.",
+        "Dot names them in this order. Drag one to move it; a bot taken out stays yours.": "Dot onları bu sırayla anar. Yerini değiştirmek için birini sürükle; çıkarılan bot senin kalır.",
+        "Dot's model": "Dot'un modeli",
+        "Edit group": "Grubu düzenle",
+        "Group chat · %lld bots": "Grup sohbeti · %lld bot",
+        "No bot is left in this group: Edit to put one in.": "Bu grupta hiç bot kalmadı: birini eklemek için Düzenle'ye dokun.",
+        "The objectives of the work Dot hands this group's bots show here.": "Dot'un bu grubun botlarına verdiği işlerin hedefleri burada görünür.",
+        "What is it for?": "Ne için?",
+        "What its chats did": "Sohbetleri ne yaptı",
+        "When a bot of this group and another one message each other, it shows here for the day.": "Bu grubun bir botu ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür.",
+    }
+)
+EN_PLURALS.update({"Group chat · %lld bots": ("Group chat · %lld bot", "Group chat · %lld bots")})

@@ -452,10 +452,12 @@ public struct ScheduleRecord: Codable, Sendable, Hashable {
     public let lastStatus: String
     public let options: ScheduleOptions
     public let runsFailedInRow: Int
+    /// The chat its runs go on in, once it has one (a group chat's routines are those of its team's chats, item 2289).
+    public let threadId: String?
 
     public init(
         id: String, name: String, cron: String?, runAt: Double?, goal: String, mode: String, enabled: Bool, lastRunAt: Double?, nextRunAt: Double?,
-        lastStatus: String, options: ScheduleOptions, runsFailedInRow: Int
+        lastStatus: String, options: ScheduleOptions, runsFailedInRow: Int, threadId: String?
     ) {
         self.id = id
         self.name = name
@@ -469,11 +471,13 @@ public struct ScheduleRecord: Codable, Sendable, Hashable {
         self.lastStatus = lastStatus
         self.options = options
         self.runsFailedInRow = runsFailedInRow
+        self.threadId = threadId
     }
 
     enum CodingKeys: String, CodingKey {
         case id, name, cron, goal, mode, enabled, options
         case runAt = "run_at"
+        case threadId = "thread_id"
         case lastRunAt = "last_run_at"
         case nextRunAt = "next_run_at"
         case lastStatus = "last_status"

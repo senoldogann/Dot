@@ -1,5 +1,6 @@
 // What an agent's page lists of its work, as DotNext's bot profile does (item 2035, DotEngine's `botOrders`,
-// `botObjectives` and `botHandoffs`): the same rules on both, so the two read alike. Pure, so it runs under Node.
+// `botObjectives` and `botHandoffs`), and a team's, its agents' together (item 2289, DotEngine's `WorkScope.group`): the
+// same rules on both, so the two read alike. Pure, so it runs under Node.
 
 /** Dot's id: the lead, which hands every order out and keeps every objective. */
 export const DOT_ID = "dot";
@@ -55,6 +56,105 @@ export function agentObjectives(agentId, orders, objectives) {
 export function agentHandoffs(agentId, messages) {
   const newest = [...messages].sort((a, b) => b.ts - a.ts);
   return { received: newest.filter((message) => message.to_id === agentId), sent: newest.filter((message) => message.from_id === agentId) };
+}
+
+/**
+ * The orders of a team (item 2289, DotEngine's `WorkScope.group`): those given to any of its agents, `ids`.
+ * @template {OrderLike} T
+ * @param {string[]} ids
+ * @param {T[]} orders
+ * @returns {T[]}
+ */
+export function teamOrders(ids, orders) {
+  const members = new Set(ids);
+  return orders.filter((view) => members.has(view.order.agent_id));
+}
+
+/**
+ * The objectives a team's orders serve.
+ * @template {ObjectiveLike} O
+ * @param {string[]} ids
+ * @param {OrderLike[]} orders
+ * @param {O[]} objectives
+ * @returns {O[]}
+ */
+export function teamObjectives(ids, orders, objectives) {
+  const served = new Set(teamOrders(ids, orders).map((view) => view.order.objective_id ?? null).filter((id) => id !== null));
+  return objectives.filter((objective) => served.has(objective.id));
+}
+
+/**
+ * The messages of the day of a team, each newest first: those to any of its agents (from Dot, its lead, from another
+ * of them or from an agent outside), then those its agents sent outside it, so that a message between two of them is
+ * listed once.
+ * @template {{ ts: number, from_id: string, to_id: string }} M
+ * @param {string[]} ids
+ * @param {M[]} messages
+ * @returns {{ received: M[], sent: M[] }}
+ */
+export function teamHandoffs(ids, messages) {
+  const members = new Set(ids);
+  const newest = [...messages].sort((a, b) => b.ts - a.ts);
+  return {
+    received: newest.filter((message) => members.has(message.to_id)),
+    sent: newest.filter((message) => members.has(message.from_id) && !members.has(message.to_id)),
+  };
+}
+
+/** Whose work a page holds: an agent's (`agent`, its id) or a team's (`team`, its agents' ids). */
+/** @typedef {{ agent: string } | { team: string[] }} WorkScope */
+
+/**
+ * The orders `scope` holds.
+ * @template {OrderLike} T
+ * @param {WorkScope} scope
+ * @param {T[]} orders
+ * @returns {T[]}
+ */
+export function scopedOrders(scope, orders) {
+  return "team" in scope ? teamOrders(scope.team, orders) : agentOrders(scope.agent, orders);
+}
+
+/**
+ * The objectives `scope` holds.
+ * @template {ObjectiveLike} O
+ * @param {WorkScope} scope
+ * @param {OrderLike[]} orders
+ * @param {O[]} objectives
+ * @returns {O[]}
+ */
+export function scopedObjectives(scope, orders, objectives) {
+  return "team" in scope ? teamObjectives(scope.team, orders, objectives) : agentObjectives(scope.agent, orders, objectives);
+}
+
+/**
+ * The day's messages `scope` holds.
+ * @template {{ ts: number, from_id: string, to_id: string }} M
+ * @param {WorkScope} scope
+ * @param {M[]} messages
+ * @returns {{ received: M[], sent: M[] }}
+ */
+export function scopedHandoffs(scope, messages) {
+  return "team" in scope ? teamHandoffs(scope.team, messages) : agentHandoffs(scope.agent, messages);
+}
+
+/**
+ * What the three Work rows of an agent's or a team's page count: its open orders, its active objectives and today's
+ * hand-offs.
+ * @param {WorkScope} scope
+ * @param {OrderLike[]} orders
+ * @param {ObjectiveLike[]} objectives
+ * @param {{ messages: { ts: number, from_id: string, to_id: string }[] }} team
+ * @returns {{ error: null, orders: number, objectives: number, handoffs: number }}
+ */
+export function workCounts(scope, orders, objectives, team) {
+  const { received, sent } = scopedHandoffs(scope, team.messages);
+  return {
+    error: null,
+    orders: scopedOrders(scope, orders).filter(orderOpen).length,
+    objectives: scopedObjectives(scope, orders, objectives).filter((objective) => objective.status === "active").length,
+    handoffs: received.length + sent.length,
+  };
 }
 
 /** @typedef {{ kind: string, count: number, limit: number }} OverloadReason */

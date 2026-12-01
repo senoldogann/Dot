@@ -43,11 +43,34 @@ extension Loadable {
     await model.read { api throws(DaemonRequestError) in try await api.team() }
 }
 
-/// The objectives of a bot, read: an agent's are those its orders serve, so its orders are read with them.
-@MainActor func readBotObjectives(_ model: AppModel, botId: String) async -> Loadable<[ObjectiveRecord]> {
+/// The objectives a scope holds, read: an agent's and a group's are those their orders serve, so the orders are read with them.
+@MainActor func readScopedObjectives(_ model: AppModel, scope: WorkScope) async -> Loadable<[ObjectiveRecord]> {
     async let orders: Loadable<[WorkOrderView]> = readOrders(model)
     async let objectives: Loadable<[ObjectiveRecord]> = readObjectives(model)
-    return await orders.and(objectives).map { botObjectives(botId: botId, orders: $0.0, objectives: $0.1) }
+    return await orders.and(objectives).map { scope.objectives(orders: $0.0, objectives: $0.1) }
+}
+
+/// What a profile's Work group counts (item 2289: a bot's or a group chat's), each of the three reads on its own, so that
+/// a route that fails leaves the counts of the others.
+struct ProfileWork: Sendable {
+    let scope: WorkScope
+    let orders: Loadable<[WorkOrderView]>
+    let objectives: Loadable<[ObjectiveRecord]>
+    let handoffs: Loadable<BotHandoffs>
+
+    static func loading(_ scope: WorkScope) -> ProfileWork { ProfileWork(scope: scope, orders: .loading, objectives: .loading, handoffs: .loading) }
+}
+
+/// The three reads of the Work group, together.
+@MainActor func readProfileWork(_ model: AppModel, scope: WorkScope) async -> ProfileWork {
+    async let read: Loadable<[WorkOrderView]> = readOrders(model)
+    async let objectivesRead: Loadable<[ObjectiveRecord]> = readObjectives(model)
+    async let team: Loadable<TeamView> = readTeam(model)
+    let all: Loadable<[WorkOrderView]> = await read
+    return ProfileWork(
+        scope: scope, orders: all.map { scope.orders($0) },
+        objectives: await objectivesRead.and(all).map { scope.objectives(orders: $0.1, objectives: $0.0) },
+        handoffs: await team.map { scope.handoffs($0) })
 }
 
 // MARK: Words
@@ -130,9 +153,10 @@ private struct WorkTextCard: View {
 
 // MARK: Work orders
 
-/// A bot's work orders: the open ones first, then those accepted or cancelled; one opens to its brief and what done means.
+/// A bot's or a group chat's work orders: the open ones first, then those accepted or cancelled; one opens to its brief and
+/// what done means.
 struct WorkOrdersPage: View {
-    let botId: String
+    let scope: WorkScope
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
     @State private var state: Loadable<[WorkOrderView]> = .loading
@@ -172,7 +196,7 @@ struct WorkOrdersPage: View {
     private func row(_ view: WorkOrderView) -> some View {
         let order: WorkOrderRecord = view.order
         var meta: [String] = []
-        if botId == dotAgentId { meta.append(view.agentName.isEmpty ? String(localized: "A bot that is gone", comment: "Work order: its bot was deleted") : view.agentName) }
+        if scope.namesBots { meta.append(view.agentName.isEmpty ? String(localized: "A bot that is gone", comment: "Work order: its bot was deleted") : view.agentName) }
         if order.attempts > 0 { meta.append(String(localized: "\(order.attempts) tries", comment: "Work order: how many attempts it has had")) }
         meta.append(String(localized: "handed out \(agoText(order.createdAt, locale: locale))", comment: "Work order: when it was handed out; the argument is a span such as 2 hours ago"))
         if let due = order.due(now: Date.now.timeIntervalSince1970) { meta.append(dueText(due)) }
@@ -189,7 +213,7 @@ struct WorkOrdersPage: View {
     }
 
     private func load() async {
-        state = await readOrders(model).map { botOrders(botId: botId, orders: $0) }
+        state = await readOrders(model).map { scope.orders($0) }
     }
 }
 
@@ -236,9 +260,10 @@ struct WorkOrderPage: View {
 
 // MARK: Objectives
 
-/// The objectives a bot's work serves (Dot's own page lists every one): the active ones first, then those done or let go.
+/// The objectives a bot's or a group chat's work serves (Dot's own page lists every one): the active ones first, then those
+/// done or let go.
 struct ObjectivesPage: View {
-    let botId: String
+    let scope: WorkScope
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
     @State private var state: Loadable<[ObjectiveRecord]> = .loading
@@ -249,9 +274,7 @@ struct ObjectivesPage: View {
                 if objectives.isEmpty {
                     EmptyState(
                         title: String(localized: "No objectives yet", comment: "Objectives: empty"), systemImage: "target",
-                        detail: botId == dotAgentId
-                            ? String(localized: "Tell Dot what you want moved forward over time and it keeps an objective for it.", comment: "Objectives: how Dot's come to be")
-                            : String(localized: "The objectives of the work Dot hands this bot show here.", comment: "Objectives: what an agent's page lists"),
+                        detail: emptyDetail,
                         actionTitle: nil, action: {})
                 } else {
                     let active: [ObjectiveRecord] = objectives.filter(\.isActive)
@@ -277,6 +300,15 @@ struct ObjectivesPage: View {
         String(localized: "Dot keeps these for you and writes their progress as it works; they are read here.", comment: "Objectives: who keeps them")
     }
 
+    private var emptyDetail: String {
+        switch scope {
+        case .bot(let id) where id == dotAgentId:
+            String(localized: "Tell Dot what you want moved forward over time and it keeps an objective for it.", comment: "Objectives: how Dot's come to be")
+        case .bot: String(localized: "The objectives of the work Dot hands this bot show here.", comment: "Objectives: what an agent's page lists")
+        case .group: String(localized: "The objectives of the work Dot hands this group's bots show here.", comment: "Objectives: what a group chat's page lists")
+        }
+    }
+
     private func row(_ objective: ObjectiveRecord) -> some View {
         var lines: [String] = [flatClip(objective.why, 200)].filter { !$0.isEmpty }
         if !objective.measure.isEmpty { lines.append(String(localized: "Judged by: \(flatClip(objective.measure, 200))", comment: "Objective: how progress is judged; the argument is the measure")) }
@@ -296,7 +328,7 @@ struct ObjectivesPage: View {
     }
 
     private func load() async {
-        state = await readBotObjectives(model, botId: botId)
+        state = await readScopedObjectives(model, scope: scope)
     }
 }
 
@@ -384,9 +416,10 @@ private struct HandoffRow: View {
     }
 }
 
-/// Today's messages between the bot and the others: those it received, then those it sent; one opens to the message and its reply.
+/// Today's messages between the bot (a group chat's bots) and the others: those received, then those sent to others; one
+/// opens to the message and its reply.
 struct HandoffsPage: View {
-    let botId: String
+    let scope: WorkScope
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
     @State private var state: Loadable<BotHandoffs> = .loading
@@ -397,7 +430,7 @@ struct HandoffsPage: View {
                 if handoffs.count == 0 {
                     EmptyState(
                         title: String(localized: "No hand-offs today", comment: "Hand-offs: empty"), systemImage: "arrow.left.arrow.right",
-                        detail: String(localized: "When this bot and another one message each other, it shows here for the day.", comment: "Hand-offs: what the page lists"),
+                        detail: emptyDetail,
                         actionTitle: nil, action: {})
                 } else {
                     if !handoffs.received.isEmpty {
@@ -421,6 +454,13 @@ struct HandoffsPage: View {
         String(localized: "Today's messages between bots, newest first.", comment: "Hand-offs: what the list holds")
     }
 
+    private var emptyDetail: String {
+        switch scope {
+        case .bot: String(localized: "When this bot and another one message each other, it shows here for the day.", comment: "Hand-offs: what the page lists")
+        case .group: String(localized: "When a bot of this group and another one message each other, it shows here for the day.", comment: "Hand-offs: what a group chat's page lists")
+        }
+    }
+
     private func look(_ id: String) -> AgentLook? { model.bots.first { $0.id == id }?.record.look }
 
     private func row(_ message: TeamMessage) -> some View {
@@ -442,7 +482,7 @@ struct HandoffsPage: View {
     }
 
     private func load() async {
-        state = await readTeam(model).map { botHandoffs(botId: botId, team: $0) }
+        state = await readTeam(model).map { scope.handoffs($0) }
     }
 }
 
@@ -472,36 +512,33 @@ struct HandoffPage: View {
 
 // MARK: Profile rows
 
-/// The profile's Work group: Work orders, Objectives and Hand-offs, each with how many wait on something. The three reads are
-/// the profile's, each its own, so that a route that fails leaves the counts of the others.
+/// The profile's Work group (a bot's or a group chat's, item 2289): Work orders, Objectives and Hand-offs, each with how
+/// many wait on something.
 struct BotWorkSection: View {
-    let botId: String
-    let orders: Loadable<[WorkOrderView]>
-    let objectives: Loadable<[ObjectiveRecord]>
-    let handoffs: Loadable<BotHandoffs>
+    let work: ProfileWork
 
     var body: some View {
         GroupedSection(header: String(localized: "Work", comment: "Bot profile: the section of what the bot is given and passes on"), footer: nil) {
             NavigationRow(
                 systemImage: "list.bullet.rectangle", title: String(localized: "Work orders", comment: "Bot profile: the work the lead handed to the bot"), description: nil,
-                detail: orders.value.map { all in
+                detail: work.orders.value.map { all in
                     let open: Int = all.filter { $0.order.isOpen }.count
                     return open > 0 ? String(localized: "\(open) open", comment: "Bot profile: how many work orders are not over") : none
                 }
-            ) { WorkOrdersPage(botId: botId) }
+            ) { WorkOrdersPage(scope: work.scope) }
             .accessibilityIdentifier("profile.workOrders")
             NavigationRow(
                 systemImage: "target", title: String(localized: "Objectives", comment: "Bot profile: what the owner wants moved forward"), description: nil,
-                detail: objectives.value.map { all in
+                detail: work.objectives.value.map { all in
                     let active: Int = all.filter(\.isActive).count
                     return active > 0 ? String(localized: "\(active) active", comment: "Bot profile: how many objectives are active") : none
                 }
-            ) { ObjectivesPage(botId: botId) }
+            ) { ObjectivesPage(scope: work.scope) }
             .accessibilityIdentifier("profile.objectives")
             NavigationRow(
                 systemImage: "arrow.left.arrow.right", title: String(localized: "Hand-offs", comment: "Bot profile: messages between the bot and the other bots"), description: nil,
-                detail: handoffs.value.map { $0.count > 0 ? String(localized: "\($0.count) today", comment: "Bot profile: how many messages between bots there were today") : none }
-            ) { HandoffsPage(botId: botId) }
+                detail: work.handoffs.value.map { $0.count > 0 ? String(localized: "\($0.count) today", comment: "Bot profile: how many messages between bots there were today") : none }
+            ) { HandoffsPage(scope: work.scope) }
             .accessibilityIdentifier("profile.handoffs")
         }
     }

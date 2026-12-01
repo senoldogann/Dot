@@ -50,7 +50,7 @@ final class BotsTests: XCTestCase {
 
     private func team(_ id: String, _ name: String) -> TeamSummary {
         TeamSummary(
-            record: NamedRecord(id: id, name: name, role: nil),
+            record: NamedRecord(id: id, name: name, role: nil, purpose: nil),
             members: [TeamMember(id: "a1", name: "Researcher", look: nil), TeamMember(id: "a2", name: "Writer", look: nil)])
     }
 
@@ -79,8 +79,9 @@ final class BotsTests: XCTestCase {
         XCTAssertEqual(groupState(groups[0]), .needsYou)
         XCTAssertEqual(groupState(groups[1]), .rest)
         // The other group chats with something unread count in a chat's "‹ N" beside the bots.
-        XCTAssertEqual(unreadGroups(groups, except: nil), 1)
-        XCTAssertEqual(unreadGroups(groups, except: "team-1"), 0)
+        XCTAssertEqual(unreadGroups(groups, except: nil, muted: []), 1)
+        XCTAssertEqual(unreadGroups(groups, except: "team-1", muted: []), 0)
+        XCTAssertEqual(unreadGroups(groups, except: nil, muted: ["team-1"]), 0, "a muted group chat is not counted (item 2289)")
         // A group chat's own chats are found by their titles, as a bot's are.
         XCTAssertEqual(homeFinds("newsletter", bots: built, groups: groups, hits: [], files: []).chats.map(\.summary.id), ["g2"])
         XCTAssertEqual(homeFinds("content", bots: built, groups: groups, hits: [], files: []).groups.map(\.id), ["team-1"], "a group chat is found by its name")

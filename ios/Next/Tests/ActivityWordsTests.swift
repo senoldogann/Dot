@@ -18,11 +18,11 @@ final class ActivityWordsTests: XCTestCase {
     private func row(kind: String, section: String, href: String, runId: String?, actor: String?) -> ActivityRow {
         ActivityRow(
             id: runId ?? "x", section: section, kind: kind, title: "T", detail: "", since: 0, href: href, runId: runId, status: "done", minutes: nil, tokens: nil,
-            steps: nil, parentRunId: nil, rootThreadId: nil, actorId: actor)
+            steps: nil, parentRunId: nil, rootThreadId: nil, actorId: actor, threadId: nil)
     }
 
     private func run(_ id: String, agent: String?, status: String) -> AwayRun {
-        AwayRun(runId: id, title: id, source: "team", campaign: false, agentId: agent, status: status, createdAt: 0, finishedAt: nil, answer: "")
+        AwayRun(runId: id, title: id, source: "team", campaign: false, agentId: agent, status: status, createdAt: 0, finishedAt: nil, answer: "", threadId: nil)
     }
 
     func testAnAgentsProfileShowsOnlyItsOwnWork() {
@@ -41,6 +41,32 @@ final class ActivityWordsTests: XCTestCase {
         XCTAssertEqual([mine.done, mine.failed, mine.drafts, mine.decisions.yoloApproved], [1, 1, 0, 0], "Dot-wide counts are not the agent's")
         XCTAssertEqual(scoped(away, to: "agt_other").runs, [])
         XCTAssertEqual(awayLine(scoped(away, to: "agt_other")), "", "no card for an agent that did nothing")
+    }
+
+    /// Item 2289: a group chat's profile shows the runs of its team's chats and the work its bots did for them.
+    func testAGroupChatsProfileShowsTheRunsOfItsChats() {
+        func row(_ id: String, thread: String?, root: String?) -> ActivityRow {
+            ActivityRow(
+                id: id, section: "recent", kind: "run", title: id, detail: "", since: 0, href: "", runId: id, status: "done", minutes: nil, tokens: nil, steps: nil,
+                parentRunId: root == nil ? nil : "lead", rootThreadId: root, actorId: nil, threadId: thread)
+        }
+        let all: ActivityView = ActivityView(
+            waiting: [], working: [], endedDelegated: [row("helper", thread: "thr_helper", root: "thr_team")],
+            recent: [row("lead", thread: "thr_team", root: nil), row("other", thread: "thr_other", root: nil), row("lesson", thread: nil, root: nil)],
+            learnedToday: [], due: [], generatedAt: 0)
+        let group: ActivityView = ActivityScope.chats(["thr_team"]).scoped(all)
+        XCTAssertEqual((group.endedDelegated + group.recent).map(\.id), ["helper", "lead"])
+        XCTAssertEqual(ActivityScope.all.scoped(all).recent.count, 3)
+        let away: AwayView = AwayView(
+            since: 0, until: 1, done: 2, failed: 0, cancelled: 0, working: 0, campaignSessions: 0,
+            runs: [
+                AwayRun(runId: "r1", title: "r1", source: "team", campaign: false, agentId: nil, status: "done", createdAt: 0, finishedAt: nil, answer: "", threadId: "thr_team"),
+                AwayRun(runId: "r2", title: "r2", source: "schedule", campaign: false, agentId: nil, status: "done", createdAt: 0, finishedAt: nil, answer: "", threadId: "thr_other"),
+            ],
+            decisions: AwayDecisions(reviewerApproved: 0, reviewerDenied: 0, yoloApproved: 1, yoloDenied: 0), decisionRuns: [], drafts: 1)
+        let mine: AwayView = ActivityScope.chats(["thr_team"]).scoped(away)
+        XCTAssertEqual(mine.runs.map(\.runId), ["r1"])
+        XCTAssertEqual([mine.done, mine.drafts, mine.decisions.yoloApproved], [1, 0, 0], "Dot-wide counts are not the group's")
     }
 
     func testNothingDoneWhileAwayIsNoCardAndEachKindOfNewsIsOnePart() {

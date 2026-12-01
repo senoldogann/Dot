@@ -105,7 +105,7 @@ pauses and the last 300 lines of a selected log with secrets masked on the Mac. 
 **Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
 Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, and under them
-the **Group chats**, each a team's bots' faces, its name and its bots, opening the team's page (item 2285, `GET /api/teams`).
+the **Group chats**, each a team's bots' faces, its name and its bots, opening the group chat's profile (item 2285, `GET /api/teams`; the one profile a bot has, item 2289).
 Its **Campaigns** (item 1895, under Agents) lists each
 campaign with its state, goal and last progress, and a campaign's page stops it (it asks first), resumes it or marks it
 achieved, as the web's page does; deleting one is done on the Mac. Its **Vault** (item 2118, under Bot) is the web's
@@ -173,12 +173,12 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
    mark and the unread dot, and opens its latest chat under the team's own header, the pill its bots' faces and its
-   name; Dot's row and Dot's chats no longer carry it. The pill, and Bots and chats in the menu, open the team's bots
-   and its chats, each of which opens in place; the switcher strip holds the team's other chats at work; New chat pushes
+   name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
+   in place); the switcher strip holds the team's other chats at work; New chat pushes
    the team's empty chat. A team with no chat yet, and one just made, opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen;
-   a team is changed or removed on the Mac), a bot's chat under its
+   a team is removed on the Mac), a bot's chat under its
    own header and menu, with a switcher strip under the header (item 2241) of the bot's other chats that work or wait on
    the owner, each a tap away in place, and, when a chat's newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too), its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
@@ -189,7 +189,19 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the objectives those serve and the messages to or from it; Dot's own has every order and objective and the messages it sent
    or was sent, not those between two other agents; all within the newest 60 orders and 60 objectives the daemon sends), a ⋯ menu with Pause bot and Resume bot for an agent (`POST /api/agents/{id}/pause|resume`, item 465), then
    Routines, Model, Activity, and a Notifications switch that is the phone's own count of its unread chats and what waits
-   on the owner on the home: the Mac has no push setting per bot), and one settings sheet from an avatar button; a bot's unread mark counts the
+   on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
+   `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
+   name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), the notices, Library and
+   Computer, Work, Configure, Notifications and Chats (New chat, the newest three, All chats), in that order, with the
+   same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
+   its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
+   message between two of its bots listed once), its Configure the group holds Bots (each opening its own profile),
+   Routines (the schedules whose chat is one of the team's, by their `thread_id`; one is made by asking in a chat of
+   it), Model (Dot's, opening Settings › Models) and Activity (the runs of its chats and what its bots did for them,
+   by the rows' `thread_id` and `root_thread_id`), its Notifications switch counts by the team's id, its notice says
+   when no bot is left, and its Edit renames it, says again what it is for and names its bots in their order, dragged,
+   taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
+   from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
    chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents, the pre-push
    hook's code reviews), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
    item 1912, and holds it: a newer chat of the bot shows only in the list, Dot's own work in a section of its own at
