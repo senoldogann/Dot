@@ -23,6 +23,7 @@ from dotagent.skills.catalog import PLAYBOOK_SOURCE
 from dotagent.skills.types import SKILL_TOOL, Skill
 from dotagent.store.models import RunMode
 from dotagent.tools.browser import CREATE_LOGIN_TOOL, FILL_LOGIN_TOOL
+from dotagent.tools.browser_extensions import EXTENSION_LOAD_TOOL
 from dotagent.tools.consult import CONSULT_TOOL
 from dotagent.tools.contacts import CONTACTS_TOOL
 from dotagent.tools.context import AskMode
@@ -317,6 +318,7 @@ out), browser_read_text to read long content, browser_screenshot only when layou
 by CSS selectors. For a page you built or check, browser_console reads its console and the errors it did not catch, \
 and browser_viewport sizes the tab to a phone's width before a screenshot. Log-ins persist in the browser \
 profile; when a site needs one, follow the rule on passwords under Trust and safety.
+@@browser-extension-line@@
 - Start on the page the work is on, by the direct address you were given or found. Work in one tab: a new one \
 only to keep a page beside another, never a page you have open again. An act's result shows what changed; \
 snapshot only for what it left out.
@@ -522,6 +524,20 @@ never in English when the user writes in another.
 - """
     + THOROUGH_AND_BOLD
 )
+
+# Where the Browser section says how a run loads a Chrome extension (item 2322), and the line, said only to a run that
+# has the tool: a research run does not.
+_EXTENSION_SLOT: str = "@@browser-extension-line@@\n"
+_EXTENSION_LINE: str = (
+    "- Load a Chrome extension with browser_extension_load, never into a Chrome you start yourself.\n"
+)
+
+
+def _with_extension_line(rest: str, tool_names: Sequence[str]) -> str:
+    """``rest`` with the line on Chrome extensions where its Browser section keeps a place for it, when the run has
+    ``browser_extension_load``, and without it otherwise."""
+    return rest.replace(_EXTENSION_SLOT, _EXTENSION_LINE if EXTENSION_LOAD_TOOL in tool_names else "")
+
 
 # The texts of each style, in the order the prompt states them: how to work, the tools and trust, the closing.
 _TEXTS: dict[PromptStyle, tuple[str, str, str]] = {
@@ -1168,7 +1184,8 @@ def prompt_sections(inputs: PromptInputs) -> tuple[PromptSection, ...]:
         ("habits", _habits_section(inputs.habits), rules),
         (
             "tools",
-            f"{rest}\n- {_SECRETS_TYPED if inputs.approvals == 'yolo' else _SECRETS_REFUSED}\n{closing}",
+            f"{_with_extension_line(rest, inputs.tool_names)}\n- "
+            f"{_SECRETS_TYPED if inputs.approvals == 'yolo' else _SECRETS_REFUSED}\n{closing}",
             rules,
         ),
         ("tool_guidance", _tool_guidance_section(inputs.tool_guidance), rules),

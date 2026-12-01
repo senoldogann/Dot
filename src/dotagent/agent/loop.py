@@ -80,7 +80,7 @@ from dotagent.agent.limits import (
     limit_result,
     limits_of,
 )
-from dotagent.agent.loop_state import LoopState, load_loop_state, remember_loop_state
+from dotagent.agent.loop_state import KeptLoopState, LoopState, load_loop_state, remember_loop_state
 from dotagent.agent.peers import peers_note
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picked_groups, picks_event_data, with_picks
 from dotagent.agent.plan import (
@@ -3664,8 +3664,13 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     )
     watch: WatchState = new_watch() if restored is None else restored.watch
 
+    # What the run stored last of its loop state (item 2320): the same state is not stored again, nor a string masked
+    # again under the same secrets.
+    kept_loop: KeptLoopState | None = None
+
     async def _keep_loop() -> None:
-        await remember_loop_state(
+        nonlocal kept_loop
+        kept_loop = await remember_loop_state(
             runtime.bus,
             runtime.store,
             run.id,
@@ -3680,6 +3685,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 refusal_moved=refusal_moved,
                 refusal_narrowed=refusal_narrowed,
             ),
+            kept_loop,
         )
 
     # The run's acting steps, for its checkpoints (item 909), and the judge asked at each.
