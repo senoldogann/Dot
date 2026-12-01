@@ -1023,6 +1023,18 @@ answer_words = 100
 # wait says to answer it in Dot. Approvals are answered in Dot either way.
 links = false
 
+[posts]
+# Sharing a post card (item 2356, docs/runs.md): a draft card's Share publishes its words, as they are on the card, on
+# your account, through Dot's browser where you are signed in. Shares on one platform go this many minutes apart: a
+# second press waits, its time on the card, and Cancel takes it back. 0 shares at once.
+share_spacing_minutes = 30.0
+
+[posts.accounts]
+# Your own handle on each platform, without @. A card naming another account cannot be shared. Empty: the first Share
+# there asks you on the card ("Post as @…?"), and your yes writes it here.
+x = ""
+linkedin = ""
+
 [reactions]
 # Reactions on Dot's messages (item 586, docs/runs.md): a button under each message of Dot's opens a palette: 👍 good,
 # ❤️ love it, 👎 not right, 🔁 do it again, 📌 remember this, ❓ explain, ✋ hold on. While a run works, a reaction on one

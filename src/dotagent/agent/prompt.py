@@ -132,6 +132,10 @@ _MODE_TEXT: dict[RunMode, str] = {
         "it with web_crawl rather than page by page. The report is the answer of finish, written in full: a short "
         "overview first, then the findings with their dates and figures, each with its source as a link."
     ),
+    "share": (
+        "share. Publish one post the owner pressed Share on, with its words exactly as they are: share_compose writes "
+        "them, share_click presses, post_shared proves it. Nothing else."
+    ),
 }
 
 _PRESET_TEXT: dict[Preset, str] = {
@@ -255,6 +259,10 @@ is the only part of the work the user reads: put the actual result in it (the fi
 paths, URLs, values), what failed and what you did not verify. A note about a result is not a result: never describe \
 what you found without writing it down. Never end your turn announcing a next step of the work that you can take now: \
 take it first."""
+
+# A share run (item 2356) ends with post_shared, which ends it; a reply ends it without the post.
+_ENDING_SHARE: str = """- When the post is published, call post_shared with its address: that ends the run. When it \
+cannot be published, reply in plain text with what the page showed; that reply ends the run."""
 
 # Every run, a chat's too, in both styles (item 446): a step that seems out of reach is a reason to take another way,
 # not to give up or to put it off; the rules of trust and safety bound every way taken. A task's or research run's
@@ -1066,9 +1074,12 @@ def _skills_section(skills: Sequence[Skill], left: int, tool_names: Sequence[str
 
 def _ending(mode: RunMode) -> str:
     """A task or research run ends with the finish tool once the goal leaves no work it can do itself, and an
-    open-ended goal holds it back until its targets are met; a chat turn ends with a plain reply."""
+    open-ended goal holds it back until its targets are met; a chat turn ends with a plain reply, and a share run with
+    post_shared, or a plain reply that says why it could not share."""
     if mode == "chat":
         return _ENDING_REPLY
+    if mode == "share":
+        return _ENDING_SHARE
     return f"{_ENDING_TOOL}\n{_KEEP_ACTING}\n\n{_OPEN_GOALS}"
 
 

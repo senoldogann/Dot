@@ -37,6 +37,7 @@ from dotagent.store.db import Store
 from dotagent.store.models import (
     ChatChoices,
     ChatMode,
+    RunMode,
     RunRecord,
     ScheduleCommand,
     ScheduleOptions,
@@ -135,7 +136,7 @@ class CreateArgs(ToolArgs):
         return self
 
 
-def schedule_mode(asked: Literal["task", "research"] | None, chat: ChatMode) -> Literal["task", "research"]:
+def schedule_mode(asked: Literal["task", "research"] | None, chat: ChatMode | RunMode) -> Literal["task", "research"]:
     """The mode of a schedule a chat makes: the one asked, else the chat's own; a chat that only talks, and one on Auto
     (item 495), schedules tasks, which is what a schedule's run can be."""
     if asked is not None:
@@ -254,7 +255,7 @@ def _create_tool() -> RegisteredTool:
         owner: RunRecord = current if current.parent_run_id is None else await store.get_run(current.parent_run_id)
         choices: ChatChoices | None = await store.chat_choices(owner.thread_id)
         command: ScheduleCommand | None = schedule_command(args, ctx.runtime.config.shell)
-        chat_mode: ChatMode = owner.mode if choices is None else choices.mode
+        chat_mode: ChatMode | RunMode = owner.mode if choices is None else choices.mode
         if command is not None and not await agent_runs_commands(ctx.runtime.store, owner.agent_id):
             # Its firings would run as this agent, whose tools do not hold the shell (item 86).
             raise ToolInputError(

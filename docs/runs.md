@@ -1122,6 +1122,37 @@ breaks the daemon's bounds is left out), and the products cards and the post car
 the words in the composer after any draft there); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
 
+**Sharing a post card (item 2356).** A post card's draft is published by the owner's press alone, and only with its
+words as they were stored (the `cards_shown` event, after masking), read when Share is pressed. `POST
+/api/post-shares` (`run_id`, `event_id`, `card_index`, `action` `share` or `discard`, and `handle`, the owner's yes to
+"Post as @…?") keeps the press as a row of `post_shares`, whose insert is the claim: a second press of the same card,
+here or on another screen, is refused (409). A card is shared only as the owner's own account of `[posts.accounts]`
+(one handle per platform; a card naming another is refused, 422; with none set, the press must carry the owner's yes,
+which is written there); a draft holding a character the owner could not see or that turns the text's direction
+(Unicode Cc or Cf, but a line break and an emoji's joiners) is refused, and so is one with pictures. Shares on one
+platform go `[posts] share_spacing_minutes` apart (30; 0 at once): a later press waits `queued` with its time, `POST
+/api/post-shares/{id}/cancel` takes it back to the draft, and a queued share a day old goes back by itself; the
+emergency stop sends every queued share back. At its time the daemon starts the share's run in the card's chat (a
+chat at work keeps it queued and it is tried again 30 seconds on): a run of mode `share`, whose goal is a fixed
+sentence of the daemon's and whose first message holds the card's words fenced as data; its source `share` is not the
+owner's words, it carries the card's run so that it starts as tainted as that run ended, it takes the stricter of the
+configured approval mode and the card run's, it changes nothing the chat keeps for its next message, and it is never
+resumed. Its only tools are those that list its mode: `share_compose` (opens the platform's compose address holding
+the stored words, X's and LinkedIn's; elsewhere, or for a reply's box, writes them into the text box the run names by
+its ref), `share_click` (one click by ref), `post_shared(url)` and the browser's reading tools (snapshot, find, links,
+read text, wait for text, screenshot, scroll); no tool of the model's types, runs a command or sends a message, and
+the clicks and the writing are prepared by `browser_act` and `browser_open` themselves, so the policy weighs them as
+any. `post_shared` takes only a post's own address under the owner's handle (`x.com/{handle}/status/{id}`,
+`linkedin.com/posts/{handle}_…-activity-{id}-…`, no query or fragment), opens it and requires that the page there shows
+the stored words (each stretch between links, since a platform shortens a link it shows); then the share is `shared`
+with its address and the run ends. A run that ends without it leaves the share `unknown` ("may have been posted: look
+at your profile") when one of its steps was classified as a public post, else `failed` with what the run said, which
+`POST /api/post-shares/{id}/retry` queues again; a share a stopped daemon left at work is `unknown` at the next start.
+Every change is a `post_draft_settled` event on the card's run (`cards_event_id`, `card_index`, `status` — `draft`,
+`queued`, `sharing`, `published` with the words and `url`, `failed`, `unknown` or `cancelled` for a discarded card —,
+`url`, `error`, `due_at`, `share_id`), on the lifecycle stream as it happens and replayed after the run's end when the
+chat is opened later. A chat's shares go with it.
+
 `web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the
 Markdown files a crawl wrote, read as a file even when the name looks like an address, `notes.md`) the fast model

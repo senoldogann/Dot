@@ -50,6 +50,9 @@ def said_in_loop(mode: RunMode, used_tools: bool, at_limit: bool, nudges_left: b
     back to finish, which brings the answer, so the words are an update whatever comes after them."""
     if mode == "chat":
         return "message"
+    # A share run has no finish (item 2356): its words with no call after them end it, so they may be its answer.
+    if mode == "share":
+        return "either"
     return "update" if used_tools and not at_limit and nudges_left else "either"
 
 

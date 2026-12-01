@@ -897,6 +897,22 @@ class ReactionsConfig(FrozenModel):
     hold: AfterRun
 
 
+class PostAccounts(FrozenModel):
+    """The owner's own handle on each platform a post card shares to (item 2356), without @; empty where none is set
+    yet: the first Share there asks the owner on the card, and their yes writes it."""
+
+    x: str
+    linkedin: str
+
+
+class PostsConfig(FrozenModel):
+    """Sharing post cards (item 2356, docs/runs.md): ``share_spacing_minutes`` apart on one platform (0: at once), from
+    the owner's accounts of ``accounts`` only."""
+
+    share_spacing_minutes: float = Field(ge=0, le=24 * 60, allow_inf_nan=False)
+    accounts: PostAccounts
+
+
 class RecapConfig(FrozenModel):
     """The recap of a run (item 536): whether one is written, after how many steps the first, and after how many more
     each new one; one more is due when the run ended after its last."""
@@ -1663,6 +1679,7 @@ class AppConfig(FrozenModel):
     snapshots: SnapshotsConfig
     channels: ChannelsConfig
     reactions: ReactionsConfig
+    posts: PostsConfig
     recap: RecapConfig
     assistant: AssistantConfig
     memory: MemoryConfig

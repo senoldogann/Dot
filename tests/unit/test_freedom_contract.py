@@ -1079,7 +1079,16 @@ def uncovered(tools: Sequence[str], rows: Sequence[Row], not_applicable: dict[st
 
 # A tool with no row says here why a call of it could never be asked about: none today, every tool of the registry has a
 # row. A new tool that can only be prepared with a service the table does not have goes here, with its reason.
-NOT_APPLICABLE: dict[str, str] = {}
+# The tools of a share run (item 2356) refuse any other run, the table's own among them; what they prepare is a call of
+# browser_open or browser_act that the rows above cover, prepared by those tools themselves.
+NOT_APPLICABLE: dict[str, str] = {
+    "share_compose": "a share run's tool, refused elsewhere: it prepares browser_open (a compose address) or "
+    "browser_act's insert, which 'browser: navigate' and 'browser: type' cover",
+    "share_click": "a share run's tool, refused elsewhere: it prepares browser_act's one click, which 'browser: click' "
+    "and 'browser: click Send' cover",
+    "post_shared": "a share run's tool, refused elsewhere: it opens a post's own address under the owner's handle, a "
+    "browser read, and reads its words",
+}
 
 
 def test_every_tool_of_the_registry_has_a_row_or_says_why_it_has_none() -> None:

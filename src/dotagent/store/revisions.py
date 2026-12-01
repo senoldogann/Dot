@@ -102,6 +102,7 @@ NOT_STATE: dict[str, str] = {
     "spends": "what a run spent, the spending page",
     "chat_permits": "a chat's 'don't ask again', the rules page",
     "chat_index": "the words of the chats that search_chats reads, kept by triggers of their own, not shown",
+    "post_shares": "a post card's share (item 2356) comes on the card run's stream as post_draft_settled events",
 }
 
 

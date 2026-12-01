@@ -28,7 +28,10 @@ TERMINAL_STATUSES: frozenset[RunStatus] = frozenset({"done", "failed", "cancelle
 # result may taint it (``tool_result``), and a message of the owner that steers it clears the taint (``steer``); Dot's
 # words that the owner did a step kept for them vouch for nothing and keep it as it was (item 482).
 TAINT_EVENTS: tuple[str, ...] = ("run_queued", "tool_result", "steer", "compacted")
-RunMode = Literal["task", "chat", "research"]
+# ``share`` is the run that publishes a post card the owner pressed Share on (item 2356): only the daemon starts one
+# (``RunManager.start_share``), and only the tools that list it are offered (``share_compose``, ``share_click``,
+# ``post_shared`` and the browser's reading tools).
+RunMode = Literal["task", "chat", "research", "share"]
 # What a message, and a chat's next follow-up, asks for (item 495): a run's mode, or ``auto``, which each message
 # settles by its own words (agent/mode_words.py).
 ChatMode = Literal["auto", "task", "chat", "research"]
@@ -46,6 +49,12 @@ DraftChannel = Literal["mail", "message"]
 # ``waiting``: for the owner to send or discard it; ``sending``: handed to the application; ``failed``: the application
 # refused it, and the owner may send it again or discard it; ``sent`` and ``discarded`` are final.
 DraftStatus = Literal["waiting", "sending", "sent", "discarded", "failed"]
+# The platforms a post card shows and shares (items 2188, 2356).
+PostPlatform = Literal["x", "linkedin"]
+# Where a share of a post card stands (item 2356): ``queued`` waits for its time, ``sharing`` has its run at work,
+# ``shared`` was seen at its address, ``failed`` is known not to have reached a public action, ``unknown`` may have been
+# posted, ``discarded`` the owner set aside. A cancelled ``queued`` share is deleted: the card is a draft again.
+PostShareState = Literal["queued", "sharing", "shared", "failed", "unknown", "discarded"]
 # Where a thing on Dot's own list stands (item 715): to do, being done by a run of its own, done, or let go.
 TodoStatus = Literal["open", "doing", "done", "dropped"]
 # Where a work order stands (item 907): ``assigned`` is recorded and its run not started; ``working`` an attempt's run
@@ -691,6 +700,31 @@ class DraftRecord(FrozenModel):
     decided_at: float | None
     error: str | None
     mailbox: DraftMailbox | None
+
+
+class PostShareRecord(FrozenModel):
+    """The owner's press of Share or Discard on a post card (item 2356): the card is the ``card_index``-th of the
+    ``cards_shown`` event ``event_id`` of the run ``run_id``, and ``text`` its words as stored there, which are all a
+    share run may publish. ``due_at`` is when its run may start (spacing between shares of one platform),
+    ``share_run_id`` the run that shares it, ``url`` the post's address once it was seen there, ``error`` why it failed
+    or may have been posted."""
+
+    id: str
+    run_id: str
+    event_id: int
+    card_index: int
+    thread_id: str
+    platform: PostPlatform
+    handle: str
+    text: str
+    reply_to_url: str | None
+    state: PostShareState
+    due_at: float
+    share_run_id: str | None
+    url: str | None
+    error: str | None
+    created_at: float
+    updated_at: float
 
 
 class ShownPage(FrozenModel):

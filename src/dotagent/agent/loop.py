@@ -408,6 +408,7 @@ from dotagent.tools.office import (
 from dotagent.tools.phone_app import PHONE_APP_TOOLS
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
 from dotagent.tools.scope import SCOPE_ADD_TOOL
+from dotagent.tools.share import POST_SHARED_TOOL
 from dotagent.tools.skill import skill_instructions
 from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL, MESSAGE_AGENT_TOOL
 from dotagent.tools.terminal import terminal_specs_for_run
@@ -3364,7 +3365,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     surface, surface_reason = surface_for_tools(surface, surface_reason, len(specs))
     # Every tool group of the run, core first. A run with no group besides core has nothing to turn on.
     groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in specs]))
-    grouped: bool = surface == "grouped" and len(groups) > 1
+    # A share run's few tools are offered at once (item 2356): it has no use_tools to turn a group on.
+    grouped: bool = surface == "grouped" and len(groups) > 1 and run.mode != "share"
     if not grouped:
         specs = tuple(spec for spec in specs if spec.name != USE_TOOLS_TOOL)
     callable_tools: ToolRegistry = _run_tools(runtime.registry, run.mode, specs)
@@ -3418,7 +3420,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             return None
         log.warning("tools_left_out", run_id=run.id, model=fit.model, count=len(left_out), tools=left_out[:20])
         kept_groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in kept]))
-        kept_grouped: bool = surface == "grouped" and len(kept_groups) > 1
+        kept_grouped: bool = surface == "grouped" and len(kept_groups) > 1 and run.mode != "share"
         if not kept_grouped:
             kept = tuple(spec for spec in kept if spec.name != USE_TOOLS_TOOL)
         # The prompt, and what the run's opening note is built from, name only the tools that stayed.
@@ -4201,6 +4203,15 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 (outcome for outcome in outcomes if outcome.call.name == FINISH_TOOL and not outcome.result.is_error),
                 None,
             )
+            # A share run ends once post_shared saw the post at its address (item 2356): nothing it could do after that
+            # is its work, and a second click on Post would post twice.
+            shared_post: ToolOutcome | None = next(
+                (o for o in outcomes if o.call.name == POST_SHARED_TOOL and not o.result.is_error), None
+            )
+            if shared_post is not None and run.mode == "share":
+                return run_end(
+                    agent, history, goal, RunOutcome(status="done", result=shared_post.result.text, needs=""), facts
+                )
             # A refusal is an answer, not a failure (item 2245): the first one carries the way forward the tool names —
             # read the page, register the program, ask the owner — and the model may take it, in the same call with the
             # page it read or another. The same call refused a second time says it did not, whatever the run got done
@@ -4344,7 +4355,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 nudges += 1
                 history.append(await _stored_note(agent, _CUT_SHORT_NOTE.format(reason=_ended_with(reply))))
                 continue
-            elif answered and (run.mode == "chat" or not used_tools or nudges >= config.finish_nudges):
+            # A share run has no finish: its plain reply ends it, as a chat's does (item 2356).
+            elif answered and (run.mode in ("chat", "share") or not used_tools or nudges >= config.finish_nudges):
                 ended = RunOutcome(status="done", result=reply.text, needs="")
             else:
                 nudges += 1
