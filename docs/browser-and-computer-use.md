@@ -509,8 +509,12 @@ Both modes share what follows.
   since anyone may have a name there). A sign-in host is one label right before the domain (`idmsa.apple.com`, never a
   name under another host), and that label is `idmsa`, `appleid`, `account`, `accounts`, `login`, `signin`, `sign-in`,
   `auth` or `sso`, names a platform keeps for itself: the list misses some domains that host anyone's pages (a blog of
-  `wordpress.com`, a Zendesk tenant, a Google Site), and those never get a login saved for the provider's own site. Dot carries the list (`vault/public_suffix_list.dat`, the date in
-  `vault/suffixes.py`). On a page of another domain the refusal sends the run to the login's own site to fill there,
+  `wordpress.com`, a Zendesk tenant, a Google Site), and those never get a login saved for the provider's own site. A
+  run is told that a site you are signed in to is signed in in Dot's browser, and never to read or copy a browser's
+  cookies or profile (yours or Dot's) to use a session in a browser it starts itself (item 2324: a run did both on
+  2026-12-01); that is an instruction, not a guard: the shell can read those files, and in `yolo` nothing asks. Dot
+  carries the list (`vault/public_suffix_list.dat`, the date in `vault/suffixes.py`). On a page of another domain the
+  refusal sends the run to the login's own site to fill there,
   and when that site sends it back to a page of a domain the login does not name (the Azure portal signs in on
   `login.microsoftonline.com`), it does not fill and tells you so in one line; whether the login should name that page
   too is yours to decide (item 1208), and the line says the one step that does it if you

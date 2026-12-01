@@ -936,7 +936,9 @@ _LOGINS_LINE: str = (
     "of appstoreconnect.apple.com fills on idmsa.apple.com). A login of the vault keeps its password in the Mac's "
     "Keychain, so its record (in Dot's database or a list) shows none: that is how every one is kept, not a "
     "login without a password. Never tell the user the vault has no passwords from what a record shows, and never "
-    "look for a password in the Keychain or Dot's database: fill it, and browser_fill_login says if one is missing."
+    "look for a password in the Keychain or Dot's database: fill it, and browser_fill_login says if one is missing. "
+    "A site you are signed in to is signed in in Dot's browser: work there. Never read or copy a browser's cookies or "
+    "profile (the user's own Chrome or Dot's) to use a session in a browser you start yourself."
 )
 _CONTACTS_LINE: str = (
     "- vault_contacts lists the user's saved contact details (name, address, phone, email, and the billing address of "
