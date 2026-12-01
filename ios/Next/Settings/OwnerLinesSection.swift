@@ -17,7 +17,7 @@ private enum LineEdit: Identifiable {
 /// Memory's "What Dot knows about you" (item 2211), the phone's side of the web's Memory › About you: Dot's lines, which
 /// the night rewrites from your notes and the day's work (read only), and your own corrections, kept as you write them
 /// and never rewritten (at most 20 lines of up to 300 characters). Every change writes all your lines at once
-/// (`PUT /api/memories/owner`). Reads its own route once when Memory opens.
+/// (`PUT /api/memories/owner`). Reads its own route once when Memory opens, and leads it (item 2297).
 struct OwnerLinesSection: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var section: OwnerSection?
@@ -29,7 +29,9 @@ struct OwnerLinesSection: View {
     private var macPlace: String { String(localized: "Settings › Memory", comment: "Where on the Mac: the Memory page") }
 
     var body: some View {
-        Group {
+        // A stack, not a Group: a Group passes `.task` to its children, and with none before the read it never ran
+        // (item 2297).
+        VStack(alignment: .leading, spacing: Space.groupedGutter) {
             if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
             if let section {
                 GroupedSection(
@@ -60,7 +62,7 @@ struct OwnerLinesSection: View {
                         text = ""
                         editing = .add
                     } label: {
-                        ListRow(systemImage: "plus", title: String(localized: "Add a line about you", comment: "Memory: adds one of the owner's own lines"), description: nil, accessory: .none)
+                        ListRow(systemImage: "plus", title: String(localized: "Tell Dot something about you", comment: "Memory: adds one of the owner's own lines"), description: nil, accessory: .none)
                     }
                     .buttonStyle(RowPressStyle())
                     .disabled(busy || section.ownerLines.count >= OwnerSection.mostLines)

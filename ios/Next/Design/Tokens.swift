@@ -14,14 +14,51 @@ extension PaletteVariant {
     }
 }
 
+/// The theme a trait collection draws with (item 2282): one trait, set on each window scene's `traitOverrides` from the
+/// owner's choice, so that every `Tone` colour resolves again when it changes, as it does for the appearance, with no
+/// view of its own reading it. Bridged to SwiftUI's environment as `appTheme`.
+struct ThemeTrait: UITraitDefinition {
+    static let defaultValue: AppTheme = .standard
+    static let affectsColorAppearance: Bool = true
+    static let name: String = "AppTheme"
+    static let identifier: String = "dev.dotagent.phone.next.theme"
+}
+
+extension UITraitCollection {
+    var appTheme: AppTheme { self[ThemeTrait.self] }
+}
+
+extension UIMutableTraits {
+    var appTheme: AppTheme {
+        get { self[ThemeTrait.self] }
+        set { self[ThemeTrait.self] = newValue }
+    }
+}
+
+/// The theme in SwiftUI's environment, read from (and written to) the trait.
+struct AppThemeKey: UITraitBridgedEnvironmentKey {
+    static let defaultValue: AppTheme = .standard
+
+    static func read(from traitCollection: UITraitCollection) -> AppTheme { traitCollection.appTheme }
+
+    static func write(to mutableTraits: inout UIMutableTraits, value: AppTheme) { mutableTraits.appTheme = value }
+}
+
+extension EnvironmentValues {
+    var appTheme: AppTheme {
+        get { self[AppThemeKey.self] }
+        set { self[AppThemeKey.self] = newValue }
+    }
+}
+
 extension UIColor {
     convenience init(rgb: RGB) {
         self.init(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     }
 
-    /// A colour that follows the appearance and Increase Contrast, picked from the palette by `role`.
+    /// A colour that follows the theme, the appearance and Increase Contrast, picked from the palette by `role`.
     static func dynamic(_ role: @escaping @Sendable (Palette) -> RGB) -> UIColor {
-        UIColor { traits in UIColor(rgb: role(Palette.of(PaletteVariant.of(traits)))) }
+        UIColor { traits in UIColor(rgb: role(Palette.of(traits.appTheme, PaletteVariant.of(traits)))) }
     }
 }
 
@@ -48,7 +85,7 @@ enum Tone {
     static let paper: Color = Color(uiColor: .white)
     static let separator: Color = Color(
         uiColor: UIColor { traits in
-            let palette: Palette = Palette.of(PaletteVariant.of(traits))
+            let palette: Palette = Palette.of(traits.appTheme, PaletteVariant.of(traits))
             return UIColor(rgb: palette.text).withAlphaComponent(palette.separatorOpacity)
         })
 }

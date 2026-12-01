@@ -324,6 +324,7 @@ targets:
       - path: NextShare
       - path: Next/Design/Palette.swift
       - path: Next/Design/Tokens.swift
+      - path: Next/Design/ThemePalettes.swift
       - path: Next/Resources/Localizable.xcstrings
         buildPhase: resources
     dependencies:

@@ -1304,7 +1304,8 @@ most), so every browser has them; a file put there by hand shows after a reload,
 gallery with the reason, and a colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
-(Comfortable, 768 px, the default; Wide, 1152 px; Full); **Density**, how close the rows, cards and lists sit
+(Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
+Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); and two switches that follow the theme picked for light until you set them yourself: fold the
 steps (on in all but Paper) and the side panel (off in all). **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces

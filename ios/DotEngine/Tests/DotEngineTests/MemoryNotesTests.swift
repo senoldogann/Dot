@@ -69,4 +69,25 @@ final class MemoryNotesTests: XCTestCase {
         XCTAssertEqual(gone.id, "m2")
         XCTAssertTrue(ActivityDaemon.seen.contains { $0.line == "DELETE /api/memories/m2" })
     }
+
+    func testTheNotesAboutYouDecodeAndOneIsSaidToBeRightAsItWasShown() async throws {
+        let about: String =
+            #"{"id":"m3","content":"The user studies in Oulu.","tags":["user"],"created_at":1,"updated_at":1764570000.123456,"source_run":"run_1","agent_id":null,"used_count":0,"last_used_at":null,"expires_at":null,"replaced_by":null,"tainted":true,"merged_into":null,"merged_from":[],"pinned_at":null,"rested_at":null,"edited_by":null,"proposed":null,"kind":"profile"}"#
+        ActivityDaemon.answer("GET /api/memories/about-you", 200, #"{"notes":[\#(about)],"to_check":1}"#)
+        let notes: AboutYouNotes = try await api().aboutYou()
+        XCTAssertEqual(notes.toCheck, 1)
+        XCTAssertEqual(notes.notes.first?.kind, "profile")
+        XCTAssertEqual(notes.notes.first?.tainted, true)
+        ActivityDaemon.answer("POST /api/memories/m3/vouch", 200, about.replacingOccurrences(of: #""tainted":true"#, with: #""tainted":false"#))
+        let vouched: MemoryNote = try await api().vouchMemory("m3", updatedAt: try XCTUnwrap(notes.notes.first).updatedAt)
+        XCTAssertFalse(vouched.tainted)
+        XCTAssertEqual(try body("POST /api/memories/m3/vouch")["updated_at"] as? Double, 1_764_570_000.123456, "the time as it was shown, every digit")
+    }
+
+    func testANotesPageFromADaemonBeforeItem2297HasNoCountToCheck() throws {
+        let page: MemoryList = try JSONDecoder().decode(MemoryList.self, from: Data(#"{"total":0,"items":[],"resting":[]}"#.utf8))
+        XCTAssertNil(page.toCheck)
+        let newer: MemoryList = try JSONDecoder().decode(MemoryList.self, from: Data(#"{"total":0,"items":[],"resting":[],"to_check":2}"#.utf8))
+        XCTAssertEqual(newer.toCheck, 2)
+    }
 }

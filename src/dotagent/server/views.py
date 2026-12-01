@@ -1756,6 +1756,9 @@ class MemoryPage(FrozenModel):
     rested: dict[str, float]
     scores: dict[str, MemoryScore]
     agents: dict[str, str]
+    # How many notes about the owner wait for them to say whether they are right (item 2297,
+    # :func:`dotagent.memory.service.notes_to_check`): the count on Settings › Memory's row.
+    to_check: int
 
 
 class ForgetProposalView(FrozenModel):
@@ -1819,6 +1822,13 @@ class ProposalRequest(FrozenModel):
     Memory page showed it, so that a newer proposal is never taken unseen."""
 
     at: float
+
+
+class VouchRequest(FrozenModel):
+    """Say a note is right as it stands (item 2297): ``updated_at`` is when it last changed, as the page showed it,
+    so that words changed since are never vouched for unseen."""
+
+    updated_at: float
 
 
 class UnmergeView(FrozenModel):

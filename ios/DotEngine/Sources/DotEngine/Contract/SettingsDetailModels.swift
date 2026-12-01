@@ -69,11 +69,37 @@ public struct MemoryList: Codable, Sendable, Hashable {
     public let total: Int
     public let items: [MemoryNote]
     public let resting: [String]
+    /// How many notes about the owner wait for them to say whether they are right (item 2297); `nil` from a daemon
+    /// older than it.
+    public let toCheck: Int?
 
-    public init(total: Int, items: [MemoryNote], resting: [String]) {
+    public init(total: Int, items: [MemoryNote], resting: [String], toCheck: Int?) {
         self.total = total
         self.items = items
         self.resting = resting
+        self.toCheck = toCheck
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case total, items, resting
+        case toCheck = "to_check"
+    }
+}
+
+/// `GET /api/memories/about-you` (item 2297): the notes about the owner (kind `profile`, then `fact`, each the one
+/// changed last first) and how many of them were saved from a page Dot read and wait for the owner to say they are right.
+public struct AboutYouNotes: Codable, Sendable, Hashable {
+    public let notes: [MemoryNote]
+    public let toCheck: Int
+
+    public init(notes: [MemoryNote], toCheck: Int) {
+        self.notes = notes
+        self.toCheck = toCheck
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case notes
+        case toCheck = "to_check"
     }
 }
 

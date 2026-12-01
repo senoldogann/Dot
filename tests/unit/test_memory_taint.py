@@ -13,15 +13,19 @@ import pytest
 
 from dotagent.agent.prompt import build_system_prompt, collect_prompt_inputs
 from dotagent.config import AppConfig, load_config
+from dotagent.core.errors import RunConflict
 from dotagent.core.types import JsonObject
 from dotagent.harness.components import NO_HARNESS
 from dotagent.memory.service import (
+    AboutOwner,
     LiveNotes,
     MemoryIndex,
     Remembered,
+    about_owner,
     live_memories,
     prompt_memories,
     update_memory_note,
+    vouch_memory_note,
 )
 from dotagent.store.db import Store
 from dotagent.store.models import MemoryRecord
@@ -211,3 +215,45 @@ async def test_a_note_saved_after_the_owner_cleared_the_runs_mark_keeps_it(
         await _call("memory_save", _context_cleared(index), {"content": NOTE, "tags": []})
         notes: dict[str, bool] = {note.content: note.tainted for note in await index.store.list_memories(10, 0)}
     assert notes == {NOTE: True}
+
+
+async def test_a_note_about_the_owner_the_owner_says_is_right_is_handed_to_runs_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2297: all of the owner's notes about themself had been saved by runs that had read a page, so runs were
+    not handed them. Saying a note is right in one tap does what saving it unchanged did: the mark comes off and the
+    note goes back among the notes a run starts with and is handed while it works. A note changed since the owner was
+    shown it is a conflict, and stays marked."""
+    async with _index(tmp_path, monkeypatch) as index:
+        profile: MemoryRecord = await index.store.add_memory(
+            "The user studies software engineering in Oulu.", ("user",), "run_1", None, None, True
+        )
+        await index.store.set_memory_kind(profile.id, "profile", "run")
+        fact: MemoryRecord = await index.store.add_memory(
+            "The user's company site is on Vercel.", ("user",), "run_1", None, None, True
+        )
+        await index.store.set_memory_kind(fact.id, "fact", "run")
+        clean: MemoryRecord = await index.store.add_memory(
+            "The user's thesis is due in May.", ("user",), "run_2", None, None, False
+        )
+        await index.store.set_memory_kind(clean.id, "fact", "run")
+        listed: AboutOwner = await about_owner(index.store)
+        assert [note.id for note in listed.notes] == [profile.id, clean.id, fact.id]
+        assert listed.to_check == 2
+        before: Remembered = await prompt_memories(index, "user studies oulu engineering", 4000, None)
+        assert profile.id not in {note.id for note in before.records} and before.tainted_left_out >= 1
+
+        with pytest.raises(RunConflict):
+            await vouch_memory_note(index, profile.id, profile.updated_at - 1.0)
+        assert (await index.store.get_memory(profile.id)).tainted
+
+        shown: MemoryRecord = await index.store.get_memory(profile.id)
+        vouched: MemoryRecord = await vouch_memory_note(index, profile.id, shown.updated_at)
+        assert not vouched.tainted and vouched.content == shown.content and vouched.tags == shown.tags
+        assert vouched.updated_at > shown.updated_at
+        after: Remembered = await prompt_memories(index, "user studies oulu engineering", 4000, None)
+        assert profile.id in {note.id for note in after.records}
+        changed: list[MemoryRecord] = await index.store.memories_changed_since(shown.updated_at, "run_other")
+        live: LiveNotes = await live_memories(index, changed, 4000, None)
+        assert profile.id in {note.id for note in live.records}
+        assert (await about_owner(index.store)).to_check == 1

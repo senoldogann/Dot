@@ -35,7 +35,7 @@ from dotagent.memory.ranking import Similar, Vector, fused_scores, most_similar,
 from dotagent.memory.words import lowercase, search_terms
 from dotagent.secrets import mask_filled
 from dotagent.store.db import Store
-from dotagent.store.kinds import REVIEW_PLAN, KindPlan, kind_rank
+from dotagent.store.kinds import REVIEW_PLAN, KindPlan, MemoryKind, kind_rank
 from dotagent.store.models import AwakeNotes, MemoryRecord, MemoryRewrite, MemoryScore
 
 log = get_logger("dotagent.memory")
@@ -779,6 +779,42 @@ async def update_memory_note(index: MemoryIndex, memory_id: str, content: str, t
     existing: MemoryRecord = await index.store.get_memory(memory_id)
     text, vector = await _embedded(index, content)
     return await index.store.update_memory_vouched(memory_id, text, normalize_tags(tags), vector, existing.source_run)
+
+
+# The kinds of the notes about the owner that Settings › Memory's "What Dot knows about you" lists, in its order.
+ABOUT_OWNER_KINDS: tuple[MemoryKind, ...] = ("profile", "fact")
+# The most notes about the owner it lists.
+_MOST_ABOUT_OWNER: int = 100
+
+
+class AboutOwner(FrozenModel):
+    """The notes about the owner that Settings › Memory shows at its head under the owner section
+    (:data:`ABOUT_OWNER_KINDS`, each kind the one changed last first), and how many of them were saved while reading
+    outside content and wait for the owner to say whether they are right (``to_check``)."""
+
+    notes: tuple[MemoryRecord, ...]
+    to_check: int
+
+
+async def about_owner(store: Store) -> AboutOwner:
+    """The notes about the owner (:class:`AboutOwner`)."""
+    return AboutOwner(
+        notes=tuple(await store.memories_of_kinds(ABOUT_OWNER_KINDS, _MOST_ABOUT_OWNER)),
+        to_check=await store.count_tainted_of_kinds(ABOUT_OWNER_KINDS),
+    )
+
+
+async def notes_to_check(store: Store) -> int:
+    """How many notes about the owner wait for them to say whether they are right (:class:`AboutOwner`)."""
+    return await store.count_tainted_of_kinds(ABOUT_OWNER_KINDS)
+
+
+async def vouch_memory_note(index: MemoryIndex, memory_id: str, seen_at: float) -> MemoryRecord:
+    """The owner says a note is right as it stands, one tap: the same as saving it unchanged
+    (:func:`update_memory_note`), so a note saved while reading outside content goes back among the notes a run starts
+    with and is handed while it works (item 384). Its words are not embedded again, as they did not change. A note
+    changed since the owner was shown it (``seen_at``, its ``updated_at`` then) is a conflict."""
+    return await index.store.vouch_memory(memory_id, seen_at)
 
 
 async def rewrite_memory_note(

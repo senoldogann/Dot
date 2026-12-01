@@ -1384,6 +1384,17 @@
         }
       }
     },
+    "%lld to check": {
+      "comment": "Settings: notes about the owner saved from a page that wait for them (item 2297)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kontrol bekliyor"
+          }
+        }
+      }
+    },
     "%lld today": {
       "comment": "Bot profile: how many messages between bots there were today",
       "localizations": {
@@ -1728,6 +1739,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unutulan bir not burada bir süre bekler ve geri getirilebilir."
+          }
+        }
+      }
+    },
+    "A group chat is a team of bots that Dot leads. Teams are made on your Mac.": {
+      "comment": "Agents: what a group chat is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur."
           }
         }
       }
@@ -2121,6 +2143,17 @@
         }
       }
     },
+    "About you": {
+      "comment": "Memory: a note about who the owner is (kind profile)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakkında"
+          }
+        }
+      }
+    },
     "Accept": {
       "comment": "Manager review: make the proposed change",
       "localizations": {
@@ -2238,17 +2271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yedek model ekle"
-          }
-        }
-      }
-    },
-    "Add a line about you": {
-      "comment": "Memory: adds one of the owner's own lines",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakkında bir satır ekle"
           }
         }
       }
@@ -4379,6 +4401,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code'un kendi seçimi"
+          }
+        }
+      }
+    },
+    "Clean": {
+      "comment": "Appearance › Theme: near-white grey with a blue accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temiz"
           }
         }
       }
@@ -6872,6 +6905,17 @@
         }
       }
     },
+    "Dot's messages": {
+      "comment": "Appearance section: whether Dot's messages stand in a bubble",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un mesajları"
+          }
+        }
+      }
+    },
     "Dot's name": {
       "comment": "Profile: the assistant's shown name",
       "localizations": {
@@ -7389,6 +7433,17 @@
         }
       }
     },
+    "Ember": {
+      "comment": "Appearance › Theme: warm stone with a rust accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kor"
+          }
+        }
+      }
+    },
     "Emergency stop": {
       "comment": "System: whether the Mac's emergency stop holds",
       "localizations": {
@@ -7704,6 +7759,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca bu mesaj için çok yüksek; birbirinden bağımsız parçalar aynı anda çalışan yardımcılara verilir"
+          }
+        }
+      }
+    },
+    "Fact": {
+      "comment": "Memory: a note of what is so for the owner (kind fact)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgi"
           }
         }
       }
@@ -8254,6 +8320,17 @@
         }
       }
     },
+    "Forest": {
+      "comment": "Appearance › Theme: moss and pine",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orman"
+          }
+        }
+      }
+    },
     "Forget": {
       "comment": "Memory: sends a note to the trash\nSettings › Voice: removes a named microphone from the list",
       "localizations": {
@@ -8628,6 +8705,17 @@
         }
       }
     },
+    "Graphite": {
+      "comment": "Appearance › Theme: neutral greys with a white action, the default",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafit"
+          }
+        }
+      }
+    },
     "Green": {
       "comment": "Bot colour",
       "localizations": {
@@ -8673,12 +8761,23 @@
       }
     },
     "Group chats": {
-      "comment": "Home: the header of the owner's teams",
+      "comment": "Home: the group chats' section\nHome: the header of the owner's teams",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Grup sohbetleri"
+          }
+        }
+      }
+    },
+    "Grove": {
+      "comment": "Appearance › Theme: sage greys with an ochre accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koru"
           }
         }
       }
@@ -9101,6 +9200,17 @@
         }
       }
     },
+    "High contrast": {
+      "comment": "Appearance › Theme: pure black and white, bold accents",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüksek karşıtlık"
+          }
+        }
+      }
+    },
     "History": {
       "comment": "Schedule: its last runs",
       "localizations": {
@@ -9196,6 +9306,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'ta var"
+          }
+        }
+      }
+    },
+    "In a bubble": {
+      "comment": "Appearance › Dot's messages: each in a quiet bubble of its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balonda"
           }
         }
       }
@@ -9383,6 +9504,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faturalar ve defterler"
+          }
+        }
+      }
+    },
+    "Iris": {
+      "comment": "Appearance › Theme: lavender greys with a magenta accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süsen"
           }
         }
       }
@@ -10986,6 +11118,17 @@
         }
       }
     },
+    "Midnight": {
+      "comment": "Appearance › Theme: ice-blue days and deep navy nights",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece yarısı"
+          }
+        }
+      }
+    },
     "Millions of tokens": {
       "comment": "Cap edit: the field's placeholder",
       "localizations": {
@@ -11389,6 +11532,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gerekenler: %@"
+          }
+        }
+      }
+    },
+    "Neutral": {
+      "comment": "Appearance › Theme: Dot's own neutral grey theme",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nötr"
           }
         }
       }
@@ -11968,6 +12122,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağ yok. Uçak Modu'nu kapat ya da bir Wi-Fi'ye bağlan."
+          }
+        }
+      }
+    },
+    "No notes about you yet. Dot saves them as it learns who you are.": {
+      "comment": "Memory: no notes about the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz seninle ilgili not yok. Dot kim olduğunu öğrendikçe kaydeder."
           }
         }
       }
@@ -12599,6 +12764,17 @@
         }
       }
     },
+    "Notes about you": {
+      "comment": "Memory section: the notes about the owner (item 2297)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seninle ilgili notlar"
+          }
+        }
+      }
+    },
     "Nothing": {
       "comment": "Self-improvement: a text of a version that is empty",
       "localizations": {
@@ -12947,6 +13123,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hedefler"
+          }
+        }
+      }
+    },
+    "Ocean": {
+      "comment": "Appearance › Theme: cool greys with a teal accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okyanus"
           }
         }
       }
@@ -14003,6 +14190,17 @@
         }
       }
     },
+    "Paper": {
+      "comment": "Appearance › Theme: warm paper with a terracotta accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kâğıt"
+          }
+        }
+      }
+    },
     "Password": {
       "comment": "Vault form: a login's password",
       "localizations": {
@@ -14264,6 +14462,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sabitlendi"
+          }
+        }
+      }
+    },
+    "Plain": {
+      "comment": "Appearance › Dot's messages: no bubble, the words on the page at full width",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade"
+          }
+        }
+      }
+    },
+    "Plain puts Dot's words on the page at the full width, with no bubble.": {
+      "comment": "Appearance: footer of Dot's messages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade, Dot'un sözlerini balonsuz, sayfanın tam genişliğinde gösterir."
           }
         }
       }
@@ -15963,6 +16183,17 @@
         }
       }
     },
+    "Right": {
+      "comment": "Memory: says a note about the owner is right as it stands",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğru"
+          }
+        }
+      }
+    },
     "Role": {
       "comment": "Agents: an agent's role",
       "localizations": {
@@ -15970,6 +16201,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rol"
+          }
+        }
+      }
+    },
+    "Rose": {
+      "comment": "Appearance › Theme: blush whites with a raspberry accent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gül"
           }
         }
       }
@@ -16300,6 +16542,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Saved from a page Dot read — is it right?": {
+      "comment": "Memory: a note about the owner a task saved while reading a page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un okuduğu bir sayfadan kaydedildi — doğru mu?"
           }
         }
       }
@@ -17037,6 +17290,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gönderildi."
+          }
+        }
+      }
+    },
+    "Sepia": {
+      "comment": "Appearance › Theme: old paper and coffee",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sepya"
           }
         }
       }
@@ -19015,6 +19279,17 @@
         }
       }
     },
+    "Tasks are handed this note again.": {
+      "comment": "Memory: a note about the owner was said to be right",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu not görevlere yeniden veriliyor."
+          }
+        }
+      }
+    },
     "Tasks at work": {
       "comment": "System: the number of active runs",
       "localizations": {
@@ -19138,6 +19413,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekipler"
+          }
+        }
+      }
+    },
+    "Tell Dot something about you": {
+      "comment": "Memory: adds one of the owner's own lines",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a kendinden bahset"
           }
         }
       }
@@ -20139,6 +20425,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saatleri ve seçenekleri Mac'inde ayarlanır."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "comment": "Appearance section: the app's colour theme",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
           }
         }
       }
@@ -22280,6 +22577,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne yapmalı?"
+          }
+        }
+      }
+    },
+    "What tasks saved about who you are, newest first. A note saved from a page Dot read is not handed to tasks until you say it is right.": {
+      "comment": "Memory: what the notes about the owner are",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez."
           }
         }
       }

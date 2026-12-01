@@ -30,7 +30,12 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
-  code reviews and iMessage stand as sections of the same look; and at the foot four small buttons: Settings, Connect
+  code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
+  2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
+  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
+  while an unread chat stands behind it; a
+  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
+  foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
   page, then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
@@ -81,7 +86,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Skills | `skills.js` | Learned and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
-| Memory | `memory.js` | Notes, semantic and word search, and the lessons handed to runs. |
+| Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, semantic and word search, and the lessons handed to runs. |
 | Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
 | Self-repair | `repair.js` | The problems Dot found in its own record and the Claude Code sessions that fixed them. |
 | Providers | `keys.js` | The model providers and the judge's service. |
@@ -167,7 +172,8 @@ take their own row in the bar. See [On a bad link: the web app](phone.md).
 
 The run page is drawn as a developer tool draws a thread, plain and professional, the same language on a Mac and on a
 phone: what you wrote is a raised, rounded box, and a routine's message (item 2021) a compact "Routine" row on that
-surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122); the steps of a turn are one
+surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122), or plain on the chat's ground when Settings ›
+Appearance › Dot's messages says Plain (item 2283, `data-dot-messages`); the steps of a turn are one
 quiet line each. The modules of the conversation and the panel, and what each holds:
 
 | Module | What it draws |

@@ -10,7 +10,7 @@ import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { PHONE } from "../layout.js";
 import { hostPageHeads, settingsHead } from "../panels.js";
-import { DEFAULT_TAB, matchesSearch, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
+import { DEFAULT_TAB, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
 import { setStageTitle } from "../stage.js";
 import { findTheme, onSchemeChange, onThemeChange, shownScheme, themePicks } from "../theme.js";
 import { attempt } from "../ui.js";
@@ -78,7 +78,7 @@ function listRow(row, value) {
 }
 
 /** The phone's sheet of the settings (item 995): a search, the groups of rows, then the first steps while one is left.
- * Appearance tells the theme on screen, Memory how many notes Dot keeps, Vault how many entries it holds and Scheduled
+ * Appearance tells the theme on screen, Memory how many notes Dot keeps (and how many about you wait for a look), Vault how many entries it holds and Scheduled
  * tasks how many are on. */
 function mountList(root, ctx) {
   ctx.setTitle(t("views.settings.settings"));
@@ -127,7 +127,7 @@ function mountList(root, ctx) {
   SYSTEM_DARK.addEventListener("change", paintTheme);
   attempt(async () => {
     const notes = await api.get(`/memories${query({ limit: 1, offset: 0 })}`);
-    values.get("memory").textContent = String(notes.total);
+    values.get("memory").replaceChildren(...memoryValueNodes(notes, String(notes.total)));
   });
   attempt(async () => {
     const counts = await api.get("/vault/counts");

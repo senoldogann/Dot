@@ -1002,6 +1002,8 @@ const CORE = {
   "side.select": "Seç",
   "side.agents": "Botlar",
   "side.showOlder": "Daha eski sohbetleri göster",
+  "side.showMore": "{count} tane daha göster",
+  "side.showLess": "Daha az göster",
   // The chips and the finds of the search (searchfinds.js).
   "search.kinds": "Neyde aranacak",
   "search.all": "Tümü",

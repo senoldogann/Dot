@@ -613,8 +613,10 @@ public struct MemoryNote: Codable, Sendable, Hashable, Identifiable {
     public let pinnedAt: Double?
     public let tainted: Bool
     public let proposed: ProposedChange?
+    /// What the note is (item 1975): `profile`, `people`, `workflow`, `rule`, `fact` or `lesson`; `nil` while untold.
+    public let kind: String?
 
-    public init(id: String, content: String, tags: [String], updatedAt: Double, pinnedAt: Double?, tainted: Bool, proposed: ProposedChange?) {
+    public init(id: String, content: String, tags: [String], updatedAt: Double, pinnedAt: Double?, tainted: Bool, proposed: ProposedChange?, kind: String?) {
         self.id = id
         self.content = content
         self.tags = tags
@@ -622,10 +624,11 @@ public struct MemoryNote: Codable, Sendable, Hashable, Identifiable {
         self.pinnedAt = pinnedAt
         self.tainted = tainted
         self.proposed = proposed
+        self.kind = kind
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, content, tags, tainted, proposed
+        case id, content, tags, tainted, proposed, kind
         case updatedAt = "updated_at"
         case pinnedAt = "pinned_at"
     }

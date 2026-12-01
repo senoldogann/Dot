@@ -29,6 +29,7 @@ import {
   COMPOSER_SIZE,
   COMPOSER_WEIGHT,
   CONTRAST,
+  DOT_MESSAGES,
   INTERFACE_FONT,
   INTERFACE_SIZE,
   INTERFACE_WEIGHT,
@@ -623,6 +624,17 @@ function interfaceCard() {
     selected: settingValue(CHAT_WIDTH),
     onSelect: (id) => setValue(CHAT_WIDTH, id),
   });
+  // The owner's ask of 2026-12-01 (item 2283): Dot's words on a fill of their own, or on none.
+  const messages = choiceSetting({
+    label: t("views.appearance.dotSMessages"),
+    hint: t("views.appearance.whetherWhatDotSaysStands"),
+    options: [
+      { id: "bubble", label: t("views.appearance.inABubble"), hint: t("views.appearance.onAFillOfTheirOwn") },
+      { id: "plain", label: t("views.appearance.plain"), hint: t("views.appearance.onTheChatSOwnGround") },
+    ],
+    selected: settingValue(DOT_MESSAGES),
+    onSelect: (id) => setValue(DOT_MESSAGES, id),
+  });
   const density = choiceSetting({
     label: t("views.appearance.density"),
     hint: t("views.appearance.howCloseTheRowsCards"),
@@ -680,6 +692,7 @@ function interfaceCard() {
       { class: "card-pad stack" },
       contrast.element,
       width.element,
+      messages.element,
       density.element,
       work.element,
       fold.element,
