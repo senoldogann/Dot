@@ -3516,8 +3516,19 @@ class RunManager:
             if handle is None:
                 raise RunConflict("no run works on the chat to steer", {"thread_id": taken.thread_id})
             if question is not None and asked is not None:
-                # The answer to a question of the task the run at work goes on with (item 2280), as its answer.
-                handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
+                # The answer to a question of the task the run at work goes on with (item 2280), as its answer: checked
+                # again on the run it reaches, since the one checked above may have ended meanwhile and another task
+                # taken the chat.
+                if not await self._takes_answers_of(handle, asked):
+                    raise InvalidValueError(
+                        "the answer to a question goes on with the task that asked, not with the run at work: it stays "
+                        "in the queue",
+                        {"message_id": message_id, "thread_id": taken.thread_id, "approval_id": question.id},
+                    )
+                try:
+                    handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
+                except asyncio.QueueShutDown as exc:
+                    raise RunConflict("the run is not active", {"run_id": handle.run_id}) from exc
             elif taken.follow_up is None:
                 self.steer(handle.run_id, taken.text, files)
             else:
@@ -4344,7 +4355,18 @@ class RunManager:
         newest: RunRecord = (await store.list_runs(1, asked.thread_id))[0]
         vouches: bool = not can_ask_user(asked.source, asked.parent_run_id, asked.approvals)
         run: RunRecord = await self._launch_answer(question, asked, newest, message.source, message.text, vouches)
-        await self._hand_queued_answers(run, asked, message.id)
+        # The run has started: a fault while the others are handed to it leaves them in the queue, where Send now or
+        # the queue's next turn reaches them, and never reads as the run not started, which would start it again.
+        try:
+            await self._hand_queued_answers(run, asked, message.id)
+        except DotError as exc:
+            log.warning(
+                "queued_answers_not_handed",
+                run_id=run.id,
+                thread_id=run.thread_id,
+                error=exc.message,
+                context=exc.context,
+            )
         return run
 
     async def _takes_answers_of(self, handle: RunHandle, asked: RunRecord) -> bool:
@@ -4372,7 +4394,9 @@ class RunManager:
                 continue
             try:
                 taken: QueuedMessage = await store.take_queued(message.id)
-            except (RunConflict, NotFoundError):
+            except (RunConflict, NotFoundError) as exc:
+                # Started, edited or taken out by another hand meanwhile: it is not this run's to take.
+                log.info("queued_answer_not_handed", run_id=run.id, message_id=message.id, error=exc.message)
                 continue
             try:
                 handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
