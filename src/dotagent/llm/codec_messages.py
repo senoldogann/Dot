@@ -310,6 +310,9 @@ def fold_messages_event(
         opening: tuple[StreamDelta, ...] = (
             (StreamDelta(kind="thinking" if block.kind == "thinking" else "text", text=block.text),)
             if block.text and block.kind in ("text", "thinking")
+            # A call's start is the reply's first word when it has no words before it (item 2303).
+            else (StreamDelta(kind="call", text=""),)
+            if block.kind == "tool_use"
             else ()
         )
         return state.model_copy(update={"blocks": blocks}), opening

@@ -1251,7 +1251,9 @@ call), and Dot's own part of it, less the model calls the loop makes there (a co
 which have their own rows; the model calls by model and purpose; the first word of a step's reply by model; and each
 tool's running time (`ran_s`, without a wait at the gate). A gap in which you held the run with a ✋, and a call your
 stop cut off, are left out; the API's own routes are not timed (`GET /api/diagnostics/speed?window=24h|7d`: `window`,
-`since`, `until`, `runs`, `rows` with `stage`, `name`, `n`, `p50`, `p95`, `p99`, `max`, `over_3s`). **Open source
+`since`, `until`, `runs`, `rows` with `stage`, `name`, `n`, `p50`, `p95`, `p99`, `max`, `over_3s`). Each start of
+the daemon records how long it took to serve, from the start of Dot's code in the process (a `daemon_ready` event of
+Dot itself, `{"seconds", "unclean"}`, item 2303). **Open source
 licences** (`#/licences`,
 item 371) shows the notices that come with the pages (the fonts, the icons, and the code taken from other projects,
 whose copyright Dot keeps), the Python packages installed beside the daemon with the licence each one's metadata names
