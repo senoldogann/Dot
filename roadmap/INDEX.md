@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2374](2374.md) | done | 2026-12-01 | A terminal asks for a password only while its prompt is the last thing printed |
 | [2373](2373.md) | done | 2026-12-01 | A folder the code hides from its scratch count stops it |
 | [2372](2372.md) | done | 2026-12-01 | The emergency stop finishes when a terminal was closed under it |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |

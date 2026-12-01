@@ -45,8 +45,14 @@ from dotagent.tools.shell import kill_group
 log = get_logger(__name__)
 
 _ANSI: re.Pattern[str] = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
-# A prompt for a secret on the last line of the output: what is typed next is a password, a passphrase or a PIN.
-_SECRET_PROMPT: re.Pattern[str] = re.compile(r"(?i)\b(?:password|passphrase|passcode|pin)\b[^\n]{0,60}:[ \t]*$")
+# A prompt for a secret on the last line of the output, which ends the text (``\Z``: a ``$`` also matches before a last
+# line end, and a prompt already answered ends with one): what is typed next is a password, a passphrase or a PIN. The
+# whole line may stand between the word and the colon (a long path in ssh's "Enter passphrase for key '...':"); a PIN
+# is one only as "PIN:", "PIN code:" or "PIN for ...:", so that "Pin this version? [y/N]:" is not one.
+_SECRET_PROMPT: re.Pattern[str] = re.compile(
+    r"(?i)(?:\b(?:password|passphrase|passcode)\b[^\n]*|\bpin\b(?:[ \t]+(?:code|number))?(?:[ \t]+for\b[^\n]*)?)"
+    r":[ \t]*\Z"
+)
 _KEPT_CHARS: int = 192 * 1024
 _RECENT_CHARS: int = 2048
 _READ_BYTES: int = 65536
