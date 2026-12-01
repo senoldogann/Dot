@@ -1475,12 +1475,13 @@ runner_bundle = "dev.dotagent.wda.xctrunner"
 check_every_s = 30.0
 notify_after_s = 300.0
 request_timeout_s = 20.0
-# How a run comes to hold the phone before it reads or drives it (item 2334): "ask" sends you a notification, which Dot
-# Next answers after Face ID; "idle_then_ask" takes it unasked while it charges, is unlocked and its screen has not
-# changed for idle_s seconds, and asks otherwise; "idle_only" takes it only then and never asks. A call waits
+# How a run comes to hold the phone before it reads or drives it (items 2334, 2340): "idle_then_ask" (the default, the
+# owner's choice of 2026-12-01) takes it unasked while it charges, is unlocked and its screen has not changed for idle_s
+# seconds, and asks otherwise; "ask" always sends you a notification, which Dot Next answers after Face ID;
+# "idle_only" takes it only while idle and never asks. A call waits
 # take_wait_s for your answer; a hold lasts lease_minutes at most (1 to 30). max_batch_steps bounds one phone_act,
 # settle_ms is how long a step waits for the screen to settle before the next.
-take = "ask"
+take = "idle_then_ask"
 take_wait_s = 120.0
 idle_s = 120.0
 lease_minutes = 10

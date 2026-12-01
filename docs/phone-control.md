@@ -27,14 +27,14 @@ A run reads or drives the phone only while it holds it, since the phone may be i
 it as `[phone] take` says, your own setting, which only Dot Next changes (after Face ID; the Mac's Settings › Phone
 shows it):
 
-- `ask` (the default): you get a notification, "Dot asks to use your iPhone". Dot Next opens on the question: the
+- `idle_then_ask` (the default, your choice of 2026-12-01): "Allow while charging and idle". A run takes the phone
+  unasked while it is on its charger, unlocked, and its screen has not changed for `idle_s` (120 s, two reads compared inside the daemon and never shown to
+  a run); otherwise it asks, as `ask` below does. A phone on its charger that you are only reading counts as idle.
+- `ask`: you get a notification, "Dot asks to use your iPhone". Dot Next opens on the question: the
   task's chat, how long (`lease_minutes`, 10 by default, at most 30), and whether the task read web pages or messages
   others wrote. **Allow** asks Face ID, with no passcode to fall back on, and only then answers; **Deny** answers no.
   The call waits `take_wait_s` (120 s) and its wait is not counted against the tool's time. Deny, or no answer, ends
   the call in Dot's words, and that task does not ask again.
-- `idle_then_ask`: "Allow while charging and idle". A run takes the phone unasked while it is on its charger,
-  unlocked, and its screen has not changed for `idle_s` (120 s, two reads compared inside the daemon and never shown to
-  a run); otherwise it asks. A phone on its charger that you are only reading counts as idle.
 - `idle_only`: taken only then, never asked; a task that finds it busy is told so at once.
 
 Only a paired phone's own key answers the question or changes the rule (`POST /api/phone/lease/{id}`, `PUT

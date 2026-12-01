@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2340](2340.md) | done | 2026-12-01 | The iPhone is taken unasked while it charges idle by default, and the handover's ask is the owner's |
 | [2339](2339.md) | done | 2026-12-01 | A payment's yes needs the owner's body: Face ID in Dot Next, a confirmed passkey in the web UI |
 | [2338](2338.md) | done | 2026-12-01 | The guard refuses every write made with the key of the phone a task holds |
 | [2337](2337.md) | done | 2026-12-01 | The sandbox keeps a run's processes off WebDriverAgent's ports on the owner's iPhone |

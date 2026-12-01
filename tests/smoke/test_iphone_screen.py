@@ -293,7 +293,7 @@ def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path) -> None:
     with _wda() as phone:
-        more: str = f'[phone]\nenabled = true\nwda_urls = ["{phone.url}"]\ntake_wait_s = 30.0\n'
+        more: str = f'[phone]\nenabled = true\nwda_urls = ["{phone.url}"]\ntake = "ask"\ntake_wait_s = 30.0\n'
         async with served_with(own_home, more) as (client, _, runtime):
             _, key = await pair_phone(client)
             desk: PhoneDesk | None = runtime.phone

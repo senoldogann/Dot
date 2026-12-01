@@ -492,7 +492,7 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
                 # The handover (item 2334): the owner's rule, and that no task holds the phone.
                 await expect(page.get_by_role("heading", name="Handing over your iPhone")).to_be_visible()
                 await expect(page.locator('[data-phone-lease="free"]')).to_contain_text("No task holds it")
-                await expect(page.get_by_text("Dot asks each time")).to_be_visible()
+                await expect(page.get_by_text("Taken unasked while it charges")).to_be_visible()
                 await page.screenshot(path=tmp_path / f"iphone-link-{name}.png", full_page=True)
                 await context.close()
         finally:
