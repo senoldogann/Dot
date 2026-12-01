@@ -20,14 +20,23 @@ _FOLDER: int = 0o700
 _FILE: int = 0o644
 
 
+def _opened_to_empty(parent: int, name: str) -> int:
+    """The descriptor of the folder ``name`` in the folder ``parent`` (a descriptor), given back this user's rights to
+    read and change it first: the code may have taken them away from a folder it made, which could then be neither
+    listed nor emptied (item 2373). The rights are set on the name itself, never through a link, and a link or a file
+    at the name is an :class:`OSError` as it is opened."""
+    os.chmod(name, _FOLDER, dir_fd=parent, follow_symlinks=False)
+    return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+
+
 def _empty(folder: int) -> None:
     """Remove what is in the folder ``folder`` (a descriptor), each folder in it opened from this one without following
-    a link."""
+    a link (:func:`_opened_to_empty`)."""
     with os.scandir(folder) as listing:
         entries: list[os.DirEntry[str]] = list(listing)
     for entry in entries:
         if entry.is_dir(follow_symlinks=False):
-            inside: int = os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=folder)
+            inside: int = _opened_to_empty(folder, entry.name)
             try:
                 _empty(inside)
             finally:
@@ -85,7 +94,7 @@ class Tree:
         for known in [path for path in self._opened if path[: len(parts)] == parts]:
             os.close(self._opened.pop(known))
         try:
-            inside: int = os.open(parts[-1], os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+            inside: int = _opened_to_empty(parent, parts[-1])
         except FileNotFoundError:
             return
         except OSError:
@@ -100,8 +109,14 @@ class Tree:
 
     def clear(self, parts: tuple[str, ...]) -> None:
         """Remove everything in the folder ``parts``, which stays, following no link: a link in it is removed and what
-        it leads to is not touched, and a link in the place of the folder itself is an :class:`OSError`."""
-        _empty(self.folder(parts, create=False))
+        it leads to is not touched, and a link in the place of the folder itself is an :class:`OSError`. A folder whose
+        rights the code took away is given them back first (:func:`_opened_to_empty`)."""
+        known: int | None = self._opened.pop(parts, None)
+        if known is not None:
+            os.close(known)
+        inside: int = _opened_to_empty(self.folder(parts[:-1], create=False), parts[-1])
+        self._opened[parts] = inside
+        _empty(inside)
 
     def entries(self, parts: tuple[str, ...]) -> list[os.DirEntry[str]]:
         """What is in the folder ``parts``, read through its descriptor (a link in its place is an :class:`OSError`)."""

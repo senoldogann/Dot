@@ -452,6 +452,22 @@ def test_a_link_left_where_the_daemon_writes_the_code_is_not_written_through(cod
     assert not (tmp_path / "nowhere").exists()
 
 
+def test_a_code_that_hides_a_folder_of_its_scratch_from_the_count_is_stopped_and_the_folder_emptied(
+    code_box: Box, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2373: a folder the code made unreadable (``chmod 000``) was left out of the count, so the quota never held,
+    and could not be emptied or pruned; it now stops the code and is emptied before the next."""
+    monkeypatch.setattr(runner, "_SCRATCH_EVERY_S", 0.1)
+    hider: str = (
+        "import os, time\nos.makedirs('a/b')\nopen('a/b/f', 'w').write('x' * 100000)\n"
+        "os.chmod('a/b', 0)\nos.chmod('a', 0)\ntime.sleep(20)"
+    )
+    ended: Ended = code_box.start(hider, seconds=30.0)
+    assert ended.ending == "scratch" and "cannot be read" in ended.detail, ended.detail
+    assert runner.clear_scratch_if_full(code_box.layout)
+    assert list(code_box.layout.scratch.iterdir()) == []
+
+
 def test_a_scratch_folder_that_is_a_link_is_never_emptied_through_it(
     code_box: Box, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
