@@ -1145,6 +1145,9 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("open /System/Applications/Utilities/Terminal.app/Contents/..", "ask", "ask", "ask"),
     ("open file:///System/Applications/Utilities/Terminal.app/.", "ask", "ask", "ask"),
     ("open ./notes/../report.pdf", "allow", "allow", "allow"),
+    # A word the line makes only as it runs keeps its mark, whatever .. follows it (the review of item 2387's fix).
+    ('open "$URL/.."', "ask", "ask", "ask"),
+    ('open "`cat url.txt`/.."', "ask", "ask", "ask"),
 ]
 
 

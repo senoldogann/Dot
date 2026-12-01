@@ -4034,15 +4034,18 @@ def _open_target(word: str) -> str:
     try:
         path: str = urlsplit(folded).path
     except ValueError:
-        return folded.rstrip("/")
+        return _plain_path(folded)
     return _plain_path(unquote(path))
 
 
 def _plain_path(path: str) -> str:
     """``path`` with its ``.`` and ``x/..`` parts taken out and no trailing slash, as Launch Services resolves it:
     ``Terminal.app/.`` and ``Terminal.app/Contents/..`` open the application (item 2387, the second independent
-    review of the branch)."""
-    return posixpath.normpath(path).rstrip("/") if path else path
+    review of the branch). A word the line makes only as it runs (``$URL/..``, a command's output) is kept as written:
+    its ``..`` is not known until then, and the mark that it may be any address must stay."""
+    if not path or "$" in path or "`" in path:
+        return path.rstrip("/")
+    return posixpath.normpath(path).rstrip("/")
 
 
 def _shell_statements(script: str) -> list[str]:
