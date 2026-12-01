@@ -821,6 +821,8 @@ public struct NamedRecord: Codable, Sendable, Hashable {
     public let id: String
     public let name: String
     public let role: String?
+    /// What a team is for (`TeamRecord.purpose`, item 2289); `nil` for an agent's record, which has a role instead.
+    public let purpose: String?
 }
 
 public struct TeamSummary: Codable, Sendable, Hashable {

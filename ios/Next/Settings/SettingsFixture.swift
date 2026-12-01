@@ -339,7 +339,7 @@
             case ("GET", "/api/agents"): return (200, agents(now: now))
             // A group chat (item 2285): the team Desk, Scout and Writer.
             case ("GET", "/api/teams"):
-                return (200, #"[{"record":{"id":"team_desk","name":"Desk","role":null},"members":[{"id":"ag_scout","name":"Scout","look":null},{"id":"ag_writer","name":"Writer","look":null}]}]"#)
+                return (200, #"[{"record":{"id":"team_desk","name":"Desk","purpose":""},"members":[{"id":"ag_scout","name":"Scout","look":null},{"id":"ag_writer","name":"Writer","look":null}]}]"#)
             // The group chat's profile (item 2289): Desk's bots, two of its chats, the work of its bots and one routine.
             case ("GET", "/api/teams/team_desk"):
                 let chat: (String, String, String, Double) -> String = { id, title, last, at in

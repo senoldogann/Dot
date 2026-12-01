@@ -153,7 +153,7 @@ final class BotsLiveUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { newField.tap() }
         newField.typeText("Hello from a new chat")
         app.buttons["composer.send"].tap()
-        XCTAssertTrue(app.staticTexts["Hello from a new chat"].waitForExistence(timeout: 20), "the first message opens the chat in place")
+        XCTAssertTrue(app.staticTexts["You: Hello from a new chat"].waitForExistence(timeout: 20), "the first message opens the chat in place, the owner's bubble named for VoiceOver")
 
         // Swipe to quote (item 1972): the message pulled to the right becomes a chip above the text; sent, the message
         // carries it as a "> quote" and the chat shows it as one. The swipe starts away from the screen's edge.

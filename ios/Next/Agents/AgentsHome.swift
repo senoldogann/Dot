@@ -73,9 +73,9 @@ struct AgentsHome: View {
     }
 }
 
-/// A team's purpose, else the names of its bots.
+/// A team's purpose (the daemon's `purpose`), else the names of its bots.
 private func teamLine(_ team: TeamSummary) -> String {
-    if let role = team.record.role, !role.isEmpty { return role }
+    if let purpose = team.record.purpose, !purpose.isEmpty { return purpose }
     return (team.members ?? []).map(\.name).joined(separator: ", ")
 }
 
