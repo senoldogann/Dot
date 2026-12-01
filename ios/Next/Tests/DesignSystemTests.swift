@@ -7,16 +7,24 @@ import XCTest
 /// The design system's contracts: contrast of every rendered ink, the palette the system resolves, the type rhythm,
 /// the reading column, and the small pure rules the components lean on.
 final class PaletteContrastTests: XCTestCase {
-    func testEveryInkMeetsItsMinimumOnEverySurfaceInAllFourPalettes() {
+    func testEveryInkMeetsItsMinimumOnEverySurfaceInAllFourPalettesOfEveryTheme() {
         let failures: [ContrastPair] = ContrastAudit.failures()
         XCTAssertEqual(
             failures, [],
-            failures.map { "\($0.variant) \($0.ink) on \($0.surface): \(String(format: "%.2f", $0.ratio)) < \($0.minimum)" }
+            failures.map { "\($0.theme) \($0.variant) \($0.ink) on \($0.surface): \(String(format: "%.2f", $0.ratio)) < \($0.minimum)" }
                 .joined(separator: "\n"))
+        // The audit measures every theme: fifteen themes, four palettes, the same pairs in each.
+        let perPalette: Int = ContrastAudit.pairs(of: .graphite, .dark).count
+        for theme in AppTheme.allCases {
+            for variant in PaletteVariant.allCases {
+                XCTAssertEqual(ContrastAudit.pairs(of: theme, variant).count, perPalette, "\(theme) \(variant)")
+            }
+        }
+        XCTAssertEqual(AppTheme.allCases.count, 15)
     }
 
     func testTheAuditCoversEveryTextInkAndSurface() {
-        let pairs: [ContrastPair] = ContrastAudit.pairs(of: .dark)
+        let pairs: [ContrastPair] = ContrastAudit.pairs(of: .graphite, .dark)
         let inks: Set<String> = Set(pairs.map(\.ink))
         let surfaces: Set<String> = Set(pairs.map(\.surface))
         XCTAssertEqual(
@@ -25,23 +33,57 @@ final class PaletteContrastTests: XCTestCase {
     }
 
     func testACardIsNeverDarkerThanItsGroundInTheLightLooks() {
-        for variant in [PaletteVariant.light, .lightIncreased] {
-            let palette: Palette = Palette.of(variant)
-            XCTAssertGreaterThanOrEqual(Contrast.luminance(palette.card), Contrast.luminance(palette.ground), "\(variant)")
+        for theme in AppTheme.allCases {
+            for variant in [PaletteVariant.light, .lightIncreased] {
+                let palette: Palette = Palette.of(theme, variant)
+                XCTAssertGreaterThan(Contrast.luminance(palette.card), Contrast.luminance(palette.ground), "\(theme) \(variant)")
+                // The owner's bubble (nested) stands off the page it sits on.
+                XCTAssertLessThan(Contrast.luminance(palette.nested), Contrast.luminance(palette.ground), "\(theme) \(variant)")
+            }
         }
     }
 
     func testTheSurfacesStepUpwardInTheDarkLooks() {
-        for variant in [PaletteVariant.dark, .darkIncreased] {
-            let palette: Palette = Palette.of(variant)
-            XCTAssertLessThan(Contrast.luminance(palette.ground), Contrast.luminance(palette.card), "\(variant)")
-            XCTAssertLessThan(Contrast.luminance(palette.card), Contrast.luminance(palette.nested), "\(variant)")
+        for theme in AppTheme.allCases {
+            for variant in [PaletteVariant.dark, .darkIncreased] {
+                let palette: Palette = Palette.of(theme, variant)
+                XCTAssertLessThan(Contrast.luminance(palette.ground), Contrast.luminance(palette.card), "\(theme) \(variant)")
+                XCTAssertLessThan(Contrast.luminance(palette.card), Contrast.luminance(palette.nested), "\(theme) \(variant)")
+            }
         }
     }
 
+    /// Increase Contrast never reads worse: the quiet tiers move toward the words on the page, in every theme.
+    func testIncreaseContrastMovesTheQuietTiersTowardTheWords() {
+        for theme in AppTheme.allCases {
+            for (normal, increased) in [(PaletteVariant.light, PaletteVariant.lightIncreased), (.dark, .darkIncreased)] {
+                let before: Palette = Palette.of(theme, normal)
+                let after: Palette = Palette.of(theme, increased)
+                for role in [\Palette.secondary, \.tertiary, \.glyph] {
+                    XCTAssertGreaterThanOrEqual(
+                        Contrast.ratio(after[keyPath: role], after.ground), Contrast.ratio(before[keyPath: role], before.ground) - 0.01,
+                        "\(theme) \(increased) \(role)")
+                }
+                XCTAssertGreaterThan(after.separatorOpacity, before.separatorOpacity, "\(theme)")
+            }
+        }
+    }
+
+    /// Graphite, the default, keeps the phone's own colours from before the themes.
+    func testGraphiteIsThePhonesOwnFamily() {
+        XCTAssertEqual(AppTheme.standard, .graphite)
+        XCTAssertEqual(AppTheme.chosen("gone"), .graphite)
+        for variant in PaletteVariant.allCases {
+            XCTAssertEqual(Palette.of(.graphite, variant), Palette.of(variant))
+        }
+        XCTAssertEqual(Palette.of(.graphite, .light).ground, RGB(hex: 0xF2F2F2))
+        XCTAssertEqual(Palette.of(.graphite, .dark).ground, RGB(hex: 0x121212))
+    }
+
+    /// Graphite is neutral but for its signal colours (the other themes carry their own hues).
     func testTheFamilyIsNeutralExceptAmberAndRed() {
         for variant in PaletteVariant.allCases {
-            let palette: Palette = Palette.of(variant)
+            let palette: Palette = Palette.of(.graphite, variant)
             let neutrals: [RGB] = [
                 palette.ground, palette.card, palette.nested, palette.sheet, palette.glassFallback, palette.text,
                 palette.secondary, palette.tertiary, palette.glyph, palette.action, palette.onAction,
@@ -59,22 +101,28 @@ final class PaletteContrastTests: XCTestCase {
             (.light, .normal, .light), (.dark, .normal, .dark), (.light, .high, .lightIncreased),
             (.dark, .high, .darkIncreased),
         ]
-        for (style, contrast, variant) in cases {
-            let traits: UITraitCollection = UITraitCollection { mutable in
-                mutable.userInterfaceStyle = style
-                mutable.accessibilityContrast = contrast
+        for theme in AppTheme.allCases {
+            for (style, contrast, variant) in cases {
+                let traits: UITraitCollection = UITraitCollection { mutable in
+                    mutable.userInterfaceStyle = style
+                    mutable.accessibilityContrast = contrast
+                    mutable.appTheme = theme
+                }
+                let resolved: UIColor = UIColor.dynamic(\.tertiary).resolvedColor(with: traits)
+                var red: CGFloat = 0
+                var green: CGFloat = 0
+                var blue: CGFloat = 0
+                var alpha: CGFloat = 0
+                XCTAssertTrue(resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+                let expected: RGB = Palette.of(theme, variant).tertiary
+                XCTAssertEqual(Double(red), expected.red, accuracy: 0.002, "\(theme) \(variant)")
+                XCTAssertEqual(Double(green), expected.green, accuracy: 0.002, "\(theme) \(variant)")
+                XCTAssertEqual(Double(blue), expected.blue, accuracy: 0.002, "\(theme) \(variant)")
             }
-            let resolved: UIColor = UIColor.dynamic(\.tertiary).resolvedColor(with: traits)
-            var red: CGFloat = 0
-            var green: CGFloat = 0
-            var blue: CGFloat = 0
-            var alpha: CGFloat = 0
-            XCTAssertTrue(resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
-            let expected: RGB = Palette.of(variant).tertiary
-            XCTAssertEqual(Double(red), expected.red, accuracy: 0.002, "\(variant)")
-            XCTAssertEqual(Double(green), expected.green, accuracy: 0.002, "\(variant)")
-            XCTAssertEqual(Double(blue), expected.blue, accuracy: 0.002, "\(variant)")
         }
+        // With no theme in the traits, Graphite's.
+        let plain: UITraitCollection = UITraitCollection(userInterfaceStyle: .light)
+        XCTAssertEqual(UIColor.dynamic(\.ground).resolvedColor(with: plain), UIColor(rgb: Palette.light.ground))
     }
 
     func testContrastMatchesKnownWCAGValues() {

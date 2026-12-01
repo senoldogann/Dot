@@ -280,7 +280,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "general", String(localized: "General", comment: "Settings row"), "", "language timestamps clock follow-up queue steer confirmations voice dictation",
             String(localized: "language timestamps clock queue steer confirmations voice dictation", comment: "Settings search synonyms of General (space separated)"), .general),
         entry(
-            "appearance", String(localized: "Appearance", comment: "Settings row"), "", "theme dark light mode text size font tool calls zen streaming reading width",
+            "appearance", String(localized: "Appearance", comment: "Settings row"), "", "theme dark light mode text size font tool calls zen streaming reading width color palette",
             String(localized: "theme dark light mode text size font tool calls zen streaming", comment: "Settings search synonyms of Appearance (space separated)"), .appearance),
         entry(
             "chat", String(localized: "Chat", comment: "Settings row: chat preferences"), "", "haptics vibration reactions follow ups",

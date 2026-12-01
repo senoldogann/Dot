@@ -284,9 +284,15 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    also give it a moment to refresh while it is out of sight (a background refresh, a push that says there is something
    new; iOS decides, and it may never). After the list is read, the chats that moved on are read ahead, six at most,
    three on a cellular link or a hotspot, and none with Low Data Mode on. A socket that died without a word (a path that died while the phone slept, a Wi-Fi that gave way to the cellular link) is not waited for: a connection that has answered nothing in 8 seconds, and an open stream that has said nothing for 35 seconds (Dot writes a keepalive every 15 seconds), are dropped and the stream goes on, from the last event read, on a new connection. It adds what a page on iOS cannot have: the runs at work on the lock screen and in the Dynamic Island (a Live Activity). Its look (items 1380 to 1382 and 1640 to 1644, `ios/README.md`
-   › The design) is calm and adult: one neutral graphite family taken from the web app's Graphite theme, in two looks that follow
+   › The design) is calm and adult: by default one neutral graphite family taken from the web app's Graphite theme, in two looks that follow
    the system (a card is never darker than its ground), no accent hue (the primary action is the ink itself, a link is told by
-   its underline; colour is only amber for what waits on you and a muted red for what failed), flat cards with a hairline, one
+   its underline; colour is only amber for what waits on you and a muted red for what failed). Settings › Appearance › Theme
+   offers the web's fifteen themes by the web's names, each a row with a swatch of its page, card and action and a checkmark
+   on the chosen one (item 2282): a theme other than Graphite brings its page, cards, inks and its action's colour (the send
+   button, the switches, the chosen chip), made from the web's own palettes by `ios/Next/scripts/theme_palettes.mjs`
+   (`tests/js/phonethemes.test.js` fails when the web's palettes change and the phone's do not), every one held to the same
+   contrast as Graphite's in light, dark and Increase Contrast; the choice takes at once, with no relaunch, and stays on this
+   phone (the share sheet keeps Graphite). Flat cards with a hairline, one
    recipe for every sheet (the app's ground and one "Done"), text that follows Dynamic Type, and Liquid Glass on iOS 26 (a thin
    material before it) for the floating chrome only: the composer bar, the capsule over it, the agents' chips (Dot wears its own
    face and every other agent the bot, one neutral disc whatever its id, item 1462; a ring on each that turns, once in four
