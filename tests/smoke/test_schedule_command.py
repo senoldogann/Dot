@@ -278,8 +278,12 @@ async def test_a_schedule_whose_command_cannot_be_read_reads_switched_off_and_th
     assert shown.last_status.startswith(f"{COMMAND_UNREADABLE_STATUS}: ")
     # It never fires, as a goal or as a command.
     assert broken.next_run_at is not None
+    due: float = max(broken.next_run_at, fine.next_run_at or 0) + 5
+    assert [record.id for record in await runtime.store.due_schedules(due)] == [fine.id]
+    stored = await runtime.store._one("SELECT enabled, next_run_at FROM schedules WHERE id = ?", (broken.id,))
+    assert stored is not None and (stored["enabled"], stored["next_run_at"]) == (0, None)
     scheduler: Scheduler = Scheduler(runtime, manager)
-    await scheduler.tick(broken.next_run_at + 5)
+    await scheduler.tick(due)
     await asyncio.wait_for(scheduler.drain(), _WAIT_S)
     # Nor by hand or by its hook, which start a run whatever its switch says.
     with pytest.raises(RunConflict, match="command cannot be read"):

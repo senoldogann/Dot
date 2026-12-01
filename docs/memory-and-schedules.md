@@ -540,7 +540,7 @@ A schedule held by an agent whose tools do not include `shell` cannot hold a com
 a firing of one made before ends failed without running it ("this schedule's agent may not run commands"), by the
 same bound that keeps the shell from that agent's own runs. A command the store cannot read switches its schedule off
 (its status says why, it shows no next time and never fires, nor by **Run now** or its hook, which answer 409), and a
-`PATCH` of it must send `command`: a new one, or `null` with a goal; it stays off until you switch it on.
+`PATCH` of it must send `command`: a new one, or `null` with a goal; the scheduler switches it off in the store, and after repair it stays off until you switch it on.
 
 **A reply goes to the chat it belongs to** (item 926). When a run sends a message for you (a mail's Send, a mail
 command, a script), Dot keeps the mail addresses that step and the run's calls so far named (the field To, a command's
@@ -649,7 +649,7 @@ earlier runs.
   run cannot start (see the notifications under the web UI). A one-time schedule has no next time and is never
   dropped: overdue, it fires late, however late, and its run
   reads first when it was due and when it starts. One whose run could not start stays due and is tried again a minute
-  later, then after twice as long each time, an hour at the most. One whose firing a crash cut before its run was under
+  later, then after twice as long each time, an hour at the most, unless you switched it off while it was starting. One whose firing a crash cut before its run was under
   way is due again at the time it fired once the scheduler starts, unless its run had been made (item 386).
 - A schedule's task is tried once more on its own (item 1206, `scheduler/recovery.py`) when Dot's restart or crash cut
   it off, an error of the model service that may pass ended it (a broken connection, a 429 or 5xx, an answer out of

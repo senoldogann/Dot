@@ -52,6 +52,7 @@ from dotagent.scheduler.plans import (
     ScheduleRequest,
     create_schedule,
     create_schedule_off,
+    disable_schedule,
     edit_schedule,
     enable_schedule,
 )
@@ -712,6 +713,32 @@ async def test_a_one_time_schedule_whose_run_does_not_start_stays_due_and_fires_
     finally:
         await scheduler.drain()
     assert (fired.enabled, fired.next_run_at, fired.last_status, manager.goals) == (False, None, "done", [GOAL])
+
+
+async def test_switching_off_a_claimed_one_time_schedule_keeps_it_off(
+    runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    once: ScheduleRecord = await _schedule(runtime, _once(runtime, "Turned off", 60.0))
+    due: float = _planned(once)
+    scheduler: Scheduler = Scheduler(runtime, RunManager(runtime))
+
+    async def disable_during_start(
+        record: ScheduleRecord, _opening: str, _thread_id: str, _carried: tuple[str, ...]
+    ) -> RunRecord:
+        assert (await runtime.store.get_schedule(record.id)).last_status == "starting"
+        await disable_schedule(runtime.store, record.id)
+        raise ToolExecutionError("the model is gone", {})
+
+    monkeypatch.setattr(scheduler, "_start", disable_during_start)
+    async with runtime.bus.subscribe_kinds(frozenset({SCHEDULE_MISSED_EVENT})) as feed:
+        try:
+            await scheduler.tick(due)
+        finally:
+            await scheduler.drain()
+        told: list[tuple[str, str, str]] = _missed(feed)
+    off: ScheduleRecord = await runtime.store.get_schedule(once.id)
+    assert (off.enabled, off.next_run_at) == (False, None)
+    assert told == [(SYSTEM_RUN_ID, once.name, "failed to start: the model is gone")]
 
 
 async def test_a_firing_that_fails_is_counted_leaves_no_chat_and_the_schedule_fires_again(runtime: Runtime) -> None:

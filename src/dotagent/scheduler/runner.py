@@ -320,11 +320,11 @@ class Scheduler:
                     if failed_in_row is not None:
                         await self._stop_if_failing(record.id, failed_in_row)
                     await self._recover_cut(record)
+                elif record.cron is None and record.last_run_at is not None:
+                    await self._due_again_unless_started(record, record.last_run_at)
                 else:
                     await store.set_schedule_status(record.id, "interrupted")
                 log.warning("schedule_interrupted", schedule_id=record.id, status=record.last_status)
-                if record.last_status == "starting" and record.cron is None and record.last_run_at is not None:
-                    await self._due_again_unless_started(record, record.last_run_at)
         self._loop = asyncio.create_task(self._tick_forever(), name="scheduler")
         return self._loop
 
@@ -336,9 +336,10 @@ class Scheduler:
         if record.thread_id is not None:
             latest: list[RunRecord] = await store.list_runs(1, record.thread_id)
             if latest and latest[0].source == SCHEDULE_SOURCE and latest[0].created_at >= fired_at:
+                await store.set_schedule_status(record.id, "interrupted")
                 return
-        await store.keep_schedule_due(record.id, fired_at, fired_at)
-        log.warning("schedule_due_again", schedule_id=record.id, fired_at=fired_at)
+        if await store.keep_schedule_due(record.id, fired_at, fired_at, "interrupted"):
+            log.warning("schedule_due_again", schedule_id=record.id, fired_at=fired_at)
 
     def running(self) -> bool:
         return self._loop is not None and not self._loop.done()
@@ -1418,7 +1419,11 @@ class Scheduler:
                 return
             log.error("schedule_start_failed", schedule_id=record.id, error=exc.message, context=exc.context)
             failed: str = f"failed to start: {exc.message}"
-            await store.set_schedule_status(record.id, failed)
+            if one_time:
+                # An owner's edit or switch can end the claim. In that case the notice below still reports the error.
+                await store.keep_schedule_due(record.id, due, now, failed)
+            else:
+                await store.set_schedule_status(record.id, failed)
             # A firing that failed to start is no skip: the skips in a row (item 1401) are over.
             await store.clear_schedule_skips(record.id)
             await record_firing_failure(store, record.id, now, failed)
@@ -1433,7 +1438,7 @@ class Scheduler:
             # due again, and is tried again after a wait (``retry_after``; item 351: the firing above had switched it
             # off for good).
             if started is None and one_time:
-                await store.keep_schedule_due(record.id, due, now)
+                await store.keep_schedule_due(record.id, due, now, "interrupted")
         run: RunRecord = started
         await self._track(record.id, run, self._level(record))
         if missed:
