@@ -10,6 +10,14 @@ final class SettingsUITests: XCTestCase {
         return app
     }
 
+    /// Takes a confirmation away without choosing. iOS 26 shows one as a popover on its row with no Cancel button, and a
+    /// tap outside dismisses it.
+    private func dismissConfirmation(_ app: XCUIApplication) {
+        let outside: XCUIElement = app.otherElements["PopoverDismissRegion"].firstMatch
+        XCTAssertTrue(outside.waitForExistence(timeout: 5), "the confirmation is a popover that a tap outside dismisses")
+        outside.tap()
+    }
+
     /// Item 1904: a page's loading state stands centred both ways in the visible area, between the navigation bar and
     /// the bottom's safe area, within the design bar's 1 pt.
     func testALoadingPageIsCentredInTheVisibleArea() {
@@ -58,16 +66,17 @@ final class SettingsUITests: XCTestCase {
         let restart: XCUIElement = app.buttons["Restart Dot"].firstMatch
         XCTAssertTrue(restart.waitForExistence(timeout: 5))
         restart.tap()
-        // iOS 26 shows the confirmation as a popover on the row, without a Cancel button: a tap outside dismisses it.
         let confirm: XCUIElement = app.buttons["system.confirmRestart"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        app.otherElements["PopoverDismissRegion"].firstMatch.tap()
+        dismissConfirmation(app)
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Reconnecting…"].exists, "a dismissed confirmation restarts nothing")
         restart.tap()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
-        XCTAssertTrue(app.staticTexts["Reconnecting…"].waitForExistence(timeout: 5))
+        // The fixture's Dot answers within a second, so the notice may already say that it is back.
+        let restarted: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Reconnecting…", "Dot is back"])).firstMatch
+        XCTAssertTrue(restarted.waitForExistence(timeout: 5), "a confirmed restart says it reconnects, then that Dot is back")
     }
 
     func testSelfRepairShowsProblemsAndConfirmsStopping() {
@@ -81,7 +90,12 @@ final class SettingsUITests: XCTestCase {
         let stop: XCUIElement = app.buttons["Stop"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         stop.tap()
-        XCTAssertTrue(app.buttons["Cancel"].firstMatch.waitForExistence(timeout: 5))
+        // The confirmation is a popover on the row (iOS 26): it asks, and a tap outside takes it away and stops nothing.
+        let asked: XCUIElement = app.staticTexts["Stop the night?"]
+        XCTAssertTrue(asked.waitForExistence(timeout: 5))
+        dismissConfirmation(app)
+        XCTAssertTrue(asked.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(stop.exists, "a dismissed confirmation stops nothing")
     }
 
     func testInstalledPluginRevertAsksFirst() {
@@ -109,8 +123,10 @@ final class SettingsUITests: XCTestCase {
         let delete: XCUIElement = app.buttons["Delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
-        XCTAssertTrue(app.staticTexts["This permanently deletes the skill and its versions. A later task may learn it again."].waitForExistence(timeout: 5))
-        app.buttons["Cancel"].firstMatch.tap()
+        let warning: XCUIElement = app.staticTexts["This permanently deletes the skill and its versions. A later task may learn it again."]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        dismissConfirmation(app)
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["weekly-review"].exists)
     }
 
@@ -145,8 +161,10 @@ final class SettingsUITests: XCTestCase {
         let clear: XCUIElement = app.buttons["Clear"].firstMatch
         for _ in 0..<4 where !clear.isHittable { app.scrollViews.firstMatch.swipeUp() }
         clear.tap()
-        XCTAssertTrue(app.staticTexts["Its sign-ins and site data will be removed."].waitForExistence(timeout: 5))
-        app.buttons["Cancel"].firstMatch.tap()
+        let warning: XCUIElement = app.staticTexts["Its sign-ins and site data will be removed."]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        dismissConfirmation(app)
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Browser"].exists)
     }
 

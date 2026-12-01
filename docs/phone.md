@@ -108,7 +108,8 @@ it or to delete it, after a confirmation (`GET`, `POST`, `PUT` and `DELETE /api/
 a password, a login's notes, a card's number, expiry, security code and name typed on the phone go to the Mac's
 Keychain and are never read back (the eye of `POST /api/vault/items/<id>/reveal` answers the Mac's own page alone), so
 a saved one's box stands empty and keeps it unless something is written in it; a card's number is checked as it is
-typed, as the web's form checks it. Importing a CSV export stays on the Mac.
+typed, as the web's form checks it, and grouped in fours (an expiry takes its slash) as each key lands, however fast
+they come (item 2279); VoiceOver hears the brand with the box's name ("Card number, Visa"). Importing a CSV export stays on the Mac.
 Its **AI services** (item 2054, beside Models) lists each model provider with
 the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
 checks and removes a key, write-only: the key goes to the Mac and never comes back ([Models](models.md)). Dot Next's composer records your voice (item 1802): the
