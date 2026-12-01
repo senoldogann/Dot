@@ -10,6 +10,7 @@ from structlog.testing import capture_logs
 
 from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.config import load_default_config
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 
 class _Cdp:
@@ -40,7 +41,12 @@ def _warnings(logs: list[dict[str, object]]) -> list[str]:
 async def _answer(tmp_path: Path, error: str, closed: bool, allowed: bool) -> tuple[list[str], list[str]]:
     config = load_default_config()
     session = BrowserSession(
-        config.browser, config.server, tmp_path / "profile", tmp_path / "downloads", no_runs_at_work
+        config.browser,
+        config.server,
+        DEFAULT_PHONE_PORTS,
+        tmp_path / "profile",
+        tmp_path / "downloads",
+        no_runs_at_work,
     )
     cdp = _Cdp(PlaywrightError(error))
     with capture_logs() as logs:

@@ -39,6 +39,7 @@ from dotagent.core.errors import (
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
 from dotagent.llm.types import ImageData
+from dotagent.phone.ports import phone_ports
 from dotagent.policy.sandbox import Sandbox
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import (
@@ -339,7 +340,12 @@ async def _watch_link(ctx: ToolContext, args: WatchVideoArgs, url: str) -> _Look
     # connects by itself, so what it would follow is looked at before it runs.
     parts: SplitResult = urlsplit(url)
     port: int = parts.port or (443 if parts.scheme == "https" else 80)
-    await checked_addresses(parts.hostname or "", port, allow_private_hosts=ctx.runtime.config.web.allow_private_hosts)
+    await checked_addresses(
+        parts.hostname or "",
+        port,
+        allow_private_hosts=ctx.runtime.config.web.allow_private_hosts,
+        phone_ports=phone_ports(ctx.runtime.config.phone.wda_urls),
+    )
     await _hops_are_public(ctx, url)
     info: VideoInfo = await media.link_info(sandbox.commands, env, url)
     if info.duration is None or info.duration <= 0:

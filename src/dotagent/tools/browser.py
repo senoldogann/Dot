@@ -82,6 +82,7 @@ from dotagent.core.outcomes import BROWSER_EXPECTATIONS, PAGE_REACTED, expectati
 from dotagent.core.paths import uploads_dir, workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData
+from dotagent.phone.ports import phone_ports
 from dotagent.policy.elements import Element, StepAssessment, assessment_for, combine_assessments
 from dotagent.policy.pace import pace_class, paced_in_batch
 from dotagent.policy.paths import PathClass, classify_path, expand_path
@@ -208,7 +209,13 @@ def checked_url(raw: str, config: AppConfig) -> str:
     """The absolute URL the browser may open for ``raw``; anything else is an error the model can act on, a file of this
     Mac with what to do instead (item 596)."""
     url: str = normalize_url(raw)
-    verdict = check_browser_url(url, config.browser.allowed_hosts, config.browser.blocked_hosts, config.server)
+    verdict = check_browser_url(
+        url,
+        config.browser.allowed_hosts,
+        config.browser.blocked_hosts,
+        config.server,
+        phone_ports(config.phone.wda_urls),
+    )
     if not verdict.allowed:
         raise ToolInputError(
             f"{_clip(url, 200)!r} is not an address Dot may open: {verdict.reason}.{_local_file_hint(url)}",

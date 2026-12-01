@@ -17,6 +17,7 @@ from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.browser.types import FindResult, TextView
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.tools.registry import tools_for_mode
 
@@ -90,6 +91,7 @@ async def browser(
     session: BrowserSession = BrowserSession(
         browser_config,
         SERVER,
+        DEFAULT_PHONE_PORTS,
         tmp_path_factory.mktemp("profile"),
         tmp_path_factory.mktemp("downloads"),
         no_runs_at_work,

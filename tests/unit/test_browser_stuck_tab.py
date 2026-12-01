@@ -15,6 +15,7 @@ from dotagent.browser.pages import Tab
 from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.config import BrowserConfig, load_default_config
 from dotagent.core.errors import BrowserError, TabSilentError
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 
 class _Stuck:
@@ -67,7 +68,9 @@ async def test_a_stuck_tab_with_a_navigation_under_way_is_said_after_one_bound(t
     another for the page to answer, so ``browser_snapshot`` was cut by its own 45 s with no word of what was wrong."""
     config = load_default_config()
     browser: BrowserConfig = config.browser.model_copy(update={"navigation_timeout_s": 1.0})
-    session = BrowserSession(browser, config.server, tmp_path / "profile", tmp_path / "downloads", no_runs_at_work)
+    session = BrowserSession(
+        browser, config.server, DEFAULT_PHONE_PORTS, tmp_path / "profile", tmp_path / "downloads", no_runs_at_work
+    )
     tab = Tab(page=cast(Page, _Stuck()))
     tab.nav_idle.clear()
     started: float = time.monotonic()

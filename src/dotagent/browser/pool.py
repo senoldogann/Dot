@@ -23,14 +23,20 @@ _log = get_logger("dotagent.browser.pool")
 
 class BrowserPool:
     def __init__(
-        self, config: BrowserConfig, server: ServerConfig, downloads_dir: Path, kept: Callable[[], frozenset[str]]
+        self,
+        config: BrowserConfig,
+        server: ServerConfig,
+        phone_ports: tuple[int, ...],
+        downloads_dir: Path,
+        kept: Callable[[], frozenset[str]],
     ) -> None:
         self._server: ServerConfig = server
+        self._phone_ports: tuple[int, ...] = phone_ports
         self._downloads: Path = downloads_dir
         # The chats of the runs at work, whose tabs no session's idle reaper closes.
         self._kept: Callable[[], frozenset[str]] = kept
         self.main: BrowserSession = BrowserSession(
-            config, server, browser_data_dir(config.mode, config.profile), downloads_dir, kept
+            config, server, phone_ports, browser_data_dir(config.mode, config.profile), downloads_dir, kept
         )
         # The chats whose run nobody watches (item 699): a schedule's, a watcher's and their helpers'.
         self._unattended: set[str] = set()
@@ -48,6 +54,7 @@ class BrowserPool:
             found = BrowserSession(
                 self.main.config.model_copy(update={"mode": mode}),
                 self._server,
+                self._phone_ports,
                 browser_data_dir(mode, self.main.config.profile),
                 self._downloads,
                 self._kept,

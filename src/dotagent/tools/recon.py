@@ -30,6 +30,7 @@ from dotagent import scopes
 from dotagent.config import ReconAuthority
 from dotagent.core.errors import DotError, ToolInputError, WebError
 from dotagent.core.text import truncate_tail
+from dotagent.phone.ports import phone_ports
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import (
     ALL_MODES,
@@ -636,7 +637,12 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
             return refuse(_refusal(target.host), clears_on="scope_add")
     allow_private: bool = ctx.runtime.config.web.allow_private_hosts
     try:
-        resolved: tuple[str, ...] = await checked_addresses(target.host, target.port, allow_private_hosts=allow_private)
+        resolved: tuple[str, ...] = await checked_addresses(
+            target.host,
+            target.port,
+            allow_private_hosts=allow_private,
+            phone_ports=phone_ports(ctx.runtime.config.phone.wda_urls),
+        )
     except WebError as exc:
         return fail(exc.message)
     now: datetime = datetime.now(UTC)

@@ -44,6 +44,7 @@ from dotagent.llm.types import (
     user_message,
 )
 from dotagent.llm.typesafe import NoulQuestion, TypeSafeClient
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.drafting import DraftedRule
 from dotagent.runtime import _tool_groups
 from dotagent.secrets import resolve_secret
@@ -210,7 +211,7 @@ async def test_claude_drafts_a_rule_for_everything_and_refuses_what_no_rule_can_
 @pytest.mark.hosted
 async def test_the_hosted_search_of_ollama_answers_with_titles_and_addresses() -> None:
     key: str = _key("OLLAMA_API_KEY")
-    client: WebClient = WebClient(DEFAULTS.web, (), ())
+    client: WebClient = WebClient(DEFAULTS.web, (), (), DEFAULT_PHONE_PORTS)
     try:
         hits: tuple[SearchHit, ...] = await search_ollama(client, key, "Python programming language", 5)
     finally:

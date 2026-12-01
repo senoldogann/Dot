@@ -20,6 +20,7 @@ from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.browser.types import PageView
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
 
@@ -79,7 +80,7 @@ def browser_config(tmp_path: Path) -> BrowserConfig:
 
 
 def _session(config: BrowserConfig, profile: Path, downloads: Path) -> BrowserSession:
-    return BrowserSession(config, SERVER, profile, downloads, no_runs_at_work)
+    return BrowserSession(config, SERVER, DEFAULT_PHONE_PORTS, profile, downloads, no_runs_at_work)
 
 
 async def _page_text(browser: BrowserSession, thread: str, url: str, expect_mark: bool) -> str:

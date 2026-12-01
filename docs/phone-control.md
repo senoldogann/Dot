@@ -109,8 +109,9 @@ The phone is reached over Tailscale (its VPN On Demand on), and the question rea
 WebDriverAgent stops away from home, Dot cannot start it again until the phone is on the Mac's network or cable (below).
 
 **WebDriverAgent has no password and listens on every network of the phone.** Whoever reaches its port can drive the
-phone: a program on your Mac (the sandbox of a run's processes denies ports 8100 and 9100 at every address, item 2337, but a
-run you started in yolo has no sandbox), and anyone on the same Wi-Fi as the phone, in a café or a hotel. Run
+phone: a program on your Mac (the sandbox of a run's processes denies ports 8100 and 9100 at every address, item 2337, and
+Dot's browser and web tools refuse them, item 2343, but a run you started in yolo has no sandbox), and anyone on the same
+Wi-Fi as the phone, in a café or a hotel. Run
 WebDriverAgent only on networks you trust until it checks a token (phase 3).
 
 ## Keeping it reachable

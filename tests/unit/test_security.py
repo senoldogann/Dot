@@ -15,6 +15,7 @@ import pytest
 
 from dotagent import scopes as dot_scopes
 from dotagent.config import ReconScope, load_default_config
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.tools.context import ToolContext
 from dotagent.tools.security import SecurityArgs, _run, forms_on
 from dotagent.web.client import WebClient
@@ -121,7 +122,7 @@ def _context(owned: tuple[str, ...] = ("127.0.0.1",), scopes: tuple[ReconScope, 
             "web": base.web.model_copy(update={"allow_private_hosts": True}),
         }
     )
-    web = WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts)
+    web = WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts, DEFAULT_PHONE_PORTS)
     return cast(
         ToolContext,
         SimpleNamespace(runtime=SimpleNamespace(config=config, web=web), output_chars=40_000),

@@ -29,6 +29,7 @@ from dotagent.browser.types import (
 )
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -123,7 +124,12 @@ async def browser(
 ) -> AsyncIterator[BrowserSession]:
     config: BrowserConfig = browser_config
     session: BrowserSession = BrowserSession(
-        config, SERVER, tmp_path_factory.mktemp("profile"), tmp_path_factory.mktemp("downloads"), no_runs_at_work
+        config,
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        tmp_path_factory.mktemp("profile"),
+        tmp_path_factory.mktemp("downloads"),
+        no_runs_at_work,
     )
     yield session
     await session.aclose()

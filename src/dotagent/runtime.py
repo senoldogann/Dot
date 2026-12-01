@@ -102,6 +102,7 @@ from dotagent.phone.handover import (
     PhoneHandover,
     take_asked_data,
 )
+from dotagent.phone.ports import phone_ports
 from dotagent.phone.types import LeaseEnd, TakeAsk
 from dotagent.phone.wda import WdaClient
 from dotagent.plugins.catalog import PluginShelf, load_plugins, plugin_roots
@@ -674,7 +675,9 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             else None
         )
         peers: Peers = Peers()
-        browsers: BrowserPool = BrowserPool(config.browser, config.server, downloads_dir(), peers.threads)
+        browsers: BrowserPool = BrowserPool(
+            config.browser, config.server, phone_ports(config.phone.wda_urls), downloads_dir(), peers.threads
+        )
         router: ModelRouter = ModelRouter(config, _call_recorder(store, bus), login_env)
         search_keys: SearchKeys = SearchKeys(
             ollama=ollama_key is not None,
@@ -722,7 +725,12 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             ),
             safari=SafariDesk(),
             terminals=Terminals(config.shell.terminal_sessions, config.shell.terminal_idle_s, shell_env),
-            web=WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts),
+            web=WebClient(
+                config.web,
+                config.browser.allowed_hosts,
+                config.browser.blocked_hosts,
+                phone_ports(config.phone.wda_urls),
+            ),
             search_keys=search_keys,
             mcp=mcp,
             builtin_names=frozenset(server.name for server in bundled),

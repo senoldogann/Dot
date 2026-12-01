@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2343](2343.md) | done | 2026-12-01 | Dot's browser and web tools never reach WebDriverAgent on the owner's iPhone |
 | [2342](2342.md) | done | 2026-12-01 | A phone paired with the token alone approves no payment: Face ID keys are trusted once, then approved |
 | [2340](2340.md) | done | 2026-12-01 | The iPhone is taken unasked while it charges idle by default, and the handover's ask is the owner's |
 | [2339](2339.md) | done | 2026-12-01 | A payment's yes needs the owner's body: Face ID in Dot Next, a confirmed passkey in the web UI |
