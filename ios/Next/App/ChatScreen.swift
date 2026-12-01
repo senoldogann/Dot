@@ -850,11 +850,9 @@ struct ChatScreen: View {
         return model.models.flatMap(\.models).first { $0.ref == ref }?.efforts ?? []
     }
 
-    /// The chat's choices as its next follow-up starts with them: those kept for it, else what its last run ran on.
+    /// The chat's choices as its next follow-up starts with them (`followUpChoices`).
     private var chatChoices: ChatChoices {
-        if let kept = view?.newest?.choices { return kept }
-        let last: RunRecord? = view?.runs.last { $0.parentRunId == nil }
-        return ChatChoices.daemons.with(model: last?.model, effort: last?.effort)
+        followUpChoices(kept: view?.newest?.choices, runs: view?.runs ?? [], helperRunIds: view?.helpers.map(\.runId) ?? [])
     }
 
     private func keep(_ settings: ChatSettingsDraft) {
