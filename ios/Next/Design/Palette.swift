@@ -39,8 +39,35 @@ enum PaletteVariant: String, CaseIterable, Sendable {
     case darkIncreased
 }
 
+/// The themes of the web's Settings › Appearance (item 2282), with its ids and in its order. Graphite, the phone's own
+/// family from before the themes, is the default and keeps its hand-made palettes; every other theme's palettes are
+/// made from the web's colours by `ios/Next/scripts/theme_palettes.mjs` (`ThemePalettes.swift`).
+enum AppTheme: String, CaseIterable, Sendable {
+    case neutral
+    case paper
+    case clean
+    case rose
+    case grove
+    case ocean
+    case ember
+    case iris
+    case midnight
+    case nord
+    case solarized
+    case sepia
+    case forest
+    case graphite
+    case highContrast = "contrast"
+
+    static let standard: AppTheme = .graphite
+
+    /// The theme kept under `raw`, Graphite when none is or the one kept is gone.
+    static func chosen(_ raw: String) -> AppTheme { AppTheme(rawValue: raw) ?? standard }
+}
+
 /// The colour tokens of DotNext (plan §3, §13 S3, owner's decisions §15): one graphite family started from the old
-/// app's `DotPalette` (the web's Graphite theme), light and dark, each with an Increase Contrast step.
+/// app's `DotPalette` (the web's Graphite theme), light and dark, each with an Increase Contrast step; the other themes
+/// fill the same roles (item 2282, `Palette.of(_:_:)`).
 ///
 /// - Surfaces: `ground` (pages), `card` (a standalone card AND a grouped section: one step for both, review S3),
 ///   `nested` (a fill inside a card and the pressed row: the owner's bubble, a code block, a chip), `sheet` (a
@@ -70,6 +97,7 @@ struct Palette: Equatable, Sendable {
     /// The opacity of `text` for a hairline in a dense list (≤ 6 %, plan §3); the only line the app draws.
     let separatorOpacity: Double
 
+    /// Graphite's palette of `variant` (the default theme's).
     static func of(_ variant: PaletteVariant) -> Palette {
         switch variant {
         case .light: light
@@ -117,6 +145,7 @@ struct Palette: Equatable, Sendable {
 
 /// One measured pair: an ink over the surface it may be drawn on.
 struct ContrastPair: Equatable, Sendable {
+    let theme: AppTheme
     let variant: PaletteVariant
     let ink: String
     let surface: String
@@ -133,8 +162,8 @@ enum ContrastAudit {
     static let textMinimum: Double = 4.5
     static let glyphMinimum: Double = 3.0
 
-    static func pairs(of variant: PaletteVariant) -> [ContrastPair] {
-        let palette: Palette = Palette.of(variant)
+    static func pairs(of theme: AppTheme, _ variant: PaletteVariant) -> [ContrastPair] {
+        let palette: Palette = Palette.of(theme, variant)
         let surfaces: [(String, RGB)] = [
             ("ground", palette.ground), ("card", palette.card), ("nested", palette.nested),
             ("sheet", palette.sheet), ("glassFallback", palette.glassFallback),
@@ -147,29 +176,30 @@ enum ContrastAudit {
         var result: [ContrastPair] = []
         for (surfaceName, surface) in surfaces {
             for (inkName, ink) in texts {
-                result.append(pair(variant, inkName, ink, surfaceName, surface, textMinimum))
+                result.append(pair(theme, variant, inkName, ink, surfaceName, surface, textMinimum))
             }
             for (inkName, ink) in glyphs {
-                result.append(pair(variant, inkName, ink, surfaceName, surface, glyphMinimum))
+                result.append(pair(theme, variant, inkName, ink, surfaceName, surface, glyphMinimum))
             }
         }
-        result.append(pair(variant, "onAction", palette.onAction, "action", palette.action, textMinimum))
-        result.append(pair(variant, "warn", palette.warn, "warnFill", palette.warnFill, textMinimum))
+        result.append(pair(theme, variant, "onAction", palette.onAction, "action", palette.action, textMinimum))
+        result.append(pair(theme, variant, "warn", palette.warn, "warnFill", palette.warnFill, textMinimum))
         // The tab badge: the ground's colour on the amber.
-        result.append(pair(variant, "ground", palette.ground, "warn", palette.warn, textMinimum))
+        result.append(pair(theme, variant, "ground", palette.ground, "warn", palette.warn, textMinimum))
         return result
     }
 
-    /// Every pair that fails its minimum, over all four palettes. Empty is the contract.
+    /// Every pair that fails its minimum, over the four palettes of every theme. Empty is the contract.
     static func failures() -> [ContrastPair] {
-        PaletteVariant.allCases.flatMap(pairs(of:)).filter { !$0.passes }
+        AppTheme.allCases.flatMap { theme in PaletteVariant.allCases.flatMap { pairs(of: theme, $0) } }.filter { !$0.passes }
     }
 
     private static func pair(
-        _ variant: PaletteVariant, _ inkName: String, _ ink: RGB, _ surfaceName: String, _ surface: RGB,
+        _ theme: AppTheme, _ variant: PaletteVariant, _ inkName: String, _ ink: RGB, _ surfaceName: String, _ surface: RGB,
         _ minimum: Double
     ) -> ContrastPair {
         ContrastPair(
-            variant: variant, ink: inkName, surface: surfaceName, ratio: Contrast.ratio(ink, surface), minimum: minimum)
+            theme: theme, variant: variant, ink: inkName, surface: surfaceName, ratio: Contrast.ratio(ink, surface),
+            minimum: minimum)
     }
 }

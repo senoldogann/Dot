@@ -733,6 +733,32 @@ a.stage-name-link {
   background: var(--accent);
 }
 
+/* A section shows three rows (item 2281): the rest stand behind a quiet line in the labels' ink, under its last row,
+   where a row's words begin, that says how many and opens them, and says Show less once open. */
+.side-show-more {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .side-show-more:hover {
+    color: var(--text-2);
+    background: var(--hover);
+  }
+}
+
 /* A section's label is the button that folds it (item 95): the chevron points down while open, right while folded. */
 .side-fold {
   display: flex;
@@ -1403,7 +1429,7 @@ a.stage-name-link {
   /* A phone reads at the reading size (item 329: nothing under 13 px, nine characters in ten at 15 or more): the lines
      of a row, the labels of the groups and the dock say what they say in the size of the title, and the badge's two
      letters, a mark, stay small. */
-  :is(.side-title, .side-run-goal, .side-chat-top, .side-chat-last, .side-age, .side-label, .side-note) {
+  :is(.side-title, .side-run-goal, .side-chat-top, .side-chat-last, .side-age, .side-label, .side-note, .side-show-more) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }
@@ -1458,7 +1484,8 @@ a.stage-name-link {
 
   .side-link,
   .side-run,
-  .side-fold {
+  .side-fold,
+  .side-show-more {
     min-height: 36px;
   }
 

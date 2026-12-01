@@ -337,6 +337,9 @@
                 return (200, #"{"id":"mem_about","content":"Şenol studies software engineering at the University of Oulu.","tags":["owner"],"created_at":\#(now - 86400),"updated_at":\#(now),"source_run":"run_about","agent_id":null,"used_count":0,"last_used_at":null,"expires_at":null,"replaced_by":null,"tainted":false,"merged_into":null,"merged_from":[],"pinned_at":null,"rested_at":null,"edited_by":"owner","proposed":null,"kind":"profile"}"#)
             case ("GET", "/api/memories/trash"): return (200, trash(now: now))
             case ("GET", "/api/agents"): return (200, agents(now: now))
+            // A group chat (item 2285): the team Desk, Scout and Writer.
+            case ("GET", "/api/teams"):
+                return (200, #"[{"record":{"id":"team_desk","name":"Desk","role":null},"members":[{"id":"ag_scout","name":"Scout","look":null},{"id":"ag_writer","name":"Writer","look":null}]}]"#)
             case ("GET", _) where path.hasPrefix("/api/agents/"):
                 return (200, #"{"record":\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),"runs":[],"messages":[],"learned":{"lessons":[],"scores":{},"skills":[]},"usage":null,"work":null,"home":null}"#)
             case ("GET", "/api/mentions"), ("PUT", "/api/mentions"): return (200, mentions(now: now))

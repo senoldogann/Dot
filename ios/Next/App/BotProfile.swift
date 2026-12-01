@@ -450,7 +450,7 @@ struct BotComputerRow: View {
 
     private func open() {
         for row in bot.chats {
-            if let facts = liveRunFacts(model.chat(row.summary.id)) {
+            if let facts = liveRunFacts(model.chat(row.summary.id), chosen: nil) {
                 live = LiveCover(follow: LiveFollow(run: facts.run, surface: facts.surface), facts: facts)
                 return
             }
@@ -474,7 +474,7 @@ struct LiveCoverScreen: View {
     @Environment(AppModel.self) private var model: AppModel
 
     var body: some View {
-        RunLiveScreen(follow: follow, facts: facts, close: close)
+        RunLiveScreen(follow: follow, facts: facts, menu: [], close: close)
             .onAppear { if let api = model.settingsAPI { follow.start(api: api) } }
             .onDisappear { follow.stop() }
     }
