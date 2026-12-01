@@ -70,6 +70,8 @@ def test_the_command_takes_the_shells_default_time_and_never_more_than_its_most(
     assert schedule_command(goal, _SHELL) is None
 
 
+# The shell's guard reads paths as macOS's kernel names them (O_EVTONLY): Linux leaves this one out.
+@pytest.mark.macos
 def test_making_one_is_weighed_as_its_command_at_least_medium_and_lasting(tmp_path: Path) -> None:
     reads: ActionInfo = classify_shell(ShellArgs(command="ls", cwd=None, timeout_s=None), tmp_path, (), ())
     made: ActionInfo = command_create_action("Daily", "every day at 09:00", reads)
