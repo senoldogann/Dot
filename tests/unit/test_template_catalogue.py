@@ -17,6 +17,8 @@ from dotagent.agent.template_profile import (
     category_of,
     draft_of_greyling,
     draft_of_markdown,
+    profile_address,
+    readable_type,
     schedule_of,
 )
 from dotagent.agent.templates import BROWSER_TOOLS, MAILBOX_TOOLS, TEMPLATES, TEXT_TOOLS, WEB_TOOLS
@@ -202,3 +204,18 @@ def test_plain_instructions_are_read_with_no_name_for_the_owner_to_give() -> Non
     assert draft.role == "Summarise the notes I paste into three bullet points"
     assert draft.tools == TEXT_TOOLS
     assert draft.needs == "What you give it in the chat"
+
+
+def test_an_address_is_read_as_its_raw_file_and_another_kind_is_refused() -> None:
+    """Item 2287: a file's page on GitHub is read as its raw file; an http(s) address as it is, without its fragment;
+    another scheme, an address with a password, or none at all is refused."""
+    assert (
+        profile_address("https://github.com/mergisi/awesome-grokbot/blob/main/bots/marketing/x/PROFILE.md#top")
+        == "https://raw.githubusercontent.com/mergisi/awesome-grokbot/main/bots/marketing/x/PROFILE.md"
+    )
+    assert profile_address(" https://example.com/bots/a.md?v=1#x ") == "https://example.com/bots/a.md?v=1"
+    for refused in ("file:///etc/hosts", "ftp://example.com/a.md", "https://user:secret@example.com/a.md", "a.md"):
+        with pytest.raises(InvalidValueError):
+            profile_address(refused)
+    assert readable_type("text/plain") and readable_type("text/markdown") and readable_type("application/x-yaml")
+    assert not readable_type("text/html")

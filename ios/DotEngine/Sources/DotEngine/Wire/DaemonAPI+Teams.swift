@@ -133,6 +133,12 @@ public func templateAnswers(_ answers: [String]) -> [String]? {
 
 private struct TemplateUseBody: Encodable { let answers: [String] }
 
+/// What an import reads (item 2287): pasted text, or the address of a file; the other is empty.
+private struct TemplateImportBody: Encodable {
+    let text: String
+    let url: String
+}
+
 /// The schedule a template suggests, added switched off (item 464), so the owner reads its goal before it runs.
 private struct SuggestedSchedule: Encodable {
     let name: String
@@ -166,6 +172,11 @@ extension DaemonAPI {
     /// The catalogue's bots to start from (item 2286), in the gallery's order.
     public func templateCatalogue() async throws(DaemonRequestError) -> [BotTemplate] {
         try await get("/api/agent-templates/catalogue", query: [])
+    }
+
+    /// A draft of a bot from a profile's text or the address of its file (item 2287); nothing is made.
+    public func importTemplate(text: String, url: String) async throws(DaemonRequestError) -> BotDraft {
+        try await send("POST", "/api/agent-templates/import", body: Self.json(TemplateImportBody(text: text, url: url)))
     }
 
     /// A bot made from a template, with the owner's answers to its questions in its instructions.

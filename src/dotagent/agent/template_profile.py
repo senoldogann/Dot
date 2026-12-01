@@ -14,6 +14,7 @@ import hashlib
 import re
 from collections.abc import Sequence
 from typing import Final
+from urllib.parse import SplitResult, urlsplit, urlunsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -455,6 +456,46 @@ def draft_of_text(text: str, source: str, known: Sequence[str]) -> BotDraft:
             {"chars": len(draft.instructions), "limit": MOST_INSTRUCTION_CHARS},
         )
     return draft
+
+
+# The media types an import reads (item 2287): a file's text, Markdown or YAML. A web page is none of them.
+_READ_TYPES: Final[frozenset[str]] = frozenset(
+    {
+        "text/plain",
+        "text/markdown",
+        "text/x-markdown",
+        "text/yaml",
+        "text/x-yaml",
+        "application/yaml",
+        "application/x-yaml",
+        "application/octet-stream",
+    }
+)
+
+
+def profile_address(raw: str) -> str:
+    """The address an import reads ``raw`` at: an http(s) address, a file's page on GitHub
+    (``github.com/<owner>/<repo>/blob/<ref>/<path>``) read as its raw file. Any other kind of address, one with a user
+    name or password, or none at all is refused."""
+    try:
+        parts: SplitResult = urlsplit(raw.strip())
+        credentials: bool = parts.username is not None or parts.password is not None
+    except ValueError as exc:
+        raise InvalidValueError("the address is malformed", {"url": raw}) from exc
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise InvalidValueError("give the address of a file on the web, starting with https://", {"url": raw})
+    if credentials:
+        raise InvalidValueError("an address with a user name or password is not read", {"url": raw})
+    pieces: list[str] = parts.path.split("/")
+    if parts.hostname.casefold() in ("github.com", "www.github.com") and len(pieces) > 5 and pieces[3] == "blob":
+        path: str = "/".join([pieces[1], pieces[2], *pieces[4:]])
+        return urlunsplit(("https", "raw.githubusercontent.com", f"/{path}", "", ""))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
+
+
+def readable_type(media_type: str) -> bool:
+    """Whether an answer of ``media_type`` is a file an import reads: text, Markdown or YAML, not a web page."""
+    return media_type.casefold() in _READ_TYPES
 
 
 # The faces of the catalogue's bots: a colour for each category, a shape and an expression by the template's id.

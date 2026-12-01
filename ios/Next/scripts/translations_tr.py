@@ -20,6 +20,20 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2287: import a bot from a pasted profile or the address of its file.
+    "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.": "GitHub'daki bir dosya sayfası ham dosyası olarak okunur; bir web sayfası okunmaz. Oluştur'a basana kadar hiçbir şey oluşturulmaz.",
+    "From the text you pasted": "Yapıştırdığın metinden",
+    "Give it every action": "Ona her eylemi ver",
+    "Import from text or a link": "Metinden ya da bağlantıdan içe aktar",
+    "Imported": "İçe aktarılan",
+    "It gets every action, as a bot you write does.": "Senin yazdığın bir bot gibi her eylemi alır.",
+    "It needs: %@": "İhtiyaç duyduğu: %@",
+    "It starts with only the actions its job leans on: %@.": "Yalnızca işinin dayandığı eylemlerle başlar: %@.",
+    "Its words are someone else's: read them, change what you like. Nothing is made and nothing runs until you press Create.": "Sözleri başkasına ait: oku, istediğini değiştir. Oluştur'a basana kadar hiçbir şey oluşturulmaz ve çalışmaz.",
+    "Or the address of its file": "Ya da dosyasının adresi",
+    "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.": "Bir botun profilini (bir PROFILE.md, --- başlıklı Markdown) ya da düz talimatlarını yapıştır.",
+    "Profile or instructions": "Profil ya da talimatlar",
+    "Read it": "Oku",
     # Item 2286: the catalogue of ready-made bots, by category, with a search.
     "Bots other people wrote for Grok Bot and shared under an open licence, in Dot's words. Each starts with only the actions its page lists.": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar.",
     "By %@, %@": "%1$@, %2$@ lisansı",

@@ -12650,6 +12650,36 @@ span.sent-picture {
   text-decoration: underline;
 }
 
+/* What an import read (item 2287), above the new bot's fields: where from, what it needs, and that nothing runs yet. */
+.agent-draft-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.agent-draft-note > .icon {
+  flex: none;
+  margin-top: var(--space-half);
+}
+
+.agent-draft-note p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-draft-note p + p {
+  margin-top: var(--space-1);
+}
+
+/* Where a bot's instructions came from, on its page (items 2286 and 2287): the address in full, wrapped. */
+.agent-source {
+  overflow-wrap: anywhere;
+}
+
+.agent-source a {
+  color: inherit;
+}
+
 /* A team (item 504): a card as a template's, the faces and names of its agents under its name and what it does, and
    Use team at its foot; on a phone, Use at its top right as a template's. */
 .team-card {

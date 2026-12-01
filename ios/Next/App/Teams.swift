@@ -320,3 +320,78 @@ private struct BotTemplatePage: View {
         }
     }
 }
+
+/// Import from text or a link (item 2287): a profile's text pasted, or the address of its file; the Mac reads it into a
+/// draft, which fills the new bot's form for the owner to check. Nothing is made here, and the Mac's refusal (a web
+/// page, a key in the text, an address it cannot reach) is said on this page.
+struct ImportBotPage: View {
+    let read: (BotDraft) -> Void
+    @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.dismiss) private var dismiss: DismissAction
+    @State private var text: String = ""
+    @State private var address: String = ""
+    @State private var reading: Bool = false
+    @State private var problem: SettingsFailure?
+
+    /// An address's form, the same in every language.
+    private let addressExample: String = "https://github.com/…/PROFILE.md"
+
+    private var given: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        SettingsScroll(title: String(localized: "Import from text or a link", comment: "New bot: reads a shared profile into the form (item 2287)")) {
+            if let problem { FailureBanner(failure: problem, macPlace: agentsOnTheMac, retry: nil) }
+            GroupedSection(
+                header: String(localized: "Profile or instructions", comment: "Import: the field of a pasted profile"),
+                footer: String(
+                    localized: "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.",
+                    comment: "Import: what the text field takes")
+            ) {
+                TextField(String(localized: "Profile or instructions", comment: "Import: the field of a pasted profile"), text: $text, axis: .vertical)
+                    .textRole(.body)
+                    .lineLimit(6...16)
+                    .padding(Space.groupedGutter)
+                    .accessibilityIdentifier("import.text")
+            }
+            GroupedSection(
+                header: String(localized: "Or the address of its file", comment: "Import: the field of a profile's address"),
+                footer: String(
+                    localized: "A file's page on GitHub is read as its raw file; a web page is not read. Nothing is made until you press Create.",
+                    comment: "Import: what the address field takes")
+            ) {
+                TextField(addressExample, text: $address)
+                    .textRole(.body)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, Space.groupedGutter)
+                    .frame(minHeight: Metric.row)
+                    .accessibilityIdentifier("import.address")
+            }
+            Button(String(localized: "Read it", comment: "Import: reads the profile into the new bot's form")) { readIt() }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!given || reading)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("import.read")
+        }
+    }
+
+    private func readIt() {
+        guard given, !reading else { return }
+        reading = true
+        problem = nil
+        let pasted: String = text
+        let link: String = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        Task {
+            switch await model.write({ api throws(DaemonRequestError) in
+                try await api.importTemplate(text: link.isEmpty ? pasted : "", url: link)
+            }) {
+            case .success(let draft):
+                read(draft)
+                dismiss()
+            case .failure(let box): problem = box.failure
+            }
+            reading = false
+        }
+    }
+}

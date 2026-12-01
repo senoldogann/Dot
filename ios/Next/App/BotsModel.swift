@@ -73,11 +73,12 @@ extension AppModel {
         }
     }
 
-    /// Makes a bot from its name and what it should do, then starts its first meeting (item 993): it greets the owner
-    /// in its role and asks one question. The new agent's record, or why it could not be made; a meeting that could not
+    /// Makes a bot from the new bot's form (`AgentRequest.newBot`, or `drafted` for an import, item 2287; `nil` when its
+    /// name was left empty), then starts its first meeting (item 993): it greets the owner in its role and asks one
+    /// question. The new agent's record, or why it could not be made; a meeting that could not
     /// start leaves the agent made, and its chat says why (`welcomeProblems`).
-    func createBot(name: String, does: String, instructions: String) async -> Result<AgentRecord, SettingsFailureBox> {
-        guard let request: AgentRequest = AgentRequest.newBot(name: name, does: does, instructions: instructions) else {
+    func createBot(_ request: AgentRequest?) async -> Result<AgentRecord, SettingsFailureBox> {
+        guard let request else {
             return .failure(SettingsFailureBox(failure: .other(String(localized: "A bot needs a name.", comment: "New bot: the name was left empty"))))
         }
         let made: Result<AgentRecord, SettingsFailureBox> = await write { api throws(DaemonRequestError) in try await api.createAgent(request) }

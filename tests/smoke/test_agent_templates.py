@@ -303,6 +303,101 @@ async def test_the_catalogue_shows_by_category_with_a_search_and_its_bot_gets_on
                 await browser.close()
 
 
+# A profile as awesome-grokbot writes one (item 2287): its front matter names Slack, which Dot reads in its Chrome.
+SHARED_PROFILE: str = """---
+name: Brand Pulse
+integrations: [Slack]
+---
+
+# Brand Pulse
+
+You are Brand Pulse, a Grok Bot that reads public mentions of the brand on the web and drafts a short digest.
+
+## Never
+- Do not reply to anyone
+"""
+
+
+async def _open_import(page: Page) -> Locator:
+    """Import from text or a link, under the Agents page's "…": its dialog."""
+    more: Locator = page.get_by_role("button", name="More actions")
+    await more.scroll_into_view_if_needed()
+    await page.evaluate(_STILL)
+    await more.click()
+    await page.get_by_role("menuitem", name="Import from text or a link").click()
+    dialog: Locator = page.get_by_role("dialog", name="Import from text or a link")
+    await expect(dialog).to_be_visible()
+    return dialog
+
+
+@pytest.mark.browser
+async def test_an_imported_profile_opens_the_new_bot_form_as_a_draft_with_only_the_actions_its_job_leans_on(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2287: pasted text becomes the new bot's form filled in, saying where it came from and that nothing runs
+    before Create, its actions those its words lean on (Dot's Chrome for Slack, the web, files, notes, drafts) and not
+    the shell; no bot is made until Create, and Create makes it with those actions and no more. Text that holds a key is
+    refused in the dialog, and nothing is made. The dialog and the form fit a phone."""
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                page: Page = await _open(browser, address, "/agents", 1280, "light")
+                dialog: Locator = await _open_import(page)
+                await dialog.get_by_label("Profile or instructions").fill(
+                    "Call the service with api_key: sk-live-0123456789abcdefghijABCD."
+                )
+                await dialog.get_by_role("button", name="Read it").click()
+                await expect(dialog.get_by_role("alert")).to_contain_text("password, a key or a token")
+                await dialog.get_by_label("Profile or instructions").fill(SHARED_PROFILE)
+                await page.screenshot(path=tmp_path / "import-dialog-1280-light.png")
+                await dialog.get_by_role("button", name="Read it").click()
+                await expect(dialog).to_be_hidden()
+
+                editor: Locator = page.locator(".agent-editor")
+                await expect(editor.get_by_label("Name")).to_have_value("Brand Pulse")
+                await expect(editor.get_by_label("Role")).to_have_value(
+                    "Reads public mentions of the brand on the web and drafts a short digest"
+                )
+                await expect(editor.locator(".agent-draft-note")).to_contain_text(
+                    "A draft read from the text you pasted."
+                )
+                await expect(editor.locator(".agent-draft-note")).to_contain_text("Slack in Dot's Chrome, signed in")
+                await expect(editor.get_by_label("Never does")).to_have_value("Reply to anyone")
+                await expect(editor.locator(".tool-pick input[value='browser_open']")).to_be_checked()
+                await expect(editor.locator(".tool-pick input[value='web_search']")).to_be_checked()
+                await expect(editor.locator(".tool-pick input[value='shell']")).not_to_be_checked()
+                await expect(editor.locator(".tool-pick-all input")).not_to_be_checked()
+                ticked: list[str] = await editor.locator(".tool-picks input:checked").evaluate_all(
+                    "boxes => boxes.map((box) => box.value)"
+                )
+                assert await runtime.store.list_agents() == [], "nothing is made before Create"
+                await page.screenshot(path=tmp_path / "import-form-1280-light.png", full_page=True)
+
+                phone: Page = await _open(browser, address, "/agents", 390, "dark")
+                phone_dialog: Locator = await _open_import(phone)
+                await phone_dialog.get_by_label("Profile or instructions").fill(SHARED_PROFILE)
+                await phone_dialog.get_by_role("button", name="Read it").click()
+                await expect(phone.locator(".agent-editor .agent-draft-note")).to_be_visible()
+                assert await _overflow(phone) <= 0
+                await phone.screenshot(path=tmp_path / "import-form-390-dark.png", full_page=True)
+                await phone.close()
+
+                await editor.get_by_role("button", name="Create bot").click()
+                deadline: float = time.monotonic() + WAIT_S
+                while not await runtime.store.list_agents():
+                    assert time.monotonic() < deadline, "the bot was never made"
+                    await asyncio.sleep(0.1)
+                made: AgentRecord = (await runtime.store.list_agents())[0]
+                assert made.name == "Brand Pulse"
+                assert sorted(made.tools) == sorted(ticked), "the bot has the actions ticked, not every action"
+                assert "shell" not in made.tools
+                assert made.source == ""
+                await page.close()
+            finally:
+                await browser.close()
+
+
 async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_the_same_agent_in_another_home(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:

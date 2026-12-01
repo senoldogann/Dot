@@ -78,4 +78,27 @@ final class TeamsTests: XCTestCase {
         XCTAssertEqual(templateGroups(shelf, query: "dot's own", label: label, own: "Dot's own").map(\.id), [""])
         XCTAssertTrue(templateGroups(shelf, query: "nothing like it", label: label, own: "Dot's own").isEmpty)
     }
+
+    /// Item 2287: an import's draft is read as the daemon writes it, and the bot made from it names the draft's actions
+    /// (or none, every action, when the owner gave it every one) and keeps where its words came from.
+    func testAnImportsDraftMakesABotWithItsActionsAndItsSource() throws {
+        let data: Data = Data(
+            #"""
+            {"name":"Brand Pulse","role":"Reads mentions","instructions":"You are Brand Pulse.","refuses":["Reply to anyone","Post"],
+             "tools":["read_file","web_fetch"],"needs":"The web","source":"https://raw.githubusercontent.com/a/b/main/PROFILE.md"}
+            """#.utf8)
+        let draft: BotDraft = try JSONDecoder().decode(BotDraft.self, from: data)
+        let request: AgentRequest = try XCTUnwrap(
+            AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: draft.refuses, tools: draft.tools, source: draft.source))
+        let sent: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
+        XCTAssertEqual(sent["tools"] as? [String], ["read_file", "web_fetch"])
+        XCTAssertEqual(sent["refuses"] as? String, "Reply to anyone\nPost")
+        XCTAssertEqual(sent["source"] as? String, draft.source)
+        let every: AgentRequest = try XCTUnwrap(
+            AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: [], tools: nil, source: ""))
+        let open: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(every)) as? [String: Any])
+        XCTAssertNil(open["tools"], "every action: none named")
+        XCTAssertNil(open["source"], "pasted text has no address")
+        XCTAssertNil(AgentRequest.drafted(name: " ", does: "", instructions: "", refuses: [], tools: nil, source: ""))
+    }
 }

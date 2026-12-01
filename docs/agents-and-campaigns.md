@@ -182,6 +182,23 @@ licence and url), and `POST /api/agent-templates/{id}/use` takes a catalogue id 
 template** shows the same groups with a search, and a catalogue bot's page says where it comes from and the actions it
 starts with.
 
+**Import from text or a link** (item 2287), under the "…" of the Bots page beside **Import a bot**, reads a bot someone
+shared that is not in the catalogue: paste its profile (a `PROFILE.md`, Markdown with its `---` front matter, a
+`template.yaml` of grok-bot-templates' form, or plain instructions), or give the address of its file. Dot reads it as the
+catalogue's are read (the same words and actions) and opens the new bot's form filled with it, saying where it came from,
+what it needs and that nothing is made or runs until **Create**; nothing is made before. The form's actions are the ones
+its words lean on, ticked, never every action; **All actions** gives it every one, your choice. A name it lacks is yours
+to give. An address is read on the Mac by the web tools' client: http or https alone, a file's page on GitHub
+(`github.com/<owner>/<repo>/blob/…`) read as its raw file, public addresses only (unless `[web] allow_private_hosts` is
+on), every redirect checked as the first request, the web tools' time limit, and 400 KB at most. A web page (HTML), an
+error answer, a file too long, an address with a password, and text that holds what looks like a key, a token or a
+password are refused in the dialog with why. The bot keeps the address as its `source`, which its page shows under its
+role as **Instructions from**; one made from pasted text keeps none. The API: `POST /api/agent-templates/import` with
+`text` or `url`, one of them, answers the draft (`name`, `role`, `instructions`, `refuses`, `tools`, `needs`, `source`);
+`POST /api/agents` takes its `source`. The phone's "+" has **Import from text or a link** too: the text or the address,
+**Read it**, and the new bot's form filled, with where it came from, what it needs, and its actions, which **Give it
+every action** lifts.
+
 **Teams** (item 504) shows four teams, each a few templates whose bots work side by side: the Content team (Research
 Desk, Copy Editor), the Engineering team (Bug Reproduction, Reviewer, Release QA), the Growth team (Competitor Watch,
 Paid Media, Product Performance, Sales Outbound) and the Office team (Chief of Staff, Expense Manager). Each card says

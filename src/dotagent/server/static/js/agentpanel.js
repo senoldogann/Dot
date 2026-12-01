@@ -114,6 +114,7 @@ export function agentPanel({ agent }) {
     closeForm();
     form = agentForm({
       record,
+      draft: null,
       onSaved: (saved) => {
         record = saved;
         closeForm();

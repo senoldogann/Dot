@@ -18,6 +18,7 @@ from dotagent.agent.skill_history import VersionDetail
 from dotagent.agent.skill_proposals import ProposalView
 from dotagent.agent.team_load import BotLoad
 from dotagent.agent.team_review import ReviewEvery, TeamReview
+from dotagent.agent.template_profile import MOST_PROFILE_CHARS
 from dotagent.agent.templates import MOST_TEMPLATE_QUESTIONS, TEMPLATE_ANSWER_CHARS
 from dotagent.agent.welcome import LANGUAGE_CHARS
 from dotagent.browser.look import PageLook
@@ -1188,6 +1189,19 @@ class AgentRequest(FrozenModel):
     # Where a new agent's instructions came from (item 2286): the address of a template or an import, an http(s) one;
     # empty or left out for the owner's own. A change of an agent keeps the one it has.
     source: str = Field(default="", max_length=SOURCE_CHARS, pattern=r"^(https?://\S+)?$")
+
+
+class TemplateImport(FrozenModel):
+    """What the owner imports a bot from (item 2287): text they pasted, or the address of a file, one of the two."""
+
+    text: str = Field(default="", max_length=MOST_PROFILE_CHARS)
+    url: str = Field(default="", max_length=SOURCE_CHARS)
+
+    @model_validator(mode="after")
+    def _one_of_them(self) -> Self:
+        if (self.text.strip() == "") == (self.url.strip() == ""):
+            raise ValueError("give either the text of a profile or the address of one, not both")
+        return self
 
 
 class TemplateUse(FrozenModel):

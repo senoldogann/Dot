@@ -578,10 +578,11 @@ function toolPicks(names, chosen) {
 }
 
 /**
- * The form that makes an agent (`record` null) or changes one. `onSaved(record)` runs with the saved agent; `onCancel`
- * closes the form.
+ * The form that makes an agent (`record` null) or changes one. `draft`, for a new one, is what an import read (item
+ * 2287): the form opens filled with it, the actions its words lean on ticked rather than every action, and says where
+ * it came from; nothing is made until Create. `onSaved(record)` runs with the saved agent; `onCancel` closes the form.
  */
-export function agentForm({ record, onSaved, onCancel }) {
+export function agentForm({ record, draft, onSaved, onCancel }) {
   const defaults = getSnapshot().status;
   const name = el("input", { class: "input", type: "text", maxlength: "60", autocomplete: "off", placeholder: t("views.agents.scout"), "aria-label": t("views.agents.name") });
   const role = el("input", { class: "input", type: "text", maxlength: "120", autocomplete: "off", placeholder: t("views.agents.findsAndChecksSources"), "aria-label": t("views.agents.role") });
@@ -682,7 +683,9 @@ export function agentForm({ record, onSaved, onCancel }) {
   const toolsLoaded = api
     .get("/tools")
     .then((names) => {
-      picks = toolPicks(names, record === null ? [] : record.tools);
+      // A draft's actions, as it names them: never every action for words that came from outside (item 2287). An empty
+      // list would tick every box, so a draft whose actions this home lacks ticks none and asks for them at Create.
+      picks = toolPicks(names, record !== null ? record.tools : draft === null ? [] : draft.tools);
       tools.replaceChildren(picks.element);
       toolsListed = true;
     })
@@ -694,7 +697,28 @@ export function agentForm({ record, onSaved, onCancel }) {
     role.value = record.role;
     instructions.value = record.instructions;
     refuses.value = record.refuses ?? "";
+  } else if (draft !== null) {
+    name.value = draft.name;
+    role.value = draft.role;
+    instructions.value = draft.instructions;
+    refuses.value = draft.refuses.join("\n");
   }
+  // What an import read, said above the fields (item 2287): where from, what it needs, and that nothing runs yet.
+  const drafted =
+    draft === null
+      ? null
+      : el(
+          "div",
+          { class: "note agent-draft-note", dataset: { draftSource: draft.source } },
+          icon("info"),
+          el(
+            "div",
+            null,
+            el("p", null, draft.source === "" ? t("views.agents.draftFromYourText") : t("views.agents.draftFromAddress", { address: draft.source })),
+            el("p", null, t("views.agents.draftNeeds", { needs: draft.needs })),
+            el("p", null, t("views.agents.draftNothingRunsUntil")),
+          ),
+        );
   // The writer (item 2150) turns the name, the role line and what the box holds into instructions, for the actions
   // ticked (all of them, said as null, when the boxes widen the agent).
   const writer = instructionsWriter({
@@ -750,6 +774,8 @@ export function agentForm({ record, onSaved, onCancel }) {
       // Y5).
       tools: picks.widens() ? null : picked,
       look: look.value(),
+      // Where a new bot's words came from (item 2287), kept on it; a change keeps what it has.
+      source: record === null && draft !== null ? draft.source : "",
     };
     save.disabled = true;
     try {
@@ -770,6 +796,7 @@ export function agentForm({ record, onSaved, onCancel }) {
     el(
       "div",
       { class: "card-pad stack" },
+      drafted,
       el(
         "div",
         { class: "form-grid" },
@@ -1186,6 +1213,7 @@ function mountList(root, ctx) {
     closeEditor();
     editor = agentForm({
       record: null,
+      draft: null,
       // An agent just made meets you at once in its first chat (item 993): it greets you in its role and asks what you
       // want from it.
       onSaved: (saved) => attempt(() => meet(saved, ctx)),
@@ -1208,6 +1236,40 @@ function mountList(root, ctx) {
       agents: owners,
       chosen,
       onSaved: (saved) => ctx.navigate(`/teams/${saved.id}`),
+      onCancel: closeEditor,
+    });
+    editorSlot.replaceChildren(editor.element);
+    editor.element.scrollIntoView({ block: "start", behavior: "smooth" });
+    editor.focus();
+  }
+
+  /**
+   * A bot read from a profile the owner pastes or the address of one (item 2287), opened in the new bot's form as a
+   * draft to read, change and save; the dialog shows why the daemon could not read it, and nothing is made.
+   */
+  async function openImport() {
+    const text = el("textarea", { class: "textarea", rows: "8", "aria-label": t("views.agents.profileText"), placeholder: t("views.agents.pasteAProfile") });
+    const url = el("input", { class: "input", type: "url", autocomplete: "off", "aria-label": t("views.agents.profileAddress"), placeholder: t("views.agents.profileAddressExample") });
+    let draft = null;
+    const { closed } = formDialog({
+      title: t("views.agents.importFromTextOrALink"),
+      description: t("views.agents.importDescription"),
+      body: [field(t("views.agents.profileText"), text, ""), field(t("views.agents.profileAddress"), url, t("views.agents.profileAddressHint"))],
+      submitLabel: t("views.agents.readIt"),
+      valid: () => (text.value.trim() === "") !== (url.value.trim() === ""),
+      onSubmit: async () => {
+        draft = await api.post("/agent-templates/import", url.value.trim() === "" ? { text: text.value } : { url: url.value.trim() });
+        return true;
+      },
+    });
+    if (!(await closed) || draft === null || disposed) {
+      return;
+    }
+    closeEditor();
+    editor = agentForm({
+      record: null,
+      draft,
+      onSaved: (saved) => attempt(() => meet(saved, ctx)),
       onCancel: closeEditor,
     });
     editorSlot.replaceChildren(editor.element);
@@ -1240,6 +1302,7 @@ function mountList(root, ctx) {
       items: [
         { label: t("views.agents.newTeam"), icon: "users", title: t("views.agents.putAgentsOfYoursTogether"), run: () => attempt(() => openTeamEditor()) },
         { label: t("views.agents.importAnAgent"), icon: "upload", title: t("views.agents.makeAnAgentFromA"), run: () => chooser.click() },
+        { label: t("views.agents.importFromTextOrALink"), icon: "link", title: t("views.agents.makeABotFromAProfile"), run: () => attempt(openImport) },
         "separator",
         { label: t("views.agents.handoffs"), icon: "branch", title: t("views.agents.todaySMessagesBetweenAgents"), run: () => ctx.navigate("/team") },
       ],
@@ -1503,6 +1566,16 @@ function who(record, face, overload) {
     el("div", { class: "home-name" }, record.name),
     record.role === "" ? null : el("p", { class: "home-greeting" }, record.role),
     record.made_by === null ? null : el("p", { class: "home-greeting agent-made" }, t("views.agents.madeByDotInOne")),
+    // Where its instructions came from (items 2286 and 2287): a template of the catalogue or an import.
+    (record.source ?? "") === ""
+      ? null
+      : el(
+          "p",
+          { class: "home-greeting agent-source" },
+          t("views.agents.instructionsFrom"),
+          " ",
+          el("a", { href: record.source, target: "_blank", rel: "noopener noreferrer" }, record.source),
+        ),
     record.paused_at === null
       ? null
       : el(
@@ -1797,6 +1870,7 @@ function mountPage(root, ctx, agentId) {
     closeForm();
     form = agentForm({
       record,
+      draft: null,
       onSaved: () => attempt(reload),
       onCancel: () => greet(record),
     });
