@@ -4,8 +4,8 @@ import Foundation
 // web's own rule (`views/run.js`), so the phone offers what the web offers, on the same routes.
 
 /// The sources of a run that carries no message of the owner's (`history.js`): a resumed run, Dot's welcome, a note
-/// about a command in the background, a work order's attempt.
-let runsWithoutOwnersWords: Set<String> = ["resume", "welcome", "background", "work_order"]
+/// about a command in the background, a work order's attempt, a helper's report (item 2329).
+let runsWithoutOwnersWords: Set<String> = ["resume", "welcome", "background", "work_order", "helper_report"]
 
 /// How a run whose model declined its task ended (`RunRecord.end_reason`, web `restartline.js` `MODEL_REFUSED`).
 let modelRefused: String = "model_refused"

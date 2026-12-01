@@ -69,6 +69,8 @@ final class MessageActionsTests: XCTestCase {
         XCTAssertFalse(ownerMessageOffer(run: helper, chatWorking: false).canRewind, "a helper's goal is not the owner's message")
         let resumed: RunRecord = try run(id: "run_d", status: "done", source: "resume", parent: nil, rewindable: true, follows: nil)
         XCTAssertFalse(ownerMessageOffer(run: resumed, chatWorking: false).canRewind, "a resumed run carries no words of the owner's")
+        let reported: RunRecord = try run(id: "run_f", status: "done", source: "helper_report", parent: nil, rewindable: true, follows: nil)
+        XCTAssertFalse(ownerMessageOffer(run: reported, chatWorking: false).canRewind, "a helper's report is not the owner's message (item 2329)")
         let reaction: RunRecord = try run(id: "run_e", status: "done", source: "ui", parent: nil, rewindable: true, follows: "thumbs_down")
         XCTAssertFalse(ownerMessageOffer(run: reaction, chatWorking: false).canRewind)
         XCTAssertEqual(runOfOwnerMessage("u:run_a"), "run_a")

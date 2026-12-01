@@ -532,6 +532,7 @@ export const EN_APP = {
   "drafts.lengthDraftsWaitTickThe": "{length} drafts wait: tick the ones to send together",
   "drafts.lengthOfLength2DraftsTicked": "{length} of {length2} drafts ticked",
   "drafts.sendTicked": "Send ticked",
+  "drafts.row": "Drafts",
   "drafts.sendLength": "Send {length}",
   // failsafe.js
   "failsafe.countTask": "{count} task",
@@ -714,6 +715,7 @@ export const EN_APP = {
   "history.cutCutOff": "{cut} cut off",
   "history.whatThisTaskDidCould": "What this task did could not be shown: {message}",
   "history.openTask": "Open task",
+  "history.helperReported": "A helper reported back",
   "history.thisTaskIsStillGoing": "This task is still going.",
   "history.continuedWhereTheTaskAbove": "Continued where the task above was cut off",
   "history.earlierInThisConversation": "Earlier in this conversation",

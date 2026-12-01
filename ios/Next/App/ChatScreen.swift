@@ -473,6 +473,8 @@ struct ChatScreen: View {
             .swipeToQuote(text, quote: quoteMessage)
         case .note(_, let text):
             DotNoteRow(text: text)
+        case .helperReport(_, let text):
+            HelperReportRow(text: text)
         case .modelSwitched(_, let from, let to, let reason):
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentSaid(_, let agentId, _, let text):

@@ -1785,6 +1785,17 @@
         }
       }
     },
+    "A helper reported back": {
+      "comment": "Chat: a helper that worked in the background brought its report; tap to read it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir yardımcı raporunu getirdi"
+          }
+        }
+      }
+    },
     "A key goes to your Mac and is never shown again, here or on the Mac: only its last four characters.": {
       "comment": "AI services: what the page shows of a key",
       "localizations": {
@@ -7140,6 +7151,17 @@
         }
       }
     },
+    "Drafts": {
+      "comment": "VoiceOver: a row of draft cards in the chat that slides sideways",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taslaklar"
+          }
+        }
+      }
+    },
     "Drag a row by its handle to change the order.": {
       "comment": "This chat's section list: how to reorder (item 2174)",
       "localizations": {
@@ -8280,6 +8302,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un sorduklarını katla"
+          }
+        }
+      }
+    },
+    "Folded": {
+      "comment": "VoiceOver: a folded row is closed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
           }
         }
       }
@@ -13612,7 +13645,7 @@
       }
     },
     "Open": {
-      "comment": "Self-repair: a problem that is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
+      "comment": "Self-repair: a problem that is open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
       "localizations": {
         "tr": {
           "stringUnit": {
