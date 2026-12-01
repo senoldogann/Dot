@@ -492,10 +492,17 @@ async def test_the_chats_have_no_heading_and_select_stands_on_the_line_of_their_
     await expect(sidebar.get_by_role("heading", name="Chats")).to_have_count(0)
     select: Locator = sidebar.get_by_role("button", name="Select", exact=True)
     await expect(select).to_be_visible()
-    first: Locator = sidebar.locator(".side-runs .side-group > .side-label").first
-    label = await first.bounding_box()
-    button = await select.bounding_box()
-    assert label is not None and button is not None
+    # Both boxes in one frame: the Bots section above the list arrives with its own request and moves the list down
+    # between two separate reads.
+    label, button = await page.evaluate(
+        """() => [
+            document.querySelector('#sidebar .side-runs .side-group > .side-label'),
+            document.querySelector('#sidebar .side-list-head > button'),
+        ].map((node) => {
+            const box = node.getBoundingClientRect();
+            return { x: box.x, y: box.y, height: box.height };
+        })"""
+    )
     assert abs((label["y"] + label["height"] / 2) - (button["y"] + button["height"] / 2)) <= 4, (label, button)
     assert button["x"] > label["x"] + 100, (label, button)
     await page.context.close()

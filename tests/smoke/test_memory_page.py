@@ -9,6 +9,7 @@ import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import TypedDict
 
 import pytest
 import pytest_asyncio
@@ -265,6 +266,35 @@ async def test_the_memory_page_fits_a_phone(browser: Browser, address: str, runt
             await page.close()
 
 
+class _Box(TypedDict):
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class _Boxes(TypedDict):
+    choices: list[_Box]
+    group: _Box
+    search: _Box
+    card: _Box
+
+
+_BOXES = """() => {
+    const box = (node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { x, y, width, height };
+    };
+    const group = document.querySelector('[role="group"][aria-label="Show notes"]');
+    return {
+        choices: [...group.querySelectorAll("button")].map(box),
+        group: box(group),
+        search: box(document.querySelector('input[placeholder="Search notes"]')),
+        card: box(document.querySelector(".note-card")),
+    };
+}"""
+
+
 async def test_in_any_window_the_choices_keep_one_line_and_the_search_goes_under_them(
     browser: Browser, address: str, runtime: Runtime, tmp_path: Path
 ) -> None:
@@ -276,14 +306,11 @@ async def test_in_any_window_the_choices_keep_one_line_and_the_search_goes_under
         page: Page = await _open(browser, address, width)
         try:
             await expect(_choice(page, "From outside content")).to_be_visible()
-            choices: list[Locator] = await page.get_by_role("group", name="Show notes").get_by_role("button").all()
-            boxes = [await choice.bounding_box() for choice in choices]
-            assert all(box is not None for box in boxes), boxes
-            assert len({round(box["y"]) for box in boxes if box is not None}) == 1, (width, boxes)
-            group = await page.get_by_role("group", name="Show notes").bounding_box()
-            search = await page.get_by_placeholder("Search notes").bounding_box()
-            card = await page.locator(".note-card").bounding_box()
-            assert group is not None and search is not None and card is not None
+            # Every box in one frame: what loads above the choices moves them down between two separate reads.
+            seen: _Boxes = await page.evaluate(_BOXES)
+            boxes, group, search, card = seen["choices"], seen["group"], seen["search"], seen["card"]
+            assert len(boxes) == 4, boxes
+            assert len({round(box["y"]) for box in boxes}) == 1, (width, boxes)
             beside: bool = abs(search["y"] + search["height"] / 2 - (group["y"] + group["height"] / 2)) <= 2
             assert beside or search["y"] >= group["y"] + group["height"], (width, group, search)
             assert max(group["x"] + group["width"], search["x"] + search["width"]) <= card["x"] + card["width"] + 1
