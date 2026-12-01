@@ -4,11 +4,12 @@ over its own card, and nothing else."""
 import base64
 import hashlib
 import json
+from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from dotagent.payments.keys import KeysFile, Passkey, is_payment, proves
+from dotagent.payments.keys import KeysFile, Passkey, PaymentKeys, is_payment, proves
 from dotagent.payments.proof import PaymentProof, b64url, payment_challenge, payment_message
 from dotagent.store.models import ApprovalRecord
 
@@ -92,3 +93,25 @@ def test_a_passkey_answers_once_a_phone_confirmed_it_and_only_with_the_owner_ver
     assert not proves(confirmed, card, _assertion(key, "apr_1", 0x01, ORIGIN)), "present but not verified"
     assert not proves(confirmed, card, _assertion(key, "apr_2", 0x05, ORIGIN)), "another card's challenge"
     assert not proves(confirmed, card, _assertion(key, "apr_1", 0x05, "https://evil.example")), "another origin"
+
+
+def test_a_keys_file_from_before_established_never_hands_the_first_key_out_again(tmp_path: Path) -> None:
+    """A file item 2339 wrote holds phones and no ``established``: trust was given then, so removing its phone does not
+    trust the next key that comes (the security review's second round); a file with nothing in it still does."""
+    path: Path = tmp_path / "payment_keys.json"
+    owner: str = _phone(ec.generate_private_key(ec.SECP256R1()))
+    path.write_text(json.dumps({"phones": {"phone_owner": owner}, "passkeys": [], "pending": []}), encoding="utf-8")
+    keys: PaymentKeys = PaymentKeys(path)
+    keys.forget_phone("phone_owner")
+    assert keys.set_phone("phone_new", _phone(ec.generate_private_key(ec.SECP256R1()))) == "pending"
+    fresh: PaymentKeys = PaymentKeys(tmp_path / "fresh.json")
+    assert fresh.set_phone("phone_first", _phone(ec.generate_private_key(ec.SECP256R1()))) == "trusted"
+
+
+def test_a_passkey_no_phone_confirmed_leaves_the_first_phone_trusted_on_first_use(tmp_path: Path) -> None:
+    """A passkey added before any phone, unconfirmed, gave no trust: the first phone's key is still trusted on first
+    use (the pre-push review of the second round's fix)."""
+    keys: PaymentKeys = PaymentKeys(tmp_path / "payment_keys.json")
+    unconfirmed: Passkey = _passkey(ec.generate_private_key(ec.SECP256R1()), None)
+    keys.add_passkey(unconfirmed.credential_id, unconfirmed.public_key, RP_ID, ORIGIN, "Mac")
+    assert keys.set_phone("phone_first", _phone(ec.generate_private_key(ec.SECP256R1()))) == "trusted"

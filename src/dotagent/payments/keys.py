@@ -120,7 +120,16 @@ class PaymentKeys:
     def read(self) -> KeysFile:
         if not self._path.exists():
             return KeysFile(phones={}, passkeys=[], pending=[], established=False)
-        return KeysFile.model_validate_json(self._path.read_text(encoding="utf-8"))
+        content: KeysFile = KeysFile.model_validate_json(self._path.read_text(encoding="utf-8"))
+        # A file item 2339 wrote has phones or passkeys and no ``established``: trust was given then, and is never
+        # opened again, so removing its phones does not hand the first key to whoever asks next (the security review's
+        # second round).
+        # A passkey no phone confirmed gave no trust: it alone leaves the first phone trusted on first use.
+        if not content.established and (
+            content.phones or any(key.confirmed_by is not None for key in content.passkeys)
+        ):
+            return content.model_copy(update={"established": True})
+        return content
 
     def _write(self, content: KeysFile) -> None:
         temporary: Path = self._path.with_name(f".{self._path.name}.{secrets.token_hex(4)}")
