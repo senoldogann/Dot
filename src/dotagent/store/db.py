@@ -5700,6 +5700,7 @@ class Store:
             )
         return decided
 
+    @_writing
     async def keep_payment_proof(self, approval_id: str, proof: str) -> None:
         """Keep the owner's proof of a yes to the payment card ``approval_id`` (item 2342) with it, before the yes is
         stored, so that wherever the yes is used it is judged again."""
