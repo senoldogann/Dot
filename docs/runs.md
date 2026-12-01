@@ -541,7 +541,11 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   one write of the store so that two requests at once cannot both pass; a request past that waits in the chat's queue
   as before. The answer to a question card a run left goes to that task: when another run works on its thread then,
   it waits in the thread's queue (it cannot be steered into the run at work) and starts the asker's continuation once
-  that run has ended. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
+  that run has ended. The run that goes on with the asker's task takes its answers (item 2280): when a run left
+  several questions, the first answer starts its continuation and the others, given while it works, reach it as
+  answers at its next step instead of waiting behind it; the continuation is told which of its questions are still
+  open, so that it does not ask them again; one that starts from the queue takes the other queued answers to the same
+  run with it; and Send now on a queued answer hands it to that run. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
   Deleting a chat deletes its lanes. With `chat_tasks = 1` all of this is as before.
 - Where a message goes in a chat with several tasks (item 2012, slice 2): with `chat_tasks` above 1, a message sent

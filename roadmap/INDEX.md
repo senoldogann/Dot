@@ -11,6 +11,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2283](2283.md) | done | 2026-12-01 | Dot's messages in a bubble or plain, as the owner chooses, on the web and the phone |
 | [2282](2282.md) | done | 2026-12-01 | The web's themes on the phone |
 | [2281](2281.md) | done | 2026-12-01 | Each section of the sidebar shows three chats, the rest behind Show more |
+| [2280](2280.md) | done | 2026-12-01 | The answers to a run's questions reach the run that goes on with its task, not the queue behind it |
 | [2279](2279.md) | done | 2026-12-01 | A card's number keeps every digit typed on the phone, and main's iPhone tests pass again |
 | [2278](2278.md) | done | 2026-11-30 | A run the owner stopped goes on from where it stopped |
 | [2277](2277.md) | done | 2026-11-30 | A chat a team leads is the team's, on the phone and in the sidebar |

@@ -461,6 +461,33 @@ def _answer_said(answer: str) -> str:
     return f"(Answer to a question of the run) {answer}"
 
 
+def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> UserInput:
+    """The owner's ``answer`` to the ``question`` the run ``asked`` left, as the input of the run at work that takes it:
+    the run that asked, or the run that goes on with its task (item 2280). The answer to one a run the owner watches
+    left vouches for nothing (item 508, :meth:`RunManager._carry_on`)."""
+    return UserInput(
+        text=_answer_text(question, answer),
+        files=(),
+        question_id=question.id,
+        vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
+        said=_answer_said(answer),
+    )
+
+
+def _still_open_note(questions: Sequence[ApprovalRecord]) -> str:
+    """What the run an answer starts is told of the other questions the run that asked left, which the owner has not
+    answered yet (item 2280): their answers come as messages while it works, so it does not ask them again. Empty when
+    none is open. The questions are quoted as the answer's own question is (:func:`_answer_text`)."""
+    if not questions:
+        return ""
+    quoted: str = "; ".join(f"“{question.summary}”" for question in questions)
+    return (
+        f"\n\n[system note] Your other questions still wait for the owner's answer: {quoted}. The owner may answer"
+        " them while you work, and each answer comes as a message: do not ask them again, and go on with what does"
+        " not need them."
+    )
+
+
 def goes_on_from(run: RunRecord, earlier: RunRecord) -> bool:
     """Whether ``run`` goes on with the task of ``earlier`` in its chat (item 868): a resume of it, the run the answer
     to a question it left started (:meth:`RunManager._carry_on`), or the one the owner's answer to a step it kept
@@ -3471,13 +3498,16 @@ class RunManager:
                 "cannot take them: it stays in the queue",
                 {"message_id": message_id, "thread_id": message.thread_id},
             )
-        if message.answers is not None:
+        question: ApprovalRecord | None = None if message.answers is None else await store.get_approval(message.answers)
+        asked: RunRecord | None = None if question is None else await store.get_run(question.run_id)
+        working: RunHandle | None = self._active_on(message.thread_id)
+        if asked is not None and (working is None or not await self._takes_answers_of(working, asked)):
             raise InvalidValueError(
                 "the answer to a question goes on with the task that asked, not with the run at work: it stays in the "
                 "queue",
                 {"message_id": message_id, "thread_id": message.thread_id, "approval_id": message.answers},
             )
-        if self._active_on(message.thread_id) is None:
+        if working is None:
             raise RunConflict("no run works on the chat to steer", {"thread_id": message.thread_id})
         files: tuple[StoredAttachment, ...] = await load_attachments(self._runtime.workspace, message.attachments)
         taken: QueuedMessage = await store.take_queued(message_id)
@@ -3485,7 +3515,21 @@ class RunManager:
         try:
             if handle is None:
                 raise RunConflict("no run works on the chat to steer", {"thread_id": taken.thread_id})
-            if taken.follow_up is None:
+            if question is not None and asked is not None:
+                # The answer to a question of the task the run at work goes on with (item 2280), as its answer: checked
+                # again on the run it reaches, since the one checked above may have ended meanwhile and another task
+                # taken the chat.
+                if not await self._takes_answers_of(handle, asked):
+                    raise InvalidValueError(
+                        "the answer to a question goes on with the task that asked, not with the run at work: it stays "
+                        "in the queue",
+                        {"message_id": message_id, "thread_id": taken.thread_id, "approval_id": question.id},
+                    )
+                try:
+                    handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
+                except asyncio.QueueShutDown as exc:
+                    raise RunConflict("the run is not active", {"run_id": handle.run_id}) from exc
+            elif taken.follow_up is None:
                 self.steer(handle.run_id, taken.text, files)
             else:
                 # The words of a reaction, sent on from the queue, are the owner's to send and the page draws them as
@@ -4218,17 +4262,21 @@ class RunManager:
                 (asked.id, *(handle.run_id for handle in [self._active_on(asked.thread_id)] if handle is not None))
             ):
                 await self._runtime.store.set_run_hops(run_id, 0)
-        text: str = _answer_text(question, answer)
         # The answer to a question a run the owner watches left without waiting (item 508) does what the answer to one
         # it waits for does: it is their instruction, and it clears no mark of untrusted content, in the run at work or
         # in the run it starts, so the run's choice to wait never decides what the answer does to its trust. The answer
         # to one a run nobody answers left is the owner's message to the run, which restores it.
         vouches: bool = not can_ask_user(asked.source, asked.parent_run_id, asked.approvals)
         active: RunHandle | None = self._active_on(asked.thread_id)
-        if active is not None and active.run_id != asked.id and self._runtime.config.agent.chat_tasks > 1:
+        if (
+            active is not None
+            and self._runtime.config.agent.chat_tasks > 1
+            and not await self._takes_answers_of(active, asked)
+        ):
             # Another task works on the thread of the run that asked now (item 1984): the answer is the asker's, so it
             # waits in the thread's queue and starts the asker's continuation once that run has ended, as its next
-            # message, rather than steer a run it was not for.
+            # message, rather than steer a run it was not for. The run that goes on with the asker's task takes it
+            # (item 2280): the first of several answers starts it, and the others reach it as it works.
             waiting: QueuedMessage = await self._runtime.store.add_queued_answer(asked, question.id, answer, source)
             await self._queue_changed(asked.thread_id, None, None, None)
             log.info(
@@ -4241,9 +4289,7 @@ class RunManager:
             return
         if active is not None:
             try:
-                active.inbox.put_nowait(
-                    UserInput(text=text, files=(), question_id=question.id, vouches=vouches, said=_answer_said(answer))
-                )
+                active.inbox.put_nowait(_answer_input(question, asked, answer))
             except asyncio.QueueShutDown:
                 await active.finished.wait()
                 await self._carry_on(question, source, answer)
@@ -4266,10 +4312,13 @@ class RunManager:
         """Start the continuation of the run ``asked`` with the owner's ``answer`` to its ``question``, as a new run on
         its thread, whose newest run is ``newest``: with the goal of the run that asked and its choices."""
         text: str = _answer_text(question, answer)
+        still: list[ApprovalRecord] = [
+            left for left in await self._runtime.store.list_left_questions(asked.id) if left.tool == ASK_USER_TOOL
+        ]
         # The goal, which the review model takes as the owner's words, holds their answer alone; the question, which
         # the run wrote, is in what the model reads first (the review of 2026-11-01).
         goal: str = f"{asked.goal}\n\n{_answer_said(answer)}"
-        opening: str = f"{asked.goal}\n\n{text}"
+        opening: str = f"{asked.goal}\n\n{text}{_still_open_note(still)}"
         run, _ = await self._launch(
             goal,
             asked.mode,
@@ -4305,7 +4354,58 @@ class RunManager:
         asked: RunRecord = await store.get_run(question.run_id)
         newest: RunRecord = (await store.list_runs(1, asked.thread_id))[0]
         vouches: bool = not can_ask_user(asked.source, asked.parent_run_id, asked.approvals)
-        return await self._launch_answer(question, asked, newest, message.source, message.text, vouches)
+        run: RunRecord = await self._launch_answer(question, asked, newest, message.source, message.text, vouches)
+        # The run has started: a fault while the others are handed to it leaves them in the queue, where Send now or
+        # the queue's next turn reaches them, and never reads as the run not started, which would start it again.
+        try:
+            await self._hand_queued_answers(run, asked, message.id)
+        except DotError as exc:
+            log.warning(
+                "queued_answers_not_handed",
+                run_id=run.id,
+                thread_id=run.thread_id,
+                error=exc.message,
+                context=exc.context,
+            )
+        return run
+
+    async def _takes_answers_of(self, handle: RunHandle, asked: RunRecord) -> bool:
+        """Whether the run at work ``handle`` takes the answers to the questions the run ``asked`` left (item 2280):
+        it is that run, or it goes on with its task (:func:`goes_on_from`), the run the first of several answers
+        started."""
+        if handle.run_id == asked.id:
+            return True
+        return goes_on_from(await self._runtime.store.get_run(handle.run_id), asked)
+
+    async def _hand_queued_answers(self, run: RunRecord, asked: RunRecord, started_by: str) -> None:
+        """Hand the run ``run``, which a queued answer (``started_by``) to a question of ``asked`` started, the other
+        answers to the questions of ``asked`` that wait in its chat's queue (item 2280): each goes to it as its own
+        answer, at its next step, instead of starting one more run of the same task after it. One the run can no
+        longer read goes back to the queue."""
+        store: Store = self._runtime.store
+        handle: RunHandle | None = self._handles.get(run.id)
+        if handle is None:
+            return
+        for message in await store.list_queued(run.thread_id):
+            if message.id == started_by or message.answers is None:
+                continue
+            question: ApprovalRecord = await store.get_approval(message.answers)
+            if question.run_id != asked.id:
+                continue
+            try:
+                taken: QueuedMessage = await store.take_queued(message.id)
+            except (RunConflict, NotFoundError) as exc:
+                # Started, edited or taken out by another hand meanwhile: it is not this run's to take.
+                log.info("queued_answer_not_handed", run_id=run.id, message_id=message.id, error=exc.message)
+                continue
+            try:
+                handle.inbox.put_nowait(_answer_input(question, asked, taken.text))
+            except asyncio.QueueShutDown:
+                await store.put_back_queued(taken)
+                return
+            log.info(
+                "question_answered", approval_id=question.id, run_id=run.id, delivered="steer", message_id=taken.id
+            )
 
     async def _decide_for_session(
         self, question: ApprovalRecord, approve: bool, source: str, note: str
