@@ -244,6 +244,10 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case owner(id: String, text: String, delivery: Delivery?, files: [AttachedFile])
     /// A note of Dot's from another run (a helper's report among them), drawn as Dot's row.
     case note(id: String, text: String)
+    /// The run's model could not answer and Dot went on with another (a `model_switched` event, item 2317): the model
+    /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
+    /// steps; without it the chat named the model chosen while another did the work.
+    case modelSwitched(id: String, from: String, to: String, reason: String)
     /// What one of the owner's bots answered for its part (item 2250, the web's "Message from <bot>", item 668): its
     /// final words, under its face and name, in the chat that handed it the part, as the run's helpers' work ended.
     case agentSaid(id: String, agentId: String, runId: String, text: String)
@@ -286,7 +290,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -565,6 +569,12 @@ private func runItems(
                 }
             }
             endRow()
+        case "model_switched":
+            guard let from: String = event.data["from"]?.string, let to: String = event.data["to"]?.string else { continue }
+            items.append(
+                Built(
+                    item: .modelSwitched(id: "ms:\(event.id)", from: from, to: to, reason: event.data["reason"]?.string ?? ""), category: .note,
+                    start: event.ts, end: event.ts))
         case "scope_added":
             let hosts: [String] = (event.data["hosts"]?.array ?? []).compactMap(\.string)
             guard let program: String = event.data["program"]?.string, !hosts.isEmpty else { continue }

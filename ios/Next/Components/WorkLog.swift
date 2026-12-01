@@ -383,6 +383,33 @@ struct DotNoteRow: View {
     }
 }
 
+/// The line of a run whose model could not answer (item 2317, the web's `timeline.modelSwitched`): the model chosen, why,
+/// and the one Dot went on with, so that the chat never names the model chosen while another does the work.
+func modelSwitchWords(from: String, to: String, reason: String) -> String {
+    let why: String = modelSwitchReason(reason)
+    return why.isEmpty
+        ? String(localized: "\(from) cannot answer; Dot goes on with \(to)", comment: "Chat: the run's model could not answer and Dot switched; the arguments are the two models")
+        : String(
+            localized: "\(from) cannot answer (\(why)); Dot goes on with \(to)",
+            comment: "Chat: the run's model could not answer and Dot switched; the arguments are the model chosen, why, and the model now used")
+}
+
+/// Why the run's model was replaced, in the app's language: the reasons the daemon's loop moves a run to a standby model
+/// for (`agent/loop.py` `_cannot_answer`); another reason as the daemon says it.
+func modelSwitchReason(_ reason: String) -> String {
+    switch reason {
+    case "quota exhausted": String(localized: "its quota is used up", comment: "Why a model cannot answer: the provider's quota is spent (add credit there)")
+    case "out of credits": String(localized: "its credits are spent", comment: "Why a model cannot answer: the account's credits are spent")
+    case "usage window spent": String(localized: "the plan's usage window is spent", comment: "Why a model cannot answer: the plan's usage window is used up until it resets")
+    case "rate limited": String(localized: "too many requests", comment: "Why a model cannot answer: the provider's rate limit")
+    case "its replies stayed empty": String(localized: "its replies stayed empty", comment: "Why a model was replaced: it answered with nothing")
+    case "its service's content filter stopped the reply":
+        String(localized: "its service's content filter stopped the reply", comment: "Why a model was replaced: the provider's filter blocked the reply")
+    case "it declined the task": String(localized: "it declined the task", comment: "Why a model was replaced: it refused the task")
+    default: reason
+    }
+}
+
 /// What one of the owner's bots answered for its part (item 2250, as the web draws it, item 668): folded to one line,
 /// "Message from <bot>" under its face (item 733: the lead's answer keeps the conversation); a tap opens its words. Its
 /// name and face are the agents' list's; a bot deleted since is "A bot".
