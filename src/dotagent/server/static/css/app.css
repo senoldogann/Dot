@@ -5922,6 +5922,16 @@ dialog.modal.versions-dialog {
   text-wrap: pretty;
 }
 
+/* Dot's messages chosen plain (item 2283, Settings > Appearance): its words on the chat's own ground, as wide as the
+   text column, with no fill, corner or padding of a bubble; the owner's bubble stays as it is. */
+:root[data-dot-messages="plain"] :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
+  width: auto;
+  /* The first line stands level with the face beside it, as it did in the bubble. */
+  padding: var(--space-1) 0 0;
+  border-radius: 0;
+  background: none;
+}
+
 /* In Dot's bubble its code and its tables' heads are a tint of the words' ink, so that they keep their box on its
    fill (the same as in yours). */
 .answer > .prose :is(code, .code-block, th),

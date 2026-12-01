@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The phone's own preferences (Settings › General, Appearance, Chat): kept in `UserDefaults` under these keys, read
 /// by the screens with `@AppStorage`. The values are the raw values of the enums below.
@@ -25,6 +26,51 @@ enum PrefKey {
     static let showSteps: String = "showSteps"
     /// Whether the welcome of an empty Dot streamed already (item 2185): once, then at once, until a chat exists.
     static let welcomeStreamed: String = "welcomeStreamed"
+    /// The theme the app draws in, an `AppTheme` id (item 2282).
+    static let theme: String = "theme"
+    /// Whether Dot's messages stand in a bubble or plain on the page (item 2283), a `DotMessageStyle`; the web keeps the
+    /// same values under its own key (`dot.messageStyle`, in the browser).
+    static let dotMessageStyle: String = "dotMessageStyle"
+}
+
+extension AppTheme {
+    /// The theme's name, as the web's Settings › Appearance names it (Nord and Solarized stay in English there too).
+    var title: String {
+        switch self {
+        case .neutral: String(localized: "Neutral", comment: "Appearance › Theme: Dot's own neutral grey theme")
+        case .paper: String(localized: "Paper", comment: "Appearance › Theme: warm paper with a terracotta accent")
+        case .clean: String(localized: "Clean", comment: "Appearance › Theme: near-white grey with a blue accent")
+        case .rose: String(localized: "Rose", comment: "Appearance › Theme: blush whites with a raspberry accent")
+        case .grove: String(localized: "Grove", comment: "Appearance › Theme: sage greys with an ochre accent")
+        case .ocean: String(localized: "Ocean", comment: "Appearance › Theme: cool greys with a teal accent")
+        case .ember: String(localized: "Ember", comment: "Appearance › Theme: warm stone with a rust accent")
+        case .iris: String(localized: "Iris", comment: "Appearance › Theme: lavender greys with a magenta accent")
+        case .midnight: String(localized: "Midnight", comment: "Appearance › Theme: ice-blue days and deep navy nights")
+        case .nord: "Nord"
+        case .solarized: "Solarized"
+        case .sepia: String(localized: "Sepia", comment: "Appearance › Theme: old paper and coffee")
+        case .forest: String(localized: "Forest", comment: "Appearance › Theme: moss and pine")
+        case .graphite: String(localized: "Graphite", comment: "Appearance › Theme: neutral greys with a white action, the default")
+        case .highContrast: String(localized: "High contrast", comment: "Appearance › Theme: pure black and white, bold accents")
+        }
+    }
+}
+
+/// How Dot's messages stand in a chat (item 2283): in a quiet bubble of their own (item 2122, the default) or plain on
+/// the page, the words at the column's full width.
+enum DotMessageStyle: String, CaseIterable, Sendable {
+    case bubble
+    case plain
+
+    var title: String {
+        switch self {
+        case .bubble: String(localized: "In a bubble", comment: "Appearance › Dot's messages: each in a quiet bubble of its own")
+        case .plain: String(localized: "Plain", comment: "Appearance › Dot's messages: no bubble, the words on the page at full width")
+        }
+    }
+
+    /// The style kept under `raw`, the bubble when none is.
+    static func chosen(_ raw: String) -> DotMessageStyle { DotMessageStyle(rawValue: raw) ?? .bubble }
 }
 
 /// Light, dark, or as the iPhone is.
@@ -177,18 +223,28 @@ enum DictationLanguage: String, CaseIterable, Sendable {
     }
 }
 
-/// Applies the appearance preferences to everything beneath (the app's root).
+/// Applies the appearance preferences to everything beneath (the app's root). The theme goes on every window scene's
+/// trait overrides (`ThemeTrait`), so that what the scene presents (sheets, alerts, UIKit's bars) draws in it too.
 struct AppearancePreferences: ViewModifier {
     @AppStorage(PrefKey.colorScheme) private var schemeRaw: String = ColorSchemeChoice.system.rawValue
     @AppStorage(PrefKey.textSize) private var sizeRaw: String = TextSizeChoice.system.rawValue
+    @AppStorage(PrefKey.theme) private var themeRaw: String = AppTheme.standard.rawValue
 
     func body(content: Content) -> some View {
         let scheme: ColorSchemeChoice = ColorSchemeChoice(rawValue: schemeRaw) ?? .system
         let size: TextSizeChoice = TextSizeChoice(rawValue: sizeRaw) ?? .system
-        if let fixed = size.dynamicTypeSize {
-            content.preferredColorScheme(scheme.scheme).dynamicTypeSize(fixed)
-        } else {
-            content.preferredColorScheme(scheme.scheme)
+        Group {
+            if let fixed = size.dynamicTypeSize {
+                content.preferredColorScheme(scheme.scheme).dynamicTypeSize(fixed)
+            } else {
+                content.preferredColorScheme(scheme.scheme)
+            }
+        }
+        .onChange(of: themeRaw, initial: true) { _, raw in
+            let theme: AppTheme = AppTheme.chosen(raw)
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                scene.traitOverrides.appTheme = theme
+            }
         }
     }
 }

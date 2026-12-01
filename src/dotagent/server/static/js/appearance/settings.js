@@ -145,6 +145,9 @@ export const SMOOTHING = painted(APPEARANCE.rules.smoothing);
 /** Long lines of code in an answer, "off" (scrolled sideways, Dot's) or "on" (wrapped). */
 export const WRAP_CODE = painted(APPEARANCE.rules.wrapCode);
 
+/** Dot's messages, "bubble" (on a fill of their own, Dot's) or "plain" (item 2283). */
+export const DOT_MESSAGES = painted(APPEARANCE.rules.dotMessages);
+
 /** The value of `setting` kept in this browser, or its default when none is or what is kept is not one of its values. */
 export function settingValue(setting) {
   return setting.parse(readPref(setting.key)) ?? setting.initial;

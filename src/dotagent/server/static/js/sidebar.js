@@ -40,6 +40,7 @@ import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { botRow, teamRow } from "./sidebots.js";
 import { botEntries, teamEntries } from "./sidebotwords.js";
+import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onStreamBack, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
@@ -68,6 +69,11 @@ const CONNECTORS_PATH = "#/settings/connectors";
 // `chats`, `initiative` or `schedule` kept from before item 855, or of `waiting` or `working` from before item 836,
 // whose groups no longer fold, is not read.
 const FOLDS_KEY = "dot.sideFolds";
+// Which sections the owner opened past their first rows (item 2281, sidecap.js), by the same ids and the days' own
+// (`pinned`, `today`, `yesterday`, `week`, `working`, `bots`), kept between visits.
+const OPENED_KEY = "dot.sideOpened";
+// The ids the days' sections keep their opening under, in the order of DAY_LABELS.
+const DAY_KEYS = ["today", "yesterday", "week", "older"];
 // The sections at the foot of the list (item 619), by the `source` of the threads each holds (a channel's id, as the
 // router makes the thread): the section's name and whether it starts folded. Dot's own work, the chats of its own
 // initiative and of its schedules, is one (item 855, after "On its own" and "Scheduled" of their own, items 822 and
@@ -630,6 +636,53 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const close = el("button", { class: "icon-btn side-close", type: "button", title: t("sidebar.hide"), "aria-label": t("sidebar.hide"), onclick: onCollapse });
   const selectButton = el("button", { class: "btn ghost sm", type: "button", hidden: true, onclick: () => enterSelectMode() }, t("side.select"));
   let folds = readFolds(FOLDS_KEY);
+  // The sections opened past their first rows (item 2281), and the chats a section's cap left out of the last paint,
+  // so that a chat opened from elsewhere (a search, a link) is drawn in its section at once.
+  let opened = readFolds(OPENED_KEY);
+  let cappedAway = new Set();
+  // The Show more buttons, one a section, made once so that they keep the focus.
+  const capButtons = new Map();
+  // A section shows every row while it is opened, and in a search or a choice of chats to delete, which need them all.
+  function isOpened(key) {
+    return opened[key] === true || needle !== "" || selecting;
+  }
+  function toggleOpened(key) {
+    opened = { ...opened, [key]: opened[key] !== true };
+    writePref(OPENED_KEY, JSON.stringify(opened));
+    paintLists();
+  }
+  // The rows a section draws (item 2281): its first ones and the open chat, then its Show more or Show less, if any.
+  // `rowOf` draws an item, `idOf` names the chat it is of (null for a row of no chat), `current` tells the one on the
+  // page.
+  function cappedRows(key, items, rowOf, idOf, current) {
+    const open = isOpened(key);
+    const { shown, hidden } = cappedItems(items, open, current);
+    for (const item of items) {
+      const id = idOf(item);
+      if (id !== null && !shown.includes(item)) {
+        cappedAway.add(id);
+      }
+    }
+    const toggle = capToggle(items.length, hidden, open);
+    // A chat nobody has read among those behind the button puts the accent's dot on it, as a folded section's label wears.
+    const unreadAway = items.some((item) => !shown.includes(item) && item.unread === true);
+    return toggle === null ? shown.map(rowOf) : [...shown.map(rowOf), capButton(key, toggle, hidden, unreadAway)];
+  }
+  function capButton(key, toggle, hidden, unreadAway) {
+    let kept = capButtons.get(key);
+    if (kept === undefined) {
+      const words = el("span");
+      const unread = el("span", { class: "side-label-dot", role: "img", "aria-label": t("sidebar.unread"), hidden: true });
+      const button = el("button", { class: "side-show-more", type: "button", onclick: () => toggleOpened(key) }, words, unread);
+      kept = { button, words, unread };
+      capButtons.set(key, kept);
+    }
+    kept.button.setAttribute("aria-expanded", toggle === "less" ? "true" : "false");
+    setText(kept.words, toggle === "less" ? t("side.showLess") : t("side.showMore", { count: hidden }));
+    kept.unread.hidden = !unreadAway;
+    return kept.button;
+  }
+  const chatIsOpen = (chat) => chat.id === routeThreadId;
   // Whether a section is folded: as the owner left it, else as it starts (item 822: Dot's own work starts folded).
   function isFolded(key) {
     return folds[key] ?? (key === "settled" ? SETTLED.folded : CHANNEL_SECTIONS[key]?.folded) ?? false;
@@ -904,7 +957,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const bots = botEntries(agentList, chats ?? [], waiting, dotName());
     const groups = teamEntries(teamList, chats ?? [], waiting);
     const folded = isFolded("bots");
-    const shown = JSON.stringify([bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })), groups, openBot, openTeam ?? (leadsTeam ? open.actor_id : null), folded]);
+    const shown = JSON.stringify([
+      bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })),
+      groups,
+      openBot,
+      openTeam ?? (leadsTeam ? open.actor_id : null),
+      folded,
+      isOpened("bots"),
+    ]);
     if (shown === botsShown) {
       return;
     }
@@ -921,11 +981,21 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       const summary = recordOf(entry.id);
       return botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
     };
+    // Dot, the group chats, then the other bots, three of them in sight until Show more (item 2281).
+    const entries = [
+      ...(dot === undefined ? [] : [{ bot: dot }]),
+      ...groups.map((group) => ({ group })),
+      ...others.map((bot) => ({ bot })),
+    ];
     botsNav.replaceChildren(
       label,
-      ...(dot === undefined ? [] : [rowOf(dot)]),
-      ...groups.map((group) => teamRow(group, ageSlot, group.id === currentTeam, onNavigate)),
-      ...others.map(rowOf),
+      ...cappedRows(
+        "bots",
+        entries,
+        (entry) => (entry.group === undefined ? rowOf(entry.bot) : teamRow(entry.group, ageSlot, entry.group.id === currentTeam, onNavigate)),
+        () => null,
+        (entry) => (entry.group === undefined ? entry.bot.id === openBot : entry.group.id === currentTeam),
+      ),
     );
   }
   // The agents' button is marked on the pages of the agents, and the foot's tools on theirs.
@@ -962,6 +1032,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   function markCurrent() {
+    // The chat opened stands behind its section's Show more (item 2281): the lists are drawn again with it in sight.
+    if (routeThreadId !== null && cappedAway.has(routeThreadId)) {
+      paintLists();
+      return;
+    }
     for (const [id, node] of rowNodes) {
       mark(node, id === routeThreadId);
     }
@@ -1077,6 +1152,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     // of Working and Waiting, painted below); a menu of another part of the page stays.
     closeMenuFrom(list, channelsNav, settledNav, activityNav);
     rowNodes.clear();
+    cappedAway = new Set();
     // The runs at work show those they delegated that have ended too (item 198). Until the chats come, what works waits
     // for them, so that a chat at work does not show first as its run's row; if they cannot come, the rows show.
     const loading = chats === null && failure === null;
@@ -1169,17 +1245,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const sections = groups.map((group) => {
         const section = keptGroups.get(group.label) ?? el("section", { class: "side-group" }, el("h3", { class: "side-label" }, group.label));
         keptGroups.set(group.label, section);
-        keepChildren(section, [
-          section.firstChild,
-          ...group.chats.map((chat) => {
-            if (selecting) {
-              const pick = chatPick(chat, selected.has(chat.id), toggle, agentOf(chat));
-              rowNodes.set(chat.id, pick);
-              return pick;
-            }
-            return keptEntry(chat);
-          }),
-        ]);
+        const key = group.label === t("side.pinned") ? "pinned" : DAY_KEYS[DAY_LABELS.indexOf(group.label)];
+        keepChildren(section, [section.firstChild, ...cappedRows(key, group.chats, sectionRow, (chat) => chat.id, chatIsOpen)]);
         return section;
       });
     // Select stands on the line of the days' first label, under what waits and works, whose labels hold a count and a
@@ -1236,20 +1303,18 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const section = keptSections.get(id) ?? el("section", { class: "side-group side-channel", "data-channel": id });
     keptSections.set(id, section);
     section.toggleAttribute("data-folded", folded);
-    keepChildren(section, [
-      label,
-      ...(folded
-        ? []
-        : members.map((chat) => {
-            if (selecting) {
-              const pick = chatPick(chat, selected.has(chat.id), toggle, agentOf(chat));
-              rowNodes.set(chat.id, pick);
-              return pick;
-            }
-            return keptEntry(chat);
-          })),
-    ]);
+    keepChildren(section, [label, ...(folded ? [] : cappedRows(id, members, sectionRow, (chat) => chat.id, chatIsOpen))]);
     return section;
+  }
+
+  // A chat's row in a section: its box while chats are being chosen, else its entry.
+  function sectionRow(chat) {
+    if (selecting) {
+      const pick = chatPick(chat, selected.has(chat.id), toggle, agentOf(chat));
+      rowNodes.set(chat.id, pick);
+      return pick;
+    }
+    return keptEntry(chat);
   }
 
   // The sections of the channels' chats, at the foot of the list (item 619): each has its label and its chats' rows. The
@@ -1308,12 +1373,21 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // must answer is never out of sight; what works as a search finds it. Working's label, with its count, folds what works.
   function paintActivity() {
     const found = needle === "" ? work.working : work.working.filter((entry) => entry.chat !== null && matchesQuery(entry.chat, needle));
-    const entries = { waiting: waits.waiting.map(waitingEntry), working: found.map(workingEntry) };
+    const entries = {
+      waiting: waits.waiting.map(waitingEntry),
+      working: cappedRows(
+        "working",
+        found,
+        workingEntry,
+        (entry) => entry.chat?.id ?? null,
+        (entry) => entry.chat !== null && entry.chat.id === routeThreadId,
+      ),
+    };
     const groups = activity === null ? [] : ACTIVITY_SECTIONS.filter(({ key }) => entries[key].length > 0);
     activityNav.hidden = groups.length === 0;
     const folded = isFolded(DOCK_KEY) && needle === "";
     workingLabel.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
-    setText(workingCount, String(entries.working.length));
+    setText(workingCount, String(found.length));
     activityNav.replaceChildren(
       ...groups.map(({ key, label }) =>
         el(

@@ -42,17 +42,24 @@ struct LeadingFractionLayout: Layout {
 /// What Dot says, in a quiet bubble of its own on the left (item 2122, the owner's ask of 2026-11-28 after another
 /// assistant's chat): the card fill, the owner's radius and padding, as wide as its words up to `answerBubbleFraction`
 /// of the row. Blank words (a reply whose first words have not come) draw no bubble. The web draws it the same way
-/// (`app.css`, `.answer > .prose`).
+/// (`app.css`, `.answer > .prose`). Settings › Appearance › Dot's messages › Plain (item 2283) draws the words alone,
+/// at the column's full width, as before item 2122.
 struct DotBubble<Content: View>: View {
     let blank: Bool
     @ViewBuilder let content: Content
+    @AppStorage(PrefKey.dotMessageStyle) private var styleRaw: String = DotMessageStyle.bubble.rawValue
 
     var body: some View {
-        LeadingFractionLayout(fraction: Metric.answerBubbleFraction) {
+        switch DotMessageStyle.chosen(styleRaw) {
+        case .plain:
             content
-                .padding(.horizontal, blank ? 0 : Space.m - 1.75)
-                .padding(.vertical, blank ? 0 : Space.s - 1.75)
-                .background(blank ? Color.clear : Tone.card, in: rounded(Radius.bubble))
+        case .bubble:
+            LeadingFractionLayout(fraction: Metric.answerBubbleFraction) {
+                content
+                    .padding(.horizontal, blank ? 0 : Space.m - 1.75)
+                    .padding(.vertical, blank ? 0 : Space.s - 1.75)
+                    .background(blank ? Color.clear : Tone.card, in: rounded(Radius.bubble))
+            }
         }
     }
 }
