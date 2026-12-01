@@ -102,11 +102,11 @@ class PhoneHandover:
         return lease if holds(lease, run_id, self._clock()) else None
 
     def leased_phone(self, phone_id: str) -> bool:
-        """Whether a run holds the paired phone ``phone_id`` now (item 2338): the one whose key allowed the hold, or
-        every paired phone for a hold given while the phone was idle (no phone answered then). The guard refuses that
-        phone's writes meanwhile, so that no screen of it a run drives answers for the owner."""
-        lease: PhoneLease | None = self.lease
-        return lease is not None and lease.phone_id in (None, phone_id)
+        """Whether the paired phone ``phone_id`` counts as held now (items 2338, 2344): while any run holds the iPhone,
+        every paired phone does, not only the one whose key answered Allow, since which of them is the device a run
+        drives is not known for sure. The guard refuses their writes meanwhile, so that no screen a run drives answers
+        for the owner."""
+        return self.lease is not None
 
     def busy_for(self, run_id: str) -> bool:
         """Whether another run holds the phone, or waits for the owner's answer."""

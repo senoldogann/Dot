@@ -345,6 +345,13 @@ async def test_only_a_paired_phone_answers_and_sets_the_handover(own_home: Path)
                 held: httpx.Response = await client.request(method, path, json=body, headers=key)
                 assert held.status_code == 403 and "using this iPhone" in held.text, (path, held.text)
             assert (await client.get("/phone/lease", headers=key)).status_code == 200
+            # Item 2344: a second paired device is held as well; it may read and take the phone back.
+            _, other = await pair_phone(client)
+            second: httpx.Response = await client.post(
+                "/approvals/apr_any/decision", json={"decision": "approve"}, headers=other
+            )
+            assert second.status_code == 403 and "using this iPhone" in second.text, second.text
+            assert (await client.get("/phone/lease", headers=other)).status_code == 200
             # The Mac's token is no phone the run holds.
             assert (await client.put("/phone/take", json=by_mac, headers=MAC)).status_code == 403
             back: dict[str, object] = (await client.delete("/phone/lease", headers=key)).json()

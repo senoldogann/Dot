@@ -356,8 +356,9 @@ async def test_the_owner_allows_once_and_the_run_holds_the_phone_for_its_minutes
     handover.answer(asked[0].id, True, "phone_1")
     lease: PhoneLease = await waiting
     assert (lease.run_id, lease.until, lease.given, lease.phone_id) == ("run_a", 600.0, "asked", "phone_1")
-    # Item 2338: the phone that allowed is the one whose writes the guard refuses; another paired phone is not held.
-    assert handover.leased_phone("phone_1") and not handover.leased_phone("phone_2")
+    # Items 2338, 2344: while a run holds the phone, every paired phone's writes are refused, not only the one that
+    # allowed.
+    assert handover.leased_phone("phone_1") and handover.leased_phone("phone_2")
     with pytest.raises(NotFoundError):
         handover.answer(asked[0].id, True, "phone_1")
     clock.now = 600.0
