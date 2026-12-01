@@ -149,6 +149,8 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
         await expect(rows.first).to_contain_text("Call mum")
         more: Locator = today.get_by_role("button", name="Show 3 more")
         await expect(more).to_have_attribute("aria-expanded", "false")
+        # The chats behind it are unread: the button wears the accent's dot, as a folded section's label does.
+        await expect(more.locator(".side-label-dot")).to_be_visible()
         await more.click()
         await expect(rows).to_have_count(6)
         less: Locator = today.get_by_role("button", name="Show less")

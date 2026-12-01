@@ -664,15 +664,23 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       }
     }
     const toggle = capToggle(items.length, hidden, open);
-    return toggle === null ? shown.map(rowOf) : [...shown.map(rowOf), capButton(key, toggle, hidden)];
+    // A chat nobody has read among those behind the button puts the accent's dot on it, as a folded section's label wears.
+    const unreadAway = items.some((item) => !shown.includes(item) && item.unread === true);
+    return toggle === null ? shown.map(rowOf) : [...shown.map(rowOf), capButton(key, toggle, hidden, unreadAway)];
   }
-  function capButton(key, toggle, hidden) {
-    const button =
-      capButtons.get(key) ?? el("button", { class: "side-show-more", type: "button", onclick: () => toggleOpened(key) });
-    capButtons.set(key, button);
-    button.setAttribute("aria-expanded", toggle === "less" ? "true" : "false");
-    setText(button, toggle === "less" ? t("side.showLess") : t("side.showMore", { count: hidden }));
-    return button;
+  function capButton(key, toggle, hidden, unreadAway) {
+    let kept = capButtons.get(key);
+    if (kept === undefined) {
+      const words = el("span");
+      const unread = el("span", { class: "side-label-dot", role: "img", "aria-label": t("sidebar.unread"), hidden: true });
+      const button = el("button", { class: "side-show-more", type: "button", onclick: () => toggleOpened(key) }, words, unread);
+      kept = { button, words, unread };
+      capButtons.set(key, kept);
+    }
+    kept.button.setAttribute("aria-expanded", toggle === "less" ? "true" : "false");
+    setText(kept.words, toggle === "less" ? t("side.showLess") : t("side.showMore", { count: hidden }));
+    kept.unread.hidden = !unreadAway;
+    return kept.button;
   }
   const chatIsOpen = (chat) => chat.id === routeThreadId;
   // Whether a section is folded: as the owner left it, else as it starts (item 822: Dot's own work starts folded).

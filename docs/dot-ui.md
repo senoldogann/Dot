@@ -27,7 +27,8 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
   code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
   2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
-  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`); a
+  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
+  while an unread chat stands behind it; a
   search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
   foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
