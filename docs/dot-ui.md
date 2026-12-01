@@ -25,7 +25,11 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
-  code reviews and iMessage stand as sections of the same look; and at the foot four small buttons: Settings, Connect
+  code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
+  2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
+  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`); a
+  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
+  foot four small buttons: Settings, Connect
   apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
   page, then All bots, New bot and Campaigns. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item

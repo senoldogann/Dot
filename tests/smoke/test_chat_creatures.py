@@ -34,6 +34,10 @@ from dotagent.store.models import AgentLook, AgentRecord, RunRecord, RunStatus, 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "chat-creatures-token"
+# The days' sections opened past their first three rows (item 2281).
+_OPEN_DAYS: str = (
+    "localStorage.setItem('dot.sideOpened', JSON.stringify({ pinned: true, today: true, yesterday: true, week: true }))"
+)
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _START_WAIT_S: float = 30.0
 # The run at work sleeps in a shell command while the page looks at its chat; the manager stops it at the end.
@@ -182,6 +186,8 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
             for width, scheme in _SHOTS:
                 page: Page = await browser.new_page(viewport={"width": width, "height": 900}, color_scheme=scheme)
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                # Every chat of the days in sight, past the first three of a section (item 2281).
+                await page.add_init_script(_OPEN_DAYS)
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 if width < _PHONE_PX:
                     await page.get_by_role("button", name="Show sidebar").first.click()
