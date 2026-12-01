@@ -136,7 +136,9 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   the page. The amber `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that
   reads on it (the page's own ink is light in dark); nothing generic takes either.
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
-  `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-xs`; their values are in `css/app.css`).
+  `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
+  are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line
+  between their rows; a group's header is the second ink a weight up; a search field is round on `--search-fill`.
   What is fully round takes `--radius-pill`, and its rules are the only list of that: no doc or comment keeps one.
   The same on a phone. A box has no ring and no shadow (`--box-shadow: none`, item 2313): its tone sets it off the page,
   as the phone's cards; the contrast setting and the High contrast theme frame it again. Only what floats (a menu, a

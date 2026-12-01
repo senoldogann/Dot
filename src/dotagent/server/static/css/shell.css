@@ -529,9 +529,10 @@ a.stage-name-link {
   min-width: 0;
   height: 32px;
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: 0;
-  border-radius: var(--radius-control);
+  /* Round, as the phone's search capsule (item 2314). */
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--muted);
 }

@@ -135,6 +135,12 @@
   --radius-control: 8px;
   --radius: 12px;
   --radius-lg: 16px;
+  /* A card and a group of rows, as the phone rounds them (DotNext's Radius.section, item 2314): told from the page by
+     their tone and this corner, with no ring. */
+  --radius-section: 24px;
+  /* A search field's ground: a card's surface in light, as the phone's search capsule of its card tone on its grey ground; the
+     fill step in dark, where the surface is the sidebar's own tone. */
+  --search-fill: light-dark(var(--surface), var(--surface-2));
   /* A message's bubble: a box of 10 px whose corners stay as round for one line and many; where two of yours follow
      each other the corners that meet are joined (4 px). */
   --radius-bubble: 10px;
@@ -1697,12 +1703,12 @@ input[type="radio"] {
 
 /* ---------- cards and badges ---------- */
 
-/* A card is a box of the page (item 837; flat with a hairline since item 79): a surface with no frame and a soft
-   shadow under it (`--box-border`, `--box-shadow`); the contrast setting frames it again. */
+/* A card is a box of the page (item 837): a surface with no frame and no ring, told from the page by its tone and the
+   phone's corner of a section (item 2314, `--radius-section`); the contrast setting frames it again (`--box-border`). */
 .card {
   background: var(--surface);
   border: 1px solid var(--box-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-section);
   box-shadow: var(--box-shadow);
 }
 
@@ -1788,11 +1794,12 @@ input[type="radio"] {
   }
 
   :is(.settings-pane .card:not(.fold), .connect-section, .agent-editor) > .card-head {
-    padding: 0 16px 8px;
+    /* A section's header as the phone sets it (item 2314): the secondary ink a weight up, a breath in from the card. */
+    padding: 0 var(--space-2) var(--space-2);
     border-bottom: 0;
-    color: var(--muted);
+    color: var(--text-2);
     font-size: var(--text-sm);
-    font-weight: var(--weight-text);
+    font-weight: var(--weight-label);
   }
 
   :is(.settings-pane .card:not(.fold), .connect-section, .agent-editor) > .card-head > .fold-toggle {
@@ -1800,8 +1807,8 @@ input[type="radio"] {
   }
 
   :is(.settings-pane .card:not(.fold), .connect-section, .agent-editor) > .card-head + * {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border: 1px solid var(--box-border);
+    border-radius: var(--radius-section);
     background: var(--surface);
     box-shadow: none;
   }
