@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2298](2298.md) | done | 2026-12-01 | A kept step's answer reaches its own task, not another task of the chat |
 | [2292](2292.md) | done | 2026-12-01 | A call of the old key that fails after a new key is saved does not pause the model or say its money is spent |
 | [2291](2291.md) | done | 2026-12-01 | A task that fails keeps its queue for the owner, even when the queue waited for a free task |
 | [2290](2290.md) | done | 2026-12-01 | A helper's chat on the phone shows and sends the model the helper ran on |
