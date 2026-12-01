@@ -39,6 +39,8 @@ _TICKER: str = "import(new URL('js/character/ticker.js', location.href)).then((m
 _MOUNT: str = """
 import(new URL('js/character/character.js', location.href)).then((m) => {
   window.__character = m.mountCharacter(document.body, { shape: 'droplet', colour: 'violet', size: 120, phase: 0 });
+  // In sight: a moving face out of sight is not drawn (item 2321), and the end of the page's body is far below.
+  Object.assign(window.__character.element.style, { position: 'fixed', top: '0', left: '0' });
   return window.__character.element.dataset.animation;
 })
 """
@@ -132,6 +134,8 @@ async def _open(browser: Browser, client: httpx.AsyncClient, reduced: bool, sche
     await page.evaluate("(scheme) => { document.documentElement.dataset.scheme = scheme; }", scheme)
     # The gallery's characters, not the faces of the sidebar's bots (item 2256).
     await expect(page.locator("main .character")).to_have_count(SHAPES + EXPRESSIONS + COLOURS + ANIMATIONS + FACES)
+    # The moving faces in sight: one out of sight is not drawn (item 2321), and they sit below the gallery's fold.
+    await page.locator(".character[data-animation='orbit']").scroll_into_view_if_needed()
     return page
 
 
@@ -296,6 +300,22 @@ async def test_a_hidden_tab_stops_the_loop_and_a_shown_one_resumes_it(
         "document.dispatchEvent(new Event('visibilitychange'))"
     )
     assert await page.evaluate(_TICKER) is True
+    assert await _path_moves(page, _ORBIT)
+    await page.close()
+
+
+async def test_a_face_out_of_sight_is_not_drawn_until_it_is_back(browser: Browser, client: httpx.AsyncClient) -> None:
+    """Item 2321: a moving face nobody sees (in a part not shown, scrolled away) was drawn at the screen's rate all the
+    same, each frame styling the page again. It stands still until it is back in sight; the faces in sight move on."""
+    page: Page = await _open(browser, client, False, "light")
+    orbit: str = ".character[data-animation='orbit']"
+    assert await _path_moves(page, _ORBIT)
+    await page.locator(orbit).evaluate("(face) => { face.style.display = 'none'; }")
+    await page.wait_for_timeout(100)
+    assert not await _path_moves(page, _ORBIT)
+    assert await page.evaluate(_TICKER) is True, "the faces still in sight stopped too"
+    await page.locator(orbit).evaluate("(face) => { face.style.display = ''; }")
+    await page.wait_for_timeout(100)
     assert await _path_moves(page, _ORBIT)
     await page.close()
 
