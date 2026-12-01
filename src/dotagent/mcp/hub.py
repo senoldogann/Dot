@@ -24,7 +24,7 @@ from dotagent.mcp.masking import masked_context
 from dotagent.mcp.naming import PREFIX, require_distinct_names
 from dotagent.mcp.purpose import READ_CHARS, purpose_of
 from dotagent.mcp.signin import kept_sign_in
-from dotagent.mcp.types import LeftOutTool, McpCatalogue, McpFailure, McpPrompt, McpPurpose, McpTool
+from dotagent.mcp.types import LeftOutTool, McpAnswer, McpCatalogue, McpFailure, McpPrompt, McpPurpose, McpTool
 from dotagent.secrets import known_secrets
 from dotagent.tools.schema import flatten_json_schema
 
@@ -296,7 +296,7 @@ class McpHub:
                 found[PREFIX + server] = purpose
         return found
 
-    async def call(self, tool: McpTool, arguments: JsonObject) -> CallToolResult:
+    async def call(self, tool: McpTool, arguments: JsonObject) -> McpAnswer:
         connection: McpConnection | None = self._connections.get(tool.server)
         if connection is None:
             raise McpError(
@@ -315,7 +315,9 @@ class McpHub:
         connection: McpConnection | None = self._connections.get(server)
         if connection is None:
             raise McpError("the MCP server is not connected", {"server": server, "tool": remote_name})
-        return await connection.call_tool(remote_name, arguments, True)
+        # Dot's own read asks the owner nothing: a request for input in it is declined or confirmed, and logged.
+        answer: McpAnswer = await connection.call_tool(remote_name, arguments, True)
+        return answer.result
 
     async def attempt(self, config: McpServerConfig, auth: httpx2.Auth | None) -> tuple[McpTool, ...]:
         """Connect to ``config`` once, signing in with ``auth``, and close the connection again: the tools the model

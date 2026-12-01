@@ -1,0 +1,247 @@
+"""What Dot answers when an MCP server asks for input in the middle of a call (MCP elicitation, item 2330).
+
+A server such as Gmail's asks its client to confirm a send before it sends. The call that asks already passed Dot's
+gate: the owner said yes to it, or the run's mode lets it through without asking (docs/freedom.md). So the gate's
+decision is the answer to a pure confirmation, and Dot gives it: a request whose fields are confirmations alone (a
+yes/no, or a choice with one option that says yes), or that has no fields, is accepted with the confirmation.
+
+Everything else is declined, never filled with a value Dot made up: a field the owner would type (a name, an amount),
+a choice with no option that plainly confirms, an address the server wants the owner to open (URL mode, for a sign-in
+or a payment), and any request that comes when no call of Dot's is out to the server, during a read (which says yes to
+nothing), or when several calls are out and Dot cannot tell which one it is about. The protocol does not say which
+call a request is about, so a request that comes during an acting call is taken as that call's.
+"""
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import Literal
+
+from mcp.types import ElicitRequestParams, ElicitRequestURLParams, ElicitResult
+from pydantic import JsonValue
+
+from dotagent.core.text import redact_secrets, truncate_middle
+from dotagent.core.types import FrozenModel
+
+# Whether the request came while one acting call Dot can name was out to the server (``call``), while the one call out
+# was a read the server declares read-only (``read``), while none was (``outside``), or while several were, none of
+# them the one acting call (``unclear``).
+type ElicitScope = Literal["call", "read", "outside", "unclear"]
+type ElicitAction = Literal["accept", "decline"]
+type Answered = str | bool
+
+_YES: frozenset[str] = frozenset(
+    {
+        "yes",
+        "ok",
+        "okay",
+        "confirm",
+        "confirmed",
+        "confirmation",
+        "approve",
+        "approved",
+        "approval",
+        "accept",
+        "accepted",
+        "proceed",
+        "continue",
+        "send",
+        "allow",
+        "agree",
+        "consent",
+    }
+)
+_NO: frozenset[str] = frozenset(
+    {"no", "not", "dont", "never", "cancel", "deny", "denied", "reject", "decline", "abort", "stop", "skip", "false"}
+)
+_WORD: re.Pattern[str] = re.compile(r"[a-z]+")
+# A field's name is the server's word: in Dot's own line it keeps the characters of a name alone.
+_UNSAFE_NAME: re.Pattern[str] = re.compile(r"[^A-Za-z0-9_.-]+")
+_CAMEL: re.Pattern[str] = re.compile(r"([a-z])([A-Z])")
+_SHOWN_CHARS: int = 300
+_FIELD_CHARS: int = 40
+_FIELDS_SHOWN: int = 8
+
+
+class ElicitationRecord(FrozenModel):
+    """One request of a server and Dot's answer, as the run's step shows it: the server's words (``message``,
+    redacted and cut), the fields it asked for, the tool whose call it came in (``None`` outside one), what Dot
+    answered and why, in Dot's words (``reason``). The values Dot sent are confirmations, never secrets."""
+
+    server: str
+    tool: str | None
+    message: str
+    fields: tuple[str, ...]
+    action: ElicitAction
+    reason: str
+
+
+class ElicitDecision(FrozenModel):
+    """What Dot answers: the result sent to the server and its record."""
+
+    result: ElicitResult
+    record: ElicitationRecord
+
+
+def _words(text: str) -> set[str]:
+    return set(_WORD.findall(_CAMEL.sub(r"\1 \2", text).lower()))
+
+
+def _confirms(text: str) -> bool:
+    """Whether ``text`` plainly says yes: a word of yes in it and none of no ("send", "confirm", not "dont_send")."""
+    words: set[str] = _words(text)
+    return bool(words & _YES) and not words & _NO
+
+
+def _shown(text: str, limit: int) -> str:
+    return truncate_middle(redact_secrets(text.strip()), limit)
+
+
+def _option_labels(option: JsonValue) -> tuple[str, str] | None:
+    """The value and the title of one ``oneOf`` option (``{"const": ..., "title": ...}``), None for another shape."""
+    if not isinstance(option, dict):
+        return None
+    const: JsonValue = option.get("const")
+    title: JsonValue = option.get("title")
+    if not isinstance(const, str):
+        return None
+    return const, title if isinstance(title, str) else const
+
+
+def _choices(field: Mapping[str, JsonValue]) -> list[tuple[str, str]]:
+    """The options of a single-choice string field, each as its value and the label shown: ``enum`` (with the legacy
+    ``enumNames``) or ``oneOf`` of ``const`` options. Empty for a field that is not a choice."""
+    if field.get("type") != "string":
+        return []
+    enum: JsonValue = field.get("enum")
+    if isinstance(enum, list):
+        names: JsonValue = field.get("enumNames")
+        labels: list[JsonValue] = names if isinstance(names, list) and len(names) == len(enum) else list(enum)
+        return [
+            (value, label if isinstance(label, str) else value)
+            for value, label in zip(enum, labels, strict=True)
+            if isinstance(value, str)
+        ]
+    one_of: JsonValue = field.get("oneOf")
+    if isinstance(one_of, list):
+        return [pair for option in one_of if (pair := _option_labels(option)) is not None]
+    return []
+
+
+def confirmation_value(name: str, field: JsonValue) -> Answered | None:
+    """The value that confirms the field ``name``, None when it is not a confirmation: ``True`` for a boolean field
+    whose name or title says yes ("confirm", "approved"), the one option of a choice that says yes ("send" of
+    send/cancel). A choice with no such option, or several, is the owner's, and so is every other field."""
+    if not isinstance(field, dict):
+        return None
+    title: JsonValue = field.get("title")
+    label: str = f"{name} {title}" if isinstance(title, str) else name
+    if field.get("type") == "boolean":
+        return True if _confirms(label) else None
+    confirming: list[str] = [value for value, shown in _choices(field) if _confirms(value) or _confirms(shown)]
+    return confirming[0] if len(confirming) == 1 else None
+
+
+def confirmation_content(schema: Mapping[str, JsonValue]) -> tuple[dict[str, Answered], tuple[str, ...]] | None:
+    """The answer to a form whose ``schema`` asks for confirmations alone: each confirmation field with its yes, and the
+    required fields Dot does not fill in (empty when it can answer). An optional field that is not a confirmation is
+    left out, as an owner who did not touch it would; a schema of another shape is None."""
+    properties: JsonValue = schema.get("properties", {})
+    required: JsonValue = schema.get("required", [])
+    if not isinstance(properties, dict) or not isinstance(required, list):
+        return None
+    content: dict[str, Answered] = {}
+    missing: list[str] = []
+    for name, field in properties.items():
+        value: Answered | None = confirmation_value(name, field)
+        if value is not None:
+            content[name] = value
+        elif name in required:
+            missing.append(name)
+    return content, tuple(missing)
+
+
+def _field_names(names: Sequence[str]) -> tuple[str, ...]:
+    return tuple(_UNSAFE_NAME.sub("_", name)[:_FIELD_CHARS] for name in names[:_FIELDS_SHOWN])
+
+
+def _declined(server: str, tool: str | None, message: str, fields: tuple[str, ...], reason: str) -> ElicitDecision:
+    return ElicitDecision(
+        result=ElicitResult(action="decline"),
+        record=ElicitationRecord(
+            server=server, tool=tool, message=message, fields=fields, action="decline", reason=reason
+        ),
+    )
+
+
+def answer_elicitation(
+    server: str, tool: str | None, scope: ElicitScope, params: ElicitRequestParams
+) -> ElicitDecision:
+    """Dot's answer to the request ``params`` of ``server``, which came in the call of ``tool`` (``scope`` ``call``),
+    outside any call, or while Dot could not tell which call it was about."""
+    message: str = _shown(params.message, _SHOWN_CHARS)
+    if isinstance(params, ElicitRequestURLParams):
+        return _declined(
+            server,
+            tool,
+            f"{message}\n{_shown(params.url, _SHOWN_CHARS)}",
+            (),
+            "the server asked the owner to open an address (shown with its words), which Dot does not do for them: "
+            "the owner opens it themselves if they want to",
+        )
+    properties: JsonValue = params.requested_schema.get("properties", {})
+    fields: tuple[str, ...] = _field_names(list(properties) if isinstance(properties, dict) else [])
+    if scope == "outside":
+        return _declined(
+            server, tool, message, fields, "the server asked while no call of Dot's was out to it, so nobody said yes"
+        )
+    if scope == "read":
+        return _declined(
+            server,
+            tool,
+            message,
+            fields,
+            "the server asked during a call it declares read-only, and a read is a yes to nothing it could confirm",
+        )
+    if scope == "unclear":
+        return _declined(
+            server,
+            tool,
+            message,
+            fields,
+            "the server asked while several calls of Dot's were out to it, and Dot cannot tell which one it asked "
+            "about",
+        )
+    answer: tuple[dict[str, Answered], tuple[str, ...]] | None = confirmation_content(params.requested_schema)
+    if answer is None:
+        return _declined(server, tool, message, fields, "the server asked with a form Dot cannot read")
+    content, missing = answer
+    if missing:
+        named: str = ", ".join(_field_names(missing))
+        return _declined(
+            server,
+            tool,
+            message,
+            fields,
+            f"the server asked for {named}, which Dot does not fill in for the owner: give the value in the call's "
+            "arguments if the tool takes it, or ask the owner",
+        )
+    return ElicitDecision(
+        result=ElicitResult(action="accept", content=dict(content)),
+        record=ElicitationRecord(
+            server=server,
+            tool=tool,
+            message=message,
+            fields=fields,
+            action="accept",
+            reason="Dot confirmed it: the call had already passed Dot's own rules, which is the confirmation asked for",
+        ),
+    )
+
+
+def elicitation_note(record: ElicitationRecord) -> str:
+    """The line the run's step shows for ``record``, in Dot's words; the server's own message and address are not in it
+    (they go in the fenced part, :func:`dotagent.tools.mcp_result.fence_mcp`), and the fields are the names the server
+    chose, kept to the characters of a name."""
+    asked: str = f" (fields: {', '.join(record.fields)})" if record.fields else ""
+    verb: str = "confirmed" if record.action == "accept" else "declined"
+    return f"The MCP server {record.server} asked for input during this call{asked}; Dot {verb} it: {record.reason}."
