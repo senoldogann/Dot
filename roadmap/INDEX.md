@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2353](2353.md) | done | 2026-12-01 | Two layout tests measure their boxes in one frame |
 | [2352](2352.md) | done | 2026-12-01 | The video tool's tests take the phone ports the address check now asks for |
 | [2351](2351.md) | done | 2026-12-01 | The post cards test scrolls up past the drafts' row |
 | [2350](2350.md) | done | 2026-12-01 | The small-window scaffold test leaves the prompt's new tools their room |
