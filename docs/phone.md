@@ -1423,7 +1423,10 @@ web uses:
   the words of that call's row in the chat's work log (item 1996: a page's call wears the globe and reads "Browsed
   example.com", as in the chat); while the run makes another call (a command, a file), that call's row the same way;
   between calls, Thinking or Writing. A tap opens it full screen (zoom with two fingers or a double tap, landscape), and the header's Watch live does
-  too. Folded into a Live pill, nothing is read. No click point is drawn: a step names its element by a ref, whose place
+  too. A helper of the chat that drives its browser or the desktop (a part Dot handed out, a team's bot) is followed the
+  same way (item 2288): the chat's own run first, else its newest helper at work, and the full screen's menu switches
+  between every run of the chat that can be followed now, the title naming the helper. Only the chat on screen is
+  followed: another chat, the app away or the player folded reads nothing. Folded into a Live pill, nothing is read. No click point is drawn: a step names its element by a ref, whose place
   on the picture the phone does not know.
 - **Taking over** (full screen, a run's browser): Take over is `POST /takeover/screen` (nothing comes to the front of
   the Mac); the owner's taps click (a second tap within 0.35 s is a double click), a one-finger drag scrolls the page on
