@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 import pytest
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from dotagent.agent.manager import RunManager
 from dotagent.browser.types import PageView, TextView
@@ -27,6 +28,7 @@ from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
+from dotagent.server.guard import PHONE_STATE
 from dotagent.store.models import EventRecord, PostShareRecord, RunRecord
 from dotagent.tools.base import PreparedCall, ToolResult, ok
 from dotagent.tools.cards import CARDS_EVENT, SHOW_CARDS_TOOL
@@ -172,7 +174,8 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
                 started_at=time.time(), stopping=asyncio.Event(), post_shares=shares,
             )  # fmt: skip
             headers: dict[str, str] = {"Authorization": f"Bearer {TOKEN}"}
-            transport: httpx.ASGITransport = httpx.ASGITransport(app=create_app(context))
+            app: ASGIApp = create_app(context)
+            transport: httpx.ASGITransport = httpx.ASGITransport(app=app)
             try:
                 async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:8765") as http:
                     drafted: RunRecord = await manager.start(
@@ -193,6 +196,21 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
                     def press(index: int) -> dict[str, Any]:
                         return {"run_id": drafted.id, "event_id": cards.id, "card_index": index, "action": "share"}
 
+                    # The account Dot posts with is chosen on the Mac: a phone's yes to "Post as @…?" is refused.
+                    async def by_phone(scope: Scope, receive: Receive, send: Send) -> None:
+                        await app(
+                            {**scope, "state": {**scope.get("state", {}), PHONE_STATE: "phone_test"}}, receive, send
+                        )
+
+                    phone: httpx.AsyncClient = httpx.AsyncClient(
+                        transport=httpx.ASGITransport(app=by_phone), base_url="http://127.0.0.1:8765"
+                    )
+                    async with phone:
+                        chosen: httpx.Response = await phone.post(
+                            "/api/post-shares", json={**press(0), "handle": "owner"}, headers=headers
+                        )
+                    assert chosen.status_code == 403, chosen.text
+                    assert await runtime.store.post_share_of_card(cards.id, 0) is None
                     other: httpx.Response = await http.post("/api/post-shares", json=press(2), headers=headers)
                     assert other.status_code == 422, other.text
                     first: httpx.Response = await http.post("/api/post-shares", json=press(0), headers=headers)

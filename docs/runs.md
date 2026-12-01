@@ -1130,7 +1130,8 @@ words as they were stored (the `cards_shown` event, after masking), read when Sh
 "Post as @…?") keeps the press as a row of `post_shares`, whose insert is the claim: a second press of the same card,
 here or on another screen, is refused (409). A card is shared only as the owner's own account of `[posts.accounts]`
 (one handle per platform; a card naming another is refused, 422; with none set, the press must carry the owner's yes,
-which is written there); a draft holding a character the owner could not see or that turns the text's direction
+which is written there, and which a phone cannot give, 403: the account Dot posts with is chosen on the Mac, as
+whose posts Dot takes as the owner's is); a draft holding a character the owner could not see or that turns the text's direction
 (Unicode Cc or Cf, but a line break and an emoji's joiners) is refused, and so is one with pictures. Shares on one
 platform go `[posts] share_spacing_minutes` apart (30; 0 at once): a later press waits `queued` with its time, `POST
 /api/post-shares/{id}/cancel` takes it back to the draft, and a queued share a day old goes back by itself; the
