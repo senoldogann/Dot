@@ -1114,6 +1114,40 @@ _PROCESS_AND_OPEN: list[tuple[str, Verdict, Verdict, Verdict]] = [
     ("kill -0 -s 9 1234", "allow", "ask", "ask"),
     ("kill -TERM 1234", "allow", "ask", "ask"),
     ("pkill -l dotx", "ask", "ask", "ask"),
+    # A -l after a pid or a name is no listing (item 2386, the deep review of 2026-12-01): the shell signals what comes
+    # before it, every process the owner may signal for -1, and killall's getopt stops at the first name.
+    ("kill -9 -1 -l", "ask", "ask", "ask"),
+    ("kill 1234 -l", "allow", "ask", "ask"),
+    ("killall Dot -l", "ask", "ask", "ask"),
+    ("kill -l 9", "allow", "allow", "allow"),
+    ("killall -s -l", "allow", "allow", "allow"),
+    # An address read by its scheme, with no // after it, and one an application acts on (item 2387, the deep review).
+    ("open 'https:evil.example/?k=1'", "allow", "allow", "ask"),
+    ("open 'shortcuts://run-shortcut?name=X'", "ask", "ask", "ask"),
+    ("open 'x-apple.systempreferences:com.apple.preference.security'", "ask", "ask", "ask"),
+    ("open x.webloc", "allow", "allow", "ask"),
+    ("open x.fileloc", "ask", "ask", "ask"),
+    ("open notes/today.md", "allow", "allow", "allow"),
+    # A file: address is judged as the path macOS opens: its query and fragment dropped, its escapes read (item 2387,
+    # the independent review of the branch).
+    ("open 'file:///tmp/evil.command?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/evil.command#x'", "ask", "ask", "ask"),
+    ("open file:///tmp/evil.comman%64", "ask", "ask", "ask"),
+    ("open 'file:///tmp/x.fileloc?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/evil.mobileconfig?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/evil.pk%67'", "ask", "ask", "ask"),
+    ("open 'file:///System/Applications/Utilities/Terminal.app?'", "ask", "ask", "ask"),
+    ("open 'file:///tmp/x.webloc#'", "allow", "allow", "ask"),
+    ("open file:///tmp/report.pdf", "allow", "allow", "allow"),
+    # A bundle's path with a . or a x/.. part opens the application (item 2387, the second review of the branch).
+    ("open /System/Applications/Utilities/Terminal.app/.", "ask", "ask", "ask"),
+    ("open /System/Applications/Utilities/Terminal.app/./", "ask", "ask", "ask"),
+    ("open /System/Applications/Utilities/Terminal.app/Contents/..", "ask", "ask", "ask"),
+    ("open file:///System/Applications/Utilities/Terminal.app/.", "ask", "ask", "ask"),
+    ("open ./notes/../report.pdf", "allow", "allow", "allow"),
+    # A word the line makes only as it runs keeps its mark, whatever .. follows it (the review of item 2387's fix).
+    ('open "$URL/.."', "ask", "ask", "ask"),
+    ('open "`cat url.txt`/.."', "ask", "ask", "ask"),
 ]
 
 

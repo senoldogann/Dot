@@ -102,6 +102,11 @@ _SECRETS_BUNDLES: frozenset[str] = frozenset(
         "com.google.authenticator",
         "com.microsoft.azureauthenticator",
         "com.authy",
+        # Second factors that approve a sign-in with a tap, and more vaults (item 2369).
+        "com.duosecurity.duomobile",
+        "com.okta.mobile",
+        "com.keepassium.ios",
+        "com.markmcguill.strongbox",
     }
 )
 # Names of such apps as the phone gives them, in part or whole (the Mac's list, with the phone's own apps).
@@ -116,6 +121,11 @@ _SECRETS_NAME_PARTS: tuple[str, ...] = (
     "proton pass",
     "authenticator",
     "authy",
+    "duo mobile",
+    "okta verify",
+    "keepass",
+    "strongbox",
+    "2fas",
 )
 _SECRETS_NAMES: frozenset[str] = frozenset(
     {

@@ -108,7 +108,9 @@ skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran o
   (`outside` of `GET /api/runs/{id}/actions`, item 1404): the steps that ran, never what they did (a command may only
   have read), and not the pages it opened, which read. A run that changed no file shows the sentence alone. A run keeps
   a copy of a file at its first change to it only, within `undo_max_file_bytes` and
-  `undo_max_run_bytes`. Runs that change the same file are taken back in the order their changes were noted. `dotx undo`
+  `undo_max_run_bytes`. Runs that change the same file are taken back in the order their changes were noted. A file
+  found as the run left it is looked at again as it is put back, and one changed meanwhile is refused, not written over
+  (item 2389); the moment between that look and the write is not held. `dotx undo`
   and `POST /api/runs/{id}/undo` need the run in the database (the journals of a deleted
   chat stay until `dotx prune --apply`).
 - Code mode (items 1500 to 1507): its sandbox was measured on macOS 26.6.2 (arm64, Python 3.13.16 from uv) only; another
