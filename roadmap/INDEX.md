@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2431](2431.md) | done | 2026-12-02 | A plugin's skills in the phone's composer, in a new chat too |
 | [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
 | [2423](2423.md) | done | 2026-12-02 | main's prompt surface and first-step budget take item 2415's browser_act line |
 | [2420](2420.md) | done | 2026-12-02 | wait_until lets a command run to the end of the wait, not 60 s |

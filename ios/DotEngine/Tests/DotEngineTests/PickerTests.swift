@@ -43,6 +43,19 @@ final class PickerTests: XCTestCase {
         XCTAssertEqual(linePicks, MessagePicks(skills: ["pdf"], accounts: [], planFirst: true, once: nil))
     }
 
+    /// A plugin's skill is named with its plugin (`superpowers:brainstorming`): the `/` panel finds it as the owner types
+    /// its plugin or its name, and it is picked as a skill of Dot's own is (item 2431).
+    func testAPluginsSkillIsOfferedAndPickedAsAnyOther() {
+        let plugin: ComposerCatalog = ComposerCatalog(
+            skills: [PickerItem(kind: .skill, token: "/superpowers:brainstorming", name: "superpowers:brainstorming", detail: "Explore an idea")],
+            agents: [], teams: [], chats: [], accounts: [], files: [])
+        XCTAssertEqual(pickerSections(.slash("brain"), commands: commands, catalog: plugin, limit: 5).flatMap(\.items).map(\.name), ["superpowers:brainstorming"])
+        XCTAssertEqual(pickerSections(.slash("superp"), commands: commands, catalog: plugin, limit: 5).flatMap(\.items).count, 1)
+        let (text, picks): (String, MessagePicks) = messagePicks("/superpowers:brainstorming a name for the shop", catalog: plugin)
+        XCTAssertEqual(text, "a name for the shop")
+        XCTAssertEqual(picks.skills, ["superpowers:brainstorming"])
+    }
+
     func testCommandsTheComposerDoesItself() {
         XCTAssertEqual(composerCommand("/btw is it slow?"), .aside("is it slow?"))
         XCTAssertEqual(composerCommand("/side why"), .aside("why"))
