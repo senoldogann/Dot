@@ -339,7 +339,8 @@ function drawFlow(past, flow, asked, events, reactions) {
       const entry = open.get(event.data.call_id);
       if (entry !== undefined) {
         entry.row.finish(event.data);
-        if (!event.data.ok) {
+        // A call a rule sent another way (item 2452) did not fail, as on the run's own page.
+        if (!event.data.ok && event.data.steered !== true) {
           entry.batch.failed += 1;
         }
         open.delete(event.data.call_id);

@@ -2,8 +2,8 @@ import XCTest
 
 @testable import DotEngine
 
-/// A work order that came back to its lead (item 2451), drawn from copies of the owner's run `run_mx69rxvy_441712` of
-/// 2026-12-02, the long texts trimmed.
+/// A work order that came back to its lead (item 2451) and a `delegate` call Dot's rule sent to the team (item 2452), drawn
+/// from copies of the owner's run `run_mx69rxvy_441712` of 2026-12-02, the long texts trimmed.
 final class WorkReportTests: XCTestCase {
     private func event(_ id: Int, _ kind: String, _ data: [String: JSONValue]) -> EventRecord {
         EventRecord(id: id, runId: "run_a", ts: Double(id), kind: kind, data: data)
@@ -70,5 +70,36 @@ final class WorkReportTests: XCTestCase {
         XCTAssertTrue(items.contains(.note(id: "n:76893", text: note)), "\(items.map(\.id))")
         // One with the source and a field missing is not half drawn either.
         XCTAssertNil(WorkReport(steer: ["source": .string("work_report"), "agent": .string("Research Desk"), "tainted": .bool(false)]))
+    }
+
+    /// The `delegate` call the policy sent to the team (`ok` false, `steered` true): no failure, neither in its row's state
+    /// nor in the fold's count of failed steps.
+    func testADelegateCallSentToTheTeamIsSteeredNotFailed() {
+        let events: [EventRecord] = [
+            event(76399, "assistant", ["step": .int(2), "text": .string(""), "tool_calls": .array([.string("delegate")])]),
+            event(
+                76400, "tool_call",
+                [
+                    "call_id": .string("mcp-f0b20d6b93ca"), "tool": .string("delegate"),
+                    "args": .object(["goal": .string("You are a narrow benchmark helper. Work in the repository cadence-voice."), "wait": .bool(false)]),
+                ]),
+            event(
+                76402, "tool_result",
+                [
+                    "call_id": .string("mcp-f0b20d6b93ca"), "tool": .string("delegate"), "ok": .bool(false), "refused": .bool(false), "steered": .bool(true),
+                    "text": .string(
+                        "the team may have an agent for this: send the part to the agent whose role fits it with message_agent (or assign_work), not to delegate; when none fits, say in agents_considered which agents are nearest and why none fits. The team:\n- Research Desk: Answers a question with sources"
+                    ),
+                    "images": .array([]), "seconds": .double(0.01), "kind": .string("delegate"), "target": .string(""),
+                ]),
+        ]
+        let items: [TranscriptItem] = transcript(of: chat(events), pending: [], mode: .showAll, streaming: true, context: .none)
+        let states: [ToolState] = items.compactMap { if case .tool(let entry) = $0 { entry.state } else { nil } }
+        XCTAssertEqual(states, [.steered], "\(items.map(\.id))")
+        // Hidden with the steps that went well: only a failure stands out when steps are hidden.
+        let hidden: [TranscriptItem] = transcript(of: chat(events), pending: [], mode: .hideAll, streaming: true, context: .none)
+        XCTAssertFalse(hidden.contains { if case .tool = $0 { true } else { false } }, "\(hidden.map(\.id))")
+        let entries: [ToolEntry] = items.compactMap { if case .tool(let entry) = $0 { entry } else { nil } }
+        XCTAssertEqual(WorkTally.of(entries).failed, 0)
     }
 }

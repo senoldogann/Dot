@@ -451,6 +451,8 @@ const CORE = {
   "tools.whyItRan": "Why it ran",
   "tools.failed": "failed",
   "tools.refused": "refused",
+  "tools.steered": "sent another way",
+  "tools.steeredToTeam": "sent to the team instead",
   "tools.cutBadge": "cut off",
   // What a step's row calls each of Dot's own tools (tools.js).
   "tools.shell": "Command",

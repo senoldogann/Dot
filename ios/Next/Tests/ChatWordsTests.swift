@@ -82,6 +82,16 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertEqual(Set(heads).count, heads.count, "each ending says itself: \(heads)")
     }
 
+    /// Item 2452, in the simulator's language: a `delegate` Dot's rule sent to the team says another thing than a helper
+    /// that failed.
+    func testASteeredHelperIsNotAFailedOne() {
+        let helper: (DotEngine.ToolState) -> ToolEntry = { state in
+            ToolEntry(id: "d", tool: "delegate", kind: .helper, target: "Check the slots", args: "", output: "", state: state, images: [], startedAt: 0, endedAt: 1)
+        }
+        XCTAssertTrue(toolLine(helper(.steered)).hasSuffix(": Check the slots"), toolLine(helper(.steered)))
+        XCTAssertNotEqual(toolLine(helper(.steered)), toolLine(helper(.failed)))
+    }
+
     func testWordsArriveAtASteadyPaceAndTheNewestFadeIn() {
         // Item 1769: a bunch of 300 characters from the stream spreads over about a second, never in one frame.
         var shown: Int = 0

@@ -28,6 +28,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2455](2455.md) | done | 2026-12-02 | The vault's open over 200 items is timed without XCTest's one-second wait |
 | [2454](2454.md) | done | 2026-12-02 | The table test of the iPhone chat finds its table by kind, not by reading every element of the chat |
 | [2453](2453.md) | done | 2026-12-02 | The loop mark's motion is read in the same look as its row is found |
+| [2452](2452.md) | done | 2026-12-02 | A call Dot's rule sends another way is not a failure in the chat |
 | [2451](2451.md) | done | 2026-12-02 | A work order that comes back is one folded row |
 | [2448](2448.md) | done | 2026-12-02 | The moving face's cost is read per second, not per frame |
 | [2447](2447.md) | done | 2026-12-02 | Two browser tests wait for Dot to open after a page loads |

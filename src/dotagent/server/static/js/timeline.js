@@ -1450,7 +1450,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         // A call the policy or the owner refused (item 2245) did not fail: it never ran, and the failed counts leave it
         // out, as they leave out a call a rule steered (item 1722).
         group.refusedCalls += 1;
-      } else if (!data.ok) {
+      } else if (!data.ok && data.steered !== true) {
         group.failedCalls += 1;
         if (scope.runId === rootRunId) {
           totals.failed += 1;
