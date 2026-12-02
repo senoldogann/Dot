@@ -659,6 +659,17 @@
         }
       }
     },
+    "%@, redirected": {
+      "comment": "VoiceOver: a tool call Dot's rule sent another way; the argument is its line",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, yönlendirildi"
+          }
+        }
+      }
+    },
     "%@, running": {
       "comment": "VoiceOver: a tool call at work; the argument is its line",
       "localizations": {
@@ -18163,6 +18174,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan göreve gönderildi"
+          }
+        }
+      }
+    },
+    "Sent to the team instead: %@": {
+      "comment": "Tool row: work Dot's rule sent to the team's agents instead of a helper; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunun yerine takıma gönderildi: %@"
           }
         }
       }

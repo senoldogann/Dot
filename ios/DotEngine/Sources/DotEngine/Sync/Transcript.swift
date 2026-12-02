@@ -36,11 +36,13 @@ public enum ToolCallMode: String, CaseIterable, Codable, Sendable {
     case zen
 }
 
-/// How a tool call stands.
+/// How a tool call stands. `steered` is a call Dot's own rule turned another way (a `tool_result` with `steered`, item
+/// 1722: a `delegate` sent to the team's agents instead): it did not run, and it did not fail.
 public enum ToolState: Sendable, Equatable {
     case running
     case done
     case failed
+    case steered
 }
 
 /// What kind of step a tool call is, for the fold's tally and the filter (read from the tool's name: Dot's own tools
@@ -598,7 +600,8 @@ private func runItems(
             items.append(Built(item: .tool(entry), category: .tool(.running), start: event.ts, end: event.ts))
         case "tool_result":
             guard let call: String = event.data["call_id"]?.string, let at: Int = calls[call], case .tool(let entry) = items[at].item else { continue }
-            let state: ToolState = event.data["ok"]?.bool == false ? .failed : .done
+            let state: ToolState =
+                event.data["ok"]?.bool != false ? .done : event.data["steered"]?.bool == true ? .steered : .failed
             let output: String = event.data["text"]?.string ?? event.data["error"]?.string ?? ""
             let images: [String] = (event.data["images"]?.array ?? []).compactMap(\.string)
             let done: ToolEntry = ToolEntry(

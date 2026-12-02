@@ -172,6 +172,9 @@ struct WorkToolRow: View {
                     Spacer(minLength: Space.xs)
                     if entry.state == .failed {
                         Symbol(name: "xmark", context: .status).foregroundStyle(Tone.failure)
+                    } else if entry.state == .steered {
+                        // Dot's rule sent the call another way (item 2452): no failure, so no red mark.
+                        Symbol(name: "arrow.turn.up.right", context: .status).foregroundStyle(Tone.tertiary)
                     }
                     if !detail.isEmpty || !entry.images.isEmpty {
                         Symbol(name: "chevron.down", context: .status).foregroundStyle(Tone.glyph)
@@ -239,6 +242,7 @@ struct WorkToolRow: View {
         case .running: return String(localized: "\(words), running", comment: "VoiceOver: a tool call at work; the argument is its line")
         case .done: return words
         case .failed: return String(localized: "\(words), failed", comment: "VoiceOver: a tool call that failed; the argument is its line")
+        case .steered: return String(localized: "\(words), redirected", comment: "VoiceOver: a tool call Dot's rule sent another way; the argument is its line")
         }
     }
 }

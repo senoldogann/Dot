@@ -442,6 +442,8 @@ const CORE = {
   "tools.whyItRan": "Neden çalıştı",
   "tools.failed": "başarısız",
   "tools.refused": "reddedildi",
+  "tools.steered": "başka yola yönlendirildi",
+  "tools.steeredToTeam": "bunun yerine takıma gönderildi",
   "tools.cutBadge": "kesildi",
   "tools.shell": "Komut",
   "tools.terminalOpen": "Terminal aç",

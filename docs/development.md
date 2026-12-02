@@ -676,7 +676,8 @@ failed (item 1722): a background `terminal_open` in a delegated run, and a `dele
 `tool_result` event is `"ok": false` (the call did not do its job, as the timeline and the record of acts show it) with
 `"steered": true`, which this table, the run ledger, the self-improvement loop's tool outcomes, the nightly reflection,
 the repair night's problems and an eval run's scorecard leave out of the failed calls (`store/failed.py`); an audit of the store does the same
-by counting `"ok": false` and not `"steered": true`. Acts and steps recorded before
+by counting `"ok": false` and not `"steered": true`. The chat shows such a call as neither done nor failed (item 2452:
+"Sent to the team instead" for a `delegate`, with no red mark on the phone or the web). Acts and steps recorded before
 these were counted (before item 22 of the roadmap) are left out of the acts lines and the sites table.
 
 The numbers of a long run follow under each model: the **compactions** per 100 steps, their seconds and their share of
