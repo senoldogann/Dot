@@ -13,8 +13,8 @@
 # alone, and only when it changes ios/ or this file (item 1886 took macOS from pull requests, and a Swift compile error
 # then reached main: one runner for about ten minutes catches it before the merge); the push to main that merges one
 # runs `engine`, `build` and the `chat` and `settings` parts; the long parts (`controls`, `rows`) and `e2e` run every
-# night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request merges). `main-health`
-# keeps the issue "main is red on macOS" (item 1899, docs/development.md).
+# night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request
+# merges). `main-health` keeps the issue "main is red on macOS" (item 1899, docs/development.md).
 name: ios
 
 on:
@@ -158,9 +158,10 @@ jobs:
           sleep 10
           xcrun simctl terminate "$UDID" dev.dotagent.phone.next
       # Shorter than the job, so that a test that hangs still leaves its result and screenshots to the steps below, and
-      # long enough for the longest part (about 40 minutes with the runner's start) to run its failed tests once more. A failed test, unit or UI, runs once more: the
-      # runner's simulator also failed once to start the UI test runner at all; a test that fails twice fails the part,
-      # and each try is in the log.
+      # long enough for the longest part (about 40 minutes with the runner's start) to take one slow retry, about 13
+      # minutes, not a second chat freeze of item 2355 (660 s in run 46796275877). A failed test, unit or UI, runs once
+      # more: the runner's simulator also failed once to start the UI test runner at all; a test that fails twice fails
+      # the part, and each try is in the log.
       - name: Test
         timeout-minutes: 55
         env:
