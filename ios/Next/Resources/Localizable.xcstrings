@@ -11782,6 +11782,17 @@
         }
       }
     },
+    "Message actions": {
+      "comment": "VoiceOver action: opens a message's reactions and menu",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj işlemleri"
+          }
+        }
+      }
+    },
     "Message agent": {
       "comment": "Tool row of Dot's own tool: a message to another agent",
       "localizations": {
@@ -23395,6 +23406,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'imde neler yapabilirsin?"
+          }
+        }
+      }
+    },
+    "What each reaction does": {
+      "comment": "Held answer: the button that lists the reactions with what each does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her tepki ne yapar"
           }
         }
       }
