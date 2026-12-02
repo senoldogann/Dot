@@ -2115,7 +2115,9 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
             )
         raise
     finally:
-        if chat is not None and not kept:
+        # A run that ended before its program took anything in (a stop or a failure while it started) never touched the
+        # kept session: it stays for the next run.
+        if chat is not None and not kept and following is not None:
             await asyncio.to_thread(forget_chat, run.thread_id)
     log.info("claude_code_run_ended", run_id=run.id, session=follow.session_id, steps=follow.steps, clean=clean)
     # Its lessons are drawn as a run of Dot's own loop's are (item 1694), from the record of its calls.
