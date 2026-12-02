@@ -1,5 +1,6 @@
-"""A picture a run makes (`generate_image`, item 1969) shows once in the conversation, on the pages of a daemon in
-Chrome: as its card, a part of the answer, and not also as a thumbnail in the tool's row or a screen of Dot's computer.
+"""A picture a run makes (`generate_image`, item 1969) shows in the conversation, on the pages of a daemon in Chrome: as
+its card, a part of the answer, and once the run ended in the strip under its answer (item 2432), live and in an earlier
+turn alike; not also as a thumbnail in the tool's row or a screen of Dot's computer.
 
 No network and no model service is used: the scripted model plays a run that draws an SVG with the tool, which Dot's own
 headless Chrome draws; the daemon is a real server.
@@ -53,7 +54,13 @@ _TURNS: list[ScriptedTurn] = [
     ScriptedTurn(
         text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "The picture is above.", "success": True}),)
     ),
+    # The chat's next run, which makes no picture: the first one is then an earlier turn of its page.
+    ScriptedTurn(
+        text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Nothing to draw.", "success": True}),)
+    ),
 ]
+# A picture of the card's size, as many as the page shows of it.
+_DRAWN: str = "(images) => images.filter((i) => i.naturalWidth === 640 && i.naturalHeight === 360).length"
 
 
 class _SeeingProvider(ScriptedProvider):
@@ -105,7 +112,7 @@ async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[RunManager, 
 
 
 @pytest.mark.browser
-async def test_a_picture_a_run_makes_shows_once_as_its_card_and_not_also_as_a_thumbnail(
+async def test_a_picture_a_run_makes_shows_as_its_card_and_in_the_strip_under_its_answer_and_not_in_its_row(
     login_env: dict[str, str],
 ) -> None:
     with scratch_home() as home, eval_environment(home, {}):
@@ -115,6 +122,22 @@ async def test_a_picture_a_run_makes_shows_once_as_its_card_and_not_also_as_a_th
             )
             async with asyncio.timeout(WAIT_S):
                 assert (await manager.wait(run.id)).status == "done"
+            after: RunRecord = await manager.start(
+                "Anything else?",
+                "task",
+                SCRIPTED_MODEL,
+                run.thread_id,
+                "test",
+                None,
+                None,
+                "standard",
+                None,
+                "ask",
+                False,
+                (),
+            )
+            async with asyncio.timeout(WAIT_S):
+                assert (await manager.wait(after.id)).status == "done"
             browser: Browser = await playwright.chromium.launch(
                 channel=load_default_config().browser.channel, headless=True
             )
@@ -127,14 +150,21 @@ async def test_a_picture_a_run_makes_shows_once_as_its_card_and_not_also_as_a_th
                 picture: Locator = card.locator("img.shown-picture-image")
                 await expect(picture).to_have_count(1)
                 await expect(picture).to_have_js_property("naturalWidth", 640)
-                # The one picture of the run on the page: the tool's row holds no thumbnail of it, and no screen of
-                # Dot's computer is made of it.
-                await expect(page.locator(".shot")).to_have_count(0)
-                assert (
-                    await page.locator("img").evaluate_all(
-                        "(images) => images.filter((i) => i.naturalWidth === 640 && i.naturalHeight === 360).length"
-                    )
-                    == 1
-                )
+                # Under the answer, the strip of the pictures the run made holds it once (item 2432).
+                strip: Locator = page.locator(".answer-pictures .shot img")
+                await expect(strip).to_have_count(1)
+                await expect(strip).to_have_js_property("naturalWidth", 640)
+                # The card and the strip are the picture's two places on the page: the tool's row holds no thumbnail
+                # of it, and no screen of Dot's computer is made of it.
+                await expect(page.locator(".shot")).to_have_count(1)
+                assert await page.locator("img").evaluate_all(_DRAWN) == 2
+                # The run as an earlier turn of the chat's next run (history.js) has the same two.
+                await page.goto(f"{address}/#/runs/{after.id}")
+                await expect(page.locator(".turn .shown-picture img")).to_have_count(1)
+                earlier: Locator = page.locator(".turn .answer-pictures .shot img")
+                await expect(earlier).to_have_count(1)
+                await expect(earlier).to_have_js_property("naturalWidth", 640)
+                await expect(page.locator(".shot")).to_have_count(1)
+                assert await page.locator("img").evaluate_all(_DRAWN) == 2
             finally:
                 await browser.close()

@@ -509,6 +509,8 @@ struct ChatScreen: View {
             ShownChartCard(chart: chart)
         case .scopeAdded(_, let scope):
             ScopeAddedRow(scope: scope)
+        case .images(_, let names):
+            MadeImagesStrip(names: names)
         case .products(_, let products):
             ShownProductsCard(products: products, ask: { text in
                 await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
