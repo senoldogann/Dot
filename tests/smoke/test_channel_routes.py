@@ -21,7 +21,7 @@ from picture_files import HEADS
 
 from dotagent.agent.manager import RunManager
 from dotagent.channels.handles import STATE_KEY, ImessageState
-from dotagent.channels.imessage import MARKER, newest_rowid
+from dotagent.channels.imessage import MARKER, PICTURES_KEY, SENT_KEY, newest_rowid
 from dotagent.channels.intake import ATTACHMENT, UNREAD_ANSWER, UNREAD_NOTE
 from dotagent.channels.pictures import Pictures
 from dotagent.channels.router import STOPPED
@@ -735,7 +735,9 @@ async def _reading(
 ) -> AsyncIterator[tuple[Channels, Osascript]]:
     """The channels of a daemon over a ``chat.db`` of the test's own, as a daemon that starts with iMessage on and the
     owner's number paired finds them: ``cursor`` is where the channel stands in the database (``None``: at its newest
-    row as the block begins, ``_from_now``), ``reach`` the name a phone reaches the Mac by."""
+    row as the block begins, ``_from_now``), ``reach`` the name a phone reaches the Mac by. The daemon remembers nothing
+    Dot sent before it: what the module's channel sent stays in the store (item 2378), and a picture it sent less than
+    a minute before would make a picture the test sends Dot's own, let go unread."""
     configured: Runtime = dataclasses.replace(
         runtime,
         config=runtime.config.model_copy(
@@ -761,6 +763,8 @@ async def _reading(
         STATE_KEY,
         _from_now(messages) if cursor is None else ImessageState(handles=(PHONE,), cursor=cursor).model_dump_json(),
     )
+    await runtime.store.kv_delete(SENT_KEY)
+    await runtime.store.kv_delete(PICTURES_KEY)
     await channels.start()
     try:
         yield channels, osascript
