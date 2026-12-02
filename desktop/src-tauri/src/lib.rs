@@ -347,12 +347,28 @@ fn read_token(home: &Path) -> Result<String, Unread> {
     Ok(token)
 }
 
+/// The daemon's origin as a Tauri URL pattern. An IPv6 literal's colons would be parsed as pattern parameters.
+fn daemon_acl_pattern(base: &str) -> String {
+    let Ok(url) = url::Url::parse(base) else {
+        return base.to_owned();
+    };
+    let Some(host) = url.host_str().filter(|host| host.starts_with('[')) else {
+        return base.to_owned();
+    };
+    let host = host.replace(':', r"\:");
+    let scheme = url.scheme();
+    match url.port() {
+        Some(port) => format!("{scheme}://{host}:{port}"),
+        None => format!("{scheme}://{host}"),
+    }
+}
+
 /// What the pages of the daemon's own address may do through the shell (`PAGE_PERMISSIONS`). A page that another
 /// program serves on another port of this Mac, or under another name of it, may do nothing.
 fn daemon_capability(daemon: &Daemon) -> CapabilityBuilder {
     PAGE_PERMISSIONS.iter().fold(
         CapabilityBuilder::new("daemon")
-            .remote(daemon.base.clone())
+            .remote(daemon_acl_pattern(&daemon.base))
             .local(false)
             .window(WINDOW),
         |capability, permission| capability.permission(*permission),
@@ -2041,6 +2057,25 @@ mod tests {
         assert!(!reaches("http://127.0.0.1:8766/"));
         assert!(!reaches("http://localhost:8765/"));
         assert!(!reaches("https://127.0.0.1:8765/"));
+    }
+
+    #[test]
+    fn only_the_daemons_ipv6_origin_has_the_shell_commands() {
+        let daemon = Daemon {
+            base: "http://[::1]:8765".to_string(),
+            token: TOKEN.to_string(),
+        };
+        let CapabilityFile::Capability(capability) = daemon_capability(&daemon).build() else {
+            panic!("one capability");
+        };
+        let urls = capability.remote.expect("a remote capability").urls;
+        let pattern: RemoteUrlPattern = urls[0].parse().expect("an IPv6 URL pattern");
+        let reaches = |page: &str| pattern.test(&url::Url::parse(page).expect("an address"));
+        assert!(reaches("http://[::1]:8765/api/status?brief=1#fragment"));
+        assert!(!reaches("http://[::1]:8766/"));
+        assert!(!reaches("http://[::2]:8765/"));
+        assert!(!reaches("http://127.0.0.1:8765/"));
+        assert!(!reaches("https://[::1]:8765/"));
     }
 
     #[test]

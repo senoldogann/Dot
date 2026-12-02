@@ -15,6 +15,13 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2412](2412.md) | done | 2026-12-02 | code_run's title and finish's success come before their long field |
 | [2411](2411.md) | done | 2026-12-02 | ask_secret takes one field in fields |
 | [2410](2410.md) | done | 2026-12-02 | A tool's words name the parameter they point to |
+| [2408](2408.md) | done | 2026-12-02 | The desktop shell accepts its daemon's exact IPv6 origin |
+| [2407](2407.md) | done | 2026-12-02 | Keeping a retired note preserves its history and a temporary note leaves longer-lived facts in place |
+| [2406](2406.md) | done | 2026-12-02 | Code mode cleans up a cancelled bridge and probes each protected path set |
+| [2405](2405.md) | done | 2026-12-02 | Terminal idle cleanup continues after a failed round |
+| [2404](2404.md) | done | 2026-12-02 | Outside-triggered schedule runs keep their trust boundary and checks stop their process group |
+| [2403](2403.md) | done | 2026-12-02 | The daily numbers count active thumbs down and the tokens of delegated helpers |
+| [2402](2402.md) | done | 2026-12-02 | The scheduler keeps broken commands and cancelled starts switched off |
 | [2394](2394.md) | done | 2026-12-02 | An engine upgrade cut part way is done again, and the app's exit ends it |
 | [2393](2393.md) | done | 2026-12-01 | A held phone still keeps its alert tokens and answers Dot's asks |
 | [2389](2389.md) | done | 2026-12-01 | Undo looks at a file again as it puts it back |

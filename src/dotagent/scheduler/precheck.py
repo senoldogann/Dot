@@ -27,6 +27,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import checks_dir
 from dotagent.core.text import unclosing
 from dotagent.core.types import FrozenModel
+from dotagent.tools.shell import kill_group
 
 log = get_logger(__name__)
 
@@ -156,6 +157,7 @@ async def run_check(
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
         )
     except OSError as error:
         raise PrecheckError("the check could not be started", {"check": name, "error": str(error)}) from error
@@ -163,11 +165,15 @@ async def run_check(
         async with asyncio.timeout(timeout_s):
             out, err = await process.communicate()
     except TimeoutError as error:
-        process.kill()
+        kill_group(process.pid)
         await process.wait()
         raise PrecheckError(
             f"the check did not end within {timeout_s:g} s", {"check": name, "timeout_s": timeout_s}
         ) from error
+    except asyncio.CancelledError:
+        kill_group(process.pid)
+        await process.wait()
+        raise
     took: float = time.monotonic() - began
     printed: str = out.decode("utf-8", errors="replace")
     errors: str = err.decode("utf-8", errors="replace")

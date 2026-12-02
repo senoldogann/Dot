@@ -1888,8 +1888,9 @@ the agent itself. On a Mac that has no Dot, the shell installs one first (**Inst
 - **Signed in by itself.** The shell reads the daemon's address from `config.toml` (`[server]`, or the defaults without
   that file) and the token from the token file under the home directory, and opens the UI with the token in the
   fragment, never typed, once the daemon has proven that it holds that token (see the server above; each poll checks it
-  again before it sends the token). While the daemon is down, the window shows Dot's wordmark and the one command that
-  starts it (`dotx service install`, written `uv run dotx service install` in a clone), and opens the UI by itself when
+  again before it sends the token). A daemon listening on IPv6, such as `[server] host = "::1"`, keeps its exact
+  address and port for the shell's commands. While the daemon is down, the window shows Dot's wordmark and the command
+  that starts it (`dotx service install`, written `uv run dotx service install` in a clone), and opens the UI by itself when
   the daemon answers. When the shell could not read one of those files, that page and the menu bar item's tip say which
   and why instead, and the shell guesses no address: a `config.toml` that is not valid TOML, with the line and column
   of the fault; a file it may not read, in the system's words; no token file yet, which the daemon makes the first time

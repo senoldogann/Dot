@@ -4912,6 +4912,7 @@ class RunManager:
                     "agent_id": agent_id,
                     "agent_name": agent_name,
                     "tainted": starts_tainted,
+                    "opening_from_outside": opening.tainted,
                     "models": {
                         "steps": model_ref,
                         "compaction": model_ref,
