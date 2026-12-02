@@ -343,7 +343,7 @@ def _chats_tool() -> RegisteredTool:
             )
             (outside if third_party else plain).append(line)
         held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
-        head: str = f"{len(found)} chats, the newest activity first. read_chat reads one by its id."
+        head: str = f"{len(found)} chats, the newest activity first. read_chat reads one, its id as chat."
         listing: str = redact_known("\n".join([head, *plain]), held)
         if not outside:
             return ok(listing)

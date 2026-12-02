@@ -17,7 +17,7 @@ model, a source, an ending; ``""`` for the whole day), its value and how many sa
 - Smarter. ``ending``: the runs the owner meets (a chat's, a team's, a schedule's) by how they ended (``dim``).
   ``goal_check``: the final goal checks by decision; ``achieved_share`` the share of them that said achieved.
   ``retries`` (the Retry button, ``retried``), ``steers`` (the owner's own words to a run at work, the answers to its
-  questions aside), ``questions`` (a question a run left the owner), ``thumbs_down`` (👎 on an answer).
+  questions aside), ``questions`` (a question a run left the owner), ``thumbs_down`` (👎 still on an answer).
 - Fluid. ``stalls`` (the watchdog's warnings), ``queue_holds`` (a chat's queue held, as the holds stand),
   ``tool_errors`` of ``tool_calls`` (value the failed calls, ``n`` the calls).
 - Cheaper. ``tokens_per_done``: the tokens of the runs the owner meets (their helpers' among them) over those that
@@ -41,6 +41,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import Field, ValidationError
 
+from dotagent.core.dataless import materializing
 from dotagent.core.errors import StoreError
 from dotagent.core.types import FrozenModel
 from dotagent.llm.calls import CALL_EVENT
@@ -63,7 +64,6 @@ _ANSWER_PREFIX: str = "Answer to your question “"
 _FIRST_TEXT: str = "first_text"
 _RETRIED: str = "retried"
 _DAEMON_READY: str = "daemon_ready"
-_THUMBS_DOWN: tuple[str, ...] = ("👎",)
 
 
 class DailyMetric(FrozenModel):
@@ -231,12 +231,27 @@ def _fluid(day: str, facts: DayFacts) -> list[DailyMetric]:
     ]
 
 
+def _owner_goal_tokens(runs: tuple[DayRun, ...], roots: list[DayRun]) -> int:
+    """Count the tokens of the day's owner goals and their descendants among the day's runs."""
+    children: dict[str, list[DayRun]] = defaultdict(list)
+    for run in runs:
+        if run.parent_run_id is not None:
+            children[run.parent_run_id].append(run)
+    pending: list[DayRun] = list(roots)
+    total: int = 0
+    while pending:
+        run = pending.pop()
+        total += run.tokens
+        pending.extend(children[run.id])
+    return total
+
+
 def _cost(day: str, facts: DayFacts) -> list[DailyMetric]:
     rows: list[DailyMetric] = []
-    owners: list[DayRun] = [run for run in facts.runs if run.source in _OWNER_SOURCES]
-    goals: int = sum(1 for run in owners if run.parent_run_id is None and run.status == "done")
+    owners: list[DayRun] = [run for run in facts.runs if run.parent_run_id is None and run.source in _OWNER_SOURCES]
+    goals: int = sum(1 for run in owners if run.status == "done")
     if goals:
-        owned: int = sum(run.tokens for run in owners)
+        owned: int = _owner_goal_tokens(facts.runs, owners)
         rows.append(_row(day, "tokens_per_done", "", owned / goals, goals))
     by_source: Counter[str] = Counter()
     for run in facts.runs:
@@ -299,8 +314,8 @@ _STEERS_SQL: str = (
     " AND json_extract(data, '$.vouches') IS NULL AND substr(json_extract(data, '$.text'), 1, ?) != ?"
 )
 _THUMBS_SQL: str = (
-    f"SELECT COUNT(*) FROM reactions WHERE created_at >= ? AND created_at < ?"
-    f" AND reaction IN ({', '.join('?' for _ in _THUMBS_DOWN)})"
+    "SELECT COUNT(*) FROM reactions WHERE created_at >= ? AND created_at < ?"
+    " AND reaction = 'wrong' AND removed_at IS NULL"
 )
 _HOLDS_SQL: str = "SELECT COUNT(*) FROM queue_holds WHERE held_at >= ? AND held_at < ?"
 _TOOLS_SQL: str = (
@@ -361,7 +376,7 @@ def _facts(connection: sqlite3.Connection, start: float, end: float) -> DayFacts
         retries=_count(connection, _COUNT_SQL, (_RETRIED, *span)),
         steers=_count(connection, _STEERS_SQL, (*span, len(_ANSWER_PREFIX), _ANSWER_PREFIX)),
         questions=_count(connection, _COUNT_SQL, ("question_left", *span)),
-        thumbs_down=_count(connection, _THUMBS_SQL, (*span, *_THUMBS_DOWN)),
+        thumbs_down=_count(connection, _THUMBS_SQL, span),
         stalls=_count(connection, _COUNT_SQL, ("stall", *span)),
         queue_holds=_count(connection, _HOLDS_SQL, span),
         tool_calls=int(_number(tools[0])),
@@ -390,9 +405,10 @@ def metrics_line(row: DailyMetric) -> str:
 
 
 def append_metrics(path: Path, rows: Sequence[DailyMetric]) -> None:
-    """Add ``rows`` to the end of the file at ``path``, made private when new (only the owner reads it). Blocking."""
+    """Add ``rows`` to the end of the file at ``path``, made private when new (only the owner reads it); a file iCloud
+    left dataless is downloaded first (:mod:`dotagent.core.dataless`). Blocking."""
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with materializing(), path.open("a", encoding="utf-8") as handle:
         handle.write("".join(f"{metrics_line(row)}\n" for row in rows))
     path.chmod(0o600)
 
@@ -401,7 +417,8 @@ def read_metrics(path: Path) -> tuple[DailyMetric, ...]:
     """The rows the file at ``path`` keeps, the last of each day, name and dim winning; none for a file that is not
     there. A line that is no row raises, naming the line. Blocking."""
     try:
-        text: str = path.read_text(encoding="utf-8")
+        with materializing():
+            text: str = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return ()
     kept: dict[tuple[str, str, str], DailyMetric] = {}

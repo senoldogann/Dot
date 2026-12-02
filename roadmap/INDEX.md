@@ -6,8 +6,60 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2438](2438.md) | done | 2026-12-02 | The chat loops test measures each Stop once it is shown |
 | [2437](2437.md) | done | 2026-12-02 | A notification the run showed is in the record the goal check reads |
+| [2435](2435.md) | done | 2026-12-02 | A suspended iPhone outbox neither writes its file nor sends |
+| [2431](2431.md) | done | 2026-12-02 | A plugin's skills in the phone's composer, in a new chat too |
+| [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
+| [2423](2423.md) | done | 2026-12-02 | main's prompt surface and first-step budget take item 2415's browser_act line |
+| [2420](2420.md) | done | 2026-12-02 | wait_until lets a command run to the end of the wait, not 60 s |
+| [2418](2418.md) | done | 2026-12-02 | browser_open says the status of a bare error page and a host that does not exist |
+| [2415](2415.md) | done | 2026-12-02 | browser_act says before the call that fill, type and insert write only into their own ref |
+| [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
+| [2412](2412.md) | done | 2026-12-02 | code_run's title and finish's success come before their long field |
+| [2411](2411.md) | done | 2026-12-02 | ask_secret takes one field in fields |
+| [2410](2410.md) | done | 2026-12-02 | A tool's words name the parameter they point to |
+| [2408](2408.md) | done | 2026-12-02 | The desktop shell accepts its daemon's exact IPv6 origin |
+| [2407](2407.md) | done | 2026-12-02 | Keeping a retired note preserves its history and a temporary note leaves longer-lived facts in place |
+| [2406](2406.md) | done | 2026-12-02 | Code mode cleans up a cancelled bridge and probes each protected path set |
+| [2405](2405.md) | done | 2026-12-02 | Terminal idle cleanup continues after a failed round |
+| [2404](2404.md) | done | 2026-12-02 | Outside-triggered schedule runs keep their trust boundary and checks stop their process group |
+| [2403](2403.md) | done | 2026-12-02 | The daily numbers count active thumbs down and the tokens of delegated helpers |
+| [2402](2402.md) | done | 2026-12-02 | The scheduler keeps broken commands and cancelled starts switched off |
+| [2394](2394.md) | done | 2026-12-02 | An engine upgrade cut part way is done again, and the app's exit ends it |
+| [2393](2393.md) | done | 2026-12-01 | A held phone still keeps its alert tokens and answers Dot's asks |
+| [2389](2389.md) | done | 2026-12-01 | Undo looks at a file again as it puts it back |
+| [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
+| [2387](2387.md) | done | 2026-12-01 | `open` reads an address by its scheme, and one an application acts on asks |
+| [2386](2386.md) | done | 2026-12-01 | A `-l` after a pid or a name no longer makes a kill line read-only |
+| [2385](2385.md) | done | 2026-12-01 | A run on the Claude plan's extra usage is not ended as limited |
+| [2384](2384.md) | done | 2026-12-01 | A channel's stop and tells reach the tasks that run beside each other in its chat |
+| [2382](2382.md) | done | 2026-12-01 | The desktop app makes the UI's window before the installer's goes |
+| [2381](2381.md) | done | 2026-12-01 | A try of a schedule whose agent was deleted is dropped |
+| [2380](2380.md) | done | 2026-12-01 | A schedule's try that crashes before it starts is dropped |
+| [2379](2379.md) | done | 2026-12-01 | No passkey is offered at an address of numbers |
+| [2378](2378.md) | done | 2026-12-01 | A picture Dot sent over iMessage is its own after a restart too |
+| [2377](2377.md) | done | 2026-12-01 | A run that goes on from a command firing takes the main model |
+| [2376](2376.md) | done | 2026-12-01 | Kept instructions that hold a value saved as a secret since are written again |
+| [2375](2375.md) | done | 2026-12-01 | A run that read outside content does not wake a clean note |
+| [2374](2374.md) | done | 2026-12-01 | A terminal asks for a password only while its prompt is the last thing printed |
+| [2373](2373.md) | done | 2026-12-01 | A folder the code hides from its scratch count stops it |
+| [2372](2372.md) | done | 2026-12-01 | The emergency stop finishes when a terminal was closed under it |
+| [2371](2371.md) | done | 2026-12-01 | The iPhone's outbox never writes over a file it could not open |
+| [2370](2370.md) | done | 2026-12-01 | A question to Dot Next while a task holds the iPhone fails at once, saying why |
+| [2369](2369.md) | done | 2026-12-01 | Duo Mobile, Okta Verify, KeePassium, Strongbox and 2FAS are secrets apps on the iPhone |
+| [2368](2368.md) | done | 2026-12-01 | A phone step that names a ref lands on the element it is judged on |
+| [2367](2367.md) | done | 2026-12-01 | A phone step's ref no longer presses the like-labelled button of another row |
+| [2366](2366.md) | done | 2026-12-01 | A batch that changes apps no longer ends its own hold while the live view is open |
+| [2365](2365.md) | done | 2026-12-01 | A `[phone] wda_urls` address that writes out port 443 or 80 no longer closes the whole web |
+| [2364](2364.md) | done | 2026-12-01 | A command in the sandbox cannot reach an iPhone through usbmuxd |
+| [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
+| [2361](2361.md) | done | 2026-12-01 | A schedule a run makes can watch its sources, and a run can set what one watches |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
+| [2359](2359.md) | done | 2026-12-01 | Prepared posts are drafts to share, and a Social Media bot drafts them daily |
+| [2358](2358.md) | done | 2026-12-01 | A post card's Share, Reply and Discard, and where its share stands, on the web and the phone |
+| [2357](2357.md) | done | 2026-12-01 | Post cards on Facebook, Threads, Bluesky, Mastodon and Instagram |
+| [2356](2356.md) | done | 2026-12-01 | A post card's Share publishes it, on any platform, through a share run that cannot change its words |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |
 | [2353](2353.md) | done | 2026-12-01 | Two layout tests measure their boxes in one frame |
 | [2352](2352.md) | done | 2026-12-01 | The video tool's tests take the phone ports the address check now asks for |

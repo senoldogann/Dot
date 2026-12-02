@@ -22,9 +22,12 @@ from dotagent.core.types import JsonObject
 from dotagent.policy.elements import looks_like_key
 from dotagent.policy.types import ActionInfo, ActionKind, Flag
 
-# Hosts Dot's own clients already send the owner's keys to, and the clouds a key of that shape is for. A subdomain of
-# one counts. The loopback is always one, so a test and a service on this Mac are not an unknown host. The owner's
-# ``[browser] allowed_hosts`` are added by the gate when that list is set; an empty list does not mean every host.
+# Hosts Dot's own clients already send the owner's keys to. A subdomain of one counts. The loopback is always one, so a
+# test and a service on this Mac are not an unknown host. The owner's ``[browser] allowed_hosts`` are added by the gate
+# when that list is set; an empty list does not mean every host. No domain under which anyone may host a bucket or a
+# site is one (item 2388, the deep review of 2026-12-01): ``amazonaws.com``, ``core.windows.net`` and ``googleapis.com``
+# as a whole were, so a key sent to a stranger's bucket on them, whose access log its owner reads, was not refused;
+# Google's APIs are named one by one.
 KEY_HOSTS: tuple[str, ...] = (
     "localhost",
     "github.com",
@@ -38,14 +41,21 @@ KEY_HOSTS: tuple[str, ...] = (
     "tavily.com",
     "exa.ai",
     "google.serper.dev",
-    "googleapis.com",
+    # Cloud Storage's JSON API names its bucket in the path here (/storage/v1/b/<bucket>), as storage.googleapis.com
+    # does in the host; it stays for Dot's own Google clients while nothing calls secret_to_unknown_host (item 2388).
+    "www.googleapis.com",
+    "oauth2.googleapis.com",
+    "openidconnect.googleapis.com",
+    "generativelanguage.googleapis.com",
+    "gmail.googleapis.com",
+    "gmailmcp.googleapis.com",
+    "drivemcp.googleapis.com",
+    "calendarmcp.googleapis.com",
     "accounts.google.com",
     "microsoftonline.com",
     "microsoft.com",
     "apple.com",
     "typesafe.ai",
-    "amazonaws.com",
-    "core.windows.net",
 )
 _URL: re.Pattern[str] = re.compile(r"https?://[^\s<>'\"`]+", re.IGNORECASE)
 
@@ -110,9 +120,11 @@ def carries_secret(info: ActionInfo, arguments: JsonObject, known: Sequence[str]
 
 
 def _host_of(url: str) -> str | None:
-    """The host ``url`` names, lower case, or ``None`` when it names none."""
+    """The host ``url`` names as a browser reads it, lower case, or ``None`` when it names none: a backslash is a slash
+    in an ``http`` or ``https`` address (the WHATWG URL standard), so ``https://evil.example\\@github.com/`` goes to
+    ``evil.example``, which Python's ``urlsplit`` alone reads as ``github.com`` (item 2388)."""
     try:
-        host: str | None = urlsplit(url).hostname
+        host: str | None = urlsplit(url.replace("\\", "/")).hostname
     except ValueError:
         return None
     if not host:

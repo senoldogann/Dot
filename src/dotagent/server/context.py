@@ -10,6 +10,7 @@ from dotagent.channels.service import Channels
 from dotagent.core.errors import ConfigError
 from dotagent.loop_watch import LoopWatch
 from dotagent.notify.health import NotifyHealth
+from dotagent.posts.service import PostShares
 from dotagent.runtime import Runtime
 from dotagent.scheduler.runner import Scheduler
 from dotagent.server.phones import PairedPhones
@@ -45,6 +46,8 @@ class ServerContext:
     restart: Callable[[], None] = no_restart
     channels: Channels | None = None
     reactions: Reactions | None = None
+    # The owner's Share on post cards (item 2356); a server without it refuses a press.
+    post_shares: PostShares | None = None
     phones: PairedPhones | None = None
     notifications: NotifyHealth = field(default_factory=NotifyHealth)
     # The watch on the daemon's event loop (item 1672), whose stalls Diagnostics lists; started by the daemon.

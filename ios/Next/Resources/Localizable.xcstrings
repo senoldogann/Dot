@@ -1598,6 +1598,17 @@
         }
       }
     },
+    "@handle": {
+      "comment": "Post card: the placeholder of the field for the owner's handle",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@kullaniciadi"
+          }
+        }
+      }
+    },
     "A bot": {
       "comment": "A bot's message in a chat when the bot is no longer listed (item 2250)",
       "localizations": {
@@ -1924,6 +1935,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir passkey, burada Face ID ile onayladığınızda web arayüzünde ödemeleri onaylar. Yalnız kendi yaptığınızı onaylayın."
+          }
+        }
+      }
+    },
+    "A post with pictures cannot be shared yet.": {
+      "comment": "Post card: Share is off for a post with pictures",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resimli bir gönderi henüz paylaşılamıyor."
           }
         }
       }
@@ -2848,6 +2870,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "American Express"
+          }
+        }
+      }
+    },
+    "An Instagram post needs a picture, which Dot cannot share yet.": {
+      "comment": "Post card: Share is off on Instagram",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram gönderisi bir resim ister; Dot henüz resim paylaşamıyor."
           }
         }
       }
@@ -3937,7 +3970,7 @@
       }
     },
     "Cancel": {
-      "comment": "Browser: cancels clearing or deleting a profile\nBrowser: close the profile form\nCancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nShare sheet: closes it without sending\nSkills: cancels restoring or deleting",
+      "comment": "Browser: cancels clearing or deleting a profile\nBrowser: close the profile form\nCancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nPost card button: takes a share waiting for its time back to the draft\nShare sheet: closes it without sending\nSkills: cancels restoring or deleting",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3970,7 +4003,7 @@
       }
     },
     "Cancelled": {
-      "comment": "Work order: it was cancelled",
+      "comment": "Name line of a post card in the chat whose draft was discarded\nWork order: it was cancelled",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6112,7 +6145,7 @@
       }
     },
     "Discard": {
-      "comment": "Draft card: drops the draft\nEdit sheet: throws the changes away",
+      "comment": "Draft card: drops the draft\nEdit sheet: throws the changes away\nPost card button: sets the draft aside",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6582,6 +6615,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
+          }
+        }
+      }
+    },
+    "Dot cannot share on this platform.": {
+      "comment": "Post card: Share is off for this platform",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bu platformda paylaşamaz."
           }
         }
       }
@@ -10131,6 +10175,17 @@
         }
       }
     },
+    "It was not posted.": {
+      "comment": "Post card: its share failed, with no reason given",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılmadı."
+          }
+        }
+      }
+    },
     "It was signed without its app group. Install a build signed for Dot Next.": {
       "comment": "Detail when the app group of the app is missing",
       "localizations": {
@@ -11472,6 +11527,17 @@
         }
       }
     },
+    "May have been posted: look at your profile.": {
+      "comment": "Post card: the share may have gone out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılmış olabilir: profiline bak."
+          }
+        }
+      }
+    },
     "Measured with Dot": {
       "comment": "Maintenance: Dot was measured on this version",
       "localizations": {
@@ -11820,6 +11886,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diğer"
+          }
+        }
+      }
+    },
+    "More for this post": {
+      "comment": "VoiceOver: the menu button of a post card in the chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gönderi için diğer seçenekler"
           }
         }
       }
@@ -12998,7 +13075,7 @@
       }
     },
     "Not now": {
-      "comment": "Ask dock: refuses the step for now",
+      "comment": "Ask dock: refuses the step for now\nPost card button: leaves the question which account to post as",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14186,13 +14263,13 @@
         }
       }
     },
-    "Open on LinkedIn": {
-      "comment": "Post card button: opens the posted post on LinkedIn",
+    "Open on %@": {
+      "comment": "Post card button: opens the posted post on its platform; argument the platform",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "LinkedIn'de aç"
+            "value": "%@ üzerinde aç"
           }
         }
       }
@@ -14208,13 +14285,13 @@
         }
       }
     },
-    "Open on X": {
-      "comment": "Post card button: opens the posted post on X",
+    "Open profile": {
+      "comment": "Post card button: opens the account's own page",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "X'te aç"
+            "value": "Profili aç"
           }
         }
       }
@@ -15168,6 +15245,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pop"
+          }
+        }
+      }
+    },
+    "Post as @%@?": {
+      "comment": "Post card: the daemon asks which account to post as; argument the handle",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%@ olarak paylaşılsın mı?"
           }
         }
       }
@@ -16505,7 +16593,7 @@
       }
     },
     "Reply": {
-      "comment": "Hand-off: the answer",
+      "comment": "Hand-off: the answer\nPost card button: publishes the reply draft",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -17989,6 +18077,17 @@
         }
       }
     },
+    "Set what a schedule watches": {
+      "comment": "Tool row of Dot's own tool: the sources a schedule looks at first set",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlamanın izlediğini ayarla"
+          }
+        }
+      }
+    },
     "Set when Dot was started": {
       "comment": "AI services: the key in use comes from Dot's environment",
       "localizations": {
@@ -18331,7 +18430,7 @@
       }
     },
     "Share": {
-      "comment": "Long press on a link or a file preview: the share sheet",
+      "comment": "Long press on a link or a file preview: the share sheet\nPost card button: publishes the draft on its platform",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18374,6 +18473,17 @@
         }
       }
     },
+    "Shares at %@": {
+      "comment": "Post card: when its share goes; argument the time",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ saatinde paylaşılacak"
+          }
+        }
+      }
+    },
     "Sharing": {
       "comment": "Share sheet: the section that lists what is shared",
       "localizations": {
@@ -18381,6 +18491,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paylaşılan"
+          }
+        }
+      }
+    },
+    "Sharing…": {
+      "comment": "Post card: its share run is publishing it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılıyor…"
           }
         }
       }
@@ -21179,6 +21300,17 @@
         }
       }
     },
+    "This draft holds characters you cannot see, so it is not shared: ask for it again.": {
+      "comment": "Post card: Share is off for a draft with hidden characters",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu taslakta göremediğin karakterler var, bu yüzden paylaşılmaz: yeniden iste."
+          }
+        }
+      }
+    },
     "This draft was answered elsewhere.": {
       "comment": "Draft: it was sent or discarded on another screen",
       "localizations": {
@@ -21708,7 +21840,7 @@
       }
     },
     "Try again": {
-      "comment": "Live picture: reads the stream again (web watch.retry)\nSettings: repeats a read or write that failed\nUnder a refused message: sends it again",
+      "comment": "Live picture: reads the stream again (web watch.retry)\nPost card button: tries a failed share again\nSettings: repeats a read or write that failed\nUnder a refused message: sends it again",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22236,7 +22368,7 @@
       }
     },
     "Use this draft": {
-      "comment": "Post card button: puts the draft's words in the composer",
+      "comment": "Post card menu: puts the draft's words in the composer",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22711,6 +22843,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seni bekliyor"
+          }
+        }
+      }
+    },
+    "Waiting to share": {
+      "comment": "Post card: its share waits for its time",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşılmayı bekliyor"
           }
         }
       }
@@ -23353,6 +23496,17 @@
         }
       }
     },
+    "Which %@ account should Dot post as?": {
+      "comment": "Post card: no account of the owner's is set for the platform; argument the platform",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot hangi %@ hesabıyla paylaşsın?"
+          }
+        }
+      }
+    },
     "Which invoices are overdue": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -23903,6 +24057,17 @@
         }
       }
     },
+    "Yes, share": {
+      "comment": "Post card button: posts as the account it asked about",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evet, paylaş"
+          }
+        }
+      }
+    },
     "Yesterday": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -23965,6 +24130,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sen: %@"
+          }
+        }
+      }
+    },
+    "Your %@ handle": {
+      "comment": "VoiceOver: the field for the owner's handle on a post card; argument the platform",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kullanıcı adın"
           }
         }
       }

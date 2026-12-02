@@ -96,12 +96,17 @@ or free run deny something it allowed is a regression too.
 - The desktop tools stay away from password managers and Keychain Access in every mode.
 - The phone tools stay away from password managers, Wallet, authenticators, Shortcuts, Settings and Dot's own app and
   web UI in every mode (item 2334, [Dot and your iPhone](phone-control.md); the owner's yes of 2026-12-01).
+- While the phone tools are on (`[phone] enabled`), Dot's browser loads no extension in every mode, and the
+  recorded ones are passed over at each start of Chrome (item 2363, M1 of the deep review of 2026-12-01, whose highs and
+  mediums the owner said to fix): an extension's service worker could reach WebDriverAgent's ports past the browser's
+  guards and drive the phone without its handover.
 - **A run nobody started keeps the sandbox in yolo and free mode** (item 2016, the owner's word of 2026-11-27,
   `[shell] sandbox_unattended`, on by default): the processes of a run of a schedule, a watcher, a hook, Dot's own
   initiative and what goes on from them (`SwitchedSandbox.for_run`, `policy/sandbox.py`; which run it is,
   `unattended_origin` in `agent/manager.py`) can neither read nor change Dot's own files and `[policy] sealed_paths`,
-  nor what Dot loads and runs, nor hand work to launchd, Shortcuts or Launch Services, nor reach the clipboard
-  ([Safety](safety.md)). macOS refuses such a step (`Operation not permitted`); the gate asks nothing new, waits for
+  nor what Dot loads and runs, nor hand work to launchd, Shortcuts or Launch Services, nor reach the clipboard,
+  nor reach the iPhone: WebDriverAgent's ports, the usbmuxd socket and CoreDevice's services, so no `devicectl` or
+  Xcode install to a phone (items 2337, 2345, 2364) ([Safety](safety.md)). macOS refuses such a step (`Operation not permitted`); the gate asks nothing new, waits for
   nothing and decides every call as before, and the rest of the task's reach (the network, the owner's files, their
   programs) is unchanged. Dot's own tools, which act in the daemon's process, keep the same seal for such a run (item
   2026, `RunGate._keep_seal`, `sealed_step` in `policy/sandbox.py`): a step of `write_file`, `edit_file`,

@@ -116,6 +116,8 @@ async def test_the_notes_that_rested_long_are_listed_and_kept_or_forgotten_into_
     assert "Kept: " in capsys.readouterr().out
     assert await dispatch(MemoryKeepCommand(name="memory-keep", memory_ids=["mem_none"])) == 1
     assert "no note mem_none" in capsys.readouterr().err
+    assert await dispatch(MemoryKeepCommand(name="memory-keep", memory_ids=[first.id])) == 1
+    assert f"no note {first.id} is currently proposed for forgetting" in capsys.readouterr().err
     await dispatch(MemoryProposalsCommand(name="memory-proposals"))
     assert "2 notes rested" in capsys.readouterr().err
 

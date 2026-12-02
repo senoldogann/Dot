@@ -441,7 +441,7 @@ def test_the_definition_the_model_reads_is_the_same_whatever_the_run_has_to_call
     before: str = entry.spec.model_dump_json()
     toolfiles.package_of({f"mcp__s__t{n}": _spec(f"mcp__s__t{n}", SCHEMA, "d" * 3000) for n in range(300)})
     assert entry.spec.model_dump_json() == before
-    assert len(before) < 2600 and list(entry.spec.parameters["properties"]) == ["code", "title", "timeout_s"]  # type: ignore[call-overload]
+    assert len(before) < 2600 and list(entry.spec.parameters["properties"]) == ["title", "code", "timeout_s"]  # type: ignore[call-overload]
 
 
 def test_an_empty_search_names_the_first_tools_of_every_server_in_turn(tmp_path: Path) -> None:

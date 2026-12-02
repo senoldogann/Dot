@@ -12,10 +12,12 @@ from dotagent.phone.safety import app_role, assess_step, refusal_for_screen, ref
 from dotagent.phone.snapshot import (
     element_at,
     element_for_ref,
+    middle_refusal,
     parse_ref,
     parse_source,
     point_target,
     render_screen,
+    row_words,
     same_element,
     screen_digest,
     target_in,
@@ -105,8 +107,33 @@ def test_a_point_lands_on_the_smallest_element_that_holds_it_and_the_same_contro
     found: PhoneElement | None = element_at(screen.elements, 360, 800)
     assert found is not None and found.label == "Send"
     assert element_at(screen.elements, 5, 840) is None
-    assert same_element(found, found.model_copy(update={"ref": 9, "x": 1}))
-    assert not same_element(found, found.model_copy(update={"label": "Cancel"}))
+    assert same_element(screen, found, screen, found)
+    assert not same_element(screen, found, screen, found.model_copy(update={"label": "Cancel"}))
+
+
+def _mails(*senders: str) -> PhoneScreen:
+    rows: str = "".join(
+        f'<XCUIElementTypeStaticText label="{sender}" visible="true" x="16" y="{100 + 80 * row}" width="200" '
+        f'height="40"/><XCUIElementTypeButton label="Delete" visible="true" x="300" y="{100 + 80 * row}" width="80" '
+        'height="60"/>'
+        for row, sender in enumerate(senders)
+    )
+    return _app_screen("com.apple.mobilemail", "Mail", rows)
+
+
+def test_a_ref_that_names_the_like_labelled_button_of_another_row_is_not_the_same() -> None:
+    """Item 2367: refs count the elements in order, so after a mail came in above, the ref of the second mail's Delete
+    names the first one's; the words on its row tell them apart."""
+    before: PhoneScreen = _mails("Ada", "Bo", "Cy")
+    after: PhoneScreen = _mails("New", "Ada", "Bo", "Cy")
+    ref: int = [element.ref for element in before.elements if element.label == "Delete"][1]
+    named: PhoneElement = element_for_ref(before, ref)
+    assert row_words(before, named) == ("Bo",)
+    assert not same_element(before, named, after, element_for_ref(after, ref))
+    # The same row elsewhere on the screen, as when the keyboard moved it: still the same control.
+    lower: PhoneScreen = _mails("Zed", "Yu", "Bo")
+    moved: PhoneElement = [element for element in lower.elements if element.label == "Delete"][2]
+    assert moved.y != named.y and same_element(before, named, lower, moved)
 
 
 def test_a_source_that_is_no_xml_or_a_coordinate_that_is_no_number_is_an_error() -> None:
@@ -138,6 +165,10 @@ def test_the_digest_of_a_screen_changes_with_what_it_shows_only() -> None:
         "com.1password.1password",
         "com.8bit.bitwarden",
         "com.google.Authenticator",
+        "com.duosecurity.duomobile",
+        "com.okta.mobile",
+        "com.keepassium.ios",
+        "com.markmcguill.strongbox",
     ],
 )
 def test_a_secrets_app_is_never_read_nor_opened_nor_driven(bundle: str) -> None:
@@ -149,6 +180,18 @@ def test_a_secrets_app_is_never_read_nor_opened_nor_driven(bundle: str) -> None:
     assert refusal_for_step(_tap("p1"), screen, screen.elements[0], OWN_HOSTS) is not None
     # Going home from it is the way out, and is let through.
     assert refusal_for_step(PhoneStep(action="home"), screen, None, OWN_HOSTS) is None
+
+
+@pytest.mark.parametrize("name", ["Duo Mobile", "Okta Verify", "KeePassium", "Strongbox", "2FAS Auth"])
+def test_a_second_factor_or_vault_of_a_bundle_not_listed_is_known_by_its_name(name: str) -> None:
+    """Item 2369: a tap on Approve in Duo Mobile gives away the owner's second factor; whatever its bundle id, the name
+    the phone gives the app tells it."""
+    screen: PhoneScreen = _app_screen(
+        "com.example.unlisted",
+        name,
+        '<XCUIElementTypeButton label="Approve" visible="true" x="1" y="1" width="9" height="9"/>',
+    )
+    assert refusal_for_step(_tap("p1"), screen, screen.elements[0], OWN_HOSTS) is not None
 
 
 def test_settings_passwords_pane_and_payment_panes_are_secrets_by_their_title() -> None:
@@ -284,6 +327,42 @@ def test_a_tap_on_the_keyboard_is_judged_as_the_key_it_presses() -> None:
     assert "credential" in assess_step(tap, letter, "other", True).flags
 
 
+def test_a_ref_step_lands_on_the_element_it_names_or_is_not_sent() -> None:
+    """Item 2368: a ref step taps its element's middle and is judged on that element, so a middle under the keyboard,
+    off the screen or on another control is refused; a text inside a button that says what it says is part of it."""
+    keyboard: str = _KEYBOARD_SOURCE.replace(
+        "<XCUIElementTypeKeyboard ",
+        '<XCUIElementTypeCell label="Draft" visible="true" x="0" y="500" width="393" height="80"/>'
+        '<XCUIElementTypeCell label="Far" visible="true" x="0" y="900" width="393" height="80"/>'
+        "<XCUIElementTypeKeyboard ",
+    )
+    screen: PhoneScreen = parse_source(keyboard, MESSAGES)
+    assert "under the keyboard" in (middle_refusal(screen, _named(screen, "Draft")) or "")
+    assert "off the screen" in (middle_refusal(screen, _named(screen, "Far")) or "")
+    assert middle_refusal(screen, _named(screen, "Message")) is None
+    row: PhoneScreen = _app_screen(
+        "com.apple.mobilemail",
+        "Mail",
+        '<XCUIElementTypeCell label="Ada" visible="true" x="0" y="100" width="393" height="80"/>'
+        '<XCUIElementTypeButton label="Delete" visible="true" x="150" y="110" width="90" height="60"/>'
+        '<XCUIElementTypeButton label="Send" visible="true" x="10" y="300" width="90" height="40"/>'
+        '<XCUIElementTypeStaticText label="Send" visible="true" x="20" y="305" width="70" height="30"/>',
+    )
+    refused: str | None = middle_refusal(row, _named(row, "Ada"))
+    assert refused is not None and f"p{_named(row, 'Delete').ref}" in refused
+    assert middle_refusal(row, _named(row, "Delete")) is None
+    assert middle_refusal(row, next(e for e in row.elements if e.kind == "Button" and e.label == "Send")) is None
+    # A control whose label is among the row's words, or that has none, is not part of the row.
+    for inner in ('label="Send"', ""):
+        mail: PhoneScreen = _app_screen(
+            "com.apple.mobilemail",
+            "Mail",
+            '<XCUIElementTypeCell label="Mom, Send the photos" visible="true" x="0" y="100" width="393" height="80"/>'
+            f'<XCUIElementTypeButton {inner} visible="true" x="150" y="110" width="90" height="60"/>',
+        )
+        assert middle_refusal(mail, _named(mail, "Mom, Send the photos")) is not None, inner
+
+
 def test_a_step_without_what_it_needs_is_refused_and_its_target_comes_from_the_screen_read() -> None:
     with pytest.raises(ValueError, match="needs a ref, or x and y"):
         PhoneStep(action="tap")
@@ -397,3 +476,28 @@ def test_a_held_phones_writes_are_refused_but_its_reads_and_the_take_back() -> N
     assert held_phone_refusal("delete", "/api/phone/lease", True) is None
     assert held_phone_refusal("POST", "/api/phone/lease/ask_1", True) is None
     assert held_phone_refusal("POST", "/api/phone/leases", True) is not None
+
+
+def test_a_held_phone_still_keeps_its_alert_tokens_and_answers_dots_asks_but_not_the_owners_choices() -> None:
+    """Item 2393, the owner's yes of 2026-12-01: Dot Next's plumbing (its APNs and Live Activity tokens, the answer to
+    an ask Dot put to the phone) goes on while a run holds the phone; its notification choices, a pairing and a payment
+    key are the owner's and stay refused, as does any path past the plumbing's."""
+    for method, path in (
+        ("POST", "/api/phone/apns"),
+        ("POST", "/api/phone/apns/activity"),
+        ("DELETE", "/api/phone/apns/activity"),
+        ("POST", "/api/phone/live-start-token"),
+        ("DELETE", "/api/phone/live-start-token"),
+        ("POST", "/api/phone/asks/ask_1a2b"),
+    ):
+        assert held_phone_refusal(method, path, True) is None, (method, path)
+    for method, path in (
+        ("PUT", "/api/phone/push-settings"),
+        ("POST", "/api/phone/pairing"),
+        ("POST", "/api/phone/payment-key"),
+        ("POST", "/api/phone/asks/ask_1/../../approvals/a1/decision"),
+        ("PUT", "/api/phone/apns"),
+        ("POST", "/api/phone/apns/activity/x"),
+    ):
+        refusal = held_phone_refusal(method, path, True)
+        assert refusal is not None and refusal.status == 403, (method, path)

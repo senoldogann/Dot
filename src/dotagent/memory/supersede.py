@@ -141,13 +141,15 @@ def replaceable(older: MemoryRecord, newer: MemoryRecord, tainted: bool, owner_s
     """Whether a run's ``newer`` note may put ``older`` aside: ``older`` is a run's own, not the owner's (written,
     pinned, corrected, a lesson they saved, a standing note), and neither ``newer`` nor the run that saved it
     (``tainted``) read outside content when ``older`` did not: a note saved again keeps its own mark (item 979), so a
-    run that read a page and saves the words of a clean note is judged by its own."""
+    run that read a page and saves the words of a clean note is judged by its own. The replacement must last
+    at least as long as the note it retires."""
     return (
         older.source_run is not None
         and older.pinned_at is None
         and older.edited_by != OWNER_EDIT
         and older.id not in owner_saved
         and not stands(older)
+        and (newer.expires_at is None or (older.expires_at is not None and older.expires_at <= newer.expires_at))
         and not ((newer.tainted or tainted) and not older.tainted)
     )
 

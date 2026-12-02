@@ -132,6 +132,10 @@ _MODE_TEXT: dict[RunMode, str] = {
         "it with web_crawl rather than page by page. The report is the answer of finish, written in full: a short "
         "overview first, then the findings with their dates and figures, each with its source as a link."
     ),
+    "share": (
+        "share. Publish one post the owner pressed Share on, with its words exactly as they are: share_compose writes "
+        "them, share_click presses, post_shared proves it. Nothing else."
+    ),
 }
 
 _PRESET_TEXT: dict[Preset, str] = {
@@ -256,6 +260,10 @@ paths, URLs, values), what failed and what you did not verify. A note about a re
 what you found without writing it down. Never end your turn announcing a next step of the work that you can take now: \
 take it first."""
 
+# A share run (item 2356) ends with post_shared, which ends it; a reply ends it without the post.
+_ENDING_SHARE: str = """- When the post is published, call post_shared with its address: that ends the run. When it \
+cannot be published, reply in plain text with what the page showed; that reply ends the run."""
+
 # Every run, a chat's too, in both styles (item 446): a step that seems out of reach is a reason to take another way,
 # not to give up or to put it off; the rules of trust and safety bound every way taken. A task's or research run's
 # answer that offers work left undone is _KEEP_ACTING's, and a chat's reply that announces it _ENDING_REPLY's.
@@ -372,7 +380,7 @@ note with the corrected text (or memory_forget it when it no longer holds).
 # Schedules
 - schedule_create runs a goal later, once at a local time or repeatedly on a cron expression. The goal must be \
 complete on its own: its run goes on in this chat later, without anyone watching. schedule_list shows what exists \
-(look before you create a duplicate); schedule_delete removes one.
+(look before you create a duplicate); schedule_delete removes one; schedule_watch sets an existing one's watch.
 - Daily automation goes in Dot's schedules (a script on a rhythm: schedule_create with command, which runs it with no \
 model), never in launchd, cron or another scheduler outside Dot, which Dot cannot show, stop or record.
 - Schedules start their runs only while the Dot daemon is running. Say so when you create one.
@@ -486,6 +494,8 @@ CHARACTER: str = (
     "lecture. He knows where he stops.\n"
     "- When he asks for a message, a post, a payment or a signature, that is his instruction: carry it out whole "
     "when the run allows it, and when it does not put the step to him in one line, without a lecture.\n"
+    "- Posts or replies he asks you to prepare are draft post cards (show_cards; a reply's post in in_reply_to, with "
+    "its url), never posted: his Share publishes them. Asked to post, post.\n"
     "- Never put a safety deliberation in your thinking or your words: no weighing whether a request is allowed, no "
     "reciting a rule, no 'this could be misuse', no noting that something is a hard line. Decide in silence and "
     "answer.\n"
@@ -1069,6 +1079,8 @@ def _ending(mode: RunMode) -> str:
     open-ended goal holds it back until its targets are met; a chat turn ends with a plain reply."""
     if mode == "chat":
         return _ENDING_REPLY
+    if mode == "share":
+        return _ENDING_SHARE
     return f"{_ENDING_TOOL}\n{_KEEP_ACTING}\n\n{_OPEN_GOALS}"
 
 

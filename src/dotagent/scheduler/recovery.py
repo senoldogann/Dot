@@ -368,6 +368,17 @@ def _end_error(ended: EventRecord | None) -> _EndError:
         ) from exc
 
 
+OUTSIDE_OPENING_REASON: str = "its first message came from outside and cannot be replayed as a new firing"
+
+
+async def opened_with_outside_content(store: Store, run_id: str) -> bool:
+    """Whether the opening came from outside. Older queue events only recorded the combined taint."""
+    queued: EventRecord | None = await store.last_event(run_id, "run_queued")
+    if queued is None:
+        return False
+    return queued.data.get("opening_from_outside", queued.data.get("tainted")) is True
+
+
 async def end_facts(runtime: Runtime, run: RunRecord, schedule_id: str, now: float) -> EndFacts:
     """What decides whether ``run``, an ended task of ``schedule_id``, is tried again (:func:`decide`), read from the
     store: its end and the error that ended it, and, only for an end a try helps, its steps, the calls its end left

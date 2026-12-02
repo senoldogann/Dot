@@ -256,6 +256,36 @@ async def test_a_command_in_the_background_runs_unread_and_its_end_alone_is_told
         await terminals.aclose()
 
 
+async def test_the_reaper_keeps_running_after_a_terminal_watcher_fails(runtime: Runtime) -> None:
+    class FailingWatcher(_Watcher):
+        def __init__(self) -> None:
+            super().__init__()
+            self.failed: asyncio.Event = asyncio.Event()
+            self.reaped: asyncio.Event = asyncio.Event()
+
+        async def sessions_changed(self, thread_id: str) -> None:
+            await super().sessions_changed(thread_id)
+            if thread_id == "first" and self.changed.count(thread_id) == 2:
+                self.failed.set()
+                raise RuntimeError("could not publish the first close")
+            if thread_id == "second" and self.changed.count(thread_id) == 2:
+                self.reaped.set()
+
+    terminals: Terminals = Terminals(3, 0.5, runtime.shell_env)
+    watcher: FailingWatcher = FailingWatcher()
+    terminals.watch(watcher)
+    try:
+        with capture_logs() as logs:
+            await terminals.open("first", "sleep 30", (), workspace_dir(), False, "run_test")
+            await asyncio.wait_for(watcher.failed.wait(), 10)
+            await terminals.open("second", "sleep 30", (), workspace_dir(), False, "run_test")
+            await asyncio.wait_for(watcher.reaped.wait(), 10)
+        assert any(entry["event"] == "terminal_idle_reap_failed" for entry in logs)
+        assert terminals.sessions("second") == []
+    finally:
+        await terminals.aclose()
+
+
 async def test_the_end_of_a_command_in_the_background_is_taken_once(runtime: Runtime) -> None:
     """Item 437: the end of a command in the background is handed out once, to the run at work that is told in a note or
     to the run started to tell it, with how long the command ran; a command still running, a session that is no command
@@ -303,6 +333,27 @@ async def test_a_close_cancelled_while_it_waits_still_releases_the_terminal(runt
             await closing
         assert stubborn.finished.is_set() and stubborn.ended
         assert await asyncio.wait_for(stubborn.exit_code(), 5.0) != 0
+    finally:
+        await terminals.aclose()
+
+
+async def test_closing_every_terminal_passes_over_one_another_close_took_meanwhile(runtime: Runtime) -> None:
+    """Item 2372: the emergency stop's close of every session raised ``KeyError`` when another close took a session out
+    of the chat while it waited out the grace of the one before, and the meetings and other processes were not
+    stopped; that session is passed over now."""
+    terminals: Terminals = Terminals(3, 60.0, runtime.shell_env)
+    try:
+        first: TerminalSession = await terminals.open(
+            "chat", "trap '' TERM; sleep 30", (), workspace_dir(), False, "run_test"
+        )
+        second: TerminalSession = await terminals.open("chat", "sleep 30", (), workspace_dir(), False, "run_test")
+        # Let the shell set its trap first, so that closing it waits out its grace.
+        await asyncio.sleep(0.5)
+        closing_all: asyncio.Task[int] = asyncio.create_task(terminals.close_all())
+        await asyncio.sleep(0.3)
+        await terminals.close("chat", second.id)
+        assert await asyncio.wait_for(closing_all, 10.0) == 1
+        assert first.ended and second.ended and terminals.sessions("chat") == []
     finally:
         await terminals.aclose()
 

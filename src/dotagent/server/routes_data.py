@@ -355,7 +355,8 @@ def memories_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/memories/proposals/keep")
     async def keep_proposed_notes(request: NoteIdsRequest) -> ProposalOutcome:
-        """Keep the notes of ``ids``: they wake, written anew, and are proposed again only after as long a rest."""
+        """Keep the still-proposed notes of ``ids``. Ordinary notes wake, retired notes stay retired, and other IDs
+        are returned in ``skipped``."""
         decided: Decided = await keep_proposed(index, request.ids, time.time())
         return ProposalOutcome(done=list(decided.done), skipped=list(decided.skipped))
 

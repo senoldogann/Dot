@@ -347,12 +347,28 @@ fn read_token(home: &Path) -> Result<String, Unread> {
     Ok(token)
 }
 
+/// The daemon's origin as a Tauri URL pattern. An IPv6 literal's colons would be parsed as pattern parameters.
+fn daemon_acl_pattern(base: &str) -> String {
+    let Ok(url) = url::Url::parse(base) else {
+        return base.to_owned();
+    };
+    let Some(host) = url.host_str().filter(|host| host.starts_with('[')) else {
+        return base.to_owned();
+    };
+    let host = host.replace(':', r"\:");
+    let scheme = url.scheme();
+    match url.port() {
+        Some(port) => format!("{scheme}://{host}:{port}"),
+        None => format!("{scheme}://{host}"),
+    }
+}
+
 /// What the pages of the daemon's own address may do through the shell (`PAGE_PERMISSIONS`). A page that another
 /// program serves on another port of this Mac, or under another name of it, may do nothing.
 fn daemon_capability(daemon: &Daemon) -> CapabilityBuilder {
     PAGE_PERMISSIONS.iter().fold(
         CapabilityBuilder::new("daemon")
-            .remote(daemon.base.clone())
+            .remote(daemon_acl_pattern(&daemon.base))
             .local(false)
             .window(WINDOW),
         |capability, permission| capability.permission(*permission),
@@ -873,7 +889,7 @@ fn installer_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     .build()
 }
 
-/// Close the installer's window for good: the install is over and the UI takes its place.
+/// Close the installer's window for good: the install is over and the UI, whose window is made first, takes its place.
 fn close_installer(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(installer::WINDOW) {
         let _ = window.destroy();
@@ -1051,9 +1067,11 @@ fn watch(app: AppHandle, shown: Shown) {
                 // daemon the install's last step waited for, late or not, or a Dot that is not of this install. The
                 // answer decides nothing about the install: it is complete when its service is installed, which the
                 // marker records as that step ends (`installer::record`), so that no start depends on this poll.
+                // The UI's window is made before the installer's goes (item 2382): with no window left between the
+                // two, Tauri ends the app, as nothing holds back the exit the last window's close asks for.
                 (Shown::Installer, Some(daemon)) if counted && !installing(&app) => {
-                    close_installer(&app);
                     open_ui(&app, &daemon);
+                    close_installer(&app);
                     Shown::Ui(ui_url(&daemon))
                 }
                 (Shown::Installer, _) => Shown::Installer,
@@ -1350,13 +1368,12 @@ fn installing(app: &AppHandle) -> bool {
 }
 
 /// With an install the app made, look at every start whether the package it installed is older than the app (the app
-/// updated itself), and upgrade it (`installer::keep_in_step`). It says so only when it could not.
+/// updated itself), and upgrade it (`installer::Installer::keep_in_step`, which the app's exit stops). It says so only
+/// when it could not.
 fn keep_package_in_step(app: &AppHandle) {
-    let Some(ctx) = app.state::<installer::Installer>().context() else {
-        return;
-    };
+    let installer = app.state::<installer::Installer>().inner().clone();
     tauri::async_runtime::spawn(async move {
-        match tauri::async_runtime::spawn_blocking(move || installer::keep_in_step(&ctx)).await {
+        match tauri::async_runtime::spawn_blocking(move || installer.keep_in_step()).await {
             Ok(Ok(Some(said))) => eprintln!("dot-shell: {said}"),
             Ok(Ok(None)) => {}
             Ok(Err(words)) => {
@@ -2040,6 +2057,25 @@ mod tests {
         assert!(!reaches("http://127.0.0.1:8766/"));
         assert!(!reaches("http://localhost:8765/"));
         assert!(!reaches("https://127.0.0.1:8765/"));
+    }
+
+    #[test]
+    fn only_the_daemons_ipv6_origin_has_the_shell_commands() {
+        let daemon = Daemon {
+            base: "http://[::1]:8765".to_string(),
+            token: TOKEN.to_string(),
+        };
+        let CapabilityFile::Capability(capability) = daemon_capability(&daemon).build() else {
+            panic!("one capability");
+        };
+        let urls = capability.remote.expect("a remote capability").urls;
+        let pattern: RemoteUrlPattern = urls[0].parse().expect("an IPv6 URL pattern");
+        let reaches = |page: &str| pattern.test(&url::Url::parse(page).expect("an address"));
+        assert!(reaches("http://[::1]:8765/api/status?brief=1#fragment"));
+        assert!(!reaches("http://[::1]:8766/"));
+        assert!(!reaches("http://[::2]:8765/"));
+        assert!(!reaches("http://127.0.0.1:8765/"));
+        assert!(!reaches("https://[::1]:8765/"));
     }
 
     #[test]
