@@ -1,9 +1,12 @@
-"""A held message on a phone (item 2449). Holding Dot's answer dims and blurs the conversation, keeps the answer sharp
-where it was, floats its reactions over it and puts its menu under it; "What each reaction does" lists them with their
-words, and a pick stands under the answer. Holding your message shows no reactions, its menu at its own side. A real
-server on a scripted model, in WebKit."""
+"""A held message and the times a drag shows, on a phone (items 2449 and 2450). Holding Dot's answer dims and blurs the
+conversation, keeps the answer sharp where it was, floats its reactions over it and puts its menu under it; "What each
+reaction does" lists them with their words, and a pick stands under the answer. Holding your message shows no
+reactions, its menu at its own side. Dragging the conversation to the left slides its rows and shows each message's
+time in a column at the right; letting go puts them back, and a scroll or a drag to the right shows none. A Mac's window
+shows the time where the pointer rests. A real server on a scripted model, in WebKit."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -33,6 +36,30 @@ TOKEN: str = "message-focus-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 ASKED: str = "Which way does the river run?"
 ANSWER: str = "Down to the sea, past the old mill."
+# A finger that touches `selector` and moves by each of `steps` (x, y) in turn, with a frame between, then lifts unless
+# told to stay: pointer events of the touch kind, which Playwright's touch screen has no way to drag.
+DRAG: str = """async ([selector, steps, lift]) => {
+  const target = document.querySelector(selector);
+  const box = target.getBoundingClientRect();
+  const start = { x: box.left + box.width / 2, y: box.top + Math.min(12, box.height / 2) };
+  const at = (x, y) => ({ clientX: x, clientY: y, bubbles: true, pointerType: "touch", pointerId: 9, isPrimary: true });
+  target.dispatchEvent(new PointerEvent("pointerdown", at(start.x, start.y)));
+  let x = start.x;
+  let y = start.y;
+  for (const [dx, dy] of steps) {
+    x += dx;
+    y += dy;
+    target.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }
+  if (lift) {
+    target.dispatchEvent(new PointerEvent("pointerup", at(x, y)));
+  }
+}"""
+LEFT: list[list[int]] = [[-6, 0], [-12, 1], [-20, 1], [-30, 2], [-30, 2]]
+# How far the rows of the conversation stand from where they belong: the translate a drag set on them, in pixels.
+SLID: str = """() => [...document.querySelector('.run-thread').children].map((row) => row.style.translate)
+  .filter((value) => value !== '')"""
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -181,6 +208,68 @@ async def test_a_held_message_stands_sharp_between_its_reactions_and_its_menu(
             await page.mouse.click(20, 820)
             await expect(sheet).to_have_count(0)
             assert errors == []
+            await context.close()
+        finally:
+            await browser.close()
+
+
+async def test_a_drag_to_the_left_shows_when_each_message_was_written(
+    served: tuple[str, RunRecord], tmp_path: Path
+) -> None:
+    address, run = served
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.webkit.launch()
+        try:
+            context, page = await _open(browser, address, run, True)
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            mine: Locator = page.locator(".user-message .bubble.user")
+            before: dict[str, float] = await _box(mine)
+
+            # Held down after a drag to the left: every row slides, a time beside each message.
+            await page.evaluate(DRAG, [".timeline article.answer .prose", LEFT, False])
+            times: Locator = page.locator(".reveal-times .reveal-time")
+            await expect(times).to_have_count(2)
+            for words in await times.all_inner_texts():
+                assert re.fullmatch(r"\d\d[:.]\d\d", words), words
+            slid: dict[str, float] = await _box(mine)
+            assert 50 <= before["left"] - slid["left"] <= 80, (before, slid)
+            column: dict[str, float] = await _box(times.first)
+            assert slid["right"] <= column["left"] and column["right"] <= 390, (slid, column)
+            # The times are for the eye: the messages' own feet keep them for VoiceOver.
+            assert await page.locator(".reveal-times").get_attribute("aria-hidden") == "true"
+            await page.screenshot(path=str(tmp_path / "phone-times.png"))
+
+            # Let go: the rows are back and the column is gone; no hold's sheet opened on the way.
+            await page.evaluate(
+                "() => document.querySelector('.timeline article.answer .prose').dispatchEvent(new PointerEvent("
+                "'pointerup', { bubbles: true, pointerType: 'touch', pointerId: 9, isPrimary: true }))"
+            )
+            await expect(page.locator(".reveal-times")).to_have_count(0)
+            assert await page.evaluate(SLID) == []
+            assert (await _box(mine))["left"] == before["left"]
+            await expect(page.locator("dialog.message-focus")).to_have_count(0)
+
+            # A scroll down and a drag to the right show nothing.
+            await page.evaluate(DRAG, [".timeline article.answer .prose", [[1, 12], [2, 30], [3, 40]], True])
+            await page.evaluate(DRAG, [".timeline article.answer .prose", [[12, 0], [30, 1], [40, 2]], True])
+            await expect(page.locator(".reveal-times")).to_have_count(0)
+            assert await page.evaluate(SLID) == []
+            assert errors == []
+            await context.close()
+
+            # A Mac's window shows the time where the pointer rests; a drag of the mouse slides nothing.
+            context, page = await _open(browser, address, run, False)
+            answer: Locator = page.locator(".timeline article.answer")
+            await answer.hover()
+            await expect(answer.locator(".answer-foot time.message-time")).to_be_visible()
+            await page.screenshot(path=str(tmp_path / "desktop-hover-time.png"))
+            middle = await _box(answer)
+            await page.mouse.move(middle["left"] + 200, middle["top"] + 10)
+            await page.mouse.down()
+            await page.mouse.move(middle["left"] + 60, middle["top"] + 12, steps=6)
+            await page.mouse.up()
+            await expect(page.locator(".reveal-times")).to_have_count(0)
             await context.close()
         finally:
             await browser.close()

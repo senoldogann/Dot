@@ -21,7 +21,11 @@ its task. The group moves only as far as the screen needs, and a message taller 
 Every message can be copied there: what Dot said between steps, and your message while its run works, whose controls
 are kept back, have Copy the text (item 1226). A press on the dim or Escape closes it. A reaction does on the phone what
 it does elsewhere: a 👎 on a run at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note
-(item 586; see [Reactions](runs.md#reactions-on-dots-messages)).
+(item 586; see [Reactions](runs.md#reactions-on-dots-messages)). A drag of the chat to the left (item 2450) slides its
+rows a little to the left and shows the time each message of yours and of Dot's was written (18:43) in a column at the
+right; letting go springs them back. A scroll, a pinch, a drag to the right and a drag that begins in a table or a block
+of code that scrolls across stay theirs. Where a pointer can rest, the time is in a message's foot, which shows as the
+pointer rests on it.
 
 The web UI is a progressive web app: open it on the phone, add it to the home screen, and it opens on the chat you
 were in last (the home the first time, and when that chat is gone; items 286 and 810), with the sidebar's sections, the
@@ -249,8 +253,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
    both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
    here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
-   actions", and a press on the dim or VoiceOver's escape closes it. Live Activity taps and task notifications open the
-   linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
+   actions", and a press on the dim or VoiceOver's escape closes it. A drag of the chat to the left (item 2450) slides
+   its rows and shows when each message was written in a column at the right, springing back as the finger lifts; the
+   scroll, the swipe to the right that quotes and the edge swipe back stay theirs. Live Activity taps and task
+   notifications open the linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
    them, and its `@` panel the accounts signed in, in a new chat as in an existing one; a skill or an account picked in
    a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
    each time a composer opens, so that a plugin installed since shows (item 2431).

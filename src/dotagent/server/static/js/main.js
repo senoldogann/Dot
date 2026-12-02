@@ -16,6 +16,7 @@ import { loadMacVoice } from "./macvoice.js";
 import { wireConversationCopy } from "./clipboard.js";
 import { el, OPEN_FILE_EVENT } from "./dom.js";
 import { listenForHolds } from "./messagesheet.js";
+import { listenForTimeDrags } from "./timereveal.js";
 import { explain } from "./errors.js";
 import { t, uiLanguage } from "./i18n.js";
 import { fileDialog } from "./filepanel.js";
@@ -938,6 +939,8 @@ onAuthLost(handleAuthLost);
 wireConversationCopy(document);
 // A message held on a touch screen opens its sheet (item 1064).
 listenForHolds(document);
+// A conversation dragged to the left on a touch screen shows when each message was written (item 2450).
+listenForTimeDrags(document);
 // A file asked for on a page without the panel beside the conversation shows in a dialog (item 269); a conversation's
 // page shows it in its panel and keeps the request to itself.
 document.addEventListener(OPEN_FILE_EVENT, (event) => {

@@ -114,6 +114,8 @@ struct ChatScreen: View {
     @State private var findIndex: Int = 0
     /// The snippet of the search's find this chat opened at, until its message is scrolled to.
     @State private var findSnippet: String?
+    /// How far a drag to the left slides the rows to show when each message was written (item 2450).
+    @State private var timeReveal: TimeReveal = TimeReveal()
 
     private var chat: ChatProjection? { model.chat(thread) }
     private var view: ThreadView? { chat?.view }
@@ -298,6 +300,8 @@ struct ChatScreen: View {
                         case .steps(let rows): StepRun(rows: rows)
                         }
                     }
+                    // A drag of the chat to the left shows when each message was written (item 2450).
+                    .modifier(TimeColumn(id: block.id, thread: thread, reveal: timeReveal))
                     .id(block.id)
                 }
                 if startingSince != nil {
@@ -335,6 +339,7 @@ struct ChatScreen: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.m)
+            .modifier(TimeShift(reveal: timeReveal))
         }
         .overlay {
             if items.isEmpty, chat?.freshness != .deleted {
