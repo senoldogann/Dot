@@ -15,7 +15,7 @@ from typing import Literal
 
 import pytest
 import pytest_asyncio
-from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, Locator, Page, Route, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -40,6 +40,9 @@ _SHELVES: tuple[str, ...] = ("Read the first shelf", "Read the second shelf", "R
 _WAIT_COMMAND: str = "sleep 300"
 _STEP_WAIT_S: float = 20.0
 _RUN_WAIT_S: float = 30.0
+# How long the page waits for what the chats wait on (``GET /threads/view``): longer than the list of the chats takes,
+# so that the list is drawn first and the rows learn their helpers after, as a busy Mac answered on main's runner.
+_WAITS_HOLD_S: float = 1.5
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (
     (1280, "light"),
     (1280, "dark"),
@@ -169,6 +172,12 @@ async def _open_sidebar(browser: Browser, address: str, width: int, scheme: Lite
         viewport={"width": width, "height": 900}, color_scheme=scheme, reduced_motion="reduce"
     )
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
+
+    async def held(route: Route) -> None:
+        await asyncio.sleep(_WAITS_HOLD_S)
+        await route.continue_()
+
+    await page.route("**/api/threads/view?*", held)
     await page.goto(ui_url(host, port, TOKEN))
     if width < 860:
         await page.get_by_role("button", name="Show sidebar").click()
