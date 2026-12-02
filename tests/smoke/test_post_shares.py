@@ -115,6 +115,45 @@ async def _settled(runtime: Runtime, run_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def _stand_in_browser(
+    runtime: Runtime, monkeypatch: pytest.MonkeyPatch, page: dict[str, str], opened: list[str], pressed: list[str]
+) -> None:
+    """Chrome as a stand-in: an opened address is the page (``opened`` keeps each), the post's address shows the card's
+    words, and every click of ``browser_act`` is Post (``pressed`` keeps each that ran)."""
+
+    async def open_url(thread_id: str, url: str, hide_secrets: bool, *, public_only: bool = False) -> PageView:
+        opened.append(url)
+        page["url"] = url
+        return PageView(
+            tab_index=0, url=url, title="X", status=200, mode="full", body="", overlay="", overlays=0,
+            offscreen_refs=0, tabs=(), notes=(),
+        )  # fmt: skip
+
+    async def read_text(thread_id: str, ref: str | None, offset: int, max_chars: int) -> TextView:
+        shown: str = f"Owner @owner · now\n{TEXT}\n3 views" if page["url"] == POST_URL else "Home"
+        return TextView(url=page["url"], text=shown, offset=0, total_chars=len(shown))
+
+    async def end_of_run(thread_id: str, keep_s: float) -> None:
+        return None
+
+    async def act(raw: JsonObject, ctx: ToolContext) -> PreparedCall:
+        async def run(context: ToolContext) -> ToolResult:
+            pressed.append(str(raw))
+            return ok("Clicked Post.")
+
+        action: ActionInfo = ActionInfo(
+            tool="browser_act", kind="browser_click", risk="medium", summary="Click Post", target=page["url"],
+            flags=("public_post",),
+        )  # fmt: skip
+        return PreparedCall(action=action, run=run)
+
+    runtime.registry.tools["browser_act"] = replace(runtime.registry.tools["browser_act"], prepare=act)
+    monkeypatch.setattr(runtime.browser, "open_url", open_url)
+    monkeypatch.setattr(runtime.browser, "current_url", lambda thread_id: page["url"] or None)
+    monkeypatch.setattr(runtime.browser, "read_text", read_text)
+    monkeypatch.setattr(runtime.browsers, "end_of_run", end_of_run)
+
+
 async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: pytest.MonkeyPatch) -> None:
     config: AppConfig = _config()
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
@@ -124,40 +163,8 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
         runtime: Runtime = await open_runtime(config, login_env)
         try:
             await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, _turns()))
-
-            async def open_url(thread_id: str, url: str, hide_secrets: bool, *, public_only: bool = False) -> PageView:
-                opened.append(url)
-                page["url"] = url
-                return PageView(
-                    tab_index=0, url=url, title="X", status=200, mode="full", body="", overlay="", overlays=0,
-                    offscreen_refs=0, tabs=(), notes=(),
-                )  # fmt: skip
-
-            async def read_text(thread_id: str, ref: str | None, offset: int, max_chars: int) -> TextView:
-                shown: str = f"Owner @owner · now\n{TEXT}\n3 views" if page["url"] == POST_URL else "Home"
-                return TextView(url=page["url"], text=shown, offset=0, total_chars=len(shown))
-
-            async def end_of_run(thread_id: str, keep_s: float) -> None:
-                return None
-
             pressed: list[str] = []
-
-            async def act(raw: JsonObject, ctx: ToolContext) -> PreparedCall:
-                async def run(context: ToolContext) -> ToolResult:
-                    pressed.append(str(raw))
-                    return ok("Clicked Post.")
-
-                action: ActionInfo = ActionInfo(
-                    tool="browser_act", kind="browser_click", risk="medium", summary="Click Post", target=page["url"],
-                    flags=("public_post",),
-                )  # fmt: skip
-                return PreparedCall(action=action, run=run)
-
-            runtime.registry.tools["browser_act"] = replace(runtime.registry.tools["browser_act"], prepare=act)
-            monkeypatch.setattr(runtime.browser, "open_url", open_url)
-            monkeypatch.setattr(runtime.browser, "current_url", lambda thread_id: page["url"] or None)
-            monkeypatch.setattr(runtime.browser, "read_text", read_text)
-            monkeypatch.setattr(runtime.browsers, "end_of_run", end_of_run)
+            _stand_in_browser(runtime, monkeypatch, page, opened, pressed)
             # A share run is offered its own tools and the browser's reading ones, nothing that types or runs.
             offered: set[str] = {tool.spec.name for tool in tools_for_mode(runtime.registry, "share")}
             assert {SHARE_COMPOSE_TOOL, SHARE_CLICK_TOOL, POST_SHARED_TOOL, "browser_snapshot"} <= offered
@@ -259,6 +266,81 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
                     posted: dict[str, Any] = next(one for one in told if one["status"] == "published")
                     assert (posted["url"], posted["text"], posted["share_id"]) == (POST_URL, TEXT, share_id)
             finally:
+                await shares.close()
+                await manager.shutdown()
+        finally:
+            await close_runtime(runtime)
+
+
+async def test_a_post_the_owner_said_no_to_leaves_the_share_failed_and_to_try_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Item 2356's review: a click the owner refused never ran, so it is no click that may have posted. The share is
+    ``failed``, not ``unknown``, and Try again queues it."""
+    base: AppConfig = _config()
+    config: AppConfig = base.model_copy(update={"policy": base.policy.model_copy(update={"approvals": "ask"})})
+    login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
+    turns: list[ScriptedTurn] = [
+        ScriptedTurn(text="", calls=(ScriptedCall(tool=SHOW_CARDS_TOOL, arguments={"cards": [_post(TEXT, "owner")]}),)),
+        ScriptedTurn(
+            text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Drafted.", "success": True}),)
+        ),
+        ScriptedTurn(text="", calls=(ScriptedCall(tool=SHARE_COMPOSE_TOOL, arguments={}),)),
+        ScriptedTurn(text="", calls=(ScriptedCall(tool=SHARE_CLICK_TOOL, arguments={"ref": "e1"}),)),
+        ScriptedTurn(text="The owner said no to Post, so nothing was posted.", calls=()),
+    ]
+    opened: list[str] = []
+    pressed: list[str] = []
+    page: dict[str, str] = {"url": ""}
+    with scratch_home() as home, eval_environment(home, {}):
+        runtime: Runtime = await open_runtime(config, login_env)
+        try:
+            await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
+            _stand_in_browser(runtime, monkeypatch, page, opened, pressed)
+
+            async def owner() -> None:
+                """The owner: yes to each question, no to Post."""
+                while True:
+                    for asked in await runtime.store.list_approvals("pending", 20):
+                        await runtime.approvals.resolve(asked.id, asked.tool != "browser_act", "user", "", None)
+                    await asyncio.sleep(0.05)
+
+            answering: asyncio.Task[None] = asyncio.create_task(owner())
+            manager: RunManager = RunManager(runtime)
+            shares: PostShares = PostShares(runtime, manager)
+            await shares.start()
+            try:
+                drafted: RunRecord = await manager.start(
+                    "Draft a post for my X", "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None,
+                    "yolo", False, (),
+                )  # fmt: skip
+                drafted = await _until_ended(runtime, drafted.id)
+                assert drafted.status == "done", drafted.result
+                cards: EventRecord = next(
+                    event for event in await runtime.store.list_events(drafted.id, 0, 500) if event.kind == CARDS_EVENT
+                )
+                pressed_share: PostShareRecord = await shares.share(drafted.id, cards.id, 0, None)
+                deadline: float = time.monotonic() + _WAIT_S
+                while (await runtime.store.get_post_share(pressed_share.id)).state in ("queued", "sharing"):
+                    assert time.monotonic() < deadline, "the share did not settle"
+                    await asyncio.sleep(0.1)
+                settled: PostShareRecord = await runtime.store.get_post_share(pressed_share.id)
+                assert settled.share_run_id is not None
+                clicks: list[EventRecord] = [
+                    event
+                    for event in await runtime.store.list_events(settled.share_run_id, 0, 500)
+                    if event.kind == "tool_result" and event.data.get("tool") == SHARE_CLICK_TOOL
+                ]
+                assert [(event.data.get("flags"), event.data.get("ran")) for event in clicks] == [
+                    (["public_post"], False)
+                ], clicks
+                assert pressed == []
+                assert settled.state == "failed", settled
+                assert settled.error is not None and settled.error.startswith("The share did not post it"), settled
+                again: PostShareRecord = await shares.retry(settled.id)
+                assert again.state == "queued"
+            finally:
+                answering.cancel()
                 await shares.close()
                 await manager.shutdown()
         finally:

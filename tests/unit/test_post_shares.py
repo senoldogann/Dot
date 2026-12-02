@@ -143,6 +143,55 @@ def test_hidden_characters_and_spacing() -> None:
     assert compose_address("linkedin", "owner", "hi", "https://www.linkedin.com/posts/them_x-activity-1-a") is None
 
 
+def _tags(word: str) -> str:
+    return "".join(chr(0xE0000 + ord(letter)) for letter in word)
+
+
+def test_invisible_text_is_found_outside_an_emoji() -> None:
+    """The joiner, VS-16 and the tags pass only as parts of an emoji; anywhere else they can carry words nobody sees
+    (item 2356's review). ``tests/js/posts.test.js`` and the phone's ``PostShareTests`` hold the same cases."""
+    for shown in (
+        "Family 👨‍👩‍👧, a coder 🧑🏽‍💻, a flag 🏳️‍🌈",
+        "A heart ❤️, a key 1️⃣, a shout ‼️, a shake 🙂‍↔️",
+        f"England 🏴{_tags('gbeng')}\U000e007f and Wales 🏴{_tags('gbwls')}\U000e007f",
+    ):
+        assert hidden_characters(shown) == (), shown
+    assert hidden_characters(f"hi{_tags('hi')}") == ("U+E0068", "U+E0069")
+    assert hidden_characters(f"🏴{_tags('ox')}\U000e007f") == ("U+E006F", "U+E0078", "U+E007F")
+    assert hidden_characters("a︀ b\U000e0100 c️ ❤︎ 1️") == ("U+FE00", "U+E0100", "U+FE0F", "U+FE0E")
+    assert hidden_characters("a‍b") == ("U+200D",)
+    assert hidden_characters("‍👩") == ("U+200D",)
+    assert hidden_characters("👩‍") == ("U+200D",)
+
+
+def test_a_draft_of_links_alone_is_shown_only_with_its_links() -> None:
+    link: str = "https://www.example.com/a/very/long/path"
+    assert text_shown(link, "Owner @owner\nexample.com/a/very/lo…\n3 views")
+    assert text_shown(link, f"Owner @owner\n{link}")
+    assert not text_shown(link, "Owner @owner\nAnother post of mine\n3 views")
+    assert not text_shown(link, "Owner @owner\nexample.com/other…")
+    assert not text_shown(link, "Owner @owner\nexample.com…")
+
+
+async def test_a_share_tried_again_starts_its_day_again(tmp_path: Path) -> None:
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "shots")
+    try:
+        thread: ThreadRecord = await store.create_thread("Posts", "test")
+        run: RunRecord = await store.create_run(
+            thread.id, "Draft posts", "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None
+        )
+        two_days_ago: float = time.time() - 2 * 86_400.0
+        old: PostShareRecord = _share(run, 11, "failed").model_copy(
+            update={"created_at": two_days_ago, "updated_at": two_days_ago}
+        )
+        await store.claim_post_share(old)
+        await store.move_post_share(old.id, ("failed",), "queued", None, time.time())
+        assert await store.drop_queued_shares(time.time() - 86_400.0) == []
+        assert [one.id for one in await store.drop_queued_shares(time.time() + 1)] == [old.id]
+    finally:
+        await store.close()
+
+
 def test_each_platform_knows_its_posts_and_its_composer() -> None:
     """Item 2357: the platforms beyond X and LinkedIn, a Mastodon account on its own instance."""
     assert (

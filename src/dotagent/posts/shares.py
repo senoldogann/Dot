@@ -37,14 +37,32 @@ STOPPED_WHILE_SHARING: str = (
     "Dot stopped while it was sharing this post: it may have been posted, look at your profile."
 )
 MAY_HAVE_POSTED: str = "The share ended after a click that posts: it may have been posted, look at your profile."
-# A queued share older than this goes back to the draft (the owner pressed it a day ago, for a moment now gone).
+# A share queued longer than this goes back to the draft (the owner pressed it, or Try again, a day ago, for a moment
+# now gone).
 QUEUED_FOR_AT_MOST_S: float = 86_400.0
-# The characters a draft may hold that Unicode counts as control or format characters: a line break, and those that
-# join an emoji (the zero-width joiner, the tags of a subdivision's flag).
+# What a draft may hold of the characters the owner cannot see (item 2356): a line break; the zero-width joiner between
+# two emoji; the emoji selector (VS-16) after a symbol that has an emoji form; and the tags of the three subdivision
+# flags Unicode recommends (England, Scotland, Wales). Tags anywhere else, a joiner beside a letter and any other
+# variation selector can carry words nobody sees, so a draft that holds one is not shared. The web's ``posts.js`` and
+# the phone's ``ShownPosts.swift`` hold the same rule.
 _LINE_BREAK: str = "\n"
 _ZERO_WIDTH_JOINER: str = "\u200d"
-_TAGS: range = range(0xE0020, 0xE0080)
+_EMOJI_SELECTOR: str = "\ufe0f"
+_KEYCAP: str = "\u20e3"
+_KEYCAP_BASES: frozenset[str] = frozenset("#*0123456789")
+# The symbols outside Unicode's So and Sm that have an emoji form: \u203c \u2049 \u2139 \u3030 \u303d.
+_EMOJI_TEXT_SYMBOLS: frozenset[str] = frozenset("\u203c\u2049\u2139\u3030\u303d")
+_SKIN_TONES: range = range(0x1F3FB, 0x1F400)
+# Sm below this is arithmetic (+ < = > | ~ \u00b1 \u00d7 \u00f7), which has no emoji form.
+_FIRST_EMOJI_MATH: int = 0x2190
+_VARIATION_SELECTORS: tuple[range, ...] = (range(0xFE00, 0xFE10), range(0xE0100, 0xE01F0))
+_BLACK_FLAG: str = "\U0001f3f4"
+_SUBDIVISION_FLAGS: tuple[str, ...] = tuple(
+    _BLACK_FLAG + "".join(chr(0xE0000 + ord(letter)) for letter in code) + "\U000e007f"
+    for code in ("gbeng", "gbsct", "gbwls")
+)
 _LINK: re.Pattern[str] = re.compile(r"https?://\S+|www\.\S+")
+_LINK_PREFIX: re.Pattern[str] = re.compile(r"^(?:https?://)?(?:www\.)?")
 
 
 @dataclass(frozen=True)
@@ -219,15 +237,48 @@ def draft_again_data(share: PostShareRecord) -> JsonObject:
     }
 
 
+def _pictograph(character: str) -> bool:
+    """Whether ``character`` is a symbol an emoji is drawn from: Unicode So, or Sm from the arrows on."""
+    category: str = unicodedata.category(character)
+    return category == "So" or (category == "Sm" and ord(character) >= _FIRST_EMOJI_MATH)
+
+
+def _ends_emoji(points: str, index: int) -> bool:
+    """Whether the character at ``index`` ends an emoji: a pictograph, a skin tone, or VS-16 after a pictograph."""
+    character: str = points[index]
+    if character == _EMOJI_SELECTOR:
+        return index > 0 and _pictograph(points[index - 1])
+    return _pictograph(character) or ord(character) in _SKIN_TONES
+
+
+def _inside_emoji(points: str, index: int) -> bool:
+    """Whether the joiner or the VS-16 at ``index`` is part of an emoji: a joiner between two, a VS-16 after a symbol
+    with an emoji form (a digit, ``#`` or ``*`` only before the keycap)."""
+    if index == 0:
+        return False
+    before: str = points[index - 1]
+    after: str = points[index + 1 : index + 2]
+    if points[index] == _ZERO_WIDTH_JOINER:
+        return after != "" and _ends_emoji(points, index - 1) and _pictograph(after)
+    return _pictograph(before) or before in _EMOJI_TEXT_SYMBOLS or (before in _KEYCAP_BASES and after == _KEYCAP)
+
+
 def hidden_characters(text: str) -> tuple[str, ...]:
-    """The characters of ``text`` the owner cannot see or that turn its direction (Unicode Cc and Cf, but a line break
-    and what joins an emoji), as ``U+XXXX``: a draft that holds one is not shared."""
+    """The characters of ``text`` the owner cannot see or that turn its direction (Unicode Cc and Cf, and the
+    variation selectors), as ``U+XXXX``, each once: a draft that holds one is not shared. A line break, the tags of the
+    three subdivision flags, and the joiner and the VS-16 inside an emoji are not counted; anywhere else they are."""
+    points: str = text
+    for flag in _SUBDIVISION_FLAGS:
+        points = points.replace(flag, _BLACK_FLAG)
     found: list[str] = []
-    for character in text:
-        if character in (_LINE_BREAK, _ZERO_WIDTH_JOINER) or ord(character) in _TAGS:
+    for index, character in enumerate(points):
+        if character == _LINE_BREAK:
             continue
-        if unicodedata.category(character) in ("Cc", "Cf"):
-            found.append(f"U+{ord(character):04X}")
+        if character in (_ZERO_WIDTH_JOINER, _EMOJI_SELECTOR) and _inside_emoji(points, index):
+            continue
+        code: int = ord(character)
+        if unicodedata.category(character) in ("Cc", "Cf") or any(code in block for block in _VARIATION_SELECTORS):
+            found.append(f"U+{code:04X}")
     return tuple(dict.fromkeys(found))
 
 
@@ -283,13 +334,27 @@ def _flat(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
 
 
+def _link_shown(link: str, page: str) -> bool:
+    """Whether ``page`` shows ``link``: as written, or without its scheme and ``www.``, whole or cut short with "…"
+    past its host, as a platform shortens a link it shows."""
+    bare: str = _LINK_PREFIX.sub("", link)
+    if link in page or bare in page:
+        return True
+    host: str = bare.split("/", 1)[0]
+    cuts: list[str] = re.findall(re.escape(host) + r"[^\s…]*(?=…)", page)
+    return any(len(cut) > len(host) and bare.startswith(cut) for cut in cuts)
+
+
 def text_shown(stored: str, page_text: str) -> bool:
     """Whether a page's visible text shows ``stored``: its words, with spaces and line breaks taken as one space, each
-    stretch between its links in order (a platform shortens a link it shows, so a link is not compared)."""
+    stretch between its links in order (a platform shortens a link it shows, so a link is not compared). A draft that
+    is only links has no words to find: each of its links must be shown then, or any post of the handle would do."""
     page: str = _flat(page_text)
+    stretches: list[str] = [_flat(stretch) for stretch in _LINK.split(stored)]
+    if all(words == "" for words in stretches):
+        return all(_link_shown(link, page) for link in _LINK.findall(stored))
     start: int = 0
-    for stretch in _LINK.split(stored):
-        words: str = _flat(stretch)
+    for words in stretches:
         if words == "":
             continue
         found: int = page.find(words, start)

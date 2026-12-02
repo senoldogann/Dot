@@ -6376,9 +6376,13 @@ class Store:
         return _event(row)
 
     async def run_flagged(self, run_id: str, flag: str) -> bool:
-        """Whether a step of the run ``run_id`` was classified with ``flag`` (its ``tool_result`` event's flags)."""
+        """Whether a step of the run ``run_id`` that reached its tool was classified with ``flag`` (its ``tool_result``
+        event's flags). A call the gate, the owner or another run stopped did nothing and is not counted; one that
+        failed once it ran is, as it may have done what it was for. A record written before item 2356 kept no ``ran``
+        and is counted: it may have run."""
         row = await self._one(
-            "SELECT 1 FROM events WHERE run_id = ? AND kind = 'tool_result' AND EXISTS"
+            "SELECT 1 FROM events WHERE run_id = ? AND kind = 'tool_result'"
+            " AND COALESCE(json_extract(events.data, '$.ran'), 1) = 1 AND EXISTS"
             " (SELECT 1 FROM json_each(json_extract(events.data, '$.flags')) WHERE value = ?) LIMIT 1",
             (run_id, flag),
         )
@@ -6531,11 +6535,11 @@ class Store:
         return record
 
     @_writing
-    async def drop_queued_shares(self, created_before: float) -> list[PostShareRecord]:
-        """Take back every ``queued`` share made before ``created_before`` (the emergency stop: now; else a day ago);
-        returns them as they were."""
-        rows = await self._all("SELECT * FROM post_shares WHERE state = 'queued' AND created_at < ?", (created_before,))
-        await self._db.execute("DELETE FROM post_shares WHERE state = 'queued' AND created_at < ?", (created_before,))
+    async def drop_queued_shares(self, queued_before: float) -> list[PostShareRecord]:
+        """Take back every share ``queued`` before ``queued_before`` (the emergency stop: now; else a day ago), by
+        when it was queued, not made: a failed share tried again starts its day again; returns them as they were."""
+        rows = await self._all("SELECT * FROM post_shares WHERE state = 'queued' AND updated_at < ?", (queued_before,))
+        await self._db.execute("DELETE FROM post_shares WHERE state = 'queued' AND updated_at < ?", (queued_before,))
         await self._db.commit()
         return [_post_share(row) for row in rows]
 

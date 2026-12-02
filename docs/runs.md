@@ -939,7 +939,8 @@ item 1299), after `[desktop] osascript_timeout_s` or the `timeout_s` the run giv
 application or works on a large document (at most 110 s, item 1180); the application may go on with what it was asked,
 which the timeout says. A tool's own limit (the `timeout_s` its `tool_call` event carries) holds the time the tool
 spends, not the time its call spends at the gate or in a hold of the run: a `tool_result` carries `seconds` (the whole
-call), `waited_s` (at the gate, and in a hold) and `ran_s` (in the tool, item 1406), and a tool that is still running
+call), `waited_s` (at the gate, and in a hold), `ran_s` (in the tool, item 1406) and `ran` (whether the call reached its tool
+at all, item 2356), and a tool that is still running
 more than five seconds past its limit, cut or not, is logged as `tool_overran`. The calls a `code_run`'s code makes are calls of the run's own with the same two events, which carry `"via": "code"` and `"parent_call_id"`, the id of the `code_run` call (item 1501; [Code mode](code-mode.md)). `web_search` climbs a ladder of engines until one answers. Settings › Web search orders them (items
 655 and 657, `[web] search_order`): each engine in the owner's order, one whose key is not set passed over and said
 to be, the browser rung only with Dot's own browser and the web-research rung only while that server runs; its Try asks
@@ -1132,9 +1133,11 @@ here or on another screen, is refused (409). A card is shared only as the owner'
 (one handle per platform; a card naming another is refused, 422; with none set, the press must carry the owner's yes,
 which is written there, and which a phone cannot give, 403: the account Dot posts with is chosen on the Mac, as
 whose posts Dot takes as the owner's is); a draft holding a character the owner could not see or that turns the text's direction
-(Unicode Cc or Cf, but a line break and an emoji's joiners) is refused, and so is one with pictures. Shares on one
+(Unicode Cc or Cf, or a variation selector; a line break, the joiner between two emoji, VS-16 after a symbol with an
+emoji form and the tags of England's, Scotland's and Wales' flags are not counted, the same characters anywhere else
+are, since they can carry words nobody sees) is refused, and so is one with pictures. Shares on one
 platform go `[posts] share_spacing_minutes` apart (30; 0 at once): a later press waits `queued` with its time, `POST
-/api/post-shares/{id}/cancel` takes it back to the draft, and a queued share a day old goes back by itself; the
+/api/post-shares/{id}/cancel` takes it back to the draft, and a share queued a day ago (pressed, or tried again) goes back by itself; the
 emergency stop sends every queued share back. At its time the daemon starts the share's run in the card's chat (a
 chat at work keeps it queued and it is tried again 30 seconds on): a run of mode `share`, whose goal is a fixed
 sentence of the daemon's and whose first message holds the card's words fenced as data; its source `share` is not the
@@ -1148,9 +1151,11 @@ read text, wait for text, screenshot, scroll); no tool of the model's types, run
 the clicks and the writing are prepared by `browser_act` and `browser_open` themselves, so the policy weighs them as
 any. `post_shared` takes only a post's own address under the owner's handle (`x.com/{handle}/status/{id}`,
 `linkedin.com/posts/{handle}_…-activity-{id}-…`, `facebook.com/{handle}/posts/{id}`, `threads.net/@{handle}/post/{id}`, `bsky.app/profile/{handle}/post/{id}`, `{instance}/@{user}/{id}` for Mastodon, `instagram.com/{handle}/p/{id}`; no query or fragment; item 2357), opens it and requires that the page there shows
-the stored words (each stretch between links, since a platform shortens a link it shows); then the share is `shared`
+the stored words (each stretch between links, since a platform shortens a link it shows; a draft that is only links
+needs each link shown, whole or cut short with "…" past its host); then the share is `shared`
 with its address and the run ends. A run that ends without it leaves the share `unknown` ("may have been posted: look
-at your profile") when one of its steps was classified as a public post, else `failed` with what the run said, which
+at your profile") when one of its steps that reached its tool was classified as a public post (a click the policy, the owner or another
+run stopped did nothing, and is not counted; one that failed once it ran is), else `failed` with what the run said, which
 `POST /api/post-shares/{id}/retry` queues again; a share a stopped daemon left at work is `unknown` at the next start.
 Every change is a `post_draft_settled` event on the card's run (`cards_event_id`, `card_index`, `status` — `draft`,
 `queued`, `sharing`, `published` with the words and `url`, `failed`, `unknown` or `cancelled` for a discarded card —,
