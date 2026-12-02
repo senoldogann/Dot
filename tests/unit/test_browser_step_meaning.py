@@ -80,6 +80,32 @@ def test_text_with_no_field_after_a_click_names_the_ref_the_click_has() -> None:
         message: str = str(refused.value)
         assert f"{action} needs a ref" in message
         assert '"ref": "f1e3654"' in message
+    # Item 2415: runs clicked a field, selected all with a press and wrote with no ref (run_mx2ah0tr, run_mx31sgoj);
+    # the press in between keeps the click's field, so the refusal names it, and says fill replaces the value.
+    with pytest.raises(ValidationError) as selected:
+        ActArgs.model_validate(
+            {
+                "steps": [
+                    {"action": "click", "ref": "e453"},
+                    {"action": "press", "key": "Control+A"},
+                    {"action": "insert", "text": "Full Stack Engineer"},
+                ]
+            }
+        )
+    assert '"ref": "e453"' in str(selected.value)
+    assert "fill replaces" in str(selected.value)
+    # A press on a ref of its own is no longer at the click's field.
+    with pytest.raises(ValidationError) as elsewhere:
+        ActArgs.model_validate(
+            {
+                "steps": [
+                    {"action": "click", "ref": "e453"},
+                    {"action": "press", "ref": "e9", "key": "Tab"},
+                    {"action": "type", "text": "15"},
+                ]
+            }
+        )
+    assert "e453" not in str(elsewhere.value)
     # With no click before it, the refusal is the one of item 1133.
     with pytest.raises(ValidationError) as pressed:
         ActArgs.model_validate({"steps": [{"action": "press", "key": "Meta+a"}, {"action": "insert", "text": "Ada"}]})
