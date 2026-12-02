@@ -12,7 +12,7 @@ import os
 import sys
 
 from dotagent.agent.manager import RunManager
-from dotagent.cli_run import follow_run
+from dotagent.cli_run import close_here, follow_run
 from dotagent.cli_ui import RuntimeDesk, TerminalUi, UiOptions
 from dotagent.config import load_default_config
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config
@@ -20,7 +20,7 @@ from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedTurn
 from dotagent.events import Subscription
 from dotagent.llm.router import parse_model_ref
-from dotagent.runtime import Runtime, close_runtime, open_runtime
+from dotagent.runtime import Runtime, open_runtime
 from dotagent.store.models import EventRecord, RunRecord
 
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
@@ -41,9 +41,12 @@ async def _say_calls(subscription: Subscription) -> None:
 
 async def main(goal: str, turn: ScriptedTurn) -> None:
     runtime: Runtime = await open_runtime(eval_config(load_default_config()), dict(os.environ))
+    await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [turn]))
+    manager: RunManager = RunManager(runtime)
+    # As ``dotx run`` does (:func:`dotagent.cli_run.run_here`): the daemon moves the chat's queue, and the runtime is
+    # closed once the run that ended is over, a second Ctrl-C too.
+    manager.leave_queues()
     try:
-        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [turn]))
-        manager: RunManager = RunManager(runtime)
 
         async def launch() -> RunRecord:
             run: RunRecord = await manager.start(
@@ -62,10 +65,9 @@ async def main(goal: str, turn: ScriptedTurn) -> None:
                 saying.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await saying
-        await manager.shutdown()
         _say(f"ended {finished.status}")
     finally:
-        await close_runtime(runtime)
+        await close_here(manager, runtime)
 
 
 if __name__ == "__main__":

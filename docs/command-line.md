@@ -46,7 +46,8 @@ works in the command's own process, as on a Mac without one; a program or a daem
 said, and sent nothing. `dotx resume` and `dotx chat` work in their own process whether or not a daemon runs.
 
 Ctrl-C stops the run that is going on; a second Ctrl-C quits (for a run of the command's own process, as soon as that
-stop is recorded, five seconds at most). For a run of the command's own process, closing the terminal, or SIGTERM, cuts
+stop is recorded and the run has tidied up after its end, its tabs and the chat's records, five seconds at most for
+each). For a run of the command's own process, closing the terminal, or SIGTERM, cuts
 the run off instead: its end is recorded, and it can be resumed like a run that a stop of the daemon cut off (`dotx
 resume RUN_ID`, or Continue on its page). A run handed to the daemon is stopped by them, as nothing follows it any more.
 A `dotx` command that dies (killed, or crashed) records nothing: the daemon closes its run within half a minute, as cut
