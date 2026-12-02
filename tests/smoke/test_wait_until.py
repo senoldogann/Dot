@@ -207,6 +207,24 @@ async def test_the_owners_rules_for_a_command_bind_its_wait(tmp_path: Path, monk
     assert not said[0][0] and "the user did not approve this action" in said[0][1], said
 
 
+async def test_a_command_that_takes_longer_than_an_address_check_runs_to_its_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2420: a model waits a set time with ``sleep 120``; on the owner's Mac four runs saw each such check killed
+    at the 60 s an address check may take, and the wait fail after its whole window. A command may take what is left of
+    the wait (the 60 s are made 1 s here, so that the test is short)."""
+    monkeypatch.setattr("dotagent.tools.waits._CHECK_S", 1)
+    turns: list[ScriptedTurn] = [
+        _call(WAIT_UNTIL_TOOL, command="sleep 3", every_s=2, within_minutes=1),
+        _call(WAIT_UNTIL_TOOL, command="sleep 30", every_s=2, within_minutes=0.05),
+        _call(FINISH_TOOL, answer="Waited.", success=True),
+    ]
+    async with _dot(tmp_path, monkeypatch, turns, private_ok=False) as runtime:
+        said: list[tuple[bool, str]] = await _waits(runtime, None)
+    assert said[0][0] and "(1 check): exit 0" in said[0][1], said
+    assert not said[1][0] and "did not hold within 0.05 min (1 check)" in said[1][1] and "timed out" in said[1][1]
+
+
 def _link(link: Path, to: Path) -> None:
     link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(to)
