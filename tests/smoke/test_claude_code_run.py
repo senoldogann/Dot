@@ -502,7 +502,7 @@ async def test_a_stopped_run_leaves_its_session_to_the_chats_next_message(room: 
     assert stopped.status == "cancelled", stopped.result
     # It took in the goal and its notes, the chat's first two messages, and not the message after them.
     kept: dict[str, object] = await asyncio.to_thread(_json, chat_path(stopped.thread_id))
-    assert kept == {"session_id": "ses-standin-1", "seen": 2, "stopped": True}
+    assert kept == {"session_id": "ses-standin-1", "seen": 2, "stopped": True, "tainted": False}
     following: RunRecord = await room.manager.start(
         "Write a note in the workspace.",
         "task",
@@ -530,7 +530,7 @@ async def test_a_stopped_run_leaves_its_session_to_the_chats_next_message(room: 
     assert "Run the slow command" not in said
     # It ended clean, the chat heard whole: the stopped goal, its notes, the message, this goal, its notes, the answer.
     kept = await asyncio.to_thread(_json, chat_path(stopped.thread_id))
-    assert kept == {"session_id": "ses-standin-1", "seen": 6, "stopped": False}
+    assert kept == {"session_id": "ses-standin-1", "seen": 6, "stopped": False, "tainted": False}
 
 
 async def test_a_kept_session_claude_code_no_longer_has_is_met_with_a_new_one(room: Room, ends: EndedTogether) -> None:
@@ -564,7 +564,7 @@ async def test_a_kept_session_claude_code_no_longer_has_is_met_with_a_new_one(ro
     first: str = await asyncio.to_thread((room.record / "first.json").read_text, encoding="utf-8")
     assert "Earlier in this conversation" in first and "Write a note in the workspace." in first
     kept: dict[str, object] = await asyncio.to_thread(_json, chat_path(ended.thread_id))
-    assert kept == {"session_id": "ses-standin-1", "seen": 6, "stopped": False}
+    assert kept == {"session_id": "ses-standin-1", "seen": 6, "stopped": False, "tainted": False}
 
 
 _SKILL: str = "weekly-report"
@@ -1158,7 +1158,7 @@ async def test_a_stop_while_dot_waits_to_start_the_program_again_ends_the_run_st
     assert len(_starts(room)) == 1 and not await _continued_events(room, ended.id)
     # The chat keeps the cut session, stopped, with the goal and its notes it took in (item 2434).
     kept: dict[str, object] = await asyncio.to_thread(_json, chat_path(ended.thread_id))
-    assert kept == {"session_id": _starts(room)[0]["session"], "seen": 2, "stopped": True}
+    assert kept == {"session_id": _starts(room)[0]["session"], "seen": 2, "stopped": True, "tainted": False}
 
 
 async def test_a_stop_that_comes_with_the_death_wins_and_nothing_is_continued(
@@ -1285,7 +1285,7 @@ async def test_a_program_cut_after_the_models_finish_ends_the_run_as_the_finish_
     assert ended.status == "done" and ended.result == "Everything is checked.", ended.result
     assert len(_starts(room)) == 1 and not await _continued_events(room, ended.id)
     kept: dict[str, object] = await asyncio.to_thread(_json, chat_path(ended.thread_id))
-    assert kept == {"session_id": _starts(room)[0]["session"], "seen": 3, "stopped": False}
+    assert kept == {"session_id": _starts(room)[0]["session"], "seen": 3, "stopped": False, "tainted": False}
 
 
 async def test_a_helper_on_the_plan_that_does_not_reach_its_part_hands_it_back(room: Room) -> None:

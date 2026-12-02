@@ -94,6 +94,10 @@ class ChatSession(FrozenModel):
     seen: int
     # A file kept before item 2434 has no such field: its run ended as a run then had to, to keep its session.
     stopped: bool = False
+    # Whether the run that last worked in it was tainted as it ended (it read content others can write, and no word of
+    # the owner's cleared that since): the session holds what it read, so a run that goes on in it without the owner's
+    # own words starts tainted (:func:`resumes_tainted`).
+    tainted: bool = False
 
 
 # What a session is told first, before the next message, when the run that last worked in it was stopped (item 2434):
@@ -112,6 +116,13 @@ def after_stop(text: str, chat: ChatSession | None) -> str:
     if chat is None or not chat.stopped:
         return text
     return f"{STOPPED_NOTE}\n\n{text}"
+
+
+def resumes_tainted(chat: ChatSession | None, owners_words: bool) -> bool:
+    """Whether a run that goes on in the chat's session ``chat`` starts tainted: the run before it in that session was,
+    and this run's first message is not the owner's own (``owners_words``; a schedule, a watcher, a note of Dot's).
+    The owner's own words clear the mark, as a message of theirs does while a run works (``RunGate.take``)."""
+    return chat is not None and chat.tainted and not owners_words
 
 
 def read_chat(path: Path) -> ChatSession | None:

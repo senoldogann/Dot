@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from dotagent.agent.handover import STOPPED_NOTE, ChatSession, after_stop
+from dotagent.agent.handover import STOPPED_NOTE, ChatSession, after_stop, resumes_tainted
 from dotagent.agent.limits import LimitReached, RunLimits
 from dotagent.agent.picks import owner_server_groups
 from dotagent.agent.prompt import AgentBrief, team_sections
@@ -409,6 +409,18 @@ def test_a_stopped_session_is_told_so_and_a_file_from_before_reads_as_not_stoppe
     assert not old.stopped and after_stop("Go on.", old) == "Go on." and after_stop("Go on.", None) == "Go on."
     stopped: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True)
     assert after_stop("Go on.", stopped) == f"{STOPPED_NOTE}\n\nGo on."
+
+
+def test_a_run_going_on_in_a_tainted_session_without_the_owners_words_starts_tainted() -> None:
+    """Item 2434's pre-push review: a session holds what its last run read; when that run was tainted, a run that goes
+    on in it without the owner's own words (a schedule, a watcher) starts tainted, while the owner's message clears the
+    mark as it does while a run works. A file from before the field reads as untainted."""
+    tainted: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True, tainted=True)
+    assert resumes_tainted(tainted, owners_words=False)
+    assert not resumes_tainted(tainted, owners_words=True)
+    assert not resumes_tainted(ChatSession(session_id="ses-1", seen=3, stopped=True), owners_words=False)
+    assert not resumes_tainted(None, owners_words=False)
+    assert not ChatSession.model_validate_json('{"session_id": "ses-1", "seen": 3, "stopped": true}').tainted
 
 
 def test_a_message_the_program_took_in_is_read_and_a_tool_result_is_not() -> None:

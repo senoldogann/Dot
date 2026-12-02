@@ -72,6 +72,7 @@ from dotagent.agent.handover import (
     let_go,
     prompt_facts,
     read_chat,
+    resumes_tainted,
     tool_context,
     withheld_out,
     write_chat,
@@ -113,7 +114,7 @@ from dotagent.agent.loop import (
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picks_event_data
 from dotagent.agent.plan import PLAN_EVENT, PlanPayload, open_steps, plan_event_data, plan_lines
 from dotagent.agent.progress import stop_result
-from dotagent.agent.prompt import PromptInputs, build_system_prompt
+from dotagent.agent.prompt import OWNER_SOURCES, PromptInputs, build_system_prompt
 from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lapsed_text
 from dotagent.agent.resume import RESUMED_EVENT, resumed_event_data
 from dotagent.agent.review import GoalChecker
@@ -1913,6 +1914,10 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     queue: asyncio.Queue[_Item] = asyncio.Queue()
     quiet: _Quiet = _Quiet(heard=time.monotonic(), queue=queue)
     chat: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(run.thread_id))
+    if resumes_tainted(chat, run.source in OWNER_SOURCES):
+        # The session holds what a tainted run read, and no word of the owner's starts this one (the pre-push review of
+        # item 2434): its steps are checked as those after untrusted content are.
+        agent.gate.taint()
     # The notes the session the run goes on in heard, read from the messages it took in whole, as Dot's own loop reads
     # what its context carries (``handed_note_ids``); what the chat said on other models since comes cut short
     # (``meanwhile``), and a new session has heard none (the pre-push reviews of item 1055).
@@ -2073,17 +2078,26 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
             await asyncio.to_thread(
                 write_chat,
                 chat_path(run.thread_id),
-                ChatSession(session_id=follow.session_id, seen=seen, stopped=False),
+                ChatSession(session_id=follow.session_id, seen=seen, stopped=False, tainted=agent.gate.tainted),
             )
             kept = True
     except (RunCancelled, asyncio.CancelledError):
         # Stopped (a Stop sets the run's cancel and cancels its task, so either may come): the program is ended already
         # (the ``finally`` above), and its session holds what it took in.
         if not kept and following is not None and following.session_id and following.heard:
-            await asyncio.to_thread(
-                write_chat,
-                chat_path(run.thread_id),
-                ChatSession(session_id=following.session_id, seen=following.heard, stopped=True),
+            # Shielded: a second cancel that comes meanwhile must not leave the file half written, nor have the
+            # ``finally`` below forget the chat while it is written.
+            await asyncio.shield(
+                asyncio.to_thread(
+                    write_chat,
+                    chat_path(run.thread_id),
+                    ChatSession(
+                        session_id=following.session_id,
+                        seen=following.heard,
+                        stopped=True,
+                        tainted=agent.gate.tainted,
+                    ),
+                )
             )
             kept = True
             log.info(
