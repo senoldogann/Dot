@@ -140,7 +140,7 @@
     }
   },
   {
-    "description": "Ask the user a question. With wait, the result is their answer. Without it the question stays on the chat for them and you go on: the result says so, and their answer comes to you later as their message. In a run nobody watches the question is always left for the user. Use sparingly: prefer deciding yourself. A question that asks for a secret (a password, a key, a code from their phone) is refused: ask_secret is the card for those.",
+    "description": "Ask the user a question. With wait, the result is their answer. Without it the question stays on the chat for them and you go on: the result says so, and their answer comes to you later as their message. In a run nobody watches the question is always left for the user. Ask only when judgement says so: the request leads to materially different outcomes, a wrong guess would waste real work, and neither memory nor the conversation settles it. A clear request, small talk or a choice you can make yourself is never asked about. A question that asks for a secret (a password, a key, a code from their phone) is refused: ask_secret is the card for those.",
     "name": "ask_user",
     "parameters": {
       "additionalProperties": false,
@@ -151,7 +151,7 @@
           "type": "boolean"
         },
         "options": {
-          "description": "Answers to pick from; the user may also write their own.",
+          "description": "Two to four short answers to pick from, built from what you know of the user; they pick one with a tap or write their own.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -178,7 +178,7 @@
           "type": "array"
         },
         "question": {
-          "description": "One precise question. Only ask what you cannot find out or decide yourself.",
+          "description": "One short, precise question. Only ask what you cannot find out or decide yourself.",
           "type": "string"
         },
         "wait": {

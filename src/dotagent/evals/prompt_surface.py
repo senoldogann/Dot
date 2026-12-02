@@ -11,7 +11,7 @@ the files again, in the same pull request, so that the review reads the change o
 import json
 from pathlib import Path
 
-from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_prompt_inputs
+from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_prompt_inputs, unasked
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.text import CHARS_PER_TOKEN
 from dotagent.core.types import FrozenModel
@@ -89,7 +89,9 @@ def _inputs(config: AppConfig, variant: Variant, specs: tuple[ToolSpec, ...]) ->
         "lean" if variant.lean else "full",
         NO_HARNESS,
     )
-    return collected.model_copy(update=_FIXED)
+    # A yolo run asks nobody (``agent.progress.can_ask_user``), as a real one's inputs say (item 2456).
+    fixed: PromptInputs = collected.model_copy(update=_FIXED)
+    return unasked(fixed) if variant.approvals == "yolo" else fixed
 
 
 def _tool_text(specs: tuple[ToolSpec, ...]) -> str:

@@ -182,7 +182,10 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 100 for the Character line that keeps posts and replies the owner asks to prepare as draft post cards he
 # shares himself (item 2359): 37,841 measured here.
 # With item 2361's and item 2423's budgets beside it on main: 38,163 measured here.
-BUDGET_TOKENS: int = 38_250
+# Raised by 150 for `ask_user`'s words of when to ask (item 2456: the owner's "ask only when judgement says it is
+# needed"; the old line read as "never", and no run asked while it worked in 647 runs); the run measured here is a
+# yolo run, so its prompt has the rule's one-line "decide" instead of the rule: 38,253 measured here.
+BUDGET_TOKENS: int = 38_400
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -256,7 +259,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_650
 # Raised by 100 for `browser_act`'s line of item 2415 above (item 2423): 27,915 measured here.
 # Raised by 250 for `schedule_watch` and `schedule_create`'s `watch` of item 2361 above (28,083 measured here).
 # With item 2423's budget beside it on main: 28,153 measured here.
-TOOLS_BUDGET_TOKENS: int = 28_250
+# Raised by 100 for `ask_user`'s words and its `options` of item 2456 above (28,305 measured here).
+TOOLS_BUDGET_TOKENS: int = 28_350
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:
