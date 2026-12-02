@@ -959,6 +959,25 @@ def _cache_mark(history: Sequence[Message], config: AgentConfig) -> int | None:
     return None if settled is None else settled + 1
 
 
+def compaction_ceiling(summarise_at: float) -> float:
+    """The most the prompt stands right after a compaction of a run that summarises past ``summarise_at``: the
+    ``_COMPACTION_ROOM`` under that point is left for the steps that follow. It holds while
+    :func:`kept_tail_tokens` leaves the newest exchange room."""
+    return summarise_at * (1 - _COMPACTION_ROOM)
+
+
+def kept_tail_tokens(summarise_at: float, context_tokens: int, ratio: float, fixed: int) -> int:
+    """The estimated tokens of the newest messages a compaction keeps, ``ratio`` being the calibration of
+    ``estimate_tokens`` against the provider's counts and ``fixed`` the estimate of the system prompt with the tool
+    definitions: what :func:`compaction_ceiling` leaves once the fixed part and the note (its summary and its pinned
+    facts, ``_SUMMARY_SHARE`` of the budget each) are counted. Below the newest exchange when the fixed part is too
+    large for the budget: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
+    prompt after the compaction may stand above the ceiling."""
+    # The budget in the units of estimate_tokens, before its calibration.
+    plain: float = context_tokens / ratio
+    return round(compaction_ceiling(summarise_at) / ratio - 2 * _SUMMARY_SHARE * plain) - fixed
+
+
 async def _fit_context(
     agent: AgentRun,
     history: list[Message],
@@ -980,15 +999,11 @@ async def _fit_context(
         estimated = round(estimate_tokens([system, *current], specs) * ratio)
     summarise_at: float = summarise_point(config, scaffold.window, scaffold.chosen, context_tokens)
     if estimated > summarise_at:
-        # The budget in the units of estimate_tokens, before its calibration against the provider's counts.
-        plain: float = context_tokens / ratio
-        tail_tokens: int = round(
-            summarise_at / ratio * (1 - _COMPACTION_ROOM) - 2 * _SUMMARY_SHARE * plain
-        ) - estimate_tokens([system], specs)
+        tail_tokens: int = kept_tail_tokens(summarise_at, context_tokens, ratio, estimate_tokens([system], specs))
         head, tail = split_for_summary(current, tail_tokens)
         if head:
             ledger = with_compaction(ledger)
-            part_chars: int = round(plain * _SUMMARY_SHARE * CHARS_PER_TOKEN)
+            part_chars: int = round(context_tokens / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
             compaction: Compaction = await _compact(agent, head, ledger, context_tokens, part_chars, scaffold.window)
             # The note is written by a model out of what tools returned: from here on a yolo run puts the steps that
             # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the review model
