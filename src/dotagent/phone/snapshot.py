@@ -210,6 +210,10 @@ def element_at(elements: Sequence[PhoneElement], x: int, y: int) -> PhoneElement
     return min(reversed(holding), key=lambda element: element.width * element.height, default=None)
 
 
+# The kinds of element a tap may land on inside the one it names as part of it, when they say what it says (item 2368).
+_PART_KINDS: frozenset[str] = frozenset({"StaticText", "Image", "Icon"})
+
+
 def middle_refusal(screen: PhoneScreen, element: PhoneElement) -> str | None:
     """Why a tap at the middle of ``element`` (one of ``screen``'s elements), where a step that names it by its ref
     taps, would not land on it, or ``None``: the middle is off the screen, under the keyboard (a cell half behind it
@@ -233,7 +237,9 @@ def middle_refusal(screen: PhoneScreen, element: PhoneElement) -> str | None:
         and element.y <= landing.y
         and landing.y + landing.height <= element.y + element.height
     )
-    if inside and landing.text in element.text:
+    # Only a plain text or picture saying exactly what the element says is part of it: a control inside a row whose
+    # words hold its label ("Send" in a cell that reads "Mom, Send the photos", words another person wrote) is not.
+    if inside and landing.kind in _PART_KINDS and landing.text != "" and landing.text == element.text:
         return None
     return (
         f"the middle of the element is on another one, {REF_PREFIX}{landing.ref} ({landing.kind}), where the tap would "

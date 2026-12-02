@@ -352,6 +352,15 @@ def test_a_ref_step_lands_on_the_element_it_names_or_is_not_sent() -> None:
     assert refused is not None and f"p{_named(row, 'Delete').ref}" in refused
     assert middle_refusal(row, _named(row, "Delete")) is None
     assert middle_refusal(row, next(e for e in row.elements if e.kind == "Button" and e.label == "Send")) is None
+    # A control whose label is among the row's words, or that has none, is not part of the row.
+    for inner in ('label="Send"', ""):
+        mail: PhoneScreen = _app_screen(
+            "com.apple.mobilemail",
+            "Mail",
+            '<XCUIElementTypeCell label="Mom, Send the photos" visible="true" x="0" y="100" width="393" height="80"/>'
+            f'<XCUIElementTypeButton {inner} visible="true" x="150" y="110" width="90" height="60"/>',
+        )
+        assert middle_refusal(mail, _named(mail, "Mom, Send the photos")) is not None, inner
 
 
 def test_a_step_without_what_it_needs_is_refused_and_its_target_comes_from_the_screen_read() -> None:
