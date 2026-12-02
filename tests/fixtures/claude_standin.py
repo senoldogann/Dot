@@ -42,6 +42,9 @@ first message on its input, and answers as the message says:
   read the result of the call, so nothing of it is in flight (item 1581: that is continued);
 - ``die with a message waiting``: a call of ``shell`` that sleeps 2 s, then a SIGKILL before the program reads its
   input again, so that a message sent meanwhile is never taken in (item 1581: the next program is sent it again);
+- ``my old session is gone``, started with ``--resume`` of a session that is no ``die`` goal's: what Claude Code says
+  of a session it no longer has, on its error stream, and exit code 1 before its init line (item 2434), the start a line
+  of ``starts.log``;
 - ``wait for the owner``: a call of ``wait_until`` for a file that never comes (a minute), then a second one of three
   seconds, both before the program reads its input again, then the message that came meanwhile is taken in and the
   model answers with what the two waits said (item 1685: the owner's message ends the first wait, not the second);
@@ -501,6 +504,12 @@ def main() -> None:
     said: str = re.sub(r"\[system note\] How this run was started.*?(?:\\n\\n|$)", "", json.dumps(message["content"]))
     resumed: str | None = _flag(args, "--resume") if "--resume" in args else None
     plan: dict[str, object] | None = _plan_of(record, said, resumed)
+    if resumed is not None and plan is None and "my old session is gone" in said:
+        with (record / "starts.log").open("a", encoding="utf-8") as starts:
+            starts.write(json.dumps({"resume": resumed, "session": resumed}) + "\n")
+        sys.stderr.write(f"No conversation found with session ID: {resumed}\n")
+        sys.stderr.flush()
+        sys.exit(1)
     # As the real program does with --replay-user-messages: it says it took the message in.
     if "--replay-user-messages" in sys.argv and not (plan is not None and plan.get("silent_first")):
         if plan is not None and plan.get("slow_taken") and plan.get("after_cut"):

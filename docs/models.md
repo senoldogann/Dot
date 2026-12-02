@@ -489,7 +489,10 @@ answer keeps its words, Ollama's too.
   time it out. The run's timeline shows the agent's text and thinking as they come, each tool call (`opencode_bash`,
   `opencode_edit`, `browser_open`, ...) with its result and each step with its tokens; your messages reach the agent
   while it works, and Stop stops it. A chat keeps its OpenCode session from run to run, so the agent remembers it, and a
-  session that missed what the chat said on another model hears it with the next message. The run's limits
+  session that missed what the chat said on another model hears it with the next message; after a run you stopped, the
+  next message goes on in it, told that the stopped task is no longer in force, and none of what it took in is sent
+  again; a run that goes on in a session whose last run was tainted, without your own words, starts tainted, as on
+  the Claude plan (item 2434). The run's limits
   (`run_max_minutes`, `run_max_tokens`) bind the agent as they bind Dot's own loop (item 552): the first step that ends
   past one while the agent goes on tells it to stop and answer, and an agent that goes on two steps after that is
   stopped and the run ends failed. A reply that stopped at the model's output limit ends the run failed too ("the
@@ -598,9 +601,18 @@ answer keeps its words, Ollama's too.
   composer come with the message as on Dot's own models (item 1022): each picked skill's instructions in its first
   message, the apps' tools through the door, and so the accounts picked, whose mail and calendars the door gives (item
   1063); a message picked with Plan first is refused before it runs, as its plan and ask are Dot's own loop's. A chat keeps its Claude Code session from
-  run to run (it is resumed, and hears what the chat said on other models since) while each run ends clean; a run that
-  fails, is stopped or is cut at its limits lets the session go, and so does a rewind, and the next run starts a new
-  one that hears the chat with its first message. The run's limits
+  run to run: the next message resumes it, with everything the runs before it read and did, and it hears what the chat
+  said on other models since. A run you stop keeps it too (item 2434), so your next message goes on from where the work
+  was, told first that the stopped task is no longer in force unless the message asks for it; so does a run cut at its
+  limits or cut after its finish. Dot counts the messages the session took in, so a resumed session never hears one
+  twice, and one it missed (written in the last seconds before a stop) comes with the next message. A kept session
+  holds what its runs read: when the run that left it was tainted (it read a page, a mail or other content others can
+  write, and no word of yours cleared that), a run that goes on in it without your own words (a schedule, a watcher, a
+  note of Dot's) starts tainted, its steps checked as those after untrusted content are; your own message clears the
+  mark, as it does while a run works ([Safety](safety.md)). A run whose
+  reply was cut at the model's output limit or that ended in an error lets the session go, and so does a rewind: the next run
+  starts a new one that hears the chat with its first message, and so does a run whose kept session Claude Code no
+  longer has or cannot take up again. The run's limits
   (`run_max_minutes`, `run_max_tokens`) bind it as they bind OpenCode's agent, and a reply cut at the model's output
   limit ends the run failed. When the plan's window is used up and your plan's extra usage does not take the calls
   past it, the run ends failed and says which window and when it resets: nothing moves the run to another model on its
