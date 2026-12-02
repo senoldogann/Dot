@@ -12,6 +12,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2418](2418.md) | done | 2026-12-02 | browser_open says the status of a bare error page and a host that does not exist |
 | [2415](2415.md) | done | 2026-12-02 | browser_act says before the call that fill, type and insert write only into their own ref |
 | [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
+| [2394](2394.md) | done | 2026-12-02 | An engine upgrade cut part way is done again, and the app's exit ends it |
 | [2393](2393.md) | done | 2026-12-01 | A held phone still keeps its alert tokens and answers Dot's asks |
 | [2389](2389.md) | done | 2026-12-01 | Undo looks at a file again as it puts it back |
 | [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
