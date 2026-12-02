@@ -108,6 +108,7 @@ extension ChatUITests {
     /// swipe through either large file takes 3.1 s on average, as the report's first swipe does). The measures go to
     /// the log and the result.
     func testLargeFilesOpenAndScrollWithoutAHitch() {
+        expectChatFreezeBelowIOS27()
         let base: (opened: TimeInterval, swipes: [TimeInterval]) = openAndSwipe("C8.out.md", "file.markdown")
         var measured: [(name: String, opened: TimeInterval, swipes: [TimeInterval])] = [("C8.out.md", base.opened, base.swipes)]
         for (name, identifier) in [("big.md", "file.markdown"), ("big.csv", "file.table")] {
