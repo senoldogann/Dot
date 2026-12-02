@@ -88,12 +88,13 @@ DESCRIPTION: str = (
 
 
 class CodeRunArgs(ToolArgs):
+    # Before code (item 2412): a model that wrote a long code first left the title out, 6 of 92 calls in 30 days.
+    title: str = Field(min_length=1, max_length=TITLE_CHARS, description="One line saying what the code is for.")
     code: str = Field(
         min_length=1,
         max_length=MAX_CODE_CHARS,
         description="The Python source. Everything it prints (stdout and stderr) is what you read.",
     )
-    title: str = Field(min_length=1, max_length=TITLE_CHARS, description="One line saying what the code is for.")
     timeout_s: int | None = Field(
         default=None, ge=1, description="Seconds the code itself may run, 120 when left out; the setting caps it."
     )

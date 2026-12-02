@@ -166,7 +166,7 @@ async def cmd_memory_proposals(command: MemoryProposalsCommand) -> int:
         sys.stderr.write(
             f"{_count(len(proposed), 'note')} rested for {_count(days, 'day')} or more. "
             "'dotx memory forget --proposed' forgets them all "
-            "(they wait in the trash first), 'dotx memory keep <id>' wakes one\n"
+            "(they wait in the trash first), 'dotx memory keep <id>' keeps one\n"
         )
     else:
         sys.stderr.write(f"no note has rested for {_count(days, 'day')}\n")
@@ -179,7 +179,7 @@ async def cmd_memory_keep(command: MemoryKeepCommand) -> int:
     for record in decided.done:
         sys.stdout.write(f"Kept: {render_note(record)}\n")
     for identifier in decided.skipped:
-        sys.stderr.write(f"no note {identifier}\n")
+        sys.stderr.write(f"no note {identifier} is currently proposed for forgetting\n")
     return 1 if decided.skipped else 0
 
 

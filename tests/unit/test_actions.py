@@ -74,6 +74,7 @@ def test_the_undo_plan_reads_as_file_edits_with_the_first_change_and_the_count()
         reason="it changed after the run's last change to it",
         origin=RunChange(run_id="run_2", entry=entry),
         changes=2,
+        left="def",
     )
     (edit,) = file_edits([step])
     assert (edit.path, edit.state, edit.action, edit.tool, edit.run_id, edit.noted_at, edit.changes) == (

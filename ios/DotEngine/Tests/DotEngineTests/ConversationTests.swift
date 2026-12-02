@@ -317,19 +317,20 @@ final class ConversationTests: XCTestCase {
             "kind": .string("post"), "platform": .string("linkedin"), "state": .string("posted"), "text": .string("Hi"),
             "url": .string("https://x.com/owner_x/status/3"),
         ])
-        let unknown: JSONValue = .object(["kind": .string("post"), "platform": .string("mastodon"), "state": .string("draft"), "text": .string("Hi")])
+        let unknown: JSONValue = .object(["kind": .string("post"), "platform": .string("pinterest"), "state": .string("draft"), "text": .string("Hi")])
         let earlier: JSONValue = .object([
             "kind": .string("post_draft"), "platform": .string("X"), "account": .string("@owner_x"), "text": .string("Old draft"), "media": .array([]),
         ])
         let shown: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array([posted, unknown, reply, chart, offSite, earlier])])
-        let rows: [ShownPosts] = ShownPosts.rows(of: shown)
+        let rows: [ShownPosts] = ShownPosts.rows(of: shown, settled: [])
         XCTAssertEqual(rows.map { $0.posts.map(\.text) }, [["Shipped.\n\nTry it.", "@diego agreed."], ["Hi", "Old draft"]])
         let first: ShownPosts.Post = rows[0].posts[0]
         XCTAssertEqual(first.url?.absoluteString, "https://x.com/owner_x/status/1")
         XCTAssertEqual(first.author.avatar, "0123456789abcdef01234567.png")
         XCTAssertEqual(first.author.handleText, "@owner_x")
         let answer: ShownPosts.Post = rows[0].posts[1]
-        XCTAssertEqual(answer.id, 1)
+        // A post is named by its index among the event's cards (what a Share names), not its place in the row.
+        XCTAssertEqual(answer.id, 2)
         XCTAssertNil(answer.url)
         XCTAssertEqual(answer.author.handleText, "")
         XCTAssertEqual(answer.inReplyTo?.author.name, "Diego")

@@ -114,6 +114,8 @@ from dotagent.store.models import (
     ObjectiveRecord,
     ObjectiveStatus,
     ObjectiveWorkflow,
+    PostShareRecord,
+    PostShareState,
     ProposedChange,
     PushSubscription,
     QueuedMessage,
@@ -1091,6 +1093,10 @@ def _draft(row: aiosqlite.Row) -> DraftRecord:
     )
 
 
+def _post_share(row: aiosqlite.Row) -> PostShareRecord:
+    return PostShareRecord.model_validate(dict(row))
+
+
 def _rule(row: aiosqlite.Row) -> RuleRecord:
     return RuleRecord(
         id=row["id"],
@@ -1709,7 +1715,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 6
+SCHEMA_VERSION: int = 7
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1827,6 +1833,20 @@ async def _make_daily_metrics(connection: aiosqlite.Connection) -> None:
     )
 
 
+async def _make_post_shares(connection: aiosqlite.Connection) -> None:
+    """Version 7 (item 2356): the owner's presses of Share and Discard on post cards, one row a card (the insert is
+    the claim), with where each share stands; a chat's go with it."""
+    await connection.execute(
+        "CREATE TABLE IF NOT EXISTS post_shares ("
+        " id TEXT PRIMARY KEY, run_id TEXT NOT NULL, event_id INTEGER NOT NULL, card_index INTEGER NOT NULL,"
+        " thread_id TEXT NOT NULL, platform TEXT NOT NULL, handle TEXT NOT NULL, text TEXT NOT NULL,"
+        " reply_to_url TEXT, state TEXT NOT NULL, due_at REAL NOT NULL, share_run_id TEXT, url TEXT, error TEXT,"
+        " created_at REAL NOT NULL, updated_at REAL NOT NULL, UNIQUE (event_id, card_index))"
+    )
+    await connection.execute("CREATE INDEX IF NOT EXISTS post_shares_state ON post_shares(state, due_at)")
+    await connection.execute("CREATE INDEX IF NOT EXISTS post_shares_run ON post_shares(share_run_id)")
+
+
 # The steps after the additive layer, each under the version it brings the database to, in order. Version 1 is the
 # additive layer itself, which every open applies: no step.
 _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]], ...] = (
@@ -1835,6 +1855,7 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (4, _make_chat_index),
     (5, _tell_kinds),
     (6, _make_daily_metrics),
+    (7, _make_post_shares),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),
@@ -3350,6 +3371,7 @@ class Store:
         await self._db.execute(f"{doomed} DELETE FROM approvals WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM shown_pages WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM drafts WHERE run_id IN (SELECT id FROM doomed)", named)
+        await self._db.execute(f"DELETE FROM post_shares WHERE thread_id IN ({marks})", named)
         await self._db.execute(f"{doomed} DELETE FROM run_taints WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM reactions WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM runs WHERE id IN (SELECT id FROM doomed)", named)
@@ -5119,11 +5141,14 @@ class Store:
         )
         return [_event(row) for row in rows]
 
-    async def shown_events_for_runs(self, run_ids: Sequence[str], page_kind: str, cards_kind: str) -> list[EventRecord]:
-        """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events and
+    async def shown_events_for_runs(
+        self, run_ids: Sequence[str], page_kind: str, cards_kind: str, settled_kind: str
+    ) -> list[EventRecord]:
+        """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events,
         those of their ``cards_kind`` events that hold a chart, a products card or a social post (``post``, and an
-        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws. A card event of tables or choices alone is
-        left out by the query itself, so its rows (up to 40 by 8 cells) are never read."""
+        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws, and the newest of their ``settled_kind``
+        events for each post card, what last became of its Share (item 2358). A card event of tables or choices alone
+        is left out by the query itself, so its rows (up to 40 by 8 cells) are never read."""
         if not run_ids:
             return []
         marks: str = ", ".join("?" for _ in run_ids)
@@ -5131,8 +5156,9 @@ class Store:
             f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind = ? OR (kind = ? AND EXISTS ("
             "SELECT 1 FROM json_each(events.data, '$.cards') WHERE CASE WHEN json_each.type = 'object' "
             "THEN json_extract(json_each.value, '$.kind') END IN ('chart', 'products', 'post', 'post_draft')"
-            "))) ORDER BY id",
-            (*run_ids, page_kind, cards_kind),
+            f")) OR id IN (SELECT MAX(id) FROM events WHERE run_id IN ({marks}) AND kind = ? GROUP BY run_id, "
+            "json_extract(data, '$.cards_event_id'), json_extract(data, '$.card_index'))) ORDER BY id",
+            (*run_ids, page_kind, cards_kind, *run_ids, settled_kind),
         )
         return [_event(row) for row in rows]
 
@@ -6341,6 +6367,193 @@ class Store:
         )
         await self._db.commit()
         return [await self.get_draft(draft_id) for draft_id in ids]
+
+    async def run_event(self, run_id: str, event_id: int) -> EventRecord:
+        """The stored event ``event_id`` of the run ``run_id``; ``NotFoundError`` when the run has none of that id."""
+        row = await self._one("SELECT * FROM events WHERE id = ? AND run_id = ?", (event_id, run_id))
+        if row is None:
+            raise NotFoundError("event not found", {"run_id": run_id, "event_id": event_id})
+        return _event(row)
+
+    async def run_flagged(self, run_id: str, flag: str) -> bool:
+        """Whether a step of the run ``run_id`` that reached its tool was classified with ``flag`` (its ``tool_result``
+        event's flags). A call the gate, the owner or another run stopped did nothing and is not counted; one that
+        failed once it ran is, as it may have done what it was for. A record written before item 2356 kept no ``ran``
+        and is counted: it may have run."""
+        row = await self._one(
+            "SELECT 1 FROM events WHERE run_id = ? AND kind = 'tool_result'"
+            " AND COALESCE(json_extract(events.data, '$.ran'), 1) = 1 AND EXISTS"
+            " (SELECT 1 FROM json_each(json_extract(events.data, '$.flags')) WHERE value = ?) LIMIT 1",
+            (run_id, flag),
+        )
+        return row is not None
+
+    async def get_post_share(self, share_id: str) -> PostShareRecord:
+        row = await self._one("SELECT * FROM post_shares WHERE id = ?", (share_id,))
+        if row is None:
+            raise NotFoundError("post share not found", {"share_id": share_id})
+        return _post_share(row)
+
+    async def post_share_of_card(self, event_id: int, card_index: int) -> PostShareRecord | None:
+        """The press made on the card ``card_index`` of the ``cards_shown`` event ``event_id``, when one was."""
+        row = await self._one("SELECT * FROM post_shares WHERE event_id = ? AND card_index = ?", (event_id, card_index))
+        return None if row is None else _post_share(row)
+
+    async def post_share_of_run(self, share_run_id: str) -> PostShareRecord | None:
+        """The share the run ``share_run_id`` was started for, when it is one's."""
+        row = await self._one("SELECT * FROM post_shares WHERE share_run_id = ?", (share_run_id,))
+        return None if row is None else _post_share(row)
+
+    async def post_shares_in(self, state: PostShareState) -> list[PostShareRecord]:
+        """The shares in ``state``, the earliest due first."""
+        rows = await self._all("SELECT * FROM post_shares WHERE state = ? ORDER BY due_at, created_at", (state,))
+        return [_post_share(row) for row in rows]
+
+    async def last_share_due(self, platform: str) -> float | None:
+        """When the latest share on ``platform`` that went, goes or may have gone out was due: what the next one is
+        spaced from (item 2356)."""
+        row = await self._one(
+            "SELECT MAX(due_at) AS due FROM post_shares WHERE platform = ?"
+            " AND state IN ('queued', 'sharing', 'shared', 'unknown')",
+            (platform,),
+        )
+        return None if row is None or row["due"] is None else float(row["due"])
+
+    @_writing
+    async def claim_post_share(self, record: PostShareRecord) -> bool:
+        """Keep the owner's press on a card: the insert is the claim, so a second press of the same card, here or on
+        another screen, keeps nothing and returns ``False``."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "INSERT INTO post_shares(id, run_id, event_id, card_index, thread_id, platform, handle, text, reply_to_url,"
+            " state, due_at, share_run_id, url, error, created_at, updated_at)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(event_id, card_index) DO NOTHING",
+            (
+                record.id,
+                record.run_id,
+                record.event_id,
+                record.card_index,
+                record.thread_id,
+                record.platform,
+                record.handle,
+                record.text,
+                record.reply_to_url,
+                record.state,
+                record.due_at,
+                record.share_run_id,
+                record.url,
+                record.error,
+                record.created_at,
+                record.updated_at,
+            ),
+        )
+        await self._db.commit()
+        return cursor.rowcount == 1
+
+    @_writing
+    async def move_post_share(
+        self,
+        share_id: str,
+        from_states: tuple[PostShareState, ...],
+        to_state: PostShareState,
+        error: str | None,
+        due_at: float | None,
+    ) -> PostShareRecord:
+        """Move a share from one of ``from_states`` to ``to_state`` with ``error`` (and ``due_at`` when given), in one
+        compare-and-set: ``RunConflict`` when it stands elsewhere, which a second press or a run's end found first."""
+        marks: str = ",".join("?" * len(from_states))
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            f"UPDATE post_shares SET state = ?, error = ?, due_at = COALESCE(?, due_at), updated_at = ?"
+            f" WHERE id = ? AND state IN ({marks})",
+            (to_state, error, due_at, time.time(), share_id, *from_states),
+        )
+        await self._db.commit()
+        return await self._moved_share(share_id, cursor.rowcount, to_state)
+
+    async def _moved_share(self, share_id: str, moved: int, to_state: str) -> PostShareRecord:
+        record: PostShareRecord = await self.get_post_share(share_id)
+        if moved == 0:
+            raise RunConflict(
+                f"the share is {record.state}, it cannot become {to_state}",
+                {"share_id": share_id, "state": record.state},
+            )
+        return record
+
+    @_writing
+    async def begin_post_share(self, share_id: str) -> PostShareRecord:
+        """Take a ``queued`` share for its run: ``sharing``, with no run yet (:meth:`set_post_share_run`)."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE post_shares SET state = 'sharing', share_run_id = NULL, url = NULL, error = NULL, updated_at = ?"
+            " WHERE id = ? AND state = 'queued'",
+            (time.time(), share_id),
+        )
+        await self._db.commit()
+        return await self._moved_share(share_id, cursor.rowcount, "sharing")
+
+    @_writing
+    async def set_post_share_run(self, share_id: str, share_run_id: str) -> PostShareRecord:
+        """Name the run that shares a ``sharing`` share, once it was started."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE post_shares SET share_run_id = ?, updated_at = ? WHERE id = ? AND state = 'sharing'"
+            " AND share_run_id IS NULL",
+            (share_run_id, time.time(), share_id),
+        )
+        await self._db.commit()
+        return await self._moved_share(share_id, cursor.rowcount, "sharing")
+
+    @_writing
+    async def requeue_post_share(self, share_id: str) -> PostShareRecord:
+        """Give a ``sharing`` share whose run could not start (its chat was busy) back to ``queued``: nothing ran."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE post_shares SET state = 'queued', updated_at = ? WHERE id = ? AND state = 'sharing'"
+            " AND share_run_id IS NULL",
+            (time.time(), share_id),
+        )
+        await self._db.commit()
+        return await self._moved_share(share_id, cursor.rowcount, "queued")
+
+    @_writing
+    async def mark_post_shared(self, share_id: str, share_run_id: str, url: str) -> PostShareRecord:
+        """``shared`` at ``url``: the run ``share_run_id`` saw the post there (``post_shared``)."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE post_shares SET state = 'shared', url = ?, error = NULL, updated_at = ?"
+            " WHERE id = ? AND state = 'sharing' AND share_run_id = ?",
+            (url, time.time(), share_id, share_run_id),
+        )
+        await self._db.commit()
+        return await self._moved_share(share_id, cursor.rowcount, "shared")
+
+    @_writing
+    async def drop_queued_share(self, share_id: str) -> PostShareRecord:
+        """Take a ``queued`` share back: the row goes, and the card is a draft again. Returns the row as it was."""
+        record: PostShareRecord = await self.get_post_share(share_id)
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "DELETE FROM post_shares WHERE id = ? AND state = 'queued'", (share_id,)
+        )
+        await self._db.commit()
+        if cursor.rowcount == 0:
+            raise RunConflict(f"the share is {record.state}, not queued", {"share_id": share_id, "state": record.state})
+        return record
+
+    @_writing
+    async def drop_queued_shares(self, queued_before: float) -> list[PostShareRecord]:
+        """Take back every share ``queued`` before ``queued_before`` (the emergency stop: now; else a day ago), by
+        when it was queued, not made: a failed share tried again starts its day again; returns them as they were."""
+        rows = await self._all("SELECT * FROM post_shares WHERE state = 'queued' AND updated_at < ?", (queued_before,))
+        await self._db.execute("DELETE FROM post_shares WHERE state = 'queued' AND updated_at < ?", (queued_before,))
+        await self._db.commit()
+        return [_post_share(row) for row in rows]
+
+    @_writing
+    async def settle_unsettled_shares(self, error: str) -> list[PostShareRecord]:
+        """At the daemon's start: every share left ``sharing`` is ``unknown`` with ``error``, as its run may have
+        clicked Post before the stop. Returns them."""
+        rows = await self._all("SELECT id FROM post_shares WHERE state = 'sharing'", ())
+        await self._db.execute(
+            "UPDATE post_shares SET state = 'unknown', error = ?, updated_at = ? WHERE state = 'sharing'",
+            (error, time.time()),
+        )
+        await self._db.commit()
+        return [await self.get_post_share(str(row["id"])) for row in rows]
 
     async def list_left_questions(self, run_id: str) -> list[ApprovalRecord]:
         """The questions ``run_id`` left for the user that are not answered or skipped yet, oldest first."""
@@ -7771,6 +7984,37 @@ class Store:
         return await self.get_memory(memory_id)
 
     @_writing
+    async def keep_memory_proposal(
+        self, record: MemoryRecord, awake_tags: Sequence[str], when: float, awake_expires_at: float | None
+    ) -> MemoryRecord | None:
+        """Keep a proposal while the note still matches it. Retired notes stay retired and start a fresh rest period."""
+        retired: bool = record.merged_into is not None or record.replaced_by is not None
+        tags: str = ",".join(record.tags if retired else awake_tags)
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE memories SET tags = ?, updated_at = ?, expires_at = ?, rested_at = ?"
+            " WHERE id = ? AND pinned_at IS NULL AND updated_at = ? AND last_used_at IS ? AND rested_at IS ?"
+            " AND merged_into IS ? AND replaced_by IS ? AND expires_at IS ? AND tags = ?",
+            (
+                tags,
+                record.updated_at if retired else when,
+                record.expires_at if retired else awake_expires_at,
+                when if retired else None,
+                record.id,
+                record.updated_at,
+                record.last_used_at,
+                record.rested_at,
+                record.merged_into,
+                record.replaced_by,
+                record.expires_at,
+                ",".join(record.tags),
+            ),
+        )
+        if cursor.rowcount > 0 and not retired:
+            await self._db.execute("UPDATE memories_fts SET tags = ? WHERE id = ?", (fold_search(tags), record.id))
+        await self._db.commit()
+        return await self.get_memory(record.id) if cursor.rowcount > 0 else None
+
+    @_writing
     async def retire_memory(self, memory_id: str, tags: Sequence[str], replaced_by: str) -> MemoryRecord:
         """Put a note aside for the newer note ``replaced_by`` (item 306): it rests with ``tags`` (which hold ``rest``)
         and says what replaced it; its text, its vector and ``updated_at`` stay, as with :meth:`set_memory_tags`."""
@@ -8391,8 +8635,8 @@ class Store:
             " watch = ?, command = ?, enabled = ?,"
             " next_run_at = ?,"
             " runs_failed_in_row = 0, skipped_in_row = 0,"
-            " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"
-            " WHERE id = ?",
+            " last_status = CASE WHEN last_status = 'starting' OR (? = 1 AND last_status LIKE 'switched off:%')"
+            " THEN '' ELSE last_status END WHERE id = ?",
             (name, cron, run_at, goal, mode, *_option_values(options), on, next_run_at, on, schedule_id),
         )
         await self._db.commit()
@@ -8408,13 +8652,28 @@ class Store:
         rows = await self._all("SELECT * FROM schedules ORDER BY created_at", ())
         return [_schedule(row) for row in rows]
 
+    @_writing
     async def due_schedules(self, now: float) -> list[ScheduleRecord]:
+        """The schedules due by ``now``. Switch off an unreadable command once, leaving its raw value for repair."""
+        # Serialize the read and switch-off so concurrent polls do not keep finding the same unreadable row.
         rows = await self._all(
             "SELECT * FROM schedules WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY "
             "next_run_at",
             (now,),
         )
-        return [_schedule(row) for row in rows]
+        due: list[ScheduleRecord] = []
+        for row in rows:
+            record: ScheduleRecord = _schedule(row)
+            if command_unreadable(record):
+                await self._db.execute(
+                    "UPDATE schedules SET enabled = 0, next_run_at = NULL"
+                    " WHERE id = ? AND command IS ? AND enabled = 1 AND next_run_at IS ?",
+                    (record.id, row["command"], row["next_run_at"]),
+                )
+            else:
+                due.append(record)
+        await self._db.commit()
+        return due
 
     @_writing
     async def record_schedule_fire(
@@ -8531,16 +8790,17 @@ class Store:
         return _run(rows[0]) if rows else None
 
     @_writing
-    async def keep_schedule_due(self, schedule_id: str, next_run_at: float, fired_at: float) -> None:
+    async def keep_schedule_due(self, schedule_id: str, next_run_at: float, fired_at: float, status: str) -> bool:
         """A one-time firing at ``fired_at`` whose run did not start: due again at ``next_run_at`` and switched on, as
         it was before :meth:`record_schedule_fire` gave it no next time (item 351). A schedule changed since that
-        firing (given a time, switched on, fired again) is left as it is."""
-        await self._db.execute(
-            "UPDATE schedules SET next_run_at = ?, enabled = 1"
-            " WHERE id = ? AND last_run_at = ? AND next_run_at IS NULL AND enabled = 0",
-            (next_run_at, schedule_id, fired_at),
+        firing (edited, switched off or fired again) is left as it is. Whether the firing was put back."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE schedules SET next_run_at = ?, enabled = 1, last_status = ?"
+            " WHERE id = ? AND last_run_at = ? AND next_run_at IS NULL AND enabled = 0 AND last_status = 'starting'",
+            (next_run_at, status, schedule_id, fired_at),
         )
         await self._db.commit()
+        return cursor.rowcount > 0
 
     @_writing
     async def release_schedule_fire(self, found: ScheduleRecord, fired_at: float, next_run_at: float | None) -> bool:
@@ -8654,8 +8914,8 @@ class Store:
             "UPDATE schedules SET enabled = ?, next_run_at = ?,"
             " runs_failed_in_row = CASE WHEN ? = 1 THEN 0 ELSE runs_failed_in_row END,"
             " skipped_in_row = CASE WHEN ? = 1 THEN 0 ELSE skipped_in_row END,"
-            " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"
-            " WHERE id = ?",
+            " last_status = CASE WHEN last_status = 'starting' OR (? = 1 AND last_status LIKE 'switched off:%')"
+            " THEN '' ELSE last_status END WHERE id = ?",
             (on, next_run_at, on, on, on, schedule_id),
         )
         await self._db.commit()

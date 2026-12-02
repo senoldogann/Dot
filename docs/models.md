@@ -428,10 +428,11 @@ answer keeps its words, Ollama's too.
   newest such note in it being the one that stands, so a note a rewind took out or a task was cut before writing is
   written again; a compaction that folded it away has it handed again. The rules are never kept: a change of them (a
   new version of Dot, another mode or approval, your free mode), a history written anew (a compaction, a rewind to a
-  version before), differences past 6,000 characters or kept instructions that no longer fit the model's window with
-  every tool write the instructions again as they stand, and a note of the
+  version before), kept instructions that hold a value saved as a secret since they were written (item 2376: the
+  parts are masked as they are written), differences past 6,000 characters or kept instructions that no longer fit the
+  model's window with every tool write the instructions again as they stand, and a note of the
   old ones still in the chat is said to hold no more. Each run records which it was (`prompt_pin`: `reason` `first`,
-  `kept`, `rules`, `history`, `size` or `window`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
+  `kept`, `rules`, `secret`, `history`, `size` or `window`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
   from the run before it in 21 of 59 follow-ups of 2026-11-29 and 11-30, which read 0 to 1 % of their first step from
   the cache where the others read 92 %. A window too small for every tool, a run on your Claude plan and a part handed to a plain helper, whose chat no second run follows, get the
   instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing
@@ -601,8 +602,10 @@ answer keeps its words, Ollama's too.
   fails, is stopped or is cut at its limits lets the session go, and so does a rewind, and the next run starts a new
   one that hears the chat with its first message. The run's limits
   (`run_max_minutes`, `run_max_tokens`) bind it as they bind OpenCode's agent, and a reply cut at the model's output
-  limit ends the run failed. When the plan's window is used up, the run ends failed and says which window and when it
-  resets: nothing moves the run to another model on its own. A program that writes nothing for
+  limit ends the run failed. When the plan's window is used up and your plan's extra usage does not take the calls
+  past it, the run ends failed and says which window and when it resets: nothing moves the run to another model on its
+  own. A run on extra usage goes on (item 2385), and a passing "rate limit" of the API is a failure, not the plan's
+  limit; an eval stops at a window used up all the same, as extra usage is paid. A program that writes nothing for
   `[providers.claude_code] silence_s` (600 s) while none of Dot's tools works for it is ended, and the run fails saying
   so. A program that ends before its result with nobody ending it (killed from outside, crashed, exited by itself) is
   a cut, and the run is not lost (items 1580 and 1581). Dot says how the program ended, in the log line

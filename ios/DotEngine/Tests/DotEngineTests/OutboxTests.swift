@@ -31,7 +31,7 @@ final class OutboxTests: XCTestCase {
 
     private func message(_ text: String) -> OutboxItem.Action { .message(thread: "thr_1", text: text, images: [], uploaded: [], picks: .none) }
 
-    private func onDisk() -> [OutboxItem] { Outbox.read(folder.appending(path: "outbox.json")) }
+    private func onDisk() throws -> [OutboxItem] { try Outbox.read(folder.appending(path: "outbox.json")) }
 
     /// Waits until the outbox's items satisfy `holds` (its own change stream wakes the wait; 5 s guard).
     private func items(_ outbox: Outbox, _ what: String, _ holds: @escaping @Sendable ([OutboxItem]) -> Bool) async throws {
@@ -69,7 +69,7 @@ final class OutboxTests: XCTestCase {
         let link: LinkWatcher = LinkWatcher(initial: .down)
         let first: Outbox = box(link, mayStartChat: { true })
         for text in ["one", "two", "three"] { try await first.enqueue(message(text), id: newMessageKey(), images: []) }
-        XCTAssertEqual(onDisk().count, 3, "kept on disk before any link")
+        XCTAssertEqual(try onDisk().count, 3, "kept on disk before any link")
         XCTAssertEqual(daemon.count("POST", "/queue"), 0, "nothing was asked of a network that is not there")
         // The app is killed here: a new outbox reads the file.
         await first.suspend()
@@ -81,7 +81,7 @@ final class OutboxTests: XCTestCase {
         await second.start()
         try await items(second, "all sent") { $0.isEmpty }
         XCTAssertEqual(daemon.acceptedTexts, ["one", "two", "three"], "in the order they were made")
-        XCTAssertTrue(onDisk().isEmpty, "what was sent leaves the file")
+        XCTAssertTrue(try onDisk().isEmpty, "what was sent leaves the file")
     }
 
     func testVideoAndDocumentKeepTheirNamesTypesAndBytesAcrossAnOfflineRestart() async throws {
@@ -170,7 +170,7 @@ final class OutboxTests: XCTestCase {
         try await items(outbox, "uploading") { $0.first?.attachmentUpload?.count == 1 }
         await outbox.cancelUpload(key)
         try await items(outbox, "cancelled") { $0.first?.phase == .failed && $0.first?.attachmentUpload == nil }
-        XCTAssertEqual(onDisk().first?.failure, .uploadCancelled)
+        XCTAssertEqual(try onDisk().first?.failure, .uploadCancelled)
         XCTAssertEqual(daemon.count("POST", "/queue"), 0)
 
         daemon.holdUploads = false
@@ -327,13 +327,61 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(back?.item.text, "words")
         let left: [OutboxItem] = await outbox.current
         XCTAssertTrue(left.isEmpty)
-        XCTAssertTrue(onDisk().isEmpty)
+        XCTAssertTrue(try onDisk().isEmpty)
     }
 
     func testAFileThatCannotBeReadIsKeptAsideNotLost() throws {
         try Data("not json".utf8).write(to: folder.appending(path: "outbox.json"))
-        XCTAssertEqual(Outbox.read(folder.appending(path: "outbox.json")), [])
+        XCTAssertEqual(try Outbox.read(folder.appending(path: "outbox.json")), [])
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "outbox.unreadable.json").path))
+    }
+
+    /// Item 2371: a file iOS keeps closed (data protection before the first unlock, here a file the process may not read)
+    /// was taken as empty, and the next write put a new message over the unsent ones it held.
+    func testAFileThatCannotBeOpenedIsNeverWrittenOverAndIsTakenInOnceItCanBe() async throws {
+        let link: LinkWatcher = LinkWatcher(initial: .down)
+        let first: Outbox = box(link, mayStartChat: { true })
+        for text in ["one", "two"] { try await first.enqueue(message(text), id: newMessageKey(), images: []) }
+        await first.suspend()
+        let path: String = folder.appending(path: "outbox.json").path
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path) }
+        let second: Outbox = box(link, mayStartChat: { true })
+        let empty: [OutboxItem] = await second.current
+        XCTAssertTrue(empty.isEmpty)
+        do {
+            try await second.enqueue(message("three"), id: newMessageKey(), images: [])
+            XCTFail("a message was written over a file that could not be read")
+        } catch {}
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
+        XCTAssertEqual(try onDisk().map(\.text), ["one", "two"], "the file was not written over")
+        try await second.enqueue(message("three"), id: newMessageKey(), images: [])
+        let held: [OutboxItem] = await second.current
+        XCTAssertEqual(held.map(\.text), ["one", "two", "three"])
+        XCTAssertEqual(try onDisk().map(\.text), ["one", "two", "three"])
+    }
+
+    /// Item 2435: a `suspend` that came while the outbox waited on its way to a sending let it go on, write its file and
+    /// send. The test above lost its file to such a write (the new file came after the chmod, readable again).
+    func testASuspendThatComesWhileTheOutboxIsOnItsWayStopsItBeforeItWritesOrSends() async throws {
+        let gate: Gate = Gate()
+        let outbox: Outbox = Outbox(
+            directory: folder, api: daemon.api(), link: LinkWatcher(initial: .up), clock: clock, policy: quick, jitter: { 0 },
+            maySend: { _ in await gate.pass() })
+        try await outbox.enqueue(message("one"), id: newMessageKey(), images: [])
+        await gate.reached()
+        await outbox.suspend()
+        let path: String = folder.appending(path: "outbox.json").path
+        let before: Int = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int)
+        await gate.open()
+        for _ in 0..<500 where await outbox.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+        let busy: Bool = await outbox.isBusy
+        XCTAssertFalse(busy, "the outbox stopped")
+        XCTAssertEqual(daemon.count("POST", "/queue"), 0, "nothing was sent after the suspend")
+        let after: Int = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int)
+        XCTAssertEqual(after, before, "the file was not written after the suspend")
+        let left: [OutboxItem] = await outbox.current
+        XCTAssertEqual(left.map(\.phase), [.waiting])
     }
 
     // MARK: Doings that say the same twice
@@ -410,6 +458,31 @@ final class Collected: @unchecked Sendable {
             XCTFail("timed out; outcomes=\(all)")
             throw TimedOut(what: "outcomes")
         }
+    }
+}
+
+/// Holds an outbox's `maySend` until the test lets it go.
+actor Gate {
+    private var arrived: Bool = false
+    private var arrival: CheckedContinuation<Void, Never>?
+    private var held: CheckedContinuation<Void, Never>?
+
+    func pass() async -> Bool {
+        arrived = true
+        arrival?.resume()
+        arrival = nil
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in held = continuation }
+        return true
+    }
+
+    func reached() async {
+        if arrived { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in arrival = continuation }
+    }
+
+    func open() {
+        held?.resume()
+        held = nil
     }
 }
 

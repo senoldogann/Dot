@@ -408,6 +408,7 @@ from dotagent.tools.office import (
 from dotagent.tools.phone_app import PHONE_APP_TOOLS
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
 from dotagent.tools.scope import SCOPE_ADD_TOOL
+from dotagent.tools.share import POST_SHARED_TOOL
 from dotagent.tools.skill import skill_instructions
 from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL, MESSAGE_AGENT_TOOL
 from dotagent.tools.terminal import terminal_specs_for_run
@@ -3285,19 +3286,25 @@ def _kept_pin(stored: str | None, thread_id: str) -> PromptPin | None:
 
 
 async def _pinned_prompt(
-    runtime: Runtime, run: RunRecord, inputs: PromptInputs, tail: str, fits: Callable[[str], bool]
+    runtime: Runtime,
+    run: RunRecord,
+    inputs: PromptInputs,
+    tail: str,
+    fits: Callable[[str], bool],
+    held: tuple[str, ...],
 ) -> PinnedPrompt:
     """The instructions ``run`` sends as its chat keeps them (item 2268, :mod:`dotagent.agent.prompt_pin`): the chat's
     pin is read and the prompt of ``inputs`` with ``tail`` after it is held against it. Kept instructions that do not
     fit the run's window with every tool (``fits`` says of a system prompt) are written again as they stand, which do
-    (the caller holds that). What the run sends is what the chat keeps for its next run."""
+    (the caller holds that); kept instructions that hold one of ``held``, the secrets Dot holds now, are written
+    again too. What the run sends is what the chat keeps for its next run."""
     stored, version = await runtime.store.prompt_pin(run.thread_id)
     pin: PromptPin | None = _kept_pin(stored, run.thread_id)
     sections: tuple[PromptSection, ...] = prompt_sections(inputs)
     rules: str = rules_digest(rules_text(inputs), tail)
-    pinned: PinnedPrompt = pin_prompt(sections, rules, tail, version, pin)
+    pinned: PinnedPrompt = pin_prompt(sections, rules, tail, version, pin, held)
     if not fits(pinned.system):
-        pinned = written_again(sections, rules, tail, pinned)
+        pinned = written_again(sections, rules, tail, pinned, held)
     if pinned.pin != pin:
         await runtime.store.set_prompt_pin(run.thread_id, pinned.pin.model_dump_json())
     return pinned
@@ -3347,7 +3354,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     agent_record: AgentRecord | None = reads.agent_record
     # The team (item 87): the other agents, whom the run may message.
     team: tuple[AgentRecord, ...] = tuple(member for member in reads.agents if member.id != run.agent_id)
-    agent_tools: frozenset[str] | None = bounded_tools(agent_record)
+    # A share run (item 2356) has its own few tools, whoever's chat holds the card: an agent's bounds would leave it
+    # none of them, and every Share of a draft a bot wrote in its own chat would fail.
+    agent_tools: frozenset[str] | None = None if run.mode == "share" else bounded_tools(agent_record)
     if agent_tools is not None:
         picked_before: frozenset[str] = await runtime.store.picked_servers(run.thread_id, PICKS_EVENT)
         owner_servers: frozenset[str] = owner_server_groups(opening.picks, picked_before)
@@ -3372,7 +3381,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     surface, surface_reason = surface_for_tools(surface, surface_reason, len(specs))
     # Every tool group of the run, core first. A run with no group besides core has nothing to turn on.
     groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in specs]))
-    grouped: bool = surface == "grouped" and len(groups) > 1
+    # A share run's few tools are offered at once (item 2356): it has no use_tools to turn a group on.
+    grouped: bool = surface == "grouped" and len(groups) > 1 and run.mode != "share"
     if not grouped:
         specs = tuple(spec for spec in specs if spec.name != USE_TOOLS_TOOL)
     callable_tools: ToolRegistry = _run_tools(runtime.registry, run.mode, specs)
@@ -3426,7 +3436,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             return None
         log.warning("tools_left_out", run_id=run.id, model=fit.model, count=len(left_out), tools=left_out[:20])
         kept_groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in kept]))
-        kept_grouped: bool = surface == "grouped" and len(kept_groups) > 1
+        kept_grouped: bool = surface == "grouped" and len(kept_groups) > 1 and run.mode != "share"
         if not kept_grouped:
             kept = tuple(spec for spec in kept if spec.name != USE_TOOLS_TOOL)
         # The prompt, and what the run's opening note is built from, name only the tools that stayed.
@@ -3467,6 +3477,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             prompt_inputs,
             free_line,
             lambda text: not _fit_tools(system_message(text), specs, scaffold)[1],
+            held_at_start,
         )
         system = system_message(listed.system)
     require_room(scaffold, estimate_tokens([system], specs))
@@ -4209,6 +4220,15 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 (outcome for outcome in outcomes if outcome.call.name == FINISH_TOOL and not outcome.result.is_error),
                 None,
             )
+            # A share run ends once post_shared saw the post at its address (item 2356): nothing it could do after that
+            # is its work, and a second click on Post would post twice.
+            shared_post: ToolOutcome | None = next(
+                (o for o in outcomes if o.call.name == POST_SHARED_TOOL and not o.result.is_error), None
+            )
+            if shared_post is not None and run.mode == "share":
+                return run_end(
+                    agent, history, goal, RunOutcome(status="done", result=shared_post.result.text, needs=""), facts
+                )
             # A refusal is an answer, not a failure (item 2245): the first one carries the way forward the tool names —
             # read the page, register the program, ask the owner — and the model may take it, in the same call with the
             # page it read or another. The same call refused a second time says it did not, whatever the run got done
@@ -4352,7 +4372,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 nudges += 1
                 history.append(await _stored_note(agent, _CUT_SHORT_NOTE.format(reason=_ended_with(reply))))
                 continue
-            elif answered and (run.mode == "chat" or not used_tools or nudges >= config.finish_nudges):
+            # A share run has no finish: its plain reply ends it, as a chat's does (item 2356).
+            elif answered and (run.mode in ("chat", "share") or not used_tools or nudges >= config.finish_nudges):
                 ended = RunOutcome(status="done", result=reply.text, needs="")
             else:
                 nudges += 1

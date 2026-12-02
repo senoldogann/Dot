@@ -3,6 +3,9 @@ nothing to wake for starts no run and is no skip, one that fails is said and tol
 says to wake starts the run with what it printed, fenced, the run tainted; a check is refused on a one-time schedule and
 when its file is not an executable one in the checks folder. A watcher of kind ``check`` takes the same verdicts."""
 
+import asyncio
+import os
+import shlex
 import time
 from collections.abc import AsyncIterator
 from datetime import datetime
@@ -203,6 +206,21 @@ async def test_a_check_that_runs_past_its_time_fails() -> None:
     with pytest.raises(PrecheckError, match="did not end within"):
         await run_check(name, (), workspace_dir(), {"PATH": "/usr/bin:/bin"}, 0.5)
     assert time.monotonic() - began < 3
+
+
+async def test_a_check_times_out_and_stops_the_child_holding_its_output(tmp_path: Path) -> None:
+    child_pid: Path = tmp_path / "child.pid"
+    name: str = _check("background.sh", f"sleep 5 &\nprintf '%s' \"$!\" > {shlex.quote(str(child_pid))}\nexit 0")
+    with pytest.raises(PrecheckError, match="did not end within"):
+        await run_check(name, (), workspace_dir(), {"PATH": "/usr/bin:/bin"}, 0.5)
+    pid: int = int(await asyncio.to_thread(child_pid.read_text, encoding="utf-8"))
+    async with asyncio.timeout(3):
+        while True:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            await asyncio.sleep(0.05)
 
 
 async def test_a_check_watcher_looks_by_its_check(runtime: Runtime) -> None:

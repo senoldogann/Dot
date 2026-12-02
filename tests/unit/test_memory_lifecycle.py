@@ -367,6 +367,32 @@ async def test_a_merge_makes_one_note_of_its_sources_and_keeps_them_whole_and_ma
         assert (await merge_notes(index, [a.id, b.id], a.id, now)).tainted is False
 
 
+async def test_keeping_retired_proposals_preserves_their_merge_and_replacement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with _index(tmp_path, monkeypatch) as index:
+        store: Store = index.store
+        now: float = time.time()
+        first: MemoryRecord = await _note(store, TWIN)
+        second: MemoryRecord = await _note(store, OTHER)
+        prior: MemoryRecord = await _note(store, "An older note.")
+        merged: MemoryRecord = await merge_notes(index, [first.id, second.id], first.id, now)
+        await store.retire_memory(prior.id, (REST_TAG,), merged.id)
+        proposal_date: float = now + (index.config.forget_after_days + 1) * DAY_S
+        proposed: set[str] = {proposal.record.id for proposal in await forget_proposals(index, proposal_date)}
+        assert proposed == {first.id, second.id, prior.id}
+
+        result = await keep_proposed(index, [first.id, prior.id, merged.id], proposal_date)
+
+        assert result.skipped == (merged.id,)
+        assert [note.id for note in result.done] == [first.id, prior.id]
+        held: MemoryRecord = await store.get_memory(first.id)
+        replaced: MemoryRecord = await store.get_memory(prior.id)
+        assert held.merged_into == replaced.replaced_by == merged.id
+        assert REST_TAG in held.tags and REST_TAG in replaced.tags
+        assert {proposal.record.id for proposal in await forget_proposals(index, proposal_date)} == {second.id}
+
+
 async def test_a_merge_refuses_what_is_the_owners_and_what_it_cannot_merge_and_changes_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

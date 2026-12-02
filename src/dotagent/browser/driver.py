@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Literal, NamedTuple
 from urllib.parse import urlsplit
 
-from playwright.async_api import CDPSession, Cookie, ElementHandle, Frame, JSHandle, Locator, Page
+from playwright.async_api import CDPSession, Cookie, ElementHandle, Frame, JSHandle, Locator, Page, Response
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
@@ -991,6 +991,24 @@ class Navigation:
     redirected_to: str | None = None
 
 
+# Chrome's own error page in place of a page whose server answered an error status with an empty body (a site that
+# refuses a reader with a bare 403, an address that is not there with a bare 404), and of a host the DNS does not know.
+_EMPTY_ERROR_PAGE: str = "net::ERR_HTTP_RESPONSE_CODE_FAILURE"
+_NAME_NOT_RESOLVED: str = "net::ERR_NAME_NOT_RESOLVED"
+
+
+def navigation_failure_words(error: str, status: int | None) -> str:
+    """What a failed navigation says first, from Chrome's ``error`` and the HTTP ``status`` of the page's answer
+    (``None`` when none came): the cause when Chrome's error names one the run can act on, an address that is not there
+    or a site that refuses, rather than the bare "navigation failed" a run met and tried the same address again on
+    (item 2418)."""
+    if _NAME_NOT_RESOLVED in error:
+        return "the host name could not be resolved"
+    if _EMPTY_ERROR_PAGE in error and status is not None:
+        return f"the page got HTTP {status} and an empty body"
+    return "navigation failed"
+
+
 def _is_page(url: str) -> bool:
     return not any(url == mark if mark in ("", "about:blank") else url.startswith(mark) for mark in _NO_PAGE)
 
@@ -1032,7 +1050,14 @@ async def navigate(page: Page, url: str, timeout_ms: int, attempts: int, backoff
                 urls.append(frame.url)
                 seen.set()
 
+        answers: list[int] = []
+
+        def note_answer(response: Response, statuses: list[int] = answers) -> None:
+            if response.frame == page.main_frame and response.request.is_navigation_request():
+                statuses.append(response.status)
+
         page.on("framenavigated", note_commit)
+        page.on("response", note_answer)
         try:
             response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
         except PlaywrightError as error:
@@ -1066,12 +1091,14 @@ async def navigate(page: Page, url: str, timeout_ms: int, attempts: int, backoff
                 error=truncate_middle(str(error), 400),
             )
             if not transient or failures >= attempts:
-                raise _failure("navigation failed", page, {"target": url, "attempts": str(failures)}, error) from error
+                words: str = navigation_failure_words(str(error), answers[-1] if answers else None)
+                raise _failure(words, page, {"target": url, "attempts": str(failures)}, error) from error
             await asyncio.sleep(backoff_ms / 1000)
         else:
             return Navigation(response.status if response is not None else None)
         finally:
             page.remove_listener("framenavigated", note_commit)
+            page.remove_listener("response", note_answer)
 
 
 async def _page_before(page: Page) -> str | None:

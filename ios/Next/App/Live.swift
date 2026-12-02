@@ -622,10 +622,16 @@ struct BotNewChat: View {
     /// The draft of this new chat: each bot's own, and each team's.
     private var draftKey: String { team.map { "\(AppModel.newChatDraft).team.\($0.record.id)" } ?? AppModel.newChatDraft(agent: agent) }
 
+    /// What a new chat's pickers offer (item 2431): the daemon's skills, each plugin's among them, its MCP starters and
+    /// the accounts signed in, as an existing chat's do; a new chat has no other chat, agent pick or changed file yet.
+    private var starterCatalog: ComposerCatalog {
+        ComposerCatalog(
+            skills: skillItems(model.palette?.skills ?? []), prompts: mcpStarterItems(model.palette?.prompts ?? []),
+            agents: [], teams: [], chats: [], accounts: accountItems(model.palette?.accounts ?? []), files: [])
+    }
+
     private var starterSuggestions: ComposerSuggestions {
-        let catalog = ComposerCatalog(
-            skills: [], prompts: mcpStarterItems(model.palette?.prompts ?? []),
-            agents: [], teams: [], chats: [], accounts: [], files: [])
+        let catalog: ComposerCatalog = starterCatalog
         return ComposerSuggestions(sections: { trigger in
             pickerSections(trigger, commands: [], catalog: catalog, limit: 8)
         })
@@ -762,13 +768,17 @@ struct BotNewChat: View {
         let typed: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let files: [OutgoingAttachment] = attachments.compactMap(\.outgoing)
         guard !keepingMessage, files.count == attachments.count, !typed.isEmpty || !files.isEmpty else { return }
-        let words: String = typed.isEmpty ? attachmentMessage() : typed
+        // A `/skill` or `@account` of the catalog becomes a pick of the first message, as in an existing chat (item 2431);
+        // a message that is only picks keeps its words, so that the run has a goal.
+        let (picked, typedPicks): (String, MessagePicks) = messagePicks(typed, catalog: starterCatalog)
+        let said: String = picked.isEmpty ? typed : picked
+        let words: String = said.isEmpty ? attachmentMessage() : said
         let ref: String? = effectiveModel(settings.choices, defaultRef: model.chatDefaults?.model)
         let efforts: [String] = model.models.flatMap(\.models).first { $0.ref == ref }?.efforts ?? []
-        let planFirst: Bool = settings.choices.mode != "chat" && settings.planFirst
+        let planFirst: Bool = settings.choices.mode != "chat" && (settings.planFirst || typedPicks.planFirst)
         let once: String? = messageOnce(armed: settings.once, typed: words, efforts: efforts)
-        let start: ChatStart = team.map { ChatStart(team: $0.record.id, choices: settings.choices, planFirst: planFirst, once: once) }
-            ?? ChatStart(choices: settings.choices, planFirst: planFirst, once: once)
+        let start: ChatStart = (team.map { ChatStart(team: $0.record.id, choices: settings.choices, planFirst: planFirst, once: once) }
+            ?? ChatStart(choices: settings.choices, planFirst: planFirst, once: once)).with(picks: typedPicks)
         keepingMessage = true
         Task {
             defer { keepingMessage = false }

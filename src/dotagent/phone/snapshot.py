@@ -210,19 +210,74 @@ def element_at(elements: Sequence[PhoneElement], x: int, y: int) -> PhoneElement
     return min(reversed(holding), key=lambda element: element.width * element.height, default=None)
 
 
+# The kinds of element a tap may land on inside the one it names as part of it, when they say what it says (item 2368).
+_PART_KINDS: frozenset[str] = frozenset({"StaticText", "Image", "Icon"})
+
+
+def middle_refusal(screen: PhoneScreen, element: PhoneElement) -> str | None:
+    """Why a tap at the middle of ``element`` (one of ``screen``'s elements), where a step that names it by its ref
+    taps, would not land on it, or ``None``: the middle is off the screen, under the keyboard (a cell half behind it
+    whose middle is the send key), or on a smaller element that is not part of it: one outside it, or one inside it
+    with words of its own (a button inside a row). The step is judged on the element it names, so it must land there
+    (item 2368); a text inside a button that says what the button says is part of it."""
+    x, y = element.center
+    if screen.width > 0 and screen.height > 0 and not (0 <= x < screen.width and 0 <= y < screen.height):
+        return "the middle of the element is off the screen: swipe it into view and take a new phone_snapshot"
+    if screen.keyboard is not None and screen.keyboard.holds(x, y):
+        return (
+            "the middle of the element is under the keyboard, where a tap presses a key: swipe the element into view "
+            "or close the keyboard, then take a new phone_snapshot"
+        )
+    landing: PhoneElement | None = element_at(screen.elements, x, y)
+    if landing is None or landing.ref == element.ref:
+        return None
+    inside: bool = (
+        element.x <= landing.x
+        and landing.x + landing.width <= element.x + element.width
+        and element.y <= landing.y
+        and landing.y + landing.height <= element.y + element.height
+    )
+    # Only a plain text or picture saying exactly what the element says is part of it: a control inside a row whose
+    # words hold its label ("Send" in a cell that reads "Mom, Send the photos", words another person wrote) is not.
+    if inside and landing.kind in _PART_KINDS and landing.text != "" and landing.text == element.text:
+        return None
+    return (
+        f"the middle of the element is on another one, {REF_PREFIX}{landing.ref} ({landing.kind}), where the tap would "
+        f"land: name {REF_PREFIX}{landing.ref} if that is what to tap"
+    )
+
+
 def screen_digest(screen: PhoneScreen) -> tuple[str | None, tuple[tuple[str, str, str, str | None], ...]]:
     """What stays the same while nobody touches the screen: the app and each element's kind, words and value (the
     handover's idle test reads two of these some seconds apart)."""
     return screen.app_bundle, tuple((e.kind, e.label, e.name, e.value) for e in screen.elements)
 
 
-def same_element(first: PhoneElement, second: PhoneElement) -> bool:
-    """Whether two readings name the same control: the screen moved on when the element a ref named is not."""
-    return (first.kind, first.label, first.name, first.secure) == (
+def row_words(screen: PhoneScreen, element: PhoneElement) -> tuple[str, ...]:
+    """The words of the other elements of ``screen`` on the row of ``element`` (one of its elements): those whose
+    height spans its middle, as its cell and the texts beside it, in the screen's order. Their values are left out, as
+    typing changes them."""
+    middle: int = element.center[1]
+    return tuple(
+        other.text
+        for other in screen.elements
+        if other.ref != element.ref and other.text and other.y <= middle < other.y + other.height
+    )
+
+
+def same_element(
+    first_screen: PhoneScreen, first: PhoneElement, second_screen: PhoneScreen, second: PhoneElement
+) -> bool:
+    """Whether ``first`` of ``first_screen`` and ``second`` of ``second_screen`` name the same control: the screen moved
+    on when the element a ref named is not. Refs count the elements in the screen's order, so once a row came in above,
+    a ref names the like-labelled button of another row (each mail's Delete): the words on the element's row must be
+    the same too (item 2367). Where it is may change (the keyboard lifts a message's field and its Send button)."""
+    return (first.kind, first.label, first.name, first.secure, row_words(first_screen, first)) == (
         second.kind,
         second.label,
         second.name,
         second.secure,
+        row_words(second_screen, second),
     )
 
 

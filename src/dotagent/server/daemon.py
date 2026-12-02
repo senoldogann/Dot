@@ -50,6 +50,7 @@ from dotagent.notify.tell_ledger import TELL_SOURCE_KINDS, watch_tells
 from dotagent.oauth.accounts import keep_revoking
 from dotagent.phone.desk import give_back_when_runs_end
 from dotagent.phone.keeper import keep_phone
+from dotagent.posts.service import PostShares
 from dotagent.proactive.defaults import give_defaults_safely
 from dotagent.proactive.mentioning import mention_loop
 from dotagent.proactive.watching import emergency_stop_engaged, watch_loop, watcher_due_by
@@ -587,6 +588,11 @@ async def run_daemon(config: AppConfig) -> int:
             # the daemon.
             reactions: Reactions = Reactions(runtime, manager)
             cleanup.push_async_callback(reactions.close)
+            # The owner's Share on a post card (item 2356): a share a stopped daemon left at work may have been posted
+            # (unknown); the queued ones start at their time.
+            post_shares: PostShares = PostShares(runtime, manager)
+            await post_shares.start()
+            cleanup.push_async_callback(post_shares.close)
             # A loop that stops answering is said in the log with where it is, and listed in Diagnostics (item 1672).
             loop_watch: LoopWatch = LoopWatch()
             loop_watch.start()
@@ -603,6 +609,7 @@ async def run_daemon(config: AppConfig) -> int:
                 restart=restart,
                 channels=channels,
                 reactions=reactions,
+                post_shares=post_shares,
                 phones=phones,
                 notifications=phone,
                 loop_watch=loop_watch,

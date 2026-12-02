@@ -333,6 +333,20 @@ def refuse_from_a_phone(scope: Scope, what: str) -> None:
 # What a phone a run holds may still do (item 2338): read, and end the hold (``DELETE /api/phone/lease``).
 _READING_METHODS: frozenset[str] = frozenset({"GET", "HEAD", "OPTIONS"})
 PHONE_LEASE_PATH: str = "/api/phone/lease"
+# The writes of Dot Next's own plumbing, which a held phone still makes (item 2393, the owner's yes of 2026-12-01): the
+# tokens APNs gives it for its alerts and Live Activities, and the answer to an ask Dot put to the phone (a calendar's
+# events, a reminder made), which is the phone's data and no answer of the owner's. Notification choices, pairing and a
+# payment key are the owner's and stay refused.
+_HELD_PHONE_PLUMBING: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("POST", "/api/phone/apns"),
+        ("POST", "/api/phone/apns/activity"),
+        ("DELETE", "/api/phone/apns/activity"),
+        ("POST", "/api/phone/live-start-token"),
+        ("DELETE", "/api/phone/live-start-token"),
+    }
+)
+_PHONE_ASK_ANSWER: re.Pattern[str] = re.compile(r"/api/phone/asks/[A-Za-z0-9_-]+")
 _HELD_PHONE: str = (
     "Dot is using this iPhone for a task, so nothing it sends counts as your answer until you take it back: lock the "
     "phone, switch apps, or press Take back"
@@ -347,10 +361,15 @@ def held_phone_refusal(method: str, path: str, held: bool) -> Refusal | None:
     the owner's yes of 2026-12-01): every write is refused (an approval answered, a message or a share sent, free mode
     switched), whatever screen of the phone it came from, so that no answer the owner alone gives rests on what the
     phone tools refuse to drive. A read is served, and so is the hold's own route, where the owner takes the phone
-    back."""
+    back, and Dot Next's own plumbing (:data:`_HELD_PHONE_PLUMBING`, an ask's answer, item 2393): refused, the app's
+    alerts went to a token that changed meanwhile and an ask a run waited on was lost."""
     if not held or method.upper() in _READING_METHODS:
         return None
     if path == PHONE_LEASE_PATH or path.startswith(f"{PHONE_LEASE_PATH}/"):
+        return None
+    if (method.upper(), path) in _HELD_PHONE_PLUMBING:
+        return None
+    if method.upper() == "POST" and _PHONE_ASK_ANSWER.fullmatch(path) is not None:
         return None
     return Refusal(status=_HTTP_FORBIDDEN, message=_HELD_PHONE)
 
