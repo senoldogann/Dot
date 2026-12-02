@@ -1160,6 +1160,18 @@
             }
           ],
           "default": null
+        },
+        "steered_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Steered Run Id"
         }
       },
       "required": [
