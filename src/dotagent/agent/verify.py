@@ -24,16 +24,23 @@ from dotagent.agent.page_script import reads
 from dotagent.core.outcomes import StepTally, tally_unverified
 from dotagent.core.text import redact_secrets
 from dotagent.core.types import FrozenModel
+from dotagent.meetings.desk import MEETING_LEAVE_TOOL
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
+from dotagent.tools.cards import SHOW_CARDS_TOOL
 from dotagent.tools.images import GENERATE_IMAGE_TOOL
+from dotagent.tools.meetings import MEETING_POST_TOOL
+from dotagent.tools.meta import NOTIFY_TOOL
+from dotagent.tools.pages import SHOW_PAGE_TOOL
 from dotagent.tools.pipeline import (
     PIPELINE_BEGIN_TOOL,
     PIPELINE_CLIENT_TOOL,
     PIPELINE_END_TOOL,
     PIPELINE_OUTCOME_TOOL,
 )
+from dotagent.tools.scope import SCOPE_ADD_TOOL
+from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL
 
 _FAILURES_KEPT: int = 10
 # The entries of the record the goal check reads and cites (item 2097): the newest calls of the run.
@@ -121,6 +128,22 @@ _OWN_RECORD_WRITES: frozenset[str] = frozenset(
 )
 # The writes whose result shows the model what they wrote (item 2166): ``generate_image`` returns the picture it saved.
 _SHOWN_WRITES: frozenset[str] = frozenset({GENERATE_IMAGE_TOOL})
+# The meta calls that do the work a goal can ask for (item 2437): what reaches the owner (a notification, cards, a
+# page), the meeting Dot is in (a post, leaving it) or lasts for the owner beyond the run (an agent, a team, a scope).
+# Their success is an entry of the record the goal check cites; the bookkeeping of a run (finish, its plan, a tool
+# group, a question, a proof check) is no work done, and stays out of it.
+_WORK_META: frozenset[str] = frozenset(
+    {
+        NOTIFY_TOOL,
+        SHOW_CARDS_TOOL,
+        SHOW_PAGE_TOOL,
+        MEETING_POST_TOOL,
+        MEETING_LEAVE_TOOL,
+        CREATE_AGENT_TOOL,
+        CREATE_TEAM_TOOL,
+        SCOPE_ADD_TOOL,
+    }
+)
 _SPACED_WORD: re.Pattern[str] = re.compile(r" [\w.@+\-]+(?:/[\w.@+\-]+)*")
 
 
@@ -390,14 +413,28 @@ def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result:
     return tuple(kept[-_OPEN_KEPT:])
 
 
+def _with_meta_outcome(facts: RunFacts, outcome: ToolOutcome, action: ActionInfo) -> RunFacts:
+    """The facts after a meta call (item 2437): a successful call of :data:`_WORK_META` is an entry of the record, by
+    its summary (what it showed, posted or made), as its target is empty or only a word; it names, writes and opens
+    nothing the other facts keep. Any other meta call, and one that failed, adds nothing."""
+    if outcome.call.name not in _WORK_META or outcome.result.is_error:
+        return facts
+    entry: EvidenceItem = EvidenceItem(
+        tool=outcome.call.name, kind=action.kind, target=_whole(action.summary), result=_ends(outcome.result.text)
+    )
+    return facts.model_copy(update={"evidence": (*facts.evidence, entry)[-_EVIDENCE_KEPT:]})
+
+
 def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
     action: ActionInfo | None = outcome.action
-    if action is None or action.kind == "meta":
+    if action is None:
         return facts
     if outcome.refused and not outcome.result.is_error:
         # A step the owner did themselves when a rule handed it to them (item 481): its result is no error, yet the run
         # neither did it nor failed at it, so it writes, opens and proves nothing of the run's (item 2166).
         return facts
+    if action.kind == "meta":
+        return _with_meta_outcome(facts, outcome, action)
     succeeded: bool = not outcome.result.is_error
     tool: str = outcome.call.name
     # The whole target names the call: two long ones that start alike are two calls (the outside audit of 2026-10-17,
@@ -446,7 +483,8 @@ def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
 
 def with_outcomes(facts: RunFacts, outcomes: Sequence[ToolOutcome]) -> RunFacts:
     """The facts after the tool calls of one step ran. A call that never ran (an unknown tool, arguments that did not
-    fit it) and a bookkeeping call (the plan, finish, turning on a tool group) add nothing."""
+    fit it) and a bookkeeping call (the plan, finish, turning on a tool group) add nothing; a meta call that did work
+    (a notification shown) is an entry of the record (:func:`_with_meta_outcome`)."""
     current: RunFacts = facts
     for outcome in outcomes:
         current = _with_outcome(current, outcome)
