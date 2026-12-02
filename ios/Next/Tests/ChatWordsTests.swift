@@ -67,6 +67,21 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertFalse(isDotTool(entry("shell", "ls")))
     }
 
+    /// Item 2451, in the simulator's language: a work order that came back names its agent and its title, and says how it
+    /// ended.
+    func testAWorkOrdersReportSaysWhatHappened() {
+        let report: (String) -> WorkReport = { ended in
+            WorkReport(orderId: "wo_1", orderTitle: "How a local voice session can be a Dot chat", agent: "Research Desk", endedAs: ended, report: "x", tainted: true)
+        }
+        let heads: [String] = ["done", "failed", "cancelled", "handed_back", "stuck"].map { workReportHead(report($0)) }
+        for head in heads {
+            XCTAssertTrue(head.hasPrefix("Research Desk "), head)
+            XCTAssertTrue(head.contains(shortTitle("How a local voice session can be a Dot chat")), head)
+            XCTAssertFalse(head.contains("wo_1") || head.contains("[Note from Dot"), head)
+        }
+        XCTAssertEqual(Set(heads).count, heads.count, "each ending says itself: \(heads)")
+    }
+
     func testWordsArriveAtASteadyPaceAndTheNewestFadeIn() {
         // Item 1769: a bunch of 300 characters from the stream spreads over about a second, never in one frame.
         var shown: Int = 0
