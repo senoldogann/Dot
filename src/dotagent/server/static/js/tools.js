@@ -153,13 +153,14 @@ function textBlock(text, failed) {
   return el("div", { class: "stack tight" }, view, more);
 }
 
-function thumbnail(name) {
-  const image = el("img", { alt: t("tools.screenshot"), loading: "lazy" });
-  const holder = el("button", { class: "shot", type: "button", "aria-label": t("tools.screenshotFull") }, image);
+/** A picture a tool returned as a small button that opens it full size: `label` names it, `full` the press. */
+function thumbnail(name, label, full) {
+  const image = el("img", { alt: label, loading: "lazy", decoding: "async" });
+  const holder = el("button", { class: "shot", type: "button", "aria-label": full }, image);
   imageUrl(name).then(
     (url) => {
       image.src = url;
-      holder.addEventListener("click", () => showImage(url, t("tools.screenshot")));
+      holder.addEventListener("click", () => showImage(url, label));
     },
     (error) => {
       holder.replaceChildren(el("span", { class: "small muted" }, t("tools.imageUnavailable", { problem: error.message })));
@@ -187,6 +188,50 @@ export function pictureCard(name) {
     },
   );
   return el("figure", { class: "shown-picture" }, holder);
+}
+
+/** @typedef {{ run_id: string, ts: number, kind: string, data: Record<string, unknown> }} PictureEvent */
+
+/**
+ * The pictures the run `runId` made, for the strip under its answer (item 2432): the names `generate_image` gave back
+ * in its results that succeeded, among `events` (the run's own and those of the runs it delegated to), in the order
+ * they were made, each once; none until the run ended (its own `run_finished` is among them). A picture the run only
+ * read (`read_file` of a PNG) or a screenshot is no picture it made. Pure.
+ * @param {string} runId
+ * @param {PictureEvent[]} events
+ * @returns {string[]}
+ */
+export function madePictures(runId, events) {
+  if (!events.some((event) => event.run_id === runId && event.kind === "run_finished")) {
+    return [];
+  }
+  const made = events
+    .filter((event) => event.kind === "tool_result" && event.data.tool === GENERATED_PICTURE_TOOL && event.data.ok === true)
+    .sort((one, other) => one.ts - other.ts);
+  const names = made.flatMap((event) => (Array.isArray(event.data.images) ? event.data.images : [])).filter((name) => typeof name === "string");
+  return [...new Set(names)];
+}
+
+/**
+ * The strip of the pictures a run made (`madePictures`), under its answer once it ended (item 2432): the thumbnails
+ * the tool rows draw, side by side, scrolled sideways when they are more than the line holds; each opens full size on
+ * a press. A picture is fetched once for the page (`imageUrl` keeps it by name, the card of it in the flow's fetch
+ * too) and drawn only once it comes near what is seen (`loading: lazy`).
+ * @param {string[]} names
+ */
+function pictureStrip(names) {
+  return el("div", { class: "answer-pictures", role: "list", "aria-label": t("tools.picturesMade") }, ...names.map((name) => el("div", { role: "listitem" }, thumbnail(name, t("tools.pictureMade"), t("tools.pictureFull")))));
+}
+
+/** Put the strip of `names` under the answer `answer` (an `answerMessage`), over the row of its sources and its foot,
+ * in place of one drawn before; nothing when the run made no picture. */
+export function showPictures(answer, names) {
+  answer.querySelector(":scope > .answer-pictures")?.remove();
+  if (names.length === 0) {
+    return;
+  }
+  const under = answer.querySelector(":scope > .answer-sources") ?? answer.querySelector(":scope > .answer-foot");
+  under?.before(pictureStrip(names));
 }
 
 /** Why the step ran (item 468), with the way to the rules when one of them decided it. */
@@ -482,7 +527,7 @@ export function toolRow({ tool, args }) {
         : firstLine(outcome.text) || t("tools.failed");
     time.textContent = duration(outcome.seconds);
     // A picture the run made is an answer, drawn by its own card (`pictureCard`), not a thumbnail of the row.
-    shots.replaceChildren(...(outcome.tool === GENERATED_PICTURE_TOOL ? [] : outcome.images.map(thumbnail)));
+    shots.replaceChildren(...(outcome.tool === GENERATED_PICTURE_TOOL ? [] : outcome.images.map((name) => thumbnail(name, t("tools.screenshot"), t("tools.screenshotFull")))));
     if (details.open) {
       buildBody();
     }

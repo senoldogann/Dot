@@ -8331,6 +8331,30 @@ summary::-webkit-details-marker {
   margin-top: var(--space-2);
 }
 
+/* The pictures a run made (item 2432, tools.js pictureStrip): one row of the tool rows' thumbnails under the answer
+   once the run ended, scrolled sideways when they are more than the line holds; each opens full size on a press. */
+.answer-pictures {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.answer-pictures > [role="listitem"] {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.answer-pictures .shot img {
+  height: 140px;
+  width: auto;
+  max-width: none;
+}
+
 .sources-head {
   display: inline-flex;
   align-items: center;

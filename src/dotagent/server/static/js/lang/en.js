@@ -440,6 +440,7 @@ const CORE = {
   "tools.screenshotFull": "Show the screenshot at full size",
   "tools.pictureMade": "A picture Dot made",
   "tools.pictureFull": "Show the picture at full size",
+  "tools.picturesMade": "Pictures Dot made",
   "tools.imageUnavailable": "Image unavailable: {problem}",
   "tools.rules": "Rules",
   "tools.sent": "What Dot sent",
