@@ -11,13 +11,16 @@ followed."""
 
 import fnmatch
 import os
+import posixpath
 import re
 import shlex
 import tempfile
 import unicodedata
 from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, replace
+from itertools import takewhile
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from dotagent.core.errors import NulCharacterError
 from dotagent.core.types import FrozenModel
@@ -793,21 +796,16 @@ _OPEN_RUNS: tuple[str, ...] = (
     ".jar",
 )
 _OPEN_INSTALLS: tuple[str, ...] = (".pkg", ".mpkg")
-# The addresses ``open`` hands to what reaches the network (item 2193): the browser, the Finder's mount of a share,
-# Screen Sharing, the terminal's ssh.
-_OPEN_NETWORK: tuple[str, ...] = (
-    "http://",
-    "https://",
-    "ftp://",
-    "ftps://",
-    "sftp://",
-    "smb://",
-    "afp://",
-    "nfs://",
-    "vnc://",
-    "ssh://",
-    "telnet://",
+# The schemes of the addresses ``open`` hands to what reaches the network (item 2193): the browser, the Finder's mount
+# of a share, Screen Sharing, the terminal's ssh. An address is read by its scheme, with or without ``//`` after it
+# (``https:host/`` opens in the browser too, item 2387).
+_OPEN_NETWORK: frozenset[str] = frozenset(
+    {"http", "https", "ftp", "ftps", "sftp", "smb", "afp", "nfs", "vnc", "ssh", "telnet"}
 )
+# Files that hold an address, which ``open`` opens as the address it holds (item 2387).
+_OPEN_ADDRESS_FILES: tuple[str, ...] = (".webloc", ".inetloc")
+# A word ``open`` reads as an address: a scheme, then a colon (RFC 3986), never a path, which begins otherwise.
+_OPEN_SCHEME: re.Pattern[str] = re.compile(r"([a-z][a-z0-9+.\-]*):")
 # The terminal apps ``open -a`` or ``open -b`` can hand a file to, which run it as a script (item 385); a name is
 # matched inside the app's name or bundle id (``com.apple.Terminal``).
 _TERMINAL_APPS: tuple[str, ...] = (
@@ -3916,7 +3914,7 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
             return [_finding("high", ("system_settings",), "sysctl changes kernel settings")]
         return [_finding("safe", (), "sysctl")]
     if command == "open":
-        opened: list[str] = [target.casefold().rstrip("/") for target in _positional(args)]
+        opened: list[str] = [_open_target(target) for target in _positional(args)]
         if any(target.endswith(_OPEN_INSTALLS) for target in opened):
             return [_finding("medium", ("install",), "opens an installer package")]
         if any(target.endswith(".mobileconfig") for target in opened):
@@ -3934,7 +3932,21 @@ def _assess_reader(command: str, args: list[str], scope: ShellScope) -> list[Fin
             # before the address below, so that ``open -a Safari …`` asks of the application and not of the weaker
             # upload alone.
             return [_finding("medium", ("privilege",), "opens an application, which runs with your rights")]
-        if any(target.startswith(_OPEN_NETWORK) or "$" in target or "`" in target for target in files):
+        schemes: list[str] = [scheme for scheme in map(_open_scheme, files) if scheme is not None]
+        if any(scheme not in _OPEN_NETWORK for scheme in schemes) or any(
+            target.endswith(".fileloc") for target in files
+        ):
+            # An address of another scheme is handed to the application that claims it, which acts as it opens
+            # (``shortcuts://run-shortcut?name=…`` runs a shortcut), outside Dot's sandbox; a ``.fileloc`` opens the
+            # file it names, an application among them (item 2387).
+            return [
+                _finding("medium", ("privilege",), "opens an address an application acts on, outside Dot's sandbox")
+            ]
+        if (
+            schemes
+            or any(target.endswith(_OPEN_ADDRESS_FILES) for target in files)
+            or any("$" in target or "`" in target for target in files)
+        ):
             # The address leaves the Mac as a request of the browser's or the share's, which the line's words do not
             # show: a run that read outside content may be made to open one (item 2193). One the line makes only as it
             # runs (a variable, a command's output) may be any address.
@@ -3955,6 +3967,29 @@ def _kill_operands(args: list[str]) -> tuple[str, list[str]]:
     if rest[:1] == ["--"]:
         rest = rest[1:]
     return signal, rest
+
+
+def _open_scheme(target: str) -> str | None:
+    """The scheme of ``target`` when ``open`` reads it as an address (item 2387): a word that begins with a scheme and a
+    colon, ``https:host`` as ``https://host``; ``None`` for a path and for a ``file:`` address, which opens the file it
+    names and is judged as that file."""
+    found: re.Match[str] | None = _OPEN_SCHEME.match(target)
+    if found is None or found.group(1) == "file":
+        return None
+    return found.group(1)
+
+
+def _lists_signals(command: str, args: Sequence[str]) -> bool:
+    """Whether ``command`` with ``args`` only lists the signals (item 2386): ``kill`` when ``-l`` or ``-L`` is its first
+    word, as bash and zsh read every word after it as a signal to name; ``killall`` when ``-l`` stands among the options
+    before its first other word, where its getopt stops. A ``-l`` later on is a pid or a process's name to the command,
+    after it has signalled the ones before it. ``pkill -l`` ends processes and prints their names."""
+    if command == "kill":
+        return args[:1] in (["-l"], ["-L"])
+    if command == "killall":
+        options: list[str] = list(takewhile(lambda arg: arg.startswith("-") and arg != "--", args))
+        return "-l" in options
+    return False
 
 
 def _kills_a_group(pids: list[str]) -> bool:
@@ -3982,8 +4017,35 @@ def _open_operands(args: list[str]) -> tuple[list[str], list[str]]:
         elif word == "--args":
             break
         elif not word.startswith("-"):
-            files.append(word.casefold().rstrip("/"))
+            files.append(_open_target(word))
     return apps, files
+
+
+def _open_target(word: str) -> str:
+    """What ``open`` opens for ``word``, without letter case and a trailing slash: a ``file:`` address as the path macOS
+    opens, its ``%`` escapes read and its query and fragment dropped, so that ``file:///tmp/x.command?`` is judged as
+    ``/tmp/x.command`` (item 2387, the independent review of the branch); a path without its ``.`` and ``..`` parts;
+    any other address as written."""
+    folded: str = word.casefold()
+    if _OPEN_SCHEME.match(folded) is not None and not folded.startswith("file:"):
+        return folded.rstrip("/")
+    if _OPEN_SCHEME.match(folded) is None:
+        return _plain_path(folded)
+    try:
+        path: str = urlsplit(folded).path
+    except ValueError:
+        return _plain_path(folded)
+    return _plain_path(unquote(path))
+
+
+def _plain_path(path: str) -> str:
+    """``path`` with its ``.`` and ``x/..`` parts taken out and no trailing slash, as Launch Services resolves it:
+    ``Terminal.app/.`` and ``Terminal.app/Contents/..`` open the application (item 2387, the second independent
+    review of the branch). A word the line makes only as it runs (``$URL/..``, a command's output) is kept as written:
+    its ``..`` is not known until then, and the mark that it may be any address must stay."""
+    if not path or "$" in path or "`" in path:
+        return path.rstrip("/")
+    return posixpath.normpath(path).rstrip("/")
 
 
 def _shell_statements(script: str) -> list[str]:
@@ -4320,11 +4382,13 @@ def _assess_command_body(command: str, args: list[str], scope: ShellScope, given
         # no work of the run's among them (Dot's daemon, the window server, a security agent), so they are destructive
         # outside the workspace as a removal in the home folder is (``engine.preset_verdict``), and ask in every preset.
         # ``-l`` of ``kill`` and ``killall`` lists the signals and a signal 0 only checks that a process is there:
-        # neither ends one (``pkill -l`` ends them and prints their names).
+        # neither ends one (``pkill -l`` ends them and prints their names). Only a ``-l`` the command reads as its
+        # option lists (``_lists_signals``): one after a pid or a name is not (``kill -9 -1 -l`` kills every process
+        # first, the deep review of 2026-12-01).
         signal, pids = _kill_operands(args) if command == "kill" else ("", args)
         # Only pids may follow the 0: a shell reads every signal word in turn and sends the last (``kill -0 -KILL 1``).
         checks: bool = signal == "0" and bool(pids) and all(pid.isdigit() and int(pid) > 0 for pid in pids)
-        if (command != "pkill" and "-l" in args) or checks:
+        if _lists_signals(command, args) or checks:
             return [_finding("safe", (), f"{command} lists signals or checks a process")]
         # A pid the line takes from a command's output (``kill $(pgrep Dot)``, ``pgrep Dot | xargs kill``) is chosen by
         # a name, as ``pkill`` chooses it; a pid of 0 or below one names a process group, or every process the owner

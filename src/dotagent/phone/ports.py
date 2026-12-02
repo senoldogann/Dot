@@ -7,19 +7,21 @@ from collections.abc import Sequence
 from urllib.parse import urlsplit
 
 DEFAULT_PHONE_PORTS: tuple[int, ...] = (8100, 9100)
+# The web's own ports, which an address names when WebDriverAgent sits behind a proxy: never refused (item 2365).
+WEB_PORTS: frozenset[int] = frozenset({80, 443})
 
 
 def phone_ports(wda_urls: Sequence[str]) -> tuple[int, ...]:
-    """:data:`DEFAULT_PHONE_PORTS` and the port each of ``wda_urls`` names, sorted once each. An address that names no
-    port (WebDriverAgent behind a proxy at 80 or 443) adds none: refusing 80 or 443 would refuse the whole web to the
-    browser, the web tools and a run's commands. An address that cannot be read adds nothing: ``[phone] wda_urls`` is
-    checked as it loads."""
+    """:data:`DEFAULT_PHONE_PORTS` and the port each of ``wda_urls`` names, sorted once each. An address at the web's
+    own ports (WebDriverAgent behind a proxy at 80 or 443), written with the port (``https://phone.example:443``) or
+    without, adds none: refusing 80 or 443 would refuse the whole web to the browser, the web tools and a run's
+    commands (item 2365). An address that cannot be read adds nothing: ``[phone] wda_urls`` is checked as it loads."""
     found: set[int] = set(DEFAULT_PHONE_PORTS)
     for url in wda_urls:
         try:
             port: int | None = urlsplit(url).port
         except ValueError:
             continue
-        if port is not None:
+        if port is not None and port not in WEB_PORTS:
             found.add(port)
     return tuple(sorted(found))

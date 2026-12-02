@@ -886,7 +886,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
 | macOS           | `apple_script`, `notify`, `code_fetch`                                                                             |
-| Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
+| Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
 | Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |
 | Office          | `agents_now`, `read_agent_chat` (what the other agents do now and one's chat, item 890), `chats`, `read_chat` (the chats of this Mac, found and read, item 953), `search_chats` (what was said in any of them, found by its words, item 1740), `send_to_chat` (a note to the run at work in one, item 957) |
@@ -1211,7 +1211,9 @@ spent on the wait. It names one condition:
 - a file: it holds when the file is there.
 
 `contains` narrows each one to output, a page or a file that holds a text. The tool checks every `every_s` seconds (2
-to 600, 10 by default) for up to `within_minutes` (60 at most, 10 by default). It also reads `condition` as the
+to 600, 10 by default) for up to `within_minutes` (60 at most, 10 by default). A command may run as long as the wait
+has left, so `sleep 120` within 3 minutes holds after 2 (item 2420); an address that does not answer within 60 s is a
+check that failed. It also reads `condition` as the
 command and a `timeout_s` in seconds as `within_minutes` (item 1340): the names a model on the Claude plan guesses
 before it looks the tool up. It says when the condition held and after
 how many checks, or what the last check saw. On the owner's Mac, the runs of one week slept and polled 131 times in 41

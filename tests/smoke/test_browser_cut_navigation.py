@@ -17,6 +17,7 @@ import pytest_asyncio
 from dotagent.browser.session import BrowserSession, no_runs_at_work
 from dotagent.browser.types import PageView
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
+from dotagent.core.errors import BrowserError
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -126,3 +127,12 @@ async def test_a_cut_navigation_whose_redirect_the_rules_refused_is_tried_once_m
     assert view.url == f"{site}/slow", view.url
     assert "slow page" in view.body
     assert not any("redirected" in note for note in view.notes), view.notes
+
+
+async def test_a_page_answered_with_a_bare_404_says_the_status(browser: BrowserSession, site: str) -> None:
+    """Chrome puts its own error page in place of a 404 with an empty body (net::ERR_HTTP_RESPONSE_CODE_FAILURE): the
+    open says the status rather than a bare "navigation failed" (item 2418)."""
+    with pytest.raises(BrowserError) as failed:
+        await browser.open_url("bare", f"{site}/gone", True)
+
+    assert failed.value.message == "the page got HTTP 404 and an empty body", str(failed.value)

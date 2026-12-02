@@ -6,6 +6,27 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
+| [2423](2423.md) | done | 2026-12-02 | main's prompt surface and first-step budget take item 2415's browser_act line |
+| [2420](2420.md) | done | 2026-12-02 | wait_until lets a command run to the end of the wait, not 60 s |
+| [2418](2418.md) | done | 2026-12-02 | browser_open says the status of a bare error page and a host that does not exist |
+| [2415](2415.md) | done | 2026-12-02 | browser_act says before the call that fill, type and insert write only into their own ref |
+| [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
+| [2393](2393.md) | done | 2026-12-01 | A held phone still keeps its alert tokens and answers Dot's asks |
+| [2389](2389.md) | done | 2026-12-01 | Undo looks at a file again as it puts it back |
+| [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
+| [2387](2387.md) | done | 2026-12-01 | `open` reads an address by its scheme, and one an application acts on asks |
+| [2386](2386.md) | done | 2026-12-01 | A `-l` after a pid or a name no longer makes a kill line read-only |
+| [2371](2371.md) | done | 2026-12-01 | The iPhone's outbox never writes over a file it could not open |
+| [2370](2370.md) | done | 2026-12-01 | A question to Dot Next while a task holds the iPhone fails at once, saying why |
+| [2369](2369.md) | done | 2026-12-01 | Duo Mobile, Okta Verify, KeePassium, Strongbox and 2FAS are secrets apps on the iPhone |
+| [2368](2368.md) | done | 2026-12-01 | A phone step that names a ref lands on the element it is judged on |
+| [2367](2367.md) | done | 2026-12-01 | A phone step's ref no longer presses the like-labelled button of another row |
+| [2366](2366.md) | done | 2026-12-01 | A batch that changes apps no longer ends its own hold while the live view is open |
+| [2365](2365.md) | done | 2026-12-01 | A `[phone] wda_urls` address that writes out port 443 or 80 no longer closes the whole web |
+| [2364](2364.md) | done | 2026-12-01 | A command in the sandbox cannot reach an iPhone through usbmuxd |
+| [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
+| [2361](2361.md) | done | 2026-12-01 | A schedule a run makes can watch its sources, and a run can set what one watches |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
 | [2359](2359.md) | done | 2026-12-01 | Prepared posts are drafts to share, and a Social Media bot drafts them daily |
 | [2358](2358.md) | done | 2026-12-01 | A post card's Share, Reply and Discard, and where its share stands, on the web and the phone |

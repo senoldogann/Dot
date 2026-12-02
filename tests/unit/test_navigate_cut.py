@@ -17,24 +17,41 @@ _ABORT = "Page.goto: net::ERR_ABORTED at http://a.example/start"
 
 class _Page:
     """A tab whose ``goto`` plays a script: each entry is what that call does (``Exception`` raised, or a status), and
-    ``commits`` is the address the tab moves to during that call, if any."""
+    ``commits`` is the address the tab moves to during that call, if any; ``answers`` the HTTP status the server
+    answered the page with during that call, if any."""
 
-    def __init__(self, url: str, script: list[object], commits: dict[int, str] | None = None) -> None:
+    def __init__(
+        self,
+        url: str,
+        script: list[object],
+        commits: dict[int, str] | None = None,
+        answers: dict[int, int] | None = None,
+    ) -> None:
         self.url = url
         self.script = script
         self.commits = commits or {}
+        self.answers = answers or {}
         self.calls = 0
+        self.main_frame = SimpleNamespace(parent_frame=None)
         self.listeners: list[Callable[[Any], None]] = []
+        self.responders: list[Callable[[Any], None]] = []
+
+    def _handlers(self, event: str) -> list[Callable[[Any], None]]:
+        assert event in ("framenavigated", "response"), event
+        return self.listeners if event == "framenavigated" else self.responders
 
     def on(self, event: str, handler: Callable[[Any], None]) -> None:
-        assert event == "framenavigated"
-        self.listeners.append(handler)
+        self._handlers(event).append(handler)
 
     def remove_listener(self, event: str, handler: Callable[[Any], None]) -> None:
-        self.listeners.remove(handler)
+        self._handlers(event).remove(handler)
 
     async def goto(self, url: str, **_: object) -> object:
         step: object = self.script[self.calls]
+        if self.calls in self.answers:
+            request = SimpleNamespace(is_navigation_request=lambda: True)
+            for responder in list(self.responders):
+                responder(SimpleNamespace(frame=self.main_frame, request=request, status=self.answers[self.calls]))
         if self.calls in self.commits:
             self.url = self.commits[self.calls]
             for handler in list(self.listeners):
@@ -118,3 +135,25 @@ async def test_a_download_is_no_page_and_no_failure() -> None:
     page = _Page("about:blank", [PlaywrightError("Page.goto: Download is starting")])
 
     assert await _go(page) == Navigation(None)
+
+
+async def test_an_error_status_with_an_empty_body_says_the_status_and_a_host_not_there_says_so() -> None:
+    """Chrome shows its own error page for a 404 or 403 that comes with no body: the run was told only "navigation
+    failed" and opened the same Reddit address four times (item 2418)."""
+    empty = PlaywrightError("Page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://a.example/start")
+    page = _Page("about:blank", [empty], answers={0: 404})
+    with pytest.raises(BrowserError) as failed:
+        await _go(page)
+    assert failed.value.message == "the page got HTTP 404 and an empty body"
+    assert page.calls == 1
+    assert page.responders == []
+
+    unknown = _Page("about:blank", [PlaywrightError("Page.goto: net::ERR_NAME_NOT_RESOLVED at http://a.example/")])
+    with pytest.raises(BrowserError) as failed:
+        await _go(unknown)
+    assert failed.value.message == "the host name could not be resolved"
+
+    slow = _Page("about:blank", [PlaywrightError("Page.goto: Timeout 1000ms exceeded.")])
+    with pytest.raises(BrowserError) as failed:
+        await _go(slow)
+    assert failed.value.message == "navigation failed"
