@@ -192,7 +192,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--review",
         action="store_true",
-        help="a code review: its chat is kept under Code reviews, apart from your chats",
+        help="a code review: no list of chats shows its chat; a link to it and the chat search reach it",
     )
     run.add_argument("--no-input", action="store_true", help="never prompt; approvals are denied")
     run.add_argument("--thinking", action="store_true", help="show the model's reasoning stream")

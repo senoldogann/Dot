@@ -447,9 +447,7 @@ async def test_dots_own_chats_stand_folded_at_the_foot_and_open_as_the_owner_lea
         await page.context.close()
 
 
-@pytest.mark.parametrize(
-    ("source", "channel", "label"), [("team", "agents", "Bots' work 1"), ("review", "reviews", "Code reviews 1")]
-)
+@pytest.mark.parametrize(("source", "channel", "label"), [("team", "agents", "Bots' work 1")])
 async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_section_of_their_own(
     runtime: Runtime,
     browser: Browser,
@@ -463,7 +461,8 @@ async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_se
 ) -> None:
     """Item 1082: the chat of each agent, where the work Dot sends it goes on, left the days for a section of its own
     at the foot, folded until the owner opens it, as Dot's own work is: the owner found the list full of them. The
-    pre-push hook's reviews too (item 1256)."""
+    pre-push hook's reviews stood so too (item 1256) until item 2464 took them out of every list
+    (``test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar``)."""
     desk: ThreadRecord = await runtime.store.create_thread("Research Desk", source)
     await _done(manager, replies, "Find the opening hours", source, desk.id)
     for width in _WIDTHS:
@@ -479,6 +478,30 @@ async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_se
         await section.locator("> .side-label .side-fold").click()
         await expect(section.locator(".side-chat")).to_have_count(1)
         await _fits(page, f"{width} with the {channel} section")
+        await page.context.close()
+
+
+@pytest.mark.parametrize("source", ["review", "delegate"])
+async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar(
+    runtime: Runtime,
+    browser: Browser,
+    address: str,
+    manager: RunManager,
+    replies: Replies,
+    garden: RunRecord,
+    source: str,
+) -> None:
+    """Item 2464: the pre-push hook's reviews and the helpers' chats are machinery the lead follows, not the owner's
+    conversations; no section of the sidebar holds them, and the Code reviews section is gone."""
+    desk: ThreadRecord = await runtime.store.create_thread("Review of the branch", source)
+    await _done(manager, replies, "Review the pushed commits", source, desk.id)
+    for width in _WIDTHS:
+        page: Page = await _open(browser, address, width)
+        sidebar: Locator = page.locator("#sidebar")
+        await expect(sidebar.locator(".side-chat").first).to_be_visible()
+        await expect(sidebar.get_by_text("Review the pushed commits")).to_have_count(0)
+        await expect(sidebar.get_by_text("Review of the branch")).to_have_count(0)
+        await expect(sidebar.locator(".side-channels section[data-channel=reviews]")).to_have_count(0)
         await page.context.close()
 
 

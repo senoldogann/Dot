@@ -218,8 +218,8 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    when no bot is left, and its Edit renames it, says again what it is for and names its bots in their order, dragged,
    taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
    from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
-   chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents, the pre-push
-   hook's code reviews), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
+   chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents; the pre-push
+   hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
    item 1912, and holds it: a newer chat of the bot shows only in the list, Dot's own work in a section of its own at
    the end, item 1923. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
    stands, strongest first: Needs you in the accent while an approval, a question or a secret waits, Working… shimmering

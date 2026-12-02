@@ -1038,7 +1038,6 @@ const CORE = {
   "side.pinned": "Pinned",
   "side.dotsWork": "Dot's work",
   "side.agentsWork": "Bots' work",
-  "side.reviews": "Code reviews",
   "side.statusQueued": "queued",
   "side.statusRunning": "running",
   "side.statusBlocked": "waiting for you",

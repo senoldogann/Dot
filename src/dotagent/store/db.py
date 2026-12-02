@@ -157,7 +157,7 @@ from dotagent.store.models import (
     WorkOrderStatus,
 )
 from dotagent.store.perf import PerfTable, PerfWindow, read_perf
-from dotagent.store.provenance import note_origin
+from dotagent.store.provenance import UNLISTED_CHAT_SOURCES, note_origin
 from dotagent.store.results import ResultCount, ended_since, routines_since
 from dotagent.store.revisions import COUNTER_KEY as REVISION_COUNTER_KEY
 from dotagent.store.revisions import DELETED_END, DELETED_PREFIX, bump_statements, revision_statements
@@ -2097,6 +2097,19 @@ _CHAT_TASKS_AT_WORK_SQL: str = (
 )
 
 
+# The chats no list shows (item 2464): the pre-push hook's code reviews and the helpers' own chats, which are machinery
+# the lead follows, not conversations of the owner's; a direct link and ``search_chats`` still reach them. One of them
+# that waits on the owner (an ask of its runs or of its helpers', as ``Store.ask_counts`` counts them) is listed while
+# it waits, so that its ask is in sight and counted where every other is.
+_UNLISTED_SQL: str = (
+    " AND thread_id NOT IN (SELECT quiet.id FROM threads AS quiet"
+    f" WHERE quiet.source IN ({', '.join(repr(source) for source in UNLISTED_CHAT_SOURCES)})"
+    " AND NOT EXISTS (SELECT 1 FROM approvals JOIN runs AS asking ON asking.id = approvals.run_id"
+    " LEFT JOIN runs AS above ON above.id = asking.parent_run_id WHERE approvals.status IN ('pending', 'left')"
+    " AND (asking.thread_id = quiet.id OR above.thread_id = quiet.id)))"
+)
+
+
 def _thread_summaries_sql(where: str, order: str) -> str:
     """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
     marks after the seven of the query) and ``order`` after its ORDER BY."""
@@ -2108,7 +2121,8 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
         " AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
         # A lane of a chat (item 1984) is a task of that chat, not a chat of its own.
-        " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL))"
+        " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL)"
+        f"{_UNLISTED_SQL})"
         " SELECT t.id, t.title, t.source, t.created_at, MAX(t.updated_at, r.created_at) AS updated_at,"
         "  t.pinned_at, r.run_count, r.id AS latest_run_id, r.status AS latest_status, r.mode AS latest_mode,"
         "  r.created_at AS latest_created_at, latest.end_reason AS latest_end_reason,"
