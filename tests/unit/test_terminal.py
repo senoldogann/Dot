@@ -19,6 +19,15 @@ def test_a_password_prompt_counts_only_as_the_last_line() -> None:
     assert asks_for_secret("[sudo] password for me:")
     assert not asks_for_secret("Password: \r\nWelcome!\r\n$ ")
     assert not asks_for_secret("Reset your password at https://example.com\r\n>>> ")
+    # Item 2374: a prompt already answered (its line ended) asks no more, a long key path still asks, and a question
+    # that starts with "Pin" is no PIN.
+    assert not asks_for_secret("[sudo] password for owner: \r\n")
+    assert not asks_for_secret("Password:\n")
+    assert asks_for_secret("Enter passphrase for key '/Users/owner/.ssh/id_ed25519_work_account_with_a_long_name_x': ")
+    assert asks_for_secret("Password for 'https://owner@example.com': ")
+    assert asks_for_secret("Enter PIN: ")
+    assert asks_for_secret("PIN for card 1234:")
+    assert not asks_for_secret("Pin this version? [y/N]: ")
 
 
 def test_the_lines_typing_completes_start_with_what_was_typed_before_on_the_line() -> None:

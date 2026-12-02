@@ -167,7 +167,8 @@ you take to answer are not, they have limits of their own), its resident memory 
 a watch, and a single allocation larger than what is read between two looks goes over before it is seen; a process whose
 memory cannot be read for half a second is stopped, as it cannot be limited), what it prints
 (a head and a tail are kept; past 64 MB it is stopped), what it leaves in its scratch folder (256 MB and 5,000 entries; a
-folder over that is emptied before the next code), the run's Stop, and a frame on the bridge that is not a call.
+folder in it that cannot be read counts as over them, as what it holds cannot be counted; a folder over that is
+emptied before the next code, its folders given back their rights first), the run's Stop, and a frame on the bridge that is not a call.
 
 ### It fails closed
 
