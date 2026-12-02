@@ -106,10 +106,21 @@ def test_a_days_runs_and_events_come_to_its_numbers() -> None:
     ]
     # Fluid and cheaper.
     assert _value(rows, "stalls", "") == (4, 4) and _value(rows, "tool_errors", "") == (3, 20)
-    # The owner's runs' tokens (1500) over their goals that ended done (1): a review's are not the owner's.
-    assert _value(rows, "tokens_per_done", "") == (1500.0, 1)
+    # Both owner runs and the helper under an owner run contribute, while the independent review does not.
+    assert _value(rows, "tokens_per_done", "") == (1800.0, 1)
     assert _value(rows, "tokens", "") == (2000, 2000) and _value(rows, "tokens", "delegate") == (300, 300)
     assert _value(rows, "cache_share", "m:a") == (0.9, 1) and _value(rows, "cache_share", "") == (0.45, 2)
+
+
+def test_nested_helpers_count_only_under_owner_goals() -> None:
+    facts: DayFacts = _facts()
+    runs: tuple[DayRun, ...] = (
+        _run("r5", "delegate", "done", "finished", "r3", 75),
+        _run("r6", "delegate", "done", "finished", "r4", 25),
+        *facts.runs,
+    )
+    rows: tuple[DailyMetric, ...] = day_metrics(DAY, facts.model_copy(update={"runs": runs}))
+    assert _value(rows, "tokens_per_done", "") == (1875.0, 1)
 
 
 def test_a_day_with_nothing_has_its_runs_row_of_zero() -> None:
@@ -186,6 +197,9 @@ async def test_a_pass_keeps_each_whole_day_once_in_the_table_and_the_file_and_an
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "images")
     try:
         run: RunRecord = await _runs(store, noon)
+        await store.put_reaction(run.id, "first", "wrong", run.thread_id, noon)
+        await store.put_reaction(run.id, "second", "wrong", run.thread_id, noon)
+        await store.take_reaction(run.id, "second", "wrong", noon + 1)
         seen = await store.add_event(run.id, "first_text", {"seconds": 2.5, "model": "m:a", "says": "message"})
         await store._db.execute("UPDATE events SET ts = ? WHERE id = ?", (noon + 2.5, seen.id))
         await store._db.commit()
@@ -193,6 +207,7 @@ async def test_a_pass_keeps_each_whole_day_once_in_the_table_and_the_file_and_an
         assert kept[-1] == yesterday
         rows: list[DailyMetric] = await store.daily_metrics(yesterday.isoformat())
         assert ("first_text_p50", "", 2.5) in [(row.name, row.dim, row.value) for row in rows]
+        assert _value(tuple(rows), "thumbs_down", "") == (1, 1)
         assert await roll_up(store, path, ZONE, now) == []
         in_file: tuple[DailyMetric, ...] = read_metrics(path)
         assert set(in_file) >= set(rows)

@@ -7984,6 +7984,37 @@ class Store:
         return await self.get_memory(memory_id)
 
     @_writing
+    async def keep_memory_proposal(
+        self, record: MemoryRecord, awake_tags: Sequence[str], when: float, awake_expires_at: float | None
+    ) -> MemoryRecord | None:
+        """Keep a proposal while the note still matches it. Retired notes stay retired and start a fresh rest period."""
+        retired: bool = record.merged_into is not None or record.replaced_by is not None
+        tags: str = ",".join(record.tags if retired else awake_tags)
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE memories SET tags = ?, updated_at = ?, expires_at = ?, rested_at = ?"
+            " WHERE id = ? AND pinned_at IS NULL AND updated_at = ? AND last_used_at IS ? AND rested_at IS ?"
+            " AND merged_into IS ? AND replaced_by IS ? AND expires_at IS ? AND tags = ?",
+            (
+                tags,
+                record.updated_at if retired else when,
+                record.expires_at if retired else awake_expires_at,
+                when if retired else None,
+                record.id,
+                record.updated_at,
+                record.last_used_at,
+                record.rested_at,
+                record.merged_into,
+                record.replaced_by,
+                record.expires_at,
+                ",".join(record.tags),
+            ),
+        )
+        if cursor.rowcount > 0 and not retired:
+            await self._db.execute("UPDATE memories_fts SET tags = ? WHERE id = ?", (fold_search(tags), record.id))
+        await self._db.commit()
+        return await self.get_memory(record.id) if cursor.rowcount > 0 else None
+
+    @_writing
     async def retire_memory(self, memory_id: str, tags: Sequence[str], replaced_by: str) -> MemoryRecord:
         """Put a note aside for the newer note ``replaced_by`` (item 306): it rests with ``tags`` (which hold ``rest``)
         and says what replaced it; its text, its vector and ``updated_at`` stay, as with :meth:`set_memory_tags`."""
@@ -8604,8 +8635,8 @@ class Store:
             " watch = ?, command = ?, enabled = ?,"
             " next_run_at = ?,"
             " runs_failed_in_row = 0, skipped_in_row = 0,"
-            " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"
-            " WHERE id = ?",
+            " last_status = CASE WHEN last_status = 'starting' OR (? = 1 AND last_status LIKE 'switched off:%')"
+            " THEN '' ELSE last_status END WHERE id = ?",
             (name, cron, run_at, goal, mode, *_option_values(options), on, next_run_at, on, schedule_id),
         )
         await self._db.commit()
@@ -8621,13 +8652,28 @@ class Store:
         rows = await self._all("SELECT * FROM schedules ORDER BY created_at", ())
         return [_schedule(row) for row in rows]
 
+    @_writing
     async def due_schedules(self, now: float) -> list[ScheduleRecord]:
+        """The schedules due by ``now``. Switch off an unreadable command once, leaving its raw value for repair."""
+        # Serialize the read and switch-off so concurrent polls do not keep finding the same unreadable row.
         rows = await self._all(
             "SELECT * FROM schedules WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY "
             "next_run_at",
             (now,),
         )
-        return [_schedule(row) for row in rows]
+        due: list[ScheduleRecord] = []
+        for row in rows:
+            record: ScheduleRecord = _schedule(row)
+            if command_unreadable(record):
+                await self._db.execute(
+                    "UPDATE schedules SET enabled = 0, next_run_at = NULL"
+                    " WHERE id = ? AND command IS ? AND enabled = 1 AND next_run_at IS ?",
+                    (record.id, row["command"], row["next_run_at"]),
+                )
+            else:
+                due.append(record)
+        await self._db.commit()
+        return due
 
     @_writing
     async def record_schedule_fire(
@@ -8744,16 +8790,17 @@ class Store:
         return _run(rows[0]) if rows else None
 
     @_writing
-    async def keep_schedule_due(self, schedule_id: str, next_run_at: float, fired_at: float) -> None:
+    async def keep_schedule_due(self, schedule_id: str, next_run_at: float, fired_at: float, status: str) -> bool:
         """A one-time firing at ``fired_at`` whose run did not start: due again at ``next_run_at`` and switched on, as
         it was before :meth:`record_schedule_fire` gave it no next time (item 351). A schedule changed since that
-        firing (given a time, switched on, fired again) is left as it is."""
-        await self._db.execute(
-            "UPDATE schedules SET next_run_at = ?, enabled = 1"
-            " WHERE id = ? AND last_run_at = ? AND next_run_at IS NULL AND enabled = 0",
-            (next_run_at, schedule_id, fired_at),
+        firing (edited, switched off or fired again) is left as it is. Whether the firing was put back."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE schedules SET next_run_at = ?, enabled = 1, last_status = ?"
+            " WHERE id = ? AND last_run_at = ? AND next_run_at IS NULL AND enabled = 0 AND last_status = 'starting'",
+            (next_run_at, status, schedule_id, fired_at),
         )
         await self._db.commit()
+        return cursor.rowcount > 0
 
     @_writing
     async def release_schedule_fire(self, found: ScheduleRecord, fired_at: float, next_run_at: float | None) -> bool:
@@ -8867,8 +8914,8 @@ class Store:
             "UPDATE schedules SET enabled = ?, next_run_at = ?,"
             " runs_failed_in_row = CASE WHEN ? = 1 THEN 0 ELSE runs_failed_in_row END,"
             " skipped_in_row = CASE WHEN ? = 1 THEN 0 ELSE skipped_in_row END,"
-            " last_status = CASE WHEN ? = 1 AND last_status LIKE 'switched off:%' THEN '' ELSE last_status END"
-            " WHERE id = ?",
+            " last_status = CASE WHEN last_status = 'starting' OR (? = 1 AND last_status LIKE 'switched off:%')"
+            " THEN '' ELSE last_status END WHERE id = ?",
             (on, next_run_at, on, on, on, schedule_id),
         )
         await self._db.commit()

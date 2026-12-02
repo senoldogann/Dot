@@ -169,7 +169,7 @@ export function proposedSection(hooks) {
     );
     rows.replaceChildren(
       ...view.items.map((item) => {
-        const keep = el("button", { class: "btn ghost sm", type: "button", title: t("memorylife.keepThisNoteItWakes") }, icon("check"), t("memorylife.keep"));
+        const keep = el("button", { class: "btn ghost sm", type: "button" }, icon("check"), t("memorylife.keep"));
         keep.addEventListener("click", () => attempt(() => decide("keep", [item.record.id], keepWords)));
         const forget = el("button", { class: "btn ghost sm", type: "button", title: t("memorylife.forgetThisNoteItGoes") }, icon("trash"), t("memorylife.forget"));
         forget.addEventListener("click", () => attempt(() => forgetOne(item)));

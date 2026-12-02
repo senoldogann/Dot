@@ -130,8 +130,9 @@ def render_saved(result: Replacing) -> str:
         lines.extend(f"- {render_note(record)}" for record in result.replaced)
     if result.kept:
         lines.append(
-            "These notes of the same fact stay as they are, since the owner wrote or approved them or this run read "
-            "outside content; to change one, use memory_update (the owner decides) or tell the owner:"
+            "These notes of the same fact stay as they are: they may outlast the new note, belong to the owner, or "
+            "be protected from an update based on outside content. To correct one permanently, use memory_update "
+            "(the owner decides) or tell the owner:"
         )
         lines.extend(f"- {render_note(record)}" for record in result.kept)
     if saved.similar:

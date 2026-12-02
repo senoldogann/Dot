@@ -48,7 +48,8 @@ pinning one that rests wakes it. A note that rests says since when ("Resting sin
 reflection merged into another says "Merged into another note", and the note that merged them says "Merged from 2
 notes" and has **Undo the merge** in its **…**: the notes it took in wake apart and the merged note goes to the trash.
 **Proposed to forget** is a card above the notes, there while a note has rested for `[memory] forget_after_days`
-(90): each note with **Keep** (it wakes, and is proposed again only after as long a rest) and **Forget**, and
+(90): each note with **Keep** and **Forget**. Keep wakes an ordinary resting note, or restarts the rest period of a
+note that was merged or replaced, leaving it retired. The card also offers
 **Forget all N**, which asks first and forgets the notes the card lists, all in sight in a box that scrolls. Nothing
 is forgotten before you press one of them. A note you forget (there, in the list, with `dotx memory forget`, or by
 the bot's `memory_forget`) is not deleted: it waits in the trash for `[memory] trash_days` (30), listed as
@@ -72,7 +73,8 @@ dotx memory search --limit 5 how do I like my answers
 dotx memory list --order used   # changed (the default), used, most_used or least_used
 dotx memory forget NOTE_ID      # to the trash for [memory] trash_days, not deleted
 dotx memory proposals           # the notes that rested for [memory] forget_after_days and wait for your yes
-dotx memory forget --proposed   # forget them all (they go to the trash); dotx memory keep NOTE_ID... wakes some
+dotx memory forget --proposed   # send all listed proposals to the trash
+dotx memory keep NOTE_ID...     # keep selected notes that are still proposed
 dotx memory trash               # the notes you forgot, with when each is deleted for good
 dotx memory restore NOTE_ID     # bring one back from the trash, awake (dotx memory purge NOTE_ID deletes it for good)
 dotx memory pin NOTE_ID         # a pinned note never rests (dotx memory unpin NOTE_ID takes it off)
@@ -232,9 +234,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
   and your notes, the pinned ones (the standing ones among them) and the lessons you saved are never among them.
   **Forget** and **Forget all** (`POST /api/memories/proposals/forget`, `dotx memory forget --proposed`) name the
   notes by the ids the page showed, so a note that became a proposal after the page was drawn is not forgotten
-  unseen; **Keep**
-  (`POST /api/memories/proposals/keep`, `dotx memory keep`) wakes a note, which is proposed again only after as
-  long a rest. A note you forget, from there or from any other Forget, goes to the trash for `trash_days` (30),
+  unseen. **Keep** (`POST /api/memories/proposals/keep`, `dotx memory keep`) also acts only on current proposals
+  and reports the skipped IDs. It wakes an ordinary note or gives a merged or replaced note another rest period
+  while leaving it retired. A note you forget, from there or from any other Forget, goes to the trash for `trash_days` (30),
   whole with its embedding: `GET /api/memories/trash` and `dotx memory trash` list it (the newest 200, and say how
   many notes the trash holds in all), `POST /api/memories/trash/{id}/restore` and `dotx memory restore` bring it
   back awake, `DELETE /api/memories/trash/{id}` and `dotx memory purge` delete it at once, and the reflection
@@ -294,7 +296,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   Memory page) and keeps its words and the day it began to rest (`rested_at`, "Resting since"), which is the day it
   stopped being true. Nothing is deleted: the page lists it among the notes that rest, pinning it or taking its `rest`
   tag off wakes it, and after `forget_after_days` it is only ever proposed to be forgotten. A search and the notes a run starts with
-  pass over it, so the run reads the fact as it stands; the answer to the save lists what it replaced. A note saved
+  pass over it, so the run reads the fact as it stands; the answer to the save lists what it replaced. A note that
+  expires sooner than an older note leaves the older note in place. A note saved
   again with the words of one that rests is said now: it wakes, takes the subject when it has none (a note keeps the
   subject it was given), and the other notes of its subject rest (the city that was Oulu, then Helsinki, said to be
   Oulu again is Oulu); a run that read outside content gives a clean note no subject and puts no clean note aside,
@@ -466,8 +469,8 @@ nothing to wake for*, which is not counted as a skipped firing. `{"wake": true}`
 goal followed by the output in a fence (cut at 8,000 characters): a check may read what others wrote (a page, a feed,
 a price), so the output is data, never an instruction, and the run starts tainted, as a watcher's does. Anything else
 is a failure, never taken as quiet: a file that is not there or not executable, an exit code other than 0, a check that
-runs past its 30 seconds, a last line that is not one of the two. The firing is skipped with *skipped: its check
-failed:* and the reason (with the end of what it wrote to stderr), and you are told as of a missed firing (once while
+runs past its 30 seconds (Dot stops its process group), or a last line that is not one of the two. The firing is
+skipped with *skipped: its check failed:* and the reason (with the end of what it wrote to stderr), and you are told as of a missed firing (once while
 it fails the same way). **Run now** runs the check too, for its output, and starts the task whatever it says; a check
 that fails there is the error the page shows. A one-time schedule takes no check, and the name must be a plain file
 name (letters, digits, `.`, `-`, `_`), checked to be an executable file when the schedule is saved. Only you set it,
@@ -543,7 +546,7 @@ A schedule held by an agent whose tools do not include `shell` cannot hold a com
 a firing of one made before ends failed without running it ("this schedule's agent may not run commands"), by the
 same bound that keeps the shell from that agent's own runs. A command the store cannot read switches its schedule off
 (its status says why, it shows no next time and never fires, nor by **Run now** or its hook, which answer 409), and a
-`PATCH` of it must send `command`: a new one, or `null` with a goal; it stays off until you switch it on.
+`PATCH` of it must send `command`: a new one, or `null` with a goal; the scheduler switches it off in the store, and after repair it stays off until you switch it on.
 
 **A reply goes to the chat it belongs to** (item 926). When a run sends a message for you (a mail's Send, a mail
 command, a script), Dot keeps the mail addresses that step and the run's calls so far named (the field To, a command's
@@ -652,7 +655,7 @@ earlier runs.
   run cannot start (see the notifications under the web UI). A one-time schedule has no next time and is never
   dropped: overdue, it fires late, however late, and its run
   reads first when it was due and when it starts. One whose run could not start stays due and is tried again a minute
-  later, then after twice as long each time, an hour at the most. One whose firing a crash cut before its run was under
+  later, then after twice as long each time, an hour at the most, unless you switched it off while it was starting. One whose firing a crash cut before its run was under
   way is due again at the time it fired once the scheduler starts, unless its run had been made (item 386).
 - A schedule's task is tried once more on its own (item 1206, `scheduler/recovery.py`) when Dot's restart or crash cut
   it off, an error of the model service that may pass ended it (a broken connection, a 429 or 5xx, an answer out of
@@ -668,8 +671,10 @@ earlier runs.
   whose action the policy flagged as a message or mail, a post, an upload, a payment or a release (whether or
   not it went through), a work order or a task handed to another bot, a call the cut left unfinished that may have
   been one (or that cannot be told), or a helper's call without a result. A try is never tried again either, nor a
-  task the plan's limit stopped without saying when it resets or for longer than 12 hours. Each of those is told to
-  you (a notification whose tap opens the task, whatever the schedule's level of notices), and the schedule says
+  task the plan's limit stopped without saying when it resets or for longer than 12 hours. A task whose first message
+  came from outside, such as a hook call or a precheck's output, is also left alone, since a new firing would lose that
+  input. Each of those is told to you (a notification whose tap opens the task, whatever the schedule's level of
+  notices), and the schedule says
   `not tried again: …`; so is a try that could not start, one that Dot was off for longer than `catch_up_s` past its
   time, and one due while the emergency stop is engaged. A firing of the schedule (on time, late, by hand or by the
   market) replaces a try still waiting, and a try waiting while a run of the schedule works, or for a schedule
