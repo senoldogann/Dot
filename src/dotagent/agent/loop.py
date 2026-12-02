@@ -449,8 +449,11 @@ NOT_FOR_DELEGATED_RUNS: frozenset[str] = frozenset(
 _UNASKED_SOURCES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION_SOURCE, RESUME_SOURCE, "background"}
 
 _SUMMARY_ATTEMPTS: int = 3
-# The most skills named under a message, besides those the instructions list (item 404).
+# The most skills named under a message (item 404), and how many of the best fitting are named though the instructions
+# list them too (item 2436): the owner's last week called the skill tool in 7 % of 199 runs with the skills listed in
+# the middle of a 49 KB prompt, and a message with nothing under it about them.
 _TURN_SKILLS_MOST: int = 6
+_TURN_SKILLS_BEST: int = 3
 _QUERY_EARLIER_RUNS: int = 3
 _SUMMARY_TRANSCRIPT_CHARS: int = 120_000
 # A run whose model could not be reached waits and asks the same step again (item 158): the events that say so, and the
@@ -2022,10 +2025,15 @@ async def gather_prompt_facts(
 
 
 def turn_skills(facts: PromptFacts) -> list[Skill]:
-    """The skills that fit the run's goal and that its instructions do not list, handed under its message (item 404),
-    at most :data:`_TURN_SKILLS_MOST`."""
+    """The skills that fit the run's goal, handed under its message (items 404 and 2436), at most
+    :data:`_TURN_SKILLS_MOST`: the :data:`_TURN_SKILLS_BEST` best fitting, and then those its instructions do not
+    list. None when the instructions list every skill the run has, since nothing then fits better than the rest."""
+    if facts.fitting.left == 0:
+        return []
     listed: set[str] = {skill.name for skill in facts.listing.skills}
-    return [skill for skill in facts.fitting.skills if skill.name not in listed][:_TURN_SKILLS_MOST]
+    best: list[Skill] = list(facts.fitting.skills[:_TURN_SKILLS_BEST])
+    rest: list[Skill] = [skill for skill in facts.fitting.skills[_TURN_SKILLS_BEST:] if skill.name not in listed]
+    return [*best, *rest][:_TURN_SKILLS_MOST]
 
 
 async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence[ToolSpec]) -> PromptInputs:

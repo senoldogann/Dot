@@ -12,6 +12,7 @@ import dataclasses
 import json
 import os
 import re
+import shutil
 import stat
 import sys
 import time
@@ -547,6 +548,58 @@ async def test_a_run_on_the_plan_is_told_dots_own_system_prompt_and_the_skills_o
     assert "use_tools" not in prompt
     first: str = await asyncio.to_thread((room.record / "first.json").read_text, encoding="utf-8")
     assert "How this run was started" in first
+    # Every skill the run has is in the prompt: nothing fits better than the rest, so none is repeated under the goal.
+    assert "Skills that fit this message" not in first
+
+
+async def test_a_run_on_the_plan_has_the_skill_tool_defined_from_the_start(room: Room) -> None:
+    """Item 2436: Claude Code looks a tool up before it knows its arguments; the skill tool, which a run calls with
+    nothing but a name, is among those whose definitions are in the prompt at once, as every tool of the core group."""
+    await asyncio.to_thread(_write_skill, Path(os.environ["DOT_HOME"]))
+    ended: RunRecord = await _run(room, "Write a note in the workspace.")
+    assert ended.status == "done", ended.result
+    loaded: dict[str, object] = await asyncio.to_thread(_json, room.record / "door-tools.json")
+    assert loaded["skill"] is True
+
+
+_FILLERS: int = 25
+
+
+def _write_filler_skills(home: Path) -> list[Path]:
+    """More skills than a run's instructions list (``[skills] listed``, 20), none about a report, so that the skills
+    that fit a goal are ranked among them. Blocking."""
+    folders: list[Path] = []
+    for number in range(_FILLERS):
+        folder: Path = home / "skills" / f"filler-{number}"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "SKILL.md").write_text(
+            f'---\nname: filler-{number}\ndescription: "Sort the zebra-{number} paperwork."\n---\n# Filler\n\nx\n',
+            encoding="utf-8",
+        )
+        folders.append(folder)
+    return folders
+
+
+async def test_a_run_on_the_plan_is_told_under_its_message_which_skills_fit_it_though_the_prompt_lists_them(
+    room: Room,
+) -> None:
+    """Item 2436: 7 % of 199 runs of the owner's last week called the skill tool, 3 of 93 on the plan. The skill tool
+    was defined and the prompt listed the skills, but the one place a model looks at, under the owner's message, said
+    nothing of a skill the prompt already listed. It names the best fitting ones now, with no pick from the owner."""
+    home: Path = Path(os.environ["DOT_HOME"])
+    await asyncio.to_thread(_write_skill, home)
+    fillers: list[Path] = await asyncio.to_thread(_write_filler_skills, home)
+    try:
+        ended: RunRecord = await _run(room, "Write the weekly report.")
+    finally:
+        for folder in fillers:
+            await asyncio.to_thread(shutil.rmtree, folder)
+    assert ended.status == "done", ended.result
+    started: dict[str, object] = await asyncio.to_thread(_json, room.record / "started.json")
+    assert f"- {_SKILL}: Write the weekly report as the owner likes it." in str(started["prompt"])
+    first: str = await asyncio.to_thread((room.record / "first.json").read_text, encoding="utf-8")
+    assert "Skills that fit this message" in first and f"- {_SKILL}: Write the weekly report" in first
+    assert "filler-" not in first
 
 
 async def test_a_run_on_the_plan_keeps_dots_plan_with_the_plans_tools(room: Room) -> None:
