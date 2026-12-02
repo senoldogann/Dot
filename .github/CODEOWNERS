@@ -1,0 +1,45 @@
+# The high-risk paths of REVIEW.md's "Risk tiers": everything under its "Always needs a human" (item 2429). A change to
+# any of them needs the owner's review whatever else passed, once branch protection requires a code owner's review.
+# tests/unit/test_codeowners.py fails when a path of that list has no line here.
+
+# The policy, the shell guard, the sandbox and pre-approved spending.
+/src/dotagent/policy/ @senoldogann
+# The gate of every step, the owner's approvals and the review model's verdicts.
+/src/dotagent/agent/gate.py @senoldogann
+/src/dotagent/agent/approvals.py @senoldogann
+/src/dotagent/agent/review.py @senoldogann
+# The vault and the secrets Dot holds for the owner.
+/src/dotagent/vault/ @senoldogann
+/src/dotagent/secrets.py @senoldogann
+# Who the daemon answers: its guard, the pairing of phones, the routes of the keys.
+/src/dotagent/server/guard.py @senoldogann
+/src/dotagent/server/pairing.py @senoldogann
+/src/dotagent/server/routes_keys.py @senoldogann
+# What taking a run's changes back writes.
+/src/dotagent/undo/ @senoldogann
+# The desktop app's permissions and the commands its manifest names.
+/desktop/src-tauri/capabilities/ @senoldogann
+/desktop/src-tauri/tauri.conf.json @senoldogann
+/desktop/src-tauri/build.rs @senoldogann
+# The installer and the programs the app carries.
+/desktop/src-tauri/src/installer.rs @senoldogann
+/desktop/src-tauri/src/installer/ @senoldogann
+/desktop/fetch-tools.sh @senoldogann
+/desktop/tools.lock @senoldogann
+# The release: what it builds, signs and publishes, and the changelog it folds.
+/desktop/release.sh @senoldogann
+/scripts/fold_changes.py @senoldogann
+# Everything under .github/: the checks, the actions they share, the scanners' and the dependency bot's settings, who
+# must approve what, and the cloud agents' instructions. The issue and pull request templates alone need no owner.
+/.github/ @senoldogann
+/.github/ISSUE_TEMPLATE/
+/.github/pull_request_template.md
+# Dot's dependencies.
+/pyproject.toml @senoldogann
+# The rules every review applies, and the pull request reviewer that writes dot/review.
+/REVIEW.md @senoldogann
+/src/dotagent/pr_review/ @senoldogann
+# What the agents that work here take as their instructions, settings and hooks, the pre-push review among them.
+/CLAUDE.md @senoldogann
+/CONTRIBUTING.md @senoldogann
+/.claude/ @senoldogann
