@@ -2465,7 +2465,9 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         if cancel.load(Ordering::SeqCst) {
             return cut(&error);
         }
-        let after = put_back(ctx, &runtime, before, installed.as_deref(), &log, &attempt);
+        // What the metadata folder names now: uv may have named the new version before it failed.
+        let package = installed_version(&runtime);
+        let after = put_back(ctx, &runtime, before, package.as_deref(), &log, &attempt);
         if cancel.load(Ordering::SeqCst) {
             // The put back's commands were skipped or ended, so its words would say a failure that is only a cut.
             return cut(&format!(
@@ -2556,9 +2558,9 @@ fn version_before<'a>(installed: Option<&'a str>, marker: &'a str, app: &str) ->
 /// download that failed is no reason to take the newest of the day), and started once more. The pins are versions: the
 /// app carries this version's wheel and not the older one's, and `uv pip install --constraints` does not check hashes.
 /// `installed` is read from a folder's name, so a version that is not one (`release_version`) is not handed to uv at
-/// all. `package` is the version the package's metadata folder names: when it is not `installed` (a redo of an upgrade
-/// that was cut), an environment that still starts holds part of the new version, and is left as it is for the next
-/// start's redo. The words say what is left, for the person.
+/// all. `package` is the version the package's metadata folder names after the failed `uv`: when it is not `installed`
+/// (uv named the new version, or removed the old one, before it failed, or a redo of an upgrade that was cut), an
+/// environment that still starts holds part of the new version, and is left as it is for the next start's redo. The words say what is left, for the person.
 fn put_back(
     ctx: &Context,
     runtime: &Runtime,

@@ -1974,7 +1974,7 @@ the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the wind
   imports what the daemon is made of), and when it does not start, installs the version that was there before, under the
   same constraints (without them only when uv says that older version cannot be installed under these, which the log
   says; a version it cannot read is not installed), and starts it again. The dialog says what is left: the package as it
-  was, put back, left as it is for the next start (a redo that failed and still starts), or, when even that failed,
+  was, put back, left as it is for the next start (it still starts, but uv had begun to replace it), or, when even that failed,
   that Dot will not start until it is installed again. The marker says the
   older version throughout, so that the next start of the app tries the upgrade again. The marker's version is the
   upgrade that finished: it is written once `uv` ended well, and the daemon is asked to restart only after it is

@@ -57,7 +57,7 @@ impl Drop for Scratch {
 /// `--constraints`; a requirements entry whose hash is 64 zeros, when the command has `--require-hashes`, which is
 /// what a wrong hash does to `uv pip sync`. With `hang-uv` it names the new version's metadata folder and then waits,
 /// as a `uv` that the app's exit cuts part way; with `hang-uv-bare` it waits once it removed the old version's
-/// folder and before it names the new one.
+/// folder and before it names the new one; with `fail-uv-named` it fails once it named the new one.
 const FAKE_UV: &str = r#"#!/bin/sh
 root=$(cd "$(dirname "$0")/.." && pwd)
 echo "uv $*" >> "$root/calls.log"
@@ -124,6 +124,10 @@ rmdir "$site"/dotagent_macos-*.dist-info 2>/dev/null
 if [ -e "$root/hang-uv-bare" ]; then exec sleep 30; fi
 mkdir "$site/dotagent_macos-$version.dist-info"
 if [ -e "$root/hang-uv" ]; then exec sleep 30; fi
+if [ -e "$root/fail-uv-named" ]; then
+  echo "error: Failed to install: connection reset" >&2
+  exit 1
+fi
 cp "$root/fake-python" "$env/bin/python"
 cp "$root/fake-python" "$env/bin/dotx"
 chmod 755 "$env/bin/python" "$env/bin/dotx"
@@ -137,7 +141,8 @@ echo "Installed 1 executable: dotx"
 /// it to. `service install` fails when the test asks: `fail-service-early` before it made anything (launchctl refused
 /// the job), `fail-service-late` after the job is loaded (the daemon did not answer within the minute the real one
 /// waits for it). With `hang-import` the import of the daemon waits, as the put back's start that the app's exit cuts;
-/// with `hang-restart` the restart takes a second and then leaves `restarted`, so that a restart that was ended shows.
+/// with `hang-restart` the restart takes half a second and then leaves `restarted`, so that a restart that was ended
+/// shows.
 const FAKE_PYTHON: &str = r#"#!/bin/sh
 home=$(cd "$(dirname "$0")/../../../.." && pwd)
 root=$(dirname "$home")
@@ -189,7 +194,7 @@ EOF
     fi;;
   "service restart")
     if [ -e "$root/hang-restart" ]; then
-      sleep 1
+      sleep 0.5
       : > "$root/restarted"
     fi;;
 esac
@@ -1677,8 +1682,9 @@ fn an_upgrade_cut_after_uv_removed_the_old_package_is_done_again_at_the_next_sta
 }
 
 /// An upgrade to 0.2.0 from 0.1.0 that runs on its own thread, and the app that quits once a command of it that starts
-/// with `call` is under way: what the upgrade said, and how long the quit took.
-fn quit_at(fixture: &Fixture, call: &str) -> (Option<String>, Duration) {
+/// with `call` is under way: what the upgrade said, how long `stop` took, and whether the restart had finished when it
+/// returned.
+fn quit_at(fixture: &Fixture, call: &str) -> (Option<String>, Duration, bool) {
     let mut ctx = fixture.ctx.clone();
     ctx.version = "0.2.0".to_string();
     let installer = Installer::new(Some(ctx));
@@ -1691,13 +1697,14 @@ fn quit_at(fixture: &Fixture, call: &str) -> (Option<String>, Duration) {
     }
     let quit = Instant::now();
     installer.stop();
+    let took = quit.elapsed();
+    let restarted = fixture.scratch.path("restarted").exists();
     let said = upgrade
         .join()
         .expect("the upgrade's thread")
         .expect("a quit is no failure to tell");
-    let took = quit.elapsed();
     assert!(!installer.shared.upgrading.load(Ordering::SeqCst));
-    (said, took)
+    (said, took, restarted)
 }
 
 #[test]
@@ -1705,12 +1712,15 @@ fn a_quit_while_the_daemon_is_asked_to_restart_waits_for_the_restart() {
     let fixture = Fixture::new("upgrade-quit-restart");
     complete_install(&fixture, "0.1.0");
     fixture.scratch.write("hang-restart", "");
-    let (said, took) = quit_at(&fixture, "python -P -m dotagent service restart");
-    // The marker says 0.2.0, so the restart is never done again: the quit neither skips nor ends it.
+    let (said, took, restarted) = quit_at(&fixture, "python -P -m dotagent service restart");
+    // The marker says 0.2.0, so the restart is never done again: the quit neither skips nor ends it, and `stop`
+    // returns only once it finished.
+    assert!(
+        restarted,
+        "stop returned after {took:?}, before the restart finished"
+    );
     let said = said.expect("the upgrade is said");
     assert!(said.contains("is 0.2.0 now"), "{said}");
-    assert!(took < Duration::from_secs(3), "stop waited {took:?}");
-    assert!(fixture.scratch.path("restarted").exists());
     assert_eq!(
         fixture.marker().map(|marker| marker.version),
         Some("0.2.0".to_string())
@@ -1723,11 +1733,12 @@ fn a_quit_while_a_failed_upgrade_is_put_back_is_a_cut_and_done_again_at_the_next
     complete_install(&fixture, "0.1.0");
     fixture.scratch.write("fail-uv", "");
     fixture.scratch.write("hang-import", "");
-    let (said, took) = quit_at(&fixture, "python -P -c import dotagent.server.daemon");
+    let (said, took, restarted) = quit_at(&fixture, "python -P -c import dotagent.server.daemon");
     // A cut, not a put back that failed: no dialog, nothing installed again, and the marker left at 0.1.0.
     let said = said.expect("the cut is said");
     assert!(said.contains("stopped as the app quit"), "{said}");
     assert!(took < Duration::from_secs(3), "stop did not end the import");
+    assert!(!restarted);
     assert_eq!(
         fixture.calls(),
         [
@@ -1747,6 +1758,22 @@ fn a_quit_while_a_failed_upgrade_is_put_back_is_a_cut_and_done_again_at_the_next
         .expect("the upgrade works")
         .expect("there was something to do");
     assert!(said.contains("is 0.2.0 now"), "{said}");
+}
+
+#[test]
+fn a_first_upgrade_that_named_the_new_version_and_failed_is_not_called_the_old_version() {
+    let fixture = Fixture::new("upgrade-fails-named");
+    complete_install(&fixture, "0.1.0");
+    fixture.scratch.write("fail-uv-named", "");
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
+    assert!(words.contains("left as it is"), "{words}");
+    assert!(!words.contains("still 0.1.0"), "{words}");
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.1.0".to_string())
+    );
 }
 
 #[test]
