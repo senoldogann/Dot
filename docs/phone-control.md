@@ -46,7 +46,9 @@ a helper asks for itself. `GET /api/phone/lease` says who holds it and which que
 While a task holds the phone, the daemon serves no write made with that phone's own key (item 2338): an approval
 answered, a message or a share sent, free mode or the rule switched from it is refused with 403, "Dot is using this
 iPhone for a task", whatever screen of the phone it came from. Reads are served, and so is `/api/phone/lease`, where
-you take the phone back. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
+you take the phone back, and Dot Next's own plumbing (item 2393): the tokens APNs gives it for its alerts and Live
+Activities, and the answer to an ask Dot put to the phone (a calendar's events, a reminder made), which is the phone's
+data, not your answer. Its notification choices, a pairing and a payment key are yours and stay refused. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
 (item 2344): which of them a task drives is not known for sure. The Mac and the web UI on a computer answer as before.
 
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
@@ -114,7 +116,9 @@ WebDriverAgent stops away from home, Dot cannot start it again until the phone i
 
 **WebDriverAgent has no password and listens on every network of the phone.** Whoever reaches its port can drive the
 phone: a program on your Mac (the sandbox of a run's processes denies ports 8100 and 9100 and the port of each `[phone]
-wda_urls` address at every address, items 2337 and 2345, and Dot's browser and web tools refuse them, item 2343; an
+wda_urls` address at every address, items 2337 and 2345, and usbmuxd's socket, which forwards the phone's ports over
+a cable or Wi-Fi sync, and CoreDevice's services, through which `devicectl` launches an app on the phone,
+item 2364, and Dot's browser and web tools refuse them, item 2343; an
 address in `wda_urls` that names no port, WebDriverAgent behind a proxy on 80 or 443, is guarded by none of this, and a
 run you started in yolo has no sandbox), and anyone on the same
 Wi-Fi as the phone, in a café or a hotel. Run
