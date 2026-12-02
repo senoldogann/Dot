@@ -790,7 +790,7 @@ a run, and neither asks you:
     for you, which no run waits on, says to write the code in the chat instead, whose next run reads it; a note a
     command that cannot ask declines a card with is never taken for your words.
   - **Several on one card (item 2040).** A run that needs things that go together (an App Store Connect key's issuer
-    id, key id and `.p8` file) asks for them on one card with `fields` (2 to 4), each with the name its commands read
+    id, key id and `.p8` file) asks for them on one card with `fields` (1 to 4; one field is one secret, as `name` is), each with the name its commands read
     it as, shown on the card. A field is typed in a box that shows no letter (`secret`), in one that shows no letter
     until you press Show (`text`, an id you copy: the run chooses the kind, so an id's box starts hidden too), or as a
     key file you pick (`file`: a key in PEM alone, `.p8`, `.pem`, `.key`, at most 16 KB, its text in `$NAME`, no file

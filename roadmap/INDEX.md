@@ -13,6 +13,9 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2418](2418.md) | done | 2026-12-02 | browser_open says the status of a bare error page and a host that does not exist |
 | [2415](2415.md) | done | 2026-12-02 | browser_act says before the call that fill, type and insert write only into their own ref |
 | [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
+| [2412](2412.md) | done | 2026-12-02 | code_run's title and finish's success come before their long field |
+| [2411](2411.md) | done | 2026-12-02 | ask_secret takes one field in fields |
+| [2410](2410.md) | done | 2026-12-02 | A tool's words name the parameter they point to |
 | [2408](2408.md) | done | 2026-12-02 | The desktop shell accepts its daemon's exact IPv6 origin |
 | [2407](2407.md) | done | 2026-12-02 | Keeping a retired note preserves its history and a temporary note leaves longer-lived facts in place |
 | [2406](2406.md) | done | 2026-12-02 | Code mode cleans up a cancelled bridge and probes each protected path set |

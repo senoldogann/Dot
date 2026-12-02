@@ -74,7 +74,7 @@
       "additionalProperties": false,
       "properties": {
         "fields": {
-          "description": "Instead of name: 2-4 that go together.",
+          "description": "Instead of name: 1-4 on one card, each its own name.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -973,8 +973,8 @@
         }
       },
       "required": [
-        "code",
-        "title"
+        "title",
+        "code"
       ],
       "type": "object"
     }
@@ -1641,8 +1641,8 @@
         }
       },
       "required": [
-        "answer",
-        "success"
+        "success",
+        "answer"
       ],
       "type": "object"
     }
@@ -1997,7 +1997,7 @@
     }
   },
   {
-    "description": "Forget a saved note by its id, for example because it is outdated or wrong. It is no longer recalled or found: it goes to the owner's trash, where it waits some days and the owner can restore it (you cannot). For a fact that changed, save the new one under the old note's subject (forget it if it has none).",
+    "description": "Forget a saved note by its memory_id, for example because it is outdated or wrong. It is no longer recalled or found: it goes to the owner's trash, where it waits some days and the owner can restore it (you cannot). For a fact that changed, save the new one under the old note's subject (forget it if it has none).",
     "name": "memory_forget",
     "parameters": {
       "additionalProperties": false,
@@ -3024,7 +3024,7 @@
     }
   },
   {
-    "description": "Delete a schedule by its id, for example because it is no longer wanted or to replace it.",
+    "description": "Delete a schedule by its schedule_id, the id schedule_list shows, for example because it is no longer wanted or to replace it.",
     "name": "schedule_delete",
     "parameters": {
       "additionalProperties": false,
