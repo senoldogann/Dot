@@ -76,13 +76,20 @@ async def _show(run: RunRecord, runs: int, plan: list[UndoStep], folders: list[P
 
 
 async def _undo(run: RunRecord, plan: list[UndoStep], steps: list[UndoStep], folders: list[Path], root: Path) -> int:
-    await asyncio.to_thread(apply_undo, steps, root)
-    # On record for the autonomy scorecard's revert rate (item 2425).
-    store: Store = await Store.open(db_path(), screenshots_dir())
+    # One step at a time, so that what went back is known when a later step fails, and is on record for the autonomy
+    # scorecard's revert rate whatever happens next (item 2425); the failure is raised after it.
+    done: list[UndoStep] = []
     try:
-        await record_reverts(store, steps, "undo")
+        for step in steps:
+            await asyncio.to_thread(apply_undo, [step], root)
+            done.append(step)
     finally:
-        await store.close()
+        if done:
+            store: Store = await Store.open(db_path(), screenshots_dir())
+            try:
+                await record_reverts(store, done, "undo")
+            finally:
+                await store.close()
     removed: list[Path] = await asyncio.to_thread(remove_empty_dirs, folders)
     left: list[UndoStep] = [step for step in plan if step.state in ("conflict", "cannot") and step not in steps]
     log.info(

@@ -22,7 +22,7 @@ async def cmd_autonomy_report(command: AutonomyReportCommand) -> int:
     tasks: tuple[TaskOutcome, ...] = await asyncio.to_thread(
         read_task_outcomes, db_path(), now - max(command.days, _TREND_DAYS) * _DAY_S
     )
-    card: Scorecard = score(tuple(task for task in tasks if task.created_at >= since))
+    card: Scorecard = score(tuple(task for task in tasks if task.created_at > since))
     trend: RevertTrend = revert_trend(tasks, now)
     reverts_since: float | None = await asyncio.to_thread(first_revert_at, db_path())
     sys.stdout.write("\n".join(render_report(card, trend, command.days, reverts_since)) + "\n")

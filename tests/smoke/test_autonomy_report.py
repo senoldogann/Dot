@@ -12,18 +12,21 @@ No network and no model service is used: the scripted model plays the chat run.
 import asyncio
 import sqlite3
 import time
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 import pytest_asyncio
 
+from dotagent import cli_undo
 from dotagent.agent.manager import RunManager
 from dotagent.autonomy import REVERTED_EVENT
 from dotagent.cli_autonomy import cmd_autonomy_report
 from dotagent.cli_commands import AutonomyReportCommand
 from dotagent.cli_undo import UndoCommand, cmd_undo
 from dotagent.config import load_default_config
+from dotagent.core.errors import UndoError
 from dotagent.core.paths import db_path
 from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home, seed_workspace
@@ -39,6 +42,7 @@ from dotagent.store.db import Store
 from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, ThreadRecord
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.shell import read_login_env
+from dotagent.undo.restore import UndoStep
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -176,3 +180,68 @@ async def test_the_report_counts_sources_verified_finishes_asks_and_a_revert_tha
             "initiative         1      0.0%       2.00      0.0%",
             "nightly            1      0.0%       1.00      0.0%",
         ]
+
+
+async def test_a_dotx_undo_that_fails_part_way_records_the_files_it_took_back(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2425: ``dotx undo --apply`` takes the files back one by one; when one fails, those taken back before it are
+    on record as the run's revert, and the failure is still raised."""
+    with scratch_home() as home, eval_environment(home, {}):
+        runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
+        workspace: Path = runtime.workspace
+        first: Path = workspace / "first.txt"
+        second: Path = workspace / "second.txt"
+        script: list[ScriptedTurn] = [
+            ScriptedTurn(
+                text="",
+                calls=(
+                    ScriptedCall(tool="write_file", arguments={"path": str(first), "content": "one\n"}),
+                    ScriptedCall(tool="write_file", arguments={"path": str(second), "content": "two\n"}),
+                ),
+            ),
+            ScriptedTurn(
+                text="",
+                calls=(
+                    ScriptedCall(tool="read_file", arguments={"path": str(first)}),
+                    ScriptedCall(tool="read_file", arguments={"path": str(second)}),
+                    ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Both files are written.", "success": True}),
+                ),
+            ),
+        ]
+        try:
+            await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, script))
+            manager: RunManager = RunManager(runtime)
+            try:
+                run: RunRecord = await manager.start(
+                    "Write two files.", "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "ask",
+                    False, (),
+                )  # fmt: skip
+                async with asyncio.timeout(_TIME_LIMIT_S):
+                    assert (await manager.wait(run.id)).status == "done"
+            finally:
+                await manager.shutdown()
+        finally:
+            await close_runtime(runtime)
+        real = cli_undo.apply_undo
+        calls: list[str] = []
+
+        def fails_on_the_second(steps: Sequence[UndoStep], root: Path) -> None:
+            calls.extend(step.path for step in steps)
+            if len(calls) > 1:
+                raise UndoError("a change could not be taken back", {"path": calls[-1]})
+            real(steps, root)
+
+        monkeypatch.setattr(cli_undo, "apply_undo", fails_on_the_second)
+        with pytest.raises(UndoError):
+            await cmd_undo(UndoCommand(name="undo", run_id=run.id, apply=True, force=False))
+        assert sorted(calls) == sorted([str(first), str(second)])
+        taken, kept = Path(calls[0]), Path(calls[1])
+        assert not await asyncio.to_thread(taken.exists) and await asyncio.to_thread(kept.exists)
+        store: Store = await Store.open(db_path(), home / "shots")
+        try:
+            reverted: EventRecord | None = await store.last_event(run.id, REVERTED_EVENT)
+        finally:
+            await store.close()
+        assert reverted is not None
+        assert reverted.data == {"how": "undo", "paths": [str(taken)]}
