@@ -23,6 +23,16 @@ final class VaultUITests: XCTestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
     }
 
+    /// Whether `element` exists within `seconds`, looked for every 50 ms.
+    private func appears(_ element: XCUIElement, within seconds: TimeInterval) -> Bool {
+        let deadline: Date = Date().addingTimeInterval(seconds)
+        while !element.exists {
+            if Date() >= deadline { return false }
+            usleep(50_000)
+        }
+        return true
+    }
+
     private func type(_ app: XCUIApplication, _ field: String, _ text: String) {
         let box: XCUIElement = app.descendants(matching: .any)[field].firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 5), field)
@@ -116,10 +126,11 @@ final class VaultUITests: XCTestCase {
     }
 
     /// The page opened from its row over 200 items, five times: the time from the tap to its first group, measured by
-    /// XCUITest's clock, which includes XCUITest's own tap and wait for the app to settle (not measured apart), printed
-    /// for the report. The slowest open must stay under 3 seconds, a bound for a page that drew every row at once or read
-    /// the Mac twice; how much of it a loaded runner's own wait takes is not measured yet. The five times of the first
-    /// green run are to be added to the item's record.
+    /// XCUITest's clock, which includes XCUITest's own tap and wait for the app to settle, printed for the report. The
+    /// slowest open must stay under 3 seconds, a bound for a page that drew every row at once or read the Mac twice. The
+    /// group is looked for every 50 ms (`appears`), not with `waitForExistence`: its expectation is checked about once a
+    /// second, and that second was 1.0 of the 2.4 s an open measured on the iOS 26.5 simulator (its check took 0.12 s),
+    /// while the push waited for 0.87 s against 0.78 s for the pop back that loads nothing.
     func testTheVaultOpensOverTwoHundredItems() {
         let app: XCUIApplication = launch("settings-vault-many", extra: [])
         let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vault")).firstMatch
@@ -132,7 +143,7 @@ final class VaultUITests: XCTestCase {
             let start: Date = Date()
             startMeasuring()
             row.tap()
-            XCTAssertTrue(app.staticTexts["Logins · 198"].waitForExistence(timeout: 10))
+            XCTAssertTrue(appears(app.staticTexts["Logins · 198"], within: 10))
             stopMeasuring()
             took.append(Date().timeIntervalSince(start))
             app.navigationBars.buttons.element(boundBy: 0).tap()
