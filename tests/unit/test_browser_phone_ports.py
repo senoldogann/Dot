@@ -25,6 +25,8 @@ def test_the_ports_are_wdas_own_and_those_of_the_configured_addresses() -> None:
     assert phone_ports(()) == DEFAULT_PHONE_PORTS == (8100, 9100)
     # An address that names no port adds none: 443 refused would refuse the whole web.
     assert phone_ports(("http://100.64.0.9:8200", "https://phone.example")) == (8100, 8200, 9100)
+    # Nor one that writes the web's own port out (item 2365): the whole web stays open.
+    assert phone_ports(("https://phone.example:443", "http://phone.example:80", "http://x:443")) == (8100, 9100)
 
 
 @pytest.mark.parametrize("url", _WDA)

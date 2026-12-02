@@ -15,8 +15,11 @@ A run has four tools for it, in the group `phone`:
 - `phone_screenshot`: a picture of the screen, scaled so that a point of it is a point `phone_act` takes.
 - `phone_act`: steps in order, `tap` (a ref, or x and y), `type` (a line break is Return), `swipe` (through the middle
   of the screen), `home` and `open_app` (a bundle id). Each step is judged again against the live screen right before
-  it is sent; a step whose element is no longer the one the run read is not sent, and the result says, step by step,
-  what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
+  it is sent; a step whose element is no longer the one the run read is not sent (its kind, words, and the words on its
+  row, item 2367: refs count the screen's elements in order, so a mail come in above moves a ref onto another mail's
+  Delete), and a `tap` or `type` that names a ref, which taps the element's middle, is not sent when that middle is off
+  the screen, under the keyboard or on another element than the one named (item 2368: the step is judged on what it
+  names); the result says, step by step, what went out. A request that acts is sent once, never retried: one whose answer was lost is reported as maybe sent.
 
 What the phone's screen shows is content others wrote: it is fenced and marks the run as one that read outside content.
 Typed text is counted in an approval card, never shown.
@@ -50,12 +53,16 @@ you take the phone back, and Dot Next's own plumbing (item 2393): the tokens APN
 Activities, and the answer to an ask Dot put to the phone (a calendar's events, a reminder made), which is the phone's
 data, not your answer. Its notification choices, a pairing and a payment key are yours and stay refused. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
 (item 2344): which of them a task drives is not known for sure. The Mac and the web UI on a computer answer as before.
+So a task's question to Dot Next (its calendars, reminders or location) fails at once while the phone is held,
+saying so, rather than waiting out its time for an answer the daemon would refuse; one the phone took before the
+hold began ends saying the same, as whether it was done is not known (item 2370).
 
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
 page, Settings › Phone on the Mac, or the App Intent "Take My iPhone Back from Dot" from Siri, the Action button or a
 Shortcut; `DELETE /api/phone/lease`), and when you take it: before each call and each frame
 of the live view Dot looks at the app in front, and another app than the one it left there (you switched apps, a call
-came in) or a locked phone ends the hold. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
+came in) or a locked phone ends the hold; a frame taken while a task's batch runs, which changes apps itself, tells
+no switch (item 2366), the first one after it does. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
 same app is not seen; the next step is judged on the live screen, so a screen you moved stops the batch.
 
 A locked phone can be neither read nor driven: WebDriverAgent cannot enter a passcode. After you Allow (Face ID has just
@@ -67,7 +74,8 @@ then Dot can go on".
 These are refusals of the phone tools themselves, in yolo and free mode too:
 
 - **Password managers, Wallet and authenticators** (Passwords, 1Password, Bitwarden, LastPass, Dashlane, Keeper, Proton
-  Pass, Enpass, NordPass, Google's and Microsoft's Authenticator, Authy), and screens whose title is Settings'
+  Pass, Enpass, NordPass, Google's and Microsoft's Authenticator, Authy, Duo
+  Mobile, Okta Verify, KeePassium, Strongbox, 2FAS: item 2369), and screens whose title is Settings'
   Passwords or Passkeys, Wallet & Apple Pay, or an account's Payment & Shipping: never read, never opened, never cast.
   An app is known by the bundle id iOS gives before a word of its screen is read.
 - **Dot Next, and Dot's web UI in a browser** (a page whose title is Dot's or whose address is a host of `[server]
@@ -118,8 +126,11 @@ WebDriverAgent stops away from home, Dot cannot start it again until the phone i
 phone: a program on your Mac (the sandbox of a run's processes denies ports 8100 and 9100 and the port of each `[phone]
 wda_urls` address at every address, items 2337 and 2345, and usbmuxd's socket, which forwards the phone's ports over
 a cable or Wi-Fi sync, and CoreDevice's services, through which `devicectl` launches an app on the phone,
-item 2364, and Dot's browser and web tools refuse them, item 2343; an
-address in `wda_urls` that names no port, WebDriverAgent behind a proxy on 80 or 443, is guarded by none of this, and a
+item 2364, and Dot's browser and web tools refuse them, item 2343,
+its browser loading no extension while the phone is on, item 2363; a redirect hop a frame of another site starts is
+sent before Dot can judge it, [Browser](browser-and-computer-use.md); an
+address in `wda_urls` at 80 or 443, WebDriverAgent behind a proxy, with the port written out or not, is guarded by none
+of this (item 2365: refusing those would refuse the whole web), and a
 run you started in yolo has no sandbox), and anyone on the same
 Wi-Fi as the phone, in a café or a hotel. Run
 WebDriverAgent only on networks you trust until it checks a token (phase 3).

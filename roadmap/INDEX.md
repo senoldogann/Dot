@@ -17,7 +17,15 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
 | [2387](2387.md) | done | 2026-12-01 | `open` reads an address by its scheme, and one an application acts on asks |
 | [2386](2386.md) | done | 2026-12-01 | A `-l` after a pid or a name no longer makes a kill line read-only |
+| [2371](2371.md) | done | 2026-12-01 | The iPhone's outbox never writes over a file it could not open |
+| [2370](2370.md) | done | 2026-12-01 | A question to Dot Next while a task holds the iPhone fails at once, saying why |
+| [2369](2369.md) | done | 2026-12-01 | Duo Mobile, Okta Verify, KeePassium, Strongbox and 2FAS are secrets apps on the iPhone |
+| [2368](2368.md) | done | 2026-12-01 | A phone step that names a ref lands on the element it is judged on |
+| [2367](2367.md) | done | 2026-12-01 | A phone step's ref no longer presses the like-labelled button of another row |
+| [2366](2366.md) | done | 2026-12-01 | A batch that changes apps no longer ends its own hold while the live view is open |
+| [2365](2365.md) | done | 2026-12-01 | A `[phone] wda_urls` address that writes out port 443 or 80 no longer closes the whole web |
 | [2364](2364.md) | done | 2026-12-01 | A command in the sandbox cannot reach an iPhone through usbmuxd |
+| [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
 | [2361](2361.md) | done | 2026-12-01 | A schedule a run makes can watch its sources, and a run can set what one watches |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |

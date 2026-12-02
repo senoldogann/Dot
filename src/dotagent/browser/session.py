@@ -1152,6 +1152,8 @@ class BrowserSession:
         self._extensions_missed: dict[str, str] = {}
         # Why the record of the extensions could not be read as Chrome last started, when it could not.
         self._record_damaged: str | None = None
+        # Why no extension is loaded now, when none may be (:meth:`refuse_extensions`, item 2363).
+        self._extensions_refused: str | None = None
         self._on_extension_missed: Callable[[str], Awaitable[None]] | None = None
         self._tab_lock: asyncio.Lock = asyncio.Lock()
         self._threads: dict[str, ThreadTabs] = {}
@@ -1418,6 +1420,16 @@ class BrowserSession:
                 {"mode": self._config.mode},
             )
 
+    def refuse_extensions(self, why: str) -> None:
+        """Load no extension from now on, saying ``why``: neither a run's load nor, at a start of Chrome, those runs
+        loaded before, which stay recorded and load again at a start once nothing refuses them (item 2363: while the
+        iPhone is on, as an extension's service worker sends requests no rule of Dot reads)."""
+        self._extensions_refused = why
+
+    def _extensions_allowed(self) -> None:
+        if self._extensions_refused is not None:
+            raise BrowserError(self._extensions_refused, {"profile": str(self._profile)})
+
     async def _load_unpacked(self, context: BrowserContext, folder: Path, source: Path) -> LoadedExtension:
         """Have Chrome load the unpacked extension ``folder`` (the copy of ``source``) over the pipe Playwright started
         it with (``Extensions.loadUnpacked``), and say what it loaded."""
@@ -1461,7 +1473,10 @@ class BrowserSession:
                 self._record_damaged = await self._set_aside_damaged(error)
                 told.append(self._record_damaged)
             missed: dict[str, str] = {}
-            for record in records:
+            refused: str | None = self._extensions_refused
+            if refused is not None:
+                missed = dict.fromkeys((record.id for record in records), refused)
+            for record in records if refused is None else ():
                 try:
                     again: LoadedExtension = await self._load_unpacked(
                         context, Path(record.folder), Path(record.source)
@@ -1515,6 +1530,7 @@ class BrowserSession:
         later start is what was approved now. The folder loaded again replaces its earlier copy and keeps its id; the
         earlier copy is kept aside until Chrome has loaded the new one, and put back when it has not."""
         self._own_chrome_for_extensions()
+        self._extensions_allowed()
         context: BrowserContext = await self._ensure_context()
         async with self._extension_lock:
             placed: PlacedCopy = await asyncio.to_thread(place_copy, source, self._profile)
