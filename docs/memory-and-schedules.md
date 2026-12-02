@@ -360,7 +360,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   reached its site or failed with its tool, and nothing stores it (item 1192, above). A lesson drawn
   from such a run, and the reflection's journal that names it, carry the mark too; a lesson you save yourself does
   not. The same words saved again leave a note's mark as it was, and the
-  tags of a run that read outside content are not added to a note that is not marked (item 979). Your own rewrite of a note, on the Memory page, takes
+  tags of a run that read outside content are not added to a note that is not marked (item 979); nor does such a run's save
+  wake that note when it rests or a newer note replaced it, or change how long it holds (item 2375). Your own rewrite of a note, on the Memory page, takes
   the mark off: you vouch for its text. So does **Right** under **Notes about you** (item 2297): What Dot knows about
   you, at the head of the Memory page on the Mac and on the phone, lists after its lines the notes about you (kind
   `profile`, then `fact`, each the one changed last first; at most 100; `GET /api/memories/about-you`), each with
@@ -534,7 +535,8 @@ from the command ("Run the command in ~/reports, killed after 300 s: ./run-daily
 and no watched sources. Making one is weighed as running its command: the shell guard's risk and flags for it, at least
 of medium risk and marked `persistence`, its tool `schedule_create`, so that a rule or a "don't ask again" given for the
 command alone does not cover it (yolo and free mode ask nothing new). The owner's message in the chat of such a
-schedule starts a run of a model, not the command. Scheduled tasks shows a **Command** badge on its row, the command
+schedule starts a run of a model, not the command, and so does your **Allow once** or **I did it** to a step a firing
+kept for you: it goes on on the main model, with your yes for that step (item 2377). Scheduled tasks shows a **Command** badge on its row, the command
 and its folder in **Details** with **Last result**, the newest firing's answer, red when it failed (`last_result` in
 `GET /api/schedules`); its editor has **Command**, **Folder** and **Time limit** where a goal and the model's choices
 stand, and the phone's edit sheet shows the command, its folder and time limit and the last result (the command is
@@ -676,7 +678,8 @@ earlier runs.
   `not tried again: …`; so is a try that could not start, one that Dot was off for longer than `catch_up_s` past its
   time, and one due while the emergency stop is engaged. A firing of the schedule (on time, late, by hand or by the
   market) replaces a try still waiting, and a try waiting while a run of the schedule works, or for a schedule
-  switched off, deleted or whose bot is paused, is dropped. A try is claimed in the store before its run starts, so a
+  switched off, deleted, whose bot is paused or deleted (a one-time schedule that already fired too) or whose command
+  cannot be read, is dropped. A try is claimed in the store before its run starts, so a
   crash loses it rather than starting it twice. Its failure counts in the schedule's row of failures as any run's.
   Your stop, the emergency stop, a run's limit of minutes or tokens, its own report of failure and a lasting error (a
   key, credits, a message the model's safeguards flagged, which the same model declines again: item 1761) are not

@@ -45,8 +45,14 @@ from dotagent.tools.shell import kill_group
 log = get_logger(__name__)
 
 _ANSI: re.Pattern[str] = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
-# A prompt for a secret on the last line of the output: what is typed next is a password, a passphrase or a PIN.
-_SECRET_PROMPT: re.Pattern[str] = re.compile(r"(?i)\b(?:password|passphrase|passcode|pin)\b[^\n]{0,60}:[ \t]*$")
+# A prompt for a secret on the last line of the output, which ends the text (``\Z``: a ``$`` also matches before a last
+# line end, and a prompt already answered ends with one): what is typed next is a password, a passphrase or a PIN. The
+# whole line may stand between the word and the colon (a long path in ssh's "Enter passphrase for key '...':"); a PIN
+# is one only as "PIN:", "PIN code:" or "PIN for ...:", so that "Pin this version? [y/N]:" is not one.
+_SECRET_PROMPT: re.Pattern[str] = re.compile(
+    r"(?i)(?:\b(?:password|passphrase|passcode)\b[^\n]*|\bpin\b(?:[ \t]+(?:code|number))?(?:[ \t]+for\b[^\n]*)?)"
+    r":[ \t]*\Z"
+)
 _KEPT_CHARS: int = 192 * 1024
 _RECENT_CHARS: int = 2048
 _READ_BYTES: int = 65536
@@ -513,11 +519,14 @@ class Terminals:
     async def close_all(self) -> int:
         """Close every session of every chat, as the owner's emergency stop does (item 683): what waited to be typed is
         dropped and the programs end, with what they started. Returns how many were closed; one that fails to close is
-        logged, and the others are closed all the same."""
+        logged, and the others are closed all the same. A session that another close (the reaper's, a run's) took out of
+        the chat while this one awaited is that close's to finish, and is passed over."""
         closed: int = 0
         for thread_id, mine in list(self._sessions.items()):
-            for session_id, session in list(mine.items()):
-                del mine[session_id]
+            for session_id in list(mine):
+                session: TerminalSession | None = mine.pop(session_id, None)
+                if session is None:
+                    continue
                 try:
                     await session.close()
                     closed += 1
@@ -600,7 +609,9 @@ class Terminals:
                 log.exception("terminal_idle_reap_failed")
 
     async def _reap_idle(self) -> None:
-        """Close idle sessions in one round. Leave background commands alone until they end."""
+        """Close the sessions that were not used for ``idle_s`` in one round; a command in the background is left alone
+        while it runs. A session that fails to close is logged, and the others are still closed; one that another close
+        (the emergency stop's, a run's) took out of the chat meanwhile is passed over."""
         now: float = time.monotonic()
         for thread_id, mine in list(self._sessions.items()):
             idle: list[TerminalSession] = [
@@ -609,7 +620,8 @@ class Terminals:
                 if now - session.used_at > self._idle_s and (session.ended or not session.background)
             ]
             for session in idle:
-                del mine[session.id]
+                if mine.pop(session.id, None) is None:
+                    continue
                 try:
                     await session.close()
                 except Exception:

@@ -490,6 +490,14 @@ def _still_open_note(questions: Sequence[ApprovalRecord]) -> str:
     )
 
 
+def model_to_go_on_with(model: str) -> str | None:
+    """The model a run that goes on from a run on ``model`` takes (an answer to a step it kept, the chat's next
+    message): the same, but for a command schedule's firing (item 2323), whose run carries its command alone and asks
+    no model; a run that goes on from it takes the configured main model (``None``), as a run of the command provider
+    with no command fails at once (item 2377)."""
+    return None if parse_model_ref(model).provider == COMMAND_PROVIDER else model
+
+
 def goes_on_from(run: RunRecord, earlier: RunRecord) -> bool:
     """Whether ``run`` goes on with the task of ``earlier`` in its chat (item 868): a resume of it, the run the answer
     to a question it left started (:meth:`RunManager._carry_on`), or the one the owner's answer to a step it kept
@@ -3546,13 +3554,18 @@ class RunManager:
             self.end_by_emergency_stop(run_id)
         # What a run typed into a terminal and the program has not read yet would be typed after the stop, and what a
         # run left running there would go on (item 683).
-        closed: int = await self._runtime.terminals.close_all()
-        if closed:
-            log.info("emergency_stop_closed_terminals", sessions=closed)
-        # A meeting Dot is in is left at once, its notes kept as they stand (item 1138); the stop does not wait for it.
-        self._runtime.meetings.stop_all("the emergency stop")
+        # The meetings and the runs of other processes are stopped even when closing a terminal fails; that failure is
+        # raised after them.
         elsewhere: list[str] = [run_id for run_id in self.elsewhere_run_ids() if run_id not in self._handles]
-        await self._ask_to_end_by_emergency_stop(elsewhere)
+        try:
+            closed: int = await self._runtime.terminals.close_all()
+            if closed:
+                log.info("emergency_stop_closed_terminals", sessions=closed)
+        finally:
+            # A meeting Dot is in is left at once, its notes kept as they stand (item 1138); the stop does not wait for
+            # it.
+            self._runtime.meetings.stop_all("the emergency stop")
+            await self._ask_to_end_by_emergency_stop(elsewhere)
         return [*active, *elsewhere]
 
     async def _ask_to_end_by_emergency_stop(self, run_ids: Sequence[str]) -> None:
@@ -3946,7 +3959,8 @@ class RunManager:
     ) -> RunRecord:
         """Start the run that goes on from the goal of the run ``asked``, at the top of the one that kept the step
         ``record``, with the owner's answer to it and their words ``said``, on its thread, whose newest run is
-        ``newest`` (items 482, 483)."""
+        ``newest`` (items 482, 483), on its model (the main model when that run was a command schedule's firing,
+        :func:`model_to_go_on_with`)."""
         text, send_once = kept_answer_words(record, said)
         # The goal, which the review model reads as the owner's, is theirs alone; the run reads Dot's words too.
         goal: str = asked.goal if said == "" else f"{asked.goal}\n\n{said}"
@@ -3954,7 +3968,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             asked.mode,
-            asked.model,
+            model_to_go_on_with(asked.model),
             asked.thread_id,
             source,
             None,
@@ -4067,7 +4081,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             asked.mode,
-            asked.model,
+            model_to_go_on_with(asked.model),
             asked.thread_id,
             source,
             None,
@@ -5950,13 +5964,13 @@ class RunManager:
 
     async def _choices_of(self, thread_id: str, newest: RunRecord) -> ChatChoices:
         """What the chat's next message asks for: the choices its composer kept, or, for a chat that kept none, those of
-        its newest run."""
+        its newest run (the main model after a command schedule's firing, :func:`model_to_go_on_with`)."""
         kept: ChatChoices | None = await self._runtime.store.chat_choices(thread_id)
         if kept is not None:
             return kept
         return ChatChoices(
             mode=newest.mode,
-            model=newest.model,
+            model=model_to_go_on_with(newest.model),
             effort=newest.effort,
             speed=newest.speed,
             approvals=newest.approvals,

@@ -37,9 +37,20 @@ function fromBase64url(text) {
   return bytes;
 }
 
-/** Whether this browser makes and uses passkeys. */
+/**
+ * Whether a page at `hostname` can name it as a passkey's site: WebAuthn refuses an IP address as the relying party
+ * (a `SecurityError`), which is the address Dot.app loads (`127.0.0.1`), so passkeys work only at a name, such as the
+ * Mac's Tailscale name or `localhost` (item 2379).
+ * @param {string} hostname
+ */
+export function passkeyHost(hostname) {
+  const ipv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
+  return hostname !== "" && !ipv4 && !hostname.includes(":") && !hostname.startsWith("[");
+}
+
+/** Whether this browser makes and uses passkeys at this page's address. */
 export function passkeysWork() {
-  return typeof window.PublicKeyCredential === "function" && window.isSecureContext;
+  return typeof window.PublicKeyCredential === "function" && window.isSecureContext && passkeyHost(window.location.hostname);
 }
 
 /**

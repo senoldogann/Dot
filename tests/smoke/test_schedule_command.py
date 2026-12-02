@@ -25,10 +25,12 @@ from dotagent.events import SYSTEM_RUN_ID
 from dotagent.policy.types import ActionInfo
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler import SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_SOURCE
+from dotagent.scheduler import runner as runner_module
 from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule, disable_schedule
+from dotagent.scheduler.recovery import PendingRetry, Retry, queue_stored, retries_stored
 from dotagent.scheduler.runner import Scheduler
-from dotagent.store.db import COMMAND_UNREADABLE_STATUS
+from dotagent.store.db import AGENT_DELETED_STATUS, COMMAND_UNREADABLE_STATUS
 from dotagent.store.models import (
     COMMAND_MODEL,
     AgentRecord,
@@ -292,3 +294,100 @@ async def test_a_schedule_whose_command_cannot_be_read_reads_switched_off_and_th
         await scheduler.fire_by_hook(broken.id, time.time(), "nightly", "{}")
     assert await runtime.store.schedule_firings(broken.id, SCHEDULE_SOURCE, 5) == []
     assert await runtime.store.schedule_runs(broken.id, SCHEDULE_SOURCE, 5) == []
+
+
+async def test_a_try_that_crashes_before_it_starts_is_dropped_not_tried_at_every_tick(
+    runtime: Runtime, manager: RunManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2380: a try that failed with an error that is no ``DotError`` before its claim stayed due and failed again
+    at every tick, and twenty failed ticks in a row end the scheduler; it is dropped at once now."""
+    record: ScheduleRecord = await _schedule(runtime, "echo once", 30)
+    now: float = time.time()
+    await queue_stored(
+        runtime.store, record.id, PendingRetry(from_run_id="run_gone", why="cut_off", due_at=now, ended_at=now - 5)
+    )
+    scheduler: Scheduler = Scheduler(runtime, manager)
+
+    async def crashes(*args: object) -> object:
+        raise RuntimeError("a bug before the claim")
+
+    monkeypatch.setattr(scheduler, "_history", crashes)
+    await scheduler.tick(now + 1)
+    assert record.id not in (await retries_stored(runtime.store)).pending
+
+
+async def test_a_try_of_a_one_time_schedule_whose_agent_was_deleted_is_dropped(
+    runtime: Runtime, manager: RunManager
+) -> None:
+    """Item 2381: deleting an agent switches its schedules off and names them for no agent, but a one-time schedule is
+    off once it fired, so its waiting try still started, as Dot with every tool; it is dropped now."""
+    now: float = time.time()
+    command: ScheduleCommand = ScheduleCommand(command="echo once", cwd=None, timeout_s=30)
+    request: ScheduleRequest = ScheduleRequest(
+        name="Once",
+        goal=command_goal(command),
+        cron=None,
+        at="2031-03-04T05:06",
+        mode="task",
+        options=UNSET_OPTIONS.model_copy(update={"command": command}),
+    )
+    record: ScheduleRecord = await create_schedule(
+        runtime.store, runtime.config.scheduler, runtime.schedule_zone, request, now, None
+    )
+    await disable_schedule(runtime.store, record.id)
+    await runtime.store.set_schedule_status(record.id, AGENT_DELETED_STATUS)
+    await queue_stored(
+        runtime.store, record.id, PendingRetry(from_run_id="run_gone", why="cut_off", due_at=now, ended_at=now - 5)
+    )
+    scheduler: Scheduler = Scheduler(runtime, manager)
+    await scheduler.tick(now + 1)
+    await asyncio.wait_for(scheduler.drain(), _WAIT_S)
+    assert record.id not in (await retries_stored(runtime.store)).pending
+    assert await runtime.store.schedule_runs(record.id, SCHEDULE_SOURCE, 5) == []
+
+
+async def test_a_run_of_a_schedule_whose_agent_was_deleted_meanwhile_queues_no_try(
+    runtime: Runtime, manager: RunManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2381, the other order: the agent is deleted while a run of its one-time schedule works, and the run then
+    ends cut. Its try is not queued, and the schedule keeps "its agent was deleted" rather than "retrying", which
+    would have let the try start as Dot."""
+    now: float = time.time()
+    record: ScheduleRecord = await create_schedule(
+        runtime.store,
+        runtime.config.scheduler,
+        runtime.schedule_zone,
+        ScheduleRequest(
+            name="Once", goal="Say hi.", cron=None, at="2031-03-04T05:06", mode="task", options=UNSET_OPTIONS
+        ),
+        now,
+        None,
+    )
+    thread: ThreadRecord = await runtime.store.create_thread("Once", "test")
+    run: RunRecord = await runtime.store.create_run(
+        thread.id,
+        "Say hi.",
+        "task",
+        "ollama:none",
+        None,
+        SCHEDULE_SOURCE,
+        "medium",
+        "standard",
+        None,
+        "ask",
+        False,
+        None,
+        None,
+    )
+    await disable_schedule(runtime.store, record.id)
+    await runtime.store.set_schedule_status(record.id, AGENT_DELETED_STATUS)
+    pending: PendingRetry = PendingRetry(from_run_id=run.id, why="cut_off", due_at=now, ended_at=now - 5)
+
+    async def facts(*_: object) -> None:
+        return None
+
+    monkeypatch.setattr(runner_module, "end_facts", facts)
+    monkeypatch.setattr(runner_module, "decide", lambda *_: Retry(pending=pending))
+    await Scheduler(runtime, manager)._recover(record.id, run)
+    assert record.id not in (await retries_stored(runtime.store)).pending
+    assert (await runtime.store.get_schedule(record.id)).last_status.startswith(AGENT_DELETED_STATUS)

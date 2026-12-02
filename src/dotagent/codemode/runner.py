@@ -38,7 +38,7 @@ from dotagent.codemode.bridge import (
 )
 from dotagent.codemode.sandbox import Interpreter, Layout, launch_words
 from dotagent.codemode.tree import Tree
-from dotagent.codemode.watch import resident_bytes, scratch_usage
+from dotagent.codemode.watch import ScratchUsage, resident_bytes, scratch_usage
 from dotagent.core.types import JsonObject
 from dotagent.process_groups import forget_group, record_group
 from dotagent.tools.env_filter import hides_secret
@@ -216,12 +216,17 @@ def child_environment(layout: Layout, parent: Mapping[str, str] | None = None) -
     return {"LANG": "en_US.UTF-8", **kept, "HOME": str(layout.scratch), "TMPDIR": str(layout.scratch)}
 
 
+def _over_quota(usage: ScratchUsage) -> bool:
+    """Whether a scratch folder holding ``usage`` is over its quota: a folder in it that cannot be listed is, as what it
+    holds cannot be counted."""
+    return usage.unreadable is not None or usage.size > SCRATCH_MAX_BYTES or usage.entries > SCRATCH_MAX_ENTRIES
+
+
 def clear_scratch_if_full(layout: Layout) -> bool:
     """Empty the scratch folder when what an earlier start left in it is over its quota, so that the next code starts
     with room; whether it did. It is emptied through its descriptor, following no link: a link where the folder is, or
     in it, is never entered. Blocking."""
-    size, entries = scratch_usage(layout.scratch, SCRATCH_MAX_ENTRIES)
-    if size <= SCRATCH_MAX_BYTES and entries <= SCRATCH_MAX_ENTRIES:
+    if not _over_quota(scratch_usage(layout.scratch, SCRATCH_MAX_ENTRIES)):
         return False
     with Tree(layout.root) as tree:
         tree.clear(layout.scratch.relative_to(layout.root).parts)
@@ -336,12 +341,20 @@ async def _watch(plan: RunPlan, state: _State, cancel: asyncio.Event) -> None:
         now: float = time.monotonic()
         if now - scratch_looked >= _SCRATCH_EVERY_S:
             scratch_looked = now
-            size, entries = await asyncio.to_thread(scratch_usage, plan.layout.scratch, SCRATCH_MAX_ENTRIES)
-            if size > SCRATCH_MAX_BYTES or entries > SCRATCH_MAX_ENTRIES:
+            usage: ScratchUsage = await asyncio.to_thread(scratch_usage, plan.layout.scratch, SCRATCH_MAX_ENTRIES)
+            if usage.unreadable is not None:
                 state.stop(
                     "scratch",
-                    f"its scratch folder holds {size // (1024 * 1024)} MB in over {min(entries, SCRATCH_MAX_ENTRIES)} "
-                    f"entries; the limits are {SCRATCH_MAX_BYTES // (1024 * 1024)} MB and {SCRATCH_MAX_ENTRIES}",
+                    f"its scratch folder holds a folder that cannot be read ({usage.unreadable}), so what it holds "
+                    "cannot be limited",
+                )
+                return
+            if _over_quota(usage):
+                state.stop(
+                    "scratch",
+                    f"its scratch folder holds {usage.size // (1024 * 1024)} MB in over "
+                    f"{min(usage.entries, SCRATCH_MAX_ENTRIES)} entries; the limits are "
+                    f"{SCRATCH_MAX_BYTES // (1024 * 1024)} MB and {SCRATCH_MAX_ENTRIES}",
                 )
                 return
 

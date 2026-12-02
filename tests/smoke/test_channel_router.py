@@ -45,7 +45,7 @@ from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.types import ScriptedTurn
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.secrets import write_env_value
-from dotagent.store.models import ApprovalRecord, RunRecord, ThreadRecord
+from dotagent.store.models import NO_PICKS, ApprovalRecord, RunRecord, ThreadRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -399,6 +399,46 @@ async def test_stop_stops_the_run_at_work_in_the_chat_and_says_when_none_is(
     assert not any(line.count("The run was stopped.") > 1 for line in wired.channel.sent)
     assert (await wired.runs())[-1].status == "cancelled"
     assert (await wired.runs())[-1].goal == "a run to stop"
+
+
+async def test_stop_stops_a_task_at_work_in_a_lane_of_the_chat_too(
+    wired: Wired, replies: Replies, manager: RunManager, runtime: Runtime
+) -> None:
+    """Item 2384: ``/stop`` stopped the newest run of the channel's own thread alone, so a task that ran beside it in a
+    lane of the chat went on, and the owner was told no run was at work."""
+    replies.push(finish("never said"))
+    replies.push(finish("never said either"))
+    replies.gate = asyncio.Event()
+    try:
+        await wired.router.inbound("imessage", "a run to stop")
+        await _until(lambda: bool(manager.active_run_ids()), "the run is at work")
+        first: RunRecord = (await wired.runs())[-1]
+        lane: ThreadRecord | None = await runtime.store.create_lane(first.thread_id, "beside", 3)
+        assert lane is not None
+        beside: RunRecord = await manager.start_picked(
+            "a task beside it",
+            "task",
+            None,
+            lane.id,
+            "imessage",
+            None,
+            None,
+            "standard",
+            None,
+            None,
+            None,
+            (),
+            NO_PICKS,
+        )
+        await _until(lambda: beside.id in manager.active_run_ids(), "the task beside it is at work")
+        await manager.stop(first.id)
+        await _until(lambda: manager.active_run_ids() == [beside.id], "the chat's own run was stopped")
+        await wired.router.inbound("imessage", "/stop")
+        await _until(lambda: not manager.active_run_ids(), "the task beside it was stopped")
+    finally:
+        replies.gate.set()
+        replies.gate = None
+    assert "Stopping the run." in wired.channel.sent
 
 
 async def test_a_run_that_waits_for_the_owner_sends_one_line_and_asks_for_the_answer_in_dot(

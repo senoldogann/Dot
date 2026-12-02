@@ -337,6 +337,27 @@ async def test_a_close_cancelled_while_it_waits_still_releases_the_terminal(runt
         await terminals.aclose()
 
 
+async def test_closing_every_terminal_passes_over_one_another_close_took_meanwhile(runtime: Runtime) -> None:
+    """Item 2372: the emergency stop's close of every session raised ``KeyError`` when another close took a session out
+    of the chat while it waited out the grace of the one before, and the meetings and other processes were not
+    stopped; that session is passed over now."""
+    terminals: Terminals = Terminals(3, 60.0, runtime.shell_env)
+    try:
+        first: TerminalSession = await terminals.open(
+            "chat", "trap '' TERM; sleep 30", (), workspace_dir(), False, "run_test"
+        )
+        second: TerminalSession = await terminals.open("chat", "sleep 30", (), workspace_dir(), False, "run_test")
+        # Let the shell set its trap first, so that closing it waits out its grace.
+        await asyncio.sleep(0.5)
+        closing_all: asyncio.Task[int] = asyncio.create_task(terminals.close_all())
+        await asyncio.sleep(0.3)
+        await terminals.close("chat", second.id)
+        assert await asyncio.wait_for(closing_all, 10.0) == 1
+        assert first.ended and second.ended and terminals.sessions("chat") == []
+    finally:
+        await terminals.aclose()
+
+
 async def test_the_log_line_of_an_opened_terminal_masks_a_key_in_its_command(runtime: Runtime) -> None:
     """Item 690: the command is logged at info as the session opens, so what it carries (a password given to an option,
     a token in its environment) is masked there as it is in the events."""
