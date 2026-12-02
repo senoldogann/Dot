@@ -485,7 +485,8 @@ if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}';
 ```
 
 **Run only when something changed** (item 2138). A repeating schedule may name up to five sources to watch, one per
-line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API): a
+line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API; a
+run gives it with `schedule_create`'s `watch` and sets an existing one's with `schedule_watch`, item 2361): a
 page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest messages of the
 inbox of every mail account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
 firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
