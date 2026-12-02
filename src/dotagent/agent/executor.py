@@ -213,6 +213,8 @@ class _ToolTime:
 
     def __init__(self, run_id: str, tool: str, limit_s: float) -> None:
         self.seconds: float = 0.0
+        # How many times the tool was run: none for a call the gate, the owner or another run stopped before it.
+        self.attempts: int = 0
         self._run_id: str = run_id
         self._tool: str = tool
         self._limit_s: float = limit_s
@@ -223,6 +225,7 @@ class _ToolTime:
         :data:`_OVERRUN_GRACE_S` is logged, whether it ended or was cut."""
         started: float = time.monotonic()
         gate_before: float = at_gate.seconds
+        self.attempts += 1
         try:
             yield
         finally:
@@ -292,6 +295,9 @@ class _Checked:
     # The seconds the call spent in its tool, under the tool's own limit (:class:`_ToolTime`); 0 for a call that never
     # ran.
     ran_s: float = 0.0
+    # Whether the tool was run at all (item 2356): a call stopped before it (the gate, the owner's no, another run at
+    # work) did nothing, while one that failed once it ran may have done part of it.
+    ran: bool = False
     # Whether the gate, the owner or the review refused the call, or the owner did the step themselves: it did not
     # happen.
     refused: bool = False
@@ -481,6 +487,7 @@ async def _run_checked(
             waited_s=at_gate.seconds,
             decision=decision,
             ran_s=in_tool.seconds,
+            ran=in_tool.attempts > 0,
             refused=isinstance(exc, PolicyDenied | ApprovalRejected | HandedOff),
         )
     if action is not None and not result.is_error:
@@ -494,7 +501,14 @@ async def _run_checked(
     if held_s > 0.0:
         noted = noted.model_copy(update={"text": f"{noted.text}\n\n{hold_note(held_s)}"})
     noted = await _record_yolo(ctx, tool.spec.name, action, noted)
-    return _Checked(result=noted, action=action, waited_s=at_gate.seconds, decision=decision, ran_s=in_tool.seconds)
+    return _Checked(
+        result=noted,
+        action=action,
+        waited_s=at_gate.seconds,
+        decision=decision,
+        ran_s=in_tool.seconds,
+        ran=in_tool.attempts > 0,
+    )
 
 
 async def _record_yolo(ctx: ToolContext, tool_name: str, action: ActionInfo | None, result: ToolResult) -> ToolResult:
@@ -560,6 +574,7 @@ async def _execute_one(
     action: ActionInfo | None = None
     waited_s: float = 0.0
     ran_s: float = 0.0
+    ran: bool = False
     was_refused: bool = False
     nesting: _Nesting | None = None
     decision: StepDecision | None = None
@@ -589,7 +604,7 @@ async def _execute_one(
         nesting = None if parent is not None else _nesting_for(tool, call, registry, ctx, gate)
         checked: _Checked = await _run_checked(call, tool, ctx, gate, nesting)
         result, action, waited_s, decision = checked.result, checked.action, checked.waited_s, checked.decision
-        ran_s, was_refused = checked.ran_s, checked.refused
+        ran_s, ran, was_refused = checked.ran_s, checked.ran, checked.refused
         lessons_on: bool = ctx.runtime.config.agent.lessons != "off"
         # A run that is tainted now, in a context that shows them, is handed the lessons saved while reading outside
         # content too (item 1192): fenced, next to the result in its own requests, stored nowhere.
@@ -656,6 +671,8 @@ async def _execute_one(
             # The part of the seconds the call spent in its tool, which its limit holds (item 1406); the rest is the
             # gate, a hold of the run and what Dot does around the call.
             "ran_s": round(ran_s, 2),
+            # Whether the call reached its tool (item 2356): one stopped before it did nothing, whatever its flags say.
+            "ran": ran,
             "summary": shown.summary if shown is not None else "",
             "kind": action.kind if action is not None else "",
             "risk": action.risk if action is not None else "",

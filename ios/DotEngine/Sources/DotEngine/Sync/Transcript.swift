@@ -458,6 +458,13 @@ private func hasEnded(_ timeline: RunTimeline?) -> Bool {
 /// The sources of the runs a routine started, not the owner: a schedule's firing (a hook's too) and a watcher's.
 let routineSources: Set<String> = ["schedule", "watcher"]
 
+/// The source of a run a post card's Share started (item 2356): its goal is the daemon's fixed sentence, never the owner's.
+let shareSource: String = "share"
+
+/// The kinds the chat's view sends of runs whose events the phone has not read (`shown_events`): pages, cards and what
+/// became of a post card's Share.
+let shownKinds: Set<String> = ["page_shown", "cards_shown", "post_draft_settled"]
+
 /// The title of a routine's message: the name of the chat's schedule that sends these words, else of its one schedule,
 /// else the words' first sentence (`shortTitle`). Pure.
 func routineTitle(goal: String, schedules: [ChatSchedule]) -> String {
@@ -472,30 +479,40 @@ private func runItems(
     shownEvents: [EventRecord], context: TranscriptContext
 ) -> [Built] {
     // A run a helper's report started (item 1351) begins with Dot's note, not the owner's words; one a routine started
-    // with the routine's row.
+    // with the routine's row; one a post card's Share started (item 2358) with the daemon's sentence of what it publishes,
+    // as Dot's note.
     let opening: TranscriptItem =
         run.source == "helper_report"
         ? .helperReport(id: "u:\(run.id)", text: helperReportWords(run.goal))
-        : routineSources.contains(run.source)
-            ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
-            : .owner(id: "u:\(run.id)", text: run.goal, delivery: nil, files: [])
+        : run.source == shareSource
+            ? .note(id: "u:\(run.id)", text: run.goal)
+            : routineSources.contains(run.source)
+                ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
+                : .owner(id: "u:\(run.id)", text: run.goal, delivery: nil, files: [])
     // A run that follows the owner's reaction (item 844) draws no message of the owner's: the reaction stands on its message.
     // Nor does an agent's first meeting (item 993, source `welcome`): its goal is Dot's words to the agent, and the agent
     // speaks first (item 1881).
     var items: [Built] =
         run.followsReaction != nil || run.source == "welcome"
-        ? [] : [Built(item: opening, category: run.source == "helper_report" ? .note : .owner, start: run.createdAt, end: run.createdAt)]
+        ? [] : [
+            Built(
+                item: opening, category: run.source == "helper_report" || run.source == shareSource ? .note : .owner, start: run.createdAt,
+                end: run.createdAt)
+        ]
     var calls: [String: Int] = [:]
     var asks: [String: Int] = [:]
     var planAt: Int?
     // The step each of Dot's words came from, by its row's id: the run's end names the steps its answer restates.
     var stepOf: [String: Int] = [:]
     let held: [EventRecord] = timeline?.events ?? []
-    // The view fills in old pages and charts without treating their sparse ids as the run's event cursor.
+    // The view fills in old pages, charts and what became of a post card's Share without treating their sparse ids as the
+    // run's event cursor.
     let extra: [EventRecord] = shownEvents.filter {
-        ($0.kind == "page_shown" || $0.kind == "cards_shown") && timeline?.ids.contains($0.id) != true
+        shownKinds.contains($0.kind) && timeline?.ids.contains($0.id) != true
     }
     let events: [EventRecord] = extra.isEmpty ? held : (held + extra).sorted { $0.id < $1.id }
+    // What the run's post cards heard of their Share (item 2358), however long after the cards it came.
+    let settled: [EventRecord] = events.filter { $0.kind == "post_draft_settled" }
     for event in events {
         switch event.kind {
         case "first_words":
@@ -549,13 +566,13 @@ private func runItems(
             func endRow() {
                 guard !row.isEmpty else { return }
                 items.append(
-                    Built(item: .posts(id: "posts:\(event.id):\(postRows)", posts: ShownPosts(posts: row)), category: .page, start: event.ts, end: event.ts))
+                    Built(item: .posts(id: "posts:\(event.id):\(postRows)", posts: ShownPosts(runId: run.id, eventId: event.id, posts: row)), category: .page, start: event.ts, end: event.ts))
                 postRows += 1
                 row = []
             }
-            for card in event.data["cards"]?.array ?? [] {
+            for (index, card) in (event.data["cards"]?.array ?? []).enumerated() {
                 if ShownPosts.isPost(card) {
-                    if let post: ShownPosts.Post = ShownPosts.post(card, at: row.count) { row.append(post) }
+                    if let post: ShownPosts.Post = ShownPosts.post(card, at: index, event: event.id, settled: settled) { row.append(post) }
                     continue
                 }
                 endRow()

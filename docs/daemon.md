@@ -622,9 +622,14 @@ tables, image galleries and choices, whose tap writes the chosen words into the 
 choice does; while a message is half-written the tap is refused ("Finish the message in the composer first"), so your
 draft is never lost. A channel's step line for the call says "showed cards in the web view": the channel draws none.
 Social posts (item 2188) are post cards set as X or LinkedIn sets a post: the account's round face, its name (for your
-own post **Posted** or **Draft**) and handle, the text as written, a copy button and one action across the foot, **Open
-on X** (or LinkedIn) for a posted post and **Use this draft** for a draft, which writes its words into the message box
-and sends nothing, as a choice does. A reply draft shows the post it answers above it, the author's name, verified mark
+own post **Posted** or **Draft**) and handle, the text as written, a copy button and the actions across the foot:
+**Open on X** (or the post's platform) for a posted post; **Discard** and **Share** (**Reply** for a reply) for a draft,
+which publish it through `POST /post-shares` (item 2358, [Runs](runs.md)), with **Use this draft** in the card's menu,
+which writes its words into the message box and sends nothing, as a choice does. The card then says where its share
+stands: queued with its time ("Shares at 19:30") and **Cancel**, "Sharing…", **Posted** with **Open on X**, the reason
+and **Try again**, "May have been posted" with **Open profile**, or **Cancelled**; the first Share on a platform with no
+account of yours set asks on the card which account to post as. Share is off, saying why, for a draft with characters
+you cannot see, with pictures, on Instagram, or from an earlier Dot. A reply draft shows the post it answers above it, the author's name, verified mark
 and handle, the two faces joined by a thread line; a short note of the run's stands quietly under the text. Your own
 handle, when the run leaves the author out, is the one of Settings › Mentions. Posts next to each other scroll sideways
 as one row, the cards as tall as each other. A daemon's word that a draft was cancelled dims it as **Cancelled**; one
@@ -1712,6 +1717,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `PUT /skills/learned/{name}/pin` (`{"pinned": true}`), `POST /skills/learned/{name}/rest`, `POST /skills/learned/{name}/wake` | pin a skill so that it never rests (one that rests wakes) or take the pin off; put one to rest by hand; wake one (item 585) |
 | `GET /skills/proposals`, `POST /skills/proposals/{id}/accept`, `DELETE /skills/proposals/{id}` | the merges of learned skills that wait for the owner's yes, each with why it cannot be applied now (`stale`), what its skills say now and every field the yes would write to the first (`fields`: name, description, kind, when, steps and parameters, each line marked kept, dropped or written against the skill it replaces); the yes writes exactly those fields as a new version (409 when a skill changed since); the no drops it (item 585) |
 | `GET /drafts/{id}`, `POST /drafts/{id}/send\|discard`                          | a draft a run wrote; send it with its words, or discard it (item 314) |
+| `POST /post-shares` (`run_id`, `event_id`, `card_index`, `action` share\|discard, `handle`), `POST /post-shares/{id}/cancel\|retry` | the owner's Share or Discard on a post card's draft, queued for its time on the platform; take a queued share back, try a failed one again; each change is a `post_draft_settled` event on the card's run (item 2356, [Runs](runs.md)) |
 | `GET /drafts?limit=` | the drafts that wait for you, the newest first: none sent or discarded yet, or whose last send failed (`limit` 1-200, 50 by default; item 1825) |
 | `GET\|POST /schedules`, `GET\|PATCH /schedules/{id}`, `POST /schedules/{id}/enable\|disable`, `DELETE /schedules/{id}` | schedules (`PATCH` takes the whole schedule; `POST` with `"enabled": false` adds one switched off, its time checked but not the room for one more switched on, which switching it on checks, item 464) |
 | `GET /threads/{id}/automations` | the schedules of a chat, its own loop among them, as the side panel's Automations lists them (item 1333): `[{schedule, loop}]`, `schedule` as `GET /schedules/{id}` gives it, `loop` true for a loop made with `/loop`; switched-on ones first, soonest first; 404 for no chat. Switching one on or off and running it now are the schedule's routes below, read at the next firing |

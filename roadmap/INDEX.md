@@ -42,6 +42,10 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
 | [2361](2361.md) | done | 2026-12-01 | A schedule a run makes can watch its sources, and a run can set what one watches |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
+| [2359](2359.md) | done | 2026-12-01 | Prepared posts are drafts to share, and a Social Media bot drafts them daily |
+| [2358](2358.md) | done | 2026-12-01 | A post card's Share, Reply and Discard, and where its share stands, on the web and the phone |
+| [2357](2357.md) | done | 2026-12-01 | Post cards on Facebook, Threads, Bluesky, Mastodon and Instagram |
+| [2356](2356.md) | done | 2026-12-01 | A post card's Share publishes it, on any platform, through a share run that cannot change its words |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |
 | [2353](2353.md) | done | 2026-12-01 | Two layout tests measure their boxes in one frame |
 | [2352](2352.md) | done | 2026-12-01 | The video tool's tests take the phone ports the address check now asks for |

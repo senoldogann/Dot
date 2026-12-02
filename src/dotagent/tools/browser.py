@@ -92,6 +92,7 @@ from dotagent.store.models import VaultRecord
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
+    READING_MODES,
     PreparedCall,
     RegisteredTool,
     ToolArgs,
@@ -319,7 +320,7 @@ def _snapshot_tool() -> RegisteredTool:
             "track of the page; actions already return what changed. Read longer text with browser_read_text."
         ),
         args_model=NoArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -349,7 +350,7 @@ def _find_tool() -> RegisteredTool:
             "'textbox'). Matches come with refs you can use right away, even when they are outside the viewport."
         ),
         args_model=FindArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -380,7 +381,7 @@ def _links_tool() -> RegisteredTool:
             "browser_open instead of clicking."
         ),
         args_model=LinksArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1182,7 +1183,7 @@ def _scroll_tool() -> RegisteredTool:
         name="browser_scroll",
         description="Scroll the page (or an inner scroll area) and return what came into view.",
         args_model=ScrollArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1213,7 +1214,7 @@ def _read_text_tool() -> RegisteredTool:
             "content that the element list shortens. The result says which offset to continue from."
         ),
         args_model=ReadTextArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1401,7 +1402,7 @@ def _screenshot_tool() -> RegisteredTool:
             "maps, layout problems, images."
         ),
         args_model=NoArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1440,7 +1441,7 @@ def _wait_text_tool() -> RegisteredTool:
             "the page as it is."
         ),
         args_model=WaitTextArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_SLOW_TIMEOUT_S,
         classify=classify,

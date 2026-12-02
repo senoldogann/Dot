@@ -1323,7 +1323,8 @@
           "enum": [
             "task",
             "chat",
-            "research"
+            "research",
+            "share"
           ],
           "title": "Mode",
           "type": "string"
@@ -1946,7 +1947,8 @@
           "enum": [
             "task",
             "chat",
-            "research"
+            "research",
+            "share"
           ],
           "title": "Mode",
           "type": "string"
@@ -2417,7 +2419,8 @@
           "enum": [
             "task",
             "chat",
-            "research"
+            "research",
+            "share"
           ],
           "title": "Mode",
           "type": "string"
@@ -2929,7 +2932,8 @@
           "enum": [
             "task",
             "chat",
-            "research"
+            "research",
+            "share"
           ],
           "title": "Latest Mode",
           "type": "string"
