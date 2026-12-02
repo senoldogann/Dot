@@ -605,6 +605,10 @@ Both modes share what follows.
   shows it with the note "the page redirected to <address>"; a tab that stands on no page (blank, Chrome's error page,
   or where it was) is sent again once, whatever `navigation_attempts` says, and a second cut fails as before. `web_*`
   reads of a scratch tab take the same road: the address they report is the page the tab ended on.
+  A navigation that fails says why when Chrome's error names it (item 2418): a page answered with an error status and
+  an empty body, for which Chrome shows its own error page, fails with "the page got HTTP <status> and an empty body"
+  (a 404 or 403 with a body is read and says its status as any page does), and a host the DNS does not know with "the
+  host name could not be resolved"; any other failure says "navigation failed", with Chrome's error in its context.
 - `browser_upload` hands the files straight to the file field of the element it is given (item 704): the field itself,
   which sites move off the screen or put under an icon (a click on such a field waited eight seconds and failed), the
   one file field inside it, as in a label that wraps a hidden field, or (item 745) the field its label (`for`) or its
