@@ -29,7 +29,7 @@ import { readsPages } from "./sourcelist.js";
 import { showSources } from "./sources.js";
 import { blockNode, prose } from "./prose.js";
 import { sayFoot, stepMessage } from "./reactions.js";
-import { callKind, describeArguments, flowIcon, flowWords, GENERATED_PICTURE_TOOL, narrates, pictureCard, shortPaths, toolRow, toolWords } from "./tools.js";
+import { callKind, describeArguments, flowIcon, flowWords, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, shortPaths, showPictures, toolRow, toolWords } from "./tools.js";
 import { detailsFold } from "./ui.js";
 import { callPhrase, firstWordsPhrase } from "./workstatus.js";
 
@@ -522,6 +522,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const rootOpen = new Map();
   let browserSeen = false;
   const totals = { calls: 0, failed: 0 };
+  // The results of `generate_image` of the run and of the runs it delegated to: the strip under its answer (item 2432).
+  const pictureResults = [];
   // The cards of the drafts the runs wrote, by draft id, in the order they came (item 314): a decision repaints its card
   // wherever it is; while two or more wait, a bar after the last of them sends the ticked ones together.
   const drafts = new Map();
@@ -1234,6 +1236,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         errored: typeof record.data.error === "object" && record.data.error !== null,
       });
       showSources(answer, scope.reads);
+      if (isRoot) {
+        showPictures(answer, madePictures(rootRunId, [...pictureResults, record]));
+      }
       place(scope, answer, record.ts);
       if (isRoot && needs !== "") {
         place(scope, needsAside(needs), record.ts);
@@ -1460,8 +1465,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       paintGroup(group);
       // A picture the run made is part of its answer (item 1969): shown where it came, at the conversation's width,
-      // and not among the screens of Dot's computer.
+      // and not among the screens of Dot's computer; once the run ended, in the strip under its answer too (item 2432).
       if (data.tool === GENERATED_PICTURE_TOOL) {
+        pictureResults.push(record);
         if (data.ok) {
           for (const name of data.images) {
             place(scope, pictureCard(name), record.ts);

@@ -3,8 +3,12 @@
 Dot makes a picture with the tool `generate_image` (item 1969, in the tool group `images`): a logo, a diagram, a social
 card, a cover, an icon, a simple illustration, a chart, or a photo-like image. The PNG is saved in the run's workspace
 at the path the run gives, and it shows in the conversation where it was made, at the conversation's width; a press
-opens it full size; the tool's row above it keeps no thumbnail of its own, so the picture shows once. It takes **no key of its own**: a picture is drawn by Dot's own browser, and a photo uses a key you
-already have.
+opens it full size; the tool's row above it keeps no thumbnail of its own. In Dot Next the picture stands in the tool's
+row, among the steps a finished run folds. Once the run ended, every picture it made (and the runs it delegated to, as
+far as the chat shows them) stands again in one strip of thumbnails under its answer, on the web and in Dot Next alike
+(item 2432): in the order they were made, each once, swiped or scrolled sideways, each opening full size. A picture
+the run only read or a screenshot is not in it. It takes **no key of its own**: a picture is drawn by Dot's own browser,
+and a photo uses a key you already have.
 
 ## Two ways, and how the run chooses
 

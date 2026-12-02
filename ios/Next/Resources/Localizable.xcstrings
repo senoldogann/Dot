@@ -1939,6 +1939,17 @@
         }
       }
     },
+    "A picture Dot made": {
+      "comment": "VoiceOver: a picture the run made, in the strip under its answer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un yaptığı resim"
+          }
+        }
+      }
+    },
     "A post with pictures cannot be shared yet.": {
       "comment": "Post card: Share is off for a post with pictures",
       "localizations": {
@@ -15058,6 +15069,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soldan bir bot seç ya da yenisini oluştur."
+          }
+        }
+      }
+    },
+    "Pictures Dot made": {
+      "comment": "VoiceOver: the strip of the pictures a run made, under its answer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un yaptığı resimler"
           }
         }
       }
