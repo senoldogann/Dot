@@ -1974,7 +1974,8 @@ the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the wind
   imports what the daemon is made of), and when it does not start, installs the version that was there before, under the
   same constraints (without them only when uv says that older version cannot be installed under these, which the log
   says; a version it cannot read is not installed), and starts it again. The dialog says what is left: the package as it
-  was, put back, or, when even that failed, that Dot will not start until it is installed again. The marker says the
+  was, put back, left as it is for the next start (a redo that failed and still starts), or, when even that failed,
+  that Dot will not start until it is installed again. The marker says the
   older version throughout, so that the next start of the app tries the upgrade again. The marker's version is the
   upgrade that finished: it is written once `uv` ended well, and the daemon is asked to restart only after it is
   written. A marker that cannot be written is said in the dialog: no restart is asked, and the next start installs the
@@ -1982,9 +1983,11 @@ the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the wind
   package's metadata folder already names the app's version (uv names it before it has installed the rest), and where
   no folder names one (uv removed the old packages and had not installed the new ones). The package is upgraded when
   it is older than the app, or when the marker is behind the app and the package is not newer or names no version. A
-  redo that fails puts back the marker's version, never the app's own. Quitting the app ends the upgrade's `uv` (the
-  app waits up to three seconds for it, as for an install). A cut upgrade runs no put back and no restart, shows no
-  dialog, and `installer.log` says it was cut.
+  redo that fails puts back the marker's version, never the app's own. Quitting the app ends the upgrade's `uv` and
+  the put back after a failed one (the app waits up to three seconds for them, as for an install). A cut upgrade runs
+  no further command, shows no dialog, and `installer.log` says it was cut. The restart, asked once the marker says the
+  new version, is not ended by the quit: the app waits up to the same three seconds for it, and a restart that fails
+  while the app quits is said in `installer.log`, not in a dialog.
 
 Build it on your Mac with the Rust toolchain and Node installed:
 

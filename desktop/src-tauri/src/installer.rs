@@ -2364,8 +2364,10 @@ pub fn wanted(ctx: &Context) -> bool {
 /// The marker's version is the upgrade that finished: it is written once `uv` ended well, and the daemon is asked to
 /// restart only after it is, so that an upgrade cut part way (the app quit, `cancel`, or was ended) is done again at the
 /// next start even where the package's metadata folder already names the app's version, or names none
-/// (`upgrade_owed`). A cut upgrade leaves no put back and no words for the person: only the log says it, and the next
-/// start does it again. A redo that fails puts back the marker's version, never the app's (`version_before`).
+/// (`upgrade_owed`). A cut upgrade, in `uv` or in the put back after a failed one, leaves no words for the person: only
+/// the log says it, and the next start does it again. The restart, asked once the marker says the new version, is not
+/// cut: `stop` waits its moment for it, and a restart that fails while the app quits is said in the log alone. A redo
+/// that fails puts back the marker's version, never the app's (`version_before`).
 pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>, String> {
     let runtime = ctx.runtime();
     let seen = found(&ctx.home, &ctx.user_home, false);
@@ -2422,13 +2424,13 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         marker.version,
         ctx.version
     ));
-    let attempt = |what: &str, plans: &[Plan]| -> Result<(), String> {
+    let attempt_until = |stop: &AtomicBool, what: &str, plans: &[Plan]| -> Result<(), String> {
         let mut lines = Vec::new();
         for plan in plans {
-            if cancel.load(Ordering::SeqCst) {
+            if stop.load(Ordering::SeqCst) {
                 return Err(format!("{what} was not started: the app quits"));
             }
-            let ran = run(plan, &runtime.dir, &log, cancel, |_| {});
+            let ran = run(plan, &runtime.dir, &log, stop, |_| {});
             let ended = ran.ended;
             let failed = !matches!(ended, Ended::Exited(0));
             lines.extend(ran.lines);
@@ -2447,9 +2449,10 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         }
         Ok(())
     };
-    let cut = |error: &str| {
+    let attempt = |what: &str, plans: &[Plan]| attempt_until(cancel, what, plans);
+    let cut = |reason: &str| {
         log.line(&format!(
-            "the upgrade to {} was cut: {error}; the marker is left at {}, so the next start upgrades again",
+            "the upgrade to {} was cut: {reason}; the marker is left at {}, so the next start upgrades again",
             ctx.version, marker.version
         ));
         Ok(Some(format!(
@@ -2462,7 +2465,13 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         if cancel.load(Ordering::SeqCst) {
             return cut(&error);
         }
-        let after = put_back(ctx, &runtime, before, &log, &attempt);
+        let after = put_back(ctx, &runtime, before, installed.as_deref(), &log, &attempt);
+        if cancel.load(Ordering::SeqCst) {
+            // The put back's commands were skipped or ended, so its words would say a failure that is only a cut.
+            return cut(&format!(
+                "uv did not end well ({error}), and the put back after it was cut"
+            ));
+        }
         return Err(format!(
             "Dot's engine could not be updated to {}: {error}. {after} Its log is {}.",
             ctx.version,
@@ -2474,9 +2483,10 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
             .map_err(|error| format!("The link to dotx could not be made: {error}"))?;
     }
     // The marker first, and the restart only once it is written: a marker that can never be written (a file made
-    // immutable) has every start sync the package again, and asks no restart of the daemon each time. The restart
-    // returns at once (`--when-idle`), so that an app that quits between the two is a short window; the daemon then
-    // takes the new engine at its next start.
+    // immutable) has every start sync the package again, and asks no restart of the daemon each time. A marker that
+    // says the new version is never done again, so the restart runs with a stop flag nobody sets: the app's exit does
+    // not skip or end it, and `stop` waits its three seconds for it. It returns at once (`--when-idle`); an app that is
+    // ended before it ran is the one window left, and the daemon then takes the new engine at its next start.
     write_marker(
         &runtime,
         &Marker {
@@ -2492,16 +2502,26 @@ pub fn keep_in_step(ctx: &Context, cancel: &AtomicBool) -> Result<Option<String>
         )
     })?;
     let restart = dotx_restart(&ctx.tools, &runtime);
-    match attempt("dotx service restart --when-idle", &[restart]) {
+    let never = AtomicBool::new(false);
+    match attempt_until(&never, "dotx service restart --when-idle", &[restart]) {
         Ok(()) => Ok(Some(format!(
             "Dot's engine is {} now. Dot restarts once no run works.",
             ctx.version
         ))),
-        Err(error) => Err(format!(
-            "Dot's engine is {} now, but the daemon was not asked to restart: {error}. It uses the new engine from its next start. The log is {}.",
-            ctx.version,
-            log.path.display()
-        )),
+        Err(error) => {
+            let words = format!(
+                "Dot's engine is {} now, but the daemon was not asked to restart: {error}. It uses the new engine from its next start. The log is {}.",
+                ctx.version,
+                log.path.display()
+            );
+            if cancel.load(Ordering::SeqCst) {
+                // The app quits: no dialog that it would close at once. The log has it, and the caller prints it.
+                log.line(&words);
+                Ok(Some(words))
+            } else {
+                Err(words)
+            }
+        }
     }
 }
 
@@ -2536,11 +2556,14 @@ fn version_before<'a>(installed: Option<&'a str>, marker: &'a str, app: &str) ->
 /// download that failed is no reason to take the newest of the day), and started once more. The pins are versions: the
 /// app carries this version's wheel and not the older one's, and `uv pip install --constraints` does not check hashes.
 /// `installed` is read from a folder's name, so a version that is not one (`release_version`) is not handed to uv at
-/// all. The words say what is left, for the person.
+/// all. `package` is the version the package's metadata folder names: when it is not `installed` (a redo of an upgrade
+/// that was cut), an environment that still starts holds part of the new version, and is left as it is for the next
+/// start's redo. The words say what is left, for the person.
 fn put_back(
     ctx: &Context,
     runtime: &Runtime,
     installed: &str,
+    package: Option<&str>,
     log: &Log,
     attempt: &impl Fn(&str, &[Plan]) -> Result<(), String>,
 ) -> String {
@@ -2549,10 +2572,16 @@ fn put_back(
         attempt("import the daemon", &[plan])
     };
     if starts().is_ok() {
-        log.line(&format!(
-            "the upgrade failed, and the engine {installed} still starts: it is left as it is"
-        ));
-        return format!("Dot's engine is still {installed}.");
+        if package == Some(installed) {
+            log.line(&format!(
+                "the upgrade failed, and the engine {installed} still starts: it is left as it is"
+            ));
+            return format!("Dot's engine is still {installed}.");
+        }
+        log.line(
+            "the redo of the upgrade failed, and the engine it left still starts: it is left as it is, and the next start upgrades again",
+        );
+        return "Dot's engine was left as it is, and the update is tried again at the app's next start.".to_string();
     }
     if !release_version(installed) {
         log.line(&format!(

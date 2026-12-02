@@ -136,12 +136,14 @@ echo "Installed 1 executable: dotx"
 /// `setup` fails, with the key in what it prints, when the test asks
 /// it to. `service install` fails when the test asks: `fail-service-early` before it made anything (launchctl refused
 /// the job), `fail-service-late` after the job is loaded (the daemon did not answer within the minute the real one
-/// waits for it).
+/// waits for it). With `hang-import` the import of the daemon waits, as the put back's start that the app's exit cuts;
+/// with `hang-restart` the restart takes a second and then leaves `restarted`, so that a restart that was ended shows.
 const FAKE_PYTHON: &str = r#"#!/bin/sh
 home=$(cd "$(dirname "$0")/../../../.." && pwd)
 root=$(dirname "$home")
 echo "python $*" >> "$root/calls.log"
 if [ "$1 $2 $3" = "-P -c import dotagent.server.daemon" ]; then
+  if [ -e "$root/hang-import" ]; then exec sleep 30; fi
   if [ -e "$root/broken-env" ]; then
     echo "ModuleNotFoundError: No module named 'fastapi'" >&2
     exit 1
@@ -185,7 +187,11 @@ EOF
       echo "error: the launchd job is loaded but the daemon does not answer" >&2
       exit 1
     fi;;
-  "service restart") ;;
+  "service restart")
+    if [ -e "$root/hang-restart" ]; then
+      sleep 1
+      : > "$root/restarted"
+    fi;;
 esac
 "#;
 
@@ -1668,6 +1674,97 @@ fn an_upgrade_the_app_quits_in_is_ended_with_it_and_done_again_at_the_next_start
 #[test]
 fn an_upgrade_cut_after_uv_removed_the_old_package_is_done_again_at_the_next_start() {
     quit_in_an_upgrade_and_start_again("upgrade-quit-bare", "hang-uv-bare", None);
+}
+
+/// An upgrade to 0.2.0 from 0.1.0 that runs on its own thread, and the app that quits once a command of it that starts
+/// with `call` is under way: what the upgrade said, and how long the quit took.
+fn quit_at(fixture: &Fixture, call: &str) -> (Option<String>, Duration) {
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    let installer = Installer::new(Some(ctx));
+    let upgrading = installer.clone();
+    let upgrade = thread::spawn(move || upgrading.keep_in_step());
+    let got_there = Instant::now() + Duration::from_secs(10);
+    while !fixture.calls().iter().any(|line| line.starts_with(call)) {
+        assert!(Instant::now() < got_there, "the upgrade never ran {call}");
+        thread::sleep(TICK);
+    }
+    let quit = Instant::now();
+    installer.stop();
+    let said = upgrade
+        .join()
+        .expect("the upgrade's thread")
+        .expect("a quit is no failure to tell");
+    let took = quit.elapsed();
+    assert!(!installer.shared.upgrading.load(Ordering::SeqCst));
+    (said, took)
+}
+
+#[test]
+fn a_quit_while_the_daemon_is_asked_to_restart_waits_for_the_restart() {
+    let fixture = Fixture::new("upgrade-quit-restart");
+    complete_install(&fixture, "0.1.0");
+    fixture.scratch.write("hang-restart", "");
+    let (said, took) = quit_at(&fixture, "python -P -m dotagent service restart");
+    // The marker says 0.2.0, so the restart is never done again: the quit neither skips nor ends it.
+    let said = said.expect("the upgrade is said");
+    assert!(said.contains("is 0.2.0 now"), "{said}");
+    assert!(took < Duration::from_secs(3), "stop waited {took:?}");
+    assert!(fixture.scratch.path("restarted").exists());
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.2.0".to_string())
+    );
+}
+
+#[test]
+fn a_quit_while_a_failed_upgrade_is_put_back_is_a_cut_and_done_again_at_the_next_start() {
+    let fixture = Fixture::new("upgrade-quit-put-back");
+    complete_install(&fixture, "0.1.0");
+    fixture.scratch.write("fail-uv", "");
+    fixture.scratch.write("hang-import", "");
+    let (said, took) = quit_at(&fixture, "python -P -c import dotagent.server.daemon");
+    // A cut, not a put back that failed: no dialog, nothing installed again, and the marker left at 0.1.0.
+    let said = said.expect("the cut is said");
+    assert!(said.contains("stopped as the app quit"), "{said}");
+    assert!(took < Duration::from_secs(3), "stop did not end the import");
+    assert_eq!(
+        fixture.calls(),
+        [
+            "uv --no-config tool install --reinstall --python 3.13 dotagent-macos==0.2.0",
+            "python -P -c import dotagent.server.daemon"
+        ]
+    );
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.1.0".to_string())
+    );
+    fs::remove_file(fixture.scratch.path("fail-uv")).expect("uv works again");
+    fs::remove_file(fixture.scratch.path("hang-import")).expect("the import no longer waits");
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    let said = keep_in_step(&ctx, &AtomicBool::new(false))
+        .expect("the upgrade works")
+        .expect("there was something to do");
+    assert!(said.contains("is 0.2.0 now"), "{said}");
+}
+
+#[test]
+fn a_failed_redo_that_still_starts_is_left_as_it_is_and_not_called_the_old_version() {
+    let fixture = Fixture::new("redo-fails-starts");
+    complete_install(&fixture, "0.1.0");
+    // An upgrade to 0.2.0 was cut after uv named it; the redo fails and leaves an environment that starts.
+    name_the_package(&fixture, "0.1.0", "0.2.0");
+    fixture.scratch.write("fail-uv", "");
+    let mut ctx = fixture.ctx.clone();
+    ctx.version = "0.2.0".to_string();
+    let words = keep_in_step(&ctx, &AtomicBool::new(false)).expect_err("uv failed");
+    assert!(words.contains("left as it is"), "{words}");
+    assert!(!words.contains("still 0.1.0"), "{words}");
+    assert_eq!(
+        fixture.marker().map(|marker| marker.version),
+        Some("0.1.0".to_string())
+    );
 }
 
 #[test]
