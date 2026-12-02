@@ -718,6 +718,9 @@ class RunManager:
         # told, by helper run id.
         self._not_resumed: dict[str, str] = {}
         self._followers: set[asyncio.Task[None]] = set()
+        # The task of each run of this process, by run id, until it is over: past its recorded end it still tidies up
+        # (:meth:`finish_ended`).
+        self._drives: dict[str, asyncio.Task[None]] = {}
         # The claims on queued messages the store refused to end (:meth:`_end_claim`), by chat, with the store's way to
         # end each: its message started (``Store.drop_claimed``) or could not (``Store.hold_claimed``).
         self._left_claims: dict[str, Callable[[str], Awaitable[None]]] = {}
@@ -3850,6 +3853,17 @@ class RunManager:
             await asyncio.to_thread(self._owner.release)
             self._owner = None
 
+    async def finish_ended(self) -> None:
+        """Wait until the runs whose end is recorded are over: past its end a run still uses the store and the runtime
+        (the trace of its notes, its tabs, the front of the Mac, its chat's queue), and a process that closed them
+        under it would have that work fail (item 2443). A run still at work is left as it is: a second Ctrl-C leaves it
+        to the daemon, which closes it as its command's death."""
+        ending: list[asyncio.Task[None]] = [
+            task for run_id, task in self._drives.items() if run_id not in self._handles
+        ]
+        if ending:
+            await asyncio.wait(ending)
+
     async def drop_learning(self) -> None:
         """Cancel the learning still drawn from runs that ended (their lessons and their skill work) and wait until it
         has ended, so that what it records, such as a cut-off model call, reaches a store that is still open; a run that
@@ -5042,6 +5056,8 @@ class RunManager:
             )
             handle: RunHandle = RunHandle(run.id, thread_id, parent_run_id, task, gate, cancel, inbox, finished)
             self._handles[run.id] = handle
+            self._drives[run.id] = task
+            task.add_done_callback(lambda _: self._drives.pop(run.id, None))
             registered = True
             self._watch_asks()
             if parent_run_id is None and self._untold.get(thread_id):

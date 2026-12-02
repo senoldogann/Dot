@@ -321,13 +321,13 @@ first, on your Mac).
 
 `.github/workflows/ios.yml` builds and tests the iPhone app DotNext and its engine on `macos-26` with Xcode 26.6
 (item 1850): `engine` (`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check), the unit
-and UI tests from that build in three parts (`tests (chat)`, `tests (controls)`, `tests (rows)`), `e2e` (Settings
+and UI tests from that build in four parts (`tests (chat)`, `tests (settings)`, `tests (controls)`, `tests (rows)`), `e2e` (Settings
 against a throwaway daemon of the same commit, `ios/Next/scripts/e2e_settings.sh`), and `ios`, which passes only when
 all of them did. A pull request runs `build` alone, and only when it changes `ios/` or the workflow (item 1886 left
 pull requests no macOS job, and a Swift compile error in the app or its tests reached `main`; one runner for about ten
 minutes now catches it before the merge; a new push stops the run of the one before; `ios` passes there when `build`
 did and the rest were skipped by design); a push to `main` that changes `ios/` runs `engine`,
-`build` and `tests (chat)`, about 20 minutes; the whole run, about an hour, runs every night and when asked (`gh
+`build`, `tests (chat)` and `tests (settings)`, about 50 minutes; the whole run, about an hour, runs every night and when asked (`gh
 workflow run ios.yml --ref <branch>`). A run holds two macOS runners at most
 (`engine` beside `build`, the test parts two at a time, then `e2e` alone), so three of the five stay free for the
 gate's macOS jobs. A test that fails runs once more, as a fresh runner's simulator sometimes fails to launch the app;

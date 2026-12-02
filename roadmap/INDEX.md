@@ -6,7 +6,12 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2455](2455.md) | done | 2026-12-02 | The vault's open over 200 items is timed without XCTest's one-second wait |
+| [2454](2454.md) | done | 2026-12-02 | The table test of the iPhone chat finds its table by kind, not by reading every element of the chat |
+| [2443](2443.md) | done | 2026-12-02 | A second Ctrl-C closes the store only once the stopped run has tidied up after its end |
+| [2442](2442.md) | done | 2026-12-02 | The iMessage routes test starts each channel of its own with nothing Dot sent before it |
 | [2440](2440.md) | built | 2026-12-02 | An MCP tool that invites, shares, answers an invitation or asks for access is a message sent for the owner |
+| [2439](2439.md) | done | 2026-12-02 | The iPhone app's chat UI tests get a part of their own on the runner, as one part no longer fit its 55 minutes |
 | [2438](2438.md) | done | 2026-12-02 | The chat loops test measures each Stop once it is shown |
 | [2437](2437.md) | done | 2026-12-02 | A notification the run showed is in the record the goal check reads |
 | [2436](2436.md) | done | 2026-12-02 | A skill that fits the message is named under it, not only in the middle of the instructions |
