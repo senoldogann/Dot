@@ -3277,19 +3277,25 @@ def _kept_pin(stored: str | None, thread_id: str) -> PromptPin | None:
 
 
 async def _pinned_prompt(
-    runtime: Runtime, run: RunRecord, inputs: PromptInputs, tail: str, fits: Callable[[str], bool]
+    runtime: Runtime,
+    run: RunRecord,
+    inputs: PromptInputs,
+    tail: str,
+    fits: Callable[[str], bool],
+    held: tuple[str, ...],
 ) -> PinnedPrompt:
     """The instructions ``run`` sends as its chat keeps them (item 2268, :mod:`dotagent.agent.prompt_pin`): the chat's
     pin is read and the prompt of ``inputs`` with ``tail`` after it is held against it. Kept instructions that do not
     fit the run's window with every tool (``fits`` says of a system prompt) are written again as they stand, which do
-    (the caller holds that). What the run sends is what the chat keeps for its next run."""
+    (the caller holds that); kept instructions that hold one of ``held``, the secrets Dot holds now, are written
+    again too. What the run sends is what the chat keeps for its next run."""
     stored, version = await runtime.store.prompt_pin(run.thread_id)
     pin: PromptPin | None = _kept_pin(stored, run.thread_id)
     sections: tuple[PromptSection, ...] = prompt_sections(inputs)
     rules: str = rules_digest(rules_text(inputs), tail)
-    pinned: PinnedPrompt = pin_prompt(sections, rules, tail, version, pin)
+    pinned: PinnedPrompt = pin_prompt(sections, rules, tail, version, pin, held)
     if not fits(pinned.system):
-        pinned = written_again(sections, rules, tail, pinned)
+        pinned = written_again(sections, rules, tail, pinned, held)
     if pinned.pin != pin:
         await runtime.store.set_prompt_pin(run.thread_id, pinned.pin.model_dump_json())
     return pinned
@@ -3459,6 +3465,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             prompt_inputs,
             free_line,
             lambda text: not _fit_tools(system_message(text), specs, scaffold)[1],
+            held_at_start,
         )
         system = system_message(listed.system)
     require_room(scaffold, estimate_tokens([system], specs))

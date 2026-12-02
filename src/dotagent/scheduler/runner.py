@@ -122,7 +122,7 @@ from dotagent.scheduler.watch import decide as decide_watch
 from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
-from dotagent.store.db import Store, command_unreadable
+from dotagent.store.db import AGENT_DELETED_STATUS, Store, command_unreadable
 from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, maintain_store
 from dotagent.store.models import (
     WORKING_STATUSES,
@@ -243,6 +243,13 @@ def restart_argv(python: str) -> tuple[str, ...]:
     (the home folder, which a sandboxed run may write) is no place Python imports a module from, as the launchd jobs
     and the harness's probes run (a ``~/dotagent/__main__.py`` a run left there would run instead of Dot)."""
     return (python, "-P", "-m", "dotagent", "service", "restart", "--when-idle")
+
+
+def retry_dropped(record: ScheduleRecord) -> bool:
+    """Whether a try of ``record`` is neither queued nor started (item 2381): a one-time schedule is switched off once
+    it fired, so its switch says nothing; one whose agent was deleted names no agent, and its try would run as Dot, with
+    every tool; one whose command cannot be read would hand its goal to a model."""
+    return record.last_status.startswith(AGENT_DELETED_STATUS) or command_unreadable(record)
 
 
 class Scheduler:
@@ -1185,7 +1192,9 @@ class Scheduler:
             if isinstance(verdict, NoRetry):
                 await self._not_retried(record, run.id, verdict)
                 return
-            if record.cron is not None and not record.enabled:
+            # Nor for a schedule whose try _retry would drop (item 2381): queued, its "retrying" status would write over
+            # "its agent was deleted", and the try would then run as Dot, with every tool.
+            if (record.cron is not None and not record.enabled) or retry_dropped(record):
                 log.info("schedule_retry_not_queued_off", schedule_id=schedule_id, run_id=run.id)
                 return
             zone: ZoneInfo = await schedule_zone(record.options, self._zone)
@@ -1234,20 +1243,34 @@ class Scheduler:
                 await self._retry_alone(schedule_id, pending, now)
 
     async def _retry_alone(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
-        """Start one try (:meth:`_retry`). One that cannot start is dropped, so that it is not started again at every
-        tick, and told to the owner as a task not tried again; the other tries and schedules go on."""
+        """Start one try (:meth:`_retry`). One that cannot start, for whatever error, is dropped, so that it is not
+        started again at every tick (twenty failed ticks in a row would end the scheduler, item 2380), and told to the
+        owner as a task not tried again; the other tries and schedules go on."""
         try:
             await self._retry(schedule_id, pending, now)
         except DotError as exc:
             log.error("schedule_retry_failed", schedule_id=schedule_id, error=exc.message, context=exc.context)
-            await drop_stored(self._runtime.store, schedule_id, pending.from_run_id)
+            await self._drop_failed_retry(schedule_id, pending, exc.message)
+        except Exception as exc:
+            log.exception("schedule_retry_crashed", schedule_id=schedule_id)
+            await self._drop_failed_retry(schedule_id, pending, type(exc).__name__)
+
+    async def _drop_failed_retry(self, schedule_id: str, pending: PendingRetry, error: str) -> None:
+        """Drop the try ``pending`` that could not start with ``error``, and tell the owner of it, unless its schedule
+        was deleted meanwhile: then there is nobody's task to tell of."""
+        await drop_stored(self._runtime.store, schedule_id, pending.from_run_id)
+        try:
             record: ScheduleRecord = await self._runtime.store.get_schedule(schedule_id)
-            refused: NoRetry = NoRetry(why=pending.why, reason=f"the try could not start: {exc.message}")
-            await self._not_retried(record, pending.from_run_id, refused)
+        except NotFoundError:
+            log.info("schedule_retry_dropped_gone", schedule_id=schedule_id, run_id=pending.from_run_id)
+            return
+        refused: NoRetry = NoRetry(why=pending.why, reason=f"the try could not start: {error}")
+        await self._not_retried(record, pending.from_run_id, refused)
 
     async def _retry(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
         """Start the try ``pending`` of a task of ``schedule_id`` (item 1206) unless something drops it: the schedule
-        deleted or (a repeating one) switched off, its agent paused, or a run of it at work, which does the task; one
+        deleted or (a repeating one) switched off, its agent deleted or paused, its command unreadable, or a run of it
+        at work, which does the task; one
         Dot was off for longer than ``catch_up_s`` past its time, or that comes while the emergency stop is engaged, is
         dropped and told."""
         store: Store = self._runtime.store
@@ -1259,6 +1282,18 @@ class Scheduler:
             return
         if record.cron is not None and not record.enabled:
             log.info("schedule_retry_dropped_off", schedule_id=schedule_id, run_id=pending.from_run_id)
+            await drop_stored(store, schedule_id, pending.from_run_id)
+            return
+        # A one-time schedule is switched off once it fired, so its switch says nothing; one whose agent was deleted
+        # since names no agent, and its try would run as Dot, with every tool; one whose command cannot be read would
+        # hand its goal to a model (item 2381).
+        if retry_dropped(record):
+            log.info(
+                "schedule_retry_dropped_off",
+                schedule_id=schedule_id,
+                run_id=pending.from_run_id,
+                status=record.last_status,
+            )
             await drop_stored(store, schedule_id, pending.from_run_id)
             return
         refused: str | None = None

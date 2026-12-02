@@ -18,6 +18,19 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
 | [2387](2387.md) | done | 2026-12-01 | `open` reads an address by its scheme, and one an application acts on asks |
 | [2386](2386.md) | done | 2026-12-01 | A `-l` after a pid or a name no longer makes a kill line read-only |
+| [2385](2385.md) | done | 2026-12-01 | A run on the Claude plan's extra usage is not ended as limited |
+| [2384](2384.md) | done | 2026-12-01 | A channel's stop and tells reach the tasks that run beside each other in its chat |
+| [2382](2382.md) | done | 2026-12-01 | The desktop app makes the UI's window before the installer's goes |
+| [2381](2381.md) | done | 2026-12-01 | A try of a schedule whose agent was deleted is dropped |
+| [2380](2380.md) | done | 2026-12-01 | A schedule's try that crashes before it starts is dropped |
+| [2379](2379.md) | done | 2026-12-01 | No passkey is offered at an address of numbers |
+| [2378](2378.md) | done | 2026-12-01 | A picture Dot sent over iMessage is its own after a restart too |
+| [2377](2377.md) | done | 2026-12-01 | A run that goes on from a command firing takes the main model |
+| [2376](2376.md) | done | 2026-12-01 | Kept instructions that hold a value saved as a secret since are written again |
+| [2375](2375.md) | done | 2026-12-01 | A run that read outside content does not wake a clean note |
+| [2374](2374.md) | done | 2026-12-01 | A terminal asks for a password only while its prompt is the last thing printed |
+| [2373](2373.md) | done | 2026-12-01 | A folder the code hides from its scratch count stops it |
+| [2372](2372.md) | done | 2026-12-01 | The emergency stop finishes when a terminal was closed under it |
 | [2371](2371.md) | done | 2026-12-01 | The iPhone's outbox never writes over a file it could not open |
 | [2370](2370.md) | done | 2026-12-01 | A question to Dot Next while a task holds the iPhone fails at once, saying why |
 | [2369](2369.md) | done | 2026-12-01 | Duo Mobile, Okta Verify, KeePassium, Strongbox and 2FAS are secrets apps on the iPhone |
