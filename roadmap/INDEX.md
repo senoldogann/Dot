@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |
 | [2353](2353.md) | done | 2026-12-01 | Two layout tests measure their boxes in one frame |
