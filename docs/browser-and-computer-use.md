@@ -266,7 +266,9 @@ Both modes share what follows.
   that names what it waits for fails naming `browser_wait_text` (item 1253). A `fill`, `type` or `insert` with no ref,
   as after a
   `click_at` on a field's pixel, is refused with where the field's ref comes from (`browser_find`, the snapshot, a
-  field inside a frame too), and right after a `click` or `double_click` on a ref with that ref (item 1253): text goes
+  field inside a frame too), and after a `click` or `double_click` on a ref with that ref (item 1253), a `press` with
+  no ref between them too (a select-all; the refusal then says `fill` replaces the value, item 2415). The tool's own
+  description says so before the call (item 2415): text goes
   only into a field the step names, which the policy weighs (item 1133), never where a click left the focus. After a step that can open a tab or a dialog (a click, `select`, `press`, `check`, `drag`) Dot lets
   the page take one turn of its event loop, by which Chrome has told of a dialog, a file chooser, a navigation or a tab
   the step set off, and waits for such a tab until it is the run's, at most a second (item 342): a tab whose page
@@ -392,7 +394,7 @@ Both modes share what follows.
   reaction (above), and nothing more. It needs no word from the model: a click
   that names nothing it expects is still told by what it sent.
 - `fill` replaces a form field's value, `type` presses a key per character (autocomplete sees them), `insert` puts the
-  text in at once at the caret without key events (long text, post composers, code editors) and `drag` moves an
+  text into its field at once without key events (long text, post composers, code editors) and `drag` moves an
   element onto the element `to_ref` (HTML5 drag and drop or a library driven by the mouse). `insert` goes only into a
   text field or an editor; at any other element it fails, so the text never lands in whatever field has the focus.
   `type` and `insert` need a text that is not empty. A drop onto a password, card or one-time-code field is refused
