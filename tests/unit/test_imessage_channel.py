@@ -1585,6 +1585,23 @@ async def test_the_row_messages_writes_for_a_picture_dot_sent_is_never_read_as_t
     assert let_go == ["a picture of Dot's own"] * 3
 
 
+async def test_the_row_of_a_picture_dot_sent_is_its_own_after_a_restart_too(
+    store: Store, db: MessagesDb, runner: Osascript, clock: Clock, home: Layout
+) -> None:
+    """Item 2378: the pictures Dot sent were kept in memory alone, so a daemon started again between the send and the
+    poll that reads its row took Dot's own picture for the owner's and started a run on it."""
+    channel: IMessageChannel = await _paired(store, db, runner, clock, PHONE, staging=_staging(home))
+    clock.now = NOW
+    await channel.send_picture(_picture(home))
+    db.message(db.chat(PHONE), None, attachment=True, at=NOW + 0.5)
+    again: IMessageChannel = _channel(store, db, runner, clock, _staging(home))
+    await again.load()
+    clock.now = NOW + 5
+    heard: Heard = Heard()
+    await again.poll(heard)
+    assert heard.texts == [] and runner.sent == []
+
+
 async def test_a_picture_of_the_owners_is_told_it_is_not_read_unless_it_falls_in_the_minute_of_one_of_dots(
     store: Store, db: MessagesDb, runner: Osascript, clock: Clock, home: Layout
 ) -> None:

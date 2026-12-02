@@ -89,6 +89,23 @@ async def test_a_tainted_runs_save_is_stored_tainted_and_a_clean_runs_is_not(
     assert notes == {NOTE: False, OTHER: True}
 
 
+async def test_a_tainted_runs_save_of_a_clean_notes_words_leaves_the_note_as_it_stands(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2375: a tainted run's save of the words of a clean note that a newer note replaced woke it (``replaced_by``
+    cleared, so every run was handed both as trusted), and its validity cut a lasting note's time short."""
+    async with _index(tmp_path, monkeypatch) as index:
+        await _call("memory_save", _context(index, False), {"content": NOTE, "tags": []})
+        await _call("memory_save", _context(index, False), {"content": OTHER, "tags": []})
+        notes: dict[str, MemoryRecord] = {note.content: note for note in await index.store.list_memories(10, 0)}
+        retired: MemoryRecord = await index.store.retire_memory(notes[NOTE].id, ("rest",), notes[OTHER].id)
+        await _call("memory_save", _context(index, True), {"content": NOTE, "tags": ["core"]})
+        await _call("memory_save", _context(index, True), {"content": OTHER, "tags": [], "valid_days": 1})
+        after: dict[str, MemoryRecord] = {note.content: note for note in await index.store.list_memories(10, 0)}
+    assert after[NOTE] == retired
+    assert after[OTHER] == notes[OTHER]
+
+
 async def test_a_search_that_returns_a_tainted_note_is_untrusted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -181,6 +181,9 @@ class ChannelRouter:
         self._progress_first_s: float = progress_first_s
         self._progress_apart_s: float = progress_apart_s
         self._following: dict[str, _Followed | None] = {}
+        # The channel of each other thread an event came from, read once (a thread's lane never changes): a lane of a
+        # channel's chat is the chat's (item 2384), any other thread no channel's.
+        self._others: dict[str, ChannelId | None] = {}
         # The chat of each channel by its thread's id, read from the store as the service starts and made on a first
         # message; one chat is made at a time.
         self._chats: dict[str, ChannelId] = {}
@@ -287,7 +290,7 @@ class ChannelRouter:
         newest: list[RunRecord] = await self._store.list_runs(1, thread.id)
         working: bool = bool(newest) and newest[0].status in WORKING_STATUSES
         if stop:
-            await self._stop(channel_id, newest[0] if working else None)
+            await self._stop(channel_id, thread)
             return
         choices: ChatChoices = await self._store.chat_choices(thread.id) or DEFAULT_CHOICES
         asked: ChatMode = choices.mode
@@ -339,19 +342,15 @@ class ChannelRouter:
         log.info("channel_message_queued", channel=channel_id, thread_id=thread.id, chars=len(text))
         await self._say(channel_id, self._words().queued, None)
 
-    async def _stop(self, channel_id: ChannelId, working: RunRecord | None) -> None:
-        """``/stop``, or a message of the plain stop words (item 611): the run at work in the chat is stopped, as the
-        Stop of the pages stops it."""
-        if working is None:
+    async def _stop(self, channel_id: ChannelId, thread: ThreadRecord) -> None:
+        """``/stop``, or a message of the plain stop words (item 611): every task at work in the chat ``thread`` is
+        stopped, its own run and each of its lanes' (item 2384), as the chat's Stop of the pages stops them."""
+        stopped: list[str] = await self._manager.stop_chat(thread.id)
+        if not stopped:
             await self._say(channel_id, self._words().no_run, None)
             return
-        try:
-            await self._manager.stop(working.id)
-        except RunConflict:
-            await self._say(channel_id, self._words().no_run, None)
-            return
-        log.info("channel_run_stopped", channel=channel_id, run_id=working.id)
-        await self._say(channel_id, self._words().stopping, working.id)
+        log.info("channel_run_stopped", channel=channel_id, run_ids=stopped)
+        await self._say(channel_id, self._words().stopping, stopped[0])
 
     async def _thread(self, channel_id: ChannelId) -> ThreadRecord:
         """The chat of ``channel_id``, made with the first message, and again when the owner deleted it."""
@@ -403,7 +402,7 @@ class ChannelRouter:
             self._following.pop(event.run_id, None)
         run: RunRecord = await self._store.get_run(event.run_id)
         root: RunRecord = await self._root(run)
-        channel_id: ChannelId | None = self._chats.get(root.thread_id)
+        channel_id: ChannelId | None = await self._channel_of(root.thread_id)
         if channel_id is None or not self._is_on(channel_id):
             return
         if event.kind == "run_finished":
@@ -423,6 +422,22 @@ class ChannelRouter:
         await self._tell_held()
         if channel_id in self._held_asks:
             log.info("channel_wait_held", channel=channel_id, run_id=root.id)
+
+    async def _channel_of(self, thread_id: str) -> ChannelId | None:
+        """The channel whose chat the thread ``thread_id`` is, or is a lane of (item 2384: a task that runs beside
+        another in the chat runs in a lane, whose approvals, questions and answers are the chat's), ``None`` for a
+        thread of no channel's chat."""
+        known: ChannelId | None = self._chats.get(thread_id)
+        if known is not None:
+            return known
+        if thread_id in self._others:
+            return self._others[thread_id]
+        thread: ThreadRecord = await self._store.get_thread(thread_id)
+        found: ChannelId | None = None if thread.lane_of is None else self._chats.get(thread.lane_of)
+        if len(self._others) >= _FOLLOWED_MAX:
+            self._others = {}
+        self._others[thread_id] = found
+        return found
 
     async def _root(self, run: RunRecord) -> RunRecord:
         """The run at the top of ``run``'s delegations."""
@@ -605,7 +620,7 @@ class ChannelRouter:
         if event.run_id in self._following:
             return self._following[event.run_id]
         run: RunRecord = await self._store.get_run(event.run_id)
-        channel_id: ChannelId | None = self._chats.get(run.thread_id)
+        channel_id: ChannelId | None = await self._channel_of(run.thread_id)
         followed: _Followed | None = None
         if run.parent_run_id is None and channel_id is not None and run.source == channel_id:
             started: float = self._clock()

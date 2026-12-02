@@ -137,14 +137,24 @@ class ClaudeAccount(FrozenModel):
     organization: str
 
 
+# The statuses of a plan's window, and of its extra usage, that allow a call ("" when the event said none).
+_ALLOWED: tuple[str, ...] = ("", "allowed", "allowed_warning")
+# An overage status that says the extra usage is in use; "" is no status, not a yes (item 2385).
+_OVERAGE_ON: tuple[str, ...] = ("allowed", "allowed_warning")
+
+
 class LimitWindow(FrozenModel):
     """The plan's window as the last ``rate_limit_event`` of a session told it: its kind (``five_hour``), whether a
-    call is allowed, how much of it is used (0 to 1, when said) and when it resets (epoch seconds, when said)."""
+    call is allowed, how much of it is used (0 to 1, when said), when it resets (epoch seconds, when said), and
+    whether the plan's extra usage takes the calls past it (``overage``: ``isUsingOverage``, or an ``overageStatus``
+    that allows; item 2385)."""
 
     kind: str
     status: str
     utilization: float | None
     resets_at: float | None
+    # False for a window an older event recorded, which said nothing of extra usage.
+    overage: bool = False
 
 
 class ClaudeOutcome(FrozenModel):
@@ -305,6 +315,7 @@ def limit_of(info: object) -> LimitWindow | None:
         status=status if isinstance(status, str) else "",
         utilization=float(used) if isinstance(used, int | float) and not isinstance(used, bool) else None,
         resets_at=float(resets) if isinstance(resets, int | float) and not isinstance(resets, bool) else None,
+        overage=info.get("isUsingOverage") is True or info.get("overageStatus") in _OVERAGE_ON,
     )
 
 
@@ -382,9 +393,16 @@ def outcome_of(lines: Iterable[str], exit_code: int | None, timed_out: bool, std
     )
 
 
+def window_closed(window: LimitWindow) -> bool:
+    """Whether the plan's window ``window`` (a ``rate_limit_event``'s) is used up: its status is not *allowed*. Calls
+    may still go on the plan's extra usage, which is paid (:func:`window_refused`)."""
+    return window.status not in _ALLOWED
+
+
 def window_refused(window: LimitWindow) -> bool:
-    """Whether the plan's window ``window`` (a ``rate_limit_event``'s) refuses calls: its status is not *allowed*."""
-    return window.status not in ("", "allowed", "allowed_warning")
+    """Whether the plan's window ``window`` refuses calls: it is used up (:func:`window_closed`) and the plan's extra
+    usage does not take them (item 2385: a run on extra usage was ended as if the plan's limit stopped it)."""
+    return window_closed(window) and not window.overage
 
 
 def limited(outcome: ClaudeOutcome) -> bool:
