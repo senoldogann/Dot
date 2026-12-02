@@ -431,6 +431,16 @@ final class OutboxTests: XCTestCase {
         let refused: OutboxItem = try XCTUnwrap(held.first)
         XCTAssertEqual(delivery(of: refused, online: true), .rejected(.runEnded(detail: "the run is not active")))
         XCTAssertEqual(daemon.count("POST", "/api/threads/thr_1/queue"), 0, "never sent to the queue by itself")
+        // The owner's Send as a new message: a new item under a new key goes to the queue, never the old key again.
+        let fresh: String? = await outbox.sendAsMessage(refused.id)
+        XCTAssertNotNil(fresh)
+        XCTAssertNotEqual(fresh, refused.id, "a new item with a new key")
+        try await items(outbox, "sent as a message") { $0.isEmpty }
+        XCTAssertEqual(daemon.count("POST", "/api/threads/thr_1/queue"), 1)
+        let body: Data? = daemon.requests.last { $0.path == "/api/threads/thr_1/queue" }?.body
+        let sent: QueueMessage? = body.flatMap { try? JSONDecoder().decode(QueueMessage.self, from: $0) }
+        XCTAssertEqual(sent?.key, fresh)
+        XCTAssertEqual(sent?.text, "Use the second clinic")
     }
 
     func testANewChatWaitsUntilTheListIsLive() async throws {
