@@ -57,4 +57,5 @@ nav:
       - Daemon and desktop shell: daemon.md
       - Harness: harness.md
       - Self-repair: repair.md
+      - Pull request reviewer: pr-review.md
       - Maturity: maturity.md
