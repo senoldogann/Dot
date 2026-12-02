@@ -220,6 +220,9 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
     public let agentId: String?
     /// The owner's team the chat is with (item 610): Dot leads its bots; `nil` (left out) for any other chat.
     public let teamId: String?
+    /// The skills and accounts the first message picked (item 2431), as a chat's later messages send theirs.
+    public let skills: [String]
+    public let accounts: [String]
 
     public init(goal: String, key: String, attachments: [String], start: ChatStart, agentId: String?) {
         self.goal = goal
@@ -235,10 +238,12 @@ public struct NewChatMessage: Codable, Sendable, Hashable {
         self.once = start.once
         self.agentId = agentId
         self.teamId = start.teamId
+        self.skills = start.skills
+        self.accounts = start.accounts
     }
 
     enum CodingKeys: String, CodingKey {
-        case goal, key, attachments, mode, model, effort, speed, approvals, once
+        case goal, key, attachments, mode, model, effort, speed, approvals, once, skills, accounts
         case agentId = "agent_id"
         case teamId = "team_id"
         case goalMode = "goal_mode"
@@ -254,12 +259,18 @@ public struct ChatStart: Codable, Sendable, Hashable {
     public let planFirst: Bool
     public let once: String?
     public let teamId: String?
+    /// The skills (a plugin's among them) and accounts the first message picked with `/` and `@` (item 2431); empty for
+    /// none, and for a start kept by an older app.
+    public let skills: [String]
+    public let accounts: [String]
 
     public init(choices: ChatChoices, planFirst: Bool, once: String?) {
         self.choices = choices
         self.planFirst = planFirst
         self.once = once
         self.teamId = nil
+        self.skills = []
+        self.accounts = []
     }
 
     /// A new chat with the owner's team `id`, on the choices picked before its first message (item 2225).
@@ -268,6 +279,36 @@ public struct ChatStart: Codable, Sendable, Hashable {
         self.planFirst = planFirst
         self.once = once
         self.teamId = id
+        self.skills = []
+        self.accounts = []
+    }
+
+    private init(choices: ChatChoices, planFirst: Bool, once: String?, teamId: String?, skills: [String], accounts: [String]) {
+        self.choices = choices
+        self.planFirst = planFirst
+        self.once = once
+        self.teamId = teamId
+        self.skills = skills
+        self.accounts = accounts
+    }
+
+    /// The start with the skills and accounts of `picks` (what the first message's words picked).
+    public func with(picks: MessagePicks) -> ChatStart {
+        ChatStart(choices: choices, planFirst: planFirst, once: once, teamId: teamId, skills: picks.skills, accounts: picks.accounts)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case choices, planFirst, once, teamId, skills, accounts
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        choices = try values.decode(ChatChoices.self, forKey: .choices)
+        planFirst = try values.decode(Bool.self, forKey: .planFirst)
+        once = try values.decodeIfPresent(String.self, forKey: .once)
+        teamId = try values.decodeIfPresent(String.self, forKey: .teamId)
+        skills = try values.decodeIfPresent([String].self, forKey: .skills) ?? []
+        accounts = try values.decodeIfPresent([String].self, forKey: .accounts) ?? []
     }
 
     public static let daemons: ChatStart = ChatStart(choices: .daemons, planFirst: false, once: nil)

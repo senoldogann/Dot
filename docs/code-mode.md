@@ -167,12 +167,14 @@ you take to answer are not, they have limits of their own), its resident memory 
 a watch, and a single allocation larger than what is read between two looks goes over before it is seen; a process whose
 memory cannot be read for half a second is stopped, as it cannot be limited), what it prints
 (a head and a tail are kept; past 64 MB it is stopped), what it leaves in its scratch folder (256 MB and 5,000 entries; a
-folder over that is emptied before the next code), the run's Stop, and a frame on the bridge that is not a call.
+folder in it that cannot be read counts as over them, as what it holds cannot be counted; a folder over that is
+emptied before the next code, its folders given back their rights first), the run's Stop, and a frame on the bridge that
+is not a call. Cancellation also stops the code if the bridge is still connecting.
 
 ### It fails closed
 
-The only way Dot starts the code is behind `sandbox-exec`. Before the first `code_run` of the daemon Dot probes it once:
-it starts Python in a throwaway sandbox and checks that the code can use its two folders and that a file outside, a write
+The only way Dot starts the code is behind `sandbox-exec`. Dot probes it before the first `code_run` for the
+interpreter and protected paths in use: it starts Python in a throwaway sandbox and checks that the code can use its two folders and that a file outside, a write
 outside, `/Users`, the network, `fork`, a spawn and an `exec` of another program are each refused by the sandbox itself, and
 that the memory of a process it started can be read. A success is kept for as long as
 the daemon runs, a failure for five minutes. A Mac where the probe fails (no `sandbox-exec`, a profile the kernel refuses,

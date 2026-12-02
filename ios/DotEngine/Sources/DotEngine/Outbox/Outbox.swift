@@ -5,7 +5,9 @@ import os
 /// exactly once.
 ///
 /// - It lives on disk (`outbox.json` under the engine's `v2/` folder, written atomically at every change, the photos of a
-///   message beside it), so a message typed in a lift and an app killed before the link came back lose nothing.
+///   message beside it), so a message typed in a lift and an app killed before the link came back lose nothing. A file
+///   that cannot be opened (before the phone's first unlock) is never written over: it is read again at the next start
+///   or write, its doings first (item 2371).
 /// - A message goes with the key it was made with, under the kind of its first attempt (plan §11), so a send whose
 ///   answer was lost is still the daemon's one message (`send_once` keeps a key a day; older ones wait for the owner).
 /// - 409 "being sent already" (the first sending is still under way on the Mac) is waited out; any other 409
@@ -29,6 +31,10 @@ public actor Outbox {
     private let maySend: @Sendable (OutboxItem.Action) async -> Bool
     private let waker: Waker = Waker()
     private var items: [OutboxItem]
+    /// Why the file could not be read when the outbox started, while it still cannot be (before the phone's first unlock
+    /// its data protection keeps it closed to an app iOS launched in the background): nothing is written over it until
+    /// it is read, so the doings it holds are never lost (item 2371).
+    private var unread: String?
     private var activeUpload: (item: String, token: UUID, task: Task<Result<String, DaemonRequestError>, Never>)?
     private var draining: Task<Void, Never>?
     private var suspended: Bool = false
@@ -50,14 +56,37 @@ public actor Outbox {
         self.policy = policy
         self.jitter = jitter
         self.maySend = maySend
-        var loaded: [OutboxItem] = Self.read(file)
-        for at in loaded.indices where loaded[at].phase == .sending { loaded[at].phase = .waiting }
-        self.items = loaded
+        do {
+            self.items = Self.waitingAgain(try Self.read(file))
+            self.unread = nil
+        } catch {
+            self.items = []
+            self.unread = String(describing: error)
+            Self.log.error("the outbox file could not be read; it is read again before any write error=\(String(describing: error), privacy: .public)")
+        }
     }
 
-    /// What the disk holds, for the first frame. A file that cannot be read is kept aside, not dropped.
-    public nonisolated static func read(_ file: URL) -> [OutboxItem] {
-        guard let data: Data = try? Data(contentsOf: file) else { return [] }
+    private static let log: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "outbox")
+
+    /// The items as a new outbox takes them: one that was being sent when the app ended is waiting again.
+    private static func waitingAgain(_ items: [OutboxItem]) -> [OutboxItem] {
+        items.map { item in
+            var again: OutboxItem = item
+            if again.phase == .sending { again.phase = .waiting }
+            return again
+        }
+    }
+
+    /// What the disk holds, for the first frame: nothing when there is no file. A file whose words cannot be read is kept
+    /// aside, not dropped; a file that cannot be read at all (data protection before the first unlock, an I/O error)
+    /// throws, as it may hold doings that must not be written over (item 2371).
+    public nonisolated static func read(_ file: URL) throws -> [OutboxItem] {
+        let data: Data
+        do {
+            data = try Data(contentsOf: file)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        }
         guard let stored: OutboxFile = try? JSONDecoder().decode(OutboxFile.self, from: data), stored.schema == OutboxFile.schema else {
             let aside: URL = file.deletingLastPathComponent().appending(path: "outbox.unreadable.json")
             try? FileManager.default.removeItem(at: aside)
@@ -149,6 +178,7 @@ public actor Outbox {
             case .newChat(let text, _, _, let start, let agent): names.isEmpty ? action : .newChat(text: text, images: names, uploaded: [], start: start, agent: agent)
             default: action
             }
+        try takeInDisk()
         let next: [OutboxItem] = items + [OutboxItem(id: id, action: kept, createdAt: clock.now())]
         try persist(next)
         items = next
@@ -246,6 +276,11 @@ public actor Outbox {
     /// Starts sending, or goes on: the app is in front, the link is back.
     public func start() {
         suspended = false
+        do {
+            try takeInDisk()
+        } catch {
+            logger.warning("the outbox file still cannot be read error=\(String(describing: error), privacy: .public)")
+        }
         guard draining == nil else {
             Task { await waker.wake() }
             return
@@ -256,7 +291,9 @@ public actor Outbox {
     /// Wakes a wait for the link or the backoff (the supervisor: the link came back, the list went live).
     public func nudge() { Task { await waker.wake() } }
 
-    /// Stops sending while the app sleeps; what waits stays on disk and goes at the next `start`.
+    /// Stops sending while the app sleeps; what waits stays on disk and goes at the next `start`. Once it returns, the
+    /// outbox neither writes its file nor starts a sending (item 2435); only a request already on the wire still records
+    /// its answer.
     public func suspend() {
         suspended = true
         Task { await waker.wake() }
@@ -278,6 +315,9 @@ public actor Outbox {
             }
             let candidate: OutboxItem = items[at]
             let seen: Int = await waker.current
+            // A `suspend` that came during a wait here stops the loop before it writes or sends: a suspended outbox
+            // touches neither the file (a new outbox may own it by now) nor the network (item 2435).
+            guard !suspended else { return }
             guard let at: Int = items.firstIndex(where: { $0.id == candidate.id && $0.phase != .failed }) else { continue }
             if !link.state.online {
                 items[at].phase = .waiting
@@ -285,7 +325,9 @@ public actor Outbox {
                 await waker.wait(seconds: 30, clock: clock, seen: seen)
                 continue
             }
-            if !(await maySend(candidate.action)) {
+            let allowed: Bool = await maySend(candidate.action)
+            guard !suspended else { return }
+            if !allowed {
                 await waker.wait(seconds: 5, clock: clock, seen: seen)
                 continue
             }
@@ -530,11 +572,24 @@ public actor Outbox {
 
     private func save() {
         do {
+            try takeInDisk()
             try persist(items)
         } catch {
             logger.error("the outbox could not be written error=\(String(describing: error), privacy: .public)")
         }
         publishChanges()
+    }
+
+    /// Reads the file that could not be read when the outbox started, before anything is written over it: the doings it
+    /// holds come first, in their order, then those made since. Throws while it still cannot be read, so nothing is
+    /// written (item 2371).
+    private func takeInDisk() throws {
+        guard unread != nil else { return }
+        let held: [OutboxItem] = Self.waitingAgain(try Self.read(file))
+        let made: Set<String> = Set(items.map(\.id))
+        items = held.filter { !made.contains($0.id) } + items
+        unread = nil
+        logger.notice("the outbox file was read at last count=\(held.count)")
     }
 
     private func persist(_ items: [OutboxItem]) throws {
@@ -565,6 +620,7 @@ public actor Outbox {
     public func clear() {
         activeUpload?.task.cancel()
         items = []
+        unread = nil
         try? FileManager.default.removeItem(at: file)
         try? FileManager.default.removeItem(at: imageFolder)
         for watcher in changeWatchers.values { watcher.yield([]) }

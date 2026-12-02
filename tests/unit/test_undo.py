@@ -88,6 +88,42 @@ def test_a_created_file_is_deleted_and_the_folders_made_for_it_are_removed(tmp_p
 
 
 @pytest.mark.macos
+def test_a_file_saved_after_the_plan_is_not_written_over_nor_deleted(tmp_path: Path) -> None:
+    """Item 2389 (the deep review of 2026-12-01): a path the plan found as the run left it is looked at again as it is
+    put back, so the owner's save between the plan and the step (a chat rewound while they work) is refused, not
+    written over with the old copy or, for a file the run created, deleted."""
+    root: Path = tmp_path / "undo"
+    notes: Path = tmp_path / "notes.txt"
+    notes.write_text("one\n", encoding="utf-8")
+    atomic_write(notes, "two\n", _target(root, RUN_ID, MIB, MIB))
+    made: Path = tmp_path / "made.txt"
+    atomic_write(made, "new\n", _target(root, RUN_ID, MIB, MIB))
+    plan: list[UndoStep] = _plan(_changes(root, (RUN_ID,)))
+    assert sorted((step.path, step.state) for step in plan) == [(str(made), "ready"), (str(notes), "ready")]
+    notes.write_text("the owner's\n", encoding="utf-8")
+    made.write_text("the owner's too\n", encoding="utf-8")
+    for step in plan:
+        with pytest.raises(UndoError, match="changed after the plan was made"):
+            apply_undo([step], root)
+    assert notes.read_text(encoding="utf-8") == "the owner's\n"
+    assert made.read_text(encoding="utf-8") == "the owner's too\n"
+
+
+def test_a_file_put_back_after_the_plan_needs_nothing(tmp_path: Path) -> None:
+    """Item 2389: a path the owner put back as it was before the run, between the plan and the step, is left as it is:
+    the step neither refuses nor writes it again."""
+    root: Path = tmp_path / "undo"
+    notes: Path = tmp_path / "notes.txt"
+    notes.write_text("one\n", encoding="utf-8")
+    atomic_write(notes, "two\n", _target(root, RUN_ID, MIB, MIB))
+    plan: list[UndoStep] = _plan(_changes(root, (RUN_ID,)))
+    assert [(step.path, step.state) for step in plan] == [(str(notes), "ready")]
+    notes.write_text("one\n", encoding="utf-8")
+    apply_undo(plan, root)
+    assert notes.read_text(encoding="utf-8") == "one\n"
+
+
+@pytest.mark.macos
 def test_a_file_changed_after_the_run_is_a_conflict_taken_back_only_with_force(tmp_path: Path) -> None:
     root: Path = tmp_path / "undo"
     notes: Path = tmp_path / "notes.txt"

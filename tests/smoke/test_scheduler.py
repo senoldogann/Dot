@@ -52,6 +52,7 @@ from dotagent.scheduler.plans import (
     ScheduleRequest,
     create_schedule,
     create_schedule_off,
+    disable_schedule,
     edit_schedule,
     enable_schedule,
 )
@@ -320,6 +321,57 @@ async def test_the_model_can_create_list_and_delete_schedules(runtime: Runtime) 
         await _prepare(runtime, run, "schedule_delete", {"schedule_id": identified.group(1)})
     gone, _ = await _call(runtime, run, "schedule_list", {})
     assert gone.text.startswith("No schedules.")
+
+
+async def test_the_model_makes_a_schedule_that_watches_mail_and_changes_what_one_watches(runtime: Runtime) -> None:
+    """Item 2361: a schedule a run makes can watch its sources (item 2138), so a firing with nothing new runs nothing;
+    and a run can set what an existing repeating schedule watches. The owner's mail check ran seven times on
+    2026-12-01, five of them to say "nothing new", because the tool could not give it any."""
+    run: RunRecord = await _chat_run(runtime)
+    created, action = await _call(
+        runtime,
+        run,
+        "schedule_create",
+        {"name": "Replies", "goal": "Look for replies to the launch mail", "cron": "0 */2 * * *", "watch": ["mail"]},
+    )
+    assert not created.is_error, created.text
+    assert action.summary.endswith("(runs only when changed: mail)")
+    identified: re.Match[str] | None = re.match(r"Scheduled: (sch_\w+) ", created.text)
+    assert identified is not None
+    schedule_id: str = identified.group(1)
+    assert (await runtime.store.get_schedule(schedule_id)).options.watch == ("mail",)
+    with pytest.raises(ToolInputError, match="watch goes with a goal and cron"):
+        await _prepare(
+            runtime,
+            run,
+            "schedule_create",
+            {"name": "Once", "goal": "Look for replies once", "at": "2099-01-01T09:00", "watch": ["mail"]},
+        )
+
+    changed, action = await _call(
+        runtime, run, "schedule_watch", {"schedule_id": schedule_id, "watch": ["github", "mail"]}
+    )
+    assert not changed.is_error, changed.text
+    assert (action.tool, action.risk) == ("schedule_watch", "low")
+    assert action.summary == f'Watch github, mail before "Replies" ({schedule_id}) runs'
+    kept: ScheduleRecord = await runtime.store.get_schedule(schedule_id)
+    assert (kept.options.watch, kept.cron, kept.goal, kept.enabled) == (
+        ("github", "mail"),
+        "0 */2 * * *",
+        "Look for replies to the launch mail",
+        True,
+    )
+    removed, _ = await _call(runtime, run, "schedule_watch", {"schedule_id": schedule_id, "watch": []})
+    assert not removed.is_error, removed.text
+    assert (await runtime.store.get_schedule(schedule_id)).options.watch == ()
+
+    once, _ = await _call(
+        runtime, run, "schedule_create", {"name": "Once", "goal": "Look for replies once", "at": "2099-01-01T09:00"}
+    )
+    single: re.Match[str] | None = re.match(r"Scheduled: (sch_\w+) ", once.text)
+    assert single is not None
+    with pytest.raises(ToolInputError, match="repeating schedule"):
+        await _call(runtime, run, "schedule_watch", {"schedule_id": single.group(1), "watch": ["mail"]})
 
 
 async def test_only_listing_schedules_is_open_to_research_runs(runtime: Runtime) -> None:
@@ -712,6 +764,32 @@ async def test_a_one_time_schedule_whose_run_does_not_start_stays_due_and_fires_
     finally:
         await scheduler.drain()
     assert (fired.enabled, fired.next_run_at, fired.last_status, manager.goals) == (False, None, "done", [GOAL])
+
+
+async def test_switching_off_a_claimed_one_time_schedule_keeps_it_off(
+    runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    once: ScheduleRecord = await _schedule(runtime, _once(runtime, "Turned off", 60.0))
+    due: float = _planned(once)
+    scheduler: Scheduler = Scheduler(runtime, RunManager(runtime))
+
+    async def disable_during_start(
+        record: ScheduleRecord, _opening: str, _thread_id: str, _carried: tuple[str, ...]
+    ) -> RunRecord:
+        assert (await runtime.store.get_schedule(record.id)).last_status == "starting"
+        await disable_schedule(runtime.store, record.id)
+        raise ToolExecutionError("the model is gone", {})
+
+    monkeypatch.setattr(scheduler, "_start", disable_during_start)
+    async with runtime.bus.subscribe_kinds(frozenset({SCHEDULE_MISSED_EVENT})) as feed:
+        try:
+            await scheduler.tick(due)
+        finally:
+            await scheduler.drain()
+        told: list[tuple[str, str, str]] = _missed(feed)
+    off: ScheduleRecord = await runtime.store.get_schedule(once.id)
+    assert (off.enabled, off.next_run_at) == (False, None)
+    assert told == [(SYSTEM_RUN_ID, once.name, "failed to start: the model is gone")]
 
 
 async def test_a_firing_that_fails_is_counted_leaves_no_chat_and_the_schedule_fires_again(runtime: Runtime) -> None:

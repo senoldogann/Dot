@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 _LIBPROC: str = "/usr/lib/libproc.dylib"
@@ -92,24 +93,39 @@ def memory_is_watchable() -> bool:
         child.wait()
 
 
-def scratch_usage(folder: Path, most_entries: int) -> tuple[int, int]:
-    """What is in ``folder``: the bytes its files take on the disk and how many entries it holds, counting stops once
-    ``most_entries`` is passed (a folder of a million files is not walked). Links are counted as the links they are and
-    not followed. Blocking."""
+@dataclass(frozen=True)
+class ScratchUsage:
+    """What a scratch folder holds: the bytes its files take on the disk, how many entries it holds, and the first
+    folder in it that could not be listed (``None`` when every one could), whose size is then not known."""
+
+    size: int
+    entries: int
+    unreadable: str | None
+
+
+def scratch_usage(folder: Path, most_entries: int) -> ScratchUsage:
+    """What is in ``folder``, counting stops once ``most_entries`` is passed (a folder of a million files is not
+    walked). Links are counted as the links they are and not followed. A folder that went while it was walked holds
+    nothing; one that cannot be listed (code can take its own rights away from a folder it made, item 2373) stops the
+    walk and is named, as what it holds cannot be counted. Blocking."""
     size: int = 0
     entries: int = 0
     pending: list[str] = [str(folder)]
     while pending:
+        path: str = pending.pop()
         try:
-            with os.scandir(pending.pop()) as listing:
+            with os.scandir(path) as listing:
                 for entry in listing:
                     entries += 1
                     if entries > most_entries:
-                        return size, entries
+                        return ScratchUsage(size, entries, None)
                     status: os.stat_result = entry.stat(follow_symlinks=False)
                     size += status.st_blocks * 512
                     if entry.is_dir(follow_symlinks=False):
                         pending.append(entry.path)
-        except OSError:
+        # Gone, or swapped for a file while it was walked (``rm -rf d; touch d``): a race, not a folder it cannot read.
+        except (FileNotFoundError, NotADirectoryError):
             continue
-    return size, entries
+        except OSError:
+            return ScratchUsage(size, entries, path)
+    return ScratchUsage(size, entries, None)

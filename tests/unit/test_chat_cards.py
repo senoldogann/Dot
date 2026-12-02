@@ -289,7 +289,7 @@ def test_a_reply_draft_keeps_the_post_it_answers_and_handles_lose_their_at() -> 
         ({"platform": "linkedin", "state": "posted", "url": "https://x.com/a/status/1"}, "linkedin.com"),
         ({"author": {"handle": "not a handle"}}, "not a x handle"),
         ({"in_reply_to": {"author": {"handle": ""}, "text": "Hi"}}, "author's handle"),
-        ({"platform": "mastodon"}, "literal_error"),
+        ({"platform": "pinterest"}, "literal_error"),
         ({"state": "scheduled"}, "literal_error"),
         ({"text": " "}, "string_pattern_mismatch"),
         ({"note": "n" * 81}, "string_too_long"),

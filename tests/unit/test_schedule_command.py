@@ -6,10 +6,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from dotagent.agent.manager import model_to_go_on_with
 from dotagent.config import ShellConfig
 from dotagent.policy.types import ActionInfo
 from dotagent.scheduler.command import command_answer, command_goal
-from dotagent.store.models import ScheduleCommand
+from dotagent.store.models import COMMAND_MODEL, ScheduleCommand
 from dotagent.tools.schedule import CreateArgs, command_create_action, schedule_command
 from dotagent.tools.shell import ShellArgs, classify_shell
 
@@ -32,6 +33,13 @@ def test_the_goal_says_the_command_its_folder_and_its_time_limit() -> None:
     assert command_goal(ScheduleCommand(command="date", cwd=None, timeout_s=60)) == (
         "Run the command, killed after 60 s: date"
     )
+
+
+def test_a_run_that_goes_on_from_a_command_firing_takes_the_main_model() -> None:
+    """Item 2377: the run an Allow once on a command firing's kept step started, and a chat's next message after one,
+    took ``command:shell`` and failed at once ("a command run carries no command")."""
+    assert model_to_go_on_with(COMMAND_MODEL) is None
+    assert model_to_go_on_with("deepseek:deepseek-chat") == "deepseek:deepseek-chat"
 
 
 def test_the_answer_keeps_the_exit_line_and_the_end_of_the_output() -> None:

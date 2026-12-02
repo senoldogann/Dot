@@ -71,11 +71,24 @@ final class ChatStartTests: XCTestCase {
         XCTAssertNil(sent["standing"], "campaigns are gone (item 2309): a start names none")
     }
 
+    /// A skill (a plugin's among them) or an account picked in a new chat's first message goes with it, as it does with a
+    /// chat's later messages.
+    func testANewChatCarriesTheSkillsAndAccountsPickedInItsFirstMessage() async throws {
+        let picks: MessagePicks = MessagePicks(skills: ["superpowers:brainstorming"], accounts: ["owner@example.com"], planFirst: false, once: nil)
+        let sent: [String: JSONValue] = try await sentRun(ChatStart(choices: .daemons, planFirst: false, once: nil).with(picks: picks))
+        XCTAssertEqual(sent["skills"]?.array?.compactMap(\.string), ["superpowers:brainstorming"])
+        XCTAssertEqual(sent["accounts"]?.array?.compactMap(\.string), ["owner@example.com"])
+        let none: [String: JSONValue] = try await sentRun(ChatStart(choices: .daemons, planFirst: false, once: nil))
+        XCTAssertEqual(none["skills"]?.array?.count, 0)
+    }
+
     func testAStartKeptByAnEarlierBuildReadsAsNoTeam() throws {
         let kept: Data = Data(#"{"choices":{"mode":"auto","speed":"standard"},"planFirst":false}"#.utf8)
         let start: ChatStart = try JSONDecoder().decode(ChatStart.self, from: kept)
         XCTAssertNil(start.teamId)
         XCTAssertNil(start.once, "no choice for one message")
+        XCTAssertEqual(start.skills, [], "no skill picked")
+        XCTAssertEqual(start.accounts, [])
     }
 
     func testANewChatKeptByAnEarlierBuildStillReads() throws {

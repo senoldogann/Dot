@@ -19,7 +19,6 @@ import time
 import weakref
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, replace
-from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal, Self
 from urllib.parse import unquote, urlsplit
@@ -93,6 +92,7 @@ from dotagent.store.models import VaultRecord
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
+    READING_MODES,
     PreparedCall,
     RegisteredTool,
     ToolArgs,
@@ -320,7 +320,7 @@ def _snapshot_tool() -> RegisteredTool:
             "track of the page; actions already return what changed. Read longer text with browser_read_text."
         ),
         args_model=NoArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -350,7 +350,7 @@ def _find_tool() -> RegisteredTool:
             "'textbox'). Matches come with refs you can use right away, even when they are outside the viewport."
         ),
         args_model=FindArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -381,7 +381,7 @@ def _links_tool() -> RegisteredTool:
             "browser_open instead of clicking."
         ),
         args_model=LinksArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -401,27 +401,34 @@ _FOCUSING_CLICKS: frozenset[str] = frozenset({"click", "double_click"})
 
 
 def refuse_text_after_a_click_with_no_field(steps: list[object]) -> None:
-    """Refuses a step that writes text (``fill``, ``type``, ``insert``) with no ref and no point, right after a click
-    on a ref (a look between them left out), naming that ref (item 1253): the field the run meant, as plain as its
+    """Refuses a step that writes text (``fill``, ``type``, ``insert``) with no ref and no point after a click on a
+    ref (a look between them left out), naming that ref (item 1253): the field the run meant, as plain as its
     correction. Runs told only where a ref comes from (item 1133) wrote the text with a ``browser_eval`` script
-    instead, past the checks a step makes at its field. The ref is not filled in for the step: a click may open an
-    editor elsewhere, and keys typed into a button press it, so text goes only into a field a step names."""
-    for before, step in pairwise(steps):
-        if not (isinstance(before, dict) and isinstance(step, dict)):
+    instead, past the checks a step makes at its field. A ``press`` with no ref of its own between them (a
+    Control+A that selects what the field holds) keeps the click's field, and the refusal says that ``fill``
+    replaces the value (item 2415). The ref is not filled in for the step: a click may open an editor elsewhere,
+    and keys typed into a button press it, so text goes only into a field a step names."""
+    clicked: str | None = None
+    pressed: bool = False
+    for step in steps:
+        if not isinstance(step, dict):
+            clicked = None
             continue
-        clicked: object = before.get("ref")
         action: object = step.get("action")
-        if (
-            before.get("action") in _FOCUSING_CLICKS
-            and isinstance(clicked, str)
-            and action in WRITING_ACTIONS
-            and all(step.get(name) is None for name in ("ref", "x", "y"))
-        ):
+        if action in WRITING_ACTIONS and clicked is not None and all(step.get(n) is None for n in ("ref", "x", "y")):
+            replaces: str = "; fill replaces what the field holds, with no select-all before it" if pressed else ""
             raise ValueError(
                 f"{action} needs a ref: a step writes only into the field it names, not where the click before it "
                 f'left the focus; if the field is the one that click names, write "ref": "{clicked}" in the {action} '
-                "step too"
+                f"step too{replaces}"
             )
+        ref: object = step.get("ref")
+        if action in _FOCUSING_CLICKS and isinstance(ref, str):
+            clicked, pressed = ref, False
+        elif action == "press" and ref is None and clicked is not None:
+            pressed = True
+        else:
+            clicked = None
 
 
 # The call's own guess of what its steps will show, in the model's words, by the name a step may not carry.
@@ -890,11 +897,13 @@ def _act_tool() -> RegisteredTool:
         description=(
             "Do up to a few steps on the current page in one call: click, double_click, right_click, hover, fill "
             "(replace a form field's value), type (key by key, where autocomplete must see the keys), insert (the "
-            "text at once at the caret, without keys: long text and rich editors such as post composers or code "
-            "editors), select, press (Enter, Control+A, …), check, uncheck, scroll_into_view, drag (move ref onto "
+            "text at once, without keys: long text and rich editors such as post composers or code editors), "
+            "select, press (Enter, Control+A, …), check, uncheck, scroll_into_view, drag (move ref onto "
             "to_ref), click_at (pixel x,y from a screenshot: a canvas, or a cross-origin widget like a captcha), "
             "drag_at (press at pixel x,y and move to to_x,to_y: a captcha's drag puzzle or a slider, where no ref "
-            "reaches inside the frame). In an editor (a contenteditable "
+            "reaches inside the frame). fill, type and insert write only into the field their own ref names, never "
+            "where a click left the focus: give each its ref, right after a click on that field too; fill replaces "
+            "what the field holds, with no click or Control+A before it. In an editor (a contenteditable "
             "area) fill, type and insert wait until it is ready and fail when it did not take the text; insert goes "
             "only into a text field or an editor. A click that leaves the page unchanged is tried once the other way "
             "with a script before the result returns. Batch the steps you can predict, such as filling a whole form "
@@ -1174,7 +1183,7 @@ def _scroll_tool() -> RegisteredTool:
         name="browser_scroll",
         description="Scroll the page (or an inner scroll area) and return what came into view.",
         args_model=ScrollArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1205,7 +1214,7 @@ def _read_text_tool() -> RegisteredTool:
             "content that the element list shortens. The result says which offset to continue from."
         ),
         args_model=ReadTextArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1393,7 +1402,7 @@ def _screenshot_tool() -> RegisteredTool:
             "maps, layout problems, images."
         ),
         args_model=NoArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_QUICK_TIMEOUT_S,
         classify=classify,
@@ -1432,7 +1441,7 @@ def _wait_text_tool() -> RegisteredTool:
             "the page as it is."
         ),
         args_model=WaitTextArgs,
-        modes=ALL_MODES,
+        modes=READING_MODES,
         parallel_safe=False,
         timeout_s=_SLOW_TIMEOUT_S,
         classify=classify,

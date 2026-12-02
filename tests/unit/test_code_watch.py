@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from dotagent.codemode import watch
-from dotagent.codemode.watch import memory_is_watchable, resident_bytes, scratch_usage
+from dotagent.codemode.watch import ScratchUsage, memory_is_watchable, resident_bytes, scratch_usage
 
 
 @pytest.mark.macos
@@ -41,13 +41,18 @@ def test_the_scratch_folder_is_measured_by_what_its_files_take_and_a_link_is_not
     outside.mkdir()
     (outside / "huge.bin").write_bytes(b"x" * 5_000_000)
     os.symlink(outside, scratch / "link")
-    size, entries = scratch_usage(scratch, 100)
-    assert 150_000 <= size < 1_000_000
-    assert entries == 5
+    usage: ScratchUsage = scratch_usage(scratch, 100)
+    assert 150_000 <= usage.size < 1_000_000
+    assert (usage.entries, usage.unreadable) == (5, None)
     # Past the count it is allowed, counting stops: a folder of a million files is not walked.
-    _, stopped = scratch_usage(scratch, 2)
-    assert stopped == 3
-    assert scratch_usage(tmp_path / "missing", 10) == (0, 0)
+    assert scratch_usage(scratch, 2).entries == 3
+    assert scratch_usage(tmp_path / "missing", 10) == ScratchUsage(0, 0, None)
+    # A folder that cannot be listed is named, as what it holds cannot be counted (item 2373).
+    os.chmod(scratch / "deep", 0)
+    try:
+        assert scratch_usage(scratch, 100).unreadable == str(scratch / "deep")
+    finally:
+        os.chmod(scratch / "deep", 0o700)
 
 
 @pytest.mark.macos

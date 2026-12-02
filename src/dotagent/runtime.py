@@ -21,6 +21,7 @@ from dotagent.agent.peers import Peers
 from dotagent.agent.sizes import ContextSizes
 from dotagent.assistant import Assistant, mac_first_name
 from dotagent.awake import KeepAwake
+from dotagent.browser.extensions import PHONE_ON_REFUSAL
 from dotagent.browser.ledger import ledger_files
 from dotagent.browser.pool import BrowserPool
 from dotagent.browser.session import RECONNECT_NOTICE, BrowserSession
@@ -153,6 +154,7 @@ from dotagent.tools.schedule import build_schedule_tools
 from dotagent.tools.scope import build_scope_add_tool, build_scope_list_tool
 from dotagent.tools.search_chats import build_search_chats_tools
 from dotagent.tools.security import build_security_tool
+from dotagent.tools.share import build_share_tools
 from dotagent.tools.shell import build_shell_tool, child_env, read_login_env
 from dotagent.tools.skill import build_skill_tool
 from dotagent.tools.skill_save import build_skill_save_tool
@@ -346,6 +348,7 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_meta_tools(),
         build_page_tools(),
         (build_cards_tool(),),
+        build_share_tools(),
         build_image_tools(),
         build_appearance_tools(),
         (build_coding_work_tool(),),
@@ -773,6 +776,11 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         browsers.main.tell_reconnects(partial(show_notification, "Chrome asks to allow Dot", RECONNECT_NOTICE))
         # A start of Dot's Chrome that passed over an extension a run loaded tells the owner which and why (item 2322).
         browsers.main.tell_extensions_missed(partial(show_notification, "An extension of Dot's browser did not load"))
+        if config.phone.enabled:
+            browsers.refuse_extensions(PHONE_ON_REFUSAL)
+        if runtime.phone is not None:
+            # The daemon refuses a held phone's answers (item 2338): an ask to it fails at once, saying so (item 2370).
+            runtime.phone_link.hold_with(runtime.phone.handover.leased_phone)
         cleanup.pop_all()
     return runtime
 

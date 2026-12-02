@@ -426,9 +426,9 @@ async def test_the_loops_of_a_chat_fold_under_their_head_and_keep_their_stops_in
                     await expect(rows.first).to_be_visible()
                     lefts: list[float] = []
                     for at in range(2):
-                        stop = (
-                            await rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating")).bounding_box()
-                        )
+                        shown: Locator = rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating"))
+                        await expect(shown).to_be_visible()
+                        stop = await shown.bounding_box()
                         assert stop is not None and stop["height"] >= 43.99, stop
                         lefts.append(stop["x"])
                     assert abs(lefts[0] - lefts[1]) <= 1, lefts
@@ -446,7 +446,11 @@ async def test_the_loops_of_a_chat_fold_under_their_head_and_keep_their_stops_in
                 # Every Stop ends where the others do, whatever the words beside it.
                 stops: list[float] = []
                 for at in range(2):
-                    found = await rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating")).bounding_box()
+                    # The rows open with a transition: each Stop is measured once it is shown (a busy runner measured
+                    # the first one before it was drawn, and found no box).
+                    button: Locator = rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating"))
+                    await expect(button).to_be_visible()
+                    found = await button.bounding_box()
                     assert found is not None
                     stops.append(found["x"] + found["width"])
                 assert abs(stops[0] - stops[1]) <= 1, stops
