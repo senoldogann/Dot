@@ -252,13 +252,12 @@ async def test_a_chat_rewound_to_its_second_message_takes_its_files_back_and_giv
             await expect(page.locator(".run-thread .user-message")).to_have_count(1)
             assert await _text(notes) == "one\n"
             assert not (workspace / "made").exists()
-            # Each run whose change went back holds the revert the autonomy scorecard counts (item 2425).
-            reverts: list[EventRecord] = [
-                event
-                for taken in (second, third)
-                if (event := await runtime.store.last_event(taken.id, REVERTED_EVENT)) is not None
-            ]
-            assert reverts and {event.data["how"] for event in reverts} == {"rewind"}, reverts
+            # Each run whose change went back holds the revert the autonomy scorecard counts (item 2425): the second
+            # changed the notes, the third made the list.
+            for taken, path in ((second, notes), (third, workspace / "made" / "list.txt")):
+                reverted: EventRecord | None = await runtime.store.last_event(taken.id, REVERTED_EVENT)
+                assert reverted is not None, taken.id
+                assert reverted.data == {"how": "rewind", "paths": [str(path)]}, reverted
             assert not await asyncio.to_thread(session.exists)
             assert [run.id for run in await runtime.store.list_runs(10, first.thread_id)] == [first.id]
             summaries: list[ThreadSummary] = await runtime.store.list_thread_summaries(50)

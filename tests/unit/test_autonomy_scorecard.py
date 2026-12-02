@@ -2,6 +2,8 @@
 task, the revert rate and the median time from an ask's evidence to the owner's decision, per source too, and the
 plain line that says when the revert rate rose week over week."""
 
+from pydantic import JsonValue
+
 from dotagent.autonomy.scorecard import (
     RevertTrend,
     Scorecard,
@@ -10,6 +12,7 @@ from dotagent.autonomy.scorecard import (
     render_report,
     revert_trend,
     score,
+    verified_end,
 )
 
 _DAY_S: float = 86_400.0
@@ -94,3 +97,17 @@ def test_a_revert_rate_that_did_not_rise_says_so_and_a_week_without_tasks_cannot
     assert "The revert rate cannot be compared week over week: the week before had no task." in (
         render_report(score(steady[:4]), alone, 7, None)
     )
+
+
+def test_a_run_is_verified_by_its_last_proof_or_its_last_goal_check_and_only_when_done() -> None:
+    passed: dict[str, JsonValue] = {"checks": [{"command": "make test", "by": "owner", "end": "passed"}]}
+    failed: dict[str, JsonValue] = {
+        "checks": [{"command": "make test", "by": "owner", "end": "passed"}, {"end": "failed"}]
+    }
+    assert verified_end("done", passed, None)
+    assert not verified_end("done", failed, None)
+    assert not verified_end("done", {"checks": []}, None)
+    assert verified_end("done", None, "achieved")
+    # An "achieved" a later goal check took back is not the run's last word.
+    assert not verified_end("done", None, "improve")
+    assert not verified_end("failed", passed, "achieved")

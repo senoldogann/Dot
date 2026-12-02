@@ -100,13 +100,13 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
             "the run history could not be read", {"database": str(database), "error": str(error)}
         ) from error
     last_proof: dict[str, dict[str, JsonValue]] = {}
-    goals: dict[str, list[str]] = {}
+    last_goal: dict[str, str] = {}
     for run_id, kind, raw in checks:
         data: dict[str, JsonValue] = _data(raw)
         if kind == PROOF_CHECKED_EVENT:
             last_proof[str(run_id)] = data
         else:
-            goals.setdefault(str(run_id), []).append(str(data.get("decision")))
+            last_goal[str(run_id)] = str(data.get("decision"))
     asked: dict[str, int] = {}
     waits: dict[str, list[float]] = {}
     for root, created, decided, by in asks:
@@ -131,7 +131,7 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
                 run_id=key,
                 source=kind_of,
                 created_at=_float(created),
-                verified=verified_end(str(status), last_proof.get(key), goals.get(key, [])),
+                verified=verified_end(str(status), last_proof.get(key), last_goal.get(key)),
                 asks=asked.get(key, 0),
                 reverted=key in taken_back,
                 decision_waits=tuple(waits.get(key, [])),

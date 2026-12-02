@@ -133,12 +133,12 @@ def proof_passed(data: dict[str, JsonValue]) -> bool:
     return all(isinstance(check, dict) and check.get("end") == "passed" for check in checks)
 
 
-def verified_end(status: str, last_proof: dict[str, JsonValue] | None, goal_decisions: Sequence[str]) -> bool:
+def verified_end(status: str, last_proof: dict[str, JsonValue] | None, last_goal_decision: str | None) -> bool:
     """Whether a run ended verified: done, and its last look at its proof commands passed every one of them, or its
-    goal check found the goal achieved."""
+    last goal check found the goal achieved (an earlier "achieved" a later check took back does not count)."""
     if status != "done":
         return False
-    return (last_proof is not None and proof_passed(last_proof)) or "achieved" in goal_decisions
+    return (last_proof is not None and proof_passed(last_proof)) or last_goal_decision == "achieved"
 
 
 def is_ask(created_at: float, decided_at: float | None, decided_by: str | None) -> bool:
