@@ -17989,6 +17989,17 @@
         }
       }
     },
+    "Set what a schedule watches": {
+      "comment": "Tool row of Dot's own tool: the sources a schedule looks at first set",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlamanın izlediğini ayarla"
+          }
+        }
+      }
+    },
     "Set when Dot was started": {
       "comment": "AI services: the key in use comes from Dot's environment",
       "localizations": {

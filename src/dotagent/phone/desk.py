@@ -35,6 +35,7 @@ from dotagent.phone.keeper import next_state
 from dotagent.phone.safety import app_role, refusal_for_screen, refusal_for_step, screen_role
 from dotagent.phone.snapshot import (
     element_for_ref,
+    middle_refusal,
     parse_ref,
     parse_source,
     point_target,
@@ -120,6 +121,8 @@ class PhoneDesk:
         # The runs that were not handed the phone: they are not asked for again (one question per run).
         self._refused: dict[str, str] = {}
         self._lock: asyncio.Lock = asyncio.Lock()
+        # How many batches have begun: a frame taken while one ran tells no touch (item 2366).
+        self._batches: int = 0
         # When the last launch of the runner failed, by ``clock``; ``None`` after one that worked.
         self._failed_launch_at: float | None = None
 
@@ -331,12 +334,20 @@ class PhoneDesk:
         go: the run does not hold the phone, the app before or after the picture is not the one Dot left (which ends
         the hold: the owner took the phone), or what the screen shows is never read or never driven (item 2346): a
         secrets app or pane, Dot Next, Dot's web UI in a browser, Notification Center listing Dot Next's notices. The
-        screen is read before the picture, so that the picture is of what was judged."""
+        screen is read before the picture, so that the picture is of what was judged.
+
+        A batch moves the app in front itself and notes the app it left only once it is over: a frame whose app was
+        read while a batch ran, or began or ended, tells no touch (item 2366), and the next one does."""
+        if self._handover.holder(run_id) is None:
+            return None
+        batches: int = self._batches
+        quiet: bool = not self._lock.locked()
+        before, name = await self._wda.active_app()
         lease: PhoneLease | None = self._handover.holder(run_id)
         if lease is None:
             return None
-        before, name = await self._wda.active_app()
-        if lease.left_app is not None and before != lease.left_app:
+        between_batches: bool = quiet and not self._lock.locked() and batches == self._batches
+        if between_batches and lease.left_app is not None and before != lease.left_app:
             await self._handover.end(run_id, "touched")
             self.forget(run_id)
             return None
@@ -351,11 +362,12 @@ class PhoneDesk:
 
     # The steps.
 
-    def _expected(self, run_id: str, ref: str) -> PhoneElement:
+    def _expected(self, run_id: str, ref: str) -> tuple[PhoneScreen, PhoneElement]:
+        """The screen ``run_id`` last read and the element ``ref`` names on it."""
         seen: PhoneScreen | None = self._seen.get(run_id)
         if seen is None:
             raise ToolInputError("take a phone_snapshot first: its refs are what steps name", {"ref": ref})
-        return element_for_ref(seen, parse_ref(ref))
+        return seen, element_for_ref(seen, parse_ref(ref))
 
     async def _review(
         self, run_id: str, index: int, step: PhoneStep, review: Review
@@ -372,14 +384,18 @@ class PhoneDesk:
         live: PhoneScreen = await self._read_live()
         target: PhoneElement | None
         if step.ref is not None:
-            expected: PhoneElement = self._expected(run_id, step.ref)
+            seen, expected = self._expected(run_id, step.ref)
             target = element_for_ref(live, parse_ref(step.ref))
-            if not same_element(expected, target):
+            if not same_element(seen, expected, live, target):
                 raise PhoneError(
                     "the screen changed since the snapshot: the element the ref named is not there; take a new "
                     "phone_snapshot",
                     {"ref": step.ref},
                 )
+            # A tap or a typing step taps the element's middle: what is judged is where it lands (item 2368).
+            off: str | None = middle_refusal(live, target) if step.action in ("tap", "type") else None
+            if off is not None:
+                raise PhoneError(off, {"ref": step.ref})
         elif step.action == "tap" and step.x is not None and step.y is not None:
             target = point_target(live, step.x, step.y)
         else:
@@ -425,6 +441,7 @@ class PhoneDesk:
         is one never read."""
         reports: list[StepReport] = []
         async with self._lock:
+            self._batches += 1
             for index, step in enumerate(steps, start=1):
                 report: StepReport = await self._one_step(run_id, index, step, review)
                 reports.append(report)

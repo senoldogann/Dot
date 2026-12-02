@@ -1327,6 +1327,7 @@ TR: dict[str, str] = {
     'Add schedule': 'Zamanlama ekle',
     'List schedules': 'Zamanlamaları listele',
     'Delete schedule': 'Zamanlamayı sil',
+    'Set what a schedule watches': 'Zamanlamanın izlediğini ayarla',
     'Update plan': 'Planı güncelle',
     'Mark plan step': 'Plan adımını işaretle',
     'Add to-do': 'Yapılacak ekle',
