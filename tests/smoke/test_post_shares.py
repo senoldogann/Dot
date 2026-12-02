@@ -29,7 +29,7 @@ from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE
-from dotagent.store.models import EventRecord, PostShareRecord, RunRecord
+from dotagent.store.models import AgentRecord, EventRecord, PostShareRecord, RunRecord
 from dotagent.tools.base import PreparedCall, ToolResult, ok
 from dotagent.tools.cards import CARDS_EVENT, SHOW_CARDS_TOOL
 from dotagent.tools.context import ToolContext
@@ -199,6 +199,13 @@ async def test_a_share_publishes_the_stored_words_and_proves_them(monkeypatch: p
                     ]
                     assert refused and refused[0].data.get("ok") is False
                     cards: EventRecord = next(event for event in events if event.kind == CARDS_EVENT)
+                    # The chat is a bot's own whose tools hold no share tool, as the Social Media bot's daily drafts:
+                    # its card's share still posts.
+                    bot: AgentRecord = await runtime.store.create_agent(
+                        "Social", "drafts posts", "", SCRIPTED_MODEL, None, None, ("web_search", "show_cards"), None,
+                        None,
+                    )  # fmt: skip
+                    await runtime.store.bind_thread_agent(drafted.thread_id, bot.id)
 
                     def press(index: int) -> dict[str, Any]:
                         return {"run_id": drafted.id, "event_id": cards.id, "card_index": index, "action": "share"}

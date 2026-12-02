@@ -76,6 +76,15 @@ def _log_loop_end(task: asyncio.Task[None]) -> None:
         log.error("post_shares_loop_ended", error=str(error), error_type=type(error).__name__, exc_info=error)
 
 
+def _log_follow_end(task: asyncio.Task[None]) -> None:
+    """Say in the log why following a share's run failed: its share stays sharing until the next start settles it."""
+    if task.cancelled():
+        return
+    error: BaseException | None = task.exception()
+    if error is not None:
+        log.error("post_share_follow_failed", task=task.get_name(), error_type=type(error).__name__, exc_info=error)
+
+
 class PostShares:
     """The shares of post cards of one daemon: the owner's presses, the loop that starts each share's run at its time,
     and the follow of each run to its end. ``accounts`` are the owner's handles, kept live as their yes writes one."""
@@ -262,6 +271,11 @@ class PostShares:
                 # A store that refused one round is tried again a moment later: the shares wait, none is lost.
                 log.error("post_shares_round_failed", error=exc.message, context=exc.context)
                 sleep_s = BUSY_RETRY_S
+            except Exception:
+                # Any other failure of a round (a stored row that does not read) is logged and tried again too: the
+                # loop ending would leave every queued share waiting until the daemon starts again.
+                log.exception("post_shares_round_failed")
+                sleep_s = BUSY_RETRY_S
             # The wait ends at the next share's time, or at once when a press, a cancel or a retry wakes it.
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), timeout=max(sleep_s, 0.05))
@@ -316,6 +330,7 @@ class PostShares:
         follow: asyncio.Task[None] = asyncio.create_task(self._follow(share.id, run.id), name=f"share-{share.id}")
         self._follows.add(follow)
         follow.add_done_callback(self._follows.discard)
+        follow.add_done_callback(_log_follow_end)
         return True
 
     async def _follow(self, share_id: str, share_run_id: str) -> None:

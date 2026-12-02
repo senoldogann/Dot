@@ -3346,7 +3346,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     agent_record: AgentRecord | None = reads.agent_record
     # The team (item 87): the other agents, whom the run may message.
     team: tuple[AgentRecord, ...] = tuple(member for member in reads.agents if member.id != run.agent_id)
-    agent_tools: frozenset[str] | None = bounded_tools(agent_record)
+    # A share run (item 2356) has its own few tools, whoever's chat holds the card: an agent's bounds would leave it
+    # none of them, and every Share of a draft a bot wrote in its own chat would fail.
+    agent_tools: frozenset[str] | None = None if run.mode == "share" else bounded_tools(agent_record)
     if agent_tools is not None:
         picked_before: frozenset[str] = await runtime.store.picked_servers(run.thread_id, PICKS_EVENT)
         owner_servers: frozenset[str] = owner_server_groups(opening.picks, picked_before)
