@@ -144,8 +144,11 @@ and addresses the answer names that the run never touched (paths that do not exi
 facts and the answer disagree, the checker goes by the facts.
 
 **The check points to the record (item 2097).** The facts open with the record: each successful call of the run (not
-the plan's bookkeeping), newest last, at most 40, each with an id (`E1`, `E2`, ...), its tool, its target and the first
-and last line of its result, and then the acts no later call was seen to hold (item 2096). Dot builds it from the calls'
+the run's bookkeeping: finish, the plan, a tool group, a question, a proof check), newest last, at most 40, each with
+an id (`E1`, `E2`, ...), its tool, its target and the first and last line of its result, and then the acts no later
+call was seen to hold (item 2096). A notification shown, cards or a page shown, a post in or the leaving of a meeting,
+and an agent, a team or a scope made are work, and in the record by what they showed, posted or made (item 2437): a
+reminder is shown once, not again until the check sees it. Dot builds it from the calls'
 outcomes, never from the model's summary or its answer. An `achieved` or `improve` names in `evidence` the ids it rests
 on; when the record lists no call at all, it is taken only with `answer_only` true (the goal asks for an answer alone,
 and a goal that asks for an act is never reached by words). A verdict that names no id, or an id the record does not

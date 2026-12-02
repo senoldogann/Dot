@@ -17,7 +17,7 @@ import { reportNote } from "./reportnote.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
-import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, narrates, pictureCard, toolRow } from "./tools.js";
+import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, toolRow } from "./tools.js";
 import { firstWordsPhrase } from "./workstatus.js";
 
 // The runs of a chat read at a time (item 2115): a long chat opens with its newest page and the "Load earlier activity"
@@ -513,7 +513,9 @@ function turn(past, editFromHereOf, known, signal, reactions) {
     // draws it: its outcome is not verified either way, so the needs are not told by the outcome.
     const unverifiedNeeds = isUnverified(past.status, past.end_reason) && needs !== "";
     const sources = sourcesRow(events);
-    if (!waits && !unverifiedNeeds && sources === null) {
+    // The pictures the run made, in one strip under its answer (item 2432).
+    const pictures = madePictures(past.id, events);
+    if (!waits && !unverifiedNeeds && sources === null && pictures.length === 0) {
       return;
     }
     keepPlace(answer, () => {
@@ -532,6 +534,7 @@ function turn(past, editFromHereOf, known, signal, reactions) {
       if (sources !== null) {
         answer.querySelector(":scope > .answer-foot")?.before(sources);
       }
+      showPictures(answer, pictures);
     });
   };
   const asked = followsReaction(past) || past.source === WELCOME_SOURCE

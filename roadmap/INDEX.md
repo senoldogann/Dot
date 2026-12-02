@@ -7,8 +7,10 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2438](2438.md) | done | 2026-12-02 | The chat loops test measures each Stop once it is shown |
+| [2437](2437.md) | done | 2026-12-02 | A notification the run showed is in the record the goal check reads |
 | [2436](2436.md) | done | 2026-12-02 | A skill that fits the message is named under it, not only in the middle of the instructions |
 | [2435](2435.md) | done | 2026-12-02 | A suspended iPhone outbox neither writes its file nor sends |
+| [2432](2432.md) | done | 2026-12-02 | The pictures a run made stand in one strip under its answer, on the web and in Dot Next |
 | [2431](2431.md) | done | 2026-12-02 | A plugin's skills in the phone's composer, in a new chat too |
 | [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
 | [2423](2423.md) | done | 2026-12-02 | main's prompt surface and first-step budget take item 2415's browser_act line |

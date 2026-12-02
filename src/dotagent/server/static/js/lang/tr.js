@@ -431,6 +431,7 @@ const CORE = {
   "tools.screenshotFull": "Ekran görüntüsünü tam boyutta göster",
   "tools.pictureMade": "Dot'un yaptığı resim",
   "tools.pictureFull": "Resmi tam boyutta göster",
+  "tools.picturesMade": "Dot'un yaptığı resimler",
   "tools.imageUnavailable": "Görüntü alınamadı: {problem}",
   "tools.rules": "Kurallar",
   "tools.sent": "Dot'un gönderdiği",

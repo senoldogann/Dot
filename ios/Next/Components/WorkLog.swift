@@ -225,7 +225,9 @@ struct WorkToolRow: View {
     private var screenshots: some View {
         ScrollView(.horizontal) {
             HStack(spacing: Space.xs) {
-                ForEach(entry.images, id: \.self) { name in DaemonImageThumb(name: name) }
+                ForEach(entry.images, id: \.self) { name in
+                    DaemonImageThumb(name: name, label: String(localized: "Screenshot", comment: "VoiceOver: a screenshot a tool step returned"))
+                }
             }
         }
         .scrollIndicators(.hidden)
@@ -241,9 +243,11 @@ struct WorkToolRow: View {
     }
 }
 
-/// A screenshot a tool returned, loaded over the phone's key; a tap shows it whole.
+/// A picture a tool returned (a screenshot, or one the run made), loaded over the phone's key once it shows; a tap shows
+/// it whole. `label` is what VoiceOver and the whole picture's sheet call it.
 struct DaemonImageThumb: View {
     let name: String
+    let label: String
     @Environment(AppModel.self) private var model: AppModel
     @State private var image: UIImage?
     @State private var whole: Bool = false
@@ -263,13 +267,13 @@ struct DaemonImageThumb: View {
             .clipShape(rounded(Radius.inner))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Screenshot", comment: "VoiceOver: a screenshot a tool step returned"))
+        .accessibilityLabel(label)
         .task(id: name) { image = await model.image(named: name) }
         .sheet(isPresented: $whole) {
             if let image {
-                ZoomableImage(image: image, label: String(localized: "Screenshot", comment: "VoiceOver: a screenshot a tool step returned"))
+                ZoomableImage(image: image, label: label)
                     .ignoresSafeArea(edges: .bottom)
-                    .inspectorSheet(title: String(localized: "Screenshot", comment: "VoiceOver: a screenshot a tool step returned"), close: { whole = false })
+                    .inspectorSheet(title: label, close: { whole = false })
             }
         }
     }
