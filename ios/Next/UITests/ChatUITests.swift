@@ -569,7 +569,11 @@ final class ChatUITests: XCTestCase {
     func testATablesLongCellsWrapInsideTheirRows() {
         for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
             let app: XCUIApplication = launch("n2-chat", defaults: ["-UIPreferredContentSizeCategoryName", size])
-            let table: XCUIElement = app.descendants(matching: .any).matching(identifier: "answer.table").firstMatch
+            // Found by its kind (the table is a horizontal scroll view), never by a search of the whole tree
+            // (`descendants(matching: .any)`): that query reads every element's identifier on the app's main thread, and
+            // over the chat at AccessibilityXXXL it held that thread past XCUITest's 30 s limit on the runner (run
+            // 46912065506); the loop below reads it twice for each of its swipes.
+            let table: XCUIElement = app.scrollViews["answer.table"].firstMatch
             for _ in 0..<12 where !(table.exists && table.isHittable) {
                 app.swipeDown()
             }
