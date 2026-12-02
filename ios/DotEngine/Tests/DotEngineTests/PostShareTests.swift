@@ -120,10 +120,33 @@ final class PostShareTests: XCTestCase {
         XCTAssertEqual(publishedLink("https://x.com/owner_x/status/9", platform: "x", handle: "owner_x")?.absoluteString, "https://x.com/owner_x/status/9")
     }
 
+    /// The joiner, VS-16 and the tags pass only inside an emoji, as the daemon's `test_post_shares` and the web's
+    /// `posts.test.js` hold: anywhere else they can carry words nobody sees.
+    func testInvisibleTextIsFoundOutsideAnEmoji() {
+        func tags(_ word: String) -> String {
+            String(String.UnicodeScalarView(word.unicodeScalars.compactMap { Unicode.Scalar(0xE0000 + $0.value) }))
+        }
+        for shown in [
+            "Family 👨\u{200D}👩\u{200D}👧, a coder 🧑🏽\u{200D}💻, a flag 🏳\u{FE0F}\u{200D}🌈",
+            "A heart ❤\u{FE0F}, a key 1\u{FE0F}\u{20E3}, a shout ‼\u{FE0F}, a shake 🙂\u{200D}↔\u{FE0F}",
+            "England 🏴\(tags("gbeng"))\u{E007F} and Wales 🏴\(tags("gbwls"))\u{E007F}",
+        ] {
+            XCTAssertEqual(hiddenCharacters(shown), [], shown)
+        }
+        XCTAssertEqual(hiddenCharacters("hi\(tags("hi"))"), ["U+E0068", "U+E0069"])
+        XCTAssertEqual(hiddenCharacters("🏴\(tags("ox"))\u{E007F}"), ["U+E006F", "U+E0078", "U+E007F"])
+        XCTAssertEqual(
+            hiddenCharacters("a\u{FE00} b\u{E0100} c\u{FE0F} ❤\u{FE0E} 1\u{FE0F}"), ["U+FE00", "U+E0100", "U+FE0F", "U+FE0E"]
+        )
+        XCTAssertEqual(hiddenCharacters("a\u{200D}b"), ["U+200D"])
+        XCTAssertEqual(hiddenCharacters("\u{200D}👩"), ["U+200D"])
+        XCTAssertEqual(hiddenCharacters("👩\u{200D}"), ["U+200D"])
+    }
+
     /// Hidden or direction-changing characters (but line breaks and what joins an emoji), Instagram, pictures and an
     /// earlier Dot's draft have Share off; the profile a share that may have been posted opens is the account's own page.
     func testShareIsOffWhereTheDaemonWouldRefuseTheDraft() {
-        XCTAssertEqual(hiddenCharacters("Plain\nwords 👨\u{200D}👩\u{200D}👧 🏴\u{E0067}\u{E0062}\u{E007F}"), [])
+        XCTAssertEqual(hiddenCharacters("Plain\nwords 👨\u{200D}👩\u{200D}👧 🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}"), [])
         XCTAssertEqual(hiddenCharacters("Pay \u{202E}evil\u{202C} \u{200B}x\u{200B}"), ["U+202E", "U+202C", "U+200B"])
         XCTAssertEqual(hiddenCharacters("tab\there"), ["U+0009"])
         func card(_ platform: String, _ text: String, media: Bool) -> JSONValue {

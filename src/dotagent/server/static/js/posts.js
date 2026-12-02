@@ -28,12 +28,23 @@ const STATUS_OF_STATE = /** @type {Record<string, ShareStatus>} */ ({
   unknown: "unknown",
   discarded: "cancelled",
 });
-// The characters Unicode counts as control or format characters, but a line break, the zero-width joiner and the tags
-// of a subdivision's flag, which a draft may hold (`hidden_characters`).
+// The characters the owner cannot see (`hidden_characters` in `posts/shares.py`, the same rule): Unicode's control and
+// format characters and the variation selectors. A draft may hold a line break, the joiner between two emoji, VS-16
+// after a symbol with an emoji form, and the tags of the three subdivision flags Unicode recommends; anywhere else they
+// can carry words nobody sees.
 const HIDDEN = /[\p{Cc}\p{Cf}]/u;
-const ALLOWED_HIDDEN = new Set(["\n", "‍"]);
-const TAGS_FIRST = 0xe0020;
-const TAGS_LAST = 0xe007f;
+const ZERO_WIDTH_JOINER = "‍";
+const EMOJI_SELECTOR = "️";
+const KEYCAP = "⃣";
+const KEYCAP_BASES = new Set("#*0123456789");
+// The symbols outside Unicode's So and Sm that have an emoji form: ‼ ⁉ ℹ 〰 〽.
+const EMOJI_TEXT_SYMBOLS = new Set("‼⁉ℹ〰〽");
+// Sm below this is arithmetic (+ < = > | ~ ± × ÷), which has no emoji form.
+const FIRST_EMOJI_MATH = 0x2190;
+const BLACK_FLAG = "\u{1f3f4}";
+const SUBDIVISION_FLAGS = ["gbeng", "gbsct", "gbwls"].map(
+  (code) => `${BLACK_FLAG}${Array.from(code, (letter) => String.fromCodePoint(0xe0000 + (letter.codePointAt(0) ?? 0))).join("")}\u{e007f}`,
+);
 // Where an account's own page is, for a share that may have been posted ("Open profile"); Mastodon's is on its instance.
 const PROFILES = /** @type {Record<string, string>} */ ({
   x: "https://x.com/{handle}",
@@ -209,15 +220,54 @@ export function outcomeOfShare(record) {
  * @returns {string[]}
  */
 export function hiddenCharacters(text) {
+  const points = Array.from(SUBDIVISION_FLAGS.reduce((shown, flag) => shown.replaceAll(flag, BLACK_FLAG), text));
   const found = new Set();
-  for (const character of text) {
+  points.forEach((character, index) => {
     const code = character.codePointAt(0) ?? 0;
-    if (ALLOWED_HIDDEN.has(character) || (code >= TAGS_FIRST && code <= TAGS_LAST) || !HIDDEN.test(character)) {
-      continue;
+    const selector = (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+    if (character === "\n" || !(HIDDEN.test(character) || selector)) {
+      return;
     }
-    found.add(`U+${code.toString(16).toUpperCase().padStart(4, "0")}`);
-  }
+    if ((character === ZERO_WIDTH_JOINER || character === EMOJI_SELECTOR) && insideEmoji(points, index)) {
+      return;
+    }
+    found.add(`U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`);
+  });
   return [...found];
+}
+
+/**
+ * Whether `character` is a symbol an emoji is drawn from: Unicode So, or Sm from the arrows on.
+ * @param {string} character
+ * @returns {boolean}
+ */
+function pictograph(character) {
+  return /\p{So}/u.test(character) || (/\p{Sm}/u.test(character) && (character.codePointAt(0) ?? 0) >= FIRST_EMOJI_MATH);
+}
+
+/**
+ * Whether the joiner or the VS-16 at `index` is part of an emoji: a joiner between two (after a pictograph, a skin
+ * tone or VS-16 after a pictograph), a VS-16 after a symbol with an emoji form (a digit, `#` or `*` only before the
+ * keycap).
+ * @param {string[]} points
+ * @param {number} index
+ * @returns {boolean}
+ */
+function insideEmoji(points, index) {
+  if (index === 0) {
+    return false;
+  }
+  const before = points[index - 1] ?? "";
+  const after = points[index + 1] ?? "";
+  if (points[index] === ZERO_WIDTH_JOINER) {
+    const code = before.codePointAt(0) ?? 0;
+    const ends =
+      before === EMOJI_SELECTOR
+        ? index > 1 && pictograph(points[index - 2] ?? "")
+        : pictograph(before) || (code >= 0x1f3fb && code <= 0x1f3ff);
+    return after !== "" && ends && pictograph(after);
+  }
+  return pictograph(before) || EMOJI_TEXT_SYMBOLS.has(before) || (KEYCAP_BASES.has(before) && after === KEYCAP);
 }
 
 /**

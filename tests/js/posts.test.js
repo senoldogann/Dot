@@ -126,6 +126,25 @@ test("hidden and direction-changing characters are found as the daemon finds the
   assert.deepEqual(hiddenCharacters("tab\there\u0007"), ["U+0009", "U+0007"]);
 });
 
+/** @param {string} word */
+const tags = (word) => Array.from(word, (letter) => String.fromCodePoint(0xe0000 + (letter.codePointAt(0) ?? 0))).join("");
+
+test("the joiner, VS-16 and tags pass only inside an emoji, as the daemon's test_post_shares holds", () => {
+  for (const shown of [
+    "Family 👨‍👩‍👧, a coder 🧑🏽‍💻, a flag 🏳️‍🌈",
+    "A heart ❤️, a key 1️⃣, a shout ‼️, a shake 🙂‍↔️",
+    `England 🏴${tags("gbeng")}\u{e007f} and Wales 🏴${tags("gbwls")}\u{e007f}`,
+  ]) {
+    assert.deepEqual(hiddenCharacters(shown), [], shown);
+  }
+  assert.deepEqual(hiddenCharacters(`hi${tags("hi")}`), ["U+E0068", "U+E0069"]);
+  assert.deepEqual(hiddenCharacters(`🏴${tags("ox")}\u{e007f}`), ["U+E006F", "U+E0078", "U+E007F"]);
+  assert.deepEqual(hiddenCharacters("a︀ b\u{e0100} c️ ❤︎ 1️"), ["U+FE00", "U+E0100", "U+FE0F", "U+FE0E"]);
+  assert.deepEqual(hiddenCharacters("a‍b"), ["U+200D"]);
+  assert.deepEqual(hiddenCharacters("‍👩"), ["U+200D"]);
+  assert.deepEqual(hiddenCharacters("👩‍"), ["U+200D"]);
+});
+
 /** @param {Partial<import("../../src/dotagent/server/static/js/posts.js").Post>} parts */
 function draft(parts) {
   return { kind: /** @type {const} */ ("post"), platform: "x", state: /** @type {const} */ ("draft"), text: "Hi", author: null, url: null, in_reply_to: null, note: null, media: [], ...parts };

@@ -321,16 +321,63 @@ public func profileLink(platform: String, handle: String?) -> URL? {
     return URL(string: pattern.replacingOccurrences(of: "{handle}", with: bare))
 }
 
-/// The characters of `text` the owner cannot see or that turn its direction (Unicode Cc and Cf, but a line break and
-/// what joins an emoji: the zero-width joiner and the tags of a subdivision's flag), as `U+XXXX`, each once, as the
-/// daemon's `hidden_characters` finds them: a draft that holds one is not shared (pure).
+/// The tags of the three subdivision flags Unicode recommends (England, Scotland, Wales), each after the black flag
+/// and before the cancel tag: the only tags a draft may hold.
+private let subdivisionFlags: [[UInt32]] = ["gbeng", "gbsct", "gbwls"].map { code in
+    [0x1F3F4] + code.unicodeScalars.map { 0xE0000 + $0.value } + [0xE007F]
+}
+/// The symbols outside Unicode's So and Sm that have an emoji form: ‼ ⁉ ℹ 〰 〽.
+private let emojiTextSymbols: Set<UInt32> = [0x203C, 0x2049, 0x2139, 0x3030, 0x303D]
+private let keycapBases: Set<UInt32> = Set("#*0123456789".unicodeScalars.map(\.value))
+
+/// Whether `scalar` is a symbol an emoji is drawn from: Unicode So, or Sm from the arrows on (Sm below them is
+/// arithmetic, which has no emoji form).
+private func pictograph(_ scalar: Unicode.Scalar?) -> Bool {
+    guard let scalar else { return false }
+    let category: Unicode.GeneralCategory = scalar.properties.generalCategory
+    return category == .otherSymbol || (category == .mathSymbol && scalar.value >= 0x2190)
+}
+
+/// Whether the joiner or the VS-16 at `index` is part of an emoji: a joiner between two (after a pictograph, a skin
+/// tone or VS-16 after a pictograph), a VS-16 after a symbol with an emoji form (a digit, `#` or `*` only before the
+/// keycap).
+private func insideEmoji(_ points: [Unicode.Scalar], _ index: Int) -> Bool {
+    guard index > 0 else { return false }
+    let before: Unicode.Scalar = points[index - 1]
+    let after: Unicode.Scalar? = index + 1 < points.count ? points[index + 1] : nil
+    if points[index].value == 0x200D {
+        let ends: Bool = before.value == 0xFE0F
+            ? index > 1 && pictograph(points[index - 2])
+            : pictograph(before) || (0x1F3FB...0x1F3FF).contains(before.value)
+        return ends && pictograph(after)
+    }
+    return pictograph(before) || emojiTextSymbols.contains(before.value)
+        || (keycapBases.contains(before.value) && after?.value == 0x20E3)
+}
+
+/// The characters of `text` the owner cannot see or that turn its direction (Unicode Cc and Cf, and the variation
+/// selectors), as `U+XXXX`, each once, as the daemon's `hidden_characters` finds them: a draft that holds one is not
+/// shared (pure). A line break, the tags of the three subdivision flags, and the joiner and the VS-16 inside an emoji
+/// are not counted; anywhere else they can carry words nobody sees, and are.
 public func hiddenCharacters(_ text: String) -> [String] {
+    var points: [Unicode.Scalar] = []
+    let scalars: [Unicode.Scalar] = Array(text.unicodeScalars)
+    var at: Int = 0
+    while at < scalars.count {
+        // A subdivision flag is kept as its black flag alone: its tags are the flag, not hidden words.
+        let rest: ArraySlice<Unicode.Scalar> = scalars[at...]
+        let flag: [UInt32]? = subdivisionFlags.first { rest.prefix($0.count).map(\.value) == $0 }
+        points.append(scalars[at])
+        at += flag?.count ?? 1
+    }
     var found: [String] = []
-    for scalar in text.unicodeScalars {
+    for (index, scalar) in points.enumerated() {
         let code: UInt32 = scalar.value
-        if code == 0x0A || code == 0x200D || (0xE0020...0xE007F).contains(code) { continue }
+        if code == 0x0A { continue }
+        if (code == 0x200D || code == 0xFE0F) && insideEmoji(points, index) { continue }
         let category: Unicode.GeneralCategory = scalar.properties.generalCategory
-        guard category == .control || category == .format else { continue }
+        let selector: Bool = (0xFE00...0xFE0F).contains(code) || (0xE0100...0xE01EF).contains(code)
+        guard category == .control || category == .format || selector else { continue }
         let name: String = "U+" + String(format: "%04X", code)
         if !found.contains(name) { found.append(name) }
     }
