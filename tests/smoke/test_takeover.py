@@ -363,14 +363,16 @@ async def _the_sizes_set_the_panel(page: Page, tmp_path: Path) -> None:
     """Item 109: the sizes on Dot's computer set the panel's width, the handle drags it and the arrow keys step it, the
     width is kept over a reload, and a double click gives the panel back its own width. No character card stands at the
     head of the conversation or of the panel (item 113)."""
-    layout: Locator = page.locator(".run-layout")
+    # The chat's own layout, not the one of the curtain a reload opens under (waiting.js), which stands beside it
+    # until the chat shows.
+    layout: Locator = page.locator(".shell .run-layout")
     sizes: Locator = page.locator("section.computer .stage-sizes")
     await expect(sizes.get_by_role("button", name="Compact")).to_have_attribute("aria-pressed", "true")
     assert abs(await _width(page, ".inspector") - _COMPACT_PX) <= 1
     await sizes.get_by_role("button", name="Wide").click()
     await expect(layout).to_have_attribute("data-stage", "wide")
     await expect(sizes.get_by_role("button", name="Wide")).to_have_attribute("aria-pressed", "true")
-    half: float = (await _width(page, ".run-layout") - _HANDLE_PX) / 2
+    half: float = (await _width(page, ".shell .run-layout") - _HANDLE_PX) / 2
     assert abs(await _width(page, ".inspector") - half) <= 2, half
     assert await page.locator(".character-card, .run-chat-head").count() == 0
     await page.screenshot(path=str(tmp_path / "computer-1280-wide.png"), animations="disabled")
@@ -394,9 +396,11 @@ async def _the_sizes_set_the_panel(page: Page, tmp_path: Path) -> None:
     dragged: float = await _width(page, ".inspector")
     assert abs(dragged - (before - 200)) <= 2, (before, dragged)
     await page.reload()
-    # The curtain of a page opened on a chat (item 328) lifts once the chat shows.
-    await expect(page.locator(".waiting")).to_have_count(0)
+    # The reload ends before Dot opens (i18n.js waits for its catalogue of words at its top), so no curtain stands yet:
+    # the chat's layout is waited for first, then the curtain of a page opened on a chat (item 328), which lifts once
+    # the chat shows.
     await expect(layout).to_have_attribute("data-stage", "custom")
+    await expect(page.locator(".waiting")).to_have_count(0)
     assert abs(await _width(page, ".inspector") - dragged) <= 2
     # The left arrow widens the panel a step; a double click gives it back its own width.
     await handle.focus()
