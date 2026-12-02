@@ -306,9 +306,13 @@ commit message alone:
 ## Re-reviews
 
 - After the first full pass, review only the new diff
-- Don't repeat findings that were fixed or answered with a reason
+- Don't repeat findings that were fixed or answered with a reason, nor a Pre-existing finding already reported
 - After 3 rounds, stop and ask the author to reconsider the approach (the hook counts the rounds and says so; a push
   that only brings main in is not a round)
+- The pull request reviewer (`dot/review`) counts a round for each new head it reviews. Rounds 1 to 3 read the whole
+  change. Round 4 reads only what changed since round 3's head. At round 5 it reviews nothing: it sets `dot/review` to
+  failure with "needs human", and so on every later head. A push that only brings the base in is not a round
+  ([docs/pr-review.md](docs/pr-review.md#the-round-cap))
 
 ## Risk tiers
 

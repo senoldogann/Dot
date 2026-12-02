@@ -12,10 +12,16 @@ def plan_round(pr: OpenPr, record: PrRecord | None, full_rounds: int, max_rounds
     """What to do with ``pr``, whose earlier rounds ``record`` keeps (``None``: never reviewed)."""
     if pr.draft:
         return RoundPlan(action="skip", round=0, scope="full", since=None, reason="a draft")
-    if record is not None and record.needs_human:
-        return RoundPlan(action="skip", round=record.rounds, scope="full", since=None, reason=NEEDS_HUMAN)
     if record is not None and record.reviewed_head == pr.head:
         return RoundPlan(action="skip", round=record.rounds, scope="full", since=None, reason="no new commit")
+    if record is not None and record.needs_human:
+        return RoundPlan(
+            action="needs_human",
+            round=record.rounds,
+            scope="full",
+            since=None,
+            reason=f"{NEEDS_HUMAN}: the review round cap was reached before this commit",
+        )
     done: int = 0 if record is None else record.rounds
     upcoming: int = done + 1
     if upcoming >= max_rounds:
@@ -24,7 +30,7 @@ def plan_round(pr: OpenPr, record: PrRecord | None, full_rounds: int, max_rounds
             round=upcoming,
             scope="full",
             since=None,
-            reason=f"{NEEDS_HUMAN}: {done} review rounds without a clean result",
+            reason=f"{NEEDS_HUMAN}: the cap of {max_rounds} review rounds was reached after {done}",
         )
     if upcoming <= full_rounds or record is None or record.reviewed_head is None:
         return RoundPlan(action="review", round=upcoming, scope="full", since=None, reason="a full round")
