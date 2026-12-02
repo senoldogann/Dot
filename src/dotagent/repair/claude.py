@@ -139,6 +139,8 @@ class ClaudeAccount(FrozenModel):
 
 # The statuses of a plan's window, and of its extra usage, that allow a call ("" when the event said none).
 _ALLOWED: tuple[str, ...] = ("", "allowed", "allowed_warning")
+# An overage status that says the extra usage is in use; "" is no status, not a yes (item 2385).
+_OVERAGE_ON: tuple[str, ...] = ("allowed", "allowed_warning")
 
 
 class LimitWindow(FrozenModel):
@@ -313,7 +315,7 @@ def limit_of(info: object) -> LimitWindow | None:
         status=status if isinstance(status, str) else "",
         utilization=float(used) if isinstance(used, int | float) and not isinstance(used, bool) else None,
         resets_at=float(resets) if isinstance(resets, int | float) and not isinstance(resets, bool) else None,
-        overage=info.get("isUsingOverage") is True or info.get("overageStatus") in _ALLOWED,
+        overage=info.get("isUsingOverage") is True or info.get("overageStatus") in _OVERAGE_ON,
     )
 
 
