@@ -25,9 +25,10 @@ from dotagent.events import SYSTEM_RUN_ID
 from dotagent.policy.types import ActionInfo
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler import SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_SOURCE
+from dotagent.scheduler import runner as runner_module
 from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule, disable_schedule
-from dotagent.scheduler.recovery import PendingRetry, queue_stored, retries_stored
+from dotagent.scheduler.recovery import PendingRetry, Retry, queue_stored, retries_stored
 from dotagent.scheduler.runner import Scheduler
 from dotagent.store.db import AGENT_DELETED_STATUS, COMMAND_UNREADABLE_STATUS
 from dotagent.store.models import (
@@ -339,3 +340,50 @@ async def test_a_try_of_a_one_time_schedule_whose_agent_was_deleted_is_dropped(
     await asyncio.wait_for(scheduler.drain(), _WAIT_S)
     assert record.id not in (await retries_stored(runtime.store)).pending
     assert await runtime.store.schedule_runs(record.id, SCHEDULE_SOURCE, 5) == []
+
+
+async def test_a_run_of_a_schedule_whose_agent_was_deleted_meanwhile_queues_no_try(
+    runtime: Runtime, manager: RunManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2381, the other order: the agent is deleted while a run of its one-time schedule works, and the run then
+    ends cut. Its try is not queued, and the schedule keeps "its agent was deleted" rather than "retrying", which
+    would have let the try start as Dot."""
+    now: float = time.time()
+    record: ScheduleRecord = await create_schedule(
+        runtime.store,
+        runtime.config.scheduler,
+        runtime.schedule_zone,
+        ScheduleRequest(
+            name="Once", goal="Say hi.", cron=None, at="2031-03-04T05:06", mode="task", options=UNSET_OPTIONS
+        ),
+        now,
+        None,
+    )
+    thread: ThreadRecord = await runtime.store.create_thread("Once", "test")
+    run: RunRecord = await runtime.store.create_run(
+        thread.id,
+        "Say hi.",
+        "task",
+        "ollama:none",
+        None,
+        SCHEDULE_SOURCE,
+        "medium",
+        "standard",
+        None,
+        "ask",
+        False,
+        None,
+        None,
+    )
+    await disable_schedule(runtime.store, record.id)
+    await runtime.store.set_schedule_status(record.id, AGENT_DELETED_STATUS)
+    pending: PendingRetry = PendingRetry(from_run_id=run.id, why="cut_off", due_at=now, ended_at=now - 5)
+
+    async def facts(*_: object) -> None:
+        return None
+
+    monkeypatch.setattr(runner_module, "end_facts", facts)
+    monkeypatch.setattr(runner_module, "decide", lambda *_: Retry(pending=pending))
+    await Scheduler(runtime, manager)._recover(record.id, run)
+    assert record.id not in (await retries_stored(runtime.store)).pending
+    assert (await runtime.store.get_schedule(record.id)).last_status.startswith(AGENT_DELETED_STATUS)

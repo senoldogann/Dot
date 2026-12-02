@@ -245,6 +245,13 @@ def restart_argv(python: str) -> tuple[str, ...]:
     return (python, "-P", "-m", "dotagent", "service", "restart", "--when-idle")
 
 
+def retry_dropped(record: ScheduleRecord) -> bool:
+    """Whether a try of ``record`` is neither queued nor started (item 2381): a one-time schedule is switched off once
+    it fired, so its switch says nothing; one whose agent was deleted names no agent, and its try would run as Dot, with
+    every tool; one whose command cannot be read would hand its goal to a model."""
+    return record.last_status.startswith(AGENT_DELETED_STATUS) or command_unreadable(record)
+
+
 class Scheduler:
     """Looks for due schedules every ``tick_s`` seconds and starts a run for each, in the chat a firing goes in
     (:meth:`_firing_chat`).
@@ -1185,7 +1192,9 @@ class Scheduler:
             if isinstance(verdict, NoRetry):
                 await self._not_retried(record, run.id, verdict)
                 return
-            if record.cron is not None and not record.enabled:
+            # Nor for a schedule whose try _retry would drop (item 2381): queued, its "retrying" status would write over
+            # "its agent was deleted", and the try would then run as Dot, with every tool.
+            if (record.cron is not None and not record.enabled) or retry_dropped(record):
                 log.info("schedule_retry_not_queued_off", schedule_id=schedule_id, run_id=run.id)
                 return
             zone: ZoneInfo = await schedule_zone(record.options, self._zone)
@@ -1278,7 +1287,7 @@ class Scheduler:
         # A one-time schedule is switched off once it fired, so its switch says nothing; one whose agent was deleted
         # since names no agent, and its try would run as Dot, with every tool; one whose command cannot be read would
         # hand its goal to a model (item 2381).
-        if record.last_status.startswith(AGENT_DELETED_STATUS) or command_unreadable(record):
+        if retry_dropped(record):
             log.info(
                 "schedule_retry_dropped_off",
                 schedule_id=schedule_id,
