@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2455](2455.md) | done | 2026-12-02 | The vault's open over 200 items is timed without XCTest's one-second wait |
 | [2454](2454.md) | done | 2026-12-02 | The table test of the iPhone chat finds its table by kind, not by reading every element of the chat |
+| [2445](2445.md) | done | 2026-12-02 | A chat's loops read again keep the rows that say what they said |
 | [2443](2443.md) | done | 2026-12-02 | A second Ctrl-C closes the store only once the stopped run has tidied up after its end |
 | [2442](2442.md) | done | 2026-12-02 | The iMessage routes test starts each channel of its own with nothing Dot sent before it |
 | [2439](2439.md) | done | 2026-12-02 | The iPhone app's chat UI tests get a part of their own on the runner, as one part no longer fit its 55 minutes |
