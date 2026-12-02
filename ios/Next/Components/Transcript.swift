@@ -173,7 +173,7 @@ struct CodeBlock: View {
             .textRole(.code)
             .modifier(MonoSize(points: codeSize))
             .foregroundStyle(Tone.text)
-            .textSelection(.enabled)
+            .modifier(SelectableWords())
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.s)
     }

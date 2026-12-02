@@ -32,6 +32,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2453](2453.md) | done | 2026-12-02 | The loop mark's motion is read in the same look as its row is found |
 | [2452](2452.md) | done | 2026-12-02 | A call Dot's rule sends another way is not a failure in the chat |
 | [2451](2451.md) | done | 2026-12-02 | A work order that comes back is one folded row |
+| [2449](2449.md) | done | 2026-12-02 | A held message stands sharp between its reactions and its menu |
 | [2448](2448.md) | done | 2026-12-02 | The moving face's cost is read per second, not per frame |
 | [2447](2447.md) | done | 2026-12-02 | Two browser tests wait for Dot to open after a page loads |
 | [2446](2446.md) | done | 2026-12-02 | A chat row drawn before its helpers were read says it waits on them once they are |

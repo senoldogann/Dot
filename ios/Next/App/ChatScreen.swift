@@ -488,6 +488,7 @@ struct ChatScreen: View {
                 DotBubble(blank: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                     AnswerBody(markdown: text, writing: writing)
                 }
+                .modifier(AnswerMessageActions(item: id, text: text, reactions: writing ? nil : focusReactions(of: id), quote: quoteMessage, tell: { toast = $0 }))
                 // The footer is the final answer's alone, once the run ended (plan §24): none under passing words.
                 if let endedAt, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
                     ReactionsBar(
@@ -501,10 +502,6 @@ struct ChatScreen: View {
                 }
             }
             .swipeToQuote(text, quote: quoteMessage)
-            .contextMenu {
-                Button(String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"), systemImage: "arrowshape.turn.up.left") { quoteMessage(text) }
-                Button(String(localized: "Copy", comment: "Code block header button that copies the code"), systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
-            }
         case .page(_, let page):
             ShownPageCard(page: page)
         case .chart(_, let chart):
@@ -794,6 +791,14 @@ struct ChatScreen: View {
             return
         }
         openedTask = task
+    }
+
+    /// The reactions a held answer offers (item 2449): those on it and a press's, where the daemon takes one on it.
+    private func focusReactions(of answer: String) -> FocusReactions? {
+        guard let target = chat.flatMap({ reactionTarget(of: answer, in: $0) }) else { return nil }
+        return FocusReactions(
+            on: Set((view?.reactions ?? []).filter { $0.runId == target.run && $0.message == target.message }.map(\.reaction)),
+            toggle: { reaction in react(reaction, target: target) })
     }
 
     private func react(_ reaction: ReactionKind, target: (run: String, message: String)) {

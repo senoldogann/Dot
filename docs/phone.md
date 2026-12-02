@@ -12,14 +12,16 @@ language is used the Mac downloads its dictation model from Apple, so that first
 your Mac and nowhere else ([Safety](safety.md)). A Mac that cannot leaves the microphone Safari's own, where a later
 dictation Safari does not hear says so, names what the Mac lacks, and Reload brings the microphone back (item 616).
 A message shows no buttons under it on the phone (item 1064), only the reactions that stand on it: hold a message (about
-half a second) and a sheet rises from the foot of the screen, with when it was sent and how long its work took, the
-seven reactions of Dot's messages, a thumb's size each, and what the message can do, a row each: copy it, select its
-text (a hold no longer selects it; the words selected so take the phone's own Copy menu), read it aloud, show its
-steps, edit from here (your own), open its task. Every message can be copied there: what Dot said between steps, and
-your message while its run works, whose controls are kept back, have Copy the text (item 1226). A press
-outside the sheet, a swipe down or Escape closes it. A reaction does on the phone what it does elsewhere: a 👎 on a run
-at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note (item 586; see
-[Reactions](runs.md#reactions-on-dots-messages)).
+half a second) and the chat dims and blurs behind it while the message stands sharp where it was (item 2449, as the
+iPhone app does): over a message of Dot's float its seven reactions in a round bar, a thumb's size each, with a "…" that
+lists what each does in the menu's place; under the message a round menu says when it was sent and how long its work
+took, then what the message can do, a row each: copy it, select its text (a hold no longer selects it; the words
+selected so take the phone's own Copy menu), quote it, read it aloud, show its steps, edit from here (your own), open
+its task. The group moves only as far as the screen needs, and a message taller than the room left shows its start.
+Every message can be copied there: what Dot said between steps, and your message while its run works, whose controls
+are kept back, have Copy the text (item 1226). A press on the dim or Escape closes it. A reaction does on the phone what
+it does elsewhere: a 👎 on a run at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note
+(item 586; see [Reactions](runs.md#reactions-on-dots-messages)).
 
 The web UI is a progressive web app: open it on the phone, add it to the home screen, and it opens on the chat you
 were in last (the home the first time, and when that chat is gone; items 286 and 810), with the sidebar's sections, the
@@ -243,12 +245,15 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
    table's long cells wrap inside their rows and its columns fit the screen. The chat shows what Dot needs from you
-   above the composer. It supports queued messages, drafts, attachments and dictation, and a message's menu lets you
-   quote it, copy it or react. Live Activity taps and task notifications open the linked run's chat. The composer's `/`
-   panel offers Dot's skills, each installed plugin's among them, and its `@` panel the accounts signed in, in a new
-   chat as in an existing one; a skill or an account picked in a new chat's first message goes with it (`skills` and
-   `accounts` of `POST /api/runs`), and the lists are read again each time a composer opens, so that a plugin installed
-   since shows (item 2431).
+   above the composer. It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
+   the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
+   both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
+   here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
+   actions", and a press on the dim or VoiceOver's escape closes it. Live Activity taps and task notifications open the
+   linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
+   them, and its `@` panel the accounts signed in, in a new chat as in an existing one; a skill or an account picked in
+   a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
+   each time a composer opens, so that a plugin installed since shows (item 2431).
 
    **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you as the web's home does (item
    2184): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
