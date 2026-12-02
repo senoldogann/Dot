@@ -1082,7 +1082,7 @@ const CORE = {
   "settings.language": "Dil",
   "settings.languageHint": "Dot'un kendi sözcüklerinin dili: sohbetlerin, kenar çubuğunun ve girişin düğmeleri, etiketleri ve iletileri. Sizin ve Dot'un yazdıkları olduğu gibi kalır. Değiştirmek sayfayı yeniler.",
   "settings.busy": "Bir görev çalışırken",
-  "settings.busyHint": "Bir görev çalışırken mesajın varsayılan olarak ne yapacağı: bekleyip bu görev bitince sonraki görevi başlatır ya da hemen göreve eklenir. Gönder düğmesinin adı ve kutunun yer tutucusu hangisi olduğunu söyler; sıradaki bir mesajın Steer düğmesi onu göreve ekler; ⌘⇧Enter diğer yoldan gönderir.",
+  "settings.busyHint": "Bir görev çalışırken mesajın varsayılan olarak ne yapacağı: bekleyip bu görev bitince sonraki görevi başlatır ya da hemen göreve eklenir; ilgisiz bir istekse kendi görevi olarak başlar. Gönder düğmesinin adı ve kutunun yer tutucusu hangisi olduğunu söyler; sıradaki bir mesajın Steer düğmesi onu göreve ekler; ⌘⇧Enter diğer yoldan gönderir.",
   "settings.busyQueueHint": "Mesaj bekler ve sonraki görevi başlatır.",
   "settings.busySteerHint": "Mesaj çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar.",
   "modelRefused.sendOn": "{model} ile gönder",

@@ -1103,7 +1103,7 @@ const CORE = {
   "settings.language": "Language",
   "settings.languageHint": "The language of Dot's own words: buttons, labels and messages of the chats, the sidebar and sign-in. What you and Dot write stays as written. Changing it reloads the page.",
   "settings.busy": "While a task works",
-  "settings.busyHint": "What a message does by default while a task works: it waits and starts the next task once this one has ended, or it is added to the task at once. The send's name and the box's placeholder say which, a queued message's Steer adds it to the task, and ⌘⇧Enter sends the other way.",
+  "settings.busyHint": "What a message does by default while a task works: it waits and starts the next task once this one has ended, or it is added to the task at once, unless it is an unrelated request, which starts a task of its own. The send's name and the box's placeholder say which, a queued message's Steer adds it to the task, and ⌘⇧Enter sends the other way.",
   "settings.busyQueueHint": "The message waits and starts the next task.",
   "settings.busySteerHint": "The message goes to the task at work; an unrelated request starts a task of its own.",
   "modelRefused.sendOn": "Send on {model}",
