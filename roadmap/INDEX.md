@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2435](2435.md) | done | 2026-12-02 | A suspended iPhone outbox neither writes its file nor sends |
 | [2432](2432.md) | done | 2026-12-02 | The pictures a run made stand in one strip under its answer, on the web and in Dot Next |
 | [2431](2431.md) | done | 2026-12-02 | A plugin's skills in the phone's composer, in a new chat too |
 | [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
