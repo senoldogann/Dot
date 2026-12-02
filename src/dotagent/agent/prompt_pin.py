@@ -150,9 +150,9 @@ def pin_prompt(
     held: Sequence[str],
 ) -> PinnedPrompt:
     """The instructions of a run of a chat whose kept instructions are ``pin`` (``None``: it keeps none) and whose
-    history is at ``version``, from the parts of its prompt as they stand (``sections``, masked by ``held``, the
-    values Dot holds as secrets now), the digest of its rules and what is written after the parts (``tail``); see the
-    module."""
+    history is at ``version``, from the parts of its prompt as they stand (``sections``, which the caller masks;
+    ``held``, the values Dot holds as secrets now, says whether the kept ones still hold one), the digest of its rules
+    and what is written after the parts (``tail``); see the module."""
     order: list[str] = [part.key for part in sections if part.listed]
     now: dict[str, str] = {part.key: part.text for part in sections if part.listed}
     since: str = "" if pin is None else changes_note(order, pin.pinned, now)
