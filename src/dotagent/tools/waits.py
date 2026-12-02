@@ -51,7 +51,9 @@ MOST_MINUTES: float = 60.0
 _LEAST_EVERY_S: int = 2
 _MOST_EVERY_S: int = 600
 _CONTAINS_CHARS: int = 200
-# What a check may take: a command is killed past this, a page that does not answer is a check that failed.
+# What a check of an address may take: a page that does not answer within it is a check that failed. A command may take
+# what is left of the wait (item 2420): models wait a set time with ``sleep 120``, and on the owner's Mac four runs saw
+# such a wait killed at 60 s on each check and fail after its whole window.
 _CHECK_S: int = 60
 # The most of a page or a file read for ``contains``, and of a command's output kept for the result.
 _READ_BYTES: int = 1024 * 1024
@@ -152,8 +154,9 @@ def _classify(args: WaitArgs, ctx: ToolContext) -> ActionInfo:
     )
 
 
-# A check: whether the condition held, what it saw (a line for the result), and whether that is untrusted.
-type Check = Callable[[], Awaitable[tuple[bool, str, bool]]]
+# A check, given the seconds left of the wait: whether the condition held, what it saw (a line for the result), and
+# whether that is untrusted.
+type Check = Callable[[float], Awaitable[tuple[bool, str, bool]]]
 
 
 class _NeverHolds(Exception):
@@ -166,20 +169,21 @@ def _command_check(args: WaitArgs, ctx: ToolContext, command: str) -> Check:
     fetches: bool = assess_shell(command, cwd, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths).fetches
     untrusted: bool = fetches or mentions_third_party(command, cwd, ctx.workspace)
 
-    async def check() -> tuple[bool, str, bool]:
+    async def check(left_s: float) -> tuple[bool, str, bool]:
+        limit_s: float = max(float(_LEAST_EVERY_S), left_s)
         code, output, _seconds, timed_out = await run_command(
-            command, run_sandbox(ctx).commands, cwd, ctx.runtime.shell_env, _CHECK_S, ctx.run_id
+            command, run_sandbox(ctx).commands, cwd, ctx.runtime.shell_env, limit_s, ctx.run_id
         )
         held: bool = not timed_out and code == 0 and (args.contains is None or args.contains in output)
         tail: str = truncate_middle(output.strip(), _SEEN_CHARS)
-        head: str = f"timed out after {_CHECK_S} s" if timed_out else f"exit {code}"
+        head: str = f"timed out after {_minutes(limit_s)}" if timed_out else f"exit {code}"
         return held, f"{head}{': ' + tail if tail else ''}", untrusted
 
     return check
 
 
 def _url_check(args: WaitArgs, ctx: ToolContext, url: str) -> Check:
-    async def check() -> tuple[bool, str, bool]:
+    async def check(_left_s: float) -> tuple[bool, str, bool]:
         try:
             async with asyncio.timeout(_CHECK_S):
                 document = await ctx.runtime.web.get(url, _READ_BYTES)
@@ -215,7 +219,7 @@ def _file_check(args: WaitArgs, ctx: ToolContext, path: Path) -> Check:
             holds: bool = args.contains in handle.read(_READ_BYTES).decode("utf-8", errors="replace")
         return holds, "there, with the text" if holds else "there, without the text"
 
-    async def check() -> tuple[bool, str, bool]:
+    async def check(_left_s: float) -> tuple[bool, str, bool]:
         held, seen = await asyncio.to_thread(look)
         return held, seen, untrusted
 
@@ -267,7 +271,7 @@ async def _wait(args: WaitArgs, ctx: ToolContext, authorized: ActionInfo) -> Too
     while True:
         checks += 1
         try:
-            held, seen, said_by_others = await check()
+            held, seen, said_by_others = await check(deadline - time.monotonic())
         except _NeverHolds as never:
             text = f"The condition cannot hold, so Dot stopped waiting: {never}"
             return ToolResult(text=text, images=(), is_error=True, untrusted=untrusted)
