@@ -74,6 +74,7 @@ MACOS_ONLY: tuple[str, ...] = (
     "test_screenshot_redaction_order.py",
     "test_snapshots.py",
     "test_tool_groups.py",
+    "test_tool_texts.py",
 )
 
 _GONE: list[str] = [name for name in MACOS_ONLY if not (Path(__file__).parent / name).is_file()]
