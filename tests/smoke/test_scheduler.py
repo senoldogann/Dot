@@ -323,6 +323,57 @@ async def test_the_model_can_create_list_and_delete_schedules(runtime: Runtime) 
     assert gone.text.startswith("No schedules.")
 
 
+async def test_the_model_makes_a_schedule_that_watches_mail_and_changes_what_one_watches(runtime: Runtime) -> None:
+    """Item 2361: a schedule a run makes can watch its sources (item 2138), so a firing with nothing new runs nothing;
+    and a run can set what an existing repeating schedule watches. The owner's mail check ran seven times on
+    2026-12-01, five of them to say "nothing new", because the tool could not give it any."""
+    run: RunRecord = await _chat_run(runtime)
+    created, action = await _call(
+        runtime,
+        run,
+        "schedule_create",
+        {"name": "Replies", "goal": "Look for replies to the launch mail", "cron": "0 */2 * * *", "watch": ["mail"]},
+    )
+    assert not created.is_error, created.text
+    assert action.summary.endswith("(runs only when changed: mail)")
+    identified: re.Match[str] | None = re.match(r"Scheduled: (sch_\w+) ", created.text)
+    assert identified is not None
+    schedule_id: str = identified.group(1)
+    assert (await runtime.store.get_schedule(schedule_id)).options.watch == ("mail",)
+    with pytest.raises(ToolInputError, match="watch goes with a goal and cron"):
+        await _prepare(
+            runtime,
+            run,
+            "schedule_create",
+            {"name": "Once", "goal": "Look for replies once", "at": "2099-01-01T09:00", "watch": ["mail"]},
+        )
+
+    changed, action = await _call(
+        runtime, run, "schedule_watch", {"schedule_id": schedule_id, "watch": ["github", "mail"]}
+    )
+    assert not changed.is_error, changed.text
+    assert (action.tool, action.risk) == ("schedule_watch", "low")
+    assert action.summary == f'Watch github, mail before "Replies" ({schedule_id}) runs'
+    kept: ScheduleRecord = await runtime.store.get_schedule(schedule_id)
+    assert (kept.options.watch, kept.cron, kept.goal, kept.enabled) == (
+        ("github", "mail"),
+        "0 */2 * * *",
+        "Look for replies to the launch mail",
+        True,
+    )
+    removed, _ = await _call(runtime, run, "schedule_watch", {"schedule_id": schedule_id, "watch": []})
+    assert not removed.is_error, removed.text
+    assert (await runtime.store.get_schedule(schedule_id)).options.watch == ()
+
+    once, _ = await _call(
+        runtime, run, "schedule_create", {"name": "Once", "goal": "Look for replies once", "at": "2099-01-01T09:00"}
+    )
+    single: re.Match[str] | None = re.match(r"Scheduled: (sch_\w+) ", once.text)
+    assert single is not None
+    with pytest.raises(ToolInputError, match="repeating schedule"):
+        await _call(runtime, run, "schedule_watch", {"schedule_id": single.group(1), "watch": ["mail"]})
+
+
 async def test_only_listing_schedules_is_open_to_research_runs(runtime: Runtime) -> None:
     research: set[str] = {tool.spec.name for tool in tools_for_mode(runtime.registry, "research")}
     assert "schedule_list" in research

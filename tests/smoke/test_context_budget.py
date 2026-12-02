@@ -176,7 +176,10 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # With item 2322's extension tools beside them on main: 37,741 measured here.
 # Raised by 100 for `browser_act`'s line that fill, type and insert write only into their own ref (item 2415: five of
 # six of its refusals were a type after a click with no ref), on main with items 2418 and 2420 (item 2423): 37,812.
-BUDGET_TOKENS: int = 37_900
+# Raised by 250 for `schedule_watch` and `schedule_create`'s `watch` (item 2361: the owner's mail check made seven full
+# runs on 2026-12-01, five to say "nothing new", for want of a watch the tool could not give): 37,993 measured here.
+# With item 2423's budget beside it on main: 38,063 measured here.
+BUDGET_TOKENS: int = 38_150
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -246,7 +249,9 @@ SYSTEM_BUDGET_TOKENS: int = 9_550
 # Raised by 250 for `schedule_create`'s command fields of item 2323 above (27,581 measured here).
 # With item 2322's extension tools beside them on main: 27,845 measured here.
 # Raised by 100 for `browser_act`'s line of item 2415 above (item 2423): 27,915 measured here.
-TOOLS_BUDGET_TOKENS: int = 28_000
+# Raised by 250 for `schedule_watch` and `schedule_create`'s `watch` of item 2361 above (28,083 measured here).
+# With item 2423's budget beside it on main: 28,153 measured here.
+TOOLS_BUDGET_TOKENS: int = 28_250
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

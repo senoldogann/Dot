@@ -563,6 +563,7 @@ const CORE = {
   "tools.scheduleCreate": "Add schedule",
   "tools.scheduleList": "List schedules",
   "tools.scheduleDelete": "Delete schedule",
+  "tools.scheduleWatch": "Set what a schedule watches",
   "tools.findHelp": "Find help",
   "tools.codeFetch": "Fetch code",
   "tools.addProof": "Add check",
