@@ -10,6 +10,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from dotagent.autonomy.reverts import record_reverts
 from dotagent.cli_commands import Command, UndoCommand
 from dotagent.core.errors import InvalidValueError, RunConflict
 from dotagent.core.logs import get_logger
@@ -76,6 +77,12 @@ async def _show(run: RunRecord, runs: int, plan: list[UndoStep], folders: list[P
 
 async def _undo(run: RunRecord, plan: list[UndoStep], steps: list[UndoStep], folders: list[Path], root: Path) -> int:
     await asyncio.to_thread(apply_undo, steps, root)
+    # On record for the autonomy scorecard's revert rate (item 2425).
+    store: Store = await Store.open(db_path(), screenshots_dir())
+    try:
+        await record_reverts(store, steps, "undo")
+    finally:
+        await store.close()
     removed: list[Path] = await asyncio.to_thread(remove_empty_dirs, folders)
     left: list[UndoStep] = [step for step in plan if step.state in ("conflict", "cannot") and step not in steps]
     log.info(

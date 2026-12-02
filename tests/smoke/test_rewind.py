@@ -23,6 +23,7 @@ from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwr
 
 from dotagent.agent.attachments import StoredAttachment, store_attachment
 from dotagent.agent.manager import RunManager
+from dotagent.autonomy import REVERTED_EVENT
 from dotagent.config import load_default_config
 from dotagent.core.errors import InvalidValueError, RunConflict
 from dotagent.core.paths import db_path, opencode_dir
@@ -40,6 +41,7 @@ from dotagent.store.db import Store
 from dotagent.store.models import (
     NO_PICKS,
     ApprovalRecord,
+    EventRecord,
     QueuedMessage,
     RewindCut,
     RunRecord,
@@ -250,6 +252,13 @@ async def test_a_chat_rewound_to_its_second_message_takes_its_files_back_and_giv
             await expect(page.locator(".run-thread .user-message")).to_have_count(1)
             assert await _text(notes) == "one\n"
             assert not (workspace / "made").exists()
+            # Each run whose change went back holds the revert the autonomy scorecard counts (item 2425).
+            reverts: list[EventRecord] = [
+                event
+                for taken in (second, third)
+                if (event := await runtime.store.last_event(taken.id, REVERTED_EVENT)) is not None
+            ]
+            assert reverts and {event.data["how"] for event in reverts} == {"rewind"}, reverts
             assert not await asyncio.to_thread(session.exists)
             assert [run.id for run in await runtime.store.list_runs(10, first.thread_id)] == [first.id]
             summaries: list[ThreadSummary] = await runtime.store.list_thread_summaries(50)

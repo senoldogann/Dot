@@ -48,6 +48,7 @@ from dotagent.agent.rewind import (
     rewind_chat,
     take_back,
 )
+from dotagent.autonomy.reverts import record_reverts
 from dotagent.browser.remote_input import InputBatch, InputResult
 from dotagent.coding_work import CODING_WORK_EVENT, CodingWork
 from dotagent.config import BudgetConfig
@@ -142,6 +143,7 @@ from dotagent.store.results import RoutineResults, UsageResults
 from dotagent.store.space import ensure_space, floor_bytes
 from dotagent.store.stats import RunBudget, RunCosts, Usage, local_day_start
 from dotagent.tools.schedule import chat_options, schedule_mode
+from dotagent.undo.restore import UndoStep
 from dotagent.undo.runs import UndoPlan, active_run_ids, plan_for, runs_with_children, undo_path
 
 # As many events as the Actions panel reads of a run: the acting steps are among them.
@@ -473,7 +475,8 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         """Take back the change of the run (or of a run it delegated to) to one file that is as the runs left it (see
         ``undo.runs.undo_path``). Returns the panel's view afresh."""
         runs: list[RunRecord] = await runs_with_children(store, await store.get_run(run_id))
-        await undo_path(ctx.runtime.undo_dir, runs, request.path)
+        taken: UndoStep = await undo_path(ctx.runtime.undo_dir, runs, request.path)
+        await record_reverts(store, [taken], "undo_file")
         return await actions(run_id)
 
     @router.post("/runs/{run_id}/rewind")
@@ -488,6 +491,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         )
         cut: RewindCut = await rewind_chat(ctx.runtime, run_id, [run.id for run in taken_out])
         taken: FilesTakenBack = await take_back(ctx.runtime, plan)
+        await record_reverts(store, taken.reverted, "rewind")
         return RewindView(
             thread_id=cut.thread_id,
             back_to=cut.back_to,

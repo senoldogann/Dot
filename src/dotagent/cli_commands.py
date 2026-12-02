@@ -553,6 +553,13 @@ class StatsCommand(FrozenModel):
     run: str | None
 
 
+class AutonomyReportCommand(FrozenModel):
+    """`dotx autonomy report` (item 2425): the autonomy scorecard of the tasks of the last ``days`` days."""
+
+    name: Literal["autonomy-report"]
+    days: int = Field(ge=1)
+
+
 class PerfCommand(FrozenModel):
     """`dotx perf` (item 2003): where the runs' seconds went in the last ``window``, stage by stage; a ``budget`` of
     ``stage=seconds`` lines asks the command to fail when the stage's slowest row is over (item 2196)."""
@@ -702,6 +709,7 @@ type Command = Annotated[
     | EvalAblateCommand
     | EvalCostsCommand
     | StatsCommand
+    | AutonomyReportCommand
     | PerfCommand
     | BenchCommand
     | DaemonCommand
