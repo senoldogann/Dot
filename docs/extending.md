@@ -843,8 +843,13 @@ under `[skills]` (20) is given, in its instructions, those that fit the first wo
 the same at every message of the chat so that the provider's cache of the instructions holds (item 404), at most that
 many, and is told how many more there are and what they are called (their names, up to sixty, item 659: a skill whose
 description shares no word with the goal is still in sight by its name, and `skill` reads it); under each message stand
-up to six more that fit the message and the goals of the latest earlier runs of its thread, as its notes are chosen,
-the best fit first: `find_help` searches them all, and `skill` reads one by its name. A skill fits by the words it
+up to six that fit the message and the goals of the latest earlier runs of its thread, as its notes are chosen, the
+best fit first (item 2436): the three best fitting, though the instructions list them too, so that the skill sits where
+the model reads the owner's words and not only in the middle of the instructions, and then those the instructions do
+not list; with every skill listed already, nothing is repeated. The note asks the model to call `skill` with the name
+when one covers the work. It is the same in a run of Dot's own loop, on the owner's Claude plan and in OpenCode, and
+the `skill` tool is defined in the prompt of each from the start, not behind `ToolSearch`: `find_help` searches them
+all, and `skill` reads one by its name. A skill fits by the words it
 shares with the goal and, with the memory's embeddings on,
 by how close it is to the goal in meaning (at least `min_similarity` under `[memory]`), the two rankings fused as the
 notes' are; bge-m3 reads Turkish as well as English, so a goal in one language is given the skills described in the

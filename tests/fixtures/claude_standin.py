@@ -242,6 +242,11 @@ async def _work(
         Client(streamable_http_client(str(server["url"]), http_client=http), mode="auto") as client,
     ):
         listed: ListToolsResult = await client.list_tools()
+        # Which tools' definitions the model has from the start: the ones marked always-loaded (item 1341).
+        (RECORD / "door-tools.json").write_text(
+            json.dumps({tool.name: bool((tool.meta or {}).get("anthropic/alwaysLoad")) for tool in listed.tools}),
+            encoding="utf-8",
+        )
         _init(door, [f"mcp__{door}__{tool.name}" for tool in listed.tools])
         if plan is not None and plan.get("silent_first"):
             os.kill(os.getpid(), signal.SIGKILL)
