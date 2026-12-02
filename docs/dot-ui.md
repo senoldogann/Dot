@@ -37,8 +37,8 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
-  and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
-  code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
+  and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work and
+  iMessage stand as sections of the same look (the code reviews and the helpers' chats are in no list, item 2464). Each section but Needs you shows three rows (item
   2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a

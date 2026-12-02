@@ -1020,7 +1020,6 @@ const CORE = {
   "side.pinned": "Sabitlenenler",
   "side.dotsWork": "Dot'un işleri",
   "side.agentsWork": "Botların işleri",
-  "side.reviews": "Kod incelemeleri",
   "side.statusQueued": "sırada",
   "side.statusRunning": "çalışıyor",
   "side.statusBlocked": "sizi bekliyor",

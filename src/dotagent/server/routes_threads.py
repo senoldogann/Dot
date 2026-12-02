@@ -1,6 +1,6 @@
-"""Routes for the chats of the sidebar: every thread a person started a run on, deleting several at once, naming or
-pinning one from its menu (item 130), keeping what its composer chose (item 199), the helpers its runs started
-(item 227), and its terminal sessions (item 229)."""
+"""Routes for the chats of the sidebar: every thread a person started a run on (but the code reviews' and the helpers',
+item 2464), deleting several at once, naming or pinning one from its menu (item 130), keeping what its composer chose
+(item 199), the helpers its runs started (item 227), and its terminal sessions (item 229)."""
 
 import asyncio
 import time

@@ -66,7 +66,7 @@ const WAITS_WORDS = t("side.needsYou");
 const DAY_LABELS = [t("side.today"), t("side.yesterday"), t("side.week"), t("side.older")];
 // Where Connect apps leads (item 545): the services' page of the settings (its address was under Customize until item 1336).
 const CONNECTORS_PATH = "#/settings/connectors";
-// Which sections at the foot the owner folded, by their ids (`work`, `agents`, `reviews`, `imessage`), kept between visits; a fold of
+// Which sections at the foot the owner folded, by their ids (`work`, `agents`, `imessage`), kept between visits; a fold of
 // `chats`, `initiative` or `schedule` kept from before item 855, or of `waiting` or `working` from before item 836,
 // whose groups no longer fold, is not read.
 const FOLDS_KEY = "dot.sideFolds";
@@ -79,12 +79,12 @@ const DAY_KEYS = ["today", "yesterday", "week", "older"];
 // router makes the thread): the section's name and whether it starts folded. Dot's own work, the chats of its own
 // initiative and of its schedules, is one (item 855, after "On its own" and "Scheduled" of their own, items 822 and
 // 827), folded until the owner opens it; the agents' chats, one an agent, the work Dot sends them, another (item 1082:
-// the owner found the list full of them); the code reviews of the pre-push hook another; iMessage's another. A thread of any other source is a chat among the days.
+// the owner found the list full of them); iMessage's another. The code reviews of the pre-push hook and the helpers' chats
+// are in no list (item 2464): the daemon leaves them out. A thread of any other source is a chat among the days.
 // No label has a mark, so that it stands where the days' labels do (items 827, 828 and 855).
 const CHANNEL_SECTIONS = {
   work: { label: t("side.dotsWork"), folded: true, sources: ["initiative", "schedule"] },
   agents: { label: t("side.agentsWork"), folded: true, sources: ["team"] },
-  reviews: { label: t("side.reviews"), folded: true, sources: ["review"] },
   imessage: { label: "iMessage", folded: false, sources: ["imessage"] },
 };
 // The sections of the dock at the foot of the list (the rows of the reference app's sidebar): what works and waits, and the chats
