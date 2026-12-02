@@ -47,6 +47,7 @@ from dotagent.agent.continuity import new_ledger
 from dotagent.agent.gate import masked_action
 from dotagent.agent.handover import (
     ChatSession,
+    after_stop,
     agent_tools,
     bridged_call,
     door_tool,
@@ -934,9 +935,10 @@ class _Follow:
         # As Dot's own loop takes it (item 902): one place for what a message does to the run's trust.
         self.agent.gate.take(sent)
         await runtime.store.append_messages(self.agent.run.thread_id, [note])
-        self.added += 1
         await self.emit("steer", steer_event(sent, self.agent.gate.tainted), True)
         await self.prompt(note.content, _prompt_files(sent.files, self.vision))
+        # Counted once OpenCode accepted it: a stop meanwhile leaves it to the chat's next run to send (item 2434).
+        self.added += 1
 
 
 def _prompt_files(files: tuple[StoredAttachment, ...], vision: bool) -> tuple[PromptFile, ...]:
@@ -988,7 +990,7 @@ async def _session(server: OpenCodeServer, thread_id: str, directory: Path, titl
     kept: ChatSession | None = await asyncio.to_thread(read_chat, _chat_path(thread_id))
     if kept is not None and await server.has_session(kept.session_id, directory):
         return kept
-    return ChatSession(session_id=await server.create_session(directory, title), seen=0)
+    return ChatSession(session_id=await server.create_session(directory, title), seen=0, stopped=False)
 
 
 async def _drop_door(server: OpenCodeServer, directory: Path, name: str) -> None:
@@ -1133,14 +1135,29 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
                 asyncio.create_task(_pump_stop(agent.cancel, queue), name="opencode-stop"),
             )
             ended: bool = False
+            opened: bool = False
             try:
                 await follow.prompt(
-                    meanwhile(f"{goal.content}\n\n{noted.content}", earlier[chat.seen :]),
+                    meanwhile(after_stop(f"{goal.content}\n\n{noted.content}", chat), earlier[chat.seen :]),
                     _prompt_files(agent.opening.files, info.vision),
                 )
+                opened = True
                 answer: str = await follow.follow()
                 # An agent that went on past the run's limit is stopped; the run's own ending is the failure.
                 ended = follow.over is None
+            except (RunCancelled, asyncio.CancelledError):
+                # Stopped (item 2434; a Stop sets the run's cancel and cancels its task, so either may come): the
+                # session took the goal, its notes and each message sent since in (a prompt is the session's once
+                # OpenCode accepts it, ``added`` counts those it accepted), and keeps them with what the agent did; the
+                # next run goes on in it, told that this goal is no longer in force, and sends none of them again. A
+                # stop before OpenCode accepted the goal leaves the chat's session as it was.
+                if opened:
+                    await asyncio.to_thread(
+                        write_chat,
+                        _chat_path(run.thread_id),
+                        ChatSession(session_id=chat.session_id, seen=len(earlier) + 2 + follow.added, stopped=True),
+                    )
+                raise
             finally:
                 for task in pumps:
                     task.cancel()
@@ -1155,7 +1172,7 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         await asyncio.to_thread(
             write_chat,
             _chat_path(run.thread_id),
-            ChatSession(session_id=chat.session_id, seen=len(earlier) + 3 + follow.added),
+            ChatSession(session_id=chat.session_id, seen=len(earlier) + 3 + follow.added, stopped=False),
         )
     log.info("opencode_run_ended", run_id=run.id, session=chat.session_id, steps=follow.steps)
     follow.finished = finished[-1] if finished else None

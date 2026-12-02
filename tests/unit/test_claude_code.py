@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from dotagent.agent.handover import STOPPED_NOTE, ChatSession, after_stop
 from dotagent.agent.limits import LimitReached, RunLimits
 from dotagent.agent.picks import owner_server_groups
 from dotagent.agent.prompt import AgentBrief, team_sections
@@ -40,6 +41,7 @@ from dotagent.claude_code.run import (
     opened_bounds,
     run_effort,
     run_speed,
+    seen_with_answer,
     system_prompt,
     tools_needed,
     tools_not_given,
@@ -385,12 +387,28 @@ def test_a_message_goes_to_the_program_as_a_line_with_its_pictures() -> None:
 
 
 def test_a_run_ends_clean_only_neither_past_its_limits_nor_cut_at_the_models_output_limit() -> None:
-    """The pre-push review of item 1013: a reply cut at the model's output limit ends the run failed, so its session is
-    let go as one past the run's limits is."""
+    """The pre-push review of item 1013: a reply cut at the model's output limit ends the run failed, as one past the
+    run's limits does; only the first lets the chat's session go (item 2434)."""
     over: LimitReached = LimitReached(seconds=99.0, tokens=1, limits=RunLimits(max_minutes=1.0, max_tokens=10))
     assert ended_clean(None, "end_turn")
     assert not ended_clean(None, "max_tokens")
     assert not ended_clean(over, "end_turn")
+
+
+def test_the_answer_counts_as_seen_only_after_every_message_before_it_was_taken_in() -> None:
+    """Item 2434: ``seen`` is a count of the chat from its start, so the answer, the session's own words, counts only
+    when the session took in every message before it; a message it missed is sent with the next run, the answer too."""
+    assert seen_with_answer(5, 5) == 6
+    assert seen_with_answer(4, 5) == 4
+
+
+def test_a_stopped_session_is_told_so_and_a_file_from_before_reads_as_not_stopped() -> None:
+    """Item 2434: the next run in a session whose run was stopped is told its goal is no longer in force; a chat's file
+    kept before the field existed reads as a run that ended."""
+    old: ChatSession = ChatSession.model_validate_json('{"session_id": "ses-1", "seen": 3}')
+    assert not old.stopped and after_stop("Go on.", old) == "Go on." and after_stop("Go on.", None) == "Go on."
+    stopped: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True)
+    assert after_stop("Go on.", stopped) == f"{STOPPED_NOTE}\n\nGo on."
 
 
 def test_a_message_the_program_took_in_is_read_and_a_tool_result_is_not() -> None:

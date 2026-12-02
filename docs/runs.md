@@ -510,7 +510,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   one run all through: its id, its events and its steps go on, the run that delegated it keeps waiting for it, and a
   helper that works in the background stays one; the page says "The program was cut off at 10:44:04; Dot continued the
   run" each time (or, in a new session, "... and its session could not be resumed; Dot went on in a new one"). A second program that is cut too is continued again until the count is used up; then the run fails
-  with the exits of all the cuts in its context. The chat's session is kept only when the run ends clean (see
+  with the exits of all the cuts in its context. The chat keeps the session for its next message unless the run ended in an
+  error or its last reply was cut at the model's output limit: a stopped run and one cut at its limits keep it too (see
   [Models](models.md)).
 - A message sent to a running run (steering) reaches the model at once: a step whose model is still answering is cut
   short and asked again with the message (item 509); a tool already at work finishes first (a `wait_until` ends at

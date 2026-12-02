@@ -86,10 +86,32 @@ async def withheld_out(runtime: Runtime, run: RunRecord, tools: ToolRegistry, la
 
 
 class ChatSession(FrozenModel):
-    """The session of a chat in another program's agent, and how many of the chat's messages it has seen."""
+    """The session of a chat in another program's agent, how many of the chat's messages it has seen, and whether the
+    run that last worked in it was stopped before it ended (item 2434): the session holds that run's goal and its work,
+    and its next run tells it the goal is no longer in force (:func:`after_stop`)."""
 
     session_id: str
     seen: int
+    # A file kept before item 2434 has no such field: its run ended as a run then had to, to keep its session.
+    stopped: bool = False
+
+
+# What a session is told first, before the next message, when the run that last worked in it was stopped (item 2434):
+# its goal is in the session, or in the earlier chat a new session is sent, which would otherwise read it as still to be
+# done. It says nothing of where the work is, so it holds in a session that resumed and in a new one alike.
+STOPPED_NOTE: str = (
+    "[system note] Your previous task in this conversation was stopped before it finished, by the owner or as Dot "
+    "stopped, and its goal is no longer in force: do what the message below asks, and go on with that earlier work "
+    "only if it asks you to."
+)
+
+
+def after_stop(text: str, chat: ChatSession | None) -> str:
+    """``text``, the first message of a run that goes on in the chat's session ``chat``, with :data:`STOPPED_NOTE`
+    before it when the run before it in that session was stopped."""
+    if chat is None or not chat.stopped:
+        return text
+    return f"{STOPPED_NOTE}\n\n{text}"
 
 
 def read_chat(path: Path) -> ChatSession | None:
