@@ -1098,7 +1098,10 @@ _TURN_NOTES: str = (
     "your observations from earlier runs; when two notes conflict, the newer one wins. Notes recalled earlier in this "
     "chat stand above; one handed again (it changed, or a summary folded it away) holds as written here."
 )
-_TURN_SKILLS: str = "Skills that fit this message, besides those your instructions list; read one with the skill tool."
+_TURN_SKILLS: str = (
+    "Skills that fit this message. When one covers the work you were asked, call the skill tool with its name before "
+    "you start."
+)
 _TURN_FORGOTTEN: str = "Notes you were handed earlier in this chat that were forgotten since; disregard them:"
 _NOTE_ID: re.Pattern[str] = re.compile(r"\[(mem_[^\]\s]+)\]")
 # How a forgotten note is named, without the brackets of a handed one, so that it is named once and not handed.
