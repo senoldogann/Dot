@@ -100,8 +100,9 @@ or free run deny something it allowed is a regression too.
   `[shell] sandbox_unattended`, on by default): the processes of a run of a schedule, a watcher, a hook, Dot's own
   initiative and what goes on from them (`SwitchedSandbox.for_run`, `policy/sandbox.py`; which run it is,
   `unattended_origin` in `agent/manager.py`) can neither read nor change Dot's own files and `[policy] sealed_paths`,
-  nor what Dot loads and runs, nor hand work to launchd, Shortcuts or Launch Services, nor reach the clipboard
-  ([Safety](safety.md)). macOS refuses such a step (`Operation not permitted`); the gate asks nothing new, waits for
+  nor what Dot loads and runs, nor hand work to launchd, Shortcuts or Launch Services, nor reach the clipboard,
+  nor reach the iPhone: WebDriverAgent's ports, the usbmuxd socket and CoreDevice's services, so no `devicectl` or
+  Xcode install to a phone (items 2337, 2345, 2364) ([Safety](safety.md)). macOS refuses such a step (`Operation not permitted`); the gate asks nothing new, waits for
   nothing and decides every call as before, and the rest of the task's reach (the network, the owner's files, their
   programs) is unchanged. Dot's own tools, which act in the daemon's process, keep the same seal for such a run (item
   2026, `RunGate._keep_seal`, `sealed_step` in `policy/sandbox.py`): a step of `write_file`, `edit_file`,
