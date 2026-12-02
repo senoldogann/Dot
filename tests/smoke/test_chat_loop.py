@@ -233,6 +233,12 @@ _LOOP_ROW_BOXES: str = """() => {
     };
     return { badge: box(row.querySelector('.side-loop')), words: box(row.querySelector('.side-chat-words')) };
 }"""
+# How the loop's mark moves, read in the same look as its row is found: a mark taken in one call and read in the next
+# may be gone with its row by then, and a mark out of the page has no style ('' for each).
+_LOOP_MARK_MOTION: str = """() => {
+    const mark = [...document.querySelectorAll('aside .side-run .side-loop')][0];
+    return [getComputedStyle(mark).animationName, getComputedStyle(mark, '::after').animationName];
+}"""
 
 
 @pytest.mark.browser
@@ -372,9 +378,7 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                 assert badge["width"] > 0 and words["width"] > 0, boxes
                 assert badge["x"] + badge["width"] <= words["x"] + 1, (badge, words)
                 assert abs((badge["y"] + badge["height"] / 2) - (words["y"] + words["height"] / 2)) <= 2, (badge, words)
-                still: list[str] = await mark.evaluate(
-                    "node => [getComputedStyle(node).animationName, getComputedStyle(node, '::after').animationName]"
-                )
+                still: list[str] = await page.evaluate(_LOOP_MARK_MOTION)
                 assert still == ["none", "none"], still
                 await sidebar.screenshot(path=tmp_path / f"loop-mark-{scheme}.png")
                 # While chats are chosen for deletion, the row keeps the mark, ticked or not (item 635).
