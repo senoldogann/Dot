@@ -615,7 +615,11 @@ whose turn read pages on the web (`web_fetch`, `web_extract`) has a quiet line b
 1184): the first letter of a few of the sites and how many pages ("3 sources"); opened, each page's title over its site,
 a link that opens it in the browser. A page is counted from the address the run asked for (or the one a redirect ended
 at), never from what a page says; its title is the page's own, shown as text and cut at a line. A turn lists 12 pages
-at most and counts the rest; a fetch that failed and a search read none.
+at most and counts the rest; a fetch that failed and a search read none. Once a run ended, the pictures it made with
+`generate_image` (its helpers' too on the run's own page; an earlier turn of the chat shows the run's own alone) stand in
+one strip of thumbnails under its answer, above that line (item 2432,
+[Making pictures](image-generation.md)): the size of a tool row's screenshot, in the order they were made, each once,
+scrolled sideways, each opening full size; a picture the run only read or a screenshot is not in it.
 
 Dot can place cards in the conversation with `show_cards`. The web UI displays charts with a data table, ordinary
 tables, image galleries and choices, whose tap writes the chosen words into the message box for you to send, as a page's

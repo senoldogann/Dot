@@ -1,10 +1,12 @@
 """Checking the end of a run in the real loop: with ``[agent] verify_answer_paths`` an answer that names paths that do
-not exist is sent back once, and in goal mode the goal check reads the facts the harness measured next to its digest.
+not exist is sent back once, and in goal mode the goal check reads the facts the harness measured next to its digest,
+a notification the run showed the owner among them.
 
 No network and no model service is used: the scripted model plays the run and answers for the review model too.
 """
 
 import asyncio
+import dataclasses
 import re
 import sys
 from collections.abc import Callable, Sequence
@@ -26,12 +28,13 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatRequest, DeltaSink, ModelInfo, ModelReply
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.store.models import EventRecord, RunRecord
-from dotagent.tools.meta import FINISH_TOOL
+from dotagent.tools.meta import FINISH_TOOL, NOTIFY_TOOL
 from dotagent.tools.shell import read_login_env
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
 GOAL: str = "Build report.md from data.csv and say where both files are."
+REMINDER: str = "Remind me of the dentist appointment: send a short notification with the notify tool, then finish."
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _TIME_LIMIT_S: float = 60.0
 _MAX_EVENTS: int = 10_000
@@ -67,7 +70,7 @@ class RecordingProvider:
 
 class Played(FrozenModel):
     """A run that is over: the workspace it worked in, its record, the data of its ``answer_paths`` and ``goal_check``
-    events, and the requests of its steps and of its goal checks."""
+    events, the requests of its steps and of its goal checks, and the notifications it showed (title and text)."""
 
     workspace: Path
     record: RunRecord
@@ -75,6 +78,7 @@ class Played(FrozenModel):
     goal_checks: tuple[JsonObject, ...]
     steps: tuple[ChatRequest, ...]
     checks: tuple[ChatRequest, ...]
+    notified: tuple[tuple[str, str], ...]
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -96,20 +100,26 @@ def _config(verify_answer_paths: bool) -> AppConfig:
 async def _play(
     config: AppConfig,
     login_env: dict[str, str],
+    goal: str,
     goal_mode: bool,
     script: Callable[[Path], Sequence[ScriptedTurn]],
 ) -> Played:
-    """``GOAL`` as an unattended run, in a throw-away home, of a model that plays the turns ``script`` makes for the
-    run's workspace."""
+    """``goal`` as an unattended run, in a throw-away home, of a model that plays the turns ``script`` makes for the
+    run's workspace. A notification the run shows is kept, not shown on the Mac."""
+    notified: list[tuple[str, str]] = []
+
+    async def notify(title: str, message: str) -> None:
+        notified.append((title, message))
+
     with scratch_home() as home, eval_environment(home, {}):
         runtime: Runtime = await open_runtime(config, login_env)
         try:
             model: RecordingProvider = RecordingProvider(ScriptedProvider(_PROVIDER, script(runtime.workspace)))
             await runtime.router.register(_PROVIDER, model)
-            manager: RunManager = RunManager(runtime)
+            manager: RunManager = RunManager(dataclasses.replace(runtime, notify=notify))
             try:
                 run: RunRecord = await manager.start(
-                    GOAL, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask", goal_mode, ()
+                    goal, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask", goal_mode, ()
                 )
                 async with asyncio.timeout(_TIME_LIMIT_S):
                     record: RunRecord = await manager.wait(run.id)
@@ -125,6 +135,7 @@ async def _play(
         goal_checks=tuple(event.data for event in events if event.kind == "goal_check"),
         steps=tuple(request for request in model.requests if request.session_key == record.thread_id),
         checks=tuple(request for request in model.requests if request.session_key == f"{record.thread_id}:goal"),
+        notified=tuple(notified),
     )
 
 
@@ -150,6 +161,7 @@ async def test_an_answer_that_names_paths_that_do_not_exist_is_sent_back_once(lo
     played: Played = await _play(
         _config(True),
         login_env,
+        GOAL,
         False,
         lambda workspace: [_finish(_claim(workspace), True), _turn(WRITE, READ_BACK), _finish(_claim(workspace), True)],
     )
@@ -166,8 +178,12 @@ async def test_the_paths_of_an_answer_are_not_checked_when_the_check_is_off_or_t
     login_env: dict[str, str],
 ) -> None:
     assert not load_default_config().agent.verify_answer_paths
-    off: Played = await _play(_config(False), login_env, False, lambda workspace: [_finish(_claim(workspace), True)])
-    failed: Played = await _play(_config(True), login_env, False, lambda workspace: [_finish(_claim(workspace), False)])
+    off: Played = await _play(
+        _config(False), login_env, GOAL, False, lambda workspace: [_finish(_claim(workspace), True)]
+    )
+    failed: Played = await _play(
+        _config(True), login_env, GOAL, False, lambda workspace: [_finish(_claim(workspace), False)]
+    )
     assert (off.record.status, off.answer_paths, len(off.steps)) == ("done", (), 1)
     assert (failed.record.status, failed.answer_paths, len(failed.steps)) == ("failed", (), 1)
 
@@ -187,7 +203,7 @@ async def test_the_goal_check_reads_the_facts_the_harness_measured(login_env: di
             _turn(verdict),
         ]
 
-    played: Played = await _play(_config(False), login_env, True, script)
+    played: Played = await _play(_config(False), login_env, GOAL, True, script)
     assert played.record.status == "done", played.record
     assert [check["decision"] for check in played.goal_checks] == ["achieved"]
     assert len(played.checks) == 1
@@ -209,3 +225,29 @@ async def test_the_goal_check_reads_the_facts_the_harness_measured(login_env: di
     assert "… NO TESTS RAN" in facts
     assert f"that no successful call named:\n- {workspace}/data.csv\n\n" in facts
     assert facts.endswith("that no call of the run opened:\n- https://example.org/data")
+
+
+async def test_a_notification_the_run_showed_is_in_the_record_the_goal_check_reads(login_env: dict[str, str]) -> None:
+    """A reminder is sent once: the notification is a call of the record, which the verdict cites, so the check does
+    not send the run back to show it again."""
+    notify: ScriptedCall = ScriptedCall(
+        tool=NOTIFY_TOOL, arguments={"title": "Dentist", "message": "Your dentist appointment is at 14:00 today."}
+    )
+    verdict: ScriptedCall = ScriptedCall(
+        tool=GOAL_TOOL,
+        arguments={"decision": "achieved", "reason": "It was shown.", "unproven_steps": [], "evidence": ["E1"]},
+    )
+
+    def script(workspace: Path) -> list[ScriptedTurn]:
+        return [_turn(notify), _finish("I reminded you of the dentist appointment at 14:00.", True), _turn(verdict)]
+
+    played: Played = await _play(_config(False), login_env, REMINDER, True, script)
+    assert played.record.status == "done", played.record
+    assert played.notified == (("Dentist", "Your dentist appointment is at 14:00 today."),)
+    assert len(played.steps) == 2
+    assert len(played.checks) == 1
+    found: re.Match[str] | None = _FACTS.search(played.checks[0].messages[-1].content)
+    assert found is not None, played.checks[0].messages[-1].content
+    assert "- E1: notify Show a notification: Dentist: Notification shown.\n" in found.group(2)
+    assert [check["decision"] for check in played.goal_checks] == ["achieved"]
+    assert played.goal_checks[0]["evidence"] == ["E1"]

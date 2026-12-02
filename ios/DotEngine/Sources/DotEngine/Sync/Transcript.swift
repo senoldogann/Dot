@@ -271,6 +271,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case posts(id: String, posts: ShownPosts)
     /// Hosts the run added to a program's scope (item 2215), kept at its event: one line with Remove.
     case scopeAdded(id: String, scope: AddedScope)
+    /// The pictures a run made (`madeImages`, item 2432): one strip of them under its final answer once it ended, so
+    /// that they are found without opening its steps. Names under `/api/images/`.
+    case images(id: String, names: [String])
     /// The message a routine sent into the chat (a schedule's, a watcher's or a hook's run, owner 2026-11-27): one compact
     /// row, "Routine · <its title>", whose chevron shows the whole `prompt`; never an owner's bubble.
     case automation(id: String, title: String, prompt: String)
@@ -293,7 +296,8 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .images(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -350,8 +354,52 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
         let rows: [Built] = runItems(
             run, timeline: chat.runs[run.id], writing: streaming ? chat.writing[run.id] : nil, thinking: streaming ? chat.thinking[run.id] : nil,
             helpers: own, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context)
-        return BuiltRun(rows: withAgentsSaid(rows, said: agentSaidRows(own, runs: chat.runs)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
+        // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
+        let events: [EventRecord] = ([run.id] + delegatedRuns(of: run.id, helpers: helpers)).flatMap { chat.runs[$0]?.events ?? [] }
+        let said: [Built] = withAgentsSaid(rows, said: agentSaidRows(own, runs: chat.runs))
+        return BuiltRun(rows: withMadeImages(said, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
     }
+}
+
+/// The tool whose pictures a run made (item 1969): the strip under the answer holds what it gave back.
+let generatedPictureTool: String = "generate_image"
+
+/// The pictures run `run` made, for the strip under its answer (item 2432): the names `generate_image` gave back in its
+/// results that succeeded, among `events` (the run's own and those of the runs it delegated to), in the order they were
+/// made, each once; none until the run ended (its own `run_finished` is among them). A picture the run only read
+/// (`read_file` of a PNG) or a screenshot is no picture it made. Pure.
+public func madeImages(of run: String, events: [EventRecord]) -> [String] {
+    guard events.contains(where: { $0.runId == run && $0.kind == "run_finished" }) else { return [] }
+    let made: [EventRecord] = events.filter { event in
+        event.kind == "tool_result" && event.data["tool"]?.string == generatedPictureTool && event.data["ok"]?.bool == true
+    }
+    var seen: Set<String> = []
+    return made.sorted { ($0.ts, $0.id) < ($1.ts, $1.id) }.flatMap { ($0.data["images"]?.array ?? []).compactMap(\.string) }.filter {
+        seen.insert($0).inserted
+    }
+}
+
+/// The runs `run` delegated to, theirs too, among `helpers`. Pure.
+func delegatedRuns(of run: String, helpers: [HelperView]) -> [String] {
+    var found: [String] = []
+    var parents: Set<String> = [run]
+    while true {
+        let next: [String] = helpers.filter { $0.parentRunId.map(parents.contains) ?? false }.map(\.runId).filter { !found.contains($0) && $0 != run }
+        guard !next.isEmpty else { return found }
+        found += next
+        parents = Set(next)
+    }
+}
+
+/// `rows` with the strip of `names` right under the run's final answer, or after its last row when it has none; `rows`
+/// as they are when it made no picture. Pure.
+func withMadeImages(_ rows: [Built], run: String, names: [String]) -> [Built] {
+    guard !names.isEmpty else { return rows }
+    let at: Int = rows.lastIndex { $0.category == .answer(final: true) }.map { $0 + 1 } ?? rows.count
+    let time: Double = at > 0 ? rows[at - 1].end : 0
+    var placed: [Built] = rows
+    placed.insert(Built(item: .images(id: "img:\(run)", names: names), category: .images, start: time, end: time), at: at)
+    return placed
 }
 
 /// The answers of the owner's bots among `helpers` (each a helper with an agent), from their runs' `run_finished` as the
@@ -432,6 +480,7 @@ enum Category: Equatable {
     case runEnd
     case page
     case firstWords
+    case images
 }
 
 /// A row with what the filter and the fold need: its category and when it began and ended.
@@ -800,7 +849,7 @@ func shows(_ category: Category, mode: ToolCallMode) -> Bool {
     // Dot's first words are its words, in every mode.
     case (_, .firstWords): true
     case (.showAll, _): true
-    case (_, .owner), (_, .note), (_, .answer(final: true)), (_, .writing), (_, .decision), (_, .runEnd), (_, .page): true
+    case (_, .owner), (_, .note), (_, .answer(final: true)), (_, .writing), (_, .decision), (_, .runEnd), (_, .page), (_, .images): true
     case (.zen, .thought), (.hideAll, .thought): false
     case (_, .thought): true
     case (.hideSuccessful, .tool(let state)): state != .done
