@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2443](2443.md) | done | 2026-12-02 | A second Ctrl-C closes the store only once the stopped run has tidied up after its end |
 | [2442](2442.md) | done | 2026-12-02 | The iMessage routes test starts each channel of its own with nothing Dot sent before it |
 | [2439](2439.md) | done | 2026-12-02 | The iPhone app's chat UI tests get a part of their own on the runner, as one part no longer fit its 55 minutes |
 | [2438](2438.md) | done | 2026-12-02 | The chat loops test measures each Stop once it is shown |
