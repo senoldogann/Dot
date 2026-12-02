@@ -1392,8 +1392,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   function keptEntry(chat) {
     const family = work.pinned.get(chat.id) ?? null;
     // What waits of it is in the key: a pinned chat whose step was answered, or that gained one, is drawn anew (the
-    // pre-push review of item 836).
-    const key = JSON.stringify([chat, family, waits.byChat.get(chat.id) ?? null, agentOf(chat).name]);
+    // pre-push review of item 836); so are the helpers its run waits on and what works for it in the background
+    // (`GET /threads/view`, item 2010), which can come after the list was drawn (item 2446).
+    const key = JSON.stringify([chat, family, waits.byChat.get(chat.id) ?? null, waitsByChat.get(chat.id) ?? null, agentOf(chat).name]);
     const kept = keptRows.get(chat.id);
     if (kept !== undefined && kept.key === key) {
       rowNodes.set(chat.id, kept.link);
