@@ -306,6 +306,21 @@ as untrusted as the run that asked ended. An answer that comes as a run is endin
 no other process can reach while it works, wait for every answer; a `dotx run` handed to the daemon (item 1203) is the
 daemon's run and chooses as the daemon's do.
 
+**When the agent asks at all** (item 2456). A question is a judgement, never a habit: the system prompt
+(`WHEN_TO_ASK` in `agent/prompt.py`, a shorter `WHEN_TO_ASK_LEAN` for the lean start) and `ask_user`'s own description
+tell the agent to ask what you mean only when all three hold: the request leads to materially different outcomes, a
+wrong guess would waste real work, and neither its memory nor the conversation settles it. Then it asks once, before the
+work, with two to four short options built from what it knows of you, one marked recommended only when it really is
+the better one. A clear request, small talk and a choice it can make itself are never asked about; a request that is
+open but has one plainly sensible reading is taken that way, said in one line. On 2026-12-02, before this rule, the
+owner's store held no `ask_user` call made while a run worked in its 647 runs of 14 days: its 47 questions were all
+left by a `finish`. `dotx eval` holds three tasks of it (`ask-when-vague`, `act-when-clear`, `small-talk-answers`).
+The rule is never said to a run whose owner chose not to be asked (`agent.progress.declines_questions`,
+`PromptInputs.can_ask`): a yolo run and every run while free mode is on are told instead to take an open request's most
+sensible reading, say it in one line and go on, so the rule makes none of them ask anything new ([Freedom](freedom.md);
+`tests/unit/test_freedom_contract.py`). A helper's run has no `ask_user`, and a run nobody watches is told by its start
+not to ask.
+
 **Sends kept for you** (item 922). A message, a post or a release whose question nobody answers in
 `approval_timeout_s` is not refused but kept as a card with its draft, in every chat and whatever `unanswered` says:
 the run is told to keep the draft as it is to go out and to say where it is, and goes on. In a chat Dot opened on its

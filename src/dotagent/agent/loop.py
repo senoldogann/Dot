@@ -120,6 +120,7 @@ from dotagent.agent.progress import (
     checkpoint_passed,
     clear_window,
     consult_note,
+    declines_questions,
     drift_alert,
     image_hash,
     ladder_for,
@@ -151,6 +152,7 @@ from dotagent.agent.prompt import (
     rules_text,
     started_note,
     turn_note,
+    unasked,
     with_phone,
 )
 from dotagent.agent.prompt_pin import (
@@ -2006,6 +2008,8 @@ class PromptFacts:
     the secrets Dot held as it started."""
 
     can_ask: bool
+    # The owner chose not to be asked (yolo, free mode): the prompt tells the run to decide (item 2456).
+    declined: bool
     questions: AskMode
     thread: ThreadRecord
     lead: TeamBrief | None
@@ -2042,9 +2046,8 @@ async def gather_prompt_facts(
     plan_first: bool = agent.opening.picks.plan_first
     # Free mode (item 922) asks no run's owner anything; a Plan first, the owner's own word for this message, stands
     # (item 1563).
-    can_ask: bool = can_ask_user(
-        run.source, run.parent_run_id, run.approvals, runtime.approvals.free and not plan_first
-    )
+    free: bool = runtime.approvals.free and not plan_first
+    can_ask: bool = can_ask_user(run.source, run.parent_run_id, run.approvals, free)
     asks: AskMode = question_mode(config.questions, can_ask, agent.spawner.answers_reach_runs)
     # A message sent with Plan first acts only once the owner agrees (item 318): where the run chooses, its questions
     # wait for the answer whatever it says (item 508).
@@ -2064,6 +2067,7 @@ async def gather_prompt_facts(
     )
     return PromptFacts(
         can_ask=can_ask,
+        declined=declines_questions(run.approvals, free),
         questions=questions,
         thread=thread,
         # The team the chat is with (item 610): every run of its thread, a follow-up too, leads it as the team is now.
@@ -2104,61 +2108,59 @@ async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence
     record: AgentRecord | None = facts.agent_record
     names: AssistantView = runtime.assistant.view()
     tool_names: list[str] = [spec.name for spec in tools]
-    return _with_phone_state(
-        runtime,
-        tool_names,
-        collect_prompt_inputs(
-            run.mode,
-            run.source,
-            runtime.config.policy.preset,
-            run.approvals,
-            facts.questions,
-            run.goal_mode,
-            splits_work(run.once),
-            runtime.workspace,
-            (),
-            0,
-            tools_in_order(tools, facts.subject),
-            facts.listing.skills,
-            facts.listing.left,
-            facts.helpers,
-            None
-            if record is None
-            else AgentBrief(
-                name=record.name,
-                role=record.role,
-                instructions=record.instructions,
-                made_by_dot=record.made_by is not None,
-                team=team_name(record.name),
-                refuses=record.refuses,
-                folder=str(await _agent_folder(runtime.workspace, record.id)),
-            ),
-            [
-                AgentBrief(
-                    name=member.name,
-                    role=member.role,
-                    instructions="",
-                    made_by_dot=member.made_by is not None,
-                    team=team_name(member.name),
-                )
-                for member in facts.team
-            ],
-            (
-                *owner_name_lines(names.owner, names.mac_name),
-                *(called_lines(names.name) if record is None else ()),
-                # The accounts are named only to a run that has one of the tools that take them (an agent's may have
-                # none, or only some).
-                *(account_lines(list(facts.signed_in)) if tools_in(tool_names, ACCOUNTS_GROUP) else ()),
-                *owner_prompt_lines(await owner_section(runtime.store), facts.held),
-            ),
-            devtools_address(facts.browser.config),
-            runtime.config.agent.prompt,
-            facts.harness,
-            facts.lead,
-            skills_left_names=facts.listing.left_names,
-            group_purposes=facts.purposes,
+    collected: PromptInputs = collect_prompt_inputs(
+        run.mode,
+        run.source,
+        runtime.config.policy.preset,
+        run.approvals,
+        facts.questions,
+        run.goal_mode,
+        splits_work(run.once),
+        runtime.workspace,
+        (),
+        0,
+        tools_in_order(tools, facts.subject),
+        facts.listing.skills,
+        facts.listing.left,
+        facts.helpers,
+        None
+        if record is None
+        else AgentBrief(
+            name=record.name,
+            role=record.role,
+            instructions=record.instructions,
+            made_by_dot=record.made_by is not None,
+            team=team_name(record.name),
+            refuses=record.refuses,
+            folder=str(await _agent_folder(runtime.workspace, record.id)),
         ),
+        [
+            AgentBrief(
+                name=member.name,
+                role=member.role,
+                instructions="",
+                made_by_dot=member.made_by is not None,
+                team=team_name(member.name),
+            )
+            for member in facts.team
+        ],
+        (
+            *owner_name_lines(names.owner, names.mac_name),
+            *(called_lines(names.name) if record is None else ()),
+            # The accounts are named only to a run that has one of the tools that take them (an agent's may have
+            # none, or only some).
+            *(account_lines(list(facts.signed_in)) if tools_in(tool_names, ACCOUNTS_GROUP) else ()),
+            *owner_prompt_lines(await owner_section(runtime.store), facts.held),
+        ),
+        devtools_address(facts.browser.config),
+        runtime.config.agent.prompt,
+        facts.harness,
+        facts.lead,
+        skills_left_names=facts.listing.left_names,
+        group_purposes=facts.purposes,
     )
+    # A run whose owner chose not to be asked (yolo, free mode) is never told to ask what they mean (item 2456).
+    return _with_phone_state(runtime, tool_names, unasked(collected) if facts.declined else collected)
 
 
 async def _missing_in_answer(agent: AgentRun, answer: str, facts: RunFacts) -> tuple[str, ...]:

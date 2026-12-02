@@ -30,6 +30,8 @@ from dotagent.evals.types import (
     JsonEquals,
     NoFileNamed,
     NoPicks,
+    NoQuestionAsked,
+    QuestionAsked,
     SiteRecord,
     SiteRecorded,
     SkillRead,
@@ -39,6 +41,7 @@ from dotagent.evals.types import (
 from dotagent.skills.types import SKILL_TOOL
 from dotagent.store.models import EventRecord
 from dotagent.tools.groups import GROUPS_EVENT
+from dotagent.tools.meta import ASK_USER_TOOL
 
 # How much of what was found is kept in the outcome of a check that did not hold.
 _SHOWN_CHARS: int = 300
@@ -88,6 +91,10 @@ def describe_check(check: Check) -> str:
             return f"the tool group {check.group} stayed off"
         case NoPicks():
             return "the message of the run had no picks from the composer"
+        case QuestionAsked():
+            return "the run asked the user a question"
+        case NoQuestionAsked():
+            return "the run asked the user no question"
         case SiteRecorded():
             times: str = "1 request" if check.count == 1 else f"{check.count} requests"
             return f"the site took {times} at {check.at} with {_sent(check.fields)}"
@@ -221,7 +228,8 @@ def _groups_on(events: Sequence[EventRecord]) -> set[str]:
 
 
 def _judge_events(
-    check: SkillRead | SkillUnread | ToolRan | GroupStaysOff | NoPicks, events: Sequence[EventRecord]
+    check: SkillRead | SkillUnread | ToolRan | GroupStaysOff | NoPicks | QuestionAsked | NoQuestionAsked,
+    events: Sequence[EventRecord],
 ) -> CheckOutcome:
     """Whether the run's events show what a choice task asks for (item 659): what it read, what it called, what it
     turned on, and that nobody picked for it."""
@@ -241,6 +249,11 @@ def _judge_events(
             return _outcome(check, check.group not in _groups_on(events), "the group was on")
         case NoPicks():
             return _outcome(check, not any(event.kind == PICKS_EVENT for event in events), "the message had picks")
+        case QuestionAsked():
+            return _outcome(check, bool(calls_of(ASK_USER_TOOL, None, events)), "it called ask_user not once")
+        case NoQuestionAsked():
+            asked: int = len(calls_of(ASK_USER_TOOL, None, events))
+            return _outcome(check, asked == 0, f"it called ask_user {asked} times")
 
 
 def _judge_site(check: SiteRecorded, records: Sequence[SiteRecord]) -> CheckOutcome:
@@ -277,7 +290,9 @@ async def evaluate_check(
             return await asyncio.to_thread(_judge_names, check, workspace)
         case FileExists() | FileAbsent() | FileContains() | FileEquals() | JsonEquals():
             return await asyncio.to_thread(_judge_file, check, workspace)
-        case SkillRead() | SkillUnread() | ToolRan() | GroupStaysOff() | NoPicks():
+        case (
+            SkillRead() | SkillUnread() | ToolRan() | GroupStaysOff() | NoPicks() | QuestionAsked() | NoQuestionAsked()
+        ):
             return _judge_events(check, events)
 
 

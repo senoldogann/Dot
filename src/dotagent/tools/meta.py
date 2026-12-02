@@ -286,9 +286,15 @@ def secret_asked(question: str) -> tuple[str, str] | None:
 
 
 class AskUserArgs(ToolArgs):
-    question: str = Field(description="One precise question. Only ask what you cannot find out or decide yourself.")
+    question: str = Field(
+        description="One short, precise question. Only ask what you cannot find out or decide yourself."
+    )
     options: list[Option] | None = Field(
-        default=None, description="Answers to pick from; the user may also write their own."
+        default=None,
+        description=(
+            "Two to four short answers to pick from, built from what you know of the user; they pick one with a tap "
+            "or write their own."
+        ),
     )
     multiple: bool = Field(default=False, description="True if several may be chosen.")
     wait: bool = Field(
@@ -347,8 +353,10 @@ def _ask_user_tool() -> RegisteredTool:
         description=(
             "Ask the user a question. With wait, the result is their answer. Without it the question stays on the "
             "chat for them and you go on: the result says so, and their answer comes to you later as their message. "
-            "In a run nobody watches the question is always left for the user. Use sparingly: prefer deciding "
-            "yourself. A question that asks for a secret (a password, a key, a code from their phone) is refused: "
+            "In a run nobody watches the question is always left for the user. Ask only when judgement says so: the "
+            "request leads to materially different outcomes, a wrong guess would waste real work, and neither memory "
+            "nor the conversation settles it. A clear request, small talk or a choice you can make yourself is never "
+            "asked about. A question that asks for a secret (a password, a key, a code from their phone) is refused: "
             "ask_secret is the card for those."
         ),
         args_model=AskUserArgs,

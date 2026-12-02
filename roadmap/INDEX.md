@@ -38,6 +38,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2461](2461.md) | done | 2026-12-03 | Seven more services in the list, each seen to open its sign-in page to Dot's own client |
 | [2460](2460.md) | done | 2026-12-03 | Connect apps says Connect, Connecting, Connected or Authorize, on the phone and the web, and the phone's search finds plugins |
 | [2459](2459.md) | done | 2026-12-03 | A service of the list that signs in with Dot's own client is added and signed in to from the phone |
+| [2456](2456.md) | done | 2026-12-02 | Dot asks what the owner means only when judgement says it must |
 | [2455](2455.md) | done | 2026-12-02 | The vault's open over 200 items is timed without XCTest's one-second wait |
 | [2454](2454.md) | done | 2026-12-02 | The table test of the iPhone chat finds its table by kind, not by reading every element of the chat |
 | [2453](2453.md) | done | 2026-12-02 | The loop mark's motion is read in the same look as its row is found |
