@@ -341,8 +341,10 @@ async def _until_there(path: Path) -> int:
 
 
 async def test_the_runs_stop_kills_the_code_and_so_does_a_cancelled_task(code_box: Box) -> None:
+    # It says it started before it writes its pid, so that the stop the pid lets the test send finds the line in the
+    # pipe already (item 2467: main's macOS gate run 46930434360 stopped it between the two and read no line).
     sleeper: str = (
-        "import os, time\nopen('pid', 'w').write(str(os.getpid()))\nprint('started', flush=True)\ntime.sleep(120)"
+        "import os, time\nprint('started', flush=True)\nopen('pid', 'w').write(str(os.getpid()))\ntime.sleep(120)"
     )
     stop: asyncio.Event = asyncio.Event()
     running: asyncio.Task[Ended] = asyncio.create_task(code_box.run(sleeper, cancel=stop))
