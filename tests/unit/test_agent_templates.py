@@ -74,7 +74,7 @@ def test_a_template_that_suggests_a_schedule_carries_the_one_its_card_says() -> 
             name=template.name, goal=template.task, cron=template.cron, agent_id="agt_x", enabled=False
         )
         assert template.task.endswith("."), template.id
-    assert len(suggesting) == 10, suggesting
+    assert len(suggesting) == 11, suggesting
 
 
 def test_every_team_is_made_of_templates_there_are_each_named_once() -> None:

@@ -105,13 +105,13 @@ which their own cards name. How long ago keeps up with the clock while the page 
 when a run starts or ends. The card is the way to the bot's page, and says "Paused" and "Made by Dot" as the page
 does; Dot's opens the chats.
 
-A bot can start from a template (item 315). **Single bots** shows Dot's own fourteen under **Dot's own**: Sales
+A bot can start from a template (item 315). **Single bots** shows Dot's own fifteen under **Dot's own**: Sales
 Outbound, Talent Scout, Paid
 Media, Expense Manager, Product Performance, Bug Reproduction, Account Health, Chief of Staff, Reviewer, Research Desk,
-Competitor Watch, Release QA, Copy Editor and Design Critic, each with
+Competitor Watch, Release QA, Copy Editor, Design Critic and Social Media, each with
 its face, its role, what it needs of the Mac and
 the routine it suggests. **Use template** makes the bot and opens its page; it is then a bot like any other, to
-change in the editor. Eleven templates first ask what their bot's first run would otherwise have to ask you (item
+change in the editor. Twelve templates first ask what their bot's first run would otherwise have to ask you (item
 876), three questions at most (Sales Outbound: whom you sell to, what you offer them, where; Release QA: which
 address, which test account by its name, which steps must always work): your answers go at the end of the bot's
 instructions, each after its question, under "What the owner told you when making you"; a blank one is left out, and
@@ -126,10 +126,10 @@ leaves the Mac for a person is a draft for you to send (`draft_message`, see [Dr
 Talent Scout, Paid Media, Product Performance, Research Desk, Competitor Watch, Release QA and Design Critic name the
 web, Dot's Chrome, files, memory, plans, pages and `draft_message`, none of which drives Mail, Messages or a terminal; a
 Send pressed on a web page is an external send, under your approvals. Copy Editor names the same without the web and
-Chrome. Chief of Staff and Account Health add `apple_script`, the way into Mail and Calendar. Expense Manager adds it
+Chrome. Social Media (item 2359) names what Research Desk does and `show_cards`: it shows each day's posts and replies for your accounts as post cards' drafts, which your Share publishes word for word (item 2356, [Runs](runs.md)); it posts nothing itself. Chief of Staff and Account Health add `apple_script`, the way into Mail and Calendar. Expense Manager adds it
 with `shell` for the folders the receipts sit in; Bug Reproduction and Reviewer run things, so they name the shell and
-the terminal's tools, and the Reviewer names no web at all. Ten templates suggest a routine (item 464): Sales Outbound
-and Account Health on weekdays at 9:00 and 8:30, Chief of Staff on weekdays at 7:30, Paid Media every day at 8:00,
+the terminal's tools, and the Reviewer names no web at all. Eleven templates suggest a routine (item 464): Sales Outbound
+and Account Health on weekdays at 9:00 and 8:30, Chief of Staff on weekdays at 7:30, Paid Media every day at 8:00, Social Media every day at 9:00,
 Talent Scout on Mondays at 10:00, Product Performance and Competitor Watch on Mondays at 9:00 and 8:00, and Expense
 Manager, Release QA and Reviewer on Fridays at 16:00, 15:00 and 17:00. Their card offers a switch, **Also add its
 routine; you switch it on in Settings › Scheduled tasks after reading its goal**: on, **Use template** makes the bot and a

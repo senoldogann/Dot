@@ -19,6 +19,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2404](2404.md) | done | 2026-12-02 | Outside-triggered schedule runs keep their trust boundary and checks stop their process group |
 | [2403](2403.md) | done | 2026-12-02 | The daily numbers count active thumbs down and the tokens of delegated helpers |
 | [2402](2402.md) | done | 2026-12-02 | The scheduler keeps broken commands and cancelled starts switched off |
+| [2394](2394.md) | done | 2026-12-02 | An engine upgrade cut part way is done again, and the app's exit ends it |
 | [2393](2393.md) | done | 2026-12-01 | A held phone still keeps its alert tokens and answers Dot's asks |
 | [2389](2389.md) | done | 2026-12-01 | Undo looks at a file again as it puts it back |
 | [2388](2388.md) | done | 2026-12-01 | Which host a secret goes to is read as a browser reads it, and no bucket host is one Dot sends keys to |
@@ -48,6 +49,10 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
 | [2361](2361.md) | done | 2026-12-01 | A schedule a run makes can watch its sources, and a run can set what one watches |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
+| [2359](2359.md) | done | 2026-12-01 | Prepared posts are drafts to share, and a Social Media bot drafts them daily |
+| [2358](2358.md) | done | 2026-12-01 | A post card's Share, Reply and Discard, and where its share stands, on the web and the phone |
+| [2357](2357.md) | done | 2026-12-01 | Post cards on Facebook, Threads, Bluesky, Mastodon and Instagram |
+| [2356](2356.md) | done | 2026-12-01 | A post card's Share publishes it, on any platform, through a share run that cannot change its words |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |
 | [2353](2353.md) | done | 2026-12-01 | Two layout tests measure their boxes in one frame |
 | [2352](2352.md) | done | 2026-12-01 | The video tool's tests take the phone ports the address check now asks for |

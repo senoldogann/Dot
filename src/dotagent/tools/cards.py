@@ -22,8 +22,10 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.types import ImageData
 from dotagent.policy.paths import classify_path, expand_path
 from dotagent.policy.types import ActionInfo
+from dotagent.posts.shares import PLATFORMS, accounts_by_platform
 from dotagent.proactive.mentions import MentionsBook, handle_of, read_book
 from dotagent.secrets import known_secrets
+from dotagent.store.models import PostPlatform
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool, ok
 from dotagent.tools.context import ToolContext
 from dotagent.tools.third_party import holds_third_party
@@ -69,12 +71,12 @@ type Handle = Annotated[
     AfterValidator(lambda handle: handle.removeprefix("@")),
     WithJsonSchema({"type": "string"}),
 ]
-# A handle as each platform allows one, and the hosts of its posts' pages (the web's `services.js` holds the same).
-_HANDLES: dict[str, re.Pattern[str]] = {
-    "x": re.compile(r"[A-Za-z0-9_]{1,15}"),
-    "linkedin": re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}"),
+# A handle as each platform allows one, and the hosts of its posts' pages (item 2357): ``posts.shares.PLATFORMS``, which
+# the web's `posts.js` mirrors. A Mastodon post's host is its author's instance, any https host here.
+_HANDLES: dict[str, re.Pattern[str]] = {platform: spec.handle for platform, spec in PLATFORMS.items()}
+_POST_HOSTS: dict[str, tuple[str, ...]] = {
+    platform: tuple(host for host in spec.hosts if "{instance}" not in host) for platform, spec in PLATFORMS.items()
 }
-_POST_HOSTS: dict[str, tuple[str, ...]] = {"x": ("x.com", "twitter.com"), "linkedin": ("linkedin.com",)}
 
 
 class WorkspaceImage(FrozenModel):
@@ -107,7 +109,7 @@ class Post[Avatar, Media](FrozenModel):
     someone the post it answers, drawn above it as a thread."""
 
     kind: Literal["post"]
-    platform: Literal["x", "linkedin"]
+    platform: PostPlatform
     state: Literal["draft", "posted"]
     text: PostText
     author: PostAuthor[Avatar] | None = Field(default=None, description="The owner's account; left out: their handle.")
@@ -218,6 +220,8 @@ def product_link(url: str) -> str:
 def post_link(url: str, platform: str) -> str:
     """``url`` when it is a plain https address (:func:`product_link`) of a page of ``platform``'s own site."""
     host: str = (urlsplit(product_link(url)).hostname or "").removeprefix("www.")
+    if not _POST_HOSTS[platform]:
+        return url
     if not any(host == domain or host.endswith(f".{domain}") for domain in _POST_HOSTS[platform]):
         raise ValueError(f"a {platform} post's link is an address on {' or '.join(_POST_HOSTS[platform])}")
     return url
@@ -350,10 +354,12 @@ def owner_handle(kept: str, platform: str) -> str:
     return handle if _HANDLES[platform].fullmatch(handle) is not None else ""
 
 
-async def _owner_handle_of(platform: Literal["x", "linkedin"], ctx: ToolContext) -> str:
-    """The owner's handle of Settings › Mentions for ``platform``; none when those settings cannot be read, which is
-    logged: a post card needs the handle only to name its author, so a fault there does not stop the card (the review
-    of item 2188)."""
+async def _owner_handle_of(platform: PostPlatform, ctx: ToolContext) -> str:
+    """The owner's handle of Settings › Mentions for ``platform`` (X and LinkedIn), of ``[posts.accounts]`` for the
+    others (item 2357); none when the settings cannot be read, which is logged: a post card needs the handle only to
+    name its author, so a fault there does not stop the card (the review of item 2188)."""
+    if platform not in ("x", "linkedin"):
+        return owner_handle(accounts_by_platform(ctx.runtime.config.posts.accounts)[platform], platform)
     try:
         book: MentionsBook = await read_book(ctx.runtime.store)
     except StoreError as error:
@@ -463,7 +469,8 @@ def build_cards_tool() -> RegisteredTool:
         name=SHOW_CARDS_TOOL,
         description=(
             "Draw a chart, table, choice or image gallery, or show social posts in the conversation. "
-            "Show X and LinkedIn posts, drafts and replies as post cards, never a page: the owner's own post, posted "
+            "Show social posts, drafts and replies (x, linkedin, facebook, threads, bluesky, mastodon with a "
+            "user@instance handle, instagram) as post cards, never a page: the owner's own post, posted "
             "(its url) or a draft, as the platform shows it; a reply carries the post it answers in in_reply_to. Post "
             "cards next to each other form one row to swipe: one call per row (the posts, then the replies), each "
             "after a short line that names what follows, accounts as links to their pages (https://x.com/handle). "

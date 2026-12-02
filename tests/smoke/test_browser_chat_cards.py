@@ -1,4 +1,5 @@
-"""Conversation cards travel through the real daemon to desktop and phone browsers."""
+"""Conversation cards travel through the real daemon to desktop and phone browsers; a post card's Share follows what
+the daemon says of it (item 2358)."""
 
 import asyncio
 import json
@@ -10,13 +11,14 @@ import httpx
 import pytest
 from phone_stand_ins import MAC, TOKEN, own_home_of, served
 from PIL import Image
-from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, Locator, Page, Route, async_playwright, expect
 
-from dotagent.core.types import JsonArray
+from dotagent.core.types import JsonArray, JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
+from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT
 from dotagent.runtime import Runtime
 from dotagent.store.models import EventRecord, RunRecord
 from dotagent.tools.cards import CARDS_EVENT, SHOW_CARDS_TOOL
@@ -122,11 +124,121 @@ async def _check_cards(page: Page, width: int, shots: Path) -> None:
     await expect(page.get_by_role("img", name="Blue sample")).to_be_visible()
     await expect(page.get_by_role("img", name="Blue sample")).to_have_js_property("naturalWidth", 16)
 
-    # "Use this draft" writes the draft's words into the message box and sends nothing.
-    await first.get_by_role("button", name="Use this draft").click()
+    # A draft's foot is Discard and Share; "Use this draft", in the card's menu, writes the draft's words into the
+    # message box and sends nothing (item 2358).
+    await expect(first.get_by_role("button", name="Discard")).to_be_enabled()
+    await expect(first.get_by_role("button", name="Share")).to_be_enabled()
+    await first.get_by_role("button", name="More for this post").click()
+    await page.get_by_role("menuitem", name="Use this draft").click()
     composer: Locator = page.locator('textarea[aria-label^="Message for"]').last
     await expect(composer).to_have_value(UNTRUSTED_TEXT)
     await composer.fill("")
+
+
+async def _shot_both(page: Page, card: Locator, shots: Path, name: str) -> None:
+    """The card in the dark and the light scheme, at the page's width, as ``post-share-<name>-<scheme>.png``."""
+    await card.evaluate("(node) => node.scrollIntoView({ block: 'center' })")
+    for scheme in ("dark", "light"):
+        await page.emulate_media(color_scheme=scheme)
+        await card.screenshot(path=shots / f"post-share-{name}-{scheme}.png")
+
+
+async def _check_share(page: Page, runtime: Runtime, run_id: str, cards_event_id: int, shots: Path) -> None:
+    """Share on the first draft through a stand-in of the share routes (the real route and its run are
+    tests/smoke/test_post_shares.py's): the daemon asks which X account to post as, the owner's yes goes with the
+    handle, and the card follows what it hears of the share on the lifecycle stream: queued with its time and Cancel,
+    sharing, failed with Try again, queued again, may have been posted with Open profile, posted with Open on X."""
+    pressed: list[JsonObject] = []
+    due: float = time.time() + 1800
+
+    def record(state: str) -> JsonObject:
+        return {
+            "id": "shr_1",
+            "run_id": run_id,
+            "event_id": cards_event_id,
+            "card_index": 1,
+            "platform": "x",
+            "handle": "owner_x",
+            "text": UNTRUSTED_TEXT,
+            "state": state,
+            "due_at": due,
+            "url": None,
+            "error": None,
+        }
+
+    async def press(route: Route) -> None:
+        body: JsonObject = json.loads(route.request.post_data or "{}")
+        pressed.append(body)
+        if body.get("handle") is None:
+            asked: JsonObject = {
+                "message": "no X account of yours is set: say which one to post as",
+                "context": {"platform": "x", "needs_handle": True, "suggested": ""},
+            }
+            await route.fulfill(status=422, content_type="application/json", body=json.dumps(asked))
+            return
+        await route.fulfill(status=200, content_type="application/json", body=json.dumps(record("queued")))
+
+    async def retry(route: Route) -> None:
+        pressed.append({"retry": route.request.url})
+        await route.fulfill(status=200, content_type="application/json", body=json.dumps(record("queued")))
+
+    async def settled(status: str, **more: str | float | None) -> None:
+        data: JsonObject = {
+            "cards_event_id": cards_event_id,
+            "card_index": 1,
+            "status": status,
+            "share_id": "shr_1",
+            "handle": "owner_x",
+            "url": None,
+            "error": None,
+            "due_at": None,
+        }
+        data.update(more)
+        await runtime.bus.emit(run_id, POST_DRAFT_SETTLED_EVENT, data, True)
+
+    await page.route("**/api/post-shares", press)
+    await page.route("**/api/post-shares/shr_1/retry", retry)
+    card: Locator = page.get_by_role("group", name="Posts").locator("article").first
+    await card.get_by_role("button", name="Share").click()
+    await expect(card.get_by_text("Which X account should Dot post as?")).to_be_visible()
+    await _shot_both(page, card, shots, "ask")
+    await card.get_by_role("textbox", name="Your X handle").fill("@owner_x")
+    await card.get_by_role("button", name="Share").click()
+    await expect(card.get_by_text(re.compile(r"^Shares at \d"))).to_be_visible()
+    await expect(card.get_by_role("button", name="Cancel")).to_be_visible()
+    assert [entry.get("handle") for entry in pressed] == [None, "owner_x"], pressed
+    assert pressed[1] == {
+        "run_id": run_id,
+        "event_id": cards_event_id,
+        "card_index": 1,
+        "action": "share",
+        "handle": "owner_x",
+    }
+    await _shot_both(page, card, shots, "queued")
+    await settled("sharing")
+    await expect(card.get_by_text("Sharing…")).to_be_visible()
+    await expect(card.get_by_role("button", name="Cancel")).to_have_count(0)
+    await _shot_both(page, card, shots, "sharing")
+    await settled("failed", error="The page asked for a sign-in, so nothing was posted.")
+    await expect(card.get_by_text("The page asked for a sign-in, so nothing was posted.")).to_be_visible()
+    await _shot_both(page, card, shots, "failed")
+    await card.get_by_role("button", name="Try again").click()
+    await expect(card.get_by_text(re.compile(r"^Shares at \d"))).to_be_visible()
+    assert pressed[-1] == {"retry": pressed[-1]["retry"]} and str(pressed[-1]["retry"]).endswith("/shr_1/retry")
+    # The card draws what it hears: a share that may have been posted, then one posted at its own address.
+    await settled("unknown", error="The share ended after a click that posts.")
+    await expect(card.get_by_text("May have been posted: look at your profile.")).to_be_visible()
+    await expect(card.get_by_role("link", name="Open profile")).to_have_attribute("href", "https://x.com/owner_x")
+    await _shot_both(page, card, shots, "unknown")
+    await settled("published", url="https://x.com/owner_x/status/77", text=UNTRUSTED_TEXT)
+    await expect(card.locator(".post-name")).to_have_text("Posted")
+    await expect(card.get_by_role("link", name="Open on X")).to_have_attribute(
+        "href", "https://x.com/owner_x/status/77"
+    )
+    await expect(card.get_by_role("button", name="Share")).to_have_count(0)
+    await _shot_both(page, card, shots, "published")
+    await page.unroute("**/api/post-shares")
+    await page.unroute("**/api/post-shares/shr_1/retry")
 
 
 async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_them(
@@ -198,6 +310,8 @@ async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_th
                     else:
                         await page.reload(wait_until="commit")
                     await _check_cards(page, width, tmp_path)
+                await _check_share(page, runtime, run_id, cards_event_id, tmp_path)
+                await page.emulate_media(color_scheme="dark")
 
                 # A tap on a choice writes its words into the composer and starts nothing: what a run wrote, a run that
                 # read a hostile page included, never goes out as the owner's word on a tap (item 1967's review).
