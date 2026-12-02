@@ -2822,7 +2822,7 @@ def filtered_stop(reply: ModelReply, model: str) -> ProviderFilterError | None:
     )
 
 
-def _owners_words(run: RunRecord) -> bool:
+def owners_words(run: RunRecord) -> bool:
     """Whether the goal of ``run`` is the owner's own words: a run they started with a message in the app, with ``dotx
     run`` or from their phone, not a part another run handed on nor Dot's words for a reaction."""
     return (
@@ -2849,7 +2849,7 @@ def declined_text(reply: ModelReply) -> str | None:
 
 def _grounds_of(agent: AgentRun) -> RefusalGrounds | None:
     recon: ReconConfig = agent.runtime.config.recon
-    return refusal_grounds(agent.run.goal, _owners_words(agent.run), lambda name: authorising_if_readable(name, recon))
+    return refusal_grounds(agent.run.goal, owners_words(agent.run), lambda name: authorising_if_readable(name, recon))
 
 
 async def _refusal_models(runtime: Runtime, ref: ModelRef, left: frozenset[str]) -> list[str]:

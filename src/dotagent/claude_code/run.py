@@ -105,6 +105,7 @@ from dotagent.agent.loop import (
     handed_back_end,
     hands_back,
     opening_text,
+    owners_words,
     plan_note,
     run_end,
     run_prompt_inputs,
@@ -114,7 +115,7 @@ from dotagent.agent.loop import (
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picks_event_data
 from dotagent.agent.plan import PLAN_EVENT, PlanPayload, open_steps, plan_event_data, plan_lines
 from dotagent.agent.progress import stop_result
-from dotagent.agent.prompt import OWNER_SOURCES, PromptInputs, build_system_prompt
+from dotagent.agent.prompt import PromptInputs, build_system_prompt
 from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lapsed_text
 from dotagent.agent.resume import RESUMED_EVENT, resumed_event_data
 from dotagent.agent.review import GoalChecker
@@ -1914,7 +1915,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     queue: asyncio.Queue[_Item] = asyncio.Queue()
     quiet: _Quiet = _Quiet(heard=time.monotonic(), queue=queue)
     chat: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(run.thread_id))
-    if resumes_tainted(chat, run.source in OWNER_SOURCES):
+    if resumes_tainted(chat, owners_words(run)):
         # The session holds what a tainted run read, and no word of the owner's starts this one (the pre-push review of
         # item 2434): its steps are checked as those after untrusted content are.
         agent.gate.taint()

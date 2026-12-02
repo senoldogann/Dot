@@ -12,6 +12,7 @@ import pytest
 
 from dotagent.agent.handover import STOPPED_NOTE, ChatSession, after_stop, resumes_tainted
 from dotagent.agent.limits import LimitReached, RunLimits
+from dotagent.agent.loop import owners_words
 from dotagent.agent.picks import owner_server_groups
 from dotagent.agent.prompt import AgentBrief, team_sections
 from dotagent.claude_code.ask import Answer, Question, reply_of
@@ -81,7 +82,7 @@ from dotagent.llm.router import ModelRef, offers_fast_mode
 from dotagent.llm.types import Effort, ImageData, ToolSpec
 from dotagent.opencode.bridge import Door, new_door
 from dotagent.repair.claude import window_refused
-from dotagent.store.models import RunPicks
+from dotagent.store.models import RunPicks, RunRecord
 from dotagent.tools.base import ToolResult, ok
 from dotagent.tools.shell import build_shell_tool
 
@@ -421,6 +422,24 @@ def test_a_run_going_on_in_a_tainted_session_without_the_owners_words_starts_tai
     assert not resumes_tainted(ChatSession(session_id="ses-1", seen=3, stopped=True), owners_words=False)
     assert not resumes_tainted(None, owners_words=False)
     assert not ChatSession.model_validate_json('{"session_id": "ses-1", "seen": 3, "stopped": true}').tainted
+
+
+def test_the_owners_words_come_from_the_app_the_command_line_and_their_phone() -> None:
+    """Item 2434's pre-push review: a message the owner sent from their phone's channel is their own words, so a run
+    it starts in a tainted session starts untainted, as one from the app does; a part another run handed on is not."""
+    run: RunRecord = RunRecord.model_validate(
+        {
+            "id": "run_1", "thread_id": "thr_1", "goal": "Go on.", "mode": "task", "model": "a:b", "status": "running",
+            "created_at": 0.0, "finished_at": None, "result": "", "steps": 0, "input_tokens": 0, "output_tokens": 0,
+            "parent_run_id": None, "source": "imessage", "effort": None, "speed": "standard", "once": None,
+            "approvals": "ask", "goal_mode": False, "agent_id": None, "rewindable": True,
+        }
+    )  # fmt: skip
+    tainted: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True, tainted=True)
+    assert owners_words(run) and not resumes_tainted(tainted, owners_words(run))
+    assert owners_words(run.model_copy(update={"source": "ui"}))
+    assert not owners_words(run.model_copy(update={"source": "schedule"}))
+    assert not owners_words(run.model_copy(update={"source": "ui", "parent_run_id": "run_0"}))
 
 
 def test_a_message_the_program_took_in_is_read_and_a_tool_result_is_not() -> None:

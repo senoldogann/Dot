@@ -79,11 +79,12 @@ from dotagent.agent.loop import (
     free_mode_line,
     handed_back_end,
     hands_back,
+    owners_words,
     run_prompt_inputs,
     turn_skills,
 )
 from dotagent.agent.narration import SameCall, opencode_call, tell_call
-from dotagent.agent.prompt import OWNER_SOURCES, PromptInputs, build_system_prompt
+from dotagent.agent.prompt import PromptInputs, build_system_prompt
 from dotagent.agent.streammask import STREAM_WINDOW_S, StreamMask, delta_event, said_in_harness
 from dotagent.browser.safety import UrlVerdict, browser_host, check_url, host_matches, url_flags
 from dotagent.core.errors import (
@@ -1099,7 +1100,7 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         chat: ChatSession = await _session(
             server, run.thread_id, directory, truncate_middle(" ".join(agent.opening.text.split()), _TITLE_CHARS)
         )
-        if resumes_tainted(chat, run.source in OWNER_SOURCES):
+        if resumes_tainted(chat, owners_words(run)):
             # The session holds what a tainted run read, and no word of the owner's starts this one (item 2434).
             agent.gate.taint()
         # The session keeps to its own chat's door: the tools of other chats' doors are hidden from its model.
