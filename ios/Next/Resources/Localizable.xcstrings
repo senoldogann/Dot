@@ -9073,13 +9073,13 @@
         }
       }
     },
-    "Goes into the running task at its next step": {
+    "Goes into the running task; an unrelated request starts a task of its own": {
       "comment": "Follow-up setting: what Steer does",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çalışan göreve bir sonraki adımında gider"
+            "value": "Çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar"
           }
         }
       }

@@ -12,7 +12,8 @@ the chat whole (`App/ChatScreen.swift`, `App/ChatSheets.swift`, `Components/Work
 `DotEngine/Sync/Transcript.swift`) and the fold of a finished run, markdown answers, the ask dock in the composer's place
 (approvals, questions, hand-offs, secrets typed in a secure field), the composer (+ menu, model · effort chip, on-device
 dictation, Send / Queue / Steer / Stop; while a run works and the draft has words a long press on the button offers
-Steer now and Queue, the follow-up setting's way checked, and sends the draft the way picked; a run stops from the
+Steer now and Queue, the follow-up setting's way checked, and sends the draft the way picked; a steer is routed first
+as a queued message is, so an unrelated request starts a task of its own, said with Move, item 2441; a run stops from the
 composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
 (a swipe's Remove takes a message out at once, item 2134; **Run separately** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat

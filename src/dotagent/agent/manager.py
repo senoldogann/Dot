@@ -2356,6 +2356,21 @@ class RunManager:
         except asyncio.QueueShutDown as exc:
             raise RunConflict("the run is not active", {"run_id": run_id}) from exc
 
+    def steer_at_work(self, thread_id: str, text: str, files: tuple[StoredAttachment, ...]) -> str | None:
+        """Steer the run of this process at work on ``thread_id`` with ``text`` and return its id (item 2441: a
+        follow-up sent with Settings › Follow-up while Dot works = Steer that the router left where it was sent);
+        ``None`` when no run works there now, or its run ended while the message was routed, so that the caller queues
+        the message, which then starts as the chat's next run."""
+        holder: RunHandle | None = self._active_on(thread_id)
+        if holder is None:
+            return None
+        try:
+            self.steer(holder.run_id, text, files)
+        except RunConflict:
+            log.info("steer_found_run_ended", thread_id=thread_id, run_id=holder.run_id)
+            return None
+        return holder.run_id
+
     def tell(
         self,
         run_id: str,

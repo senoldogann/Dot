@@ -1395,6 +1395,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     return (intent === "steer") !== other;
   }
 
+  // What a steer leaves for the next message, said: the run under way keeps its level and its tools, so an armed choice
+  // for one message and the picks (item 318) wait, as the note over the box said before the send; a steer sent the
+  // other way with ⌘⇧Enter had no note before it, so it is told after (item 259). The model picked in the box is not
+  // the one the run works on: a steer cannot change it, and says so.
+  function tellSteerKeeps(other) {
+    if (other && (choices.value().once !== null || frame.picks.count() > 0)) {
+      toast("ok", t("intent.leftForNext"));
+    }
+    const picked = choices.value().model;
+    if (picked !== null && picked !== run.model) {
+      toast("ok", t("intent.keepsModel", { model: modelName(run.model), picked: modelName(picked) }));
+    }
+  }
+
   // Send `text` with the files `files` (their ids) as the composer's send does: to the run under way or into the queue
   // while it works (`steers`, `other` the way ⌘⇧Enter sends), otherwise as the chat's next run, whose id is returned
   // (null for the others).
@@ -1430,18 +1444,52 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       frame.picks.sent();
       return null;
     }
+    // Steer goes through the router too (item 2441), as a queued message does: a message the router keeps here goes into
+    // the run at work, and an unrelated one starts a task of its own, said as a routed message is. A queue held for the
+    // owner and a delegated run take the steer straight to their run, as before.
+    if (active && !holding && run.parent_run_id === null) {
+      await choices.ready();
+      const chosen = choices.value();
+      const body = {
+        text,
+        mode: chosen.mode,
+        model: modelInstead ?? chosen.model,
+        effort: chosen.effort,
+        speed: chosen.speed,
+        approvals: chosen.approvals,
+        goal_mode: chosen.goal_mode,
+        agent_id: run.agent_id,
+        attachments: files,
+        steer: true,
+      };
+      const entry = holdMessage(text);
+      const queued = { ...body, key: keys.of("queue", run.thread_id, body) };
+      let view;
+      try {
+        view = await viaOutbox(
+          { id: queued.key, kind: "message", chat: run.thread_id, method: "POST", path: `/threads/${run.thread_id}/queue`, body: queued, text },
+          () => queue.add(queued),
+        );
+      } catch (error) {
+        releaseMessage(entry);
+        throw error;
+      }
+      keys.sent();
+      const steered = view !== null && typeof view === "object" && typeof view.steered_run_id === "string";
+      if (!steered) {
+        // Kept for the link, routed elsewhere or queued: no word of it is on its way into this run. An armed choice for
+        // one message and the picks were not sent with it, so they still wait for the next message.
+        releaseMessage(entry);
+        return null;
+      }
+      tellSteerKeeps(other);
+      return null;
+    }
     if (active) {
       // A steer joins the run under way, which keeps its level and its tools: an armed choice for one message and the
       // picks (item 318) wait for a message that starts a run, as the note over the box said before the send. A steer
       // sent the other way with ⌘⇧Enter had no note before it, so it is told after (item 259).
-      if (other && (choices.value().once !== null || frame.picks.count() > 0)) {
-        toast("ok", t("intent.leftForNext"));
-      }
-      // The model picked in the box is not the one the run works on: a steer cannot change it, and says so.
-      const picked = choices.value().model;
-      if (picked !== null && picked !== run.model) {
-        toast("ok", t("intent.keepsModel", { model: modelName(run.model), picked: modelName(picked) }));
-      }
+      tellSteerKeeps(other);
       const entry = holdMessage(text);
       const body = { text, attachments: files };
       const steered = { ...body, key: keys.of("steer", runId, body) };

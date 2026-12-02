@@ -186,6 +186,23 @@ public struct QueueMessage: Codable, Sendable, Hashable {
     }
 }
 
+/// A follow-up sent with Settings › Follow-up while Dot works = Steer (item 2441, `POST /api/threads/{id}/queue` with
+/// `steer`): routed as a queued message is, and what the router leaves in its chat goes into the run at work there
+/// (`QueueView.steeredRunId`). It names no choices: an unrelated request that starts a task of its own takes the chat's.
+public struct RoutedSteerMessage: Codable, Sendable, Hashable {
+    public let text: String
+    public let key: String
+    public let attachments: [String]
+    public let steer: Bool
+
+    public init(text: String, key: String, attachments: [String]) {
+        self.text = text
+        self.key = key
+        self.attachments = attachments
+        self.steer = true
+    }
+}
+
 /// A message into the run at work (`POST /api/runs/{id}/steer`, kind `steer`).
 public struct SteerMessage: Codable, Sendable, Hashable {
     public let text: String
@@ -429,6 +446,11 @@ extension DaemonAPI {
     }
 
     public func queue(_ message: QueueMessage, thread: String) async throws(DaemonRequestError) -> QueueView {
+        try await send("POST", "/api/threads/\(thread)/queue", body: Self.json(message))
+    }
+
+    /// A steer routed first (item 2441): the chat's queue as it stands after it, which says where the message went.
+    public func steer(_ message: RoutedSteerMessage, thread: String) async throws(DaemonRequestError) -> QueueView {
         try await send("POST", "/api/threads/\(thread)/queue", body: Self.json(message))
     }
 

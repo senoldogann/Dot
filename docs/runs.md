@@ -587,6 +587,19 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `chat_tasks` above 1 that is not a team's), and the pages and the phone offer **Run separately** under it, which
   moves it to a new task (item 2131). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
+- A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
+  works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a
+  queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the fast model's verdict
+  with `chat_tasks` above 1, or the request of its own of `busy_parallel` with `chat_tasks = 1`. An unrelated request
+  starts a task of its own, said by the same toast with **Move** (which, sending it to the task at work, steers it
+  there), and the run at work is not given it. What the router leaves where it was sent (it belongs to that task, a
+  doubt, a model that fails or 12 seconds without a verdict, a chat that is not routed) goes into the run at work there
+  instead of its queue, as a steer did before (`steered_run_id` in the answer); with no run at work any more it is
+  queued and starts as the chat's next run. So a steer waits on the same one call of the fast model a queued message
+  does, and on none where nothing is routed: measured on 2026-11-28 with a scripted router that answers in 0.8 s, 808
+  ms for a steer and 811 ms for a queued message (the median of 8 sends each), against 9 ms for a steer straight to
+  the run. A held queue and a delegated run take the steer straight to their run (`POST /api/runs/{id}/steer`), as
+  before.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
