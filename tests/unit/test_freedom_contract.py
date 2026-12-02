@@ -600,6 +600,7 @@ ROWS: tuple[Row, ...] = (
     ),
     _row("schedule: delete", "schedule_delete", {"schedule_id": "sch_1a2b3c4d5e"}),
     _row("schedule: list", "schedule_list", {}),
+    _row("schedule: watch", "schedule_watch", {"schedule_id": "sch_1a2b3c4d5e", "watch": ["mail"]}),
     # --- memory, notes and the owner's own lists
     _row("memory: save", "memory_save", {"content": "The owner prefers short replies."}),
     _row("memory: update", "memory_update", {"memory_id": "mem_abcd1234", "content": "A new note.", "tags": []}),

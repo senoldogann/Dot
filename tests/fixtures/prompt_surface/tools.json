@@ -240,7 +240,7 @@
     }
   },
   {
-    "description": "Do up to a few steps on the current page in one call: click, double_click, right_click, hover, fill (replace a form field's value), type (key by key, where autocomplete must see the keys), insert (the text at once at the caret, without keys: long text and rich editors such as post composers or code editors), select, press (Enter, Control+A, …), check, uncheck, scroll_into_view, drag (move ref onto to_ref), click_at (pixel x,y from a screenshot: a canvas, or a cross-origin widget like a captcha), drag_at (press at pixel x,y and move to to_x,to_y: a captcha's drag puzzle or a slider, where no ref reaches inside the frame). In an editor (a contenteditable area) fill, type and insert wait until it is ready and fail when it did not take the text; insert goes only into a text field or an editor. A click that leaves the page unchanged is tried once the other way with a script before the result returns. Batch the steps you can predict, such as filling a whole form and pressing submit. The result shows what changed on the page and, for each step, done (sent) and what Dot checked: verified (seen), uncertain (sent, result unseen: look before sending again) or not checked. Passwords, card numbers and one-time codes go in only as your instructions on secrets say: otherwise the browser refuses the step. Refs (e12, f2e7, …) come from the latest snapshot and stay valid until the page changes.",
+    "description": "Do up to a few steps on the current page in one call: click, double_click, right_click, hover, fill (replace a form field's value), type (key by key, where autocomplete must see the keys), insert (the text at once, without keys: long text and rich editors such as post composers or code editors), select, press (Enter, Control+A, …), check, uncheck, scroll_into_view, drag (move ref onto to_ref), click_at (pixel x,y from a screenshot: a canvas, or a cross-origin widget like a captcha), drag_at (press at pixel x,y and move to to_x,to_y: a captcha's drag puzzle or a slider, where no ref reaches inside the frame). fill, type and insert write only into the field their own ref names, never where a click left the focus: give each its ref, right after a click on that field too; fill replaces what the field holds, with no click or Control+A before it. In an editor (a contenteditable area) fill, type and insert wait until it is ready and fail when it did not take the text; insert goes only into a text field or an editor. A click that leaves the page unchanged is tried once the other way with a script before the result returns. Batch the steps you can predict, such as filling a whole form and pressing submit. The result shows what changed on the page and, for each step, done (sent) and what Dot checked: verified (seen), uncertain (sent, result unseen: look before sending again) or not checked. Passwords, card numbers and one-time codes go in only as your instructions on secrets say: otherwise the browser refuses the step. Refs (e12, f2e7, …) come from the latest snapshot and stay valid until the page changes.",
     "name": "browser_act",
     "parameters": {
       "additionalProperties": false,
@@ -3007,6 +3007,14 @@
           "description": "With command: seconds before it is killed. Defaults to the shell's default.",
           "minimum": 1,
           "type": "integer"
+        },
+        "watch": {
+          "description": "Looked at with no model before each firing: 'mail', 'github' or an http(s) address; when unchanged since the last done run, the firing runs nothing. Give it when the goal looks there for something new. Cron only.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
         }
       },
       "required": [
@@ -3040,6 +3048,33 @@
       "additionalProperties": false,
       "description": "No arguments.",
       "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "description": "Set the sources a repeating schedule looks at first, so that it runs only when they changed.",
+    "name": "schedule_watch",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "schedule_id": {
+          "description": "The id as shown by schedule_list.",
+          "minLength": 4,
+          "type": "string"
+        },
+        "watch": {
+          "description": "As schedule_create's watch; empty removes them.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
+        }
+      },
+      "required": [
+        "schedule_id",
+        "watch"
+      ],
       "type": "object"
     }
   },

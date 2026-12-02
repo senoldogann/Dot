@@ -24,6 +24,7 @@ from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import (
     ScheduleRequest,
     create_schedule,
+    edit_schedule,
     remove_schedule,
     render_schedule,
     render_schedule_entry,
@@ -33,6 +34,7 @@ from dotagent.scheduler.plans import (
     schedule_zone,
 )
 from dotagent.scheduler.timing import Timing, describe_timing, plan_timing
+from dotagent.scheduler.watch import MOST_SOURCES, watch_sources
 from dotagent.store.db import Store
 from dotagent.store.models import (
     ChatChoices,
@@ -74,6 +76,13 @@ def _action(tool: str, summary: str, risk: Risk) -> ActionInfo:
         target="schedules",
         flags=("persistence",),
     )
+
+
+# What a schedule's watched sources do (item 2138), for the model that makes or changes one (item 2361).
+_WATCH_WORDS: str = (
+    "Looked at with no model before each firing: 'mail', 'github' or an http(s) address; when unchanged since the "
+    "last done run, the firing runs nothing. Give it when the goal looks there for something new. Cron only."
+)
 
 
 class CreateArgs(ToolArgs):
@@ -123,11 +132,18 @@ class CreateArgs(ToolArgs):
             "task may act on the Mac and the web; research only reads and reports. Leave it out to keep this chat's."
         ),
     )
+    watch: list[str] = Field(
+        default_factory=list,
+        max_length=MOST_SOURCES,
+        description=_WATCH_WORDS,
+    )
 
     @model_validator(mode="after")
     def _goal_or_command(self) -> Self:
         if (self.goal is None) == (self.command is None):
             raise ValueError("give goal for a model's run or command for a command, one of the two")
+        if self.watch and (self.command is not None or self.cron is None):
+            raise ValueError("watch goes with a goal and cron")
         if self.command is None and (self.cwd is not None or self.timeout_s is not None):
             raise ValueError("cwd and timeout_s go with command")
         if self.command is not None and self.mode == "research":
@@ -243,7 +259,10 @@ def _create_tool() -> RegisteredTool:
             )
             return command_create_action(args.name, when, shell)
         mode: str = "this chat's mode" if args.mode is None else args.mode
-        return create_action(args.name, when, mode, goal_of(args))
+        made: ActionInfo = create_action(args.name, when, mode, goal_of(args))
+        if not args.watch:
+            return made
+        return made.model_copy(update={"summary": f"{made.summary} (runs only when changed: {', '.join(args.watch)})"})
 
     async def run(args: CreateArgs, ctx: ToolContext) -> ToolResult:
         zone: ZoneInfo = ctx.runtime.schedule_zone
@@ -274,7 +293,7 @@ def _create_tool() -> RegisteredTool:
             # A run that read a page or a mail may be making its words a schedule: each firing then starts tainted
             # (the review of 2026-11-01), so what reaches other people or lasts asks first.
             options=chat_options(owner, choices).model_copy(
-                update={"from_outside": ctx.ever_tainted(), "command": command}
+                update={"from_outside": ctx.ever_tainted(), "command": command, "watch": watch_sources(args.watch)}
             ),
         )
         record: ScheduleRecord = await create_schedule(
@@ -388,5 +407,58 @@ def _delete_tool() -> RegisteredTool:
     )
 
 
+class WatchArgs(ToolArgs):
+    schedule_id: str = Field(min_length=4, description="The id as shown by schedule_list.")
+    watch: list[str] = Field(max_length=MOST_SOURCES, description="As schedule_create's watch; empty removes them.")
+
+
+def watched_plan(record: ScheduleRecord, watch: tuple[str, ...]) -> ScheduleRequest:
+    """The plan of the repeating schedule ``record`` as it is, its watched sources ``watch`` instead of its own (item
+    2361); a one-time schedule has nothing to compare a firing with and is refused."""
+    if record.cron is None:
+        raise ToolInputError("watched sources belong to a repeating schedule", {"schedule_id": record.id})
+    return ScheduleRequest(
+        name=record.name,
+        goal=record.goal,
+        cron=record.cron,
+        at=None,
+        mode=record.mode,
+        options=record.options.model_copy(update={"watch": watch}),
+    )
+
+
+def _watch_tool() -> RegisteredTool:
+    async def classify(args: WatchArgs, ctx: ToolContext) -> ActionInfo:
+        record: ScheduleRecord = await ctx.runtime.store.get_schedule(args.schedule_id)
+        sources: str = ", ".join(args.watch) if args.watch else "none"
+        return _action("schedule_watch", f'Watch {sources} before "{record.name}" ({record.id}) runs', "low")
+
+    async def run(args: WatchArgs, ctx: ToolContext) -> ToolResult:
+        record: ScheduleRecord = await ctx.runtime.store.get_schedule(args.schedule_id)
+        plan: ScheduleRequest = watched_plan(record, watch_sources(args.watch))
+        edited: ScheduleRecord = await edit_schedule(
+            ctx.runtime.store,
+            ctx.runtime.config.scheduler,
+            ctx.runtime.schedule_zone,
+            record.id,
+            plan,
+            record.enabled,
+            time.time(),
+        )
+        own_zone: ZoneInfo = await schedule_zone(edited.options, ctx.runtime.schedule_zone)
+        return ok(f"Changed: {render_schedule(edited, own_zone)}")
+
+    return make_live_tool(
+        name="schedule_watch",
+        description="Set the sources a repeating schedule looks at first, so that it runs only when they changed.",
+        args_model=WatchArgs,
+        modes=ACTING_MODES,
+        parallel_safe=False,
+        timeout_s=_TIMEOUT_S,
+        classify=classify,
+        run=run,
+    )
+
+
 def build_schedule_tools() -> tuple[RegisteredTool, ...]:
-    return (_create_tool(), _list_tool(), _delete_tool())
+    return (_create_tool(), _list_tool(), _delete_tool(), _watch_tool())
