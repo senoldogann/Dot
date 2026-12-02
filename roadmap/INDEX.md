@@ -6,6 +6,12 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
+| [2423](2423.md) | done | 2026-12-02 | main's prompt surface and first-step budget take item 2415's browser_act line |
+| [2420](2420.md) | done | 2026-12-02 | wait_until lets a command run to the end of the wait, not 60 s |
+| [2418](2418.md) | done | 2026-12-02 | browser_open says the status of a bare error page and a host that does not exist |
+| [2415](2415.md) | done | 2026-12-02 | browser_act says before the call that fill, type and insert write only into their own ref |
+| [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
 | [2394](2394.md) | done | 2026-12-02 | An engine upgrade cut part way is done again, and the app's exit ends it |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
 | [2354](2354.md) | done | 2026-12-01 | A queued run that starts while the page of the run before it opens is followed |

@@ -174,7 +174,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 300 for command schedules (item 2323: `schedule_create`'s command, cwd and timeout, and the Schedules
 # line that keeps daily automation in Dot rather than launchd): 37,447 measured here, on main with item 2324.
 # With item 2322's extension tools beside them on main: 37,741 measured here.
-BUDGET_TOKENS: int = 37_800
+# Raised by 100 for `browser_act`'s line that fill, type and insert write only into their own ref (item 2415: five of
+# six of its refusals were a type after a click with no ref), on main with items 2418 and 2420 (item 2423): 37,812.
+BUDGET_TOKENS: int = 37_900
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -243,7 +245,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_550
 # Raised by 250 for `browser_extension_load`, `_list` and `_remove` of item 2322 above (27,603 measured here).
 # Raised by 250 for `schedule_create`'s command fields of item 2323 above (27,581 measured here).
 # With item 2322's extension tools beside them on main: 27,845 measured here.
-TOOLS_BUDGET_TOKENS: int = 27_900
+# Raised by 100 for `browser_act`'s line of item 2415 above (item 2423): 27,915 measured here.
+TOOLS_BUDGET_TOKENS: int = 28_000
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:
