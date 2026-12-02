@@ -41,6 +41,8 @@ KEY_HOSTS: tuple[str, ...] = (
     "tavily.com",
     "exa.ai",
     "google.serper.dev",
+    # Cloud Storage's JSON API names its bucket in the path here (/storage/v1/b/<bucket>), as storage.googleapis.com
+    # does in the host; it stays for Dot's own Google clients while nothing calls secret_to_unknown_host (item 2388).
     "www.googleapis.com",
     "oauth2.googleapis.com",
     "openidconnect.googleapis.com",

@@ -152,9 +152,11 @@ def sandbox_profile(
     ``launch_agents``, where launchd finds the jobs it starts at a login, and looking up the clipboard's service
     (:data:`CLIPBOARD_SERVICES`); and reaching any address at ``phone_ports``, those of WebDriverAgent on the owner's
     iPhone (items 2337, 2345, :func:`dotagent.phone.ports.phone_ports`): WebDriverAgent asks for no password, so a
-    process of a run that reached it would drive the phone around the phone tools, their handover and their rules. The
-    paths must be resolved: the sandbox matches the path a file has, not the link a process names it by. Apple Events
-    are not among them: macOS does not hold this profile to ``appleevent-send``."""
+    process of a run that reached it would drive the phone around the phone tools, their handover and their rules; and,
+    for the same reason, connecting to :data:`USBMUXD_SOCKET` and looking up :data:`COREDEVICE_SERVICES`, the two other
+    ways to an iPhone's ports (item 2364). The paths must be resolved: the sandbox matches the path a file has, not the
+    link a process names it by. Apple Events are not among them: macOS does not hold this profile to
+    ``appleevent-send``."""
     ancestors: list[Path] = sorted(
         {
             folder
