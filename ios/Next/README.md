@@ -196,13 +196,14 @@ Next/scripts/check_strings.sh /tmp/dotnext-dd
 
 `.github/workflows/ios.yml` runs the above on GitHub's macOS runners, so the Mac does not have to: `engine`
 (`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check), `tests (chat)`,
-`tests (controls)` and `tests (rows)` (the unit and UI tests from that build; each test of `SettingsControlsUITests`
-takes 16-27 minutes on the runner, so each has a part of its own), `e2e` (`scripts/e2e_settings.sh` against a
+`tests (settings)`, `tests (controls)` and `tests (rows)` (the unit and UI tests from that build: `ChatUITests` alone
+takes 34-39 minutes on the runner and each test of `SettingsControlsUITests` 16-27, so each has a part of its own, and
+`settings` holds the unit tests with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
 - A pull request that changes `ios/` or this workflow runs `build` alone (about ten minutes: the app and its tests compile, the String
   Catalog is checked; item 1886 left pull requests no macOS job, and a compile error reached `main`). The push to
-  `main` that merges one, when it changes `ios/**`, runs `engine`, `build` and `tests (chat)` (about 20 minutes); a
+  `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (chat)` and `tests (settings)` (about 50 minutes); a
   failure there opens the issue "main is red on macOS" (`scripts/main_macos_green.py`).
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.

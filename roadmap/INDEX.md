@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2441](2441.md) | built | 2026-12-02 | A follow-up sent with Steer goes through the router: an unrelated request starts a task of its own |
+| [2439](2439.md) | done | 2026-12-02 | The iPhone app's chat UI tests get a part of their own on the runner, as one part no longer fit its 55 minutes |
 | [2438](2438.md) | done | 2026-12-02 | The chat loops test measures each Stop once it is shown |
 | [2437](2437.md) | done | 2026-12-02 | A notification the run showed is in the record the goal check reads |
 | [2436](2436.md) | done | 2026-12-02 | A skill that fits the message is named under it, not only in the middle of the instructions |
