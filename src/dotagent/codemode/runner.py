@@ -430,20 +430,13 @@ async def run_code(plan: RunPlan, handler: Handler, cancel: asyncio.Event) -> En
         for descriptor in (requests_read, requests_write, replies_read, replies_write):
             os.close(descriptor)
         return Ended("unstartable", "", 0, None, None, f"{type(error).__name__}: {error}", 0, 0.0, 0.0, 0.0)
-    record_group(process.pid, plan.run_id, "codemode", f"code {plan.serial}")
     # The code has its ends; these are the daemon's copies of them, and holding them would keep the bridge open.
     os.close(requests_write)
     os.close(replies_read)
-    stream: asyncio.StreamReader | None = process.stdout
-    loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
-    reader: asyncio.StreamReader = asyncio.StreamReader(limit=MAX_FRAME_BYTES)
-    read_transport, _ = await loop.connect_read_pipe(
-        lambda: asyncio.StreamReaderProtocol(reader), os.fdopen(requests_read, "rb", buffering=0)
-    )
-    replies: _Replies = _Replies()
-    write_transport, _ = await loop.connect_write_pipe(lambda: replies, os.fdopen(replies_write, "wb", buffering=0))
-    write_transport.set_write_buffer_limits(high=1, low=0)
-    state: _State = _State(process, OutputWindow(plan.limits.window_bytes, plan.limits.window_bytes))
+    requests = os.fdopen(requests_read, "rb", buffering=0)
+    responses = os.fdopen(replies_write, "wb", buffering=0)
+    read_transport: asyncio.ReadTransport | None = None
+    write_transport: asyncio.WriteTransport | None = None
     tasks: tuple[asyncio.Task[None], ...] = ()
 
     def failed(task: asyncio.Task[None]) -> None:
@@ -453,6 +446,15 @@ async def run_code(plan: RunPlan, handler: Handler, cancel: asyncio.Event) -> En
             kill_group(process.pid)
 
     try:
+        record_group(process.pid, plan.run_id, "codemode", f"code {plan.serial}")
+        loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
+        reader: asyncio.StreamReader = asyncio.StreamReader(limit=MAX_FRAME_BYTES)
+        read_transport, _ = await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), requests)
+        replies: _Replies = _Replies()
+        write_transport, _ = await loop.connect_write_pipe(lambda: replies, responses)
+        write_transport.set_write_buffer_limits(high=1, low=0)
+        state: _State = _State(process, OutputWindow(plan.limits.window_bytes, plan.limits.window_bytes))
+        stream: asyncio.StreamReader | None = process.stdout
         if stream is not None:
             tasks = (
                 asyncio.create_task(_pump(stream, state)),
@@ -474,9 +476,18 @@ async def run_code(plan: RunPlan, handler: Handler, cancel: asyncio.Event) -> En
     finally:
         if process.returncode is None:
             kill_group(process.pid)
-        forget_group(process.pid)
         await _cancelled(tasks)
-        read_transport.close()
-        write_transport.close()
-        with contextlib.suppress(ProcessLookupError):
-            await process.wait()
+        if read_transport is None:
+            requests.close()
+        else:
+            read_transport.close()
+        if write_transport is None:
+            responses.close()
+        else:
+            write_transport.close()
+        try:
+            # The child's output can fill its pipe before the pump starts. Drain it after stopping the pump so the
+            # subprocess transport can finish closing even when the bridge was cancelled during setup.
+            await process.communicate()
+        finally:
+            forget_group(process.pid)

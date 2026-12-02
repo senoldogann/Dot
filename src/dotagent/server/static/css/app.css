@@ -13747,6 +13747,69 @@ dialog.teach {
   color: var(--muted);
 }
 
+/* A draft's copy and menu buttons side by side at the end of its name line (item 2358). */
+.post-tools {
+  display: flex;
+  align-self: start;
+}
+
+/* A draft's Discard and Share (Reply) side by side across the foot, Share the strong one; where its share stands is a
+   quiet line above the one action it has left (Cancel, Try again, Open profile). */
+.post-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-block-start: auto;
+}
+
+.post-actions > .btn {
+  min-height: 44px;
+  border-radius: var(--radius);
+}
+
+.post-status {
+  margin: 0;
+  margin-block-start: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.post-status + .post-action,
+.post-status + .post-actions {
+  margin-block-start: 0;
+}
+
+.post-status-failed {
+  color: var(--warn);
+}
+
+.post-ask {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: auto;
+}
+
+.post-ask > .post-status,
+.post-ask > .post-actions {
+  margin-block-start: 0;
+}
+
+.post-ask-input {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.post-ask-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* Products a run compared (item 2123): a row of cards that scrolls sideways and stops on a card, the next one peeking
    in at the edge so the row reads as one to swipe. Each card is its photo on the paper a store's photo is shot on, the
    title on two lines, the price and the store. The row runs out to the conversation's edge rather than in a box. */

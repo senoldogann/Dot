@@ -600,34 +600,41 @@ class Terminals:
             self._follows.pop(session.id, None)
 
     async def _reap(self) -> None:
-        """Close the sessions that were not used for ``idle_s``, as long as the daemon runs; a command in the
-        background is left alone while it runs. A session that fails to close is logged, and the others are still
-        closed; one that another close (the emergency stop's, a run's) took out of the chat meanwhile is passed over."""
+        """Close idle sessions as long as the daemon runs, logging an error from any round before the next."""
         while True:
             await asyncio.sleep(min(_REAP_EVERY_S, self._idle_s / 2))
-            now: float = time.monotonic()
-            for thread_id, mine in list(self._sessions.items()):
-                idle: list[TerminalSession] = [
-                    session
-                    for session in mine.values()
-                    if now - session.used_at > self._idle_s and (session.ended or not session.background)
-                ]
-                for session in idle:
-                    if mine.pop(session.id, None) is None:
-                        continue
-                    try:
-                        await session.close()
-                    except Exception:
-                        log.exception("terminal_idle_close_failed", thread_id=thread_id, session=session.id)
-                        continue
-                    log.info(
-                        "terminal_idle_closed",
-                        thread_id=thread_id,
-                        session=session.id,
-                        command=await _loggable(session.command),
-                    )
-                if idle:
-                    await self._changed(thread_id)
+            try:
+                await self._reap_idle()
+            except Exception:
+                log.exception("terminal_idle_reap_failed")
+
+    async def _reap_idle(self) -> None:
+        """Close the sessions that were not used for ``idle_s`` in one round; a command in the background is left alone
+        while it runs. A session that fails to close is logged, and the others are still closed; one that another close
+        (the emergency stop's, a run's) took out of the chat meanwhile is passed over."""
+        now: float = time.monotonic()
+        for thread_id, mine in list(self._sessions.items()):
+            idle: list[TerminalSession] = [
+                session
+                for session in mine.values()
+                if now - session.used_at > self._idle_s and (session.ended or not session.background)
+            ]
+            for session in idle:
+                if mine.pop(session.id, None) is None:
+                    continue
+                try:
+                    await session.close()
+                except Exception:
+                    log.exception("terminal_idle_close_failed", thread_id=thread_id, session=session.id)
+                    continue
+                log.info(
+                    "terminal_idle_closed",
+                    thread_id=thread_id,
+                    session=session.id,
+                    command=await _loggable(session.command),
+                )
+            if idle:
+                await self._changed(thread_id)
 
     async def aclose(self) -> None:
         """Close every session, as the daemon stops: no watcher hears of it."""

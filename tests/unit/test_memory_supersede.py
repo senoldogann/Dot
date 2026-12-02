@@ -143,6 +143,17 @@ async def test_a_newer_note_of_the_same_subject_puts_the_older_one_aside_kept_an
         assert {note.content for note in await index.store.list_memories(10, 0)} == {OULU, HELSINKI}
 
 
+async def test_a_short_lived_fact_cannot_retire_a_lasting_note(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    async with _index(tmp_path, monkeypatch, None) as index:
+        lasting: MemoryRecord = (await _save(index, OULU, CITY)).saved.record
+        expires_at: float = time.time() + 3600
+        newer: Replacing = await save_replacing(index, HELSINKI, ["fact"], "run_new", expires_at, False, CITY)
+        assert newer.saved.record.expires_at == expires_at and newer.replaced == ()
+        assert [note.id for note in newer.kept] == [lasting.id]
+        held: MemoryRecord = await index.store.get_memory(lasting.id)
+        assert held.replaced_by is None and REST_TAG not in held.tags
+
+
 async def test_three_values_leave_the_newest_awake_and_each_older_one_names_what_replaced_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

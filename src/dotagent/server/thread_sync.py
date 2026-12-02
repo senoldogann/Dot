@@ -41,6 +41,7 @@ from dotagent.events import SYSTEM_RUN_ID, EventBus, joins_family
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import Effort
 from dotagent.notify.live_now import LiveNow, live_now
+from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT
 from dotagent.server.context import ServerContext
 from dotagent.server.routes_data import thread_automations
 from dotagent.server.routes_queue import queue_view
@@ -302,12 +303,14 @@ _PAGE_ID: re.Pattern[str] = re.compile(r"page_[A-Za-z0-9_-]{24}")
 def shown_in_conversation(events: list[EventRecord]) -> list[EventRecord]:
     """The events a phone draws in the conversation of a run whose events it has not read, from
     :meth:`Store.shown_events_for_runs`: the page references whose id is shaped as a stored page's (a malformed one is
-    dropped here, not sent to every client) and the card events, which that query already narrowed to those holding a
-    chart, products or a social post. Every other kind is left out."""
+    dropped here, not sent to every client), the card events, which that query already narrowed to those holding a
+    chart, products or a social post, and what became of a post card's Share (item 2358), which the card is drawn in.
+    Every other kind is left out."""
     return [
         event
         for event in events
-        if event.kind == CARDS_EVENT or (event.kind == PAGE_EVENT and _is_page_reference(event.data))
+        if event.kind in (CARDS_EVENT, POST_DRAFT_SETTLED_EVENT)
+        or (event.kind == PAGE_EVENT and _is_page_reference(event.data))
     ]
 
 
@@ -356,7 +359,9 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         newest_events=events[-NEWEST_EVENTS:],
         newest_events_cut=len(events) > NEWEST_EVENTS,
         shown_events=shown_in_conversation(
-            await store.shown_events_for_runs([run.id for run in runs], PAGE_EVENT, CARDS_EVENT)
+            await store.shown_events_for_runs(
+                [run.id for run in runs], PAGE_EVENT, CARDS_EVENT, POST_DRAFT_SETTLED_EVENT
+            )
         ),
         queue=await queue_view(ctx, thread_id),
         asks=await store.thread_asks(thread_id),

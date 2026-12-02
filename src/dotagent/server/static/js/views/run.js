@@ -37,14 +37,17 @@ import {
   BACKGROUND_SOURCE,
   HELPER_REPORT_SOURCE,
   RESUME_SOURCE,
+  SHARE_SOURCE,
   WELCOME_SOURCE,
   WORK_ORDER_SOURCE,
   backgroundNote,
   earlierTurns,
   followsReaction,
   loadHistory,
+  shareNote,
   workOrderNote,
 } from "../history.js";
+import { POST_DRAFT_SETTLED, settlePostCard } from "../chatcards.js";
 import { dotName, faceState, faceStateAtEnd } from "../face.js";
 import { icon } from "../icons.js";
 import { createInspector } from "../inspector.js";
@@ -2135,7 +2138,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     !noMessage &&
     run.source !== BACKGROUND_SOURCE &&
     run.source !== WORK_ORDER_SOURCE &&
-    run.source !== HELPER_REPORT_SOURCE;
+    run.source !== HELPER_REPORT_SOURCE &&
+    run.source !== SHARE_SOURCE;
   const goalMessage = noMessage
       ? null
       : run.source === BACKGROUND_SOURCE
@@ -2144,7 +2148,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           ? reportNote(run.goal)
           : run.source === WORK_ORDER_SOURCE
             ? workOrderNote(run.goal)
-            : ROUTINE_SOURCES.has(run.source)
+            : run.source === SHARE_SOURCE
+              ? shareNote(run.goal)
+              : ROUTINE_SOURCES.has(run.source)
               ? routineMessage({ goal: run.goal, threadId: run.thread_id })
               : userMessage({ text: run.goal, sentAt: run.created_at, files: [], editFromHere: ownsMessages && run.rewindable ? () => editFromHere(run) : null });
   const actorName = agent !== null ? agent.name : dotName();
@@ -2560,6 +2566,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const stopLifecycle = onLifecycle((event) => {
     if (event.kind === "draft_decided") {
       timeline.draft(event.data);
+    } else if (event.kind === POST_DRAFT_SETTLED) {
+      settlePostCard(event);
     } else if ((LESSON_KINDS.has(event.kind) || event.kind === "approval_decided") && event.run_id === runId) {
       reconcile();
     } else if (HELPER_MOMENTS.has(event.kind) && event.run_id !== runId && (event.data.parent_run_id === runId || timeline.knows(event.run_id))) {

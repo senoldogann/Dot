@@ -315,11 +315,13 @@ def probe_blocking(interpreter: Interpreter, keep_out: tuple[Path, ...] = ()) ->
         shutil.rmtree(root, ignore_errors=True)
 
 
-_probes: dict[str, tuple[float, Probe]] = {}
+type ProbeKey = tuple[Path, Path, tuple[Path, ...]]
+
+_probes: dict[ProbeKey, tuple[float, Probe]] = {}
 _probes_lock: threading.Lock = threading.Lock()
 
 
-def _known(key: str) -> Probe | None:
+def _known(key: ProbeKey) -> Probe | None:
     with _probes_lock:
         kept: tuple[float, Probe] | None = _probes.get(key)
     if kept is None:
@@ -337,10 +339,10 @@ def forget_probes() -> None:
 
 
 async def code_mode_ready(interpreter: Interpreter | None = None, keep_out: tuple[Path, ...] = ()) -> Probe:
-    """Whether the code can run on this Mac, probed once and kept (a failure for a few minutes, a success for as long as
-    the daemon runs): the answer ``code_run`` goes by and the row of ``dotx doctor`` shows."""
+    """Whether the code can run on this Mac, probed for the interpreter and protected paths, and kept (a failure for
+    a few minutes, a success for as long as the daemon runs). Used by ``code_run`` and ``dotx doctor``."""
     python: Interpreter = current_interpreter() if interpreter is None else interpreter
-    key: str = str(python.executable)
+    key: ProbeKey = (python.executable, python.prefix, keep_out)
     known: Probe | None = _known(key)
     if known is not None:
         return known

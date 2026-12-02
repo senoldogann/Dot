@@ -345,7 +345,7 @@ def build_parser() -> argparse.ArgumentParser:
     memory_commands.add_parser(
         "proposals", help="the notes that rested for [memory] forget_after_days and wait for you to forget or keep them"
     )
-    memory_keep = memory_commands.add_parser("keep", help="keep proposed notes: they wake and rest again only later")
+    memory_keep = memory_commands.add_parser("keep", help="keep notes that are still proposed for forgetting")
     memory_keep.add_argument("memory_ids", nargs="+", help="the ids 'dotx memory proposals' shows")
     memory_commands.add_parser("trash", help="the notes you forgot, with when each is deleted for good")
     memory_restore = memory_commands.add_parser("restore", help="bring a forgotten note back from the trash, awake")
