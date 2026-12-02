@@ -587,7 +587,9 @@ A process ended is destructive (item 2193), so no preset but the aggressive one 
 daemon, the window server, an agent watching the Mac), which is destructive outside the workspace as a removal in your
 home folder is, and those ask in every preset, as a `kill` of a pid a command's output chose does (`kill $(pgrep
 Dot)`, `pgrep Dot | xargs kill`) or one of 0 or below, which names a process group (`kill 0`, `kill -9 -0`, `kill --
--1`); `kill -l`, `killall -l` and a signal 0 to pids (`kill -0 1234`) end nothing and are read-only. An application
+-1`); `kill -l`, `killall -l` and a signal 0 to pids (`kill -0 1234`) end nothing and are read-only; a `-l` is
+that listing only as `kill`'s first word or among `killall`'s options before a name (`kill -9 -1 -l` kills first, item
+2386). An application
 `open` starts carries `privilege`, which its card words as administrator rights though it needs none: what the flag
 stands for here is a program that runs with your rights outside Dot's sandbox, as a line run with `sudo` does. `open` names
 what it reaches (item 2193): an application (`open -a Terminal`, `open -b com.apple.Preview`, `open
@@ -595,7 +597,10 @@ what it reaches (item 2193): an application (`open -a Terminal`, `open -b com.ap
 address (`open https://…`, a share's `smb://` or `afp://`, a remote login's `ssh://` or `vnc://`, or one the line makes
 only as it runs, `open "$URL"`) reaches the network as an upload does, so it asks in the cautious preset and, in the
 others, once the run has read untrusted content, while an application the line names comes first (`open -a Safari
-https://…` carries `privilege`); a file opened in its application (`open report.pdf`) stays a read-only line.
+https://…` carries `privilege`). An address is read by its scheme, with or without `//` (`open https:host/…`), and a
+`.webloc` or `.inetloc` as the address it holds; an address of any other scheme, which an application acts on as it
+opens (`open shortcuts://run-shortcut?name=…`), and a `.fileloc`, carry `privilege` (item 2387). A file opened in its
+application (`open report.pdf`) stays a read-only line.
 
 An upload (the flag `upload`: a file chosen in a page's upload control with `browser_upload`, which many pages send as
 soon as it is chosen; a `curl -T` or a form sent with a file; a push; a copy to another machine) is in no preset's
@@ -1263,7 +1268,10 @@ a run, and neither asks you:
   service (item 534: no `pbpaste`, no `the clipboard` of an AppleScript, no `NSPasteboard`, whatever the line says;
   `pbcopy` fails too, `desktop_clipboard_write` puts text there from Dot's own process). Nor can it reach any address at
   the ports of WebDriverAgent on your iPhone, 8100, 9100 and the port of each address of `[phone] wda_urls` but 80 and 443
-  (items 2337, 2345, 2365): WebDriverAgent asks for no password, and only
+  (items 2337, 2345, 2365), nor usbmuxd's socket, which forwards an iPhone's ports over a cable or Wi-Fi sync, nor
+  CoreDevice's services, through which `devicectl` launches an app on a phone over its tunnel (item 2364; a command in
+  the sandbox cannot reach or install on a phone through either, Xcode's or `devicectl`'s among them): WebDriverAgent
+  asks for no password, and only
   the phone tools, with their handover and rules, drive the phone ([Dot and your iPhone](phone-control.md)). These
   rules are best-effort, as the guard's are. An application that is open is still driven (Mail, Calendar), with its own powers; `desktop_open_app`
   opens one from Dot's own process, and asks first for one whose bundle is not on the sealed system volume, however it

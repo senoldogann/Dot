@@ -67,6 +67,7 @@ _PLAIN: frozenset[str] = frozenset(
         "schedule_create",
         "schedule_list",
         "schedule_delete",
+        "schedule_watch",
         "notify",
         "show_page",
         "show_cards",

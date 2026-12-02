@@ -868,7 +868,10 @@ whether it read outside content. Allow asks Face ID, biometrics only, before `PO
 `{"allow": true}`; Deny sends `false`. This Mac's page has the rule (`PUT /api/phone/take`, Face ID before a rule
 that hands the phone over unasked) and Take back (`DELETE /api/phone/lease`). Only a paired phone's key answers or sets
 the rule: 403 for the Mac's token. While a task holds the iPhone, every write made with any paired phone's
-key but `/api/phone/lease` is refused with 403 (items 2338, 2344): Take back first.
+key is refused with 403 (items 2338, 2344): Take back first. `/api/phone/lease` is served, and so is Dot Next's own
+plumbing (item 2393): `POST /api/phone/apns`, `POST` and `DELETE /api/phone/apns/activity` and
+`/api/phone/live-start-token`, and `POST /api/phone/asks/{id}`, the answer to an ask Dot put to the phone. The
+notification choices, a pairing and the payment key stay refused.
 
 ### A payment's yes (item 2339)
 

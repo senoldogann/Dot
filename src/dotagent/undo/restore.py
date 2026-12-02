@@ -49,7 +49,9 @@ class UndoStep(FrozenModel):
     ``state``: ``ready`` (the path is as the runs left it), ``conflict`` (it changed after their last change to it),
     ``cannot`` (no copy of what was there, or a folder is there now) or ``as_before`` (nothing to do); ``reason`` says
     why for the first two. ``action``: ``restore`` the copy kept by the first change, or ``delete`` a file the runs
-    created. ``origin``: the first change to the path; ``changes``: how many changes the runs made to it.
+    created. ``origin``: the first change to the path; ``changes``: how many changes the runs made to it; ``left``: the
+    SHA-256 of what the runs' last change left there, which a ``ready`` step is checked against again as it is carried
+    out (item 2389).
     """
 
     path: str
@@ -58,6 +60,7 @@ class UndoStep(FrozenModel):
     reason: str | None
     origin: RunChange
     changes: int
+    left: str
 
 
 def plan_undo(changes: Sequence[RunChange], states: Mapping[str, FileState]) -> list[UndoStep]:
@@ -81,6 +84,7 @@ def _step(path: str, changes: Sequence[RunChange], now: FileState) -> UndoStep:
         reason=reason,
         origin=changes[0],
         changes=len(changes),
+        left=changes[-1].entry.after,
     )
 
 
@@ -189,6 +193,15 @@ def _carry_out(step: UndoStep, root: Path) -> None:
     # Looked at again: a link may have come above the path since the plan was made.
     if _linked_above(path):
         raise UndoError(_LINKED_REASON, {"folder": str(path.parent), "resolves_to": os.path.realpath(path.parent)})
+    # A path the plan found as the runs left it is looked at again as it is put back (item 2389, the deep review of
+    # 2026-12-01): one the owner saved meanwhile (a chat rewound while they kept working) is refused, not written over
+    # with the old copy or deleted; one put back already needs nothing. A conflict carried out is the owner's request.
+    if step.state == "ready":
+        again, why = _verdict(step.origin.entry, step.left, file_state(path))
+        if again == "as_before":
+            return
+        if again != "ready":
+            raise UndoError("the file changed after the plan was made", {"path": step.path, "now": why})
     if step.action == "delete":
         try:
             folder: int = held_folder(path.parent)

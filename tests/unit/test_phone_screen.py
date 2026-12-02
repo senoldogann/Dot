@@ -467,3 +467,28 @@ def test_a_held_phones_writes_are_refused_but_its_reads_and_the_take_back() -> N
     assert held_phone_refusal("delete", "/api/phone/lease", True) is None
     assert held_phone_refusal("POST", "/api/phone/lease/ask_1", True) is None
     assert held_phone_refusal("POST", "/api/phone/leases", True) is not None
+
+
+def test_a_held_phone_still_keeps_its_alert_tokens_and_answers_dots_asks_but_not_the_owners_choices() -> None:
+    """Item 2393, the owner's yes of 2026-12-01: Dot Next's plumbing (its APNs and Live Activity tokens, the answer to
+    an ask Dot put to the phone) goes on while a run holds the phone; its notification choices, a pairing and a payment
+    key are the owner's and stay refused, as does any path past the plumbing's."""
+    for method, path in (
+        ("POST", "/api/phone/apns"),
+        ("POST", "/api/phone/apns/activity"),
+        ("DELETE", "/api/phone/apns/activity"),
+        ("POST", "/api/phone/live-start-token"),
+        ("DELETE", "/api/phone/live-start-token"),
+        ("POST", "/api/phone/asks/ask_1a2b"),
+    ):
+        assert held_phone_refusal(method, path, True) is None, (method, path)
+    for method, path in (
+        ("PUT", "/api/phone/push-settings"),
+        ("POST", "/api/phone/pairing"),
+        ("POST", "/api/phone/payment-key"),
+        ("POST", "/api/phone/asks/ask_1/../../approvals/a1/decision"),
+        ("PUT", "/api/phone/apns"),
+        ("POST", "/api/phone/apns/activity/x"),
+    ):
+        refusal = held_phone_refusal(method, path, True)
+        assert refusal is not None and refusal.status == 403, (method, path)
