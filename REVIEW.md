@@ -1,7 +1,8 @@
 # Review guide
 
-Read by `/code-review` and Code Review for Claude Code. Dot runs with the owner's rights on their Mac: a change is judged
-by what it lets a run do as much as by how it reads.
+Read by `/code-review`, Code Review for Claude Code and Dot's pull request reviewer (`dot/review`,
+[docs/pr-review.md](docs/pr-review.md)). Dot runs with the owner's rights on their Mac: a change is judged by what it
+lets a run do as much as by how it reads.
 
 ## What failure looks like here
 

@@ -48,6 +48,10 @@ run needs, sent where the configuration points:
   secrets Dot holds) and what it reads of Dot's repository and runs in it. Dot pushes the session's branch to the
   repository's GitHub with your sign-in, through the review hook (which sends the change to Anthropic too), opens its
   pull request and merges it by `[repair] merge`.
+- **To Anthropic and GitHub: the pull request reviewer's work, once `[pr_review] enabled` ([The pull request
+  reviewer](pr-review.md), item 2428).** Each round's session of Claude Code, on your own plan, sends Anthropic the
+  pull request's description and diff and what it reads of the repository. Dot posts the findings and the `dot/review`
+  status to the repository's GitHub with your sign-in; the session itself can only read the worktree.
 - **To the embedding model: each note and each search of the memory.** It is Ollama's `bge-m3` on this Mac by default;
   with `[memory] embed_provider = "openai"` the texts go to OpenAI (see [Memory](memory-and-schedules.md#memory)).
 - **To the search engines: the query.** The `[web] search_backend` ladder asks the owner's SearXNG instance when `[web]

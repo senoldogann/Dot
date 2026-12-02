@@ -26,7 +26,7 @@ from dotagent.agent.reflection_record import REFLECTION_KEY
 from dotagent.agent.verify import new_facts
 from dotagent.cli_commands import StatsCommand
 from dotagent.cli_stats import cmd_stats
-from dotagent.config import ModelsConfig, load_config
+from dotagent.config import ModelsConfig, PrReviewConfig, load_config
 from dotagent.core.errors import ConfigError, RunConflict, StoreError, ToolExecutionError, ToolInputError
 from dotagent.core.paths import db_path, failsafe_path, updates_dir, workspace_dir
 from dotagent.core.types import JsonObject
@@ -37,6 +37,7 @@ from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.plugins import scout_service
 from dotagent.plugins.scout_types import ScoutState
 from dotagent.policy.types import ActionInfo, ApprovalMode
+from dotagent.pr_review.job import PassReport
 from dotagent.proactive.watchers import WatcherRecord, WatcherRequest, add_watcher, remove_watcher, update_state
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler import SCHEDULE_MISSED_EVENT, SCHEDULE_SOURCE
@@ -1882,3 +1883,47 @@ async def test_an_update_whose_kept_copy_fails_is_recorded_told_and_not_started_
     finally:
         await asyncio.to_thread(state_path().unlink, True)
         await asyncio.to_thread(kept.unlink, True)
+
+
+async def test_the_pr_reviewer_passes_every_interval_while_enabled_and_in_the_daemon_alone(
+    runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2428: a pass of the pull request reviewer starts once ``[pr_review] interval_minutes`` have passed since
+    the last began, never while one is under way, never with ``enabled`` off, and only in the daemon's scheduler."""
+    passes: list[float] = []
+    release: asyncio.Event = asyncio.Event()
+
+    async def one_pass(config: PrReviewConfig, env: dict[str, str]) -> PassReport:
+        passes.append(config.interval_minutes)
+        await release.wait()
+        return PassReport(reviewed=(), stopped=(), failed=())
+
+    monkeypatch.setattr(scheduler_runner, "daemon_pass", one_pass)
+    enabled: Runtime = dataclasses.replace(
+        runtime,
+        config=runtime.config.model_copy(
+            update={"pr_review": runtime.config.pr_review.model_copy(update={"enabled": True, "repo": "/tmp/dot"})}
+        ),
+    )
+    start: float = 10_000.0
+    not_daemon: Scheduler = Scheduler(enabled, _Starts(enabled))
+    await not_daemon._pr_review_if_due(start)
+    switched_off: Scheduler = Scheduler(runtime, _Starts(runtime), scout=True)
+    await switched_off._pr_review_if_due(start)
+    assert (not_daemon._pr_reviewing, switched_off._pr_reviewing) == (None, None)
+    scheduler: Scheduler = Scheduler(enabled, _Starts(enabled), scout=True)
+    await scheduler._pr_review_if_due(start)
+    first: asyncio.Task[None] | None = scheduler._pr_reviewing
+    await asyncio.sleep(0)
+    assert first is not None and passes == [10]
+    await scheduler._pr_review_if_due(start + 900.0)
+    assert scheduler._pr_reviewing is first
+    release.set()
+    await first
+    await scheduler._pr_review_if_due(start + 599.0)
+    assert scheduler._pr_reviewing is first
+    await scheduler._pr_review_if_due(start + 1_200.0)
+    second: asyncio.Task[None] | None = scheduler._pr_reviewing
+    assert second is not None and second is not first
+    await second
+    assert passes == [10, 10]
