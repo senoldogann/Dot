@@ -123,7 +123,8 @@ def scratch_usage(folder: Path, most_entries: int) -> ScratchUsage:
                     size += status.st_blocks * 512
                     if entry.is_dir(follow_symlinks=False):
                         pending.append(entry.path)
-        except FileNotFoundError:
+        # Gone, or swapped for a file while it was walked (``rm -rf d; touch d``): a race, not a folder it cannot read.
+        except (FileNotFoundError, NotADirectoryError):
             continue
         except OSError:
             return ScratchUsage(size, entries, path)

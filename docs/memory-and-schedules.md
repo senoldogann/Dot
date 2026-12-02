@@ -672,7 +672,8 @@ earlier runs.
   `not tried again: …`; so is a try that could not start, one that Dot was off for longer than `catch_up_s` past its
   time, and one due while the emergency stop is engaged. A firing of the schedule (on time, late, by hand or by the
   market) replaces a try still waiting, and a try waiting while a run of the schedule works, or for a schedule
-  switched off, deleted or whose bot is paused, is dropped. A try is claimed in the store before its run starts, so a
+  switched off, deleted, whose bot is paused or deleted (a one-time schedule that already fired too) or whose command
+  cannot be read, is dropped. A try is claimed in the store before its run starts, so a
   crash loses it rather than starting it twice. Its failure counts in the schedule's row of failures as any run's.
   Your stop, the emergency stop, a run's limit of minutes or tokens, its own report of failure and a lasting error (a
   key, credits, a message the model's safeguards flagged, which the same model declines again: item 1761) are not
