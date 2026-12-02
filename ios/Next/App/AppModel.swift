@@ -830,9 +830,10 @@ extension AppModel {
         models.flatMap(\.models).first { $0.ref == ref }?.label ?? String(ref.split(separator: ":").last ?? Substring(ref))
     }
 
-    /// The pickers' lists, read once per launch; a list that cannot be read stays empty and says so in the log.
+    /// The pickers' lists, read again each time a composer opens, so that a skill of a plugin installed since shows (item
+    /// 2431); a list that cannot be read keeps what was read before and says so in the log.
     func loadPalette() async {
-        guard let engine, palette == nil else { return }
+        guard let engine else { return }
         do {
             palette = try await engine.api.palette()
             if agents.isEmpty { agents = try await engine.api.agents() }

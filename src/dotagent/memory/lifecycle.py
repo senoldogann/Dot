@@ -78,14 +78,16 @@ def last_activity(record: MemoryRecord) -> float:
 
 
 def rested_since(record: MemoryRecord, now: float, rest_days: int) -> float | None:
-    """When a note began to rest, or ``None`` while it does not rest by a date: a note whose time ran out rests from the
-    day it ran out; one pinned, the owner's and a standing one rest by no date; one the reflection or a merge put to
-    rest from the day it did (``rested_at``) and, for one put to rest before that day was kept, from ``rest_days`` after
-    its last activity, the latest it could have been; any other from ``rest_days`` after its last activity, once those
-    days have passed. A note that rests for its score alone has no date."""
+    """When a note began to rest, or ``None`` while it does not rest by a date. An expired note rests from expiry or
+    from a later Keep if it was retired. A pinned or owner-written note has no date. A note put to rest uses its
+    stored date; older records without one use the ordinary inactivity date (``rest_days`` after the last activity).
+    A note that rests for its score alone has no date.
+    """
     if record.pinned_at is not None:
         return None
     if expired(record, now) and record.expires_at is not None:
+        if record.merged_into is not None or record.replaced_by is not None:
+            return max(record.expires_at, record.rested_at or record.expires_at)
         return record.expires_at
     # The owner's own never rest; a run's ``core`` note rests as any of a run's until the owner pins it (item 613).
     if record.source_run is None:
@@ -150,13 +152,26 @@ async def wake_note(index: MemoryIndex, record: MemoryRecord, now: float) -> Mem
 
 
 async def keep_proposed(index: MemoryIndex, ids: Sequence[str], now: float) -> Decided:
-    """The owner's Keep on proposed notes: each of ``ids`` wakes (:func:`wake_note`), so it rests again, and is proposed
-    again, only after it goes unused for as long as before. An id of no note is left alone and named in ``skipped``."""
+    """Keep proposals that still stand. An ordinary resting note wakes; a retired note rests for another period."""
     wanted: list[str] = list(dict.fromkeys(ids))
-    found: list[MemoryRecord] = await index.store.get_memories(wanted)
-    kept: list[MemoryRecord] = [await wake_note(index, note, now) for note in found]
-    present: set[str] = {note.id for note in found}
-    return Decided(done=tuple(kept), skipped=tuple(identifier for identifier in wanted if identifier not in present))
+    proposed: dict[str, MemoryRecord] = {
+        proposal.record.id: proposal.record for proposal in await forget_proposals(index, now)
+    }
+    kept: list[MemoryRecord] = []
+    skipped: list[str] = []
+    for identifier in wanted:
+        note: MemoryRecord | None = proposed.get(identifier)
+        accepted: MemoryRecord | None = None
+        if note is not None:
+            awake: tuple[str, ...] = tuple(tag for tag in note.tags if tag != REST_TAG)
+            accepted = await index.store.keep_memory_proposal(
+                note, awake, now, None if expired(note, now) else note.expires_at
+            )
+        if accepted is None:
+            skipped.append(identifier)
+        else:
+            kept.append(accepted)
+    return Decided(done=tuple(kept), skipped=tuple(skipped))
 
 
 async def pin_memory(index: MemoryIndex, memory_id: str, now: float) -> MemoryRecord:

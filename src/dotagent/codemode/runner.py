@@ -38,7 +38,7 @@ from dotagent.codemode.bridge import (
 )
 from dotagent.codemode.sandbox import Interpreter, Layout, launch_words
 from dotagent.codemode.tree import Tree
-from dotagent.codemode.watch import resident_bytes, scratch_usage
+from dotagent.codemode.watch import ScratchUsage, resident_bytes, scratch_usage
 from dotagent.core.types import JsonObject
 from dotagent.process_groups import forget_group, record_group
 from dotagent.tools.env_filter import hides_secret
@@ -216,12 +216,17 @@ def child_environment(layout: Layout, parent: Mapping[str, str] | None = None) -
     return {"LANG": "en_US.UTF-8", **kept, "HOME": str(layout.scratch), "TMPDIR": str(layout.scratch)}
 
 
+def _over_quota(usage: ScratchUsage) -> bool:
+    """Whether a scratch folder holding ``usage`` is over its quota: a folder in it that cannot be listed is, as what it
+    holds cannot be counted."""
+    return usage.unreadable is not None or usage.size > SCRATCH_MAX_BYTES or usage.entries > SCRATCH_MAX_ENTRIES
+
+
 def clear_scratch_if_full(layout: Layout) -> bool:
     """Empty the scratch folder when what an earlier start left in it is over its quota, so that the next code starts
     with room; whether it did. It is emptied through its descriptor, following no link: a link where the folder is, or
     in it, is never entered. Blocking."""
-    size, entries = scratch_usage(layout.scratch, SCRATCH_MAX_ENTRIES)
-    if size <= SCRATCH_MAX_BYTES and entries <= SCRATCH_MAX_ENTRIES:
+    if not _over_quota(scratch_usage(layout.scratch, SCRATCH_MAX_ENTRIES)):
         return False
     with Tree(layout.root) as tree:
         tree.clear(layout.scratch.relative_to(layout.root).parts)
@@ -336,12 +341,20 @@ async def _watch(plan: RunPlan, state: _State, cancel: asyncio.Event) -> None:
         now: float = time.monotonic()
         if now - scratch_looked >= _SCRATCH_EVERY_S:
             scratch_looked = now
-            size, entries = await asyncio.to_thread(scratch_usage, plan.layout.scratch, SCRATCH_MAX_ENTRIES)
-            if size > SCRATCH_MAX_BYTES or entries > SCRATCH_MAX_ENTRIES:
+            usage: ScratchUsage = await asyncio.to_thread(scratch_usage, plan.layout.scratch, SCRATCH_MAX_ENTRIES)
+            if usage.unreadable is not None:
                 state.stop(
                     "scratch",
-                    f"its scratch folder holds {size // (1024 * 1024)} MB in over {min(entries, SCRATCH_MAX_ENTRIES)} "
-                    f"entries; the limits are {SCRATCH_MAX_BYTES // (1024 * 1024)} MB and {SCRATCH_MAX_ENTRIES}",
+                    f"its scratch folder holds a folder that cannot be read ({usage.unreadable}), so what it holds "
+                    "cannot be limited",
+                )
+                return
+            if _over_quota(usage):
+                state.stop(
+                    "scratch",
+                    f"its scratch folder holds {usage.size // (1024 * 1024)} MB in over "
+                    f"{min(usage.entries, SCRATCH_MAX_ENTRIES)} entries; the limits are "
+                    f"{SCRATCH_MAX_BYTES // (1024 * 1024)} MB and {SCRATCH_MAX_ENTRIES}",
                 )
                 return
 
@@ -417,20 +430,13 @@ async def run_code(plan: RunPlan, handler: Handler, cancel: asyncio.Event) -> En
         for descriptor in (requests_read, requests_write, replies_read, replies_write):
             os.close(descriptor)
         return Ended("unstartable", "", 0, None, None, f"{type(error).__name__}: {error}", 0, 0.0, 0.0, 0.0)
-    record_group(process.pid, plan.run_id, "codemode", f"code {plan.serial}")
     # The code has its ends; these are the daemon's copies of them, and holding them would keep the bridge open.
     os.close(requests_write)
     os.close(replies_read)
-    stream: asyncio.StreamReader | None = process.stdout
-    loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
-    reader: asyncio.StreamReader = asyncio.StreamReader(limit=MAX_FRAME_BYTES)
-    read_transport, _ = await loop.connect_read_pipe(
-        lambda: asyncio.StreamReaderProtocol(reader), os.fdopen(requests_read, "rb", buffering=0)
-    )
-    replies: _Replies = _Replies()
-    write_transport, _ = await loop.connect_write_pipe(lambda: replies, os.fdopen(replies_write, "wb", buffering=0))
-    write_transport.set_write_buffer_limits(high=1, low=0)
-    state: _State = _State(process, OutputWindow(plan.limits.window_bytes, plan.limits.window_bytes))
+    requests = os.fdopen(requests_read, "rb", buffering=0)
+    responses = os.fdopen(replies_write, "wb", buffering=0)
+    read_transport: asyncio.ReadTransport | None = None
+    write_transport: asyncio.WriteTransport | None = None
     tasks: tuple[asyncio.Task[None], ...] = ()
 
     def failed(task: asyncio.Task[None]) -> None:
@@ -440,6 +446,15 @@ async def run_code(plan: RunPlan, handler: Handler, cancel: asyncio.Event) -> En
             kill_group(process.pid)
 
     try:
+        record_group(process.pid, plan.run_id, "codemode", f"code {plan.serial}")
+        loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
+        reader: asyncio.StreamReader = asyncio.StreamReader(limit=MAX_FRAME_BYTES)
+        read_transport, _ = await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), requests)
+        replies: _Replies = _Replies()
+        write_transport, _ = await loop.connect_write_pipe(lambda: replies, responses)
+        write_transport.set_write_buffer_limits(high=1, low=0)
+        state: _State = _State(process, OutputWindow(plan.limits.window_bytes, plan.limits.window_bytes))
+        stream: asyncio.StreamReader | None = process.stdout
         if stream is not None:
             tasks = (
                 asyncio.create_task(_pump(stream, state)),
@@ -461,9 +476,18 @@ async def run_code(plan: RunPlan, handler: Handler, cancel: asyncio.Event) -> En
     finally:
         if process.returncode is None:
             kill_group(process.pid)
-        forget_group(process.pid)
         await _cancelled(tasks)
-        read_transport.close()
-        write_transport.close()
-        with contextlib.suppress(ProcessLookupError):
-            await process.wait()
+        if read_transport is None:
+            requests.close()
+        else:
+            read_transport.close()
+        if write_transport is None:
+            responses.close()
+        else:
+            write_transport.close()
+        try:
+            # The child's output can fill its pipe before the pump starts. Drain it after stopping the pump so the
+            # subprocess transport can finish closing even when the bridge was cancelled during setup.
+            await process.communicate()
+        finally:
+            forget_group(process.pid)

@@ -73,6 +73,12 @@ no further switch (measured 2026-12-01), and Dot adds none. What it does and wha
   every question but a payment is; a yolo run that read outside content has the review model check it first. A folder
   in a protected location is refused as a read of one. The owner's own Chrome (`attach`) gets none: the three tools
   refuse there.
+- While the iPhone is on (`[phone] enabled`), Dot's Chrome loads no extension (item 2363), in every mode: an
+  extension's MV3 service worker sends requests that neither Dot's route nor its guard of a tab reads, so it would
+  reach WebDriverAgent on the phone, which asks for no password, past the phone tools' handover and rules.
+  `browser_extension_load` is refused with that reason, and at a start of Chrome those loaded before are passed over
+  (the owner is told, as for one Chrome did not load) and stay recorded: they load again at a start once the phone is
+  off.
 - Chrome runs a copy of the folder that Dot keeps in the profile (`dot-extensions/`, with the record
   `dot-extensions.json`), which a run's commands can neither read nor change: what runs later is what was approved.
   The copy leaves a repository's `.git` out and is refused for a folder with a symbolic link or a special file in it,
@@ -266,7 +272,9 @@ Both modes share what follows.
   that names what it waits for fails naming `browser_wait_text` (item 1253). A `fill`, `type` or `insert` with no ref,
   as after a
   `click_at` on a field's pixel, is refused with where the field's ref comes from (`browser_find`, the snapshot, a
-  field inside a frame too), and right after a `click` or `double_click` on a ref with that ref (item 1253): text goes
+  field inside a frame too), and after a `click` or `double_click` on a ref with that ref (item 1253), a `press` with
+  no ref between them too (a select-all; the refusal then says `fill` replaces the value, item 2415). The tool's own
+  description says so before the call (item 2415): text goes
   only into a field the step names, which the policy weighs (item 1133), never where a click left the focus. After a step that can open a tab or a dialog (a click, `select`, `press`, `check`, `drag`) Dot lets
   the page take one turn of its event loop, by which Chrome has told of a dialog, a file chooser, a navigation or a tab
   the step set off, and waits for such a tab until it is the run's, at most a second (item 342): a tab whose page
@@ -392,7 +400,7 @@ Both modes share what follows.
   reaction (above), and nothing more. It needs no word from the model: a click
   that names nothing it expects is still told by what it sent.
 - `fill` replaces a form field's value, `type` presses a key per character (autocomplete sees them), `insert` puts the
-  text in at once at the caret without key events (long text, post composers, code editors) and `drag` moves an
+  text into its field at once without key events (long text, post composers, code editors) and `drag` moves an
   element onto the element `to_ref` (HTML5 drag and drop or a library driven by the mouse). `insert` goes only into a
   text field or an editor; at any other element it fails, so the text never lands in whatever field has the focus.
   `type` and `insert` need a text that is not empty. A drop onto a password, card or one-time-code field is refused
@@ -603,6 +611,10 @@ Both modes share what follows.
   shows it with the note "the page redirected to <address>"; a tab that stands on no page (blank, Chrome's error page,
   or where it was) is sent again once, whatever `navigation_attempts` says, and a second cut fails as before. `web_*`
   reads of a scratch tab take the same road: the address they report is the page the tab ended on.
+  A navigation that fails says why when Chrome's error names it (item 2418): a page answered with an error status and
+  an empty body, for which Chrome shows its own error page, fails with "the page got HTTP <status> and an empty body"
+  (a 404 or 403 with a body is read and says its status as any page does), and a host the DNS does not know with "the
+  host name could not be resolved"; any other failure says "navigation failed", with Chrome's error in its context.
 - `browser_upload` hands the files straight to the file field of the element it is given (item 704): the field itself,
   which sites move off the screen or put under an icon (a click on such a field waited eight seconds and failed), the
   one file field inside it, as in a label that wraps a hidden field, or (item 745) the field its label (`for`) or its
@@ -649,12 +661,16 @@ Both modes share what follows.
   own clock: its `tool_result` says how long its tool ran (`ran_s`) and the log says `tool_overran` when that is five
   seconds past the limit (item 1406: a `browser_requests` call had run 102 s on a limit of 45).
 - WebDriverAgent on your iPhone is never reached by the browser or the web tools (item 2343): ports 8100 and 9100,
-  and the port each address of `[phone] wda_urls` names (one that names none adds nothing), are refused at every host, for a page Dot's Chrome opens, a
+  and the port each address of `[phone] wda_urls` names (one that names none, or 80 or 443, adds nothing: item 2365), are refused at every host, for a page Dot's Chrome opens, a
   resource or a fetch a page makes, Safari's pages, `web_fetch` (whatever `[web] allow_private_hosts` says), a video's
   address and a scan's target. Only the phone tools, with their handover and rules, drive the phone. With `[browser]
   debug_port` set (0, none, by default), a script of a run reaches Dot's Chrome over DevTools on this Mac, and what it
   makes Chrome load outside the pages Dot intercepts is judged by nothing of this: leave it at 0 while the phone is on.
-  Code mode reaches no network at all.
+  Code mode reaches no network at all. What else is not judged, as Chrome itself runs outside the sandbox of a run's
+  processes: an extension's service worker, which is why no extension loads while the phone is on (item 2363); the
+  hops of a redirect a frame of another site starts by itself (above), which reach their server, a `307` keeping the
+  method and body of a form's post; and a page's WebSocket, which Chrome opens with a `GET` whose answer the page
+  cannot read unless the server speaks WebSocket, so it cannot drive WebDriverAgent.
 - `[browser] allowed_hosts` and `blocked_hosts` limit the sites of the browser tools and of `web_fetch`, and the
   addresses a call of the web-research server's tools holds (`web_scrape`, `web_extract`, `web_map` and
   `web_crawl_start`, item 583: checked as `web_fetch`'s is, and a long one is flagged as it is, see

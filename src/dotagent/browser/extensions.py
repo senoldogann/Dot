@@ -48,6 +48,14 @@ _NOT_IN_A_FOLDER_NAME: re.Pattern[str] = re.compile(r"[^A-Za-z0-9_-]+")
 _FOLDER_NAME_CHARS: int = 40
 _SOURCE_HASH_CHARS: int = 12
 _COPY_MODE: int = 0o700
+# Why Dot's Chrome loads no extension while the iPhone is on (item 2363): an extension's MV3 service worker sends
+# requests that neither Dot's route nor its Fetch guard reads, so it would reach WebDriverAgent, which asks for no
+# password, past the phone tools' handover and rules.
+PHONE_ON_REFUSAL: str = (
+    "Dot's browser loads no extension while the iPhone is on ([phone] enabled): an extension's service worker sends "
+    "requests no rule of Dot reads, and would reach WebDriverAgent on the phone. Those loaded before stay recorded and "
+    "load again once the phone is off (Settings › Phone)"
+)
 
 
 class LoadedExtension(FrozenModel):

@@ -273,6 +273,19 @@ func mcpStarterItems(_ starters: [PalettePrompt]) -> [PickerItem] {
     }
 }
 
+/// The daemon's skills (each plugin's among them) as the `/` panel offers them, in a new chat and in an existing chat
+/// alike (item 2431).
+func skillItems(_ skills: [PaletteSkill]) -> [PickerItem] {
+    skills.map { PickerItem(kind: .skill, token: "/" + $0.name, name: $0.name, detail: $0.description) }
+}
+
+/// The accounts signed in as the `@` panel offers them, in a new chat and in an existing chat alike.
+func accountItems(_ accounts: [PaletteAccount]) -> [PickerItem] {
+    accounts.map {
+        PickerItem(kind: .account, token: "@" + $0.address, name: $0.address, detail: [$0.providerName, $0.reads].filter { !$0.isEmpty }.joined(separator: " · "))
+    }
+}
+
 /// Dot's own commands in the `/` panel (PLAN §22), each with what it does.
 func composerCommands() -> [PickerItem] {
     [

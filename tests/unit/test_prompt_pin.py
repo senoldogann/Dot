@@ -56,7 +56,7 @@ def _inputs(
 
 
 def _pinned(inputs: PromptInputs, version: int, pin: PromptPin | None, tail: str = "") -> PinnedPrompt:
-    return pin_prompt(prompt_sections(inputs), rules_digest(rules_text(inputs), tail), tail, version, pin)
+    return pin_prompt(prompt_sections(inputs), rules_digest(rules_text(inputs), tail), tail, version, pin, ())
 
 
 def _under(note: str) -> str:
@@ -169,10 +169,26 @@ def test_a_part_that_went_whole_is_named_by_its_heading_once() -> None:
     sections: list[PromptSection] = [
         PromptSection(key="calendars", text="# Calendars\n- Read the phone first.", listed=True)
     ]
-    first: PinnedPrompt = pin_prompt(sections, "digest", "", 0, None)
-    gone: PinnedPrompt = pin_prompt([PromptSection(key="calendars", text="", listed=True)], "digest", "", 0, first.pin)
+    first: PinnedPrompt = pin_prompt(sections, "digest", "", 0, None, ())
+    gone: PinnedPrompt = pin_prompt(
+        [PromptSection(key="calendars", text="", listed=True)], "digest", "", 0, first.pin, ()
+    )
     assert gone.since == f"{CHANGES_LEAD}\n\nCalendars:\nNo longer:\n- Read the phone first."
     assert gone.system == first.system
+
+
+def test_kept_instructions_that_hold_a_value_saved_as_a_secret_since_are_written_again() -> None:
+    """Item 2376: a kept part was masked only as it was written, so a value saved as a secret after that went to the
+    provider with every later message of the chat; such instructions are written again, from the parts as they stand,
+    which are masked."""
+    value: str = "sk-abc123def456ghi"
+    first: PinnedPrompt = pin_prompt(
+        [PromptSection(key="memory", text=f"# Memory\n- The key is {value}", listed=True)], "digest", "", 0, None, ()
+    )
+    masked: list[PromptSection] = [PromptSection(key="memory", text="# Memory\n- The key is ***", listed=True)]
+    again: PinnedPrompt = pin_prompt(masked, "digest", "", 0, first.pin, (value,))
+    assert again.reason == "secret" and value not in again.system and value not in str(again.pin.pinned)
+    assert pin_prompt(masked, "digest", "", 0, again.pin, (value,)).reason == "kept"
 
 
 def test_the_same_lines_in_another_order_are_no_change() -> None:
@@ -180,19 +196,19 @@ def test_the_same_lines_in_another_order_are_no_change() -> None:
         PromptSection(key="rules", text="Do the work.", listed=False),
         PromptSection(key="skills", text="# Skills\n- a: one\n- b: two", listed=True),
     ]
-    first: PinnedPrompt = pin_prompt(sections, "digest", "", 0, None)
+    first: PinnedPrompt = pin_prompt(sections, "digest", "", 0, None, ())
     turned: list[PromptSection] = [
         sections[0],
         PromptSection(key="skills", text="# Skills\n- b: two\n- a: one", listed=True),
     ]
-    second: PinnedPrompt = pin_prompt(turned, "digest", "", 0, first.pin)
+    second: PinnedPrompt = pin_prompt(turned, "digest", "", 0, first.pin, ())
     assert (second.since, second.changed, second.system) == ("", (), first.system)
     # A heading that differs alone is no change either: a note names a part by it and lists none.
     headed: list[PromptSection] = [
         sections[0],
         PromptSection(key="skills", text="# Your skills\n- a: one\n- b: two", listed=True),
     ]
-    assert pin_prompt(headed, "digest", "", 0, first.pin).changed == ()
+    assert pin_prompt(headed, "digest", "", 0, first.pin, ()).changed == ()
 
 
 def test_after_a_compaction_the_differences_are_handed_again_unless_the_note_is_still_there() -> None:
@@ -212,7 +228,7 @@ def test_kept_instructions_that_no_longer_fit_the_window_are_written_again_and_k
     later: PromptInputs = _inputs(_TOOLS, [_skill("invoices")], [])
     kept: PinnedPrompt = _pinned(later, 0, first.pin)
     assert kept.reason == "kept" and "timesheets" in kept.system
-    again: PinnedPrompt = written_again(prompt_sections(later), rules_digest(rules_text(later), ""), "", kept)
+    again: PinnedPrompt = written_again(prompt_sections(later), rules_digest(rules_text(later), ""), "", kept, ())
     assert (again.reason, again.since, again.changed) == ("window", "", ("skills",))
     assert again.system == build_system_prompt(later) and "timesheets" not in again.system
     following: PinnedPrompt = _pinned(later, 0, again.pin)

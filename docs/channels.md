@@ -22,7 +22,9 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   follow-up: **Auto** for the mode (the message's words settle it, as in the composer), the approvals of `[policy]
   approvals`, the default model. Open the chat in Dot and change the choices of its composer (its Chat settings), and the next message of the
   channel starts with what you chose.
-- `/stop` stops the run at work in the chat, as Stop on its page does, and so do the plain words **stop**, **dur** and
+- `/stop` stops every task at work in the chat, a task that runs beside another in it too, as the chat's Stop on its
+  page does (item 2384; the approvals, questions and answers of such a task reach the channel as the chat's own do),
+  and so do the plain words **stop**, **dur** and
   **durdur** (item 611: the owner writes in English and in Turkish). A message that is only one of them, in any case,
   with a closing dot or exclamation mark at most, is a stop: `Stop`, `DUR`, `durdur.`. It is never queued behind the run
   it is meant to stop, it is read in any case (the window of a step that sends, below, does not hold it back), and it
@@ -210,7 +212,8 @@ row is a command only when all of these hold:
   holds a file and no words, dated from five seconds before Dot handed a picture to Messages to a minute after, is
   Dot's own and is never read as a message (a picture of yours with no words in that minute is let go with it: send
   it again, or with a word), and so is a row of a file with the name of a picture Dot sent in the hour before, a copy
-  that came late (item 806);
+  that came late (item 806). The pictures Dot sent are kept in its store before Messages has them, so this holds for
+  a row read after Dot started again (item 2378);
 - it is words: a sticker, an app's message, a payment, or any rich content Messages gives a bundle of its own, is never
   a command (a link preview is read as the link it holds);
 - it is not only a link that Dot wrote: Messages may split the link at the end of one of Dot's messages into a row of

@@ -363,6 +363,46 @@ async def test_the_runs_stop_kills_the_code_and_so_does_a_cancelled_task(code_bo
         os.kill(again, 0)
 
 
+@pytest.mark.parametrize("pipe_method", ("connect_read_pipe", "connect_write_pipe"))
+async def test_cancellation_while_connecting_the_bridge_reaps_the_code(
+    code_box: Box, monkeypatch: pytest.MonkeyPatch, pipe_method: str
+) -> None:
+    connecting: asyncio.Event = asyncio.Event()
+    release: asyncio.Event = asyncio.Event()
+
+    async def stalled(*args: object) -> None:
+        connecting.set()
+        await release.wait()
+
+    monkeypatch.setattr(asyncio.get_running_loop(), pipe_method, stalled)
+    task: asyncio.Task[Ended] = asyncio.create_task(
+        code_box.run("import os, time\nopen('pid', 'w').write(str(os.getpid()))\ntime.sleep(15)")
+    )
+    await asyncio.wait_for(connecting.wait(), 10)
+    pid: int = await _until_there(code_box.layout.scratch / "pid")
+    try:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        with pytest.raises(ProcessLookupError):
+            os.kill(pid, 0)
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        runner.kill_group(pid)
+
+
+async def test_a_sandbox_probe_is_specific_to_its_protected_paths(code_box: Box) -> None:
+    interpreter: sandbox.Interpreter = code_box.interpreter
+    assert (await sandbox.code_mode_ready(interpreter, ())).ok
+    protected: Path = interpreter.prefix / "protected-probe-fixture"
+    refused: sandbox.Probe = await sandbox.code_mode_ready(interpreter, (protected,))
+    assert not refused.ok and str(protected) in refused.why
+    assert (await sandbox.code_mode_ready(interpreter, ())).ok
+
+
 def test_nothing_runs_when_the_sandbox_cannot_start(code_box: Box, monkeypatch: pytest.MonkeyPatch) -> None:
     marker: Path = code_box.layout.scratch / "ran"
     code: str = f"open({str(marker)!r}, 'w').write('the code ran')"
@@ -450,6 +490,22 @@ def test_a_link_left_where_the_daemon_writes_the_code_is_not_written_through(cod
     (snippets / "4.py").symlink_to(tmp_path / "nowhere" / "x.py")
     assert code_box.start("print('after a link to nothing')").output.strip() == "after a link to nothing"
     assert not (tmp_path / "nowhere").exists()
+
+
+def test_a_code_that_hides_a_folder_of_its_scratch_from_the_count_is_stopped_and_the_folder_emptied(
+    code_box: Box, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2373: a folder the code made unreadable (``chmod 000``) was left out of the count, so the quota never held,
+    and could not be emptied or pruned; it now stops the code and is emptied before the next."""
+    monkeypatch.setattr(runner, "_SCRATCH_EVERY_S", 0.1)
+    hider: str = (
+        "import os, time\nos.makedirs('a/b')\nopen('a/b/f', 'w').write('x' * 100000)\n"
+        "os.chmod('a/b', 0)\nos.chmod('a', 0)\ntime.sleep(20)"
+    )
+    ended: Ended = code_box.start(hider, seconds=30.0)
+    assert ended.ending == "scratch" and "cannot be read" in ended.detail, ended.detail
+    assert runner.clear_scratch_if_full(code_box.layout)
+    assert list(code_box.layout.scratch.iterdir()) == []
 
 
 def test_a_scratch_folder_that_is_a_link_is_never_emptied_through_it(

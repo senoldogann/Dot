@@ -89,6 +89,7 @@ from dotagent.scheduler.owner_wait import owner_wait_of
 from dotagent.scheduler.plans import schedule_zone
 from dotagent.scheduler.precheck import CHECK_TIMEOUT_S, CheckVerdict, failure_line, opening_with_check, run_check
 from dotagent.scheduler.recovery import (
+    OUTSIDE_OPENING_REASON,
     SCHEDULE_RETRY_EVENT,
     EndFacts,
     NoRetry,
@@ -100,6 +101,7 @@ from dotagent.scheduler.recovery import (
     drop_stored,
     end_facts,
     not_retried_status,
+    opened_with_outside_content,
     queue_stored,
     retries_stored,
     retry_goal,
@@ -122,7 +124,7 @@ from dotagent.scheduler.watch import decide as decide_watch
 from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
-from dotagent.store.db import Store, command_unreadable
+from dotagent.store.db import AGENT_DELETED_STATUS, Store, command_unreadable
 from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, maintain_store
 from dotagent.store.models import (
     WORKING_STATUSES,
@@ -245,6 +247,13 @@ def restart_argv(python: str) -> tuple[str, ...]:
     return (python, "-P", "-m", "dotagent", "service", "restart", "--when-idle")
 
 
+def retry_dropped(record: ScheduleRecord) -> bool:
+    """Whether a try of ``record`` is neither queued nor started (item 2381): a one-time schedule is switched off once
+    it fired, so its switch says nothing; one whose agent was deleted names no agent, and its try would run as Dot, with
+    every tool; one whose command cannot be read would hand its goal to a model."""
+    return record.last_status.startswith(AGENT_DELETED_STATUS) or command_unreadable(record)
+
+
 class Scheduler:
     """Looks for due schedules every ``tick_s`` seconds and starts a run for each, in the chat a firing goes in
     (:meth:`_firing_chat`).
@@ -320,11 +329,11 @@ class Scheduler:
                     if failed_in_row is not None:
                         await self._stop_if_failing(record.id, failed_in_row)
                     await self._recover_cut(record)
+                elif record.cron is None and record.last_run_at is not None:
+                    await self._due_again_unless_started(record, record.last_run_at)
                 else:
                     await store.set_schedule_status(record.id, "interrupted")
                 log.warning("schedule_interrupted", schedule_id=record.id, status=record.last_status)
-                if record.last_status == "starting" and record.cron is None and record.last_run_at is not None:
-                    await self._due_again_unless_started(record, record.last_run_at)
         self._loop = asyncio.create_task(self._tick_forever(), name="scheduler")
         return self._loop
 
@@ -336,9 +345,10 @@ class Scheduler:
         if record.thread_id is not None:
             latest: list[RunRecord] = await store.list_runs(1, record.thread_id)
             if latest and latest[0].source == SCHEDULE_SOURCE and latest[0].created_at >= fired_at:
+                await store.set_schedule_status(record.id, "interrupted")
                 return
-        await store.keep_schedule_due(record.id, fired_at, fired_at)
-        log.warning("schedule_due_again", schedule_id=record.id, fired_at=fired_at)
+        if await store.keep_schedule_due(record.id, fired_at, fired_at, "interrupted"):
+            log.warning("schedule_due_again", schedule_id=record.id, fired_at=fired_at)
 
     def running(self) -> bool:
         return self._loop is not None and not self._loop.done()
@@ -1185,8 +1195,13 @@ class Scheduler:
             if isinstance(verdict, NoRetry):
                 await self._not_retried(record, run.id, verdict)
                 return
-            if record.cron is not None and not record.enabled:
+            # Nor for a schedule whose try _retry would drop (item 2381): queued, its "retrying" status would write over
+            # "its agent was deleted", and the try would then run as Dot, with every tool.
+            if (record.cron is not None and not record.enabled) or retry_dropped(record):
                 log.info("schedule_retry_not_queued_off", schedule_id=schedule_id, run_id=run.id)
+                return
+            if await opened_with_outside_content(store, run.id):
+                await self._not_retried(record, run.id, NoRetry(why=verdict.pending.why, reason=OUTSIDE_OPENING_REASON))
                 return
             zone: ZoneInfo = await schedule_zone(record.options, self._zone)
             await queue_stored(store, schedule_id, verdict.pending)
@@ -1234,20 +1249,34 @@ class Scheduler:
                 await self._retry_alone(schedule_id, pending, now)
 
     async def _retry_alone(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
-        """Start one try (:meth:`_retry`). One that cannot start is dropped, so that it is not started again at every
-        tick, and told to the owner as a task not tried again; the other tries and schedules go on."""
+        """Start one try (:meth:`_retry`). One that cannot start, for whatever error, is dropped, so that it is not
+        started again at every tick (twenty failed ticks in a row would end the scheduler, item 2380), and told to the
+        owner as a task not tried again; the other tries and schedules go on."""
         try:
             await self._retry(schedule_id, pending, now)
         except DotError as exc:
             log.error("schedule_retry_failed", schedule_id=schedule_id, error=exc.message, context=exc.context)
-            await drop_stored(self._runtime.store, schedule_id, pending.from_run_id)
+            await self._drop_failed_retry(schedule_id, pending, exc.message)
+        except Exception as exc:
+            log.exception("schedule_retry_crashed", schedule_id=schedule_id)
+            await self._drop_failed_retry(schedule_id, pending, type(exc).__name__)
+
+    async def _drop_failed_retry(self, schedule_id: str, pending: PendingRetry, error: str) -> None:
+        """Drop the try ``pending`` that could not start with ``error``, and tell the owner of it, unless its schedule
+        was deleted meanwhile: then there is nobody's task to tell of."""
+        await drop_stored(self._runtime.store, schedule_id, pending.from_run_id)
+        try:
             record: ScheduleRecord = await self._runtime.store.get_schedule(schedule_id)
-            refused: NoRetry = NoRetry(why=pending.why, reason=f"the try could not start: {exc.message}")
-            await self._not_retried(record, pending.from_run_id, refused)
+        except NotFoundError:
+            log.info("schedule_retry_dropped_gone", schedule_id=schedule_id, run_id=pending.from_run_id)
+            return
+        refused: NoRetry = NoRetry(why=pending.why, reason=f"the try could not start: {error}")
+        await self._not_retried(record, pending.from_run_id, refused)
 
     async def _retry(self, schedule_id: str, pending: PendingRetry, now: float) -> None:
         """Start the try ``pending`` of a task of ``schedule_id`` (item 1206) unless something drops it: the schedule
-        deleted or (a repeating one) switched off, its agent paused, or a run of it at work, which does the task; one
+        deleted or (a repeating one) switched off, its agent deleted or paused, its command unreadable, or a run of it
+        at work, which does the task; one
         Dot was off for longer than ``catch_up_s`` past its time, or that comes while the emergency stop is engaged, is
         dropped and told."""
         store: Store = self._runtime.store
@@ -1261,11 +1290,25 @@ class Scheduler:
             log.info("schedule_retry_dropped_off", schedule_id=schedule_id, run_id=pending.from_run_id)
             await drop_stored(store, schedule_id, pending.from_run_id)
             return
+        # A one-time schedule is switched off once it fired, so its switch says nothing; one whose agent was deleted
+        # since names no agent, and its try would run as Dot, with every tool; one whose command cannot be read would
+        # hand its goal to a model (item 2381).
+        if retry_dropped(record):
+            log.info(
+                "schedule_retry_dropped_off",
+                schedule_id=schedule_id,
+                run_id=pending.from_run_id,
+                status=record.last_status,
+            )
+            await drop_stored(store, schedule_id, pending.from_run_id)
+            return
         refused: str | None = None
         if now - pending.due_at > self._runtime.config.scheduler.catch_up_s:
             refused = "Dot was off when it was due, for longer than a schedule waits to start late"
         elif await _emergency_stop_engaged():
             refused = "the emergency stop is engaged"
+        elif await opened_with_outside_content(store, pending.from_run_id):
+            refused = OUTSIDE_OPENING_REASON
         if refused is not None:
             await drop_stored(store, schedule_id, pending.from_run_id)
             await self._not_retried(record, pending.from_run_id, NoRetry(why=pending.why, reason=refused))
@@ -1418,7 +1461,11 @@ class Scheduler:
                 return
             log.error("schedule_start_failed", schedule_id=record.id, error=exc.message, context=exc.context)
             failed: str = f"failed to start: {exc.message}"
-            await store.set_schedule_status(record.id, failed)
+            if one_time:
+                # An owner's edit or switch can end the claim. In that case the notice below still reports the error.
+                await store.keep_schedule_due(record.id, due, now, failed)
+            else:
+                await store.set_schedule_status(record.id, failed)
             # A firing that failed to start is no skip: the skips in a row (item 1401) are over.
             await store.clear_schedule_skips(record.id)
             await record_firing_failure(store, record.id, now, failed)
@@ -1433,7 +1480,7 @@ class Scheduler:
             # due again, and is tried again after a wait (``retry_after``; item 351: the firing above had switched it
             # off for good).
             if started is None and one_time:
-                await store.keep_schedule_due(record.id, due, now)
+                await store.keep_schedule_due(record.id, due, now, "interrupted")
         run: RunRecord = started
         await self._track(record.id, run, self._level(record))
         if missed:

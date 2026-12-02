@@ -97,6 +97,19 @@ HANDING_SERVICES: tuple[str, ...] = (
 # the clipboard (item 534). Measured on macOS 26: ``pbpaste`` prints nothing and an AppleScript's ``the clipboard``
 # fails with -4960 under a profile that refuses it; ``bootstrap_look_up`` answers 1100 where it answers 0 outside.
 CLIPBOARD_SERVICES: tuple[str, ...] = ("com.apple.pasteboard.1",)
+# The socket of usbmuxd, which forwards ports of the iPhones on a cable or Wi-Fi sync (item 2364), as the sandbox
+# matches it: its resolved path (``/var/run`` is a link to ``/private/var/run``).
+USBMUXD_SOCKET: str = "/private/var/run/usbmuxd"
+# The services of CoreDevice, through which ``devicectl`` launches an app on an iPhone over its tunnel without usbmuxd
+# (iOS 17 on): WebDriverAgent among them, on a port of the command's choosing (item 2364, the independent review of the
+# branch). Refused, ``devicectl list devices`` times out waiting for CoreDeviceService (measured on this Mac).
+COREDEVICE_SERVICES: tuple[str, ...] = (
+    "com.apple.remoted",
+    "com.apple.remoted.control",
+    "com.apple.remoted.coredevice",
+    "com.apple.CoreDevice.CoreDeviceService",
+    "com.apple.CoreDevice.remotepairingd",
+)
 
 
 class Sandbox(FrozenModel):
@@ -139,9 +152,11 @@ def sandbox_profile(
     ``launch_agents``, where launchd finds the jobs it starts at a login, and looking up the clipboard's service
     (:data:`CLIPBOARD_SERVICES`); and reaching any address at ``phone_ports``, those of WebDriverAgent on the owner's
     iPhone (items 2337, 2345, :func:`dotagent.phone.ports.phone_ports`): WebDriverAgent asks for no password, so a
-    process of a run that reached it would drive the phone around the phone tools, their handover and their rules. The
-    paths must be resolved: the sandbox matches the path a file has, not the link a process names it by. Apple Events
-    are not among them: macOS does not hold this profile to ``appleevent-send``."""
+    process of a run that reached it would drive the phone around the phone tools, their handover and their rules; and,
+    for the same reason, connecting to :data:`USBMUXD_SOCKET` and looking up :data:`COREDEVICE_SERVICES`, the two other
+    ways to an iPhone's ports (item 2364). The paths must be resolved: the sandbox matches the path a file has, not the
+    link a process names it by. Apple Events are not among them: macOS does not hold this profile to
+    ``appleevent-send``."""
     ancestors: list[Path] = sorted(
         {
             folder
@@ -171,6 +186,11 @@ def sandbox_profile(
     if phone_ports:
         denied: str = " ".join(f'(remote tcp "*:{port}")' for port in sorted(set(phone_ports)))
         rules.append(f"(deny network-outbound {denied})")
+        # usbmuxd forwards a port of an iPhone on a cable or Wi-Fi sync to any process that asks it (the socket is open
+        # to every user), WebDriverAgent's among them, past the ports above (item 2364, the deep review of 2026-12-01).
+        # The rule names the socket's resolved path: the sandbox matches it, not ``/var/run``, which is a link.
+        rules.append(f'(deny network-outbound (remote unix-socket (path-literal "{USBMUXD_SOCKET}")))')
+        rules.append(f"(deny mach-lookup {_filters('global-name', COREDEVICE_SERVICES)})")
     return "\n".join(rules)
 
 

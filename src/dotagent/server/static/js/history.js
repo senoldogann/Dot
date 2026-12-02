@@ -45,6 +45,8 @@ export const BACKGROUND_SOURCE = "background";
 export const WORK_ORDER_SOURCE = "work_order";
 // The source of a run a helper's report started (item 1351): its goal is Dot's note with the report, not the owner's.
 export const HELPER_REPORT_SOURCE = "helper_report";
+// The source of a run a post card's Share started (item 2356): its goal is the daemon's fixed sentence, not the owner's.
+export const SHARE_SOURCE = "share";
 // The source of an agent's first meeting with the owner (item 993, agent/welcome.py): its goal is Dot's words for that
 // meeting, not the owner's, so the conversation draws none.
 export const WELCOME_SOURCE = "welcome";
@@ -106,6 +108,11 @@ export function backgroundNote(goal) {
 /** What opens a run that a work order coming back started in the lead's chat (item 1075): Dot's note, as a note. */
 export function workOrderNote(goal) {
   return el("div", { class: "note background-note" }, icon("users"), el("span", null, goal.split("\n")[0]));
+}
+
+/** What opens a run a post card's Share started (item 2358): the daemon's sentence of what it publishes, as a note. */
+export function shareNote(goal) {
+  return el("div", { class: "note background-note" }, icon("send"), el("span", null, goal.split("\n")[0]));
 }
 
 /** A stretch of work as a turn's page shows it: one folded line — "Ran 2 commands and read 1 file" — under the mark
@@ -540,7 +547,9 @@ function turn(past, editFromHereOf, known, signal, reactions) {
           ? reportNote(past.goal)
           : past.source === WORK_ORDER_SOURCE
             ? workOrderNote(past.goal)
-            : ROUTINE_SOURCES.has(past.source)
+            : past.source === SHARE_SOURCE
+              ? shareNote(past.goal)
+              : ROUTINE_SOURCES.has(past.source)
               ? routineMessage({ goal: past.goal, threadId: past.thread_id })
               : userMessage({ text: past.goal, sentAt: past.created_at, files: [], editFromHere: editFromHereOf(past) });
   const element = el("section", { class: ended ? "turn" : "turn turn-working" }, asked, ops, answer);

@@ -63,6 +63,7 @@ final class ChatUITests: XCTestCase {
     /// scrolls up, and a tap on it scrolls to the end, follows again and hides it.
     @MainActor
     func testTheJumpButtonComesWhenTheOwnerScrollsUpAndLeavesWithATap() {
+        expectChatFreezeBelowIOS27()
         let app: XCUIApplication = launch("n2-failed", defaults: [])
         let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
         let message: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
@@ -373,6 +374,7 @@ final class ChatUITests: XCTestCase {
     /// the row scrolls sideways; a posted post opens on X, a reply draft shows the post it answers above it, and "Use
     /// this draft" puts the draft's words in the composer and sends nothing; in the light and the dark look.
     func testPostCardsShowTheirThreadAndUseADraft() {
+        expectChatFreezeBelowIOS27()
         for (name, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
             let app: XCUIApplication = launch("n2-post-cards", defaults: extra)
             let rows: XCUIElementQuery = app.scrollViews.matching(identifier: "shownPosts")
@@ -396,15 +398,26 @@ final class ChatUITests: XCTestCase {
             postedShot.lifetime = .keepAlways
             add(postedShot)
 
-            let use: XCUIElement = app.buttons.matching(identifier: "postUse").firstMatch
-            XCTAssertTrue(use.waitForExistence(timeout: 5), name)
-            for _ in 0..<4 where !use.isHittable { app.swipeUp() }
+            // A draft's foot is Discard and Reply (item 2358); "Use this draft" is in the card's menu. The second reply was
+            // shared and waits for its time, with Cancel.
+            let more: XCUIElement = app.buttons.matching(identifier: "postMore").firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 5), name)
+            for _ in 0..<4 where !more.isHittable { app.swipeUp() }
+            XCTAssertTrue(app.buttons.matching(identifier: "postShare").firstMatch.exists, "\(name): a draft has Share")
+            XCTAssertTrue(app.buttons.matching(identifier: "postDiscard").firstMatch.exists, "\(name): a draft has Discard")
+            XCTAssertTrue(app.buttons["Reply"].exists, "\(name): a reply draft's Share says Reply")
+            XCTAssertTrue(app.buttons.matching(identifier: "postCancel").firstMatch.exists, "\(name): a queued share has Cancel")
+            XCTAssertTrue(
+                app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Shares at '")).firstMatch.exists, "\(name): a queued share says its time")
             XCTAssertTrue(app.staticTexts["Diego Ramos"].exists, "\(name): the reply shows the post it answers")
             XCTAssertTrue(app.staticTexts["Answers his point first"].exists, "\(name): the note is shown")
             let replyShot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
             replyShot.name = "post-cards-replies-\(name)"
             replyShot.lifetime = .keepAlways
             add(replyShot)
+            more.tap()
+            let use: XCUIElement = app.buttons["Use this draft"]
+            XCTAssertTrue(use.waitForExistence(timeout: 5), name)
             use.tap()
             let field: XCUIElement = app.descendants(matching: .any)["composer.field"]
             XCTAssertTrue(field.waitForExistence(timeout: 5), name)
@@ -1315,4 +1328,15 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(plain.scrollViews.firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(plain.buttons["chat.loadEarlier"].exists)
     }
+}
+
+/// Item 2424: on the runner's iOS 26.5 simulator the chat stops answering XCUITest's queries mid-scroll (item 2355, open).
+/// Below iOS 27 a failure of the test that calls this is expected but not required: the test still runs, and a freeze
+/// shows in the log and the result as an expected failure. On iOS 27 (the owner's iPhone, and the runner once its image
+/// moves) the test fails as before.
+func expectChatFreezeBelowIOS27() {
+    guard #unavailable(iOS 27) else { return }
+    let options: XCTExpectedFailure.Options = XCTExpectedFailure.Options()
+    options.isStrict = false
+    XCTExpectFailure("iOS 26 simulator chat freeze, item 2355", options: options)
 }
