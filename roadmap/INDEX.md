@@ -6,6 +6,12 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2424](2424.md) | done | 2026-12-02 | Three chat UI tests that freeze on the runner's iOS 26.5 simulator expect it, not strictly, below iOS 27 |
+| [2423](2423.md) | done | 2026-12-02 | main's prompt surface and first-step budget take item 2415's browser_act line |
+| [2420](2420.md) | done | 2026-12-02 | wait_until lets a command run to the end of the wait, not 60 s |
+| [2418](2418.md) | done | 2026-12-02 | browser_open says the status of a bare error page and a host that does not exist |
+| [2415](2415.md) | done | 2026-12-02 | browser_act says before the call that fill, type and insert write only into their own ref |
+| [2414](2414.md) | done | 2026-12-02 | The daily numbers' file is read and added to when iCloud left it in the cloud |
 | [2408](2408.md) | done | 2026-12-02 | The desktop shell accepts its daemon's exact IPv6 origin |
 | [2407](2407.md) | done | 2026-12-02 | Keeping a retired note preserves its history and a temporary note leaves longer-lived facts in place |
 | [2406](2406.md) | done | 2026-12-02 | Code mode cleans up a cancelled bridge and probes each protected path set |

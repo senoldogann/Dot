@@ -41,6 +41,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import Field, ValidationError
 
+from dotagent.core.dataless import materializing
 from dotagent.core.errors import StoreError
 from dotagent.core.types import FrozenModel
 from dotagent.llm.calls import CALL_EVENT
@@ -404,9 +405,10 @@ def metrics_line(row: DailyMetric) -> str:
 
 
 def append_metrics(path: Path, rows: Sequence[DailyMetric]) -> None:
-    """Add ``rows`` to the end of the file at ``path``, made private when new (only the owner reads it). Blocking."""
+    """Add ``rows`` to the end of the file at ``path``, made private when new (only the owner reads it); a file iCloud
+    left dataless is downloaded first (:mod:`dotagent.core.dataless`). Blocking."""
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with materializing(), path.open("a", encoding="utf-8") as handle:
         handle.write("".join(f"{metrics_line(row)}\n" for row in rows))
     path.chmod(0o600)
 
@@ -415,7 +417,8 @@ def read_metrics(path: Path) -> tuple[DailyMetric, ...]:
     """The rows the file at ``path`` keeps, the last of each day, name and dim winning; none for a file that is not
     there. A line that is no row raises, naming the line. Blocking."""
     try:
-        text: str = path.read_text(encoding="utf-8")
+        with materializing():
+            text: str = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return ()
     kept: dict[tuple[str, str, str], DailyMetric] = {}
