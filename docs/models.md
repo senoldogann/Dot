@@ -604,7 +604,11 @@ answer keeps its words, Ollama's too.
   said on other models since. A run you stop keeps it too (item 2434), so your next message goes on from where the work
   was, told first that the stopped task is no longer in force unless the message asks for it; so does a run cut at its
   limits or cut after its finish. Dot counts the messages the session took in, so a resumed session never hears one
-  twice, and one it missed (written in the last seconds before a stop) comes with the next message. A run whose
+  twice, and one it missed (written in the last seconds before a stop) comes with the next message. A kept session
+  holds what its runs read: when the run that left it was tainted (it read a page, a mail or other content others can
+  write, and no word of yours cleared that), a run that goes on in it without your own words (a schedule, a watcher, a
+  note of Dot's) starts tainted, its steps checked as those after untrusted content are; your own message clears the
+  mark, as it does while a run works ([Safety](safety.md)). A run whose
   reply was cut at the model's output limit or that failed lets the session go, and so does a rewind: the next run
   starts a new one that hears the chat with its first message, and so does a run whose kept session Claude Code no
   longer has or cannot take up again. The run's limits

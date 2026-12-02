@@ -2085,9 +2085,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
         # Stopped (a Stop sets the run's cancel and cancels its task, so either may come): the program is ended already
         # (the ``finally`` above), and its session holds what it took in.
         if not kept and following is not None and following.session_id and following.heard:
-            # Shielded: a second cancel that comes meanwhile must not leave the file half written, nor have the
-            # ``finally`` below forget the chat while it is written.
-            await asyncio.shield(
+            writing: asyncio.Future[None] = asyncio.ensure_future(
                 asyncio.to_thread(
                     write_chat,
                     chat_path(run.thread_id),
@@ -2099,6 +2097,14 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                     ),
                 )
             )
+            # A second cancel that comes meanwhile waits for the write to end, so that the file is whole and the
+            # ``finally`` below does not forget the chat while it is written.
+            try:
+                await asyncio.shield(writing)
+            except asyncio.CancelledError:
+                await writing
+                kept = True
+                raise
             kept = True
             log.info(
                 "claude_code_session_kept_after_stop",
