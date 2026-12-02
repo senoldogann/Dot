@@ -939,7 +939,8 @@ item 1299), after `[desktop] osascript_timeout_s` or the `timeout_s` the run giv
 application or works on a large document (at most 110 s, item 1180); the application may go on with what it was asked,
 which the timeout says. A tool's own limit (the `timeout_s` its `tool_call` event carries) holds the time the tool
 spends, not the time its call spends at the gate or in a hold of the run: a `tool_result` carries `seconds` (the whole
-call), `waited_s` (at the gate, and in a hold) and `ran_s` (in the tool, item 1406), and a tool that is still running
+call), `waited_s` (at the gate, and in a hold), `ran_s` (in the tool, item 1406) and `ran` (whether the call reached its tool
+at all, item 2356), and a tool that is still running
 more than five seconds past its limit, cut or not, is logged as `tool_overran`. The calls a `code_run`'s code makes are calls of the run's own with the same two events, which carry `"via": "code"` and `"parent_call_id"`, the id of the `code_run` call (item 1501; [Code mode](code-mode.md)). `web_search` climbs a ladder of engines until one answers. Settings › Web search orders them (items
 655 and 657, `[web] search_order`): each engine in the owner's order, one whose key is not set passed over and said
 to be, the browser rung only with Dot's own browser and the web-research rung only while that server runs; its Try asks
@@ -1093,7 +1094,8 @@ tool's answer gives the page's address on this Mac (`/pages/<id>`), which the ru
 showed (item 601, [Browser](browser-and-computer-use.md)).
 
 **Cards in the conversation (item 1967).** `show_cards(cards)` shows up to six validated cards, in order, as one stored
-`cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x or linkedin,
+`cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x, linkedin, and since item 2357 facebook, threads, bluesky, mastodon (a
+`user@instance` handle, its posts on that instance) or instagram,
 `state` draft or posted, the text, the author's name, handle, verified mark and workspace avatar, left out for the
 owner's own post, whose handle is then the one of Settings › Mentions, the post's url on its platform's site once
 posted, the post it answers in `in_reply_to`, drawn above it as a thread, a note of up to 80 characters and up to four
@@ -1118,9 +1120,50 @@ and stored with the other images. A choice, like a page's, writes its words into
 words are the run's own, which a run that read untrusted pages can word, so only your send makes them your message;
 while the box holds a half-written message the tap is refused, so that draft is never lost. Dot Next draws the chart
 cards natively where they were shown, live and after a cold reopen (Swift Charts, in Dot's chart palette; a chart that
-breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft puts
-the words in the composer after any draft there); it does not draw the other cards (tables, choices, image galleries),
+breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft, in
+a draft's menu, puts the words in the composer after any draft there; Share, Reply and Discard, and where a share
+stands, as on the web, item 2358); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
+
+**Sharing a post card (item 2356).** A post card's draft is published by the owner's press alone, and only with its
+words as they were stored (the `cards_shown` event, after masking), read when Share is pressed. `POST
+/api/post-shares` (`run_id`, `event_id`, `card_index`, `action` `share` or `discard`, and `handle`, the owner's yes to
+"Post as @…?") keeps the press as a row of `post_shares`, whose insert is the claim: a second press of the same card,
+here or on another screen, is refused (409). A card is shared only as the owner's own account of `[posts.accounts]`
+(one handle per platform; a card naming another is refused, 422; with none set, the press must carry the owner's yes,
+which is written there, and which a phone cannot give, 403: the account Dot posts with is chosen on the Mac, as
+whose posts Dot takes as the owner's is); a draft holding a character the owner could not see or that turns the text's direction
+(Unicode Cc or Cf, or a variation selector; a line break, the joiner between two emoji, VS-16 after a symbol with an
+emoji form and the tags of England's, Scotland's and Wales' flags are not counted, the same characters anywhere else
+are, since they can carry words nobody sees) is refused, and so is one with pictures. Shares on one
+platform go `[posts] share_spacing_minutes` apart (30; 0 at once): a later press waits `queued` with its time, `POST
+/api/post-shares/{id}/cancel` takes it back to the draft, and a share queued a day ago (pressed, or tried again) goes back by itself; the
+emergency stop sends every queued share back. At its time the daemon starts the share's run in the card's chat (a
+chat at work keeps it queued and it is tried again 30 seconds on): a run of mode `share`, whose goal is a fixed
+sentence of the daemon's and whose first message holds the card's words fenced as data; its source `share` is not the
+owner's words, it carries the card's run so that it starts as tainted as that run ended, it takes the stricter of the
+configured approval mode and the card run's, it changes nothing the chat keeps for its next message, and it is never
+resumed. Its only tools are those that list its mode: `share_compose` (opens the platform's compose address holding
+the stored words, X's, LinkedIn's, Threads', Bluesky's and a Mastodon instance's; Facebook has none, and an
+Instagram post needs a picture, so it is refused at the press; elsewhere, or for a reply's box, writes them into the text box the run names by
+its ref), `share_click` (one click by ref), `post_shared(url)` and the browser's reading tools (snapshot, find, links,
+read text, wait for text, screenshot, scroll); no tool of the model's types, runs a command or sends a message, and
+the clicks and the writing are prepared by `browser_act` and `browser_open` themselves, so the policy weighs them as
+any. `post_shared` takes only a post's own address under the owner's handle (`x.com/{handle}/status/{id}`,
+`linkedin.com/posts/{handle}_…-activity-{id}-…`, `facebook.com/{handle}/posts/{id}`, `threads.net/@{handle}/post/{id}`, `bsky.app/profile/{handle}/post/{id}`, `{instance}/@{user}/{id}` for Mastodon, `instagram.com/{handle}/p/{id}`; no query or fragment; item 2357), opens it and requires that the page there shows
+the stored words (each stretch between links, since a platform shortens a link it shows; a draft that is only links
+needs each link shown, whole or cut short with "…" past its host); then the share is `shared`
+with its address and the run ends. A run that ends without it leaves the share `unknown` ("may have been posted: look
+at your profile") when one of its steps that reached its tool was classified as a public post (a click the policy, the owner or another
+run stopped did nothing, and is not counted; one that failed once it ran is), else `failed` with what the run said, which
+`POST /api/post-shares/{id}/retry` queues again; a share a stopped daemon left at work is `unknown` at the next start.
+Every change is a `post_draft_settled` event on the card's run (`cards_event_id`, `card_index`, `status` — `draft`,
+`queued`, `sharing`, `published` with the words and `url`, `failed`, `unknown` or `cancelled` for a discarded card —,
+`url`, `error`, `due_at`, `share_id`, `handle`), on the lifecycle stream as it happens, replayed after the run's end
+when the chat is opened later, and in the chat view's `shown_events` for the phone. A share run's opening is drawn as
+Dot's note, not as your message. A chat's shares go with it. Asked to prepare, draft or suggest posts or replies, a run shows
+them as post cards' drafts (a reply with the post it answers in `in_reply_to`) and posts nothing; asked to post, it
+posts (item 2359).
 
 `web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the

@@ -17,6 +17,11 @@ from dotagent.tools.schema import tool_parameters_schema
 ALL_MODES: frozenset[RunMode] = frozenset({"task", "chat", "research"})
 ACTING_MODES: frozenset[RunMode] = frozenset({"task", "chat"})
 TASK_MODES: frozenset[RunMode] = frozenset({"task", "research"})
+# The share run's own mode (item 2356): a tool that lists it is offered to the run that publishes a post card; ALL_MODES
+# leaves it out, so no other tool is.
+SHARE_MODES: frozenset[RunMode] = frozenset({"share"})
+# The browser's tools that only read the page (or wait on it, or scroll it), offered to every run and to a share run.
+READING_MODES: frozenset[RunMode] = ALL_MODES | SHARE_MODES
 
 
 class ToolArgs(BaseModel):

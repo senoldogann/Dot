@@ -73,4 +73,33 @@ extension AppModel {
     func closeTerminal(thread: String, session: String) async -> Result<Void, SettingsFailureBox> {
         await write { api throws(DaemonRequestError) in try await api.closeTerminal(thread: thread, session: session) }
     }
+
+    /// The owner's Share or Discard on a post card (item 2358): the share as the daemon answers it, the daemon's
+    /// question "Post as @…?" where no account of the owner's is set for the platform, or why not.
+    func pressPostShare(_ press: PostSharePress) async -> PostSharePressed {
+        guard let api: DaemonAPI = settingsAPI else { return .failed(.unreachable) }
+        do throws(DaemonRequestError) {
+            return .answered(try await api.pressPostShare(press))
+        } catch {
+            if let ask: HandleAsk = error.handleAsk { return .asks(ask) }
+            logger.warning("a post share press failed error=\(String(describing: error), privacy: .public)")
+            return .failed(settingsFailure(error))
+        }
+    }
+
+    func cancelPostShare(_ id: String) async -> Result<PostShareRecord, SettingsFailureBox> {
+        await write { api throws(DaemonRequestError) in try await api.cancelPostShare(id) }
+    }
+
+    func retryPostShare(_ id: String) async -> Result<PostShareRecord, SettingsFailureBox> {
+        await write { api throws(DaemonRequestError) in try await api.retryPostShare(id) }
+    }
+}
+
+/// What a press on a post card came to: the share as the daemon answered it, its question which account to post as, or
+/// why it was refused.
+enum PostSharePressed: Equatable {
+    case answered(PostShareRecord)
+    case asks(HandleAsk)
+    case failed(SettingsFailure)
 }

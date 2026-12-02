@@ -206,6 +206,7 @@ def test_a_stale_staging_file_from_a_cut_write_does_not_stop_the_next(tmp_path: 
     assert [path.name for path in (root / "a").iterdir()] == ["b.txt"]
 
 
+@pytest.mark.macos
 def test_a_folder_is_removed_with_what_is_in_it_and_a_link_in_it_or_in_its_place_is_never_entered(
     tmp_path: Path,
 ) -> None:

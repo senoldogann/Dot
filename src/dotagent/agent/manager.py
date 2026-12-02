@@ -187,6 +187,7 @@ from dotagent.notify.owner import tell_owner
 from dotagent.opencode.run import run_in_opencode
 from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
+from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT, SHARE_SOURCE, draft_again_data
 from dotagent.proactive import INITIATIVE_SOURCE, NOTICE_SOURCE, REPLY_SOURCE, UNWATCHED_SOURCES, WATCHER_SOURCE
 from dotagent.proactive.text import one_line
 from dotagent.process_groups import TERM_GRACE_S, GroupRecord, stop_orphans
@@ -302,7 +303,8 @@ _THREAD_INSTRUCTION_RUNS: int = 30
 # a later run of its chat: the notice of a command in the background (item 229), a run of Dot's own initiative (item
 # 715), and a resumed run, whose goal is the goal of the run it resumes, which counts or not as that run's does (the
 # code review of item 715: a resume of Dot's own run made its words the owner's), and an agent's first meeting with the
-# owner, whose goal is Dot's words around the agent's name and role, which a run may have written (item 993).
+# owner, whose goal is Dot's words around the agent's name and role, which a run may have written (item 993); and the
+# run that shares a post card (item 2356), whose goal is the daemon's fixed sentence and whose card a run wrote.
 _NOT_THE_OWNERS_WORDS: frozenset[str] = frozenset(
     {
         BACKGROUND_SOURCE,
@@ -312,6 +314,7 @@ _NOT_THE_OWNERS_WORDS: frozenset[str] = frozenset(
         WELCOME_SOURCE,
         WORK_ORDER_SOURCE,
         HELPER_SOURCE,
+        SHARE_SOURCE,
     }
 )
 # The sources of runs and chats nobody watches or that are Dot's own (item 860): a chat one of them opened is not the
@@ -488,6 +491,14 @@ def _still_open_note(questions: Sequence[ApprovalRecord]) -> str:
         " them while you work, and each answer comes as a message: do not ask them again, and go on with what does"
         " not need them."
     )
+
+
+def model_to_go_on_with(model: str) -> str | None:
+    """The model a run that goes on from a run on ``model`` takes (an answer to a step it kept, the chat's next
+    message): the same, but for a command schedule's firing (item 2323), whose run carries its command alone and asks
+    no model; a run that goes on from it takes the configured main model (``None``), as a run of the command provider
+    with no command fails at once (item 2377)."""
+    return None if parse_model_ref(model).provider == COMMAND_PROVIDER else model
 
 
 def goes_on_from(run: RunRecord, earlier: RunRecord) -> bool:
@@ -1382,6 +1393,30 @@ class RunManager:
             None,
             None,
             RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
+            None,
+        )
+        return run
+
+    async def start_share(
+        self, goal: str, opening: str, thread_id: str, card_run_id: str, approvals: ApprovalMode
+    ) -> RunRecord:
+        """Queue the run that shares a post card the owner pressed Share on (item 2356), in the card's chat
+        ``thread_id``: of mode ``share``, whose only tools are those that list it, with the daemon's fixed ``goal`` and
+        the card's words fenced in ``opening``. It carries the card's run ``card_run_id``, so it starts as tainted as
+        that run ended, and its source is not the owner's words. ``approvals`` is the stricter of the configured mode
+        and the card run's. ``RunConflict`` when the chat is busy: the share waits."""
+        run, _ = await self._launch(
+            goal,
+            "share",
+            None,
+            thread_id,
+            SHARE_SOURCE,
+            None,
+            None,
+            "standard",
+            approvals,
+            None,
+            RunOpening(text=opening, files=(), resumed=None, once=None, carried=(card_run_id,), picks=NO_PICKS),
             None,
         )
         return run
@@ -3546,13 +3581,22 @@ class RunManager:
             self.end_by_emergency_stop(run_id)
         # What a run typed into a terminal and the program has not read yet would be typed after the stop, and what a
         # run left running there would go on (item 683).
-        closed: int = await self._runtime.terminals.close_all()
-        if closed:
-            log.info("emergency_stop_closed_terminals", sessions=closed)
-        # A meeting Dot is in is left at once, its notes kept as they stand (item 1138); the stop does not wait for it.
-        self._runtime.meetings.stop_all("the emergency stop")
+        # The meetings and the runs of other processes are stopped even when closing a terminal fails; that failure is
+        # raised after them.
         elsewhere: list[str] = [run_id for run_id in self.elsewhere_run_ids() if run_id not in self._handles]
-        await self._ask_to_end_by_emergency_stop(elsewhere)
+        try:
+            closed: int = await self._runtime.terminals.close_all()
+            if closed:
+                log.info("emergency_stop_closed_terminals", sessions=closed)
+        finally:
+            # A meeting Dot is in is left at once, its notes kept as they stand (item 1138); the stop does not wait for
+            # it.
+            self._runtime.meetings.stop_all("the emergency stop")
+            # A post card's share that waits for its time goes back to the card's draft (item 2356); one at work ends
+            # with its run, as every run.
+            for share in await self._runtime.store.drop_queued_shares(time.time() + 1.0):
+                await self._runtime.bus.emit(share.run_id, POST_DRAFT_SETTLED_EVENT, draft_again_data(share), True)
+            await self._ask_to_end_by_emergency_stop(elsewhere)
         return [*active, *elsewhere]
 
     async def _ask_to_end_by_emergency_stop(self, run_ids: Sequence[str]) -> None:
@@ -3946,7 +3990,8 @@ class RunManager:
     ) -> RunRecord:
         """Start the run that goes on from the goal of the run ``asked``, at the top of the one that kept the step
         ``record``, with the owner's answer to it and their words ``said``, on its thread, whose newest run is
-        ``newest`` (items 482, 483)."""
+        ``newest`` (items 482, 483), on its model (the main model when that run was a command schedule's firing,
+        :func:`model_to_go_on_with`)."""
         text, send_once = kept_answer_words(record, said)
         # The goal, which the review model reads as the owner's, is theirs alone; the run reads Dot's words too.
         goal: str = asked.goal if said == "" else f"{asked.goal}\n\n{said}"
@@ -3954,7 +3999,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             asked.mode,
-            asked.model,
+            model_to_go_on_with(asked.model),
             asked.thread_id,
             source,
             None,
@@ -4067,7 +4112,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             asked.mode,
-            asked.model,
+            model_to_go_on_with(asked.model),
             asked.thread_id,
             source,
             None,
@@ -4525,6 +4570,13 @@ class RunManager:
         ``team_id`` makes the new chat it opens (``thread_id``
         ``None``) a chat with that team (item 610)."""
         runtime: Runtime = self._runtime
+        # A share run (item 2356) is the daemon's, for the owner's press alone: no request, schedule or resume starts
+        # one, and the daemon starts no other kind of run for a share.
+        if (mode == "share") != (source == SHARE_SOURCE):
+            raise InvalidValueError(
+                "a run of mode share is started only by the owner's Share on a post card",
+                {"mode": mode, "source": source},
+            )
         implicit_agent: bool = False
         if agent_id is None and thread_id is not None:
             # A chat that is an agent's own answers as that agent to every message that reaches it, whichever path it
@@ -4553,7 +4605,10 @@ class RunManager:
         if goal_mode is True and mode == "chat":
             raise ConfigError("goal mode is for task and research runs, not for a chat", {"mode": mode})
         await self._check_picks(opening.picks, mode, runs_on, agent_id, approval_mode, source)
-        with_goal_mode: bool = mode != "chat" and (runtime.config.agent.goal_mode if goal_mode is None else goal_mode)
+        # A chat has no finish to check, nor a share run (item 2356), whose end is post_shared's.
+        with_goal_mode: bool = mode not in ("chat", "share") and (
+            runtime.config.agent.goal_mode if goal_mode is None else goal_mode
+        )
         if thread_id is None:
             thread: ThreadRecord = await runtime.store.create_thread(thread_title(goal), source, team_id)
             return await self._register_run(
@@ -4819,7 +4874,8 @@ class RunManager:
         launched: asyncio.Event = asyncio.Event()
         self._launching[run.id] = launched
         try:
-            if parent_run_id is None and parse_model_ref(model_ref).provider != COMMAND_PROVIDER:
+            # A share run (item 2356) is the daemon's, no follow-up's pattern: the chat keeps what its own runs chose.
+            if parent_run_id is None and parse_model_ref(model_ref).provider != COMMAND_PROVIDER and mode != "share":
                 # What the chat's next follow-up starts with, from its first run on (item 199): a move of the run
                 # to a standby model later leaves it as it is. A command run's are none (item 2323): the owner's
                 # message in its chat starts a run of a model.
@@ -5949,13 +6005,13 @@ class RunManager:
 
     async def _choices_of(self, thread_id: str, newest: RunRecord) -> ChatChoices:
         """What the chat's next message asks for: the choices its composer kept, or, for a chat that kept none, those of
-        its newest run."""
+        its newest run (the main model after a command schedule's firing, :func:`model_to_go_on_with`)."""
         kept: ChatChoices | None = await self._runtime.store.chat_choices(thread_id)
         if kept is not None:
             return kept
         return ChatChoices(
             mode=newest.mode,
-            model=newest.model,
+            model=model_to_go_on_with(newest.model),
             effort=newest.effort,
             speed=newest.speed,
             approvals=newest.approvals,

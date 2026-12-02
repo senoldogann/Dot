@@ -42,7 +42,7 @@ from dotagent.harness.tasks import OWN_PREFIX
 from dotagent.llm.calls import CALL_EVENT
 from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatProvider
-from dotagent.repair.claude import LimitWindow, window_refused
+from dotagent.repair.claude import LimitWindow, window_closed
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.secrets import resolve_secret
 from dotagent.skills.types import SKILL_FILE
@@ -341,8 +341,9 @@ def plan_window_of(data: JsonObject) -> LimitWindow | None:
 
 
 def plan_window_spent(window: LimitWindow) -> bool:
-    """Whether the plan's ``window`` is used as far as an eval may take it, or refuses calls."""
-    return window_refused(window) or (window.utilization is not None and window.utilization >= PLAN_WINDOW_MOST)
+    """Whether the plan's ``window`` is used as far as an eval may take it, or is used up: an eval never goes on on the
+    plan's extra usage, which is paid."""
+    return window_closed(window) or (window.utilization is not None and window.utilization >= PLAN_WINDOW_MOST)
 
 
 def ended_by_plan_limit(events: Sequence[EventRecord]) -> bool:

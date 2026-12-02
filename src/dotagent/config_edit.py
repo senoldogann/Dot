@@ -732,3 +732,19 @@ def set_custom_provider(path: Path, name: str, config: CustomProviderConfig | No
         if _without(new_settings, keys) != _without(old_settings, keys):
             raise _by_hand(by_hand, path, "the edit changed another setting")
         _replace(path, after)
+
+
+_ACCOUNTS_TABLE: str = "posts.accounts"
+
+
+def set_post_account(path: Path, platform: str, handle: str) -> None:
+    """Write the owner's handle on ``platform`` into ``[posts.accounts]`` of the config file at ``path`` (created when
+    missing): the owner's yes to "Post as @…?" on a post card (item 2356); the result is checked as
+    :func:`set_setting` checks its own."""
+    _edit(
+        path,
+        ("posts", "accounts", platform),
+        handle,
+        lambda text: _with_value(text, _ACCOUNTS_TABLE, platform, _literal(handle)),
+        f'add {platform} = "{handle}" under [{_ACCOUNTS_TABLE}]',
+    )

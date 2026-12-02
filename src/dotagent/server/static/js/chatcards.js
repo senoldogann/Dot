@@ -5,10 +5,18 @@ import { cardChart } from "./chatcardchart.js";
 import { t } from "./i18n.js";
 import { PAGE_ANSWER_EVENT } from "./pageframe.js";
 import { postCard } from "./postcard.js";
+import { draftOutcome } from "./posts.js";
 import { productsCard } from "./products.js";
 import { toast } from "./ui.js";
 
 export const POST_DRAFT_SETTLED = "post_draft_settled";
+// The post cards on the page, by their run, their `cards_shown` event and their index there, each with how it hears what
+// became of its Share: a `post_draft_settled` comes on the run's stream (a run drawn live), in its stored events (a run
+// drawn again) or on the lifecycle stream long after the run ended, and reaches the card it names however it was drawn.
+// A card drawn again takes its place; those that left the page are dropped as the map grows.
+const POST_CARDS_KEPT = 200;
+/** @type {Map<string, {node: HTMLElement, settle: (outcome: DraftOutcome) => void}>} */
+const postCards = new Map();
 
 /** @typedef {{name: string, alt: string}} Media */
 /** @typedef {import("./posts.js").Post} Post */
@@ -21,7 +29,32 @@ export const POST_DRAFT_SETTLED = "post_draft_settled";
 /** @typedef {Post | PostDraft | Gallery | Table | Choice | Chart | Products} Card */
 /** @typedef {import("./posts.js").DraftOutcome} DraftOutcome */
 /** @typedef {{id: number, run_id: string, data: {version: number, cards: Card[]}}} CardsEvent */
-/** @typedef {{run_id: string, data: {cards_event_id: number, card_index: number, status: string, text?: string, url?: string}}} DraftOutcomeEvent */
+/** @typedef {{run_id: string, data: Record<string, unknown>}} DraftOutcomeEvent */
+
+/** @param {string} key @param {{node: HTMLElement, settle: (outcome: DraftOutcome) => void}} card */
+function keepPostCard(key, card) {
+  if (postCards.size >= POST_CARDS_KEPT) {
+    for (const [held, { node }] of postCards) {
+      if (!node.isConnected) {
+        postCards.delete(held);
+      }
+    }
+  }
+  postCards.set(key, card);
+}
+
+/** What became of a post card's Share (`post_draft_settled`), drawn on the card it names, if it is on the page.
+ * @param {DraftOutcomeEvent} record */
+export function settlePostCard(record) {
+  const { cards_event_id: id, card_index: index } = record.data;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 || typeof index !== "number" || !Number.isSafeInteger(index) || index < 0) {
+    return;
+  }
+  const outcome = draftOutcome(record.data);
+  if (outcome !== null) {
+    postCards.get(`${record.run_id}:${id}:${index}`)?.settle(outcome);
+  }
+}
 
 /** @param {string} label @param {() => void} action */
 function button(label, action) {
@@ -91,8 +124,8 @@ function block(card) {
   }
 }
 
-/** @param {CardsEvent} record @param {(index: number, settle: (outcome: DraftOutcome) => void) => void} register */
-function chatCards(record, register) {
+/** @param {CardsEvent} record */
+function chatCards(record) {
   const { data } = record;
   if (data.version !== 1 || !Array.isArray(data.cards)) {
     return null;
@@ -105,8 +138,8 @@ function chatCards(record, register) {
         drafts = el("div", { class: "chat-draft-carousel", role: "group", "aria-label": t("posts.row") });
         nodes.append(drafts);
       }
-      const rendered = postCard(card);
-      register(index, rendered.settle);
+      const rendered = postCard(card, { runId: record.run_id, eventId: record.id, index });
+      keepPostCard(`${record.run_id}:${record.id}:${index}`, rendered);
       drafts.append(rendered.node);
     } else {
       drafts = null;
@@ -120,25 +153,14 @@ function chatCards(record, register) {
 }
 
 export function chatCardRenderer() {
-  /** @type {Map<string, (outcome: DraftOutcome) => void>} */
-  const drafts = new Map();
   return {
     /** @param {CardsEvent} record */
     show(record) {
-      return chatCards(record, (index, settle) => drafts.set(`${record.run_id}:${record.id}:${index}`, settle));
+      return chatCards(record);
     },
     /** @param {DraftOutcomeEvent} record */
     settle(record) {
-      const { cards_event_id: id, card_index: index, status, text, url } = record.data;
-      if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(index) || index < 0) {
-        return;
-      }
-      const paint = drafts.get(`${record.run_id}:${id}:${index}`);
-      if (status === "cancelled") {
-        paint?.({ status });
-      } else if (status === "published" && typeof text === "string" && text.trim() !== "" && typeof url === "string") {
-        paint?.({ status, text, url });
-      }
+      settlePostCard(record);
     },
   };
 }
