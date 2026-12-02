@@ -2176,4 +2176,11 @@ export const TR_APP = {
   "mentions.taken": "Alınan gönderiler",
   "mentions.takenLead": "Her gönderi bir kez alınır.",
   "mentions.openTheChat": "Sohbeti aç",
+  // workreport.js
+  "workReport.finished": "{agent} bitirdi: {title}",
+  "workReport.failed": "{agent} başarısız oldu: {title}",
+  "workReport.stopped": "{agent} durduruldu: {title}",
+  "workReport.handedBack": "{agent} geri verdi: {title}",
+  "workReport.stuck": "{agent} takıldı: {title}",
+  "workReport.waits": "{ended} · inceleme bekliyor",
 };

@@ -1410,7 +1410,8 @@ report is not lost. When it ends, its chat is told as a command in the backgroun
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:
 "helper_report"` and the helper's `helper_run_id`, item 1686, so a client draws it as Dot's row, not the owner's
 message; the web and the phone fold it to one line, "A helper reported back", that opens to the report alone, without
-the note's words to the model, item 2329; every other note of Dot's from another run says `of_dot: true`), and a chat with no run at work gets a run
+the note's words to the model, item 2329; a work order's note to its lead says `source: "work_report"` with the
+order's fields, item 2451; every other note of Dot's from another run says `of_dot: true`), and a chat with no run at work gets a run
 started to read it (its source is `helper_report`, with the chat's choices and agent), unless the chat's queue holds or
 waits, its newest run did not end done or the emergency stop is on: the next run of the chat then reads it at its first
 step, so the queue and its order stay as they were. A newest run that nothing of yours ended does not hold the report

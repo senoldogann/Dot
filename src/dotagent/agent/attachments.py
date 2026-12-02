@@ -26,6 +26,7 @@ from typing import Literal
 from pydantic import JsonValue
 
 from dotagent.agent.vision import text_for_blind_images
+from dotagent.agent.work_report import WORK_REPORT_SOURCE, WorkReport
 from dotagent.browser.safety import safe_download_name
 from dotagent.core.errors import InvalidValueError, NotFoundError, WebError
 from dotagent.core.held import open_new, open_regular, workspace_folder, write_new
@@ -128,6 +129,8 @@ class UserInput(FrozenModel):
     of_dot: bool = False
     # The helper whose report the note is (item 1686), which its ``steer`` event names; ``None`` for any other.
     helper_run_id: str | None = None
+    # The work order whose note to its lead this is (item 2451), which its ``steer`` event carries; else ``None``.
+    work_report: WorkReport | None = None
     # The owner's answer to the question ``question_id`` names (item 2332): the question's own line shows it, so its
     # ``steer`` event names the question for a page to draw it once. A kept step's note names its question too
     # (item 482) and is drawn as Dot's words.
@@ -541,7 +544,9 @@ def steer_event(sent: UserInput, tainted: bool) -> JsonObject:
     the owner (item 586) says which kind it is, and one that carries the owner's own message on says which, for the
     page to draw. A note of Dot's from another run says ``of_dot``, and a helper's report its ``source``
     (``helper_report``) and the helper's ``helper_run_id`` (item 1686). The answer to a question a run left names the
-    question (``question_id``, item 2332): the question's own line shows the answer, so a page draws it once."""
+    question (``question_id``, item 2332): the question's own line shows the answer, so a page draws it once. A work
+    order's note to its lead says its ``source`` (:data:`WORK_REPORT_SOURCE`) and the :class:`WorkReport`'s fields
+    (item 2451)."""
     data: JsonObject = {
         "text": sent.text,
         "files": attachment_summary(sent.files),
@@ -559,4 +564,5 @@ def steer_event(sent: UserInput, tainted: bool) -> JsonObject:
         # that draw it as Dot's row rather than read its words.
         **({"of_dot": True} if sent.of_dot else {}),
         **({} if sent.helper_run_id is None else {"source": "helper_report", "helper_run_id": sent.helper_run_id}),
+        **({} if sent.work_report is None else {"source": WORK_REPORT_SOURCE, **sent.work_report.model_dump()}),
     }

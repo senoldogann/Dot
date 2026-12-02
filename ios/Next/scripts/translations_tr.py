@@ -23,6 +23,12 @@ TR: dict[str, str] = {
     # Item 2432: the strip of the pictures a run made, under its answer.
     "A picture Dot made": "Dot'un yaptığı resim",
     "Pictures Dot made": "Dot'un yaptığı resimler",
+    # Item 2451: a work order that came back.
+    "%@ finished: %@": "%1$@ bitirdi: %2$@",
+    "%@ handed back: %@": "%1$@ geri verdi: %2$@",
+    "%@ is stuck: %@": "%1$@ takıldı: %2$@",
+    "%@ was stopped: %@": "%1$@ durduruldu: %2$@",
+    "%@ · waits for review": "%@ · inceleme bekliyor",
     # Item 2329: a helper's report folded.
     "A helper reported back": "Bir yardımcı raporunu getirdi",
     # Item 2328: drafts in a sliding row.

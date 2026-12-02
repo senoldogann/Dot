@@ -157,12 +157,46 @@
       }
     },
     "%@ failed: %@": {
-      "comment": "Web search: a try that failed; the arguments are the engine and the daemon's words",
+      "comment": "Chat: a work order came back failed; the arguments are the agent and the order's title\nWeb search: a try that failed; the arguments are the engine and the daemon's words",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ başarısız oldu: %2$@"
+          }
+        }
+      }
+    },
+    "%@ finished: %@": {
+      "comment": "Chat: a work order came back done; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ finished: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bitirdi: %2$@"
+          }
+        }
+      }
+    },
+    "%@ handed back: %@": {
+      "comment": "Chat: an agent handed a work order back unfinished; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ handed back: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ geri verdi: %2$@"
           }
         }
       }
@@ -273,6 +307,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ kasadan kaldırılır."
+          }
+        }
+      }
+    },
+    "%@ is stuck: %@": {
+      "comment": "Chat: a work order's run never started, was lost or ran past its time; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is stuck: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ takıldı: %2$@"
           }
         }
       }
@@ -486,6 +537,23 @@
         }
       }
     },
+    "%@ was stopped: %@": {
+      "comment": "Chat: a work order's attempt was stopped; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was stopped: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ durduruldu: %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@ cached": {
       "comment": "Inspector cost row: tokens in and the share the provider had cached; first argument the tokens, second the share",
       "localizations": {
@@ -537,6 +605,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · genelde %@"
+          }
+        }
+      }
+    },
+    "%@ · waits for review": {
+      "comment": "Chat: a work order that came back waits for the lead's review; the argument is how it ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · inceleme bekliyor"
           }
         }
       }

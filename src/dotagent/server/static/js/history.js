@@ -13,7 +13,8 @@ import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { ROUTINE_SOURCES } from "./routinewords.js";
 import { pageCard } from "./pageframe.js";
 import { prose } from "./prose.js";
-import { reportNote } from "./reportnote.js";
+import { reportNote, workReportNote } from "./reportnote.js";
+import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
@@ -267,6 +268,10 @@ function drawFlow(past, flow, asked, events, reactions) {
       files = event.data.files;
     } else if (event.kind === "picks" && message !== null) {
       picks = event.data;
+    } else if (event.kind === "steer" && workReportOf(event.data) !== null) {
+      // A work order that came back (item 2451) is Dot's note, folded, as on the run's own page.
+      batch = null;
+      blocks.push({ report: workReportOf(event.data) });
     } else if (event.kind === "steer") {
       // Dot's note about a reaction of yours (item 586) is no line of the conversation, as on the run's own page: the
       // chips under the message say what you put on it.
@@ -372,6 +377,8 @@ function drawFlow(past, flow, asked, events, reactions) {
       ? besideLine(block.beside)
       : block.noted !== undefined
       ? chatNoteLine(block.noted)
+      : block.report !== undefined
+      ? workReportNote(block.report)
       : block.steer !== undefined
       ? steerMessage(block, block === reactedTo ? reaction : null)
       : block.kept !== undefined

@@ -475,6 +475,8 @@ struct ChatScreen: View {
             DotNoteRow(text: text)
         case .helperReport(_, let text):
             HelperReportRow(text: text)
+        case .workReport(_, let report):
+            WorkReportRow(report: report)
         case .modelSwitched(_, let from, let to, let reason):
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentSaid(_, let agentId, _, let text):
