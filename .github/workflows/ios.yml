@@ -12,8 +12,8 @@
 # beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request runs `build`
 # alone, and only when it changes ios/ or this file (item 1886 took macOS from pull requests, and a Swift compile error
 # then reached main: one runner for about ten minutes catches it before the merge); the push to main that merges one
-# runs `engine`, `build` and the `chat` part; the long parts (`controls`, `rows`) and `e2e` run every night and when
-# asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request merges). `main-health`
+# runs `engine`, `build` and the `chat` and `settings` parts; the long parts (`controls`, `rows`) and `e2e` run every
+# night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request merges). `main-health`
 # keeps the issue "main is red on macOS" (item 1899, docs/development.md).
 name: ios
 
@@ -102,16 +102,18 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 65
-    # The parts by the time they took on the runner: the unit tests with the chat's and Settings' UI tests 12-15
-    # minutes, each test of SettingsControlsUITests (it taps every row, and every control of every native page) 16-27.
-    # The longest starts first; the third waits for one of the two to end.
+    # The parts by the time their tests took on the runner (item 2439, December 2026): ChatUITests 34-39 minutes,
+    # each test of SettingsControlsUITests (it taps every row, and every control of every native page) 16-27, the unit
+    # tests with the chat's settings, Settings' and the vault's UI tests about 20. One part held ChatUITests and the
+    # others until their 54 minutes passed the Test step's 55 with every test passing (runs 46825825518-46870851194).
+    # The longest starts first; the others wait for one of the two to end.
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         part: >-
           ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '["controls", "chat", "rows"]' || '["chat"]') }}
+          && '["controls", "chat", "settings", "rows"]' || '["chat", "settings"]') }}
     name: tests (${{ matrix.part }})
     steps:
       # StringCatalogTests reads Resources/Localizable.xcstrings at its source path.
@@ -156,7 +158,7 @@ jobs:
           sleep 10
           xcrun simctl terminate "$UDID" dev.dotagent.phone.next
       # Shorter than the job, so that a test that hangs still leaves its result and screenshots to the steps below, and
-      # long enough for the longest part (24 minutes) to run twice. A failed test, unit or UI, runs once more: the
+      # long enough for the longest part (about 40 minutes with the runner's start) to run its failed tests once more. A failed test, unit or UI, runs once more: the
       # runner's simulator also failed once to start the UI test runner at all; a test that fails twice fails the part,
       # and each try is in the log.
       - name: Test
@@ -166,7 +168,8 @@ jobs:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           case "$PART" in
-            chat) ONLY="-only-testing:DotNextTests -only-testing:DotNextUITests/ChatUITests -only-testing:DotNextUITests/ChatSettingsUITests -only-testing:DotNextUITests/SettingsUITests -only-testing:DotNextUITests/VaultUITests" ;;
+            chat) ONLY="-only-testing:DotNextUITests/ChatUITests" ;;
+            settings) ONLY="-only-testing:DotNextTests -only-testing:DotNextUITests/ChatSettingsUITests -only-testing:DotNextUITests/SettingsUITests -only-testing:DotNextUITests/VaultUITests" ;;
             controls) ONLY="-only-testing:DotNextUITests/SettingsControlsUITests/testEveryControlOfTheNativePagesDoesSomething" ;;
             rows) ONLY="-only-testing:DotNextUITests/SettingsControlsUITests/testEveryRowOfSettingsOpensItsPage" ;;
             *) echo "no tests named for the part $PART" >&2; exit 2 ;;
