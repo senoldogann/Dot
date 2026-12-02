@@ -543,8 +543,8 @@ answer keeps its words, Ollama's too.
   program's arguments are shown by `ps` to every process; Claude Code records it with the session, and a resume sends
   it as recorded until a compaction renders it again; under your message
   come how the run was started, the notes of Dot's memory recalled for it, as Dot's own loop hands them (item 1055:
-  before it, a run on the plan said it did not know what the memory held), and the skills that fit its goal that the
-  prompt does not list; and it works with Dot's tools alone, served by Dot's bridge at a door named `dot` for every
+  before it, a run on the plan said it did not know what the memory held), and the skills that fit its goal (the best
+  three, though the prompt lists them too, and those it does not list; item 2436); and it works with Dot's tools alone, served by Dot's bridge at a door named `dot` for every
   chat (item 1052: the tools' names, in their order, head every chat's prompt the same, so Anthropic's cache of that
   head is read by a new chat instead of written again), every tool a run of Dot's own loop gets (`code_run`, item 1501, among
   them: found with `ToolSearch` like the others) (Claude Code's own are

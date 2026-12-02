@@ -345,7 +345,7 @@ def test_the_note_under_a_message_carries_what_changes_from_message_to_message(t
     assert "never override what the user says now" in full and "stand above" in full
     assert "1 note was left out: saved while reading outside content" in full
     assert full.rstrip().endswith("- invoice-pdf: Fill in an invoice.")
-    assert "Skills that fit this message, besides those your instructions list" in full
+    assert "Skills that fit this message. When one covers the work you were asked, call the skill tool" in full
     # What is handed again after a compaction folds the note away: the same without the time, "" when nothing was.
     assert recalled_note([], 0, [], []) == ""
     recalled: str = recalled_note(
