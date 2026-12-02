@@ -414,8 +414,9 @@ on the pages that scroll (the chats, Settings, Models, Memory) the window alone 
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
-Once a run ended, the pictures it made (`generate_image`, its helpers' too) stand in one strip of thumbnails under its
-answer, in the web UI and in Dot Next alike (item 2432): a finished run folds its steps under "Worked for", and the
+Once a run ended, the pictures it made (`generate_image`, its helpers' too in Dot Next and on the web run's own page;
+an earlier turn on the web shows the run's own alone) stand in one strip of thumbnails under its answer, in the web UI
+and in Dot Next alike (item 2432): a finished run folds its steps under "Worked for", and the
 pictures stood only in those rows. The strip is the tool rows' own thumbnails (120 × 76 pt in Dot Next) in the order
 they were made, each once, swiped sideways and drawn only as they come into it; a tap opens one full size. It stays
 hidden while the run works, shows in every way of showing the steps, and leaves out what the run only read and its
