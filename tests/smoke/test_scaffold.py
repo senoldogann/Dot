@@ -18,9 +18,12 @@ import pytest_asyncio
 from structlog.testing import capture_logs
 
 from dotagent.agent.compact import estimate_tokens
+from dotagent.agent.loop import compaction_ceiling, kept_tail_tokens
 from dotagent.agent.manager import RunManager
+from dotagent.agent.scaffold import context_budget, output_budget, summarise_point
 from dotagent.config import AppConfig, Tier, load_default_config
 from dotagent.core.errors import ProviderError, ProviderRateLimitError, ProviderTransportError
+from dotagent.core.text import CHARS_PER_TOKEN
 from dotagent.core.types import FrozenModel, JsonObject, JsonValue
 from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home, seed_workspace
@@ -366,36 +369,32 @@ async def test_a_size_chosen_for_the_model_sets_the_budget_the_tool_output_and_t
 async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_compacts_to_stay_inside(
     login_env: dict[str, str],
 ) -> None:
-    # Forty pages fill the small budget even when the system prompt is all of the fixed part of the prompt. The window
-    # leaves the fixed part of the prompt (the core tools of items 41 and 34, the page tool of item 193, the skill tool
-    # with the skills that come with Dot of item 196 and the draft tool of item 314 included) room for three pages after
-    # every compaction; what a compaction keeps grows a little each time, and a window that left room for one page ended
-    # up compacting at every step once the instructions grew by a few words (item 404). It was 32 000 until three tools
-    # joined the fixed part (items 714 and 715), 33 600 until three more did (items 740 and 746), and 35 200 until the
-    # security scan and the Deep-OS skill did (item 781), 37 000 until `ask_secret` joined the core tools (item
-    # 857), 38 000 until the shell's description pointed to wait_until and its group was listed (item 887), 39 000
-    # until the work orders and the objectives joined (items 907 and 908), and 41 000 until `recall` joined the core
-    # tools and a plan's step could carry a brief (items 924 and 927), and 42 000 until every run was told to do a
-    # request however bluntly it is put (item 1102), and 43 000 until a browser step could name what it expects and
-    # every run was told that done is not verified (item 1145), and 45 000 until `watch_video` joined (item 1212), and
-    # 47 000 until the pipeline tools and the parts of an objective's work joined (item 1227), and 49 000 until
-    # `browser_captcha` joined and the owner asked that a captcha wait no longer than it takes (item 1288). The full
-    # surface now includes the shared appearance schema, so this fixture leaves it 3,000 more context tokens, and 2,000
-    # more since the tools of the owner's Safari joined the desktop group (item 1959: three tools, about 1,600 tokens in
-    # the full surface), whose last compactions came one step apart at 52,000, and 1,000 more since `show_cards` joined
-    # the pages group (item 1967: about 900 tokens of schema in the full surface; a run that is not given `full` has the
-    # group off at its first step, so a small window keeps its room there), whose last compactions came one step apart
-    # at 54,000, and 2,000 more since the products card joined `show_cards` (item 2123: about 300 tokens of schema)
-    # and the built-in `site-report` skill joined (item 2147), whose last compactions came one step apart at 56,000,
-    # and 1,000 more since the post cards joined `show_cards` (item 2188: 1,645 characters of description and schema,
-    # about 550 tokens, and 119 characters of system prompt), whose last compactions came one step apart at 57,000, and
-    # 1,000 more since the extension tools (item 2322), the command schedule's fields (item 2323) and the logins line
-    # (item 2324) joined, about 600 tokens in the full surface, whose last compactions came one step apart at 58,000.
+    # Forty pages fill the small budget even when the system prompt is all of the fixed part of the prompt (every
+    # tool at every step). The window is not written down but found from the fixed part as the roomy run measures it
+    # (:func:`_window_keeping_the_room`): the smallest whose compaction can keep the newest exchange and still leave the
+    # prompt at its promise (:func:`compaction_ceiling`). A window written down here had to grow by about 1,000 tokens
+    # each time a tool or a line of the prompt joined, twelve times from 32,000 to 59,000: at 59,000 the fixed part
+    # took 37,748 of the 44,250 tokens, more than the 37,612 a compaction promises to leave standing, so a compaction
+    # kept the newest exchange alone and the note's pinned facts, which grow at every compaction, ate the room left
+    # until the run compacted at every step (item 2361 added the last 250 tokens). The small run keeps every page whole
+    # (``keep_recent_tool_results``), so that the prompt grows by a page a step and reaches its budget again a few
+    # steps after each compaction rather than once in forty steps.
+    config: AppConfig = _config({}, 6)
     turns: list[ScriptedTurn] = _reading(40)
-    small: Played = await _play(_config({}, 6), login_env, 59_000, turns)
-    roomy: Played = await _play(_config({}, 6), login_env, None, turns)
+    roomy: Played = await _play(config, login_env, None, turns)
+    fixed: int = _fixed_part(roomy.steps[0])
+    window: int = _window_keeping_the_room(config, fixed)
+    budget: int = context_budget(config.agent, window, None)
+    summarise_at: float = summarise_point(config.agent, window, None, budget)
+    page_chars: int = output_budget(config.agent, budget)
+    whole: AppConfig = config.model_copy(
+        update={"agent": config.agent.model_copy(update={"keep_recent_tool_results": len(turns)})}
+    )
+    small: Played = await _play(whole, login_env, window, turns)
 
-    assert small.scaffolds == (_scaffold(59_000, None, 44_250, 44_250, 5531, True),)
+    assert _fixed_part(small.steps[0]) == fixed
+    assert small.scaffolds == (_scaffold(window, None, budget, round(summarise_at), page_chars, True),)
+    assert summarise_at == budget < 96_000
     assert roomy.scaffolds == (_scaffold(None, None, 96_000, 81_600, 12_000, False),)
     assert (small.record.status, roomy.record.status) == ("done", "done")
 
@@ -406,7 +405,7 @@ async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_co
     for page in [*small_pages, *roomy_pages]:
         assert "chars omitted" not in page
         assert page.endswith("to continue]")
-    assert max(len(page) for page in small_pages) <= 5531 < min(len(page) for page in roomy_pages)
+    assert max(len(page) for page in small_pages) <= page_chars < min(len(page) for page in roomy_pages)
 
     # The small budget is kept by compacting with summaries of the fast model; the large one is never reached.
     assert len(small.compactions) > 1
@@ -414,12 +413,13 @@ async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_co
     fast: str = parse_model_ref(_config({}, 6).models.fast).label
     assert all((compaction["model"], compaction["fast_problem"]) == (fast, None) for compaction in small.compactions)
     assert len(small.summaries) == len(small.compactions) == len(small.compacted_at)
-    # Each compaction tells the size of the prompt before it and after it (item 312): smaller after, inside the budget.
+    # Each compaction tells the size of the prompt before it and after it (item 312): smaller after, and at most what a
+    # compaction promises to leave standing, so that the room under the point of summary is there for the next steps.
     for compaction in small.compactions:
         before, after = compaction["tokens_before"], compaction["tokens_after"]
         assert isinstance(before, int) and isinstance(after, int), compaction
-        assert after < before and after <= 44_250, compaction
-    assert max(estimate_tokens(step.messages, step.tools) for step in small.steps) <= 44_250
+        assert after < before and after <= compaction_ceiling(summarise_at), compaction
+    assert max(estimate_tokens(step.messages, step.tools) for step in small.steps) <= budget
     # Each compaction keeps only what fits the budget and leaves room for the steps after it, instead of folding the
     # history again at the very next step.
     gaps: list[int] = [
@@ -431,6 +431,25 @@ async def test_a_small_window_cuts_the_budget_and_the_tool_output_and_the_run_co
     assert min(gaps) > 1
     assert (roomy.compactions, roomy.summaries) == ((), ())
     assert max(estimate_tokens(step.messages, step.tools) for step in roomy.steps) > 18_000
+
+
+def _fixed_part(step: ChatRequest) -> int:
+    """The estimated tokens of a step's system prompt with its tool definitions: the fixed part of the prompt."""
+    assert step.messages[0].role == "system"
+    return estimate_tokens(step.messages[:1], step.tools)
+
+
+def _window_keeping_the_room(config: AppConfig, fixed: int) -> int:
+    """The smallest window, in steps of 1,000, whose budget leaves a compaction of a run with a fixed part of ``fixed``
+    tokens room for the newest two pages (:func:`kept_tail_tokens`): the newest exchange, a page and the call that read
+    it, with a page's room for the notes handed after it. The provider of these runs reports the loop's own estimate,
+    so the calibration is 1."""
+    for window in range(1000, 1_000_001, 1000):
+        budget: int = context_budget(config.agent, window, None)
+        page: int = round(output_budget(config.agent, budget) / CHARS_PER_TOKEN)
+        if kept_tail_tokens(summarise_point(config.agent, window, None, budget), budget, 1.0, fixed) >= 2 * page:
+            return window
+    raise AssertionError(f"no window up to 1,000,000 leaves a fixed part of {fixed} tokens room for a compaction")
 
 
 async def test_a_fast_model_that_fails_leaves_the_summary_to_the_runs_own_model_and_is_named(
