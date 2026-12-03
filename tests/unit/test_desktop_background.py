@@ -12,12 +12,12 @@ import pytest
 from pydantic import JsonValue
 
 from dotagent.config import DesktopConfig, load_default_config
-from dotagent.core.errors import DesktopStepNotSent, FailSafeTriggered, OwnerAtTheMac
+from dotagent.core.errors import DesktopError, DesktopStepNotSent, FailSafeTriggered, OwnerAtTheMac
 from dotagent.desktop import actions, apps, ax, cua, screen, session
 from dotagent.desktop import input as hid
 from dotagent.desktop.actions import Inspection, StepEnv
 from dotagent.desktop.ax import ElementState
-from dotagent.desktop.cua import CuaResult
+from dotagent.desktop.cua import CuaResult, NoDriver
 from dotagent.desktop.presence import OwnerPresence
 from dotagent.desktop.safety import StepContext
 from dotagent.desktop.session import DesktopSession, StepReview, no_browser_chrome
@@ -243,7 +243,7 @@ def _session(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     presence: OwnerPresence,
-    start: Callable[[], _Driver] | None,
+    start: Callable[[], _Driver | NoDriver] | None,
 ) -> DesktopSession:
     """A session on fakes whose steps run :func:`actions.execute_step` itself, with the driver ``start`` gives."""
     monkeypatch.setattr(session.apps, "ensure_window_server", lambda: None)
@@ -296,6 +296,42 @@ async def test_a_batch_sends_its_background_steps_while_the_owner_is_here_and_wa
     finally:
         await held.close()
     assert not driver.alive
+
+
+async def test_auto_without_a_driver_takes_the_macs_own_way_and_the_result_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mac: list[object]
+) -> None:
+    """``"auto"`` with no driver to use (item 2489): the step that would go in the background takes the Mac's own way,
+    which waits while the owner is here (item 1890), the result says why, and the check is not run again."""
+    checks: list[NoDriver] = []
+
+    def start() -> NoDriver:
+        checks.append(NoDriver("cua-driver is not installed at /Applications/CuaDriver.app"))
+        return checks[-1]
+
+    held: DesktopSession = _session(tmp_path, monkeypatch, _presence(1.0), start)
+    try:
+        outcome: ActOutcome = await held.act(
+            "thread", None, [Step(action="key", key="tab")], _allow, lambda i, w: None, 1000, "Dot", 1
+        )
+        assert [report.outcome for report in outcome.steps] == ["skipped"] and outcome.waits_from == 1
+        assert outcome.route_note is not None and "not installed" in outcome.route_note and mac == []
+        again: ActOutcome = await held.act(
+            "thread", None, [Step(action="key", key="tab")], _allow, lambda i, w: None, 1000, "Dot", 1
+        )
+        assert again.route_note == outcome.route_note and len(checks) == 1
+    finally:
+        await held.close()
+    away: DesktopSession = _session(tmp_path, monkeypatch, _presence(10_000.0), start)
+    try:
+        gone: ActOutcome = await away.act(
+            "thread", None, [Step(action="key", key="tab")], _allow, lambda i, w: None, 1000, "Dot", 1
+        )
+        # The owner away, the Mac's own keyboard sends it, and the result still says which way it went.
+        assert [report.outcome for report in gone.steps] == ["done"] and mac == [("chord", "tab")]
+        assert gone.route_note is not None
+    finally:
+        await away.close()
 
 
 @pytest.mark.parametrize("background", [True, False], ids=["driver", "the Mac's own"])
@@ -395,3 +431,133 @@ def test_a_menu_items_ref_is_refused_with_why(
     with pytest.raises(DesktopStepNotSent, match="in a menu"):
         actions.execute_step(_env(tmp_path, True, driver), Step(action="right_click", ref="a9"), _inspection(_MAIL.pid))
     assert driver.calls == []
+
+
+class _Refuses(_Driver):
+    """A driver that refuses ``tool`` before sending it, as cua-driver 0.28.2 refused the keys of a TextEdit with two
+    windows (item 2489), from its ``after``-th call of it on."""
+
+    def __init__(self, tool: str, after: int) -> None:
+        super().__init__()
+        self._tool: str = tool
+        self._after: int = after
+
+    def call(self, tool: str, arguments: Mapping[str, JsonValue]) -> CuaResult:
+        if tool == self._tool and sum(1 for name, _ in self.calls if name == tool) >= self._after:
+            raise cua.DriverRefused(
+                "cua-driver refused it before sending it", "same_pid_keyboard_ambiguity", {"tool": tool}
+            )
+        return super().call(tool, arguments)
+
+
+async def test_a_step_the_driver_refuses_goes_the_macs_own_way_and_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mac: list[object]
+) -> None:
+    """A step the driver refuses before sending it (item 2489) goes the Mac's own way: it waits while the owner is at
+    the Mac, its line naming the refusal; with them away the application comes to the front and the Mac's own keyboard
+    sends it, noted as Dot's own input, and its line says which way it went."""
+    activated: list[int] = []
+    monkeypatch.setattr(actions.apps, "activate", lambda app, timeout_s: activated.append(app.pid))
+    step: Step = Step(action="key", key="tab")
+    held: DesktopSession = _session(tmp_path, monkeypatch, _presence(1.0), lambda: _Refuses("press_key", 0))
+    try:
+        waiting: ActOutcome = await held.act("thread", None, [step], _allow, lambda i, w: None, 1000, "Dot", 1)
+    finally:
+        await held.close()
+    assert [report.outcome for report in waiting.steps] == ["skipped"] and waiting.waits_from == 1
+    assert "refused it before sending it" in waiting.steps[0].detail and mac == [] and activated == []
+    presence: OwnerPresence = _presence(10_000.0)
+    noted: list[tuple[float, float]] = []
+    monkeypatch.setattr(presence, "note_own_input", lambda began, ended: noted.append((began, ended)))
+    away: DesktopSession = _session(tmp_path, monkeypatch, presence, lambda: _Refuses("press_key", 0))
+    try:
+        gone: ActOutcome = await away.act("thread", None, [step], _allow, lambda i, w: None, 1000, "Dot", 1)
+    finally:
+        await away.close()
+    assert [report.outcome for report in gone.steps] == ["done"], gone.steps
+    assert "with the Mac's own pointer and keyboard: cua-driver refused it" in gone.steps[0].detail
+    assert mac == [("chord", "tab")] and activated == [_MAIL.pid] and len(noted) == 1
+
+
+def test_a_refused_typed_step_with_a_ref_checks_the_front_dot_brought_forward(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pre-push review of item 2489: a refused `type` with a ref brings its application to the front and goes the
+    Mac's own way; the front its keyboard check holds it to is the one Dot brought forward, not the owner's application
+    before it, which would have read Dot's own switch as someone else taking the keyboard."""
+    owners_app: int = 900
+    monkeypatch.setattr(actions.apps, "activate", lambda app, timeout_s: None)
+    monkeypatch.setattr(actions.apps, "frontmost_pid", lambda: _MAIL.pid)
+    checked: list[int | None] = []
+
+    def on_the_mac(env: StepEnv, step: Step, inspection: Inspection) -> actions.Effect:
+        actions._require_keyboard(env)
+        checked.append(env.expected_front)
+        return actions.Effect(detail="typed", pointer=None, opens_ui=False, switched_to=None)
+
+    monkeypatch.setattr(actions, "_on_the_mac", on_the_mac)
+    env: StepEnv = replace(_env(tmp_path, False, None), expected_front=owners_app)
+    refused = cua.DriverRefused("refused", "same_pid_keyboard_ambiguity", {})
+    effect = actions.execute_refused(env, Step(action="type", ref="e3", text="hi"), _inspection(_MAIL.pid), refused)
+    assert checked == [_MAIL.pid]
+    assert "cua-driver refused it in the background (same_pid_keyboard_ambiguity)" in effect.detail
+
+
+def test_a_text_the_driver_refuses_partway_is_not_typed_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mac: list[object]
+) -> None:
+    """Part of a text in, the rest refused (item 2489): the step fails with how much went, and the Mac's own keyboard
+    does not type it again from the start."""
+    monkeypatch.setattr(actions, "_field_in", lambda env, ref, holder: None)
+    driver: _Refuses = _Refuses("type_text", 1)
+    text: str = "x" * (cua.TEXT_CHUNK_CHARS + 5)
+    with pytest.raises(DesktopError, match=f"typed {cua.TEXT_CHUNK_CHARS} of {len(text)} chars") as failed:
+        actions.execute_step(_env(tmp_path, False, driver), Step(action="type", text=text), _inspection(_MAIL.pid))
+    assert not isinstance(failed.value, cua.DriverRefused) and mac == []
+
+
+async def test_a_refused_step_that_fails_on_the_macs_own_way_is_taken_as_dots_own_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mac: list[object]
+) -> None:
+    """The owner away, a step the driver refused goes the Mac's own way and fails there (item 2489): what it posted
+    before is not known, so its span is Dot's own and does not read as the owner's return."""
+    monkeypatch.setattr(actions.apps, "activate", lambda app, timeout_s: None)
+
+    def broken(events: object, check: object = None) -> None:
+        raise DesktopError("the key could not be posted", {})
+
+    monkeypatch.setattr(hid, "post", broken)
+    presence: OwnerPresence = _presence(10_000.0)
+    noted: list[tuple[float, float]] = []
+    monkeypatch.setattr(presence, "note_own_input", lambda began, ended: noted.append((began, ended)))
+    held: DesktopSession = _session(tmp_path, monkeypatch, presence, lambda: _Refuses("press_key", 0))
+    try:
+        outcome: ActOutcome = await held.act(
+            "thread", None, [Step(action="key", key="tab")], _allow, lambda i, w: None, 1000, "Dot", 1
+        )
+    finally:
+        await held.close()
+    assert [report.outcome for report in outcome.steps] == ["failed"], outcome.steps
+    assert len(noted) == 1
+
+
+async def test_a_text_refused_partway_leaves_the_owners_input_as_theirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mac: list[object]
+) -> None:
+    """A text the driver refused after a first piece went in stayed in the background (item 2489): it posted nothing
+    to the Mac's own input, so none of its span is Dot's own and the owner's return meanwhile is seen."""
+    monkeypatch.setattr(actions, "_field_in", lambda env, ref, holder: None)
+    presence: OwnerPresence = _presence(10_000.0)
+    noted: list[tuple[float, float]] = []
+    monkeypatch.setattr(presence, "note_own_input", lambda began, ended: noted.append((began, ended)))
+    held: DesktopSession = _session(tmp_path, monkeypatch, presence, lambda: _Refuses("type_text", 1))
+    text: str = "x" * (cua.TEXT_CHUNK_CHARS + 5)
+    try:
+        outcome: ActOutcome = await held.act(
+            "thread", None, [Step(action="type", text=text)], _allow, lambda i, w: None, 1000, "Dot", 1
+        )
+    finally:
+        await held.close()
+    assert [report.outcome for report in outcome.steps] == ["failed"], outcome.steps
+    assert f"typed {cua.TEXT_CHUNK_CHARS} of {len(text)}" in outcome.steps[0].detail
+    assert noted == [] and mac == []

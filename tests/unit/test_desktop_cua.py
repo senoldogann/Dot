@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from dotagent.config import load_default_config
+from dotagent.config import DesktopConfig, load_default_config
 from dotagent.core.errors import DesktopError
 from dotagent.desktop import cua
 from dotagent.desktop.cua import CuaBinary, CuaDriver, CuaFrame
@@ -68,11 +68,39 @@ def test_only_the_measured_version_signed_by_cua_ai_is_used() -> None:
     assert "CUA_DRIVER_RS_VERSION=0.28.2" in cua.INSTALL_COMMAND and "--no-connect" in cua.INSTALL_COMMAND
 
 
-def test_a_scroll_is_counted_in_wheel_notches_and_the_setting_is_off_by_default() -> None:
+def test_a_scroll_is_counted_in_wheel_notches_and_the_setting_is_auto_by_default() -> None:
     assert cua.notches_of(400) == 20 and cua.notches_of(5) == 1 and cua.notches_of(20000) == cua.MAX_NOTCHES
     assert "z" in cua.KEYS and "f12" in cua.KEYS and "forwarddelete" not in cua.KEYS
-    assert load_default_config().desktop.background_driver == "off"
-    assert cua.starter_of(load_default_config().desktop) is None
+    desktop: DesktopConfig = load_default_config().desktop
+    assert desktop.background_driver == "auto"
+    assert cua.starter_of(desktop.model_copy(update={"background_driver": "off"})) is None
+
+
+def test_auto_names_why_there_is_no_driver_and_runs_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``"auto"`` (item 2489) with no cua-driver at its path: why, with the command that installs it; nothing runs."""
+    missing: Path = tmp_path / "CuaDriver.app" / "Contents" / "MacOS" / "cua-driver"
+    desktop: DesktopConfig = load_default_config().desktop.model_copy(
+        update={"background_driver": "auto", "background_driver_path": str(missing)}
+    )
+    start: cua.DriverStart | None = cua.starter_of(desktop)
+    assert start is not None
+    absent: cua.RunningDriver | cua.NoDriver = start()
+    assert isinstance(absent, cua.NoDriver) and str(missing) in absent.reason and cua.INSTALL_COMMAND in absent.reason
+    required: cua.DriverStart | None = cua.starter_of(desktop.model_copy(update={"background_driver": "cua"}))
+    assert required is not None
+    with pytest.raises(DesktopError, match="not installed"):
+        required()
+    # One that is there but cannot be checked (codesign or its manifest ran out of time) is not run either.
+    missing.parent.mkdir(parents=True)
+    missing.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    missing.chmod(0o755)
+
+    def unreadable(path: Path, timeout_s: float) -> CuaBinary:
+        raise DesktopError("codesign did not finish within 60 s", {})
+
+    monkeypatch.setattr(cua, "find_binary", unreadable)
+    unchecked: cua.RunningDriver | cua.NoDriver = start()
+    assert isinstance(unchecked, cua.NoDriver) and "could not be checked" in unchecked.reason
 
 
 @pytest.fixture
@@ -140,6 +168,19 @@ def test_an_error_of_a_tool_raises_and_keeps_the_driver(
             started.call("type_text", cua.type_args(42, 7, "hi"))
         assert started.alive
         assert started.call("press_key", cua.key_args(42, 7, "tab", ())).text == "did press_key"
+    finally:
+        started.close()
+
+
+def test_a_refusal_before_sending_is_told_apart_from_a_failure(fake: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A call the driver refused before sending anything (item 2489) raises :class:`cua.DriverRefused` with its code,
+    which the step may then send the Mac's own way; the driver goes on."""
+    monkeypatch.setenv("FAKE_CUA_REFUSE", "type_text")
+    started: CuaDriver = CuaDriver(fake, 15.0, 10.0)
+    try:
+        with pytest.raises(cua.DriverRefused, match="refused type_text before sending it") as refused:
+            started.call("type_text", cua.type_args(42, 7, "hi"))
+        assert refused.value.code == "same_pid_keyboard_ambiguity" and started.alive
     finally:
         started.close()
 

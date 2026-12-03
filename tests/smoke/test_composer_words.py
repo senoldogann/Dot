@@ -104,10 +104,13 @@ async def go() -> asyncio.Event:
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory, go: asyncio.Event) -> AsyncIterator[Runtime]:
-    """A runtime in a throw-away home whose default model is Opus 5.5, served by the stand-in."""
+    """A runtime in a throw-away home whose default model is Opus 5.5, served by the stand-in. No message is judged a
+    request of its own (``busy_parallel``): that asks the fast model, which no test calls, and a steer is routed too
+    (item 2441)."""
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{OPUS}"\n\n[agent]\ngoal_mode = false', encoding="utf-8"
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{OPUS}"\n\n[agent]\ngoal_mode = false\nbusy_parallel = false',
+        encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
     patch.setenv("DOT_HOME", str(home))
