@@ -659,6 +659,7 @@ def _summary(row: aiosqlite.Row) -> ThreadSummary:
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         pinned_at=row["pinned_at"],
+        hidden_at=row["hidden_at"],
         run_count=row["run_count"],
         latest_run_id=row["latest_run_id"],
         latest_status=row["latest_status"],
@@ -929,6 +930,7 @@ def _agent(row: aiosqlite.Row) -> AgentRecord:
         paused_at=row["paused_at"],
         refuses=row["refuses"],
         source=row["source"],
+        hidden_at=row["hidden_at"],
     )
 
 
@@ -1578,6 +1580,8 @@ _ADDED_THREAD_COLUMNS: tuple[tuple[str, str], ...] = (
     ("revision", "INTEGER NOT NULL DEFAULT 0"),
     # The chat a thread is a lane of (item 1984): NULL for a chat, and for every thread from before lanes.
     ("lane_of", "TEXT"),
+    # When the owner hid the chat from the lists (item 2465): NULL for a chat in sight, as every chat was before.
+    ("hidden_at", "REAL"),
 )
 # Columns of ``agents`` added later: NULL means the owner made the agent (item 99).
 _ADDED_AGENT_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -1592,6 +1596,8 @@ _ADDED_AGENT_COLUMNS: tuple[tuple[str, str], ...] = (
     ("refuses", "TEXT NOT NULL DEFAULT ''"),
     # Where its instructions came from (item 2286): a template's or an import's address; empty for the owner's own.
     ("source", "TEXT NOT NULL DEFAULT ''"),
+    # When the owner hid the agent from the lists (item 2465): NULL for one in sight, as every agent was before.
+    ("hidden_at", "REAL"),
 )
 # Columns of ``approvals`` added later: a step kept for the owner (item 482) has the fingerprint of its action and when
 # it lapses, the owner's yes to a kept ask (item 483) until when it holds and when it was spent, and the conversation
@@ -2124,7 +2130,8 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL)"
         f"{_UNLISTED_SQL})"
         " SELECT t.id, t.title, t.source, t.created_at, MAX(t.updated_at, r.created_at) AS updated_at,"
-        "  t.pinned_at, r.run_count, r.id AS latest_run_id, r.status AS latest_status, r.mode AS latest_mode,"
+        "  t.pinned_at, t.hidden_at, r.run_count, r.id AS latest_run_id, r.status AS latest_status,"
+        "  r.mode AS latest_mode,"
         "  r.created_at AS latest_created_at, latest.end_reason AS latest_end_reason,"
         "  r.finished_at IS NOT NULL AND (t.seen_at IS NULL OR r.finished_at > t.seen_at) AS unread,"
         "  COALESCE(latest.agent_id, team.id) AS actor_id,"
@@ -3126,6 +3133,22 @@ class Store:
         await self._db.commit()
         if cursor.rowcount == 0:
             raise NotFoundError("thread not found", {"thread_id": thread_id})
+
+    @_writing
+    async def set_thread_hidden(self, thread_id: str, hidden_at: float | None) -> None:
+        """Hide the chat from the lists at ``hidden_at`` (item 2465), or bring it back with ``None``; nothing else of it
+        changes. Its revision moves in the same write, since the phone's list reads a chat again when it does: the
+        triggers of :mod:`dotagent.store.revisions` predate the column and an older store keeps them as they were."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE threads SET hidden_at = ? WHERE id = ?", (hidden_at, thread_id)
+        )
+        if cursor.rowcount == 0:
+            await self._db.rollback()
+            raise NotFoundError("thread not found", {"thread_id": thread_id})
+        counter, chats = bump_statements("SELECT ?")
+        await self._db.execute(counter)
+        await self._db.execute(chats, (thread_id,))
+        await self._db.commit()
 
     @_writing
     async def see_thread(self, thread_id: str, seen: bool) -> None:
@@ -9076,6 +9099,15 @@ class Store:
         """Pause the agent at ``paused_at`` (item 465), or resume it with ``None``; nothing else of it changes."""
         await self.get_agent(agent_id)
         await self._db.execute("UPDATE agents SET paused_at = ? WHERE id = ?", (paused_at, agent_id))
+        await self._db.commit()
+        return await self.get_agent(agent_id)
+
+    @_writing
+    async def set_agent_hidden(self, agent_id: str, hidden_at: float | None) -> AgentRecord:
+        """Hide the agent from the lists at ``hidden_at`` (item 2465), or bring it back with ``None``; nothing else of
+        it changes, its schedules and its runs least of all."""
+        await self.get_agent(agent_id)
+        await self._db.execute("UPDATE agents SET hidden_at = ? WHERE id = ?", (hidden_at, agent_id))
         await self._db.commit()
         return await self.get_agent(agent_id)
 

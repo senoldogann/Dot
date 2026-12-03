@@ -129,8 +129,15 @@ context-menu key (Shift+F10); the arrow keys walk it and Escape closes it. **Pin
 above the days, the last pinned first, however old it grows; **Unpin** puts it back among the days. **Rename** makes its
 name a field in the row: Enter or leaving the field keeps a new name, Escape leaves the old one. **Copy link** puts the
 chat's address (its latest run) on the clipboard, for this browser or another one signed in to this Dot. **Select**
-starts choosing chats with this one ticked, and **Delete** asks first, as Select's does. The daemon keeps the pin and
-the name, so every browser shows them.
+starts choosing chats with this one ticked, **Hide** takes it out of the list (item 2465), and **Delete** asks first,
+as Select's does. A hidden chat stands under **Hidden** at the foot of the list, folded with its count, where its menu
+says **Unhide**; on a phone's width a finger's swipe to the left on a row hides it, or under Hidden brings it back, and
+the toast that says so has Undo. Hiding is a flag (`hidden_at`) and nothing else: nothing of the chat goes, its asks,
+notifications and counts go on, and a hidden chat whose run waits for you stands under Needs you like any. A bot's row
+at the head has Hide and Unhide in its menu too, and the same swipe (`POST /api/agents/{id}/hide|unhide`): a hidden bot
+stands under its own **Hidden** fold under the others, its schedules, watchers and runs go on (the toast says so), and
+while one of its chats waits for you it stays in sight; Dot is never hidden. The daemon keeps the pin, the name and the
+hidden marks, so every browser and the phone show them.
 
 A chat whose latest run ended after you last saw it is **unread**: a dot in the accent colour at the right of its row,
 under its time, and "unread" for a screen reader. Opening the chat marks it seen, and so does
@@ -1705,7 +1712,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /attachments/{id}/image`                                                  | the picture of an image kept for a message (item 376), for its small chip in the box that edits a queued message |
 | `GET /attachments/{id}/media`                                                  | a video or a sound kept for a message, served in ranges (`Range` → 206) as the type its name says, for the phone's chat to play it (item 1992); 422 for any other kind of file |
 | `GET /threads?limit=N`, `DELETE /threads` (`{"ids": […]}`)                      | the chats, the pinned first, then newest activity first, each with the face it wears (`actor_id`), the team it is with (`team`, item 610), its last line (`last_message`, `last_role`) and its loop (`loop_cron`, `loop_next_at`, item 580); delete some with their runs (409 with the ids while one has a run under way) |
-| `PATCH /threads/{id}` (`{"title": …, "pinned": …, "seen": …, "choices": …}`)   | name a chat, pin it, mark it seen or unseen, or keep the choices its next follow-up starts with (`mode`, `model`, `effort`, `approvals`, `goal_mode`; `GET /runs/{id}` has them as `choices`); one at least (204; 404 for no chat); a chat's `unread` is in the list |
+| `PATCH /threads/{id}` (`{"title": …, "pinned": …, "seen": …, "hidden": …, "choices": …}`)   | name a chat, pin it, mark it seen or unseen, hide it from the lists or bring it back (item 2465: `hidden_at` in the list, its revision moved; nothing else of it changes), or keep the choices its next follow-up starts with (`mode`, `model`, `effort`, `approvals`, `goal_mode`; `GET /runs/{id}` has them as `choices`); one at least (204; 404 for no chat); a chat's `unread` is in the list |
 | `GET /threads/{id}/helpers?limit=N`                                            | the runs a chat's runs delegated, newest first (the side panel's Lineage; 404 for no chat) |
 | `GET /threads/view`, `GET /threads/{id}/view?tail=&before=`, `GET /threads/stream`, `GET /threads/{id}/stream?cursors=` | the chats and one chat at their revisions, and their event streams, for the phone (item 1686; the contract is in [Dot on the phone](phone.md#a-chat-kept-in-sync-views-revisions-and-streams-item-1686)) |
 | `GET /threads/{id}/terminals`                                                  | the chat's terminal sessions: command, background or not, start, end and exit status (404 for no chat) |

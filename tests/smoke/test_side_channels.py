@@ -505,6 +505,52 @@ async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar
         await page.context.close()
 
 
+_SWIPE_LEFT: str = """(row) => {
+    const box = row.getBoundingClientRect();
+    const at = (x) => new Touch({ identifier: 1, target: row, clientX: x, clientY: box.top + box.height / 2 });
+    const send = (kind, x, touching) => row.dispatchEvent(
+        new TouchEvent(kind, { touches: touching ? [at(x)] : [], changedTouches: [at(x)], bubbles: true }),
+    );
+    send("touchstart", box.right - 20, true);
+    send("touchmove", box.right - 80, true);
+    send("touchmove", box.right - 140, true);
+    send("touchend", box.right - 140, false);
+}"""
+
+
+async def test_a_swipe_hides_a_chat_under_hidden_and_a_swipe_there_brings_it_back(
+    runtime: Runtime, browser: Browser, address: str, manager: RunManager, replies: Replies, garden: RunRecord
+) -> None:
+    """Item 2465: on a phone a swipe to the left on a chat's row hides it, where it deleted nothing and offered nothing
+    before; the chat stands under Hidden at the foot of the list, folded, the drawer stays open, and a swipe on its
+    row there brings it back. Nothing is deleted."""
+    run: RunRecord = await _done(manager, replies, "Sort the photos", "test", None)
+    context = await browser.new_context(
+        viewport={"width": 390, "height": 900}, reduced_motion="reduce", has_touch=True, is_mobile=True
+    )
+    page: Page = await context.new_page()
+    await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+    await page.get_by_role("button", name="Show sidebar").click()
+    sidebar: Locator = page.locator("#sidebar")
+    row: Locator = sidebar.locator(f".side-runs .side-chat[data-chat={run.thread_id}]")
+    await expect(row).to_have_count(1)
+    await row.evaluate(_SWIPE_LEFT)
+    await expect(row).to_have_count(0)
+    await expect(page.locator(".toast", has_text="Chat hidden.")).to_be_visible()
+    hidden: Locator = sidebar.locator(".side-channels section[data-channel=hidden]")
+    await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+    await expect(sidebar).to_be_visible()
+    assert (await runtime.store.get_thread(run.thread_id)).id == run.thread_id
+    await hidden.locator("> .side-label .side-fold").click()
+    shelved: Locator = hidden.locator(f".side-chat[data-chat={run.thread_id}]")
+    await expect(shelved).to_have_count(1)
+    await shelved.evaluate(_SWIPE_LEFT)
+    await expect(hidden).to_have_count(0)
+    await expect(row).to_have_count(1)
+    await _fits(page, "390 after a swipe")
+    await context.close()
+
+
 async def test_the_chats_have_no_heading_and_select_stands_on_the_line_of_their_first_label(
     browser: Browser, address: str, garden: RunRecord, imessage: ThreadRecord
 ) -> None:

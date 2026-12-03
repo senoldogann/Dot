@@ -15,7 +15,7 @@ export const READY_BOTS_HREF = "#/settings/agents?ready=bots";
 
 /**
  * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest", line: string,
- *   at: number | null, unread: boolean, home: { latest_run_id: string } | null }} BotEntry
+ *   at: number | null, unread: boolean, home: { latest_run_id: string } | null, hidden: boolean }} BotEntry
  * @typedef {{ id: string, name: string, members: Array<{ id: string, look: object | null }>,
  *   state: "needs" | "working" | "rest", line: string, at: number | null, unread: boolean }} TeamEntry
  */
@@ -52,7 +52,7 @@ export function teamChats(id, chats) {
  * The bots' rows (pure): one per agent of `agents` (the `GET /agents` summaries, Dot first, in their order), from the
  * chats the list holds (`chats`, a row each, `actor_id` the agent of its latest run, none for Dot's) and the chats that
  * wait for the owner (`waiting`, their ids). A chat a team leads is the group chat's, not its lead's.
- * @param {Array<{ record: { id: string, name: string, role: string, look?: object | null }, home?: { latest_run_id: string } | null }>} agents
+ * @param {Array<{ record: { id: string, name: string, role: string, look?: object | null, hidden_at?: number | null }, home?: { latest_run_id: string } | null }>} agents
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
  *   unread?: boolean, updated_at: number, last_message?: string, title: string }>} chats
  * @param {Set<string>} waiting
@@ -75,6 +75,8 @@ export function botEntries(agents, chats, waiting, dotName) {
       at: newest?.updated_at ?? null,
       unread: own.some((chat) => chat.unread === true),
       home: home ?? null,
+      // The owner hid it (item 2465): its row stands under Hidden while none of its chats waits for them. Dot never is.
+      hidden: record.id !== DOT_ID && record.hidden_at !== null && record.hidden_at !== undefined,
     };
   });
 }

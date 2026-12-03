@@ -114,6 +114,18 @@
           ],
           "title": "Effort"
         },
+        "hidden_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hidden At"
+        },
         "id": {
           "title": "Id",
           "type": "string"
@@ -2895,6 +2907,18 @@
         "created_at": {
           "title": "Created At",
           "type": "number"
+        },
+        "hidden_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hidden At"
         },
         "id": {
           "title": "Id",

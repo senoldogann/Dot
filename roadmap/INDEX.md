@@ -32,6 +32,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2468](2468.md) | done | 2026-12-03 | Resize the docked sidebar |
 | [2467](2467.md) | done | 2026-12-03 | The code box's stop test lets the program say it started before it stops it |
 | [2466](2466.md) | done | 2026-12-03 | Close the chat's live preview when its picture stops |
+| [2465](2465.md) | done | 2026-12-02 | A swipe hides a chat or a bot instead of deleting it, and the one Hidden row brings it back |
 | [2464](2464.md) | done | 2026-12-02 | The code reviews' and the helpers' chats leave every list of chats, and are listed only while one waits on the owner |
 | [2463](2463.md) | done | 2026-12-02 | An answer that reaches a finishing run too late carries the work on |
 | [2461](2461.md) | done | 2026-12-03 | Seven more services in the list, each seen to open its sign-in page to Dot's own client |
