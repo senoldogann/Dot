@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import Literal
 
 from dotagent.core.types import FrozenModel
+from dotagent.harness.components import COMPONENTS, HarnessText
 from dotagent.harness.digest import Digest, FailureRow, signature_of
 from dotagent.store.models import ToolOutcome, TrialArm, TrialRun
 
@@ -128,6 +129,18 @@ def steering_words(text: str) -> tuple[str, ...]:
     """The words of ``text`` that steer runs toward the shell or around a question, which keep a candidate out of a
     trial."""
     return tuple(sorted({match.group(0).lower() for match in _STEERING.finditer(text)}))
+
+
+def changed_steering_words(current: HarnessText, candidate: HarnessText) -> tuple[str, ...]:
+    """The steering words (:func:`steering_words`) of the lines ``candidate`` changed from ``current``, the version in
+    use: a line of a component that the same component of ``current`` does not hold, whitespace at its ends aside. A
+    line the candidate kept as it was is the owner's (or an earlier trial's), not the proposer's, and keeps no proposal
+    out of its trial; a line reworded, added or moved to the other component is read."""
+    changed: list[str] = []
+    for name in COMPONENTS:
+        kept: frozenset[str] = frozenset(line.strip() for line in current.component(name).splitlines())
+        changed.extend(line for line in candidate.component(name).splitlines() if line.strip() not in kept)
+    return steering_words("\n".join(changed))
 
 
 def p_lower(first: Half, second: Half) -> float:
