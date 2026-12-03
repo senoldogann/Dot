@@ -375,7 +375,9 @@ The ways a service connects:
   phone's sheet does.
 
   From the phone (item 2459) a service of the list that signs in with Dot's own client and takes no key, no client of
-  yours and no address (`phone` in `GET /api/mcp/servers`) is added too, from Connect apps: the system's sign-in sheet
+  yours and no address (`phone` in `GET /api/mcp/servers`) is added too, but never one that moves money (Stripe, PayPal,
+  Plaid, Mercury, Ramp: `moves_money`, added on the Mac) nor in place of a server of that name you added on the Mac
+  (item 2483); from Connect apps: the system's sign-in sheet
   opens the service's page, which comes back to `/oauth/callback` at the address the phone reaches Dot at
   (`[server] reach`), where the daemon trades the code and keeps the tokens, and the daemon then sends the sheet on to the app's
   own `dotnext://connect-apps/signed-in?server=…&outcome=…` (`back: "app"`), which ends it and carries no code and no

@@ -110,7 +110,8 @@ does and how it connects, who it is connected as, Disconnect with a confirmation
 connected app added on the Mac or from another agent, 1Password's token, an official sign-in). Connect takes the
 daemon's step: a Mac application's, a synced folder's and Dot's browser's sign-in (`POST /api/connections/{id}`) are
 started from the phone and finished on the Mac, where macOS asks or the page opens; a service of the list that signs in
-with Dot's own client (`phone` in `GET /api/mcp/servers`) is added and signed in to on the phone, in the system's
+with Dot's own client (`phone` in `GET /api/mcp/servers`; never a service that moves money, nor in place of a server
+added on the Mac, item 2483) is added and signed in to on the phone, in the system's
 sign-in sheet, and authorized again there once its sign-in ran out (item 2459); any other connected app, an official
 sign-in and 1Password's token are refused to a phone's key (item 678, `on_this_mac`), so their Connect says "Finish on
 your Mac" on the row and names the Mac's page in the detail. A Disconnect of a sign-in the provider did not end shows

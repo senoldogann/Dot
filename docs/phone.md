@@ -60,7 +60,8 @@ every setting and where it stands is in [roadmap/2205.md](../roadmap/2205.md)); 
 is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
 with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
 on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect. A service of
-the list that signs in with Dot's own client is added and signed in to on the phone, in the system's sign-in sheet,
+the list that signs in with Dot's own client and moves no money (payment and banking services are added on the Mac,
+item 2483) is added and signed in to on the phone, in the system's sign-in sheet,
 whose code comes back to the Mac's daemon, which keeps the sign-in, and is authorized again there once its sign-in ran
 out (item 2459); its row's pill says Connect, Connecting, Connected or Authorize, and the search lists apps, skills and
 installed plugins (items 2460 and 2473), as the web's Connectors does. A service connected there is offered to the
@@ -505,7 +506,8 @@ cannot open another way in, nor close yours. Nor can it widen for good what runs
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
 command at each start of the daemon), but a service of the list that signs in with Dot's own client and takes no key,
 no client and no address (item 2459: its server runs nothing on the Mac, the sign-in is yours to give in the sheet, and
-Disconnect on either side takes it back), or one another agent of the Mac set up, switch Dot's safe box for commands or its
+Disconnect on either side takes it back), unless it moves money or would replace a server you added on the Mac (item
+2483), or one another agent of the Mac set up, switch Dot's safe box for commands or its
 extra checker (the typed judge) off, add or switch on a rule that lets steps through
 (allow, pre-approved), delete or
 switch off a rule that asks, delete or switch off an allow rule that a pre-approved rule after it would stand in for
