@@ -250,6 +250,43 @@ def _done(answer: str) -> RunOutcome:
     return RunOutcome(status="done", result=answer, needs="")
 
 
+def _held_write(name: str, path: str) -> ToolOutcome:
+    """A write whose tool read the file back and found the bytes it wrote (item 2568)."""
+    return _ran(name, "write", path, ok("Wrote 5 bytes").model_copy(update={"read_back": True}), (), {"path": path})
+
+
+def test_a_write_its_tool_read_back_leaves_no_act_and_is_a_look_at_that_file_alone() -> None:
+    """Item 2568: ``write_file`` and ``edit_file`` read their file back and mark their result so; such a write is held
+    by its own record and shows what the file holds, closing an act a write of another tool left on it. The mark, not
+    the tool's name, is what counts: the same tool's write with no read-back stays open."""
+    assert _open([_held_write("edit_file", "/w/app.js"), _held_write("write_file", "/w/notes.md")]) == ()
+    assert [act.target for act in _open([_ran("write_file", "write", "/w/app.js", ok("Wrote"), (), {})])] == [
+        "/w/app.js"
+    ]
+    other: ToolOutcome = _ran("write", "write", "/w/app.js", ok("Wrote"), (), {"filePath": "/w/app.js"})
+    assert _open([other, _held_write("edit_file", "/w/app.js")]) == ()
+    assert [act.target for act in _open([other, _held_write("edit_file", "/w/other.js")])] == ["/w/app.js"]
+
+
+def test_with_its_writes_read_back_a_run_is_still_sent_back_for_a_page_a_screen_or_a_write_with_no_read_back() -> None:
+    """Item 2568 closes the file writes that read themselves back and nothing else of item 2096: a press on a page, an
+    input on the screen and a write whose result carries no read-back still send a finish back, then end it not
+    verified."""
+    held: list[ToolOutcome] = [_held_write("edit_file", "/w/app.js"), _held_write("write_file", "/w/notes.md")]
+    assert evidence_end(with_outcomes(new_facts(), held), _done("Done."), False) is None
+    unseen: ToolResult = ToolResult(text="ok", images=(), is_error=False, tally=_UNCHECKED)
+    for act in (
+        _browser("browser_act", "browser_click", unseen),
+        _ran("desktop_act", "desktop_input", "TextEdit", ok("typed"), (), {}),
+        _write("/w/redirected.txt"),
+    ):
+        facts: RunFacts = with_outcomes(new_facts(), [*held, act])
+        sent: RunOutcome | SendBack | None = evidence_end(facts, _done("Done."), False)
+        assert isinstance(sent, SendBack), act.call.name
+        ended: RunOutcome | SendBack | None = evidence_end(facts, _done("Done."), True)
+        assert isinstance(ended, RunOutcome) and classify_ending(ended.status, ended.result) == "unverified"
+
+
 def test_the_end_sends_a_finish_with_open_acts_back_once_then_ends_it_not_verified() -> None:
     facts: RunFacts = with_outcomes(new_facts(), [_write("/w/report.md")])
     first: RunOutcome | SendBack | None = evidence_end(facts, _done("Done: /w/report.md"), False)

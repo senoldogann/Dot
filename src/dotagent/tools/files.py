@@ -357,6 +357,45 @@ def atomic_write_bytes(path: Path, data: bytes, journal: JournalTarget) -> int:
     return len(data)
 
 
+def _held_bytes(path: Path) -> bytes:
+    """The bytes the regular file at the resolved ``path`` holds, opened as ``read_file`` opens it (:func:`_opened`).
+    Blocking."""
+    with os.fdopen(_opened(path), "rb") as handle:
+        return handle.read()
+
+
+def read_back(path: Path, data: bytes) -> None:
+    """Read the file at ``path`` back from disk after a write and raise unless it holds ``data``, the very bytes the
+    write meant to put there (item 2568): a write so read back is held by its own record, and one that is not is a
+    failed call, never a quiet success. It says that the bytes landed, not that they are the right ones. Blocking."""
+    try:
+        held: bytes = _held_bytes(path)
+    except ToolExecutionError as exc:
+        raise ToolExecutionError(
+            "the file could not be read back after the write, so the write is not shown to have held; read it",
+            {"path": str(path), "written_bytes": len(data), "error": exc.message},
+        ) from exc
+    if held != data:
+        raise ToolExecutionError(
+            "the file read back after the write does not hold the bytes written (something else changed it, or the "
+            "disk did not keep them); read it, and write it again if it is wrong",
+            {"path": str(path), "written_bytes": len(data), "read_bytes": len(held)},
+        )
+
+
+def held_write(text: str) -> ToolResult:
+    """The result of a write that :func:`read_back` found held: its own record, so it leaves no act open (item 2568)."""
+    return ok(text).model_copy(update={"read_back": True})
+
+
+def _write_blocking(path: Path, content: str, journal: JournalTarget) -> int:
+    """Write ``content`` to ``path`` (:func:`atomic_write`) and read it back (:func:`read_back`): the bytes written."""
+    data: bytes = content.encode("utf-8")
+    written: int = atomic_write_bytes(path, data, journal)
+    read_back(path, data)
+    return written
+
+
 class WriteFileArgs(ToolArgs):
     path: str = Field(description="File to create or overwrite. Parent directories are created.")
     # Read by the name Anthropic's text editor tool gives it too (item 1902): Claude models sent ``file_text`` five
@@ -372,8 +411,9 @@ def _write_file_tool() -> RegisteredTool:
 
     async def run(args: WriteFileArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         path: Path = Path(authorized.target)
-        written: int = await asyncio.to_thread(atomic_write, path, args.content, journal_for(ctx, "write_file"))
-        return ok(f"Wrote {written} bytes ({args.content.count(chr(10)) + 1} lines) to {path}")
+        written: int = await asyncio.to_thread(_write_blocking, path, args.content, journal_for(ctx, "write_file"))
+        lines: int = args.content.count(chr(10)) + 1
+        return held_write(f"Wrote {written} bytes ({lines} lines) to {path}; read back, the file holds them")
 
     return make_path_tool(
         name="write_file",
@@ -472,8 +512,11 @@ def _edit_blocking(path: Path, old: str, new: str, replace_all: bool, journal: J
             {"path": str(path), "at_lines": at_lines},
         )
     updated: str = text.replace(old, new) if replace_all else text.replace(old, new, 1)
-    atomic_write(path, updated, journal)
-    return f"Edited {path}: replaced {occurrences if replace_all else 1} occurrence(s)"
+    _write_blocking(path, updated, journal)
+    return (
+        f"Edited {path}: replaced {occurrences if replace_all else 1} occurrence(s); read back, the file holds the "
+        "change"
+    )
 
 
 def _edit_file_tool() -> RegisteredTool:
@@ -490,7 +533,7 @@ def _edit_file_tool() -> RegisteredTool:
             journal_for(ctx, "edit_file"),
             ctx.workspace,
         )
-        return ok(message)
+        return held_write(message)
 
     return make_path_tool(
         name="edit_file",

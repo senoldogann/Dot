@@ -1404,16 +1404,24 @@ class _PostArgs(ToolArgs):
     label: str = Field(description="The control to press.")
 
 
-_BROWSER_FLAGS: dict[str, tuple[str, ...]] = {"Post": ("public_post",), "Pay now": ("financial",), "Save": ()}
+_BROWSER_FLAGS: dict[str, tuple[str, ...]] = {
+    "Post": ("public_post",),
+    "Pay now": ("financial",),
+    "Save": (),
+    "Like": (),
+}
 
 
 # What the stand-in browser's press says it saw: its one step held (item 2096 reads it as the look after the act).
 _SEEN: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=0)
+# What it says of a press of "Like": the step went through with nothing checked, an act only a later look can prove.
+_UNSEEN: StepTally = StepTally(verified=0, contradicted=0, uncertain=0, not_checked=1, failed=0)
 
 
 def _fake_browser() -> RegisteredTool:
     """A browser that presses nothing: it classifies a press by the control's label, as the real one does, and says
-    that it saw the press take, as the real one's tally does for a step whose check held (item 1744)."""
+    that it saw the press take, as the real one's tally does for a step whose check held (item 1744), but of "Like",
+    whose step it says went through with nothing checked."""
 
     def classify(args: _PostArgs, ctx: ToolContext) -> ActionInfo:
         return ActionInfo(
@@ -1426,7 +1434,8 @@ def _fake_browser() -> RegisteredTool:
         )
 
     async def run(args: _PostArgs, ctx: ToolContext) -> Any:
-        return ToolResult(text=f"pressed {args.label}", images=(), is_error=False, tally=_SEEN)
+        tally: StepTally = _UNSEEN if args.label == "Like" else _SEEN
+        return ToolResult(text=f"pressed {args.label}", images=(), is_error=False, tally=tally)
 
     return make_tool(
         name="browser_act",
@@ -1617,11 +1626,15 @@ async def test_a_yolo_or_free_run_asks_about_the_payment_alone(
 async def test_a_run_that_never_looks_at_its_act_ends_not_verified_and_asks_nothing(
     loop_factory: Callable[..., Any], approvals: ApprovalMode, free: bool
 ) -> None:
-    """Item 2096 changes the end a run reaches, not what it may do: a yolo or free run that writes a file and finishes
-    without a look is sent back once and then ends not verified, its answer kept, and neither the reminder nor the end
-    asks the owner anything."""
+    """Item 2096 changes the end a run reaches, not what it may do: a yolo or free run that presses a control of a page
+    and finishes without a look is sent back once and then ends not verified, its answer kept, and neither the reminder
+    nor the end asks the owner anything. Its file write is no such act: ``write_file`` reads its file back (item
+    2568)."""
     loop: Loop = await loop_factory(
-        [*_script(_turn("write_file", path="note.txt", content="hi")), _turn("finish", answer="Done.", success=True)],
+        [
+            *_script(_turn("write_file", path="note.txt", content="hi"), _turn("browser_act", label="Like")),
+            _turn("finish", answer="Done.", success=True),
+        ],
         free,
     )
     run: RunRecord = await _start(loop, approvals)

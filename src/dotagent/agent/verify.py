@@ -360,14 +360,17 @@ def _looks_at_screen(action: ActionInfo, result: ToolResult) -> bool:
 
 def _closes(act: OpenAct, action: ActionInfo, tool: str, result: ToolResult, check_passed: bool) -> bool:
     """Whether a successful call of ``tool`` classified as ``action``, which returned ``result``, is the look that shows
-    ``act`` held: a read of the file, a command that names it or prints lines of it, a check that ran as a command and
-    passed; a read of a page of the same site, a script there that only reads (:func:`script_reads`), or a later act
-    there whose own tally saw each step hold; a look at the same screen, the Mac's or the iPhone's, or such an act on
-    it."""
+    ``act`` held: a read of the file, a write of it that its tool read back (item 2568), a command that names it or
+    prints lines of it, a check that ran as a command and passed; a read of a page of the same site, a script there
+    that only reads (:func:`script_reads`), or a later act there whose own tally saw each step hold; a look at the same
+    screen, the Mac's or the iPhone's, or such an act on it."""
     match act.kind:
         case "file":
+            same_file: bool = os.path.normpath(action.target) == os.path.normpath(act.target)
             return (
-                (action.kind == "read" and os.path.normpath(action.target) == os.path.normpath(act.target))
+                (action.kind == "read" and same_file)
+                # A write that read its file back (item 2568) saw what the file now holds.
+                or (action.kind == "write" and result.read_back and same_file)
                 or (
                     action.kind == "shell"
                     and (_names_file(action.target, act.target) or _shows_lines_of(result.text, act.target))
@@ -392,19 +395,24 @@ def _closes(act: OpenAct, action: ActionInfo, tool: str, result: ToolResult, che
             )
 
 
-def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct | None:
-    """The act a successful call classified as ``action`` leaves open, or ``None``: one its own record proves (a
-    command, a message sent, a value fetched, an act whose tally says each step held, a picture its tool showed the
-    model as it wrote it, a script in the page that only read it) leaves none."""
+def _opened(action: ActionInfo, tool: str, result: ToolResult) -> OpenAct | None:
+    """The act a successful call classified as ``action``, which returned ``result``, leaves open, or ``None``: one its
+    own record proves (a command, a message sent, a value fetched, an act whose tally says each step held, a write its
+    tool read back and found held, a picture its tool showed the model as it wrote it, a script in the page that only
+    read it) leaves none."""
+    tally: StepTally | None = result.tally
     if (
         action.kind == "write"
+        and not result.read_back
         and "self_change" not in action.flags
         and tool not in _OWN_RECORD_WRITES
         and tool not in _SHOWN_WRITES
     ):
         # A change of Dot's own files (a theme, its settings) is its tool's own record: what holds them is sealed from
         # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``), and a
-        # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture.
+        # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture. So
+        # is a write whose tool read the file back and found the bytes it wrote (``read_back``, item 2568): the bytes
+        # landed; whether they are right is the goal check's to judge, as it was after a read.
         return OpenAct(kind="file", tool=tool, target=action.target)
     if action.kind in ("browser_input", "browser_click") and not _act_held(tally) and not script_reads(action):
         return OpenAct(kind="page", tool=tool, target=_whole(action.target))
@@ -422,7 +430,7 @@ def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result:
         return acts
     check_passed: bool = action.kind == "shell" and runs_check(action.target)
     kept: list[OpenAct] = [act for act in acts if not _closes(act, action, tool, result, check_passed)]
-    made: OpenAct | None = _opened(action, tool, result.tally)
+    made: OpenAct | None = _opened(action, tool, result)
     if made is not None:
         kept = [*(act for act in kept if act != made), made]
     return tuple(kept[-_OPEN_KEPT:])
