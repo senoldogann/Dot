@@ -103,6 +103,8 @@ struct DraftCard: View {
                 let shown: DraftWords = words(of: draft)
                 if let mailbox = draft.mailbox {
                     field(String(localized: "Goes from", comment: "Draft card: the account of the owner's the email goes from"), "\(mailbox.account) (\(mailbox.name))")
+                } else if mail {
+                    field(String(localized: "Goes from", comment: "Draft card: the account of the owner's the email goes from"), String(localized: "Apple Mail's default account", comment: "Draft card: an email Mail on the Mac sends, from the account Mail sends from by default"))
                 }
                 field(String(localized: "To", comment: "Draft card: the recipients"), shown.to.joined(separator: ", "))
                 if !shown.cc.isEmpty { field(String(localized: "Cc", comment: "Draft card: the copied recipients"), shown.cc.joined(separator: ", ")) }

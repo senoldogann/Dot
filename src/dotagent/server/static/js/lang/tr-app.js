@@ -534,6 +534,7 @@ export const TR_APP = {
   "drafts.edit": "Düzenle",
   "drafts.from": "Kimden",
   "drafts.fromMailbox": "{account} ({name})",
+  "drafts.fromMail": "Apple Mail'in varsayılan hesabı",
   "drafts.openInGmail": "Gmail'de aç",
   "drafts.openInOutlook": "Outlook'ta aç",
   "drafts.lengthDraftsWaitTickThe": "{length} taslak bekliyor: birlikte gönderilecekleri işaretleyin",

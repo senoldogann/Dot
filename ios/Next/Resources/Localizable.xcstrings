@@ -3118,6 +3118,17 @@
         }
       }
     },
+    "Apple Mail's default account": {
+      "comment": "Draft card: an email Mail on the Mac sends, from the account Mail sends from by default",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Mail'in varsayılan hesabı"
+          }
+        }
+      }
+    },
     "Applies on your Mac within a second.": {
       "comment": "Maintenance: when a desktop app setting takes effect",
       "localizations": {

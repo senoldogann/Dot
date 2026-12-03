@@ -325,6 +325,7 @@ TR: dict[str, str] = {
     "Your answers go into its instructions. Leave one empty to skip it.": "Cevapların talimatlarına eklenir. Atlamak için boş bırak.",
     # A draft in the owner's own Gmail or Outlook (item 2047).
     "Goes from": "Gönderen hesap",
+    "Apple Mail's default account": "Apple Mail'in varsayılan hesabı",
     "Open in Gmail": "Gmail'de aç",
     "Open in Outlook": "Outlook'ta aç",
     "It goes out from %@ as it stands on the card.": "Karttaki haliyle %@ hesabından gönderilir.",
