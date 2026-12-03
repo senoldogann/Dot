@@ -46,6 +46,7 @@ from dotagent.evals.types import EvalTask, ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatRequest, DeltaSink, Message, ModelReply, assistant_message, user_message
 from dotagent.memory.service import SavedMemory, save_memory, update_memory_note, words_only
+from dotagent.notify.push import PushMessage, push_message
 from dotagent.opencode.bridge import Door, ToolBridge
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler.notices import said_nothing_new
@@ -427,6 +428,40 @@ async def test_a_finish_in_goal_mode_goes_to_the_goal_check_which_sends_the_run_
     ]
     first: str = await asyncio.to_thread((room.record / "first.json").read_text, encoding="utf-8")
     assert "The goal check does not accept this ending yet" not in first
+
+
+async def test_a_goal_the_check_finds_blocked_tells_the_owner_it_is_blocked(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2516: a run on the plan whose goal check finds the goal cannot be reached from here ends with
+    ``goal_blocked`` on its ``run_finished``, as one of Dot's own loop does, so that the owner's phone is told the task
+    is blocked. Before, the end the check settled was rebuilt field by field and the flag was lost."""
+
+    async def check(request: GoalRequest) -> GoalVerdict:
+        return GoalVerdict(decision="blocked", reason="The service it needs is down.", unproven_steps=())
+
+    monkeypatch.setattr(run_module, "_checker_of", lambda agent: check)
+    started: RunRecord = await room.manager.start(
+        "How are you: finish then restate.",
+        "task",
+        MODEL,
+        None,
+        "test",
+        None,
+        None,
+        "standard",
+        None,
+        "yolo",
+        True,
+        (),
+    )
+    async with asyncio.timeout(30):
+        ended: RunRecord = await room.manager.wait(started.id)
+    assert ended.status == "failed", ended.result
+    (finished,) = await room.runtime.store.events_of_kind(ended.id, "run_finished", 5)
+    assert finished.data.get("goal_blocked") is True, finished.data
+    notice: PushMessage | None = push_message(finished, ended)
+    assert notice is not None and notice.title == "A task is blocked", notice
 
 
 async def test_a_stop_ends_the_call_of_dots_tool_at_work_for_the_program(room: Room) -> None:
