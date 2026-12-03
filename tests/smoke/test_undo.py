@@ -129,6 +129,7 @@ async def test_dotx_undo_takes_back_the_file_changes_of_a_run_and_of_the_run_it_
                 "deleted": 2,
                 "folders": 1,
                 "left": 0,
+                "folders_left": 0,
             }
         ]
         assert (workspace / "notes.txt").read_text(encoding="utf-8") == "Helo, world\n"

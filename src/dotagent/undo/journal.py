@@ -6,14 +6,19 @@ per line, in the order of the changes) and ``<run id>/backups/<seq>`` (the copie
 The file tools of a run never run in parallel, so a journal has one writer at a time.
 """
 
+import fcntl
 import hashlib
 import os
 import shutil
 import stat
+import threading
 import time
 import unicodedata
+from collections import OrderedDict
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from pydantic import ValidationError
 
@@ -25,6 +30,10 @@ JOURNAL_FILE: str = "journal.jsonl"
 _BACKUPS_DIR: str = "backups"
 _PRIVATE_DIR: int = 0o700
 _PRIVATE_FILE: int = 0o600
+# How far back from its end a journal is read at a time to find its last whole line.
+_TAIL_BYTES: int = 4096
+# How many journals' summaries are kept in memory (item 2495): those of the runs writing now, and a few more.
+_SUMMARIES_KEPT: int = 64
 
 
 class JournalTarget(FrozenModel):
@@ -106,12 +115,82 @@ def read_journal(directory: Path) -> list[JournalEntry]:
     return entries
 
 
+@dataclass(frozen=True, slots=True)
+class _FileMark:
+    """Which journal file a summary was taken of, and as what: its inode, its length and when it last changed."""
+
+    inode: int
+    length: int
+    changed_ns: int
+
+
+def _mark(status: os.stat_result) -> _FileMark:
+    return _FileMark(inode=status.st_ino, length=status.st_size, changed_ns=status.st_mtime_ns)
+
+
+@dataclass(frozen=True, slots=True)
+class _Summary:
+    """What noting the next change needs of a journal (item 2495): the journal file as its last change left it, how
+    many changes it holds, the paths they changed and how many bytes their copies took."""
+
+    mark: _FileMark | None
+    count: int
+    paths: frozenset[str]
+    copied: int
+
+
+_summaries: OrderedDict[Path, _Summary] = OrderedDict()
+_summaries_lock: threading.Lock = threading.Lock()
+
+
+def _summary_of(entries: Sequence[JournalEntry]) -> _Summary:
+    return _Summary(
+        mark=None,
+        count=len(entries),
+        paths=frozenset(entry.path for entry in entries),
+        copied=sum(entry.copied for entry in entries),
+    )
+
+
+def _with_entry(summary: _Summary, entry: JournalEntry, mark: _FileMark) -> _Summary:
+    return _Summary(
+        mark=mark,
+        count=summary.count + 1,
+        paths=summary.paths | {entry.path},
+        copied=summary.copied + entry.copied,
+    )
+
+
+def _summary(directory: Path) -> _Summary:
+    """The summary of the journal in ``directory``: the one kept from its last change while the journal is still the
+    file that change left, its inode, length and time of change the same, else read from the journal whole. Called
+    with the journal locked (:func:`_note_locked`), so no other writer appends meanwhile. Blocking."""
+    journal: Path = directory / JOURNAL_FILE
+    try:
+        now: _FileMark | None = _mark(journal.stat())
+    except FileNotFoundError:
+        now = None
+    with _summaries_lock:
+        kept: _Summary | None = _summaries.get(journal)
+    if kept is not None and now is not None and kept.mark == now:
+        return kept
+    return _summary_of(read_journal(directory))
+
+
+def _keep(journal: Path, summary: _Summary) -> None:
+    with _summaries_lock:
+        _summaries[journal] = summary
+        _summaries.move_to_end(journal)
+        while len(_summaries) > _SUMMARIES_KEPT:
+            _summaries.popitem(last=False)
+
+
 def note_change(target: JournalTarget, path: Path, data: bytes) -> JournalEntry:
     """Note in the journal of ``target`` that ``path`` is about to hold ``data``, with a copy of what is there when this
     is the first change of the run to the path. Called before the change, which must not be made when this fails.
     Blocking."""
     try:
-        return _note(target, path, data)
+        return _note_locked(target, path, data)
     except (OSError, UndoError) as exc:
         raise UndoError(
             "the file was not changed: the change could not be noted in the journal of dotx undo",
@@ -119,16 +198,29 @@ def note_change(target: JournalTarget, path: Path, data: bytes) -> JournalEntry:
         ) from exc
 
 
+def _note_locked(target: JournalTarget, path: Path, data: bytes) -> JournalEntry:
+    """:func:`_note` with the journal locked (``flock``), so that two changes noted at once in one journal, by two
+    threads or two processes, are numbered, copied and appended one after the other: the summary each reads is the
+    journal the other left, never one taken between another's append and its mark."""
+    target.directory.mkdir(mode=_PRIVATE_DIR, parents=True, exist_ok=True)
+    descriptor: int = os.open(target.directory / JOURNAL_FILE, os.O_RDWR | os.O_CREAT, _PRIVATE_FILE)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        return _note(target, path, data)
+    finally:
+        os.close(descriptor)
+
+
 def _note(target: JournalTarget, path: Path, data: bytes) -> JournalEntry:
-    entries: list[JournalEntry] = read_journal(target.directory)
-    seq: int = len(entries)
+    summary: _Summary = _summary(target.directory)
+    seq: int = summary.count
     status: os.stat_result | None = _lstat(path)
     path = _as_held(path, status)
-    first: bool = all(entry.path != str(path) for entry in entries)
+    first: bool = str(path) not in summary.paths
     skipped: str | None = None
     copy: bytes | None = None
     if first and status is not None:
-        skipped = _why_no_copy(status, sum(entry.copied for entry in entries), target)
+        skipped = _why_no_copy(status, summary.copied, target)
         # Read with no link followed along the path, which is the one the tool was allowed to change (item 681): a link
         # a command put on it since would copy another file into the journal, which an undo writes back here.
         copy = read_regular(path) if skipped is None else None
@@ -152,7 +244,8 @@ def _note(target: JournalTarget, path: Path, data: bytes) -> JournalEntry:
         after=digest(data),
         size=len(data),
     )
-    _append(target.directory / JOURNAL_FILE, entry)
+    journal: Path = target.directory / JOURNAL_FILE
+    _keep(journal, _with_entry(summary, entry, _append(journal, entry)))
     return entry
 
 
@@ -220,15 +313,30 @@ def _write_private(path: Path, data: bytes) -> None:
         stream.write(data)
 
 
-def _append(journal: Path, entry: JournalEntry) -> None:
+def _append(journal: Path, entry: JournalEntry) -> _FileMark:
     """Add ``entry`` as the last line of ``journal``, once a last line cut short is dropped (:func:`read_journal`): the
-    entry would run into it otherwise."""
+    entry would run into it otherwise. Only the journal's end is read to find its last whole line. Returns the mark of
+    the journal as it left it."""
     descriptor: int = os.open(journal, os.O_RDWR | os.O_CREAT, _PRIVATE_FILE)
     with os.fdopen(descriptor, "r+b") as stream:
-        whole: int = stream.read().rfind(b"\n") + 1
-        stream.seek(whole)
+        stream.seek(_whole_lines_end(stream))
         stream.truncate()
         stream.write(entry.model_dump_json().encode("utf-8") + b"\n")
+        stream.flush()
+        return _mark(os.fstat(stream.fileno()))
+
+
+def _whole_lines_end(stream: BinaryIO) -> int:
+    """Where the last whole line of ``stream`` ends: just past its last line break, or 0 when it has none."""
+    position: int = stream.seek(0, os.SEEK_END)
+    while position > 0:
+        start: int = max(0, position - _TAIL_BYTES)
+        stream.seek(start)
+        found: int = stream.read(position - start).rfind(b"\n")
+        if found >= 0:
+            return start + found + 1
+        position = start
+    return 0
 
 
 def list_journals(root: Path) -> list[JournalFolder]:
