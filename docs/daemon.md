@@ -204,6 +204,8 @@ stream that fell so far behind that the daemon dropped its events reads the stor
 event it sent of that run (a few ids earlier, for events stored at once; not one id for all the runs, as a run a `dotx`
 command drives reaches the bus late), not from the id the page asked from, so that a long run's whole history is not read
 and passed over at each drop; a run that joined meanwhile, or has sent nothing yet, is read from the start (item 1313).
+The daemon finds runs driven by other processes in an index of occupied runs, in creation order, so the history of
+finished runs does not slow down its polling (item 2511).
 A run's stream hears the events of its own runs (the run and the helpers it queued, which join as their queuing is
 published) and no other run's, and writes what came together in one piece (item 2197): with six runs streaming,
 each stream had woken for every run's words, its queue overflowed and each loss read the store again. What a model

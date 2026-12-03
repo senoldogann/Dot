@@ -185,6 +185,8 @@ from dotagent.tools.team import TEAM_SOURCE
 
 # How many help texts one SELECT asks for by text (SQLite binds up to 32,766 values a statement).
 _HELP_VECTORS_ASKED: int = 500
+# Working states plus ``ending``: a run whose end is decided still occupies its chat and can still be closed.
+_OCCUPIED_SQL: str = ", ".join(f"'{status}'" for status in sorted(OCCUPIED_STATUSES))
 
 # ``campaigns``, ``campaign_entries``, ``runs.campaign_id`` and ``approvals.scope_campaign_id`` are written by nothing
 # since item 2309 removed campaigns, and read by nothing but the kept steps' queries, which match
@@ -1887,7 +1889,11 @@ def _statements(script: str) -> tuple[str, ...]:
     return tuple(statements)
 
 
-_SCHEMA_STATEMENTS: tuple[str, ...] = _statements(_SCHEMA)
+_SCHEMA_STATEMENTS: tuple[str, ...] = (
+    *_statements(_SCHEMA),
+    # The relay polls in creation order and has no need to visit ended runs.
+    f"CREATE INDEX IF NOT EXISTS runs_occupied ON runs(created_at, id) WHERE status IN ({_OCCUPIED_SQL})",
+)
 
 
 async def _schema_version(connection: aiosqlite.Connection) -> int:
@@ -2080,8 +2086,6 @@ _STEP_DID_NOT_END: str = "the step did not end"
 _WORKING_SQL: str = ", ".join(f"'{status}'" for status in sorted(WORKING_STATUSES))
 # The states a run moves between while it works, as SQL: ``ending`` is not one, so nothing moves a run back from it.
 _MOVING_SQL: str = ", ".join(f"'{status}'" for status in sorted(get_args(WorkingStatus)))
-# Working states plus ``ending``: a run whose end is decided still occupies its chat and can still be closed.
-_OCCUPIED_SQL: str = ", ".join(f"'{status}'" for status in sorted(OCCUPIED_STATUSES))
 # Whether the run of the bound id works (item 1047).
 _RUN_WORKS_SQL: str = f"EXISTS (SELECT 1 FROM runs WHERE runs.id = ? AND runs.status IN ({_WORKING_SQL}))"
 
@@ -4597,11 +4601,10 @@ class Store:
     async def working_runs_of_others(self, owner: str) -> list[WorkingRun]:
         """The runs at work that processes other than ``owner`` drive (``dotx`` commands, for the daemon), oldest
         first."""
-        working: tuple[RunStatus, ...] = tuple(sorted(OCCUPIED_STATUSES))
         rows = await self._all(
             "SELECT id, thread_id, owner FROM runs WHERE owner IS NOT NULL AND owner != ?"
-            f" AND status IN ({','.join('?' * len(working))}) ORDER BY created_at, id",
-            (owner, *working),
+            f" AND status IN ({_OCCUPIED_SQL}) ORDER BY created_at, id",
+            (owner,),
         )
         return [
             WorkingRun(run_id=str(row["id"]), thread_id=str(row["thread_id"]), owner=str(row["owner"])) for row in rows
