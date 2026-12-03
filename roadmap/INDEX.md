@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
+| [2544](2544.md) | done | 2026-12-03 | Skip invalid themes |
 | [2543](2543.md) | done | 2026-12-03 | Scan hidden plugin text |
 | [2542](2542.md) | done | 2026-12-03 | Redact MCP failures |
 | [2541](2541.md) | done | 2026-12-03 | Mask quoted passwords |
