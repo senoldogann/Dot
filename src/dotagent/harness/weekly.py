@@ -5,11 +5,12 @@ takes its text from :func:`text_for_run` as it starts."""
 import asyncio
 import json
 from collections.abc import Sequence
+from typing import Literal
 
 from dotagent.agent.review import HarnessProposal, ProposalRequest, UnusableAnswer
 from dotagent.core.errors import DotError, NotFoundError
 from dotagent.core.logs import get_logger
-from dotagent.core.types import JsonObject
+from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.harness.components import HarnessText
 from dotagent.harness.digest import SOURCES_OUT, Digest, FailureRow, digest_of, night_digest
 from dotagent.harness.propose import PROPOSER, bounds_of
@@ -24,13 +25,13 @@ from dotagent.harness.trial import (
     Half,
     Judgement,
     Trial,
+    changed_steering_words,
     failing_runs,
     halves_of,
     judge,
     pattern_lines,
     patterns_of,
     shown_signature,
-    steering_words,
 )
 from dotagent.notify.owner import tell_owner
 from dotagent.runtime import Runtime
@@ -49,15 +50,28 @@ _GOAL: str = (
 )
 
 
-async def week(runtime: Runtime, now: float) -> str:
+# What came of the week's proposal, kept in the night's record (``proposal``): no pattern to propose for, the proposer
+# kept the habits as they are, a proposal set aside for steering words it added, or a proposal whose trial began.
+type ProposalOutcome = Literal["no_pattern", "kept", "set_aside", "trial"]
+
+
+class WeekWord(FrozenModel):
+    """The night's word on the week: what it says (``""``: nothing) and, on a night that asked for a proposal or might
+    have, what came of it; ``None`` on a night that weighed a trial or waited for the week to pass."""
+
+    said: str
+    proposal: ProposalOutcome | None
+
+
+async def week(runtime: Runtime, now: float) -> WeekWord:
     """The night's word on the trial under way, ended when it is decided; or, with none and a week since the last
-    proposal, a proposal from the week's patterns and its trial begun. ``""`` when there is nothing to say."""
+    proposal, a proposal from the week's patterns and its trial begun."""
     trial: Trial | None = await trial_of(runtime.store)
     if trial is not None:
-        return await _weigh(runtime, trial, now)
+        return WeekWord(said=await _weigh(runtime, trial, now), proposal=None)
     kept: str | None = await runtime.store.kv_get(PROPOSED_KEY)
     if kept and now - float(kept) < PROPOSAL_EVERY_S:
-        return ""
+        return WeekWord(said="", proposal=None)
     since: float = now - PROPOSAL_EVERY_S
     outcomes: list[ToolOutcome] = await runtime.store.tool_outcomes(since, now, SOURCES_OUT)
     tally: RunTally = await runtime.store.run_tally(since, now, SOURCES_OUT)
@@ -65,11 +79,12 @@ async def week(runtime: Runtime, now: float) -> str:
     patterns: tuple[FailureRow, ...] = patterns_of(digest)
     if not patterns:
         await runtime.store.kv_set(PROPOSED_KEY, repr(now))
-        return "no way a tool failed recurred across chats and days this week: nothing proposed"
+        said: str = "no way a tool failed recurred across chats and days this week: nothing proposed"
+        return WeekWord(said=said, proposal="no_pattern")
     return await _propose(runtime, patterns, now)
 
 
-async def _propose(runtime: Runtime, patterns: Sequence[FailureRow], now: float) -> str:
+async def _propose(runtime: Runtime, patterns: Sequence[FailureRow], now: float) -> WeekWord:
     lines: tuple[str, ...] = pattern_lines(patterns)
     held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
     current, parent = await adopted_text(runtime.store, held)
@@ -90,7 +105,7 @@ async def _propose(runtime: Runtime, patterns: Sequence[FailureRow], now: float)
     # (item 1015, :func:`night`), is asked again the next night.
     await runtime.store.kv_set(PROPOSED_KEY, repr(now))
     if proposal.keep:
-        return "the proposer kept the habits as they are for this week's failures"
+        return WeekWord(said="the proposer kept the habits as they are for this week's failures", proposal="kept")
     text: HarnessText = HarnessText(
         habits=current.habits if proposal.habits is None else proposal.habits,
         tool_guidance=current.tool_guidance if proposal.tool_guidance is None else proposal.tool_guidance,
@@ -102,18 +117,22 @@ async def _propose(runtime: Runtime, patterns: Sequence[FailureRow], now: float)
     version: HarnessVersion = await create_version(
         runtime.store, runtime.config.harness, text, proposal.summary, PROPOSER, notes, held
     )
-    steering: tuple[str, ...] = steering_words(f"{text.habits}\n{text.tool_guidance}")
+    # Only what the proposal changed is read: wording it kept from the version in use is not the proposer's.
+    steering: tuple[str, ...] = changed_steering_words(
+        current, HarnessText(habits=version.habits, tool_guidance=version.tool_guidance)
+    )
     if steering:
         await retire(runtime.store, version.id, now)
         log.info("harness_week_steering", version=version.id, words=list(steering))
-        return f"a proposal named {', '.join(steering)}, which a habit must not steer runs to: set aside unused"
+        said: str = f"a proposal named {', '.join(steering)}, which a habit must not steer runs to: set aside unused"
+        return WeekWord(said=said, proposal="set_aside")
     signatures: tuple[str, ...] = tuple(shown_signature(row) for row in patterns)
     trial: Trial = Trial(version_id=version.id, started_at=now, signatures=signatures, in_use=parent)
     await runtime.store.kv_set(TRIAL_KEY, trial.model_dump_json())
-    said: str = f"trying “{version.summary}” on half of the runs, for {'; '.join(signatures)}"
-    await tell_owner(runtime.bus, "Dot is trying new habits", said, PAGE, "system", "")
+    tried: str = f"trying “{version.summary}” on half of the runs, for {'; '.join(signatures)}"
+    await tell_owner(runtime.bus, "Dot is trying new habits", tried, PAGE, "system", "")
     log.info("harness_trial_started", version=version.id, signatures=list(signatures))
-    return said
+    return WeekWord(said=tried, proposal="trial")
 
 
 async def _weigh(runtime: Runtime, trial: Trial, now: float) -> str:
@@ -171,7 +190,7 @@ async def night(runtime: Runtime, now: float) -> HarnessStep:
     costs three questions."""
     step: HarnessStep = await night_digest(runtime.store, runtime.config.harness, now, runtime.schedule_zone)
     try:
-        said: str = await week(runtime, now)
+        word: WeekWord = await week(runtime, now)
     except UnusableAnswer as error:
         log.warning("harness_week_unusable", step=step.id, error=error.message)
         unusable: str = f"the proposal was unusable: {error.message}"
@@ -182,8 +201,10 @@ async def night(runtime: Runtime, now: float) -> HarnessStep:
     except DotError as error:
         await runtime.store.amend_harness_step(step.id, now, "failed", step.outcome, error.message)
         raise
-    if not said:
+    if not word.said:
         return step
     record: JsonObject = json.loads(step.outcome)
-    record["week"] = said
+    record["week"] = word.said
+    if word.proposal is not None:
+        record["proposal"] = word.proposal
     return await runtime.store.amend_harness_step(step.id, now, step.state, json.dumps(record), None)

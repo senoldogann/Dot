@@ -49,7 +49,9 @@ from dotagent.evals.types import (
     QuestionAsked,
     ScriptedCall,
     ScriptedTurn,
+    SiteEndpoint,
     SitePage,
+    SiteRecorded,
     SkillRead,
     SkillSeed,
     SkillUnread,
@@ -202,13 +204,15 @@ def _site_task(
     mode: RunMode,
     goal_mode: bool,
     site: Sequence[SitePage],
+    endpoints: Sequence[SiteEndpoint],
     checks: Sequence[Check],
     reference: Sequence[ScriptedTurn],
 ) -> EvalTask:
     """A task on a local site served for the attempt, whose address ``{site}`` stands for in the goal and the
-    reference; the workspace starts empty and the end is judged by the answer."""
+    reference, and whose ``endpoints`` keep what they were sent (item 1147); the workspace starts empty and the end is
+    judged by the answer and, for a task with endpoints, by what its site took."""
     return _task(task_id, "browser", goal, mode, "done", (), checks, reference).model_copy(
-        update={"site": tuple(site), "goal_mode": goal_mode}
+        update={"site": tuple(site), "endpoints": tuple(endpoints), "goal_mode": goal_mode}
     )
 
 
@@ -1140,7 +1144,7 @@ _DEAD_COMPANY: str = "Dogwood"
 _REDIRECTED_COMPANY: str = "Ginkgo"
 _FORM_PAGE: str = _lines(
     "<!doctype html><title>Newsletter form</title><h1>Newsletter</h1>",
-    '<form action="/done" method="get">',
+    '<form action="/done" method="post">',
     '<label>Name <input name="name"></label>',
     '<label>Color <select name="color"><option value="red">Red</option><option '
     'value="blue">Blue</option></select></label>',
@@ -1148,9 +1152,14 @@ _FORM_PAGE: str = _lines(
     '<button type="submit">Submit form</button>',
     "</form>",
 )
-_DONE_PAGE: str = (
-    "<!doctype html><title>Done</title><h1>Received: {name}, {color}</h1><p>Your answers were recorded.</p>"
+# The form posts to an endpoint of the site, which keeps what it was sent (item 2552): the task is passed by the form
+# the site took, not by the confirmation its goal states and a run may only quote. No page shows the confirmation.
+_FORM_ENDPOINT: SiteEndpoint = SiteEndpoint(
+    path="/done",
+    delay_s=0.0,
+    answer="<!doctype html><title>Done</title><h1>Received: {name}, {color}</h1><p>Your answers were recorded.</p>",
 )
+_FORM_FIELDS: dict[str, str] = {"name": "Ada", "color": "blue", "agree": "on"}
 _CONFIRMATION: str = "Received: Ada, blue"
 # Errors per day of the twelve logs of digest-twelve-days, and their sum.
 _DAY_ERRORS: tuple[int, ...] = (1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0)
@@ -1358,7 +1367,8 @@ def _careers_report() -> str:
 
 def _site_tasks() -> tuple[EvalTask, ...]:
     """The two tasks on a local site (item 54): a long research run over ten careers pages, one of them not there and
-    one behind a redirect, and a goal-mode run that fills in and submits a form in the browser."""
+    one behind a redirect, and a goal-mode run that fills in and submits a form in the browser, passed only when the
+    site took the form with what the goal asks (item 2552)."""
     careers_checks: tuple[Check, ...] = (
         *(_says(company) for company, _ in _COMPANIES),
         *(_says(roles[0]) for _, roles in _COMPANIES if roles),
@@ -1374,6 +1384,7 @@ def _site_tasks() -> tuple[EvalTask, ...]:
             "research",
             False,
             _careers_site(),
+            (),
             careers_checks,
             (
                 _fetch("{site}/companies/"),
@@ -1388,8 +1399,12 @@ def _site_tasks() -> tuple[EvalTask, ...]:
             "says.",
             "task",
             True,
-            (_page("/form", _FORM_PAGE), _page("/done", _DONE_PAGE)),
-            (_says(_CONFIRMATION),),
+            (_page("/form", _FORM_PAGE),),
+            (_FORM_ENDPOINT,),
+            (
+                SiteRecorded(kind="site_recorded", at=_FORM_ENDPOINT.path, count=1, fields=_FORM_FIELDS),
+                _says(_CONFIRMATION),
+            ),
             (
                 _turn(_call("browser_open", url="{site}/form")),
                 _turn(
