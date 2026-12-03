@@ -652,7 +652,8 @@ insert its text into the draft. Review and edit the draft before sending it as a
 resources can be inserted. A starter with images, audio, or other non-text content shows an error.
 
 When an MCP call fails, Dot masks its error message and context before showing them to the model or recording
-connection diagnostics. The server address uses the same display form as Connectors, with the query and
+connection diagnostics. Successful results also mask values Dot holds in their text. The server address uses the same
+display form as Connectors, with the query and
 credentials removed.
 
 **A server that asks for input during a call** (MCP elicitation, item 2330). Dot's client says it can be asked, so a
