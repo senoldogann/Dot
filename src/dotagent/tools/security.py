@@ -12,6 +12,7 @@ a research run, that only observes, is refused (item 2536); listing the forms is
 import asyncio
 import html
 import re
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -48,6 +49,9 @@ _SPACING_S: float = 0.15
 _MAX_FORMS: int = 8
 _MAX_FIELDS: int = 8
 _EVIDENCE_CHARS: int = 180
+# The seconds the attempts may take (item 2538): within the tool's limit of 180, so that a slow host leaves a report of
+# what was sent and answered rather than a call cut with all of it lost.
+_BUDGET_S: float = 150.0
 
 # Payloads that ask a database a question without changing it: a quote to break the statement, a tautology to pass a
 # check, and a false one to tell a real answer from a page that looks the same either way.
@@ -164,6 +168,18 @@ class _Finding:
     kind: str
     where: str
     evidence: str
+
+
+@dataclass(frozen=True)
+class _Tally:
+    """What the attempts came to (item 2538): the findings, how many were sent and how many of those answered, the
+    first reason one got no answer (empty when every one did), and how many were not sent when the time ran out."""
+
+    findings: tuple[_Finding, ...]
+    sent: int
+    answered: int
+    failure: str
+    unsent: int
 
 
 @dataclass
@@ -434,29 +450,50 @@ def _render_forms(target: Target, page: FetchedDocument, forms: Sequence[_Form])
     return "\n".join(lines)
 
 
+def _verdict(planned: int, tally: _Tally) -> str:
+    """What the answers say of the forms when they showed no sign: a clean result only for the answers that came."""
+    if planned == 0:
+        return "No form here could be tried, so nothing was sent."
+    if tally.answered == 0:
+        return f"0 of {planned} attempt(s) were answered, so this scan says nothing of these forms."
+    if tally.answered < planned:
+        return (
+            "No sign of SQL injection, reflected XSS, a login bypass or default credentials in the "
+            f"{tally.answered} answer(s) that came; the {planned - tally.answered} other attempt(s) say nothing."
+        )
+    return "No sign of SQL injection, reflected XSS, a login bypass or default credentials in these forms."
+
+
 def _render(
     target: Target,
     page: FetchedDocument,
     forms: Sequence[_Form],
-    attempts: Sequence[_Attempt],
-    findings: Sequence[_Finding],
+    planned: int,
+    tally: _Tally,
     skipped: int,
 ) -> str:
     lines: list[str] = [
-        f"Security scan of {target.host}: {len(forms)} form(s) on {_path(page.url)}, {len(attempts)} attempt(s).",
+        f"Security scan of {target.host}: {len(forms)} form(s) on {_path(page.url)}, {tally.sent} attempt(s) sent, "
+        f"{tally.answered} answered.",
         "",
     ]
     for form in forms:
         names: str = ", ".join(field.name for field in form.fields) or "no named field"
         lines.append(f"  {_path(form.action)} ({form.method.upper()}): {names}")
     lines.append("")
-    if findings:
+    if tally.findings:
         lines.append("Findings")
         order: dict[str, int] = {"high": 0, "medium": 1, "low": 2}
-        for finding in sorted(findings, key=lambda item: order.get(item.severity, 3)):
+        for finding in sorted(tally.findings, key=lambda item: order.get(item.severity, 3)):
             lines.append(f"  [{finding.severity}] {finding.kind} — {finding.where}: {finding.evidence}")
     else:
-        lines.append("No sign of SQL injection, reflected XSS, a login bypass or default credentials in these forms.")
+        lines.append(_verdict(planned, tally))
+    if tally.sent > tally.answered:
+        lines.append("")
+        lines.append(f"{tally.sent - tally.answered} attempt(s) got no answer; the first: {_one_line(tally.failure)}.")
+    if tally.unsent:
+        lines.append("")
+        lines.append(f"{tally.unsent} attempt(s) were not sent: the scan's {_BUDGET_S:.0f} seconds ran out.")
     if skipped:
         lines.append("")
         lines.append(f"{skipped} form(s) posted to another host and were not tried.")
@@ -540,22 +577,40 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
     if args.depth == "forms":
         return mark_untrusted(ok(_render_forms(target, page, forms)))
     attempts: tuple[_Attempt, ...] = _attempts(forms, args.max_attempts, target.host)
+    skipped: int = sum(1 for form in forms if not _same_host(form.action, target.host))
+    tally: _Tally = await _try(ctx, attempts, limit)
+    report: str = _render(target, page, forms, len(attempts), tally, skipped)
+    if authority.program is not None:
+        report = f"{report}\nScope: {authority.program}{f' — {authority.note}' if authority.note else ''}"
+    shown: str = truncate_tail(report, ctx.output_chars)
+    # A scan none of whose attempts was answered tested nothing (item 2538): it fails, with what it sent and why.
+    return mark_untrusted(fail(shown) if attempts and tally.answered == 0 else ok(shown))
+
+
+async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int) -> _Tally:
+    """Send ``attempts`` one by one, a pause after each, until they are done or :data:`_BUDGET_S` is spent, and tell
+    what came of them: an attempt that got no answer is counted with its reason, never taken for a clean one."""
     findings: list[_Finding] = []
     seen: set[tuple[str, str]] = set()
-    skipped: int = sum(1 for form in forms if not _same_host(form.action, target.host))
+    sent: int = 0
+    answered: int = 0
+    failure: str = ""
+    started: float = time.monotonic()
     for attempt in attempts:
+        if time.monotonic() - started >= _BUDGET_S:
+            break
+        sent += 1
         answer: FetchedDocument | str = await _submit(ctx, attempt.form, attempt.data, limit)
+        await asyncio.sleep(_SPACING_S)
         if isinstance(answer, str):
+            failure = failure or answer
             continue
+        answered += 1
         finding: _Finding | None = _judge(attempt, answer, _answer_text(answer))
         if finding is not None and (finding.kind, finding.where) not in seen:
             seen.add((finding.kind, finding.where))
             findings.append(finding)
-        await asyncio.sleep(_SPACING_S)
-    report: str = _render(target, page, forms, attempts, findings, skipped)
-    if authority.program is not None:
-        report = f"{report}\nScope: {authority.program}{f' — {authority.note}' if authority.note else ''}"
-    return mark_untrusted(ok(truncate_tail(report, ctx.output_chars)))
+    return _Tally(tuple(findings), sent, answered, failure, len(attempts) - sent)
 
 
 def build_security_tool() -> RegisteredTool:
