@@ -8,7 +8,7 @@ import Foundation
 /// |----------------------------------------|----------|-----------------|----------|--------|
 /// | command, read/edit, wait, search, web, screen step (succeeded) | row | hidden | hidden | hidden |
 /// | the same, still running                | row      | row             | hidden   | hidden |
-/// | a failed tool                          | row      | row             | row      | hidden |
+/// | a failed tool                          | row      | row             | hidden   | hidden |
 /// | helper group (each helper's step)      | card     | card            | card     | hidden |
 /// | thinking (live as written, then the step's stored thinking) | row | row       | hidden   | hidden |
 /// | plan                                   | card     | card            | card     | hidden |
@@ -131,8 +131,8 @@ public struct WorkTally: Sendable, Equatable, Hashable {
 }
 
 /// A finished stretch of work folded to one line (plan §4.1): "Worked for 2m 14s · read 3 files, ran 2 commands".
-/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps (with "Show steps" off there is
-/// no fold at all, item 2128).
+/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps; in Hide all it starts closed
+/// and its tally still counts the failures (item 2469; with "Show steps" off there is no fold at all, item 2128).
 public struct WorkFold: Sendable, Equatable {
     public let id: String
     public let seconds: Int
@@ -853,7 +853,7 @@ func shows(_ category: Category, mode: ToolCallMode) -> Bool {
     case (.zen, .thought), (.hideAll, .thought): false
     case (_, .thought): true
     case (.hideSuccessful, .tool(let state)): state != .done
-    case (.hideAll, .tool(let state)): state == .failed
+    case (.hideAll, .tool): false
     case (.zen, _): false
     case (.hideSuccessful, _), (.hideAll, _): true
     }
@@ -891,7 +891,7 @@ func shaped(_ built: [Built], finished: Bool, mode: ToolCallMode) -> [Transcript
             .work(
                 WorkFold(
                     id: "f:\(stretch[0].item.id)", seconds: max(0, Int((end - start).rounded())), tally: tally, items: stretch.map(\.item),
-                    startsOpen: tally.failed > 0)))
+                    startsOpen: mode != .hideAll && tally.failed > 0)))
         stretch = []
     }
     for row in kept {
