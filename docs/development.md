@@ -244,6 +244,10 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   links to a file git does not track, or names a repository path, a `path::test`, a workflow or an `npm run` script
   that is not there; the owner's local files and `roadmap/INDEX.md`, listed in the test, and a placeholder
   (`roadmap/<n>.md`) are not held to it (item 2591).
+- *The owner's local files stay local.* `tests/unit/test_local_files_untracked.py` fails when git tracks `PLAN.md`,
+  anything under `reports/` or the root's `config.toml`, which `.gitignore` alone keeps out until a `git add -f`
+  (item 2592). `scripts/local_files.py check` fails a branch any commit of which adds one, as a file one commit adds
+  and the next deletes is still pushed; the gate's `guards` job and the pre-push hook run it.
 - *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
   `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
   --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull
