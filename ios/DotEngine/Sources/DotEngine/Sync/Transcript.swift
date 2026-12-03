@@ -26,9 +26,9 @@ import Foundation
 /// 1769); a command at work or one that failed stands alone. This filter keeps each of them a row.
 /// "Response streaming" off: the words and the thinking being written are not drawn; an answer appears once it is whole.
 /// Hide all and Zen draw one live line under the last message instead of the steps (`workNow`, item 1769): what the run
-/// does now ("Thinking", "Running swift test"); a tap on it shows the steps of the chat. Once a run ended, Hide all folds
-/// all of its steps into its "Worked for" line; Zen shows none.
-/// The answer's footer (copy, reaction, time) is on the run's final answer alone, once the run ended (`endedAt`).
+/// does now ("Thinking", "Running swift test"); a tap on it shows the steps of the chat. Once a run ended, neither Hide
+/// all nor Zen shows its steps, nor a "Worked for" line (item 2572); Show all and Hide successful fold them under it.
+/// The reactions that stand on the run's final answer show under it once the run ended (`endedAt`, item 2571).
 public enum ToolCallMode: String, CaseIterable, Codable, Sendable {
     case showAll
     case hideSuccessful
@@ -133,8 +133,8 @@ public struct WorkTally: Sendable, Equatable, Hashable {
 }
 
 /// A finished stretch of work folded to one line (plan §4.1): "Worked for 2m 14s · read 3 files, ran 2 commands".
-/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps; in Hide all it starts closed
-/// and its tally still counts the failures (item 2469; with "Show steps" off there is no fold at all, item 2128).
+/// `startsOpen`: whether it is drawn open, as one with a failed step is (Show all, Hide successful); Hide all and Zen draw
+/// no fold (item 2572), nor does "Show steps" off (item 2128).
 public struct WorkFold: Sendable, Equatable {
     public let id: String
     public let seconds: Int
@@ -903,11 +903,12 @@ let finishTool: String = "finish"
 /// The tools whose calls the transcript shows as their own rows instead (an ask's anchor, the plan's card).
 let silentTools: Set<String> = ["ask_user", "ask_secret", "update_plan", "mark_plan_step"]
 
-/// The rows of one run, filtered by `mode`, and folded when the run has ended. In Hide all an ended run's fold holds all
-/// of its steps (item 1769): the live line said the work while it ran, and the fold is the way to it afterwards.
+/// The rows of one run, filtered by `mode`, and folded when the run has ended. Hide all draws no fold (item 2572:
+/// the owner who hides the steps reads no "Worked for" line either): an ended run keeps the rows it showed while it
+/// worked; its steps are a tap on the live line away while it works, and in Show all or Hide successful after.
 func shaped(_ built: [Built], finished: Bool, mode: ToolCallMode) -> [TranscriptItem] {
-    let kept: [Built] = built.filter { shows($0.category, mode: finished && mode == .hideAll ? .showAll : mode) }
-    guard finished else { return kept.map(\.item) }
+    let kept: [Built] = built.filter { shows($0.category, mode: mode) }
+    guard finished, mode != .hideAll else { return kept.map(\.item) }
     var out: [TranscriptItem] = []
     var stretch: [Built] = []
     func flush() {
@@ -920,7 +921,7 @@ func shaped(_ built: [Built], finished: Bool, mode: ToolCallMode) -> [Transcript
             .work(
                 WorkFold(
                     id: "f:\(stretch[0].item.id)", seconds: max(0, Int((end - start).rounded())), tally: tally, items: stretch.map(\.item),
-                    startsOpen: mode != .hideAll && tally.failed > 0)))
+                    startsOpen: tally.failed > 0)))
         stretch = []
     }
     for row in kept {

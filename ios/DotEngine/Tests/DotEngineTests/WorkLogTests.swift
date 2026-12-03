@@ -94,7 +94,8 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(transcript(of: finished, pending: [], mode: .zen, streaming: true, context: .none).map(\.id), ["u:run_a", "r:run_a"])
     }
 
-    func testHideAllKeepsTheFailedStepFoldClosedAndShowsTheRunFailure() {
+    /// Item 2572: Hide all draws no "Worked for" line under a failed run either; the failure that ended it is its end line.
+    func testHideAllDrawsNoFoldForAFailedRunAndShowsTheRunFailure() {
         let finished: ChatProjection = chat(
             [run("run_a", status: "failed")],
             [
@@ -103,10 +104,7 @@ final class WorkLogTests: XCTestCase {
                     "error": .object(["message": .string("Command failed.")])]),
             ])
         let items: [TranscriptItem] = transcript(of: finished, pending: [], mode: .hideAll, streaming: true, context: .none)
-        guard items.count == 3, case .work(let fold) = items[1] else { return XCTFail("the steps fold and run end") }
-        XCTAssertFalse(fold.startsOpen)
-        XCTAssertEqual(fold.tally.failed, 1)
-        XCTAssertEqual(fold.items.map(\.id), ["t:c1"])
+        XCTAssertEqual(items.map(\.id), ["u:run_a", "e:run_a"], "no fold, no failed row")
         XCTAssertEqual(items.last, .ended(id: "e:run_a", status: "failed", detail: "Command failed."))
     }
 
@@ -421,18 +419,24 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(workNow(of: live, run: "run_a", stopping: false), .writing, "words in sight: the line steps aside")
     }
 
-    func testHideAllFoldsAllOfAnEndedRunsStepsSoTheyStayReachable() {
+    /// Item 2572, the owner's ask of 2026-12-03: with the steps hidden (Hide all) a finished run draws no "Worked for"
+    /// line; what it said on the way stays a message, as it stood while the run worked. Show all still folds the steps.
+    func testHideAllDrawsNoWorkedForLineOnceTheRunEnded() {
         let finished: ChatProjection = chat(
             [run("run_a", status: "done")],
             [
                 event(9, "assistant", ["text": .string(""), "thinking": .string("Read the hosts file first."), "step": .int(1)]),
                 call(10, "r1", "read_file"), result(20, "r1", ok: true),
+                event(30, "assistant", ["text": .string("The hosts file is fine; now the logs."), "step": .int(2)]),
+                call(40, "r2", "read_file"), result(50, "r2", ok: true),
                 event(150, "run_finished", ["status": .string("done"), "result": .string("All done")]),
             ])
         let items: [TranscriptItem] = transcript(of: finished, pending: [], mode: .hideAll, streaming: true, context: .none)
-        XCTAssertEqual(items.map(\.id), ["u:run_a", "f:th:run_a:1", "r:run_a"], "the fold, then the answer")
-        guard case .work(let fold) = items[1] else { return XCTFail("the steps fold") }
-        XCTAssertEqual(fold.items.map(\.id), ["th:run_a:1", "t:r1"], "the thought and the successful read are in it")
+        XCTAssertEqual(items.map(\.id), ["u:run_a", "a:30", "r:run_a"], "no fold: the words on the way, then the answer")
+        XCTAssertFalse(items.contains { if case .work = $0 { true } else { false } })
+        XCTAssertEqual(
+            transcript(of: finished, pending: [], mode: .showAll, streaming: true, context: .none).map(\.id), ["u:run_a", "f:th:run_a:1", "r:run_a"],
+            "Show all keeps its fold")
         XCTAssertEqual(transcript(of: finished, pending: [], mode: .zen, streaming: true, context: .none).map(\.id), ["u:run_a", "r:run_a"], "Zen: the answer alone")
     }
 

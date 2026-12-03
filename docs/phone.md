@@ -442,12 +442,13 @@ pane of glass of items 374 and 401 and the quiet resting box of item 1120 are go
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
 
 In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing.
-Hide successful keeps failed steps visible. A finished task's Hide all fold starts closed and can still count failed
-steps in its summary. If the task itself fails, its end line still says so.
+Hide successful keeps failed steps visible. Once a task ended, Hide all draws no "Worked for" line either (item 2572):
+the task keeps what it showed while it worked, its words and its answer; Show all and Hide successful fold its steps
+under that line, drawn open when one failed. If the task itself fails, its end line still says so.
 
 Once a run ended, the pictures it made (`generate_image`, its helpers' too in Dot Next and on the web run's own page;
 an earlier turn on the web shows the run's own alone) stand in one strip of thumbnails under its answer, in the web UI
-and in Dot Next alike (item 2432): a finished run folds its steps under "Worked for", and the
+and in Dot Next alike (item 2432): a finished run folded its steps under "Worked for", and the
 pictures stood only in those rows. The strip is the tool rows' own thumbnails (120 × 76 pt in Dot Next) in the order
 they were made, each once, swiped sideways and drawn only as they come into it; a tap opens one full size. It stays
 hidden while the run works, shows in every way of showing the steps, and leaves out what the run only read and its
