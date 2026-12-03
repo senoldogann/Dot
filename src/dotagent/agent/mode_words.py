@@ -13,15 +13,28 @@ from dotagent.store.models import ChatMode, RunMode
 # avoid among others ("don't change the colours, only the font"); only an ask to change nothing at all, or to research
 # only, is read here (item 691). "Read-only" and "salt okunur" are read only when they ask the run to be so ("stay
 # read-only", "read-only: find out why", "salt okunur bak"); a task that makes or names something read-only ("make
-# config.toml read-only", "create a read-only API key", "dosyayı salt okunur yap") is a task.
+# config.toml read-only", "create a read-only API key", "dosyayı salt okunur yap") is a task. "Change nothing" is the
+# whole run's unless a word after it limits it to a part ("don't change anything else", "touch nothing in src/",
+# "anything other than the README", "anything that works"), or "başka", "dışında" or "haricinde" stands before the
+# Turkish ("başka hiçbir şeyi değiştirme"): the rest of the task is then to do. Any other word after it ("at all",
+# "whatsoever", "but tell me why") leaves it the whole run's: read-only is the side a doubt takes, as it can do less.
+# "In", "under" and the like limit it only before a path or a file, a word with a slash or a dot and letters after it
+# ("in src/", "in config.toml"): "anything in the repo, just find the bug" and "anything in it." are the whole run's.
+_LIMITS_IT: str = (
+    r"(?!\s+(?:else|other|outside|beyond|except|besides|apart|that|which)\b)"
+    r"(?!\s+(?:in|inside|within|under|from)\s+(?:\S*/|\S*\.\w))"
+)
+_NOT_THE_REST: str = r"(?<!ba[şs]ka )(?<!d[ıi][şs][ıi]nda )(?<!haricinde )"
 _ONLY_LOOKS: re.Pattern[str] = re.compile(
     r"\b(?P<words>"
     r"(?:don['’]?t|do not|without) (?:chang(?:e|ing)|modify(?:ing)?|touch(?:ing)?|edit(?:ing)?) (?:anything|a thing)"
-    r"|change nothing|touch nothing"
-    r"|(?:just|only) research|research only"
+    + _LIMITS_IT
+    + r"|(?:change|touch) nothing"
+    + _LIMITS_IT
+    + r"|(?:just|only) research|research only"
     r"|salt okunur (?:kal|[çc]al[ıi][şs]|ol|bak|incele"
     r"|(?:olarak|[şs]ekilde|bi[çc]imde|modda|modunda) (?:kal|ol|bak|incele|[çc]al[ıi][şs]|ara[şs]t[ıi]r|oku))"
-    r"|h[iı][çc]bir [şs]ey(?:i)? (?:de[ğg]i[şs]tirme|de[ğg]i[şs]tirmeden|dokunma|dokunmadan)"
+    r"|" + _NOT_THE_REST + r"h[iı][çc]bir [şs]ey(?:i)? (?:de[ğg]i[şs]tirme|de[ğg]i[şs]tirmeden|dokunma|dokunmadan)"
     r"|(?:sadece|yaln[ıi]zca) ara[şs]t[ıi]r(?:ma yap)?(?![a-zçğıöşü])"
     r")\b",
     re.IGNORECASE,

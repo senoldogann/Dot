@@ -301,7 +301,10 @@ değiştirme", "sadece araştır"; "read-only" or "salt okunur" opening a senten
 "operate", "run", "go" or "keep things read-only" where a sentence or a clause starts (after a comma, a semicolon, a
 colon, a dash, a bracket, "and", "then" or "but"), and "keep it read-only" opening the message, none of them followed by
 a noun; but "make config.toml read-only", "copy prod.db. Keep it read-only", "run read-only checks", "the DB must stay
-read-only" and "dosyayı salt okunur yap" name a thing and are a task, item 691), and a task otherwise, which ends at
+read-only" and "dosyayı salt okunur yap" name a thing and are a task, item 691; "change nothing" followed by a word that
+limits it ("don't change anything else", "touch nothing in src/", "anything other than the title") or after "başka" or
+"dışında" ("başka hiçbir şeyi değiştirme") limits a task to a part and leaves it a task, while "don't change anything
+at all" is still research, item 2517), and a task otherwise, which ends at
 once when it answers without a tool, as a chat does (`agent/mode_words.py`). A mode named with `/task`, `/chat` or
 `/research`, or picked in the Mode row, is said in grey after the model's name (Task, Chat or Research);
 `POST /api/runs` takes `mode: "auto"`. The approval modes are Supervised, Auto-accept edits, Auto and **Ask only to pay
