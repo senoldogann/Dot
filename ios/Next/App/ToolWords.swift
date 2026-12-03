@@ -62,6 +62,11 @@ func toolName(_ tool: String) -> String {
     case "phone_calendar_add": return String(localized: "Add to iPhone calendar", comment: "Tool row: an event added to the iPhone's calendar through Dot Next")
     case "phone_reminder_add": return String(localized: "Add iPhone reminder", comment: "Tool row: a reminder added on the iPhone through Dot Next")
     case "phone_location": return String(localized: "iPhone location", comment: "Tool row: the iPhone's location asked through Dot Next")
+    // Meetings are experimental (docs/maturity.md): no call has let Dot in yet. The web says the same (`tools.js`).
+    case "meeting_join": return String(localized: "Join meeting (experimental)", comment: "Tool row: Dot joins a Google Meet call; experimental")
+    case "meeting_leave": return String(localized: "Leave meeting (experimental)", comment: "Tool row: Dot leaves a Google Meet call; experimental")
+    case "meeting_post": return String(localized: "Post in meeting (experimental)", comment: "Tool row: Dot writes in a Google Meet call's chat; experimental")
+    case "meeting_read": return String(localized: "Read meeting (experimental)", comment: "Tool row: Dot reads a Google Meet call's lines; experimental")
     default: break
     }
     let parts: [Substring] = tool.split(separator: "__", omittingEmptySubsequences: false).map { $0 }

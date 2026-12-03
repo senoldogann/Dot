@@ -1,5 +1,8 @@
 # Meetings: Dot in your Google Meet calls
 
+**Experimental (Deneysel).** No call has let Dot in yet ([Maturity](maturity.md)): the joins are built and tested on a
+stand-in page, and the screens that name the meeting tools say "experimental".
+
 Dot joins a Google Meet call you give it the address of, as Claude Meetings does. It tells the call it is there,
 answers in the call's chat whoever speaks to it (item 1150), takes notes of what was decided, who took what on and what
 was left open, and leaves them in the chat when the call ends (item 1138). A post a task asks for is put to you with
