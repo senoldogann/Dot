@@ -625,7 +625,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   });
   // On a touch screen the drawer has no X (item 888, the owner's ask): a chat chosen closes it, and so does a swipe to
   // the left; a narrow window of the Mac, with no touch, keeps the button.
-  const close = el("button", { class: "icon-btn side-close", type: "button", title: t("sidebar.hideRow"), "aria-label": t("sidebar.hideRow"), onclick: onCollapse });
+  const close = el("button", { class: "icon-btn side-close", type: "button", title: t("sidebar.hide"), "aria-label": t("sidebar.hide"), onclick: onCollapse });
   const selectButton = el("button", { class: "btn ghost sm", type: "button", hidden: true, onclick: () => enterSelectMode() }, t("side.select"));
   let folds = readFolds(FOLDS_KEY);
   // The sections opened past their first rows (item 2281), and the chats a section's cap left out of the last paint,

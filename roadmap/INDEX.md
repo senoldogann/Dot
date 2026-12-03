@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
 | [2516](2516.md) | done | 2026-12-03 | A run on Claude Code keeps a blocked goal to its end |
 | [2502](2502.md) | done | 2026-12-03 | A goal check's end says which cause it was |
 | [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
