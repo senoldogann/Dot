@@ -5412,7 +5412,11 @@ class RunManager:
                 # record shows each delivered or not, and a finish with success that left one undelivered ends partly
                 # done. A wait for the owner, a hand-back and every other end stay as they are.
                 assessment = await assessment_of(runtime.store, run.id)
-                given_reason = None if assessment is None else owed_ending(outcome.status, outcome.result, assessment)
+                given_reason = (
+                    None
+                    if assessment is None
+                    else owed_ending(outcome.status, outcome.result, outcome.needs, outcome.owner_questions, assessment)
+                )
                 status, result, needs = outcome.status, outcome.result, outcome.needs
                 if given_reason is not None:
                     status = "failed"
