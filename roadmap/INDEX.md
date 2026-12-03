@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2548](2548.md) | done | 2026-12-03 | GitHub's cloud coding agents work on Dot in a prepared environment |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
 | [2516](2516.md) | done | 2026-12-03 | A run on Claude Code keeps a blocked goal to its end |
