@@ -695,7 +695,10 @@ async def _describe_owner(runtime: Runtime, runs: Sequence[RunRecord], now: floa
     """Rewrite Dot's lines of the owner section from the section as it stands, the owner's own lines, the owner's
     notes and the goals of ``runs``; the owner's lines are kept as they are. Returns whether the lines changed."""
     before: OwnerSection = await owner_section(runtime.store)
-    notes: list[MemoryRecord] = await runtime.store.user_memories(_OWNER_NOTES)
+    # A note no run saved is the owner's, but one kept while outside content was read (a reaction's note of an answer
+    # that had read a page, item 2518) holds a third party's words, and is no note the owner wrote: the writer is not
+    # handed it, as the start notes of a run are not (item 384).
+    notes: list[MemoryRecord] = [note for note in await runtime.store.user_memories(_OWNER_NOTES) if not note.tainted]
     latest: RunRecord = max(runs, key=lambda run: run.finished_at or 0.0)
     writer: OwnerWriter = owner_writer_for(
         runtime.router,

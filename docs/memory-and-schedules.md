@@ -171,7 +171,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
 - What Dot knows about you opens the memory part of every prompt: a short section the nightly reflection keeps (your
   language, hours, the tools and sites you use by their names, the ways you ask, the limits you set), rewritten each
-  night from its previous version, your notes and the day's runs. The Memory page shows it first (**Tell Dot something
+  night from its previous version, your notes and the day's runs (a note kept while Dot had read outside content, as a
+  📌 of an answer that had read a page, is not among your notes there, item 2518). The Memory page shows it first (**Tell Dot something
   about you**, one line each, adds yours); the lines you write under it are yours, kept as they are, marked "(you said)" in the prompt, never rewritten, and the reflection never
   contradicts them (`GET`/`PUT /api/memories/owner`). A save of your lines changes only your lines, and the
   reflection's rewrite changes only its own, each from the lines as they stand at that write: saving yours while the
