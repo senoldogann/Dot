@@ -25,14 +25,24 @@ _LIMITS_IT: str = (
     r"(?!\s+(?:in|inside|within|under|from)\s+(?:\S*/|\S*\.\w))"
 )
 _NOT_THE_REST: str = r"(?<!ba[şs]ka )(?<!d[ıi][şs][ıi]nda )(?<!haricinde )"
+# The nouns "research" is an adjective of in the asks seen here: "collect only research papers", "send only research
+# articles" (item 2561). The lookahead fails when one of them comes directly after it, so the goal is a task about the
+# thing it names; any other word leaves it an ask, the side a doubt takes, as research can do less (item 2517). The list
+# stops at the nouns a research ask collects or sends; an unlisted one ("collect only research questions") stays an ask.
+_NO_RESEARCH_NOUN_FOLLOWS: str = (
+    r"(?!\s+(?:papers?|articles?|stud(?:y|ies)|results?|data|reports?|findings?|surveys?|sources?|publications?"
+    r"|notes?|documents?)\b)"
+)
 _ONLY_LOOKS: re.Pattern[str] = re.compile(
     r"\b(?P<words>"
     r"(?:don['’]?t|do not|without) (?:chang(?:e|ing)|modify(?:ing)?|touch(?:ing)?|edit(?:ing)?) (?:anything|a thing)"
     + _LIMITS_IT
     + r"|(?:change|touch) nothing"
     + _LIMITS_IT
-    + r"|(?:just|only) research|research only"
-    r"|salt okunur (?:kal|[çc]al[ıi][şs]|ol|bak|incele"
+    + r"|(?:just|only) research"
+    + _NO_RESEARCH_NOUN_FOLLOWS
+    + r"|research only"
+    + r"|salt okunur (?:kal|[çc]al[ıi][şs]|ol|bak|incele"
     r"|(?:olarak|[şs]ekilde|bi[çc]imde|modda|modunda) (?:kal|ol|bak|incele|[çc]al[ıi][şs]|ara[şs]t[ıi]r|oku))"
     r"|" + _NOT_THE_REST + r"h[iı][çc]bir [şs]ey(?:i)? (?:de[ğg]i[şs]tirme|de[ğg]i[şs]tirmeden|dokunma|dokunmadan)"
     r"|(?:sadece|yaln[ıi]zca) ara[şs]t[ıi]r(?:ma yap)?(?![a-zçğıöşü])"
