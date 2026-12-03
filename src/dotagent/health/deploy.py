@@ -6,11 +6,12 @@ What code runs is the commit of the checkout Dot runs from (``git rev-parse HEAD
 checkout (:func:`running_code`); the store keeps the last one checked (:data:`CODE_KEY`), written before the check
 starts, so that a check that brings the daemon down is not run again at every start. The checks are the doctor's quick
 ones (``run_quick_checks``, those Settings › Diagnostics shows: all of ``dotx doctor`` but its throwaway start of
-Chrome); a required one that fails is told. The canary (``[health] canary``) is a research run of the main model at its
-lowest effort, in the chat "Dot'un sağlığı", that reads a file the check writes in the workspace and answers with the
-word in it; it must end done with that word within :data:`CANARY_TIMEOUT_S`, and one that cannot start fails. It is
-an eval's run (``EVAL_SOURCE``): nobody watches it, it keeps no question for the owner, and neither the brief, the
-reflection nor the health report counts it. While the emergency stop is engaged it does not start."""
+Chrome); a required one that fails is told, and so are checks that could not run. The canary (``[health] canary``) is a
+research run of the main model at its lowest effort, in the chat "Dot'un sağlığı", that reads a file the check writes in
+the workspace and answers with the word in it; it must end done with that word within :data:`CANARY_TIMEOUT_S`, and one
+that cannot start fails. It is an eval's run (``EVAL_SOURCE``): nobody watches it, it keeps no question for the owner,
+and neither the brief, the reflection nor the health report counts it. While the emergency stop is engaged it does not
+start."""
 
 import asyncio
 import secrets
@@ -157,8 +158,15 @@ async def check_after_deploy(runtime: Runtime, manager: RunManager, doctor: Doct
     if await store.kv_get(CODE_KEY) == code:
         return None
     await store.kv_set(CODE_KEY, code)
-    results: list[CheckResult] = await doctor(runtime.config)
-    failed: tuple[str, ...] = tuple(result.name for result in results if not result.ok and result.required)
+    failed: tuple[str, ...]
+    try:
+        results: list[CheckResult] = await doctor(runtime.config)
+        failed = tuple(result.name for result in results if not result.ok and result.required)
+    except Exception as error:
+        # The code is marked checked already, so a doctor that broke is told now as a failed check, with its traceback
+        # in the log: a crash of the checks is as likely a sign of a bad update as a check that fails.
+        log.exception("deploy_doctor_crashed", code=code)
+        failed = (f"doktor çalışmadı ({type(error).__name__}: {one_line(str(error), _WHY_CHARS)})",)
     canary: CanaryOutcome | None = None
     if runtime.config.health.canary and not await asyncio.to_thread(failsafe_path().exists):
         try:
