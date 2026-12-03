@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
+| [2559](2559.md) | done | 2026-12-03 | Owner reflection uses only clean goals from their own messages |
 | [2556](2556.md) | done | 2026-12-03 | The live line says the fast model's words of the work on the web and the iPhone |
 | [2555](2555.md) | done | 2026-12-03 | The fast model sums up what a run is doing in a few words for the live line |
 | [2554](2554.md) | done | 2026-12-03 | A Dependabot bump of a privileged workflow or a shared action waits for a person |
