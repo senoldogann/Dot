@@ -9,6 +9,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
+| [2520](2520.md) | done | 2026-12-03 | A prune keeps that a run read outside content, apart from how it ended |
 | [2519](2519.md) | done | 2026-12-03 | A save that shows a tainted note taints the run, as a search that finds one does |
 | [2518](2518.md) | done | 2026-12-03 | The nightly owner writer is handed only the owner's clean notes |
 | [2517](2517.md) | done | 2026-12-03 | "Don't change anything else" leaves a task a task |

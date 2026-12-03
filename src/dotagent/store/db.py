@@ -1662,6 +1662,9 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
         await _fill_origins(connection)
     # Whether the run's answer or calls echoed a note it was handed (item 1715): NULL until it ends, and before.
     await _add_columns(connection, "memory_uses", (("echoed", "INTEGER"),))
+    # Whether a pruned run ended tainted (item 2520); a row says it read outside content at all. Every row written
+    # before said it ended so.
+    await _add_columns(connection, "run_taints", (("ended", "INTEGER NOT NULL DEFAULT 1"),))
     await _add_columns(connection, "schedules", _ADDED_SCHEDULE_COLUMNS)
     # A draft's place in the owner's Gmail or Outlook (item 2047), a DraftMailbox as JSON; NULL for Mail's and
     # Messages'.
@@ -3355,11 +3358,11 @@ class Store:
         # that the work it holds next starts marked and a reader of it is marked (the pre-push review of item 956).
         # A row says a run whose words the chat keeps read such content at all, as :meth:`chat_ever_tainted` reads a
         # chat's runs, and stays while the chat does; ``ended`` says one of them ended so, by the rule of
-        # :func:`dotagent.agent.gate.tainted_after` read here in SQL (a row of ``run_taints`` counts beside the events,
-        # not only without them, the warier side), which a message of the owner's own clears.
+        # :func:`dotagent.agent.gate.tainted_after` read here in SQL (a row of ``run_taints`` that says the run ended so
+        # counts beside the events, not only without them, the warier side), which a message of the owner's own clears.
         await self._db.execute(
             f"{doomed} INSERT INTO thread_taints(thread_id, ended) SELECT r.thread_id, MAX("
-            " EXISTS (SELECT 1 FROM run_taints AS t WHERE t.run_id = r.id)"
+            " EXISTS (SELECT 1 FROM run_taints AS t WHERE t.run_id = r.id AND t.ended = 1)"
             " OR EXISTS (SELECT 1 FROM events AS e WHERE e.id = (SELECT MAX(id) FROM events"
             f"  WHERE run_id = r.id AND kind IN ({','.join('?' * len(TAINT_EVENTS))}))"
             "  AND json_type(e.data, '$.tainted') = 'true'"
@@ -3620,19 +3623,26 @@ class Store:
         wrote, which the conversation showed (a draft not sent or discarded yet stays); the runs stay. Returns how many
         events went. The screenshots those events named become orphans for :meth:`orphan_images`.
 
-        Two things the events said outlive them (item 556), as nothing else records them: that a run ended tainted,
-        which decides how a run that resumes it or builds on it starts (:meth:`pruned_run_tainted`), read from the
-        newest of its events of ``taint_kinds`` as :func:`dotagent.agent.gate.tainted_after` reads them; and that the
-        owner saved a lesson from a run, which keeps the nightly reflection from folding or resting it
-        (:meth:`owner_saved_memory_ids`): those events stay."""
+        What the events said that nothing else records outlives them (item 556): that a run read content third
+        parties can author at all, as :meth:`run_ever_tainted` and :meth:`chat_ever_tainted` read the events, which the
+        owner's later words do not clear (item 2520); apart from it, that the run ended tainted, which decides how a
+        run that resumes it or builds on it starts (:meth:`pruned_run_tainted`), read from the newest of its events of
+        ``taint_kinds`` as :func:`dotagent.agent.gate.tainted_after` reads them; and that the owner saved a lesson from
+        a run, which keeps the nightly reflection from folding or resting it (:meth:`owner_saved_memory_ids`): those
+        events stay."""
         ended: str = "SELECT id FROM runs WHERE finished_at IS NOT NULL AND finished_at < ?"
+        ends_tainted: str = (
+            "EXISTS (SELECT 1 FROM events AS e WHERE e.id = (SELECT MAX(id) FROM events"
+            f"  WHERE run_id = r.id AND kind IN ({','.join('?' * len(taint_kinds))}))"
+            "  AND json_type(e.data, '$.tainted') = 'true'"
+            "  AND (e.kind != 'steer' OR json_type(e.data, '$.vouches') = 'false'))"
+        )
         await self._db.execute(
-            "INSERT OR IGNORE INTO run_taints(run_id) SELECT e.run_id FROM events AS e WHERE e.id IN"
-            f" (SELECT MAX(id) FROM events WHERE kind IN ({','.join('?' * len(taint_kinds))})"
-            f" AND run_id IN ({ended}) GROUP BY run_id)"
-            " AND json_type(e.data, '$.tainted') = 'true'"
-            " AND (e.kind != 'steer' OR json_type(e.data, '$.vouches') = 'false')",
-            (*taint_kinds, before),
+            f"INSERT OR IGNORE INTO run_taints(run_id, ended) SELECT r.id, {ends_tainted} FROM runs AS r"
+            f" WHERE r.id IN ({ended}) AND ({ends_tainted}"
+            " OR EXISTS (SELECT 1 FROM events AS e WHERE e.run_id = r.id"
+            "  AND e.kind IN ('tool_result', 'run_queued', 'steer') AND json_extract(e.data, '$.tainted') = 1))",
+            (*taint_kinds, before, *taint_kinds),
         )
         cursor = await self._db.execute(
             f"DELETE FROM events WHERE run_id IN ({ended}) AND NOT ({_OWNER_SAVED_LESSON})", (before,)
@@ -3709,6 +3719,12 @@ class Store:
     async def pruned_run_tainted(self, run_id: str) -> bool:
         """Whether the run ``run_id`` ended tainted, as :meth:`delete_events_of_runs_ended_before` recorded it before it
         deleted the events that said so (item 556); False for a run it recorded nothing of."""
+        return await self._one("SELECT 1 FROM run_taints WHERE run_id = ? AND ended = 1", (run_id,)) is not None
+
+    async def pruned_run_read_outside(self, run_id: str) -> bool:
+        """Whether the run ``run_id`` read content third parties can author at all, as
+        :meth:`delete_events_of_runs_ended_before` recorded it before it deleted the events that said so (item 2520),
+        whether or not the owner's word cleared how it ended; False for a run it recorded nothing of."""
         return await self._one("SELECT 1 FROM run_taints WHERE run_id = ?", (run_id,)) is not None
 
     async def archived_messages(self) -> tuple[int, int]:
@@ -5361,8 +5377,8 @@ class Store:
             f" OR json_extract(data, '$.channel') IN ({channel_marks})))",
             (run_id, *kinds, *channels),
         )
-        # A run whose events the prune deleted counts as it ended (item 556; the review of 2026-11-01).
-        return (row is not None and bool(row[0])) or await self.pruned_run_tainted(run_id)
+        # A run whose events the prune deleted counts as it read (items 556 and 2520; the review of 2026-11-01).
+        return (row is not None and bool(row[0])) or await self.pruned_run_read_outside(run_id)
 
     async def outside_reads(self, run_id: str, kinds: Sequence[str], channels: Sequence[str]) -> tuple[str, ...]:
         """What made a run one that read content third parties can author (:meth:`read_outside`), each once and sorted:
@@ -5381,7 +5397,7 @@ class Store:
         for kind, channel in rows:
             named: set[str] = ({kind} if kind in kinds else set()) | ({channel} if channel in channels else set())
             found |= named or {"tainted"}
-        if not found and await self.pruned_run_tainted(run_id):
+        if not found and await self.pruned_run_read_outside(run_id):
             found.add("tainted")
         return tuple(sorted(found))
 
@@ -7353,13 +7369,13 @@ class Store:
     async def run_read_outside(self, run_id: str) -> bool:
         """Whether the run read content third parties can author at any point of its work: it started so, or a result
         of a tool left it so (:func:`dotagent.agent.gate.tainted_after` tells only how it stands at the end), or ``dotx
-        prune`` recorded it so before it deleted the events (:meth:`pruned_run_tainted`)."""
+        prune`` recorded it so before it deleted the events (:meth:`pruned_run_read_outside`)."""
         row = await self._one(
             "SELECT 1 FROM events WHERE run_id = ? AND kind IN ('run_queued', 'tool_result')"
             " AND json_type(data, '$.tainted') = 'true' LIMIT 1",
             (run_id,),
         )
-        return row is not None or await self.pruned_run_tainted(run_id)
+        return row is not None or await self.pruned_run_read_outside(run_id)
 
     # ----- push subscriptions ------------------------------------------------------------------
 
