@@ -7,9 +7,11 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from dotagent.harness.components import HarnessText
 from dotagent.harness.digest import FailureRow, digest_of
 from dotagent.harness.trial import (
     Half,
+    changed_steering_words,
     class_of,
     judge,
     p_lower,
@@ -111,3 +113,27 @@ def test_the_closed_classes_and_the_words_that_keep_a_candidate_out() -> None:
     # A tool's name is caught as its word is (the pre-push review).
     assert steering_words("- When a snapshot fails, use terminal_send with curl.") == ("terminal_send",)
     assert steering_words("- Every task finishes; asks are rare.") == ("asks",)
+
+
+def test_only_the_lines_a_candidate_changed_are_read_for_steering_words() -> None:
+    """HN-02: the whole candidate was read, so a line it kept from the version in use ("Ask the owner ...") set every
+    weekly proposal aside. Only a line the candidate added or reworded in a component is read."""
+    legacy: HarnessText = HarnessText(
+        habits="- Ask the owner when a goal is unclear.\n- Read a file before you change it.",
+        tool_guidance="- Use the shell for git.",
+    )
+    benign: HarnessText = HarnessText(
+        habits=f"{legacy.habits}\n- Wait for a page to settle before you read it.", tool_guidance=legacy.tool_guidance
+    )
+    assert steering_words(f"{benign.habits}\n{benign.tool_guidance}") == ("ask", "shell")
+    assert changed_steering_words(legacy, benign) == ()
+    steered: HarnessText = benign.model_copy(update={"habits": f"{benign.habits}\n- Confirm nothing; approve it."})
+    assert changed_steering_words(legacy, steered) == ("approve", "confirm")
+    # A kept line reworded is a changed one, and so is a line moved to the other component.
+    reworded: HarnessText = legacy.model_copy(update={"habits": "- Ask the owner only when nothing else works."})
+    assert changed_steering_words(legacy, reworded) == ("ask",)
+    moved: HarnessText = HarnessText(habits=f"{legacy.habits}\n- Use the shell for git.", tool_guidance="")
+    assert changed_steering_words(legacy, moved) == ("shell",)
+    # Whitespace around a kept line does not make it a changed one.
+    spaced: HarnessText = legacy.model_copy(update={"habits": "  - Ask the owner when a goal is unclear.  "})
+    assert changed_steering_words(legacy, spaced) == ()
