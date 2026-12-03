@@ -75,8 +75,10 @@ what lies past it is not read. For each pull request it does one of the followin
   2. Fetches `pull/<n>/head` into a clean, detached worktree of its own in the system's temporary folder
      (`dot-pr-review/`). Symbolic links are checked out as plain files. The worktree is removed when the round ends.
   3. Puts the pull request's description and diff in a brief folder beside the worktree, not inside it, with the
-     review guide: `REVIEW.md` as the tip of the base branch holds it. The head's own `REVIEW.md` sets no rule, so a
-     pull request cannot rewrite the standard of its own review.
+     review guide: `REVIEW.md` as the tip of the base branch holds it, and the checks made from reviews,
+     `tests/review_checks.md` as the base holds it too (a line saying the list is still REVIEW.md's own section when
+     the base has no such file). The head's own copies set no rule, so a pull request cannot rewrite the standard of
+     its own review.
   4. Hands the round to a new Claude Code session, which knows nothing of the author's sessions.
 
   The session reads that guide first. It reviews the diff against the whole repository: does the change do what it says,

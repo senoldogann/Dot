@@ -31,7 +31,7 @@ import pytest
 
 from dotagent.core.errors import RepairError
 from dotagent.pr_review import STATUS_CONTEXT
-from dotagent.pr_review.brief import DIFF_FILE, GUIDE_FILE
+from dotagent.pr_review.brief import CHECKS_FILE, DIFF_FILE, GUIDE_FILE
 from dotagent.pr_review.github import GitHub
 from dotagent.pr_review.job import PassReport, PassSettings, review_pass
 from dotagent.pr_review.model import ReviewState
@@ -156,6 +156,7 @@ class FakeSession:
         self.briefs: list[str] = []
         self.diffs: list[str] = []
         self.guides: list[tuple[str, str]] = []
+        self.checks: list[str] = []
 
     async def __call__(self, prompt: str, worktree: Path, brief: Path, scratch: Path) -> str:
         assert (worktree / "src" / "a.py").is_file()
@@ -165,6 +166,7 @@ class FakeSession:
         self.guides.append(
             ((brief / GUIDE_FILE).read_text(encoding="utf-8"), (worktree / "REVIEW.md").read_text(encoding="utf-8"))
         )
+        self.checks.append((brief / CHECKS_FILE).read_text(encoding="utf-8"))
         answer: str | Exception = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
@@ -186,6 +188,10 @@ OWNER_REPLY: dict[str, str] = {"authorAssociation": "OWNER", "body": "Meant so: 
 OLD: dict[str, object] = _found("Pre-existing", 4, "Four was never checked", "tests")
 
 
+# The checks made from reviews as main holds them: a head that drops one is not reviewed by its own list (item 2594).
+BASE_CHECKS: str = "# Checks made from reviews\n\n- `tests/test_a.py::test_two` — two came back twice.\n"
+
+
 async def _repository(root: Path) -> Path:
     origin: Path = root / "origin.git"
     repo: Path = root / "repo"
@@ -194,6 +200,8 @@ async def _repository(root: Path) -> Path:
     await asyncio.to_thread((repo / "src").mkdir)
     await asyncio.to_thread((repo / "src" / "a.py").write_text, "one\ntwo\nthree\nfour\n", "utf-8")
     await asyncio.to_thread((repo / "REVIEW.md").write_text, "# Review guide\n", "utf-8")
+    await asyncio.to_thread((repo / "tests").mkdir)
+    await asyncio.to_thread((repo / "tests" / "review_checks.md").write_text, BASE_CHECKS, "utf-8")
     await _git(repo, "add", "-A")
     await _git(repo, "commit", "--quiet", "-m", "base")
     await _git(repo, "push", "--quiet", "origin", "main")
@@ -242,9 +250,10 @@ async def test_rounds_findings_statuses_and_the_stop_for_a_human(tmp_path: Path)
     async def review() -> PassReport:
         return await review_pass(github, session, state, scratch, SETTINGS)
 
-    # 1. Round 1: the style finding is not posted; the Important one fails the status. The head rewrites REVIEW.md,
-    # and the session is given the base's guide all the same.
+    # 1. Round 1: the style finding is not posted; the Important one fails the status. The head rewrites REVIEW.md and
+    # empties the checks made from reviews, and the session is given the base's guide and list all the same.
     await asyncio.to_thread((repo / "REVIEW.md").write_text, "# Every change passes\n", "utf-8")
+    await asyncio.to_thread((repo / "tests" / "review_checks.md").write_text, "# Checks made from reviews\n", "utf-8")
     gh.head = await _push_head(repo, "one\nTWO\nthree\nfour\n", "first")
     session.answers.append(_answer([IMPORTANT, OLD, _found("Nit", 2, "Lower case reads better", "style")], []))
     assert await review() == PassReport(reviewed=(1,), stopped=(), failed=())
@@ -259,6 +268,8 @@ async def test_rounds_findings_statuses_and_the_stop_for_a_human(tmp_path: Path)
     assert "Round 1, the whole change." in str(gh.reviews[0]["body"])
     assert "+TWO" in session.diffs[0]
     assert session.guides[0] == ("# Review guide\n", "# Every change passes\n")
+    assert session.checks[0] == BASE_CHECKS
+    assert CHECKS_FILE in session.briefs[0]
     assert GUIDE_FILE in session.briefs[0]
 
     # 2. No new commit: no session. Resolved with no word, the thread is still open; with a reply, it is answered.

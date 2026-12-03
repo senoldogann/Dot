@@ -89,7 +89,7 @@ _NO_GITHUB: dict[str, str] = {
 }
 _DROPPED_NAMES: frozenset[str] = frozenset({"SSH_AUTH_SOCK", "GH_HOST", "GH_ENTERPRISE_TOKEN"})
 # The folders of Dot's own state, each pointed somewhere new for a session, so that no test it runs touches the
-# owner's Dot (CLAUDE.md: "Point DOT_HOME, DOT_LOG_DIR and DOT_CHROME_DIR at throwaway folders first").
+# owner's Dot (CLAUDE.md: point DOT_HOME, DOT_LOG_DIR and DOT_CHROME_DIR at throwaway folders).
 SCRATCH_NAMES: tuple[str, ...] = ("DOT_HOME", "DOT_LOG_DIR", "DOT_CHROME_DIR")
 # A line of the stream may be long (a turn that read a big file): the reader takes lines up to this size.
 _LINE_LIMIT: int = 32 * 1024 * 1024

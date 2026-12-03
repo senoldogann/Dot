@@ -1,8 +1,9 @@
 """The checks REVIEW.md names are real tests, so a finding that comes back cannot lose its guard.
 
-The review guide is prose, and a prose rule is only a wish. The section "Checks made from reviews" names the test that
-keeps each repeated finding fixed; this test fails when one of those names stops existing, so deleting a guard is a
-red gate rather than a quiet regression (item 798).
+The review guide is prose, and a prose rule is only a wish. Its section "Checks made from reviews" sends the review to
+`tests/review_checks.md`, which names the test that keeps each repeated finding fixed; this test fails when one of
+those names stops existing, so deleting a guard is a red gate rather than a quiet regression (item 798). The list left
+REVIEW.md for a file of its own (item 2594): it was four fifths of the guide every review reads.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REVIEW = ROOT / "REVIEW.md"
+CHECKS = ROOT / "tests" / "review_checks.md"
 SECTION = "## Checks made from reviews"
 ENTRY = re.compile(r"^- `(?P<path>tests/[^`]+?)::(?P<name>test_[A-Za-z0-9_]+)` — (?P<rule>.+)$")
 MINIMUM = 3
@@ -22,8 +24,8 @@ def _section() -> list[str]:
     text = REVIEW.read_text(encoding="utf-8")
     start = text.find(SECTION)
     assert start >= 0, f"REVIEW.md has no {SECTION!r} section"
-    body = text[start + len(SECTION) :]
-    return body.split("\n## ", 1)[0].splitlines()
+    assert "tests/review_checks.md" in text[start:].split("\n## ", 1)[0], "REVIEW.md's section names its list"
+    return CHECKS.read_text(encoding="utf-8").splitlines()
 
 
 def _entries() -> list[tuple[str, str, str]]:
