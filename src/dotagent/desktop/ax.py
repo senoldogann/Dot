@@ -6,7 +6,6 @@ are integers handed out by the caller and kept across snapshots for as long as t
 """
 
 import time
-import unicodedata
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
@@ -16,7 +15,7 @@ import objc
 
 from dotagent.core.errors import DesktopError, DesktopPermissionError
 from dotagent.core.logs import get_logger
-from dotagent.core.text import fold_search
+from dotagent.core.text import fold_menu_title
 from dotagent.desktop.types import INTERACTIVE_ROLES, AXElement, Node, Point, Rect, Snapshot, SnapshotScope
 
 _log = get_logger("dotagent.desktop.ax")
@@ -708,12 +707,6 @@ def enclosing(element: AXElement, pid: int, roles: Collection[str], hops: int) -
     return element
 
 
-def _fold(title: str) -> str:
-    """A menu title as it is compared: without a trailing ellipsis, and whatever the case, the accents and the Turkish
-    dotted or dotless i ("Görünüm" is "gorunum", "İçe Aktar…" is "ice aktar")."""
-    return fold_search(unicodedata.normalize("NFKC", title).strip().removesuffix("…").removesuffix("..."))
-
-
 def _titles(items: Sequence[AXElement], pid: int) -> list[str]:
     titles: list[str] = []
     for item in items:
@@ -740,7 +733,12 @@ def choose_menu_item(app: AXElement, pid: int, path: Sequence[str]) -> str:
     pressed: list[str] = []
     for depth, wanted in enumerate(path):
         match: AXElement | None = next(
-            (item for item in level if _fold(_text(read_optional(item, "AXTitle", pid))) == _fold(wanted)), None
+            (
+                item
+                for item in level
+                if fold_menu_title(_text(read_optional(item, "AXTitle", pid))) == fold_menu_title(wanted)
+            ),
+            None,
         )
         if match is None:
             raise DesktopError(

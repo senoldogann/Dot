@@ -77,7 +77,7 @@ async def test_a_constraint_in_the_middle_of_a_long_brief_reaches_the_review_mod
 def test_the_newest_and_the_first_are_read_whole_and_the_others_as_they_fit_the_rest_cut_as_before() -> None:
     long: list[str] = [f"instruction {number}: " + "x" * 9_000 for number in range(1, 11)]
     newest: str = "the newest: " + "y" * 20_000
-    rendered: str = render_instructions((*long, newest))
+    rendered: str = render_instructions((*long, newest), ())
     assert rendered.startswith("(Instructions too long to read whole with the others are cut from their middle")
     for number in (1, 8, 9, 10):
         assert f"\n{number}. {long[number - 1]}\n" in rendered
@@ -86,8 +86,8 @@ def test_the_newest_and_the_first_are_read_whole_and_the_others_as_they_fit_the_
     assert rendered.endswith(f"\n11. {newest}")
     assert not review_reads_instructions((*long, newest))
     assert review_reads_instructions((_BRIEF, *long[:5]))
-    assert render_instructions(("only one",)) == "1. only one"
-    assert render_instructions(()) == ""
+    assert render_instructions(("only one",), ()) == "1. only one"
+    assert render_instructions((), ()) == ""
 
 
 def test_a_short_restriction_behind_a_long_newest_message_is_still_read() -> None:
@@ -95,10 +95,44 @@ def test_a_short_restriction_behind_a_long_newest_message_is_still_read() -> Non
     of a tainted run, which asks nobody, judged a mail without "Never email anyone". The review reads at least what it
     read before: the newest twelve instructions it cannot read whole are shown cut, as all were then."""
     newest: str = "z" * 50_000
-    rendered: str = render_instructions(("Plan my trip. " + "p" * 10_000, "Never email anyone.", newest))
+    rendered: str = render_instructions(("Plan my trip. " + "p" * 10_000, "Never email anyone.", newest), ())
     assert "\n2. Never email anyone.\n" in rendered
     assert rendered.endswith(f"\n3. {newest}")
     many: tuple[str, ...] = (*(f"step {number} " + "s" * 9_000 for number in range(1, 21)), "n" * 55_000)
-    shown: str = render_instructions(many)
+    shown: str = render_instructions(many, ())
     assert "(Instructions 1, 2, 3, 4, 5, 6, 7, 8 are left out: too long to read with the others.)" in shown
     assert all(f"\n{number}. [cut] step {number} " in shown for number in range(9, 21))
+
+
+# Synthetic values, no real secret: a URL whose password the redaction recognises by its form, and a value Dot holds.
+_URL_PASSWORD: str = "Zq7xPw42Mn9vLt"
+_URL: str = f"https://dotuser:{_URL_PASSWORD}@example.invalid/files"
+_HELD: str = "kX9fT2mQ8rW4zL7p"
+_OLDER_CHARS: int = 4000
+
+
+def _fragments(value: str) -> tuple[str, ...]:
+    return tuple(value[start : start + 6] for start in range(len(value) - 5))
+
+
+def _cut_boundaries() -> tuple[int, int]:
+    """Where the cut of an instruction of :data:`_OLDER_CHARS` characters ends its head and starts its tail."""
+    plain: str = truncate_middle("p" * _OLDER_CHARS, 1500)
+    head: int = plain.index("\n...[")
+    tail: int = len(plain) - plain.index("]...\n") - len("]...\n")
+    return head, _OLDER_CHARS - tail
+
+
+def test_a_secret_across_a_cut_of_an_older_instruction_is_masked_whole_before_the_cut() -> None:
+    """The security review of item 2533 (finding 3): an older instruction cut behind a long newest one kept a fragment
+    of a URL's password, which the redaction of the whole prompt no longer recognised once the cut took its ``@host``.
+    Each instruction is masked whole first, so no part of a secret standing across either end of the cut is shown."""
+    newest: str = "n" * 60_000
+    for secret, hidden, known in ((_URL, _URL_PASSWORD, ()), (_HELD, _HELD, (_HELD,))):
+        for boundary in _cut_boundaries():
+            for start in range(boundary - len(secret) + 1, boundary):
+                older: str = ("p" * (start - 1) + " " + secret + " ").ljust(_OLDER_CHARS, "p")
+                rendered: str = render_instructions((older, newest), known)
+                assert "\n1. [cut] " in rendered
+                shown: str = rendered.split("\n2. ")[0]
+                assert not [part for part in _fragments(hidden) if part in shown], (secret, start)

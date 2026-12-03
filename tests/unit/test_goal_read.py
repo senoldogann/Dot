@@ -17,6 +17,7 @@ from dotagent.core.errors import ProviderProtocolError
 
 _REQUEST = GoalRequest(
     goal="write the report",
+    owner_words=("write the report",),
     plan="",
     targets="",
     digest="",
@@ -149,18 +150,18 @@ def test_inspect_names_the_files_to_read_and_no_decision_decides_them() -> None:
 
 
 def test_a_check_that_cannot_read_is_told_so() -> None:
-    prompt: str = _goal_prompt(_REQUEST.model_copy(update={"inspectable": False}), "nonce")
+    prompt: str = _goal_prompt(_REQUEST.model_copy(update={"inspectable": False}), "nonce", ())
     assert "inspect is not available in this check" in prompt
-    assert "inspect is not available" not in _goal_prompt(_REQUEST, "nonce")
+    assert "inspect is not available" not in _goal_prompt(_REQUEST, "nonce", ())
 
 
 def test_the_check_is_told_what_it_asked_to_read_and_that_it_must_decide_now() -> None:
     asked: GoalRequest = _REQUEST.model_copy(update={"evidence": "/w/a.md (lines 1-2 of 9):\nline 1\nline 2"})
-    prompt: str = _goal_prompt(asked, "nonce")
+    prompt: str = _goal_prompt(asked, "nonce", ())
     assert "WHAT YOU ASKED TO READ" in prompt
     assert "line 2" in prompt
     assert "You have inspected once: decide now" in prompt
-    assert "WHAT YOU ASKED TO READ" not in _goal_prompt(_REQUEST, "nonce")
+    assert "WHAT YOU ASKED TO READ" not in _goal_prompt(_REQUEST, "nonce", ())
 
 
 def test_a_check_that_asks_to_read_the_work_is_asked_again_with_what_it_holds(tmp_path: Path) -> None:

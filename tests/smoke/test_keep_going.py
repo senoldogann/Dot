@@ -92,6 +92,9 @@ async def test_a_task_asked_not_to_stop_runs_in_goal_mode_and_its_short_finish_i
         ("achieved", True),
     ]
     assert _told(played) == [True, True]
+    # The owner's words stand apart from the digest, where a line that says it is the user's may come of a page (item
+    # 2533).
+    assert _asked_with(played, "<<OWNER'S WORDS") == [True, True]
     assert len(played.steps) == 2
     assert any(MISSING in message.content for message in played.steps[1].messages)
 

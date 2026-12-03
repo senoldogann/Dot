@@ -7,10 +7,57 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2569](2569.md) | done | 2026-12-03 | The face test starts from a Dot that has had its first conversation |
+| [2563](2563.md) | done | 2026-12-03 | A unit test catches stale smoke-test signatures |
+| [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
+| [2561](2561.md) | done | 2026-12-03 | A goal that collects only research papers runs as a task |
+| [2560](2560.md) | done | 2026-12-03 | Repair review paths match regardless of case |
+| [2559](2559.md) | done | 2026-12-03 | Owner reflection uses only clean goals from their own messages |
+| [2556](2556.md) | done | 2026-12-03 | The live line says the fast model's words of the work on the web and the iPhone |
+| [2555](2555.md) | done | 2026-12-03 | The fast model sums up what a run is doing in a few words for the live line |
+| [2554](2554.md) | done | 2026-12-03 | A Dependabot bump of a privileged workflow or a shared action waits for a person |
+| [2553](2553.md) | done | 2026-12-03 | A pull request that changes only the Markdown a test reads runs the gate |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
+| [2546](2546.md) | done | 2026-12-03 | Show hidden approval text |
+| [2545](2545.md) | done | 2026-12-03 | Use dedicated rules switches |
+| [2544](2544.md) | done | 2026-12-03 | Skip invalid themes |
+| [2543](2543.md) | done | 2026-12-03 | Scan hidden plugin text |
+| [2542](2542.md) | done | 2026-12-03 | Redact MCP failures |
+| [2541](2541.md) | done | 2026-12-03 | Mask quoted passwords |
+| [2540](2540.md) | done | 2026-12-03 | Escape terminal controls |
+| [2539](2539.md) | done | 2026-12-03 | A security scan measures a login's answer against the refusal of a login nobody has |
+| [2538](2538.md) | done | 2026-12-03 | A security scan whose attempts got no answer no longer reports the forms clean |
+| [2537](2537.md) | done | 2026-12-03 | A research run hands no reply to another chat |
+| [2536](2536.md) | done | 2026-12-03 | A research run may list a page's forms but not send the security scan's payloads |
+| [2535](2535.md) | done | 2026-12-03 | A security scan's GET form no longer follows a redirect to another host |
+| [2534](2534.md) | done | 2026-12-03 | A dialog's message is judged for a payment in time linear in its length |
+| [2533](2533.md) | done | 2026-12-03 | The goal check and the progress consultant read what the owner wants from the owner's words alone |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
+| [2531](2531.md) | done | 2026-12-03 | A script's target made of parts or spelled with escapes is read as the password manager it may be |
+| [2530](2530.md) | done | 2026-12-03 | A line break typed is one Return however it is written |
+| [2529](2529.md) | done | 2026-12-03 | A menu path is read the same way by its review and by the lookup that presses it |
+| [2528](2528.md) | done | 2026-12-03 | The emergency-stop corner is the main screen's alone |
+| [2527](2527.md) | done | 2026-12-03 | A text typed key by key stops where another application takes the keyboard |
+| [2526](2526.md) | done | 2026-12-03 | A desktop step that went out keeps its report when the application in front cannot be read after it |
+| [2525](2525.md) | done | 2026-12-03 | A browser step that went out keeps its report when looking at its page after it fails |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
+| [2523](2523.md) | done | 2026-12-03 | A run's start makes no write the store can refuse once its task is under way |
+| [2522](2522.md) | done | 2026-12-03 | A line kept in a chat waits while a run of the daemon's works there |
+| [2521](2521.md) | done | 2026-12-03 | A message after a failed run with a picked skill starts marked |
+| [2520](2520.md) | done | 2026-12-03 | A prune keeps that a run read outside content, apart from how it ended |
+| [2519](2519.md) | done | 2026-12-03 | A save that shows a tainted note taints the run, as a search that finds one does |
+| [2518](2518.md) | done | 2026-12-03 | The nightly owner writer is handed only the owner's clean notes |
+| [2517](2517.md) | done | 2026-12-03 | "Don't change anything else" leaves a task a task |
 | [2516](2516.md) | done | 2026-12-03 | A run on Claude Code keeps a blocked goal to its end |
+| [2515](2515.md) | done | 2026-12-03 | Dot formats unmatched inline marks without rescanning them |
+| [2513](2513.md) | done | 2026-12-03 | Dot caps Office XML trees together |
+| [2512](2512.md) | done | 2026-12-03 | Dot reads file pages within bounds |
+| [2511](2511.md) | done | 2026-12-03 | Dot polls only active runs |
+| [2510](2510.md) | done | 2026-12-03 | A successful iMessage read clears the read problem |
+| [2509](2509.md) | done | 2026-12-03 | Reopening meeting chat keeps the messages already recorded |
+| [2508](2508.md) | done | 2026-12-03 | Outreach respects unsubscribes, bounces and declines |
+| [2506](2506.md) | done | 2026-12-03 | A sign-out cut short is finished by the next one, and Google's revoke is kept |
+| [2505](2505.md) | done | 2026-12-03 | The repair night reconnects an interrupted session to its pull request |
+| [2504](2504.md) | done | 2026-12-03 | Each eval keeps its own complete report |
 | [2502](2502.md) | done | 2026-12-03 | A goal check's end says which cause it was |
 | [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
 | [2499](2499.md) | done | 2026-12-02 | A held phone's take back is exempted by its method and its whole path |

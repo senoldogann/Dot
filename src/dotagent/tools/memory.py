@@ -145,6 +145,20 @@ def render_saved(result: Replacing) -> str:
     return "\n".join(lines)
 
 
+def _saved_result(result: Replacing, text: str) -> ToolResult:
+    """``text``, what a save says, as the run reads it: marked as carrying content third parties can write when a note
+    it shows was saved while outside content was read (item 2519), as a search that finds one is; the run is tainted
+    then, as it would be had it found the note with ``memory_search``."""
+    shown: tuple[MemoryRecord, ...] = (
+        result.saved.record,
+        *result.replaced,
+        *result.kept,
+        *(hit.record for hit in result.saved.similar),
+    )
+    said: ToolResult = ok(text)
+    return mark_untrusted(said) if any(record.tainted for record in shown) else said
+
+
 def render_hits(query: str, hits: list[MemoryHit]) -> str:
     if not hits:
         return f"No saved notes match {_clip(query, _SUMMARY_CHARS)!r}."
@@ -267,12 +281,14 @@ def _save_tool(max_chars: int) -> RegisteredTool:
             args.subject,
         )
         if args.kind is None:
-            return ok(render_saved(saved))
+            return _saved_result(saved, render_saved(saved))
         if not saved.saved.created:
             # A note saved before keeps the kind it has: the owner's, or another run's.
-            return ok(f"{render_saved(saved)}\nThe kind you named was not taken: the note keeps the kind it had.")
+            return _saved_result(
+                saved, f"{render_saved(saved)}\nThe kind you named was not taken: the note keeps the kind it had."
+            )
         await ctx.runtime.memory.store.set_memory_kind(saved.saved.record.id, args.kind, "run")
-        return ok(render_saved(saved))
+        return _saved_result(saved, render_saved(saved))
 
     return make_tool(
         name="memory_save",
