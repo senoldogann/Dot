@@ -86,11 +86,16 @@ func workedFor(_ seconds: TimeInterval) -> String {
         : String(localized: "\(whole / 60) min", comment: "Work line: how long the run has worked, in whole minutes")
 }
 
-/// Who works and since when, for the live line of "Show steps" off (item 1976): the bot's face in the mark's place and
-/// the time beside the words ("· 3 min"), as a chat with a person shows them.
-struct WorkLineSpeaker: Equatable {
+/// Who works: the bot's face in the mark's place, in every mode (item 2472, Grok Bot's line beside its face; the web's
+/// line wears the face too, item 843).
+struct WorkLineFace: Equatable {
     let id: String
     let look: AgentLook?
+}
+
+/// Since when the run works, for the live line of "Show steps" off (item 1976): the time beside the words ("· 3 min"),
+/// as a chat with a person shows it.
+struct WorkLineSpeaker: Equatable {
     let since: Date
 }
 
@@ -98,20 +103,6 @@ struct WorkLineSpeaker: Equatable {
 private func lastPart(_ path: String) -> String {
     let trimmed: String = path.hasSuffix("/") ? String(path.dropLast()) : path
     return trimmed.split(separator: "/").last.map(String.init) ?? trimmed
-}
-
-/// The mark beside the line's words: the kind of work in SF Symbols; `nil` while the model is typing (the dots).
-func workLineSymbol(_ now: WorkNow) -> String? {
-    switch now {
-    case .typing, .writing: nil
-    case .queued: "clock"
-    case .thinking, .told: "brain"
-    case .handoff: "person.2"
-    case .waitingForYou, .waitingAway: "hand.raised"
-    case .stopping: "stop.circle"
-    case .tool(let step):
-        step.tool == "web_search" ? "magnifyingglass" : step.tool.hasPrefix("memory_") ? "note.text" : toolSymbol(ToolKind.of(step.tool))
-    }
 }
 
 /// Whether the line shimmers: only while the run works on its own; never while it waits on the owner or for its stop,
@@ -123,13 +114,15 @@ func workLineMoves(_ now: WorkNow) -> Bool {
     }
 }
 
-/// The live line: the mark (or the three typing dots), the words shimmering with "…", a soft fade when the words change.
+/// The live line: the bot's face, the words shimmering with "…", a soft fade when the words change.
 /// It is a button: beside the steps a tap shows the chat's steps, a second folds them back; with "Show steps" off (a
 /// `speaker`) it opens the chat's This chat sheet, whose switch shows them (item 2128: off shows no step at all).
 struct WorkLineView: View {
     let now: WorkNow
     let stepsShown: Bool
-    /// The bot and the time of "Show steps" off (item 1976), `nil` beside the steps.
+    /// Who works, whose face stands in the mark's place.
+    let face: WorkLineFace
+    /// The time of "Show steps" off (item 1976), `nil` beside the steps.
     let speaker: WorkLineSpeaker?
     let toggle: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
@@ -138,16 +131,9 @@ struct WorkLineView: View {
         if let words = workLineWords(now) {
             Button(action: toggle) {
                 HStack(spacing: Space.xs) {
-                    Group {
-                        if let speaker {
-                            LivingBotFace(id: speaker.id, look: speaker.look, size: Metric.iconSlot, alive: workLineMoves(now))
-                        } else if let symbol = workLineSymbol(now) {
-                            Symbol(name: symbol, context: .tool).foregroundStyle(Tone.tertiary)
-                        } else {
-                            TypingDots()
-                        }
-                    }
-                    .frame(width: Metric.iconSlot)
+                    // The face, never a tool's mark: the words say what the work is (item 2472).
+                    LivingBotFace(id: face.id, look: face.look, size: Metric.iconSlot, alive: workLineMoves(now))
+                        .frame(width: Metric.iconSlot)
                     Group {
                         if workLineMoves(now) {
                             Text(words + "…").textRole(.footnote).lineLimit(1).modifier(Shimmer())

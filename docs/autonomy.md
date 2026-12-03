@@ -292,19 +292,34 @@ with your answer under it (so its goal check and its title keep the task), with 
 approval mode and goal mode of the run that asked, and as the agent it ran as, within that agent's bounds (item 482), as
 a resumed run is; the page then opens that run once no other question of the run is open there. A run reads an answer
 that comes during its last step before it ends; one that reaches a run that is then stopped or fails stays in the
-conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, and a
-left question never expires. With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
+conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, but for a choice card's ✕ while the run that asked
+still works, which tells it to pick itself (item 2457); a left question never expires. With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
 
 **Questions in a run you watch.** A run you started in any mode but `yolo` (and with free mode off), in the daemon (from the web page, the phone
 or the menu bar), chooses for each question whether it waits for your answer (item 508). One asked with `wait`, which it
 uses only when nothing useful can be done until you answer, waits as before, for `approval_timeout_s` at most. Any other
 is left on the chat as above and the run goes on with what does not depend on the answer: its status stays `running`,
-the card waits in the panel at the composer's place (item 973), and your answer comes to the run as your instruction at once (a step whose model
+the card waits in the panel at the composer's place (item 973), or in the conversation as its choice card when one of its options is picked (item 2457, [The daemon](daemon.md)), and your answer comes to the run as your instruction at once (a step whose model
 is still answering is cut short and asked again with it, item 509), clearing no mark of untrusted content, as a waited
 answer does not ([Safety](safety.md#safety)), or, once it has ended, carries the work on as above, in a run that starts
 as untrusted as the run that asked ended. An answer that comes as a run is ending done, after its last step (while its goal is checked), is not lost: it goes to the chat's queue as the answer to its question and starts that continuation once the end is recorded; a run that was stopped, failed or was blocked keeps it in the chat instead, for the next run to find (item 2463). A run of a message sent with Plan first (your own word for that run, so free mode does not change it, item 1563), and a run of a `dotx` command that works in its own process, which
 no other process can reach while it works, wait for every answer; a `dotx run` handed to the daemon (item 1203) is the
 daemon's run and chooses as the daemon's do.
+
+**When the agent asks at all** (item 2456). A question is a judgement, never a habit: the system prompt
+(`WHEN_TO_ASK` in `agent/prompt.py`, a shorter `WHEN_TO_ASK_LEAN` for the lean start) and `ask_user`'s own description
+tell the agent to ask what you mean only when all three hold: the request leads to materially different outcomes, a
+wrong guess would waste real work, and neither its memory nor the conversation settles it. Then it asks once, before the
+work, with two to four short options built from what it knows of you, one marked recommended only when it really is
+the better one. A clear request, small talk and a choice it can make itself are never asked about; a request that is
+open but has one plainly sensible reading is taken that way, said in one line. On 2026-12-02, before this rule, the
+owner's store held no `ask_user` call made while a run worked in its 647 runs of 14 days: its 47 questions were all
+left by a `finish`. `dotx eval` holds three tasks of it (`ask-when-vague`, `act-when-clear`, `small-talk-answers`).
+The rule is never said to a run whose owner chose not to be asked (`agent.progress.declines_questions`,
+`PromptInputs.can_ask`): a yolo run and every run while free mode is on are told instead to take an open request's most
+sensible reading, say it in one line and go on, so the rule makes none of them ask anything new ([Freedom](freedom.md);
+`tests/unit/test_freedom_contract.py`). A helper's run has no `ask_user`, and a run nobody watches is told by its start
+not to ask.
 
 **Sends kept for you** (item 922). A message, a post or a release whose question nobody answers in
 `approval_timeout_s` is not refused but kept as a card with its draft, in every chat and whatever `unanswered` says:

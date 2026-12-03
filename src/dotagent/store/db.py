@@ -3653,6 +3653,18 @@ class Store:
         )
         return row is not None
 
+    async def owners_steers(self, thread_id: str) -> list[str]:
+        """The words of the owner's own messages that reached the runs of the chat ``thread_id`` while they worked,
+        oldest first (item 2474): its ``steer`` events that vouch (a note of Dot's, a helper's report and a reaction do
+        not, :func:`dotagent.agent.attachments.steer_event`); the runs a rewind took out of the chat are left out."""
+        rows = await self._all(
+            "SELECT json_extract(events.data, '$.text') AS text FROM events JOIN runs ON runs.id = events.run_id"
+            " WHERE runs.thread_id = ? AND runs.rewound_at IS NULL AND events.kind = 'steer'"
+            " AND json_extract(events.data, '$.vouches') IS NULL ORDER BY events.id",
+            (thread_id,),
+        )
+        return [str(row["text"]) for row in rows if row["text"] is not None]
+
     async def chat_ever_tainted(self, thread_id: str) -> bool:
         """Whether a run of the chat ``thread_id`` ever read content third parties can author: an event of one of its
         runs says it was tainted (a step's result, its start, a note of Dot's that carried such content: item 974), or

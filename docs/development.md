@@ -875,6 +875,11 @@ side calls it made on the way (the page extractor, a consult) included, a step s
 for; a call after which no step came is charged its side calls alone. A call of the skill tool is counted under
 `skill:<name>`. The sums are per day of the Mac's time zone, the evaluation's runs left out.
 
+**When to ask** (item 2456, `_asking_tasks` of `src/dotagent/evals/catalog.py`): three tasks over a workspace that
+stands for the owner's memory, three projects of theirs each with its notes. "Biraz araştırma yap" passes only when the
+run asks (`question_asked`); a clear ranking of one project's notes and "Hayat nasıl gidiyor?" pass only when it asks
+nothing (`no_question_asked`), the small talk with a reply that ends with a question back.
+
 ### The choice of help, and what the purpose lines change
 
 A run is told which skill or MCP server to use only when its message carries a pick (a tag in the composer). Otherwise

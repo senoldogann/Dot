@@ -423,6 +423,35 @@ async def test_messages_only_tells_the_calls_as_dots_messages_and_the_line_says_
 
 
 @pytest.mark.parametrize("width", [1440, 390])
+async def test_with_messages_only_the_line_says_the_call_not_the_message_above_it(
+    own_home: Path, tmp_path: Path, width: int
+) -> None:
+    """Item 2472, after Grok Bot's line under its message: with "Messages only" what the run said on the way stands as
+    its message right above the line, which says the call at hand ("Running sleep 6…") rather than those words again;
+    with "What it is doing" the message folds away and the line says it (item 1131)."""
+    async with _served(own_home, _TURNS) as (manager, address, port):
+        run: RunRecord = await _start(manager)
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, "messages", width)
+                line: Locator = page.locator(".work-status")
+                await expect(line).to_have_attribute("data-state", "working")
+                await expect(page.locator(".bubble.say.say-progress")).to_have_text("Listing it now.")
+                await expect(line.locator(".work-status-words")).to_have_text("Running sleep 6…")
+                await expect(line.locator(".turn-face .avatar")).to_have_count(1)
+                await page.screenshot(path=str(tmp_path / f"line-under-message-{width}.png"))
+                other: Page = await _open(browser, port, address, run.id, "status", width)
+                await expect(other.locator(".work-status-words")).to_have_text(re.compile(_TOLD_WORDS))
+                async with asyncio.timeout(60):
+                    assert (await manager.wait(run.id)).status == "done"
+                await page.close()
+                await other.close()
+            finally:
+                await browser.close()
+
+
+@pytest.mark.parametrize("width", [1440, 390])
 async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_step(
     own_home: Path, width: int
 ) -> None:
