@@ -15,10 +15,11 @@ import pytest
 
 from dotagent import scopes as dot_scopes
 from dotagent.config import ReconScope, load_default_config
+from dotagent.core.errors import PolicyDenied
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.store.models import RunMode
 from dotagent.tools.context import ToolContext
-from dotagent.tools.security import SecurityArgs, _run, forms_on
+from dotagent.tools.security import SecurityArgs, _run, build_security_tool, forms_on
 from dotagent.web.client import WebClient
 
 _LOGIN = """<html><body>
@@ -235,6 +236,23 @@ async def test_a_get_form_whose_answer_redirects_to_another_host_sends_nothing_t
     assert not result.is_error
     assert hits["go"] == 4
     assert hits["elsewhere"] == 0
+
+
+async def test_a_research_run_lists_forms_and_sends_no_payload() -> None:
+    """Item 2536: sending a form's fields changes what the site keeps, so a research run, which only observes, is
+    refused before anything is sent; listing the forms stays open to it."""
+    tool = build_security_tool()
+    with _running_site() as (port, hits):
+        research: ToolContext = _context(mode="research")
+        listed = await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "depth": "forms"}, research)
+        assert listed.action.kind == "network"
+        assert not (await listed.run(research)).is_error
+        with pytest.raises(PolicyDenied, match="research runs only observe"):
+            await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "depth": "payloads"}, research)
+        task: ToolContext = _context(mode="task")
+        sent = await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "max_attempts": 1}, task)
+        assert not (await sent.run(task)).is_error
+    assert hits["post"] == 1
 
 
 def test_forms_keep_hidden_fields_and_the_selected_option() -> None:

@@ -7,8 +7,8 @@ first pass over a bug bounty target the owner's scopes allow.
 
 It is not a scanner for someone else's site. The host must be in `[recon] owned_hosts` (a name there covers its
 subdomains) or in a scope a program published — `dotx scope add` writes one in a command, a run registers one with
-`scope_add` from the program's page, and `dotx scope check <host>` says who covers a host ([Recon](recon.md)); every form action must stay on that host, the payloads are read-only, the
-requests are capped, and the report says what a form answered instead of dumping a page. A target in a scope has its
+`scope_add` from the program's page, and `dotx scope check <host>` says who covers a host ([Recon](recon.md)); every form action must stay on that host, the payloads change no
+database on their own, the requests are capped, and the report says what a form answered instead of dumping a page. A target in a scope has its
 report end with the program's name and its rules.
 
 ## Use
@@ -25,7 +25,9 @@ lists the forms and their fields without sending anything. Then:
 
 tries the payloads. `max_attempts` (1–120, default 40) counts form submissions, not fields; each waits for its answer
 and the next one follows after a short pause. The tool runs in the `recon` tool group and is available in every run
-mode; it is a high-risk network action, so a mode that asks before such an action asks here too.
+mode; it is a high-risk network action, so a mode that asks before such an action asks here too. Sending the payloads
+submits the forms, which is an act: a research run, which only observes, may list the forms and is refused the
+payloads before anything is sent or asked (item 2536).
 
 ## What it tries
 
@@ -47,9 +49,11 @@ for a GET form as for a POST one: a redirect is not followed, so no payload reac
 - It does not test a host outside `[recon] owned_hosts` and the scopes of the bug bounty programs you are in
   (`[[recon.scopes]]` and `dotx scope`, see [Recon](recon.md)); that is the one gate, and it is the same one `recon`'s
   port scan uses. A `scopes.toml` that cannot be read stops the scan with the file and the line named.
-- It writes nothing, drops nothing and takes nothing: the SQL payloads ask a question, the XSS payload only shows
-  whether the page encodes its input, and the default credentials are the first ones a fresh install leaves behind,
-  not a credential list.
+- It drops nothing and takes nothing: the SQL payloads ask a question, the XSS payload only shows whether the page
+  encodes its input, and the default credentials are the first ones a fresh install leaves behind, not a credential
+  list. It does submit the forms, so a form whose job is to keep what it is sent keeps the payloads: a comment form
+  publishes them as comments, a contact form sends them, a sign-up form adds them. List the forms first and leave
+  such a page out, or test it on a copy of the site.
 - It does not try to get around a WAF, a CAPTCHA or a rate limit, and it does not keep a session: a login is judged by
   its answer, not by following it into the site.
 - It is a quick check, not a substitute for a full assessment. A clean result says these forms answered these

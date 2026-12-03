@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
+| [2536](2536.md) | done | 2026-12-03 | A research run may list a page's forms but not send the security scan's payloads |
 | [2535](2535.md) | done | 2026-12-03 | A security scan's GET form no longer follows a redirect to another host |
 | [2534](2534.md) | done | 2026-12-03 | A dialog's message is judged for a payment in time linear in its length |
 | [2533](2533.md) | done | 2026-12-03 | The goal check and the progress consultant read what the owner wants from the owner's words alone |

@@ -3,8 +3,10 @@
 reflected XSS, a login bypass, default credentials.
 
 It is a quick check of a site the owner may test, never of someone else's: the host must be in ``owned_hosts`` or in a
-scope, every form action must stay on that host, the payloads are read-only, the number of requests is capped, and the
-report says what a form answered rather than dumping a page. It sends no exploit and writes nothing.
+scope, every form action must stay on that host, the payloads change no database on their own, the number of requests
+is capped, and the report says what a form answered rather than dumping a page. It sends no exploit, but a form keeps
+what it is sent when that is its job (a comment, a sign-up, a contact message): sending the payloads is an act, which
+a research run, that only observes, is refused (item 2536); listing the forms is a read.
 """
 
 import asyncio
@@ -20,7 +22,7 @@ from pydantic import Field
 
 from dotagent import scopes
 from dotagent.config import ReconAuthority
-from dotagent.core.errors import ToolInputError, WebError
+from dotagent.core.errors import PolicyDenied, ToolInputError, WebError
 from dotagent.core.text import truncate_tail
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import (
@@ -460,17 +462,26 @@ def _render(
         lines.append(f"{skipped} form(s) posted to another host and were not tried.")
     lines.append("")
     lines.append(
-        "Benign, read-only payloads; nothing was written, dropped or taken. A quick check of a host you own or a "
-        "registered scope allows, not a substitute for a full assessment."
+        "Benign payloads that change no database on their own; a form that keeps what it is sent (a comment, a "
+        "sign-up) keeps them. A quick check of a host you own or a registered scope allows, not a substitute for a "
+        "full assessment."
     )
     return "\n".join(lines)
 
 
 def _classify(args: SecurityArgs, ctx: ToolContext) -> ActionInfo:
-    """The action of a call: a high-risk one when payloads go out, a read when the forms are only listed."""
+    """The action of a call: a high-risk one when payloads go out, a read when the forms are only listed. Sending the
+    payloads submits the forms, which keep what they are sent when that is their job, so a research run is refused it
+    here, before any question, as the policy refuses a research run every act (item 2536)."""
     url, flags = checked_address(args.target, ctx.runtime.config)
     host: str = urlsplit(url).hostname or url
     active: bool = args.depth == "payloads"
+    if active and ctx.mode == "research":
+        raise PolicyDenied(
+            'research runs only observe and keep notes; sending payloads submits the forms, so depth = "payloads" is '
+            'not allowed: depth = "forms" lists them',
+            {"tool": SECURITY_TOOL, "target": host, "mode": ctx.mode},
+        )
     summary: str = (
         f"Security scan: try the forms of {host} with benign payloads"
         if active
@@ -554,8 +565,9 @@ def build_security_tool() -> RegisteredTool:
         description=(
             "Test the forms of a page you may test for SQL injection, reflected XSS, a login bypass and default "
             "credentials. Only a host you own or that a registered bug bounty scope allows is touched — scope_add "
-            "registers a program's scope from its page — the payloads are read-only, and every form action must "
-            'stay on that host. `depth = "forms"` lists the forms without sending anything.'
+            "registers a program's scope from its page — and every form action must stay on that host. The payloads "
+            "submit the forms, so a form that keeps what it is sent keeps them, and a research run may only list "
+            'them: `depth = "forms"` lists the forms without sending anything.'
         ),
         args_model=SecurityArgs,
         modes=ALL_MODES,

@@ -76,8 +76,9 @@ run needs, sent where the configuration points:
   loads its libraries from public CDNs (see [Tools](runs.md#tools)). `recon` makes its own requests: one GET and one
   TLS handshake, and, on `depth = "ports"`, a connect to each of 34 ports that sends nothing but the handshake; that
   scan runs only on a host in `[recon] owned_hosts` or in a bug bounty scope you or a run registered (`dotx scope`, `scope_add`, see
-  [Recon](recon.md)). `security_scan` sends a form's fields with a small, read-only set of payloads (item 781); it too
-  runs only on such a host, and every form action must stay on that host (see [Security scan](security.md)).
+  [Recon](recon.md)). `security_scan` sends a form's fields with a small, benign set of payloads (item 781); it too
+  runs only on such a host, and every form action must stay on that host (see [Security scan](security.md)). Sending
+  them submits the forms, so a research run may only list them (item 2536).
 - **From the shell: whatever a command sends.** The sandbox closes Dot's own files, not the network; a run that has read
   untrusted content asks before a line that sends data out (see [Safety](#safety)).
 - **To TypeSafe, once its key is saved: the texts it judges.** `judge_items` sends
