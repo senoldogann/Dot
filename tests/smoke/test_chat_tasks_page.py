@@ -46,15 +46,19 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 class _Model(ScriptedProvider):
     """Runs held at their first step until the pages stop them: every task's words name a gate that stays shut. The
-    router's question is answered at once: the message belongs to the first open task."""
+    router's question is answered at once: the message belongs to the open task ``route`` names (the first, unless a
+    test says 0, a new task)."""
 
     def __init__(self) -> None:
         super().__init__(_PROVIDER, [_FINISH] * 16)
         self.gate: asyncio.Event = asyncio.Event()
+        self.route: int = 1
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         if any(spec.name == ROUTE_TOOL for spec in request.tools):
-            verdict: ScriptedTurn = ScriptedTurn(text="", calls=(ScriptedCall(tool=ROUTE_TOOL, arguments={"task": 1}),))
+            verdict: ScriptedTurn = ScriptedTurn(
+                text="", calls=(ScriptedCall(tool=ROUTE_TOOL, arguments={"task": self.route}),)
+            )
             return await ScriptedProvider(_PROVIDER, [verdict]).complete(request, sink)
         await self.gate.wait()
         return await super().complete(request, sink)
@@ -285,5 +289,73 @@ async def test_a_queued_message_runs_separately_from_a_computer_and_a_phone(logi
             assert trip.goal == "Plan the trip to Oulu." and trip.status == "running"
             assert (await runtime.store.get_run(chat.id)).status == "running"
             await expect(desk.locator(".dock .queue .queue-apart")).to_have_count(0)
+        finally:
+            await browser.close()
+
+
+async def test_with_steer_an_unrelated_message_starts_a_task_and_a_related_one_goes_into_the_run(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2441: with Settings › While a task works = Add to task, the composer's message is routed as a queued one is.
+    An unrelated request starts a task of its own, said by the toast with Move, on a computer and on a phone, and the
+    run at work is not given it; a related one goes into the run at work and leaves no queue."""
+    model: _Model = _Model()
+    async with _served(login_env, model) as (runtime, manager, port), async_playwright() as playwright:
+        chat: RunRecord = await manager.start(
+            "Write the quarterly report.",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            UI_SOURCE,
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        browser: Browser = await playwright.webkit.launch(headless=True)
+        try:
+            for width, words in ((1440, "Find a dentist open on Saturday."), (390, "Plan the trip to Oulu.")):
+                page: Page = await _page(browser, port, chat.id, width, "light")
+                await page.evaluate("() => localStorage.setItem('dot.busySend', 'steer')")
+                await page.reload()
+                box = page.locator(".dock .composer textarea").last
+                await expect(page.locator(".dock .btn.send").last).to_have_attribute("aria-label", "Stop")
+                model.route = 0
+                await box.fill(words)
+                # The send button, as a phone has no Enter that sends.
+                await page.locator(".dock .btn.send").last.click()
+                toast = page.locator(".toast", has_text="Started a new task")
+                await expect(toast).to_be_visible()
+                await expect(toast.get_by_role("button", name="Move")).to_be_visible()
+                wide: bool = await page.evaluate(
+                    "() => document.documentElement.scrollWidth > document.documentElement.clientWidth"
+                )
+                assert not wide
+                await page.context.close()
+            lanes: list[str] = await runtime.store.lanes_of(chat.thread_id)
+            goals: list[str] = [(await runtime.store.list_runs(1, lane))[0].goal for lane in lanes]
+            assert sorted(goals) == ["Find a dentist open on Saturday.", "Plan the trip to Oulu."], goals
+            # Related: the router names the report, so the words go into its run, with no queue.
+            model.route = 1
+            desk: Page = await _page(browser, port, chat.id, 1440, "light")
+            await desk.evaluate("() => localStorage.setItem('dot.busySend', 'steer')")
+            await desk.reload()
+            box = desk.locator(".dock .composer textarea").last
+            await box.fill("Use the March figures too.")
+            await box.press("Enter")
+            await expect(box).to_have_value("")
+            # The run reads a steer at its next step: let it go on, and it reads the words before it ends.
+            await expect(desk.locator(".toast", has_text="Started a new task")).to_have_count(0)
+            model.gate.set()
+            await _ended(runtime, chat.id)
+            steers: list[object] = [
+                event.data["text"] for event in await runtime.store.events_of_kind(chat.id, "steer", 10)
+            ]
+            assert steers == ["Use the March figures too."], steers
+            assert await runtime.store.list_queued(chat.thread_id) == []
+            assert len(await runtime.store.lanes_of(chat.thread_id)) == 2
         finally:
             await browser.close()

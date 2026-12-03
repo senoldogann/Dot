@@ -136,6 +136,7 @@ _FAMILIES: dict[str, str] = {
     "eval-ablate": "dotagent.cli_eval_real",
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
+    "autonomy-report": "dotagent.cli_autonomy",
     "perf": "dotagent.cli_perf",
     "bench": "dotagent.cli_bench",
     "daemon": "dotagent.cli_daemon",
@@ -743,6 +744,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--run", metavar="ID", default=None, help="the numbers of one run instead: what it cost and where"
     )
 
+    autonomy = commands.add_parser("autonomy", help="how autonomous Dot is, measured from what its tasks really did")
+    autonomy_commands = autonomy.add_subparsers(dest="autonomy_action", required=True)
+    autonomy_report = autonomy_commands.add_parser(
+        "report",
+        help="the scorecard of the tasks: verified completion, asks per task, revert rate, time from evidence to "
+        "decision, and whether the revert rate rose week over week",
+    )
+    autonomy_report.add_argument("--days", type=int, default=7, help="only the tasks of the last N days")
+
     perf = commands.add_parser(
         "perf",
         help="where the runs' seconds went, stage by stage: n, p50, p95, p99, the longest and how many took over 3 s",
@@ -854,6 +864,9 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
         raw["name"] = f"backup-{backup_action}"
     if raw["name"] == "review":
         raw["name"] = f"review-{review_action}"
+    autonomy_action: object = raw.pop("autonomy_action", None)
+    if raw["name"] == "autonomy":
+        raw["name"] = f"autonomy-{autonomy_action}"
     try:
         return COMMAND_ADAPTER.validate_python(raw)
     except ValidationError as exc:

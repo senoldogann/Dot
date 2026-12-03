@@ -46,6 +46,8 @@ final class FakeDaemon: @unchecked Sendable {
     /// The failures a test asked for, each with the requests it answers (by method and path), in order.
     private var failures: [(matches: @Sendable (String, String) -> Bool, status: Int, body: String)] = []
     private var lostAnswers: Int = 0
+    /// The router's verdict on the next steers (item 2441): `true` starts each as a task of its own, `false` keeps it here.
+    private var steersStartApart: Bool = false
     private(set) var acceptedTexts: [String] = []
     private var uploads: Int = 0
     private var decided: [String: String] = [:]
@@ -665,7 +667,13 @@ final class FakeDaemon: @unchecked Sendable {
 
     var openVoiceStreams: Int { lock.withLock { voiceBytes.count } }
 
+    /// The router says the steers to come are unrelated to the run at work (`true`) or belong to it (`false`, the start).
+    func routeSteersApart(_ apart: Bool) { lock.withLock { steersStartApart = apart } }
+
     private func queue(thread: String, body: Data?) -> Reply {
+        if let routed: RoutedSteerMessage = try? JSONDecoder().decode(RoutedSteerMessage.self, from: body ?? Data()), routed.steer {
+            return routedSteer(thread: thread, message: routed)
+        }
         guard let message: QueueMessage = try? JSONDecoder().decode(QueueMessage.self, from: body ?? Data()) else {
             return Self.refused(422, "bad body")
         }
@@ -742,6 +750,51 @@ final class FakeDaemon: @unchecked Sendable {
         say(started, "run_started", [:])
         let view: QueueView = lock.withLock { QueueView(held: false, messages: chats[thread]?.queue ?? [], besideRunId: nil, besideThreadId: nil) }
         return Reply(status: 200, body: Self.json(view), stream: false, lost: false)
+    }
+
+    /// A steer routed first (item 2441), once per key as `send_once` keeps a `queue` sending: an unrelated one starts a
+    /// task of its own (a lane, `routed` kind `new`), a related one goes into the chat's run at work (`steered_run_id`),
+    /// and with no run at work it is queued as any message is, which starts it as the chat's next run.
+    private func routedSteer(thread: String, message: RoutedSteerMessage) -> Reply {
+        let working: RunRecord? = lock.withLock { runs.values.first { $0.threadId == thread && $0.parentRunId == nil && $0.isActive } }
+        let known: String? = lock.withLock { keys["queue:\(message.key)"] }
+        let outcome: String
+        if let known {
+            outcome = known
+        } else {
+            acceptedTexts.append(message.text)
+            if lock.withLock({ steersStartApart }), working != nil {
+                let number: Int = lock.withLock {
+                    nextId += 1
+                    return nextId
+                }
+                addChat("thr_t\(number)", title: message.text)
+                addRun("run_t\(number)", thread: "thr_t\(number)", goal: message.text, status: "running", parent: nil)
+                outcome = "new:\(number)"
+            } else if let working {
+                say(working.id, "steer", ["text": .string(message.text)])
+                outcome = "steered:\(working.id)"
+            } else {
+                let id: String = lock.withLock {
+                    nextId += 1
+                    return "run_q\(nextId)"
+                }
+                addRun(id, thread: thread, goal: message.text, status: "running", parent: nil)
+                say(id, "run_started", [:])
+                outcome = "started:\(id)"
+            }
+            lock.withLock { keys["queue:\(message.key)"] = outcome }
+        }
+        var view: QueueView = lock.withLock {
+            QueueView(held: chats[thread]?.held ?? false, messages: chats[thread]?.queue ?? [], besideRunId: nil, besideThreadId: nil)
+        }
+        if outcome.hasPrefix("new:") {
+            let number: String = String(outcome.dropFirst(4))
+            view.routed = RoutedMessage(kind: "new", threadId: "thr_t\(number)", runId: "run_t\(number)", messageId: nil)
+        } else if outcome.hasPrefix("steered:") {
+            view.steeredRunId = String(outcome.dropFirst(8))
+        }
+        return Reply(status: 201, body: Self.json(view), stream: false, lost: false)
     }
 
     /// A new chat (`POST /api/runs`): a chat of its own and its first run, started once per key.

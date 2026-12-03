@@ -1,6 +1,7 @@
-"""cua-driver, the opt-in background driver of the desktop steps (item 2007): the steps that would take the Mac's own
-pointer or keyboard are sent to the target application's window through it, in the background, with the pointer and the
-front left alone.
+"""cua-driver, the background driver of the desktop steps (item 2007): the steps that would take the Mac's own pointer
+or keyboard are sent to the target application's window through it, in the background, with the pointer and the front
+left alone. ``[desktop] background_driver = "auto"`` (item 2489) uses it on a Mac where the pinned version, signed by
+Cua AI, is installed, and the Mac's own pointer and keyboard where it is not, the batch's result saying which and why.
 
 Dot starts the driver as its own child, in the embedded mode its makers document for a host application
 (``cua-driver serve --embedded --no-overlay --socket <private socket>``, then ``cua-driver mcp --embedded --socket``
@@ -26,6 +27,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -139,6 +141,28 @@ class RunningDriver(BackgroundDriver, Protocol):
     def alive(self) -> bool: ...
 
     def close(self) -> None: ...
+
+
+class DriverRefused(DesktopError):
+    """cua-driver refused a call before sending anything of it (its answer's effect ``"refused"``, item 2489): the
+    target application cannot take the step in the background, as when it has another window that keys could reach
+    instead (``same_pid_keyboard_ambiguity``). ``code`` is the driver's own name of why."""
+
+    def __init__(self, message: str, code: str, context: Mapping[str, JsonValue]) -> None:
+        super().__init__(message, {**context, "code": code})
+        self.code: str = code
+
+
+@dataclass(frozen=True, slots=True)
+class NoDriver:
+    """Why ``"auto"`` found no cua-driver to use on this Mac (none at its path, or not the pinned version signed by Cua
+    AI): the steps go the Mac's own way, as with the setting off, and the batch's result says so (item 2489)."""
+
+    reason: str
+
+
+# What starts the background driver on the first batch that needs it: the driver, or, for "auto", why there is none.
+type DriverStart = Callable[[], RunningDriver | NoDriver]
 
 
 # --------------------------------------------------------------------------------------------- what it reads and says
@@ -380,7 +404,8 @@ class CuaDriver:
         )
 
     def call(self, tool: str, arguments: Arguments) -> CuaResult:
-        """Call one of the driver's tools; raises when it does not answer, or answers with an error."""
+        """Call one of the driver's tools; raises when it does not answer, or answers with an error:
+        :class:`DriverRefused` when it refused the call before sending anything of it."""
         with self._lock:
             if not self.alive:
                 raise DesktopError("cua-driver is not running; nothing was sent", {"tool": tool, **self._tail()})
@@ -401,6 +426,13 @@ class CuaDriver:
             effect=result.effect,
             error=result.is_error,
         )
+        if result.is_error and result.effect == "refused":
+            code: JsonValue = result.structured.get("code")
+            raise DriverRefused(
+                f"cua-driver refused {tool} before sending it: {result.text}",
+                code if isinstance(code, str) else "refused",
+                {"tool": tool},
+            )
         if result.is_error:
             raise DesktopError(
                 f"cua-driver could not do {tool}: {result.text}",
@@ -507,15 +539,37 @@ def open_driver(path: Path, start_timeout_s: float, call_timeout_s: float) -> Cu
     return CuaDriver(path, start_timeout_s, call_timeout_s)
 
 
-def starter_of(config: DesktopConfig) -> Callable[[], RunningDriver] | None:
-    """What starts the background driver ``config`` names, ``None`` when it is off."""
-    if config.background_driver == "off":
-        return None
+def driver_or_why(path: Path, start_timeout_s: float, call_timeout_s: float) -> CuaDriver | NoDriver:
+    """For ``"auto"`` (item 2489): the cua-driver at ``path``, started, when it is the pinned version signed by Cua AI;
+    otherwise (not there, another version or signer, or a check that could not finish) why not, and nothing is run but
+    the check. Which way the steps go is chosen by what is installed, before
+    any step: a driver that is there and passes the check but cannot start, or fails a step, fails as with ``"cua"``,
+    and its steps never go to the Mac's own pointer instead."""
+    if not path.is_file() or not os.access(path, os.X_OK):
+        return NoDriver(f"cua-driver is not installed at {path} (to install the version Dot uses: {INSTALL_COMMAND})")
+    try:
+        binary: CuaBinary = find_binary(path, CHECK_TIMEOUT_S)
+    except DesktopError as error:
+        # Its signature or version could not be read (codesign or its manifest ran out of time or failed): it is not
+        # run, and the steps go the Mac's own way, saying why.
+        return NoDriver(f"cua-driver at {path} could not be checked: {error.message}")
+    refusal: str | None = refusal_of(binary)
+    if refusal is not None:
+        return NoDriver(refusal)
+    return CuaDriver(path, start_timeout_s, call_timeout_s)
 
-    def start() -> RunningDriver:
-        return open_driver(Path(config.background_driver_path).expanduser(), START_TIMEOUT_S, CALL_TIMEOUT_S)
 
-    return start
+def starter_of(config: DesktopConfig) -> DriverStart | None:
+    """What starts the background driver ``config`` names, ``None`` when it is off: ``"cua"`` requires the driver (the
+    batch fails without it), ``"auto"`` uses it when it is installed and passes the check."""
+    path: Path = Path(config.background_driver_path).expanduser()
+    match config.background_driver:
+        case "off":
+            return None
+        case "cua":
+            return partial(open_driver, path, START_TIMEOUT_S, CALL_TIMEOUT_S)
+        case "auto":
+            return partial(driver_or_why, path, START_TIMEOUT_S, CALL_TIMEOUT_S)
 
 
 # ------------------------------------------------------------------------------------------------ the calls it is sent
