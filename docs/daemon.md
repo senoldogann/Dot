@@ -1586,7 +1586,7 @@ dotx service uninstall   # stop the daemon and remove the job
   only, until the job is loaded. What it saw is
   kept in `watchdog.json` in Dot's
   home; the database is read through a read-only connection.
-- **Health in use** (item 2486, `[health]`): green tests do not make a healthy Dot, so Dot looks at itself
+- **Health in use** (items 2486 and 2487, `[health]`): green tests do not make a healthy Dot, so Dot looks at itself
   as it runs. Each night at `report_time` (07:00 by default in `[scheduler] timezone`; `"off"` makes none) the
   scheduler reads the store (read-only) and `dotx.log` of the last 24 hours and writes a short report in Turkish: the
   tasks started, done, failed, stopped and still at work, and the most frequent endings of those that did not finish;
@@ -1599,7 +1599,15 @@ dotx service uninstall   # stop the daemon and remove the job
   points) leads the report as "Kötüleşen". The report is a line of Dot's own in the chat "Dot'un sağlığı", which no
   model wrote, and its first line (what got worse, or that all is well) is told to you as Dot tells you anything (the
   phone, the desktop, the messaging apps); a tap opens the line. It calls no model, and `dotx health` prints the same
-  report without keeping or telling it.
+  report without keeping or telling it. After an update, the first start of the service on new code (the commit of the
+  checkout Dot runs from, or its version; a daemon started by hand or by a test is no service and checks nothing) runs
+  the doctor's checks (those of Settings › Diagnostics: all of `dotx doctor` but its throwaway start of Chrome) and, with
+  `canary` on, one small task: a research run of the main model at its lowest effort, in the same chat, that reads a
+  word Dot wrote in a file of the workspace (`.dot-canary/`, removed after) and must answer it within five minutes. It
+  runs as an eval's run, which nobody watches and the reports do not count, and not while the emergency stop is
+  engaged. When a required check fails, or the canary fails or cannot start, you are told at once, with what failed ("Güncellemeden sonra
+  Dot'ta sorun var"). Nothing is rolled back. The code checked is kept in the store before the check starts, so a check
+  that brings the daemon down is not run again at each start.
 - **A run restarts the daemon with `dotx service restart --when-idle`, never with a launchd job of its own** (item 441;
   the shell tool's description tells the model so). A run that merged a change of Dot's own code wants the daemon
   restarted once it has ended, and restarting at once would cut the run itself off. A run you started reaches

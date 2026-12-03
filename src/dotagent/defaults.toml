@@ -1409,8 +1409,11 @@ merge = "ask"
 # [scheduler] timezone, or "off") Dot reads its store and its log of the last 24 hours (the tasks and how they ended, the
 # tool calls that failed, the schedules that failed or are skipped, the stuck tasks, the tokens, its restarts, the errors
 # of its log) and keeps a short report in its chat "Dot'un sağlığı", with what got worse than the day before; your phone
-# and desktop get its first line. It calls no model.
+# and desktop get its first line. It calls no model. After an update, the first start of the daemon runs the doctor's
+# checks and, with canary, one small task on the main model at its lowest effort (it reads a file and answers); when
+# either fails, you are told at once. Nothing is rolled back.
 report_time = "07:00"
+canary = true
 
 [apns]
 # Dot's iPhone app (docs/phone.md, item 997): the APNs key from Apple Developer › Keys that Dot signs the app's pushes
