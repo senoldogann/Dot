@@ -393,9 +393,11 @@ async def test_the_server_gets_only_what_it_is_configured_with(runtime: Runtime)
     for name in ("GREETING", "FROM_SECRET", "DOT_TEST_NOT_FORWARDED", "DOT_HOME", "DOT_TEST_MCP_VALUE"):
         result, _ = await _call(runtime, "mcp__fixture__environment", {"name": name})
         seen[name] = _answer(result, "environment")
+    # The server echoes the secret it was given, and Dot masks a value it holds in a successful result too (item 2567):
+    # the whole answer masked is the value itself, so the server got it.
     assert seen == {
         "GREETING": "hello",
-        "FROM_SECRET": SECRET_VALUE,
+        "FROM_SECRET": "***",
         "DOT_TEST_NOT_FORWARDED": "<unset>",
         "DOT_HOME": "<unset>",
         "DOT_TEST_MCP_VALUE": "<unset>",
