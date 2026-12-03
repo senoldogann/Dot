@@ -17,7 +17,8 @@ as a queued message is, so an unrelated request starts a task of its own, said w
 composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
 (a swipe's Remove takes a message out at once, item 2134; **Run separately** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat
-opens at its end every time, its first frame drawn there (item 2132).
+opens at its end when you left it there, its first frame drawn there (item 2132). Left on an older message, opening it
+puts that message back at the top, and the way down stays for what arrived since (item 2577).
 While a run works, its step's thinking and words stream as the model writes them (the thinking in Show all and Hide
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
 in Hide all (the default) and Zen one live line under the last message says what the run does now (`WorkLineView`,
