@@ -473,7 +473,7 @@ function buildFlock() {
  * every compaction of the run (item 260; the conversation shows a quiet line where it happened, item 312; `flagged`
  * counts the checks that found a section missing or a name the conversation never had),
  * `onRunStatus({ status, model, endedAt })` (`endedAt` is null until the run is over), `onAnswer(node, { status, needs })` when
- * the answer is on the page, with how the run ended as the answer says it (`outcomeOf`) and what it needs from the owner, `onImage(name)` for every screenshot a tool returned and `onBrowserStep()` for the root run's first
+ * the answer is on the page, with how the run ended as the answer says it (`outcomeOf`) and what it needs from the owner, `onImage(name)` for every screenshot a tool returned and `onBrowserStep()` for the root run's
  * browser tool call (Dot's computer starts its view on it). `onGoalFiles(files)` takes the files that came
  * with the run's goal, to show them under it, and `onGoalPicks(picks)` what the owner picked for it in the composer
  * (item 318); null where the page shows no goal, and they stand in the timeline. `reactions` are the page's reactions of
@@ -520,7 +520,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const released = new Set();
   // The calls of the run's own that have no result yet, by call id (`rootOpenCalls`): whether it only waits on helpers.
   const rootOpen = new Map();
-  let browserSeen = false;
   const totals = { calls: 0, failed: 0 };
   // The results of `generate_image` of the run and of the runs it delegated to: the strip under its answer (item 2432).
   const pictureResults = [];
@@ -1391,8 +1390,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         scope.finishing.set(data.call_id, data.args);
         return;
       }
-      if (scope.runId === rootRunId && data.tool.startsWith("browser_") && !browserSeen) {
-        browserSeen = true;
+      if (scope.runId === rootRunId && data.tool.startsWith("browser_")) {
         onBrowserStep();
       }
       if (atWork(scope)) {

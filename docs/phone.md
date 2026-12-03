@@ -1270,16 +1270,18 @@ web uses:
   came more than a second behind the Mac in `hd`; HD and Low data are the owner's to choose. Nothing is read while the
   viewer is closed or the app is away; a stream that breaks is read again after 1, 2, 4, then every 8 s; a refusal (no
   Screen Recording on the Mac) is said in the daemon's words with Try again.
-- **Following a run** (a chat): while the chat's run uses its browser (`browser_*` tools) or the desktop (`desktop_*`),
-  a mini player floats at the top of the chat with the picture (`GET /api/runs/{id}/screencast` for the browser, the
-  Mac's screen for the desktop) and what the run does now, read from the run's newest unanswered call with the mark and
+- **Following a run** (a chat): a mini player floats at the top of the chat after a frame arrives from the run's
+  browser (`GET /api/runs/{id}/screencast`) or from the Mac's screen during a desktop call. It closes when the task
+  ends, the browser loses its page, the desktop call ends, the run waits for you or is queued, or five seconds pass
+  without a frame. It comes back when live use resumes. The player shows what the run does now, read from the run's newest unanswered call with the mark and
   the words of that call's row in the chat's work log (item 1996: a page's call wears the globe and reads "Browsed
   example.com", as in the chat); while the run makes another call (a command, a file), that call's row the same way;
   between calls, Thinking or Writing. A tap opens it full screen (zoom with two fingers or a double tap, landscape), and the header's Watch live does
   too. A helper of the chat that drives its browser or the desktop (a part Dot handed out, a team's bot) is followed the
   same way (item 2288): the chat's own run first, else its newest helper at work, and the full screen's menu switches
   between every run of the chat that can be followed now, the title naming the helper. Only the chat on screen is
-  followed: another chat, the app away or the player folded reads nothing. Folded into a Live pill, nothing is read. No click point is drawn: a step names its element by a ref, whose place
+  followed. The browser subscription stays open while the chat is on screen so that fresh frames can bring back the
+  player or its folded Live pill. No click point is drawn: a step names its element by a ref, whose place
   on the picture the phone does not know.
 - **Taking over** (full screen, a run's browser): Take over is `POST /takeover/screen` (nothing comes to the front of
   the Mac); the owner's taps click (a second tap within 0.35 s is a double click), a one-finger drag scrolls the page on

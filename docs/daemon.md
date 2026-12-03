@@ -992,19 +992,20 @@ page) or **Full** (the conversation at its narrowest, 360 px, the rest for the p
 conversation and the panel drags it to any width between (the arrow keys move it a step, a double click gives it back
 its own width); the size is kept in the browser (`dot.computer.size`). While the panel is wider than its own width, the
 computer's view grows with the panel in its warm frame. The drawer of a narrow page has one width. **Dot's computer**,
-a section of the side panel, shows the page of the run's browser as Chrome paints it (`GET /api/runs/{id}/screencast`,
-Chrome's own screencast, sent only while the view is open and the page in sight; a tab that does not change sends
-nothing). A view whose stream breaks or goes silent is made again by itself after a short pause, and one put out of
+a section of the side panel, shows the page of the run's browser as Chrome paints it (`GET /api/runs/{id}/screencast`).
+The cast is read while the web page follows the task and is in sight. A tab that does not change sends no frames.
+A view whose stream breaks or goes silent is made again by itself after a short pause, and one put out of
 sight (a phone that put the app away) starts again once it is back (item 276). The view starts by itself at the run's
-first browser step, and a run at work that first uses its browser opens the panel on Dot's computer in the side panel beside the chat,
-unless Settings › Browser turned that off (item 354); until a frame comes it keeps the shape of a screen and says why,
-with a mark and a title (no page yet, waiting for the page, the view closed, the run ended, or a run in a `dotx`
-command, item 220). A run that has had no page and took no screenshot has no Dot's computer in the panel (item 2173);
-its screenshots stand under it once a tool took one. **The Mac's screen**, a section of its own that Show in details
+first browser step. When a frame comes, Dot's computer opens beside the chat unless Settings › Browser turned that
+off (item 354). The automatic preview closes when the task ends, the page closes, or five seconds pass without a
+frame. New frames can open it again. When a view is opened by hand, it says why it is empty with a mark and title
+(no page yet, waiting for the page, the view closed, the run ended, or a run in a `dotx` command, item 220).
+A run that has had no page and took no screenshot has no Dot's computer in the panel (item 2173). Its screenshots
+stand under it once a tool took one. **The Mac's screen**, a section of its own that Show in details
 turns on, is live whether a task works or not (item 1322): the stream of Watch (`GET /api/screen/live`) starts when the
 section comes into sight (shown, the panel open, scrolled to it) and stops when it leaves it or the page goes out of sight, **Pause** holds it until **Watch live** is pressed, and macOS shows its screen recording mark while it is on. **Watch** and **Close the view** open and
-close it by hand; once the run has ended it keeps the last screen and Watch goes. **Zoom** beside the page's address,
-or a click on the page while it is only watched, opens the view in the full-screen viewer, live, to zoom it (item
+close it by hand. A view opened this way keeps its last frame after the run ends, and Watch goes. **Zoom** beside
+the page's address, or a click on the page while it is only watched, opens the view in the full-screen viewer, live, to zoom it (item
 1071, [Phone](phone.md)); the frames come at JPEG quality 80 (50 before), a little more to send for each. A pill under it says who has the
 browser ("Dot has control", or the agent's name), on one line, beside Take over and Use it here; a panel too narrow for
 the three puts the words on top and the buttons under them (item 512). Since that view shows the page, Dot's own Chrome stays in the
