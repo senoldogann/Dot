@@ -26,6 +26,7 @@ kept (``repair.sessions``) with the account that ran it, its tokens, what it wou
 ended."""
 
 import asyncio
+import hashlib
 import secrets
 import shutil
 import sys
@@ -99,6 +100,7 @@ from dotagent.repair.github import (
     open_pr,
     pr_checks,
     pr_files,
+    pr_for_branch,
     pr_mergeable,
     pr_number,
     pull_main,
@@ -149,6 +151,8 @@ type SessionEnd = Literal[
 PROCESS_STARTED_AT: float = time.time()
 # The keys of the kv table: the sessions kept, and the plan's window as the last session saw it.
 SESSIONS_KEY: str = "repair.sessions"
+_OPENING_PR_KEY: str = "repair.opening_pr"
+_UNRESOLVED_PR_PREFIX: str = "repair.unresolved_opening_pr."
 LIMIT_KEY: str = "repair.limit"
 # When the scheduler last started a night (epoch seconds as text).
 NIGHT_KEY: str = "repair.night_at"
@@ -269,6 +273,14 @@ class RepairSession(FrozenModel):
 
 class SessionLog(FrozenModel):
     sessions: tuple[RepairSession, ...]
+
+
+class _OpeningPull(FrozenModel):
+    """What to reconcile if the night stops between asking GitHub and recording the session."""
+
+    problem_id: str
+    branch: str
+    url: str | None
 
 
 class KeptWindow(FrozenModel):
@@ -865,8 +877,13 @@ async def _work(
                     pushed = head
                 commits: tuple[str, ...] = await branch_commits(folder, night.env)
                 if not url:
+                    opening: _OpeningPull = _OpeningPull(problem_id=problem.id, branch=branch, url=None)
+                    await runtime.store.kv_set(_OPENING_PR_KEY, opening.model_dump_json())
                     url = await open_pr(
                         folder, branch, pr_title(items, commits), pr_body(problem, commits, spent.session_id), night.env
+                    )
+                    await runtime.store.kv_set(
+                        _OPENING_PR_KEY, opening.model_copy(update={"url": url}).model_dump_json()
                     )
                     titled.append(head)
                 number: int | None = pr_number(url)
@@ -1183,6 +1200,7 @@ async def repair_night(
         await keep(problem, session)
         return session.end == "merged" and not looked.merged_before
 
+    await _recover_opening_pull(runtime, night)
     # The pull requests a session left because something moved around it are looked at again first (item 933).
     try:
         for waiting, last in looks_due(book, kept):
@@ -1284,6 +1302,69 @@ async def _pull_and_restart(runtime: Runtime, night: Night, restart: Restart, sh
     await restart()
 
 
+async def _archive_opening_pull(runtime: Runtime, raw: str, reason: str) -> None:
+    """Preserve the record for manual review and retire it from the slot used to open new pull requests, before the
+    owner is told: a notice that fails then leaves no record behind to stop every later night at the same place."""
+    key: str = _UNRESOLVED_PR_PREFIX + hashlib.sha256(raw.encode()).hexdigest()
+    await runtime.store.kv_set(key, raw)
+    await runtime.store.kv_delete(_OPENING_PR_KEY)
+    log.error("repair_pr_recovery_needs_owner", record=key, reason=reason)
+    await tell_owner(runtime.bus, NEEDS_YOU_TITLE, reason, _PAGE, "system", "")
+
+
+async def _recover_opening_pull(runtime: Runtime, night: Night) -> None:
+    """Reconnect an interrupted repair to its pull request before another repair can start."""
+    store: Store = runtime.store
+    raw: str | None = await store.kv_get(_OPENING_PR_KEY)
+    if raw is None:
+        return
+    try:
+        opening: _OpeningPull = _OpeningPull.model_validate_json(raw)
+    except ValidationError as error:
+        await _archive_opening_pull(
+            runtime,
+            raw,
+            f"An interrupted repair's record could not be read ({error.error_count()} validation errors). "
+            "Check recent repair pull requests on GitHub.",
+        )
+        return
+    book: Book = read_book(await store.kv_get(BOOK_KEY))
+    problem: Problem | None = next((each for each in book.problems if each.id == opening.problem_id), None)
+    if problem is None:
+        await _archive_opening_pull(
+            runtime,
+            raw,
+            f"The repair book no longer has the problem for {opening.branch}. "
+            "Check that branch's pull requests on GitHub.",
+        )
+        return
+    url: str | None = opening.url
+    if url is None:
+        try:
+            url = await pr_for_branch(night.repo, opening.branch, night.env)
+        except RepairError as error:
+            reason: str = (
+                f"Dot could not identify the interrupted repair's pull request for {opening.branch}: {error.message}. "
+                "Check that branch's pull requests on GitHub."
+            )
+            held: Problem = problem.model_copy(update={"status": "waiting", "note": reason})
+            await store.kv_set(BOOK_KEY, with_problem(book, held).model_dump_json())
+            await _archive_opening_pull(runtime, raw, reason)
+            return
+    if url is not None and problem.pr_url != url:
+        recovered: Problem = problem.model_copy(
+            update={
+                "status": "waiting",
+                "pr_url": url,
+                "pr_state": None,
+                "note": "The session was interrupted after opening this pull request. It waits for your review.",
+            }
+        )
+        await store.kv_set(BOOK_KEY, with_problem(book, recovered).model_dump_json())
+        log.info("repair_pr_recovered", problem_id=problem.id, branch=opening.branch, pr=url)
+    await store.kv_delete(_OPENING_PR_KEY)
+
+
 async def _repair_problems(
     runtime: Runtime,
     night: Night,
@@ -1335,6 +1416,10 @@ async def _repair_problems(
         await store.kv_set(BOOK_KEY, book.model_dump_json())
         log_kept: SessionLog = SessionLog(sessions=(*kept, *done)[-SESSIONS_KEPT:])
         await store.kv_set(SESSIONS_KEY, log_kept.model_dump_json())
+        if session.pr_url:
+            await store.kv_delete(_OPENING_PR_KEY)
+        else:
+            await _recover_opening_pull(runtime, night)
         if session.window is not None:
             seen: KeptWindow = KeptWindow(account=account.email, window=session.window)
             await store.kv_set(LIMIT_KEY, seen.model_dump_json())

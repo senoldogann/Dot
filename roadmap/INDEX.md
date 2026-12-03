@@ -14,6 +14,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2513](2513.md) | done | 2026-12-03 | Dot caps Office XML trees together |
 | [2512](2512.md) | done | 2026-12-03 | Dot reads file pages within bounds |
 | [2511](2511.md) | done | 2026-12-03 | Dot polls only active runs |
+| [2505](2505.md) | done | 2026-12-03 | The repair night reconnects an interrupted session to its pull request |
 | [2504](2504.md) | done | 2026-12-03 | Each eval keeps its own complete report |
 | [2502](2502.md) | done | 2026-12-03 | A goal check's end says which cause it was |
 | [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
