@@ -5,7 +5,7 @@
 
 import { api } from "./api.js";
 import { el } from "./dom.js";
-import { LONG_PRESS_MS, clampedFractionOf, drawnOf, fractionOf, gestureOf, isDoubleTap, keyName, pinched, scrollFor, textPieces } from "./pointer.js";
+import { LONG_PRESS_MS, clampedFractionOf, drawnOf, drawnSize, fractionOf, gestureOf, isDoubleTap, keyName, pinched, scrollFor, textPieces } from "./pointer.js";
 import { t } from "./i18n.js";
 
 // How long input waits to go with the next (moves and scrolls; a press, a release and a key go at once), how many
@@ -47,7 +47,12 @@ export function createControl({ runId, screen, image, onRefused }) {
   // (the view closed with the button down).
   let lastAt = null;
 
-  const natural = () => ({ width: image.naturalWidth, height: image.naturalHeight });
+  // The size of the frame the picture draws: the last one decoded while the next loads (pointer.js's `drawnSize`).
+  let shown = { width: image.naturalWidth, height: image.naturalHeight };
+  const natural = () => {
+    shown = drawnSize({ width: image.naturalWidth, height: image.naturalHeight }, shown);
+    return shown;
+  };
   const pointOf = (event) => ({ x: event.clientX, y: event.clientY });
   const fractionAt = (point) => fractionOf(point, image.getBoundingClientRect(), natural());
   const edgeAt = (point) => clampedFractionOf(point, image.getBoundingClientRect(), natural());
