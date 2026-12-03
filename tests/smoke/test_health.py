@@ -1,8 +1,10 @@
-"""How Dot watches its own health in use (item 2486), against the real store and run manager: the nightly report is
-kept as a line of the chat "Dot'un sağlığı" and its first line is told to the owner. Nothing here reaches a model
-service or a provider."""
+"""How Dot watches its own health in use (items 2486 and 2487), against the real store and run manager with a stand-in
+model: the nightly report is kept as a line of the chat "Dot'un sağlığı" and its first line is told to the owner; the
+check after an update runs once per code, tells nothing when the doctor and the canary pass, and tells at once, with
+what failed, when one does. Nothing here reaches a model service or a provider."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -11,17 +13,73 @@ import pytest
 import pytest_asyncio
 
 from dotagent.agent.manager import RunManager
-from dotagent.config import load_config
+from dotagent.config import AppConfig, load_config
 from dotagent.core.types import JsonObject
+from dotagent.doctor import CheckResult
+from dotagent.evals import EVAL_SOURCE
+from dotagent.evals.scripted import ScriptedProvider
+from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.events import SYSTEM_RUN_ID
+from dotagent.health.deploy import CANARY_FOLDER, CODE_KEY, TITLE, DeployCheck, Doctor, check_after_deploy
 from dotagent.health.night import CHAT_KEY, REPORT_AT_KEY, nightly_report
 from dotagent.health.report import TITLE as REPORT_TITLE
 from dotagent.health.report import HealthReport
+from dotagent.llm.types import ChatRequest, DeltaSink, ModelInfo, ModelReply
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.store.models import EventRecord, RunRecord
 
 OPUS: str = "anthropic:claude-opus-5-5"
+_WORD: re.Pattern[str] = re.compile(r"kanarya-[0-9a-f]{8}")
+
+
+class Reader:
+    """A model that reads the file a run's goal names with ``read_file`` and then finishes with the canary's word it
+    read, or with ``wrong`` when that is set; it keeps the efforts it was asked at."""
+
+    def __init__(self) -> None:
+        self.wrong: str = ""
+        self.efforts: list[str | None] = []
+
+    @property
+    def name(self) -> str:
+        return "anthropic"
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        self.efforts.append(request.effort)
+        read: str = next((message.content for message in request.messages if message.tool_name == "read_file"), "")
+        if not read and any(tool.name == "read_file" for tool in request.tools):
+            turn: ScriptedTurn = ScriptedTurn(
+                text="", calls=(ScriptedCall(tool="read_file", arguments={"path": f"{CANARY_FOLDER}/canary.txt"}),)
+            )
+        else:
+            found: re.Match[str] | None = _WORD.search(read)
+            answer: str = self.wrong or (found.group(0) if found is not None else "nothing")
+            finish: ScriptedCall = ScriptedCall(tool="finish", arguments={"answer": answer, "success": True})
+            turn = ScriptedTurn(text="", calls=(finish,))
+        return await ScriptedProvider(self.name, [turn]).complete(request, sink)
+
+    async def model_info(self, model: str) -> ModelInfo:
+        return ModelInfo(
+            id=model,
+            vision=False,
+            tools=True,
+            thinking=True,
+            context_length=200_000,
+            own_context_length=None,
+            window_source="provider",
+            efforts=("low", "medium", "high"),
+            free=False,
+        )
+
+    async def list_models(self) -> tuple[ModelInfo, ...]:
+        return (await self.model_info("claude-opus-5-5"),)
+
+    async def aclose(self) -> None:
+        return None
+
+
+READER: Reader = Reader()
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -36,6 +94,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     patch.setenv("DOT_HOME", str(home))
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
     built: Runtime = await build_runtime(load_config(home / "config.toml"))
+    await built.router.register("anthropic", READER)
     try:
         yield built
     finally:
@@ -87,6 +146,22 @@ async def _settled(told: Told) -> None:
         await told.heard.wait()
 
 
+def _doctor(rows: list[CheckResult]) -> Doctor:
+    """A stand-in of the doctor's checks that gives ``rows``: the real ones ask the providers."""
+
+    async def checks(config: AppConfig) -> list[CheckResult]:
+        return rows
+
+    return checks
+
+
+GOOD: list[CheckResult] = [CheckResult(name="home", ok=True, required=True, detail="writable")]
+BAD: list[CheckResult] = [
+    CheckResult(name="main model", ok=False, required=True, detail="the key is refused"),
+    CheckResult(name="ollama", ok=False, required=False, detail="not running"),
+]
+
+
 @pytest.mark.asyncio(loop_scope="module")
 async def test_the_nightly_report_is_kept_in_its_chat_and_its_first_line_told(
     runtime: Runtime, manager: RunManager, told: Told
@@ -118,3 +193,41 @@ async def test_the_nightly_report_is_kept_in_its_chat_and_its_first_line_told(
     assert line.result == report.text()
     assert line.thread_id == await runtime.store.kv_get(CHAT_KEY)
     assert await runtime.store.kv_get(REPORT_AT_KEY) == repr(now)
+
+
+@pytest.mark.asyncio(loop_scope="module")
+async def test_an_update_that_passes_is_checked_once_and_tells_nothing(
+    runtime: Runtime, manager: RunManager, told: Told
+) -> None:
+    READER.wrong = ""
+    READER.efforts.clear()
+    check: DeployCheck | None = await check_after_deploy(runtime, manager, _doctor(GOOD), "commit-a")
+    assert check is not None and check.passed(), check
+    assert check.canary is not None and check.canary.run_id is not None
+    canary: RunRecord = await runtime.store.get_run(check.canary.run_id)
+    assert (canary.source, canary.mode, canary.status) == (EVAL_SOURCE, "research", "done")
+    # The main model at its lowest level, in the health chat, and the file it read is gone.
+    assert set(READER.efforts) == {"low"}
+    assert canary.thread_id == await runtime.store.kv_get(CHAT_KEY)
+    assert not (runtime.workspace / CANARY_FOLDER).exists()
+    assert await runtime.store.kv_get(CODE_KEY) == "commit-a"
+    assert await check_after_deploy(runtime, manager, _doctor(BAD), "commit-a") is None
+    await asyncio.sleep(0.1)
+    assert told.owner == []
+
+
+@pytest.mark.asyncio(loop_scope="module")
+async def test_an_update_that_fails_is_told_at_once_with_what_failed(
+    runtime: Runtime, manager: RunManager, told: Told
+) -> None:
+    READER.wrong = "something else"
+    check: DeployCheck | None = await check_after_deploy(runtime, manager, _doctor(BAD), "commit-b")
+    assert check is not None and not check.passed()
+    assert check.failed_checks == ("main model",)
+    assert check.canary is not None and not check.canary.passed
+    await _settled(told)
+    (tell,) = told.owner
+    assert tell["title"] == TITLE
+    assert "main model" in str(tell["text"]) and "ollama" not in str(tell["text"])
+    assert "kelimeyi yazmadı" in str(tell["text"])
+    assert str(tell["url"]).startswith("#/runs/")

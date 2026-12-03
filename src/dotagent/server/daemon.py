@@ -30,6 +30,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import db_path, dot_home, phones_path, pid_path, running_mark_path, token_path
 from dotagent.desktop.flight import FlightOverlay
 from dotagent.desktop.show_dot import dot_shower
+from dotagent.doctor import run_quick_checks
 from dotagent.events import (
     DAEMON_READY_EVENT,
     DAEMON_RESTARTED_EVENT,
@@ -38,6 +39,8 @@ from dotagent.events import (
     EventBus,
     Subscription,
 )
+from dotagent.health.deploy import check_after_deploy, checkout_of_package, running_code
+from dotagent.launchd import inspect_job, service_runs
 from dotagent.llm.price_list import keep_prices
 from dotagent.loop_watch import LoopWatch
 from dotagent.notify.apns import ApnsSender, HttpTransport, apns_set, read_key
@@ -263,6 +266,23 @@ def _log_warm_end(task: "asyncio.Task[None]") -> None:
     error: BaseException | None = task.exception()
     if error is not None:
         log.warning("help_vectors_warming_failed", error_type=type(error).__name__, error=str(error))
+
+
+async def _check_deploy(runtime: Runtime, manager: RunManager) -> None:
+    """Check the code this daemon runs once it is new (item 2487, :func:`check_after_deploy`), in the service's own
+    process only (launchd's job): a daemon started by hand or by a test is no deploy of the owner's Dot."""
+    if not service_runs(await inspect_job(os.getuid()), (os.getpid(), os.getppid())):
+        log.info("deploy_check_skipped", why="this daemon is not the service's own process")
+        return
+    code: str = await running_code(checkout_of_package(), runtime.shell_env)
+    await check_after_deploy(runtime, manager, run_quick_checks, code)
+
+
+def _log_deploy_check_end(task: asyncio.Task[None]) -> None:
+    """The check after an update that failed by itself (not by what it checks) is logged: the owner is not told."""
+    if task.cancelled() or task.exception() is None:
+        return
+    log.error("deploy_check_crashed", error=repr(task.exception()))
 
 
 async def _tell_low_space(bus: EventBus, text: str) -> None:
@@ -550,6 +570,11 @@ async def run_daemon(config: AppConfig) -> int:
             # The morning brief and an account's watchers are on unless the owner switched them off (item 2269): given
             # once, here for the accounts signed in before, and as a sign-in comes back for one signed in later.
             await give_defaults_safely(runtime, time.time())
+            # The first start on new code checks it (item 2487): the doctor's checks and one small run; a failure is
+            # told to the owner, nothing is rolled back.
+            deploy_check: asyncio.Task[None] = asyncio.create_task(_check_deploy(runtime, manager), name="deploy-check")
+            deploy_check.add_done_callback(_log_deploy_check_end)
+            cleanup.push_async_callback(_cancelled, deploy_check)
             # Keep the Mac from idle sleep during work and before the next routine or watcher is due.
             if config.daemon.keep_awake:
                 awake_task: asyncio.Task[None] = asyncio.create_task(

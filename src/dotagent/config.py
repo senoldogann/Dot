@@ -1456,9 +1456,12 @@ class RepairConfig(FrozenModel):
 
 class HealthConfig(FrozenModel):
     """How Dot watches its own health in use (item 2486, docs/daemon.md): at ``report_time`` each night it reads its
-    store and log of the last 24 hours and tells the owner what got worse (``"off"`` writes none)."""
+    store and log of the last 24 hours and tells the owner what got worse (``"off"`` writes none); after an update the
+    daemon's first start runs the doctor's checks and, with ``canary``, one small run on the main model, and tells the
+    owner at once when either fails."""
 
     report_time: str
+    canary: bool
 
     @field_validator("report_time")
     @classmethod

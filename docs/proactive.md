@@ -413,8 +413,8 @@ yours and is never touched; a file with no block gets it at its end. The tool gr
 ## Telling you
 
 What Dot tells you on its own, the brief, the watchers, a model whose account ran out of money ([Models](models.md),
-item 1207) and Dot's own health (the nightly report, item 2486: see [The daemon](daemon.md), "Health in use"), goes through one
-function, `tell_owner(bus, title, text,
+item 1207) and Dot's own health (the nightly report and the check after an update, items 2486 and 2487: see
+[The daemon](daemon.md), "Health in use"), goes through one function, `tell_owner(bus, title, text,
 url, kind, subject)` in `dotagent/notify/owner.py`: a title, a line or two of text, the route of Dot's own pages that a tap opens
 (`#/runs/<id>`; an address of anything else is refused, so that nobody whose words are in a tell can send you
 elsewhere) and which kind of tell it is (`brief`, `checkin`, `watcher` with the watcher's id, `initiative`, `system`). It is an event of Dot itself, `owner_told`, live only like the other notices (see [The
