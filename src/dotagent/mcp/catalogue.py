@@ -62,7 +62,19 @@ the fewest that let every tool of the server work, but Gmail's filters (``gmail.
 
 GitHub's server is reached in lockdown (item 2113: ``X-MCP-Lockdown``, as github/github-mcp-server's
 docs/remote-server.md names it): on a public repository it hides what people without push access wrote, the issues and
-comments a stranger could plant words in. GitHub calls it a best-effort filter; Dot still fences what a tool returns."""
+comments a stranger could plant words in. GitHub calls it a best-effort filter; Dot still fences what a tool returns.
+
+The services item 2461 added (Canva, Higgsfield, Datadog's US1 site, Plaid's dashboard, Railway, Otter.ai, Ahrefs) were
+each tried on 2026-12-02 by Dot's own client: it read their metadata by GET, registered with each and was shown its
+sign-in page, from this Mac's address and from the tailnet address a phone reaches Dot at (item 2459), Canva from this
+Mac's alone. Every service here that signs in with Dot's client was tried the same way that day from the tailnet
+address: those whose authorization server refuses it are ``mac_callback_only`` (Canva, Semrush, New Relic, Vercel,
+Stytch, Dropbox and Shortcut). Heroku's sent the browser straight back with an error and Clerk's failed before its page,
+from either address. Left out on 2026-12-02: Gamma (it refuses both addresses), Semgrep and Replicate (the slash, as
+above), Figma's own server (its registration answers 403), ElevenLabs (no registration: it takes client id metadata
+documents, which Dot does not publish), Slack, Asana, Box, HubSpot's own server, Zoom, Render, PagerDuty's and
+Microsoft's (no registration), Square (as above), Firecrawl's hosted sign-in (no metadata at its address) and
+TubeAlfred (its server answered with an error)."""
 
 import re
 import sys
@@ -905,6 +917,56 @@ MCP_SERVICES: tuple[McpService, ...] = (
         url="https://mcp.vercel.com",
         signs_in=True,
         mac_callback_only=True,
+    ),
+    McpService(
+        id="canva",
+        name="Canva",
+        does="Make, find, edit and resize Canva designs, and export them as files.",
+        url="https://mcp.canva.com/mcp",
+        signs_in=True,
+        mac_callback_only=True,
+    ),
+    McpService(
+        id="higgsfield",
+        name="Higgsfield",
+        does="Make images and videos with Higgsfield's models.",
+        url="https://mcp.higgsfield.ai/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="datadog",
+        name="Datadog (US1)",
+        does="Search the logs, metrics, traces, monitors and dashboards of your Datadog account on its US1 site.",
+        url="https://mcp.datadoghq.com/api/unstable/mcp-server/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="plaid",
+        name="Plaid Dashboard",
+        does="Look into your Plaid team's dashboard: Link conversion, the health of its Items and its API usage.",
+        url="https://api.dashboard.plaid.com/mcp/sse",
+        signs_in=True,
+    ),
+    McpService(
+        id="railway",
+        name="Railway",
+        does="Deploy and look after your Railway projects, their services, variables and logs.",
+        url="https://mcp.railway.com/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="otter",
+        name="Otter.ai",
+        does="Search and read your Otter.ai meeting transcripts and their summaries.",
+        url="https://mcp.otter.ai/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="ahrefs",
+        name="Ahrefs",
+        does="Look up keywords, backlinks, rankings and site audits in Ahrefs.",
+        url="https://api.ahrefs.com/mcp/mcp",
+        signs_in=True,
     ),
     McpService(
         id="sourcegraph",
