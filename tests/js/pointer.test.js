@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DOUBLE_TAP_MS, LONG_PRESS_MS, MAX_ZOOM, TAP_SLOP_PX, clampedFractionOf, fractionOf, gestureOf, isDoubleTap, keyName, pinched, scrollFor, textPieces } from "../../src/dotagent/server/static/js/pointer.js";
+import { DOUBLE_TAP_MS, LONG_PRESS_MS, MAX_ZOOM, TAP_SLOP_PX, clampedFractionOf, drawnSize, fractionOf, gestureOf, isDoubleTap, keyName, pinched, scrollFor, textPieces } from "../../src/dotagent/server/static/js/pointer.js";
 
 const NATURAL = { width: 1280, height: 860 };
 
@@ -90,4 +90,11 @@ test("a button let go off the picture is let go at the page's edge", () => {
   assert.deepEqual(clampedFractionOf({ x: 500, y: -40 }, box, NATURAL), { x: 1, y: 0 });
   assert.deepEqual(clampedFractionOf({ x: 195, y: 131 }, box, NATURAL), { x: 0.5, y: 0.5 });
   assert.equal(clampedFractionOf({ x: 1, y: 1 }, box, { width: 0, height: 0 }), null);
+});
+
+test("the picture keeps the size of the frame it draws while the next one loads", () => {
+  // Chrome reads an image whose source changed as 0 by 0 until the new frame is decoded (browser.yml run 47026748921).
+  assert.deepEqual(drawnSize({ width: 0, height: 0 }, NATURAL), NATURAL);
+  assert.deepEqual(drawnSize({ width: 1024, height: 688 }, NATURAL), { width: 1024, height: 688 });
+  assert.deepEqual(drawnSize({ width: 0, height: 0 }, { width: 0, height: 0 }), { width: 0, height: 0 });
 });
