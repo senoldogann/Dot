@@ -7,6 +7,15 @@ import shlex
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
+from mcp.types import (
+    BlobResourceContents,
+    CallToolResult,
+    ContentBlock,
+    EmbeddedResource,
+    ResourceLink,
+    TextContent,
+    TextResourceContents,
+)
 from pydantic import JsonValue
 
 from dotagent.core.errors import DotError
@@ -42,6 +51,42 @@ def _masked_text(text: str, url: str | None, known: tuple[str, ...]) -> str:
 def masked_mcp_text(text: str, url: str | None) -> str:
     """Mask a server message before trimming it for display or diagnostics."""
     return _masked_text(text, url, known_secrets(filled=True))
+
+
+def masked_mcp_result(result: CallToolResult) -> CallToolResult:
+    """The result of an MCP call with values Dot holds masked in its text fields."""
+    known: tuple[str, ...] = known_secrets(filled=True)
+    content: list[ContentBlock] = []
+    for block in result.content:
+        if isinstance(block, TextContent):
+            content.append(block.model_copy(update={"text": _masked_text(block.text, None, known)}))
+        elif isinstance(block, ResourceLink):
+            content.append(
+                block.model_copy(
+                    update={
+                        "name": _masked_text(block.name, None, known),
+                        "uri": _masked_text(block.uri, None, known),
+                    }
+                )
+            )
+        elif isinstance(block, EmbeddedResource):
+            resource = block.resource
+            if isinstance(resource, TextResourceContents):
+                resource = resource.model_copy(
+                    update={
+                        "uri": _masked_text(resource.uri, None, known),
+                        "text": _masked_text(resource.text, None, known),
+                    }
+                )
+            elif isinstance(resource, BlobResourceContents):
+                resource = resource.model_copy(update={"uri": _masked_text(resource.uri, None, known)})
+            content.append(block.model_copy(update={"resource": resource}))
+        else:
+            content.append(block)
+    structured: JsonValue | None = result.structured_content
+    if structured is not None:
+        structured = _hidden(structured, None, known)
+    return result.model_copy(update={"content": content, "structured_content": structured})
 
 
 def _hidden(value: JsonValue, url: str | None, known: tuple[str, ...]) -> JsonValue:
