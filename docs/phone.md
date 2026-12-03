@@ -25,7 +25,8 @@ it does elsewhere: a 👎 on a run at work reaches it, a ✋ holds it until you 
 rows a little to the left and shows the time each message of yours and of Dot's was written (18:43) in a column at the
 right; letting go springs them back. A scroll, a pinch, a drag to the right and a drag that begins in a table or a block
 of code that scrolls across stay theirs. Where a pointer can rest, the time is in a message's foot, which shows as the
-pointer rests on it.
+pointer rests on it: with no hold there, the foot is the way to a message's copy and reactions, so it stays (item 2571
+took the row away in Dot Next).
 
 The web UI is a progressive web app: open it on the phone, add it to the home screen, and it opens on the chat you
 were in last (the home the first time, and when that chat is gone; items 286 and 810), with the sidebar's sections, the
@@ -259,7 +260,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
    both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
    here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
-   actions", and a press on the dim or VoiceOver's escape closes it. A drag of the chat to the left (item 2450) slides
+   actions", and a press on the dim or VoiceOver's escape closes it. No row stands under a message (item 2571): its copy,
+   its reactions and its time are the hold and the drag; under Dot's answer only the reactions that stand on it show, a
+   tap taking one back. A drag of the chat to the left (item 2450) slides
    its rows and shows when each message was written in a column at the right, springing back as the finger lifts; the
    scroll, the swipe to the right that quotes and the edge swipe back stay theirs. Live Activity taps and task
    notifications open the linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
@@ -439,12 +442,13 @@ pane of glass of items 374 and 401 and the quiet resting box of item 1120 are go
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
 
 In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing.
-Hide successful keeps failed steps visible. A finished task's Hide all fold starts closed and can still count failed
-steps in its summary. If the task itself fails, its end line still says so.
+Hide successful keeps failed steps visible. Once a task ended, Hide all draws no "Worked for" line either (item 2572):
+the task keeps what it showed while it worked, its words and its answer; Show all and Hide successful fold its steps
+under that line, drawn open when one failed. If the task itself fails, its end line still says so.
 
 Once a run ended, the pictures it made (`generate_image`, its helpers' too in Dot Next and on the web run's own page;
 an earlier turn on the web shows the run's own alone) stand in one strip of thumbnails under its answer, in the web UI
-and in Dot Next alike (item 2432): a finished run folds its steps under "Worked for", and the
+and in Dot Next alike (item 2432): a finished run folded its steps under "Worked for", and the
 pictures stood only in those rows. The strip is the tool rows' own thumbnails (120 × 76 pt in Dot Next) in the order
 they were made, each once, swiped sideways and drawn only as they come into it; a tap opens one full size. It stays
 hidden while the run works, shows in every way of showing the steps, and leaves out what the run only read and its

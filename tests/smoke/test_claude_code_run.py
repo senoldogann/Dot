@@ -349,39 +349,56 @@ async def test_a_finish_then_a_message_ends_as_the_reply_after_it(room: Room) ->
 async def test_a_call_after_a_finish_drops_what_the_finish_said(room: Room) -> None:
     """Item 1076's pre-push review: Dot's own runs end at a finish, but the program's turn can go on after it. The
     model finishes saying it paid, then checks and writes that the payment was declined: the run ends with that, not
-    with the finish's answer."""
-    started: RunRecord = await room.manager.start(
-        "Pay it: finish then check.", "task", MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
-    )
-    async with asyncio.timeout(30):
-        ended: RunRecord = await room.manager.wait(started.id)
+    with the finish's answer. The words after that call stream as any step's do (item 2574): the finish they follow no
+    longer stands."""
+    async with room.runtime.bus.subscribe_kinds(frozenset({"delta"})) as deltas:
+        started: RunRecord = await room.manager.start(
+            "Pay it: finish then check.", "task", MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
+        )
+        async with asyncio.timeout(30):
+            ended: RunRecord = await room.manager.wait(started.id)
     assert ended.result == "The payment was declined after all.", ended.result
+    streamed: str = ""
+    while not deltas.queue.empty():
+        event: EventRecord = deltas.queue.get_nowait()
+        if event.run_id == ended.id and event.data["kind"] == "text":
+            streamed += str(event.data["text"])
+    assert streamed == "The payment was declined after all.", streamed
     # Nor does the finish's "nothing new" keep the end from the phone.
     assert not await said_nothing_new(room.runtime.store, ended.id)
 
 
 async def test_a_reply_after_a_finish_is_not_shown_as_a_second_answer(room: Room) -> None:
     """Item 1125: the program's turn ends, after the finish it called, with a reply that says the answer again: the
-    run's answer is the finish's, and the step of that reply shows no text of its own (the chat showed both)."""
-    started: RunRecord = await room.manager.start(
-        "How are you: finish then restate.",
-        "task",
-        MODEL,
-        None,
-        "test",
-        None,
-        None,
-        "standard",
-        None,
-        "yolo",
-        False,
-        (),
-    )
-    async with asyncio.timeout(30):
-        ended: RunRecord = await room.manager.wait(started.id)
+    run's answer is the finish's, and the step of that reply shows no text of its own (the chat showed both). Item
+    2574: nor does the reply stream onto the page, where its step's end took it back (run_mx7y7ruu_37d123 on the owner's
+    Dot: two such replies of 1,656 and 1,271 tokens shown, then pulled back, before the answer)."""
+    async with room.runtime.bus.subscribe_kinds(frozenset({"delta"})) as deltas:
+        started: RunRecord = await room.manager.start(
+            "How are you: finish then restate.",
+            "task",
+            MODEL,
+            None,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        async with asyncio.timeout(30):
+            ended: RunRecord = await room.manager.wait(started.id)
     assert ended.result == "I am well, thanks.", ended.result
     steps = await room.runtime.store.events_of_kind(ended.id, "assistant", 10)
     assert [step.data["text"] for step in steps] == ["", ""], [step.data for step in steps]
+    streamed: list[object] = []
+    while not deltas.queue.empty():
+        event: EventRecord = deltas.queue.get_nowait()
+        if event.run_id == ended.id and event.data["kind"] == "text":
+            streamed.append(event.data["text"])
+    assert streamed == [], streamed
 
 
 async def test_a_finish_in_goal_mode_goes_to_the_goal_check_which_sends_the_run_back(
@@ -692,6 +709,9 @@ async def test_a_run_on_the_plan_is_told_dots_own_system_prompt_and_the_skills_o
         f"- {_SKILL}: Write the weekly report as the owner likes it.",
         "# This run's harness",
         "mcp__dot__<tool>",
+        # Item 2575: a plan goes on a page however short, in a run on the plan as in Dot's own loop.
+        "# Pages in the conversation",
+        "A plan or a ranked list goes on a page, a short one too",
     ):
         assert said in prompt, said
     assert "use_tools" not in prompt

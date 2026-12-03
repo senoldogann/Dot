@@ -552,6 +552,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       turnGroup: null,
       // Whether the newest step wrote words, which tell its calls: no line of a call is drawn beside them (item 1976).
       said: false,
+      // Whether the run said words of its own drawn as a message, which Dot's first words gave way to (item 2573).
+      spoke: false,
       groups: [],
       live: null,
       // The block of the latest step's thinking (item 246; see startThought).
@@ -588,6 +590,16 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       paintGroup(scope.group);
       scope.group = null;
     }
+  }
+
+  /** The page's own run says words of its own drawn as a message (item 2573): Dot's first words ("Looking into it…")
+   * held their place, and go, so one message of Dot's answers yours; none come back after them. */
+  function giveWayToWords(scope) {
+    if (scope.runId !== rootRunId) {
+      return;
+    }
+    scope.spoke = true;
+    scope.container.querySelector(":scope > .say-first")?.remove();
   }
 
   /** Put something the reader must see at the end of the scope. It ends the group before it, so it never hides in a fold. */
@@ -1242,6 +1254,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (isRoot) {
         showPictures(answer, madePictures(rootRunId, [...pictureResults, record]));
       }
+      // The answer's words take the place of Dot's first words (item 2573); a run that ended with none of its own keeps them.
+      if (typeof result === "string" && result.trim() !== "") {
+        giveWayToWords(scope);
+      }
       place(scope, answer, record.ts);
       if (isRoot && needs !== "") {
         place(scope, needsAside(needs), record.ts);
@@ -1321,6 +1337,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // A message said on the way to a step's calls is the run telling what it does next (item 1131): it folds with the
       // steps, and the line of the work says it while the run is at it. A message with no call after it stays one.
       sayKind(target.node, narrates(data.tool_calls), false);
+      if (!narrates(data.tool_calls)) {
+        giveWayToWords(scope);
+      }
       target.body.replaceWith(prose(data.text));
       scope.replies.push({ node: target.node, text: data.text, step: data.step });
       if (!ORDINARY_ENDS.has(data.finish)) {
@@ -1373,6 +1392,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         // may be the answer ("either", item 1166) stream in sight, so an answer is read as it is written.
         sayKind(scope.live.node, data.says === "update" || data.says === "either", true);
         scope.live.node.toggleAttribute("data-either", data.says === "either");
+        // Words that stream in sight as a message take the place of Dot's first words (item 2573).
+        if (data.says !== "update") {
+          giveWayToWords(scope);
+        }
       }
       const live = scope.live;
       live.text += data.text;
@@ -1410,9 +1433,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
     // Dot's first words (item 2018): said at once as the run starts, then the fast model's line of what it looks at first
     // in their place, while the run had said nothing. They are Dot's words, not a step: drawn in every way of showing
-    // the work.
+    // the work, until the run's own words take their place (item 2573).
     first_words(scope, record) {
-      if (scope.runId !== rootRunId) {
+      if (scope.runId !== rootRunId || scope.spoke) {
         return;
       }
       const words = el("div", null, prose(firstWordsPhrase(record.data.text ?? "")));

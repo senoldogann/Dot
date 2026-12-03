@@ -5457,17 +5457,6 @@
         }
       }
     },
-    "Copy the answer": {
-      "comment": "VoiceOver: copies Dot's answer",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yanıtı kopyala"
-          }
-        }
-      }
-    },
     "Copy the post": {
       "comment": "VoiceOver: the copy button of a post card in the chat",
       "localizations": {
@@ -16348,17 +16337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'ine ulaşılıyor…"
-          }
-        }
-      }
-    },
-    "React": {
-      "comment": "VoiceOver: the menu of reactions under an answer",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tepki ver"
           }
         }
       }

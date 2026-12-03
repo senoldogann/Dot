@@ -822,25 +822,32 @@ final class ChatUITests: XCTestCase {
     }
 
     /// Item 1904: a failed run ends in one plain row, "The run failed · <reason>" (with Continue and Retry as text
-    /// buttons on it when offered); the finished run's fold says how long it worked, no counts.
+    /// buttons on it when offered). With the steps hidden (Hide all, as the app ships) there is no "Worked for" line
+    /// (item 2572); in Show all the finished run's fold says how long it worked, no counts.
     func testAFailedRunIsOnePlainRowAndTheFoldSaysOnlyHowLong() {
-        let app: XCUIApplication = launch("n2-failed")
-        let failed: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The run failed · The model answered HTTP 529")).firstMatch
+        let hidden: XCUIApplication = launch("n2-failed", defaults: ["-toolCallMode", "hideAll"])
+        let failed: XCUIElement = hidden.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The run failed · The model answered HTTP 529")).firstMatch
         XCTAssertTrue(failed.waitForExistence(timeout: 10))
         // The fixture's run offers no Continue or Retry (its chat has no newest detail); the row is its line alone.
-        XCTAssertFalse(app.buttons["end.retry"].exists)
+        XCTAssertFalse(hidden.buttons["end.retry"].exists)
+        XCTAssertTrue(
+            hidden.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Tuesday and Thursday")).firstMatch.waitForExistence(timeout: 5),
+            "the run's words stand")
+        XCTAssertEqual(
+            hidden.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).count, 0,
+            "Hide all: no Worked for line (item 2572)")
+        hidden.terminate()
+        let app: XCUIApplication = launch("n2-failed", defaults: ["-toolCallMode", "showAll"])
         let fold: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).firstMatch
-        XCTAssertTrue(fold.waitForExistence(timeout: 5))
+        XCTAssertTrue(fold.waitForExistence(timeout: 10))
         XCTAssertFalse(fold.label.contains("·"), "no counts: \(fold.label)")
-        // A stored step's thinking is one folded row, "Thought" and the chevron; its words show once opened. The failed
-        // run's steps are folded, the fold with its failed command too in Hide all (item 2469): open the fold the step's
-        // thinking stands in, the last one above the step's answer.
+        // A stored step's thinking is one folded row, "Thought" and the chevron; its words show once opened. The fold the
+        // step's thinking stands in, the last one above the step's answer, holds the failed command: it is drawn open.
         let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Tuesday and Thursday")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         let folds: [XCUIElement] = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).allElementsBoundByIndex
         let stepFold: XCUIElement? = folds.last { $0.frame.maxY <= answer.frame.minY }
-        XCTAssertEqual(stepFold?.value as? String, "Collapsed", "the fold of the failed step starts closed in Hide all")
-        stepFold?.tap()
+        XCTAssertEqual(stepFold?.value as? String, "Expanded", "the fold of the failed step is drawn open in Show all")
         let thought: XCUIElement = app.buttons["thought.row"]
         XCTAssertTrue(thought.waitForExistence(timeout: 5))
         XCTAssertEqual(thought.label, "Thought")
@@ -879,15 +886,18 @@ final class ChatUITests: XCTestCase {
         shotWaiting.name = "work-log-waiting"
         shotWaiting.lifetime = .keepAlways
         add(shotWaiting)
-        for _ in 0..<4 { app.swipeDown() }
-        // The finished run is folded: open its fold.
-        let fold: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).firstMatch
+        app.terminate()
+        // The finished run is folded in Show all (Hide all draws no fold, item 2572): open its fold.
+        let shown: XCUIApplication = launch("n2-queue", defaults: ["-toolCallMode", "showAll"])
+        if shown.navigationBars["Queued"].waitForExistence(timeout: 5) { shown.buttons["Close"].firstMatch.tap() }
+        let fold: XCUIElement = shown.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).firstMatch
+        for _ in 0..<6 where !fold.waitForExistence(timeout: 2) { shown.swipeDown() }
         XCTAssertTrue(fold.waitForExistence(timeout: 5))
         fold.tap()
-        let group: XCUIElement = app.buttons["tools.group"].firstMatch
+        let group: XCUIElement = shown.buttons["tools.group"].firstMatch
         XCTAssertTrue(group.waitForExistence(timeout: 5), "the finished run's calls as one line")
         XCTAssertEqual(group.label, "Read 2 files and ran 2 commands")
-        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        let shot: XCTAttachment = XCTAttachment(screenshot: shown.screenshot())
         shot.name = "work-log"
         shot.lifetime = .keepAlways
         add(shot)
@@ -1040,16 +1050,28 @@ final class ChatUITests: XCTestCase {
     }
 
     /// Item 2018: Dot's first words stand under the owner's message as one of its short messages, with the steps shown and
-    /// with Show steps off.
-    func testTheFirstWordsStandUnderTheOwnersMessageWithAndWithoutTheSteps() {
-        for defaults in [["-toolCallMode", "showAll", "-showSteps", "YES", "-stepsOverrides", "{}"], ["-showSteps", "NO", "-stepsOverrides", "{}"]] {
-            let app: XCUIApplication = launch("n2-chat", defaults: defaults)
-            let words: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Looking at next week's calendar first.")).firstMatch
+    /// with Show steps off, while the run has said nothing of its own; item 2573: once it speaks, its words take their
+    /// place, so one bubble of Dot's answers the owner's message.
+    func testTheFirstWordsStandUntilTheRunsOwnWordsTakeTheirPlace() {
+        let firstWords: String = "Looking at next week's calendar first."
+        for defaults in [["-toolCallMode", "showAll", "-showSteps", "YES", "-stepsOverrides", "{}"], ["-toolCallMode", "hideAll", "-showSteps", "YES", "-stepsOverrides", "{}"], ["-showSteps", "NO", "-stepsOverrides", "{}"]] {
+            let quiet: XCUIApplication = launch("n2-first-words", defaults: defaults)
+            let words: XCUIElement = quiet.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", firstWords)).firstMatch
             // The chat opens at its newest words; the first words stand near the run's start, above them.
-            for _ in 0..<6 where !words.waitForExistence(timeout: 2) { app.swipeDown() }
-            for _ in 0..<6 where !words.exists { app.swipeUp() }
+            for _ in 0..<6 where !words.waitForExistence(timeout: 2) { quiet.swipeDown() }
+            for _ in 0..<6 where !words.exists { quiet.swipeUp() }
             XCTAssertTrue(words.waitForExistence(timeout: 15), "\(defaults): the first words")
-            app.terminate()
+            quiet.terminate()
+            let spoke: XCUIApplication = launch("n2-chat", defaults: defaults)
+            let said: XCUIElement = spoke.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Your Tuesday and Thursday afternoons are free")).firstMatch
+            for _ in 0..<6 where !said.waitForExistence(timeout: 2) { spoke.swipeDown() }
+            XCTAssertTrue(said.waitForExistence(timeout: 15), "\(defaults): the run's words")
+            // Right under the owner's message, where the first words stood, nothing of theirs is drawn.
+            let asked: XCUIElement = spoke.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
+            for _ in 0..<6 where !asked.isHittable { spoke.swipeDown() }
+            XCTAssertTrue(asked.isHittable, "\(defaults): the owner's message in sight")
+            XCTAssertFalse(spoke.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", firstWords)).firstMatch.exists, "\(defaults): no first words beside them")
+            spoke.terminate()
         }
     }
 

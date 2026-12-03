@@ -82,6 +82,9 @@
         /// A `delegate` Dot's rule sent to the team (item 2452: no red ✕) and a work order that came back to the run (item
         /// 2451: one folded row, the agent's words under it), from the owner's run of 2026-12-02, trimmed.
         case workReport = "n2-work-report"
+        /// The working chat before Dot said anything of its own (item 2573): its newest step only thought, so Dot's first
+        /// words stand alone under the owner's message, the one bubble the run's words later take the place of.
+        case firstWords = "n2-first-words"
 
         static let thread: String = "thr_fixture"
         static let helperThread: String = "thr_h1"
@@ -278,6 +281,14 @@
                 #"{"id":28,"run_id":"run_b","ts":\#(b + 43),"kind":"tool_call","data":{"call_id":"b4","tool":"wait_until","args":{"command":"test -f /tmp/slots"}}}"#,
             ]
             if self == .jank { events.insert(contentsOf: jankEvents(at: b), at: events.count - 1) }
+            if self == .firstWords {
+                // The step thought and wrote nothing yet: the first words are all Dot said so far.
+                events = events.map { line in
+                    line.contains(#""id":27,"#)
+                        ? #"{"id":27,"run_id":"run_b","ts":\#(b + 42),"kind":"assistant","data":{"text":"","thinking":"Compare the calendar with the dentist's free slots before answering.","step":4}}"#
+                        : line
+                }
+            }
             switch self {
             case .work:
                 events.append(#"{"id":29,"run_id":"run_b","ts":\#(b + 50),"kind":"steer","data":{"text":"A helper that read the calendar ended: Tuesday 14:00 and Thursday 10:30 are free.","of_dot":true}}"#)

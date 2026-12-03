@@ -99,7 +99,12 @@ task gets ready and takes its first step ("Looking at your calendar first."), sp
 your language has one (item 2267). The line is told only while the task has
 said nothing yet (no words of its own, no call, no question): once it speaks the call is dropped, so the line is never a
 second voice beside the task's own words, and a fast model that fails or takes more than 12 s leaves the first words as
-they were. Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
+they were. The task's own words take their place (item 2573, the owner's chat of 2026-12-03, where the line stood in one
+bubble and the answer came in a second): once it writes words drawn as a message (its answer as it streams, or a
+message with no call after it) or ends with an answer, the first words are no longer drawn, on the web (on the page that
+watches the task, on one opened later and in an earlier turn) and in Dot Next, so your message gets one message of
+Dot's; a task that ended with nothing of its own keeps them.
+Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
 the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat also asks the fast model for
 the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
@@ -1083,10 +1088,10 @@ It is the only file a `research` run may write, and the write lands on that file
 or at the file, which a command of a `task` run can make, is refused, never followed (item 556).
 
 **Pages in the conversation.** `show_page(title, html | path)` shows you a page the run writes in HTML, in the chat: a
-chart, a table, a diagram, a 3D view, a mockup, or a plan or a ranked list too long for a message (item 2458): the run's
-reply is then a line or two that names it, and the page is a document, an h1 title, a summary of two lines, the line
-that matters in `<aside class="callout">` (a blue box) and the steps in `<ol class="steps">` (numbered on a thin line,
-each a bold title over its detail and links), which the page's default style draws; a short answer gets no page. Since
+chart, a table, a diagram, a 3D view, a mockup, or a plan or a ranked list (item 2458), a short one too (item 2575):
+the run's reply is then a line or two that names it, and the page is a document, an h1 title, a summary of two lines,
+the line that matters in `<aside class="callout">` (a blue box) and the steps in `<ol class="steps">` (numbered on a
+thin line, each a bold title over its detail and links), which the page's default style draws. Since
 item 651 it is part of the answer: no title over it and no box
 round it, on the conversation's own ground, as wide as the conversation and as tall as the page (80 to 2,000 pixels; a
 longer one scrolls inside it). Over its corner, seen on hover and always on a touch screen, Full screen opens it in the

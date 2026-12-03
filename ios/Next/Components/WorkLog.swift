@@ -605,47 +605,28 @@ struct ScopeAddedRow: View {
     }
 }
 
-/// The footer of a run's final answer (plan §24): copy, the reactions on it and the menu that adds one (docs/runs.md), and
-/// the time the answer came. Quiet ink glyphs of one weight, close together; drawn under the final answer alone.
-struct ReactionsBar: View {
-    let at: Date
+/// The reactions that stand on a run's final answer (plan §24, item 2571): one chip each, a tap taking it back; nothing
+/// when none stands. No copy, no menu and no time under the answer: a long press opens its copy and its reactions
+/// (`MessageFocus`, item 2449) and a drag of the chat to the left shows its time (item 2450).
+struct StandingReactions: View {
     let on: Set<String>
     let toggle: (ReactionKind) -> Void
-    let copy: () -> Void
 
     var body: some View {
-        HStack(spacing: Space.xs) {
-            Button(action: copy) { glyph("square.on.square") }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Copy the answer", comment: "VoiceOver: copies Dot's answer"))
-            ForEach(ReactionKind.allCases.filter { on.contains($0.rawValue) }) { reaction in
-                Button { toggle(reaction) } label: {
-                    Text(reaction.emoji).font(.footnote).padding(.horizontal, Space.xs).frame(minHeight: Metric.toolRow)
-                        .background(Tone.nested, in: Capsule())
+        let standing: [ReactionKind] = ReactionKind.allCases.filter { on.contains($0.rawValue) }
+        if !standing.isEmpty {
+            HStack(spacing: Space.xs) {
+                ForEach(standing) { reaction in
+                    Button { toggle(reaction) } label: {
+                        Text(reaction.emoji).font(.footnote).padding(.horizontal, Space.xs).frame(minHeight: Metric.toolRow)
+                            .background(Tone.nested, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Remove reaction: \(reaction.meaning)", comment: "VoiceOver: takes a reaction off; the argument is its meaning"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Remove reaction: \(reaction.meaning)", comment: "VoiceOver: takes a reaction off; the argument is its meaning"))
+                Spacer(minLength: 0)
             }
-            Menu {
-                ForEach(ReactionKind.allCases) { reaction in
-                    Button { toggle(reaction) } label: { Text(verbatim: "\(reaction.emoji)  \(reaction.meaning)") }
-                }
-            } label: {
-                glyph("face.smiling")
-            }
-            .accessibilityLabel(String(localized: "React", comment: "VoiceOver: the menu of reactions under an answer"))
-            Text(at.formatted(date: .omitted, time: .shortened)).textRole(.label).foregroundStyle(Tone.tertiary).tabularNumbers()
-            Spacer(minLength: 0)
         }
-    }
-
-    private func glyph(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(.footnote, weight: .regular))
-            .symbolRenderingMode(.monochrome)
-            .foregroundStyle(Tone.tertiary)
-            .frame(width: 28, height: Metric.toolRow)
-            .contentShape(Rectangle())
     }
 }
 
