@@ -1356,7 +1356,11 @@ def execute_refused(env: StepEnv, step: Step, inspection: Inspection, refused: D
             {"action": step.action, "background_refused": refused.message},
         )
     apps.activate(env.app, env.config.activate_timeout_s)
-    effect: Effect = _on_the_mac(env, step, inspection)
+    # Dot brought the application to the front itself (``activate`` verifies it is): the front a typed step checks
+    # against is this one now, not the one before, which would read Dot's own switch as someone else taking the
+    # keyboard (the pre-push review).
+    in_front: StepEnv = replace(env, expected_front=env.app.pid)
+    effect: Effect = _on_the_mac(in_front, step, inspection)
     return replace(
         effect,
         detail=f"{effect.detail}, with the Mac's own pointer and keyboard: cua-driver refused it in the background "

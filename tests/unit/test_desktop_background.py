@@ -479,6 +479,30 @@ async def test_a_step_the_driver_refuses_goes_the_macs_own_way_and_says_so(
     assert mac == [("chord", "tab")] and activated == [_MAIL.pid] and len(noted) == 1
 
 
+def test_a_refused_typed_step_with_a_ref_checks_the_front_dot_brought_forward(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pre-push review of item 2489: a refused `type` with a ref brings its application to the front and goes the
+    Mac's own way; the front its keyboard check holds it to is the one Dot brought forward, not the owner's application
+    before it, which would have read Dot's own switch as someone else taking the keyboard."""
+    owners_app: int = 900
+    monkeypatch.setattr(actions.apps, "activate", lambda app, timeout_s: None)
+    monkeypatch.setattr(actions.apps, "frontmost_pid", lambda: _MAIL.pid)
+    checked: list[int | None] = []
+
+    def on_the_mac(env: StepEnv, step: Step, inspection: Inspection) -> actions.Effect:
+        actions._require_keyboard(env)
+        checked.append(env.expected_front)
+        return actions.Effect(detail="typed", pointer=None, opens_ui=False, switched_to=None)
+
+    monkeypatch.setattr(actions, "_on_the_mac", on_the_mac)
+    env: StepEnv = replace(_env(tmp_path, False, None), expected_front=owners_app)
+    refused = cua.DriverRefused("refused", "same_pid_keyboard_ambiguity", {})
+    effect = actions.execute_refused(env, Step(action="type", ref="e3", text="hi"), _inspection(_MAIL.pid), refused)
+    assert checked == [_MAIL.pid]
+    assert "cua-driver refused it in the background (same_pid_keyboard_ambiguity)" in effect.detail
+
+
 def test_a_text_the_driver_refuses_partway_is_not_typed_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mac: list[object]
 ) -> None:

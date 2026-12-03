@@ -794,6 +794,11 @@ def _background_driver_row(desktop: DesktopConfig) -> CheckResult:
     except DesktopError as error:
         if mode == "cua":
             return _result("desktop background", False, False, error.message)
+        if path.exists():
+            # There, but its check did not finish (a codesign or manifest timeout): not the same as not installed.
+            return _result(
+                "desktop background", True, False, f"{mode}: could not be checked ({error.message}), {own_pointer}"
+            )
         return _result(
             "desktop background", True, False, f"{mode}: not installed, {own_pointer}; to add it: {cua.INSTALL_COMMAND}"
         )
