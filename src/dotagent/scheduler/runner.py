@@ -130,6 +130,7 @@ from dotagent.scheduler.watch import keep_done as keep_watch_done
 from dotagent.scheduler.watch import read_state as read_watch_state
 from dotagent.scheduler.watch import write_state as write_watch_state
 from dotagent.store.db import AGENT_DELETED_STATUS, Store, command_unreadable
+from dotagent.store.endings import PARTIAL, classify_ending
 from dotagent.store.maintenance import STORE_MAINTENANCE_INTERVAL_S, maintain_store
 from dotagent.store.models import (
     WORKING_STATUSES,
@@ -1980,9 +1981,14 @@ class Scheduler:
         when its end calls for it (item 1206, :meth:`_recover`)."""
         try:
             finished: RunRecord = await self._manager.wait(run_id)
+            # A run that ended partly done (item 2581) is no failure of the schedule's: its row of failures stays, and
+            # the schedule is not switched off for it.
+            partial: bool = classify_ending(finished.status, finished.result, finished.end_reason) == PARTIAL
             failed_in_row: int | None = None
             try:
-                failed_in_row = await self._runtime.store.record_schedule_outcome(schedule_id, finished.status)
+                failed_in_row = await self._runtime.store.record_schedule_outcome(
+                    schedule_id, PARTIAL if partial else finished.status
+                )
                 if finished.status == "done" and not by_hand:
                     # What its firing's look read is the schedule's once its run ended done (item 2138).
                     await keep_watch_done(self._runtime.store, schedule_id)
@@ -2007,7 +2013,7 @@ class Scheduler:
                         context=exc.context,
                     )
             try:
-                if finished.status == "failed" and failed_in_row is not None:
+                if finished.status == "failed" and not partial and failed_in_row is not None:
                     await self._stop_if_failing(schedule_id, failed_in_row)
             finally:
                 await self._tell_end(schedule_id, finished, level, failed_in_row, by_hand)

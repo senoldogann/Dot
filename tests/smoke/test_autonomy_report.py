@@ -173,6 +173,7 @@ async def test_the_report_counts_sources_verified_finishes_asks_and_a_revert_tha
             "WARNING: the revert rate rose week over week, from 0.0% (0 of 1 task) to 25.0% (1 of 4 tasks).",
             "Reverts counted: dotx undo --apply, Undo of a file on a run's page and a rewind that takes the files"
             f" back, on record since {today}. A git revert of a commit a run made is not counted.",
+            "Plan pages: no task owed one (a plan or a ranked list the owner asked for).",
             "",
             "By source      tasks  verified  asks/task  reverted",
             "chat               1      0.0%       0.00    100.0%",

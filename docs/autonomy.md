@@ -699,6 +699,11 @@ reading the store only:
   not counted; the report says so, and since when reverts are on record.
 - **Median time from evidence to decision**: over every answer of the owner's to such a question, the time from the
   question (the step shown with what the run had, its evidence) to the answer.
+- **Plan pages** (item 2581): the tasks that owed a page, a plan or a ranked list you asked for (see
+  [Runs](runs.md)); how many ended with a page of theirs shown (**verified**, a fact of the record: a page was shown,
+  not that it is a good plan), how many ended **partly done**, how many ended otherwise (a wait, a stop, a failure), and
+  how many were sent back once for the page and how many of those then showed it. Only the reason and the assessment
+  their end kept are read, no words of a run.
 - **Week over week**: the revert rate of the tasks of the last seven days against the seven before, whatever `--days`
   says. When it rose, the report says so on a line of its own that begins with `WARNING:`; when a week had no task, that
   they cannot be compared.

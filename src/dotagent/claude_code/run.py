@@ -114,6 +114,7 @@ from dotagent.agent.loop import (
     run_skills,
     turn_skills,
 )
+from dotagent.agent.owed import OwedCheck, emit_outcome_reminder, missing_of, outcome_note, waits_on_owner
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picks_event_data
 from dotagent.agent.plan import PLAN_EVENT, PlanPayload, open_steps, plan_event_data, plan_lines
 from dotagent.agent.progress import stop_result
@@ -656,7 +657,8 @@ class _Record:
     plan_reminders: int = 0
     plan_handed: bool = False
     sent_back: int = 0
-    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096).
+    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096), or for an outcome the
+    # owner's request owes that its record does not show delivered (item 2581): one reminder for both.
     evidence_reminded: bool = False
     settled: RunOutcome | None = None
 
@@ -991,6 +993,23 @@ class _Follow:
                 return False
             record.settled = recorded
             return True
+        # An outcome the owner's request owes and the record does not show delivered (item 2581) sends the finish back
+        # once, with the same budget as the acts above, as in Dot's own loop; past the limit nothing sends it back, and
+        # the end is assessed where it is stored.
+        if (
+            ended.status == "done"
+            and not record.evidence_reminded
+            and self.told is None
+            and not waits_on_owner(ended.needs, ended.owner_questions)
+        ):
+            undelivered: tuple[OwedCheck, ...] = await missing_of(self.runtime.store, self.agent.run.id)
+            if undelivered:
+                record.evidence_reminded = True
+                record.nudges = 0
+                self.quiet.finished = None
+                await emit_outcome_reminder(self.runtime.bus, self.agent.run.id, undelivered)
+                await self.note(outcome_note(undelivered))
+                return False
         if self.checker is None:
             record.settled = await asked_owner_end(self.agent, ended)
             return True

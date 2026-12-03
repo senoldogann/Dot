@@ -50,10 +50,21 @@ UNANSWERED_DECIDERS: frozenset[str] = frozenset({"timeout", "system"})
 _WEEK_S: float = 7 * 86_400.0
 
 
+class OwedPage(FrozenModel):
+    """What became of a page a task owed (item 2581), a plan or a ranked list the owner asked for: ``held``, its end's
+    assessment found a page of the run shown; ``partial``, it ended partly done; ``reminded``, its finish was sent back
+    once for the page."""
+
+    held: bool
+    partial: bool
+    reminded: bool
+
+
 class TaskOutcome(FrozenModel):
     """What one task came to: ``verified``, it ended done with a check that passed; ``asks``, the questions put to the
     owner by it and the runs it delegated to; ``reverted``, its changes were taken back since; ``decision_waits``, the
-    seconds from each question (its step shown as the evidence) to the owner's answer."""
+    seconds from each question (its step shown as the evidence) to the owner's answer; ``page``, what became of the page
+    it owed, ``None`` when it owed none."""
 
     run_id: str
     source: TaskSource
@@ -62,6 +73,7 @@ class TaskOutcome(FrozenModel):
     asks: int
     reverted: bool
     decision_waits: tuple[float, ...]
+    page: OwedPage | None
 
 
 class SourceScore(FrozenModel):
@@ -72,6 +84,18 @@ class SourceScore(FrozenModel):
     verified: int
     asks: int
     reverted: int
+
+
+class PageScore(FrozenModel):
+    """The tasks that owed a page (item 2581): how many there were, how many ended with the page shown (verified, as a
+    fact of the record: a page was shown, not that it is a good plan), how many partly done, and how many were sent
+    back once for it and how many of those then showed it."""
+
+    owed: int
+    verified: int
+    partial: int
+    reminded: int
+    delivered_after_reminder: int
 
 
 class Scorecard(FrozenModel):
@@ -87,6 +111,7 @@ class Scorecard(FrozenModel):
     revert_rate: float | None
     median_wait_s: float | None
     by_source: tuple[SourceScore, ...]
+    pages: PageScore
 
 
 class WeekReverts(FrozenModel):
@@ -122,6 +147,29 @@ def repair_task(problem_id: str, started_at: float, end: str) -> TaskOutcome:
         asks=1 if end in REPAIR_ASK_ENDS else 0,
         reverted=False,
         decision_waits=(),
+        page=None,
+    )
+
+
+def owed_page(end_reason: str | None, assessment: JsonValue, reminded: bool) -> OwedPage:
+    """What became of the page a task owed: the reason its end gave, the assessment its ``run_finished`` event keeps
+    and whether it was sent back for the page."""
+    checks: JsonValue = assessment.get("checks") if isinstance(assessment, dict) else None
+    held: bool = isinstance(checks, list) and any(
+        isinstance(check, dict) and check.get("kind") == "page" and check.get("state") == "held" for check in checks
+    )
+    return OwedPage(held=held, partial=end_reason == "partial", reminded=reminded)
+
+
+def page_score(tasks: Sequence[TaskOutcome]) -> PageScore:
+    """The counts of the tasks of ``tasks`` that owed a page."""
+    pages: list[OwedPage] = [task.page for task in tasks if task.page is not None]
+    return PageScore(
+        owed=len(pages),
+        verified=sum(page.held for page in pages),
+        partial=sum(page.partial for page in pages),
+        reminded=sum(page.reminded for page in pages),
+        delivered_after_reminder=sum(page.reminded and page.held for page in pages),
     )
 
 
@@ -187,6 +235,7 @@ def score(tasks: Sequence[TaskOutcome]) -> Scorecard:
             for source in TASK_SOURCES
             if (mine := [task for task in tasks if task.source == source])
         ),
+        pages=page_score(tasks),
     )
 
 
@@ -245,6 +294,18 @@ def trend_line(trend: RevertTrend) -> str:
     )
 
 
+def page_line(pages: PageScore) -> str:
+    """The line of the plan pages owed (item 2581)."""
+    if pages.owed == 0:
+        return "Plan pages: no task owed one (a plan or a ranked list the owner asked for)."
+    other: int = pages.owed - pages.verified - pages.partial
+    return (
+        f"Plan pages: {_count(pages.owed, 'task')} owed one; {pages.verified} verified (a page shown), {pages.partial}"
+        f" partly done, {other} ended otherwise (a wait, a stop, a failure); {pages.reminded} sent back once for it,"
+        f" {pages.delivered_after_reminder} of them then showed it."
+    )
+
+
 def render_report(card: Scorecard, trend: RevertTrend, days: int, reverts_since: float | None) -> list[str]:
     """The lines of ``dotx autonomy report``: the scorecard of the last ``days`` days, the revert trend, and since when
     reverts are on record (``reverts_since``, ``None`` when none is yet)."""
@@ -274,6 +335,7 @@ def render_report(card: Scorecard, trend: RevertTrend, days: int, reverts_since:
         trend_line(trend),
         "Reverts counted: dotx undo --apply, Undo of a file on a run's page and a rewind that takes the files back, "
         f"{since}. A git revert of a commit a run made is not counted.",
+        page_line(card.pages),
     ]
     if not card.by_source:
         return lines

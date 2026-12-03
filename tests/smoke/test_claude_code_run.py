@@ -27,6 +27,7 @@ from structlog.testing import capture_logs
 from dotagent.agent.handover import ChatSession, read_chat, write_chat
 from dotagent.agent.lessons import RunLessons, run_lessons
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owed import OUTCOME_REMINDER_EVENT
 from dotagent.agent.review import LESSONS_TOOL, GoalRequest, GoalVerdict
 from dotagent.claude_code import cut as cut_module
 from dotagent.claude_code import renew as renew_module
@@ -53,7 +54,7 @@ from dotagent.scheduler.notices import said_nothing_new
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule
 from dotagent.scheduler.runner import Scheduler
 from dotagent.server import UI_SOURCE
-from dotagent.store.endings import PREFIX_EMERGENCY_STOP, classify_ending
+from dotagent.store.endings import PARTIAL, PREFIX_EMERGENCY_STOP, classify_ending
 from dotagent.store.models import AgentRecord, EventRecord, RunPicks, RunRecord, ScheduleRecord, ThreadRecord
 from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult
 from dotagent.tools.context import ToolContext
@@ -233,6 +234,36 @@ async def test_a_finish_that_did_not_succeed_ends_the_run_failed_with_what_it_ne
         m.content for m in await room.runtime.store.load_messages(ended.thread_id, 0) if m.role == "assistant"
     ]
     assert replies[-1] == "The bank asks for a code.", replies
+
+
+async def test_a_plan_the_owner_asked_for_answered_as_text_ends_partly_done(room: Room) -> None:
+    """Item 2581: a plan the owner asked for is owed as a page; the finish that answered it as text is sent back once,
+    as in Dot's own loop, and the run that finishes so again ends partly done, its answer kept whole."""
+    started: RunRecord = await room.manager.start(
+        "Please make a short plan for the move.",
+        "task",
+        MODEL,
+        None,
+        UI_SOURCE,
+        None,
+        None,
+        "standard",
+        None,
+        "yolo",
+        False,
+        (),
+    )
+    async with asyncio.timeout(30):
+        ended: RunRecord = await room.manager.wait(started.id)
+    assert ended.status == "failed" and ended.end_reason == PARTIAL, (ended.status, ended.end_reason, ended.result)
+    assert ended.result == "Plan:\n1. Pack.\n2. Move.\n3. Unpack."
+    reminders: list[EventRecord] = await room.runtime.store.events_of_kind(ended.id, OUTCOME_REMINDER_EVENT, 5)
+    assert len(reminders) == 1
+    (finished,) = await room.runtime.store.events_of_kind(ended.id, "run_finished", 5)
+    assert finished.data["outcomes"] == {
+        "version": 1,
+        "checks": [{"id": f"owed_page_{ended.id}", "kind": "page", "state": "missing", "evidence": []}],
+    }
 
 
 async def test_a_hold_keeps_the_run_waiting_for_the_owners_next_message(room: Room) -> None:

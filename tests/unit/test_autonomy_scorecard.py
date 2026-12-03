@@ -5,10 +5,14 @@ plain line that says when the revert rate rose week over week."""
 from pydantic import JsonValue
 
 from dotagent.autonomy.scorecard import (
+    OwedPage,
+    PageScore,
     RevertTrend,
     Scorecard,
     TaskOutcome,
     TaskSource,
+    owed_page,
+    page_line,
     render_report,
     revert_trend,
     score,
@@ -36,6 +40,7 @@ def _task(
         asks=asks,
         reverted=reverted,
         decision_waits=waits,
+        page=None,
     )
 
 
@@ -111,3 +116,25 @@ def test_a_run_is_verified_by_its_last_proof_or_its_last_goal_check_and_only_whe
     # An "achieved" a later goal check took back is not the run's last word.
     assert not verified_end("done", None, "improve")
     assert not verified_end("failed", passed, "achieved")
+
+
+def test_the_plan_pages_owed_are_counted_verified_partly_done_and_after_a_reminder() -> None:
+    """Item 2581: a page held by the end's assessment is verified, a run that ended partial is partly done, and a run
+    sent back once that then showed the page counts as delivered after the reminder."""
+    held: JsonValue = {"version": 1, "checks": [{"id": "o", "kind": "page", "state": "held", "evidence": [7]}]}
+    lost: JsonValue = {"version": 1, "checks": [{"id": "o", "kind": "page", "state": "missing", "evidence": []}]}
+    pages: tuple[OwedPage, ...] = (
+        owed_page(None, held, False),
+        owed_page(None, held, True),
+        owed_page("partial", lost, True),
+        owed_page("owner_wait", lost, False),
+    )
+    tasks: tuple[TaskOutcome, ...] = tuple(
+        TASKS[0].model_copy(update={"run_id": f"run_p{index}", "page": page}) for index, page in enumerate(pages)
+    )
+    card: Scorecard = score((*tasks, TASKS[1]))
+    assert card.pages == PageScore(owed=4, verified=2, partial=1, reminded=2, delivered_after_reminder=1)
+    assert page_line(card.pages) == (
+        "Plan pages: 4 tasks owed one; 2 verified (a page shown), 1 partly done, 1 ended otherwise (a wait, a stop, a"
+        " failure); 2 sent back once for it, 1 of them then showed it."
+    )
