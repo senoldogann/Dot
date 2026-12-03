@@ -4,10 +4,10 @@
 
 ```bash
 uv sync
-.venv/bin/ruff format src tests && .venv/bin/ruff check src tests && .venv/bin/mypy
-.venv/bin/pytest
-npm ci && npm run check
+npm ci
 ```
+
+The checks every change passes are listed once, in [CLAUDE.md](../CLAUDE.md#checks).
 
 The web interface has checks of its own, on Node 22 or later (a development requirement only; nothing of Dot needs
 Node to run). `npm run check` runs Biome's recommended lint rules over `src/dotagent/server/static/**/*.js`,
@@ -259,6 +259,10 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   anything under `reports/` or the root's `config.toml`, which `.gitignore` alone keeps out until a `git add -f`
   (item 2592). `scripts/local_files.py check` fails a branch any commit of which adds one, as a file one commit adds
   and the next deletes is still pushed; the gate's `guards` job and the pre-push hook run it.
+- *A check made from a review stays listed.* `scripts/review_checks.py check` fails a branch whose
+  `tests/review_checks.md` (REVIEW.md's own section before item 2594) no longer names a test it named where the branch
+  left main, unless a commit message line `Review-check-change: <path>::<test>: <why>` answers for it. The gate's
+  `guards` job and the pre-push hook run it; the review judges the why. A reworded line is the review's to see.
 - *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
   `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
   --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull

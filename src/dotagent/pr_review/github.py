@@ -260,6 +260,15 @@ class GitHub:
         """``path`` as the tip of ``origin/<base>`` holds it."""
         return await self._run(("git", "show", f"origin/{base}:{path}"), self._repo)
 
+    async def base_holds(self, base: str, path: str) -> bool:
+        """Whether the tip of ``origin/<base>`` holds ``path``."""
+        try:
+            await self._run(("git", "cat-file", "-e", f"origin/{base}:{path}"), self._repo)
+        except DotError:
+            # A failed cat-file -e has one answer: the tip holds no such file.
+            return False
+        return True
+
     async def add_worktree(self, folder: Path, head: str) -> None:
         """A clean worktree of commit ``head`` at ``folder``, detached, its symbolic links checked out as plain files
         holding their target: a link the pull request adds can point the session nowhere outside the worktree."""

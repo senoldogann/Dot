@@ -29,7 +29,15 @@ from pathlib import Path
 from dotagent.core.errors import DotError, RepairError
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
-from dotagent.pr_review.brief import DESCRIPTION_FILE, DIFF_FILE, GUIDE_FILE, brief
+from dotagent.pr_review.brief import (
+    CHECKS_FILE,
+    CHECKS_IN_THE_GUIDE,
+    CHECKS_PATH,
+    DESCRIPTION_FILE,
+    DIFF_FILE,
+    GUIDE_FILE,
+    brief,
+)
 from dotagent.pr_review.diffs import anchor_of, commentable_lines
 from dotagent.pr_review.findings import (
     answer_key,
@@ -124,10 +132,11 @@ def guarded(state: ReviewState, open_numbers: frozenset[int], number: int, head:
     )
 
 
-async def _write_brief(folder: Path, words: PrWords, diff: str, guide: str) -> None:
+async def _write_brief(folder: Path, words: PrWords, diff: str, guide: str, checks: str) -> None:
     try:
         await asyncio.to_thread(folder.mkdir)
         await asyncio.to_thread((folder / GUIDE_FILE).write_text, guide, "utf-8")
+        await asyncio.to_thread((folder / CHECKS_FILE).write_text, checks, "utf-8")
         await asyncio.to_thread((folder / DESCRIPTION_FILE).write_text, f"# {words.title}\n\n{words.body}\n", "utf-8")
         await asyncio.to_thread((folder / DIFF_FILE).write_text, diff, "utf-8")
     except OSError as error:
@@ -200,14 +209,19 @@ async def _round(
     keep: Keep,
 ) -> PrRecord:
     """Review ``pr``'s head as ``plan`` says and post what was found, kept at once by ``keep``; the record after it,
-    whose status the caller writes. ``whole`` is :func:`base_diff`'s, which fetched the base: the review guide is read
-    from that ``origin/<base>``."""
+    whose status the caller writes. ``whole`` is :func:`base_diff`'s, which fetched the base: the review guide and the
+    checks made from reviews are read from that ``origin/<base>``."""
     since_gone: bool = plan.since is not None and not await github.is_commit(plan.since)
     scope: RoundPlan = plan.model_copy(update={"scope": "full", "since": None}) if since_gone else plan
     diff: str = whole.diff if scope.since is None else await github.diff(scope.since, pr.head)
     worktree: Path = scratch / "tree"
     folder: Path = scratch / "brief"
-    await _write_brief(folder, words, diff, await github.base_file(words.base, "REVIEW.md"))
+    checks: str = (
+        await github.base_file(words.base, CHECKS_PATH)
+        if await github.base_holds(words.base, CHECKS_PATH)
+        else CHECKS_IN_THE_GUIDE
+    )
+    await _write_brief(folder, words, diff, await github.base_file(words.base, "REVIEW.md"), checks)
     earlier: tuple[PostedFinding, ...] = open_blocking(record.posted)
     await github.add_worktree(worktree, pr.head)
     try:

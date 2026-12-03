@@ -139,11 +139,13 @@ jobs:
 
   # Checks a model is not asked for (item 2100), on every pull request, prose alone included: every commit of the
   # branch was made with the repository's hooks (scripts/hook_stamps.py: a commit with no stamp skipped them, and a push
-  # made with --no-verify skipped the review too), and a test it weakens is named, with why, in a `Test-change:` line of
-  # its commits (scripts/weakened_tests.py), and no commit adds the owner's local files, PLAN.md, reports/ or config.toml
-  # (scripts/local_files.py, item 2592: a file one commit adds and the next deletes is still pushed). Main's own copy of each script runs, so that a branch cannot loosen the
-  # check that reads it; the pull request that adds one, which main does not hold yet, runs its own. Both are stdlib
-  # Python and read git alone: the runner's Python runs them, with nothing installed.
+  # made with --no-verify skipped the review too); a test it weakens is named, with why, in a `Test-change:` line of its
+  # commits (scripts/weakened_tests.py); no commit adds the owner's local files, PLAN.md, reports/ or config.toml
+  # (scripts/local_files.py, item 2592: a file one commit adds and the next deletes is still pushed); and a check made
+  # from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py, item
+  # 2594). Main's own copy of each script runs, so that a branch cannot loosen the check that reads it; the pull request
+  # that adds one, which main does not hold yet, runs its own. Each is stdlib Python and reads git alone: the runner's
+  # Python runs them, with nothing installed.
   guards:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -153,7 +155,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Hook stamps, test changes and local files
+      - name: Hook stamps, test changes, local files and review checks
         env:
           BASE: ${{ github.base_ref }}
           PR: ${{ github.event.pull_request.number }}
@@ -162,7 +164,7 @@ jobs:
             "+refs/pull/$PR/head:refs/remotes/origin/pr-head"
           guards="$RUNNER_TEMP/guards"
           mkdir -p "$guards"
-          for script in hook_stamps weakened_tests local_files; do
+          for script in hook_stamps weakened_tests local_files review_checks; do
             if git cat-file -e "origin/$BASE:scripts/$script.py" 2>/dev/null; then
               git show "origin/$BASE:scripts/$script.py" > "$guards/$script.py"
             else
@@ -173,6 +175,7 @@ jobs:
           python3 "$guards/hook_stamps.py" --base "origin/$BASE" --head origin/pr-head || status=1
           python3 "$guards/weakened_tests.py" check --base "origin/$BASE" --head origin/pr-head || status=1
           python3 "$guards/local_files.py" check --base "origin/$BASE" --head origin/pr-head || status=1
+          python3 "$guards/review_checks.py" check --base "origin/$BASE" --head origin/pr-head || status=1
           exit "$status"
 
   checks:

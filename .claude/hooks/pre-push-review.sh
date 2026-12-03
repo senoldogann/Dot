@@ -31,7 +31,9 @@
 # the hook is linked from, not the branch pushed, so that a branch cannot loosen what checks it) on that checkout's
 # Python: every commit pushed carries the commit hook's stamp (scripts/hook_stamps.py: one made with the hooks off is
 # refused), a test the branch weakens is named, with why, in a `Test-change:` line of its commits
-# (scripts/weakened_tests.py), and no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py). The review is then given a section on the tests the change edits, which REVIEW.md's "Test
+# (scripts/weakened_tests.py), no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py), and a check
+# made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py).
+# The review is then given a section on the tests the change edits, which REVIEW.md's "Test
 # changes" says how to answer.
 set -euo pipefail
 
@@ -106,6 +108,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # No outgoing commit adds the owner's local files (item 2592): a file one commit adds and the next deletes is pushed.
   if ((status == 0)); then
     found=$("$guard_python" "$guards/local_files.py" check --base origin/main --head "$local_sha" 2>&1) || status=$?
+  fi
+  # A check made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (item 2594).
+  if ((status == 0)); then
+    found=$("$guard_python" "$guards/review_checks.py" check --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
   if ((status == 1)); then
     # What the checks found is written where a review's findings are, and named as a review's BLOCK names its file, so
@@ -234,7 +240,8 @@ starts with the finding count. Read the surrounding code before reporting a find
 your answer with one last line that is exactly \`VERDICT: BLOCK\` if there is at least one Important finding or you \
 could not review the change, otherwise exactly \`VERDICT: PASS\`. Read only the files the change touches (their paths \
 are in $changed_file) and REVIEW.md: open another file only to settle a specific doubt about a changed line, say which \
-and why, and do not survey the repository."
+and why, and do not survey the repository. The checks made from earlier reviews are listed in \
+$repo_root/tests/review_checks.md, as REVIEW.md says: open it when the change touches what one of them guards."
   if [[ -n "$previous" ]]; then
     prompt="$prompt This diff is only what the branch changed since an earlier review of it, which BLOCKed: that \
 review is in $previous. Check that each Important finding in it is fixed by this diff or still stands, say which, \
