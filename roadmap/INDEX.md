@@ -14,6 +14,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2513](2513.md) | done | 2026-12-03 | Dot caps Office XML trees together |
 | [2512](2512.md) | done | 2026-12-03 | Dot reads file pages within bounds |
 | [2511](2511.md) | done | 2026-12-03 | Dot polls only active runs |
+| [2508](2508.md) | done | 2026-12-03 | Outreach respects unsubscribes, bounces and declines |
 | [2506](2506.md) | done | 2026-12-03 | A sign-out cut short is finished by the next one, and Google's revoke is kept |
 | [2505](2505.md) | done | 2026-12-03 | The repair night reconnects an interrupted session to its pull request |
 | [2504](2504.md) | done | 2026-12-03 | Each eval keeps its own complete report |

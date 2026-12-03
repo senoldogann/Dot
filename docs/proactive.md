@@ -386,7 +386,12 @@ yours and is never touched; a file with no block gets it at its end. The tool gr
   for a run that begins its send there, as the tools tell it to: no code sees a Send pressed on a web page (your
   webmail) as a mail to a client, so a run that skipped `pipeline_begin` would not be stopped.
 - **What you hold back stays held.** A client `paused` or `do-not-contact` gets no action, and a run that read outside
-  content (a reply's) cannot change that status. A status or a state edited into none of the ledger's words (`Paused`,
+  content (a reply's) cannot change that status. An unsubscribe sets `do-not-contact`; a bounce or decline pauses the
+  client unless it is already `do-not-contact`. Dot also applies these holds when it reads an older ledger. Ask Dot
+  to change the client's status when you want to resume, after correcting a bounced address or getting renewed
+  permission to contact someone who opted out. If you edit the file yourself, keep the `contact outcomes applied`
+  marker on the opening line so Dot recognizes that these holds have already been applied. A status or a state edited
+  into none of the ledger's words (`Paused`,
   `Sent`) stops the block from being used until it is one of them, as a broken marker does: read loosely, it would let
   a held client be written to or a sent mail be sent again.
 - **Outside words stay marked.** Once a run that read outside content (a reply's) wrote the block, its start line says
