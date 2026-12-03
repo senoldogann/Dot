@@ -64,7 +64,7 @@ content of a run is copied here, only counts and dates.
 
 ## What Dot could not do
 
-The rows above say what was proven to work; [IMPOSSIBLE.md](../IMPOSSIBLE.md) at the root of the repository lists the
+The rows above say what was proven to work; [IMPOSSIBLE.md](https://github.com/senoldogann/Dot/blob/main/IMPOSSIBLE.md) at the root of the repository lists the
 tasks Dot was asked to do and could not (item 2484), each with the commit, roadmap item or line of these docs that
 records the failure, why it failed and what would make it possible. Only a failure on record goes in it.
 
