@@ -25,9 +25,7 @@ def test_a_reached_goal_stands_and_one_not_reached_is_handed_back_with_the_answe
     )
     assert classify_ending(back.status, back.result) == "handed_back"
     unchecked: RunOutcome = checked_end("error", f"{GOAL_CHECK_UNAVAILABLE} (no key)", _DONE)
-    assert (
-        unchecked.status == "failed" and classify_ending(unchecked.status, unchecked.result) == "goal_check_unavailable"
-    )
+    assert unchecked.status == "failed" and classify_ending(unchecked.status, unchecked.result) == "unavailable"
 
 
 def test_a_part_handed_back_is_not_checked_again() -> None:

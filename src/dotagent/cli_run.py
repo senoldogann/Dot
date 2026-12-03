@@ -155,12 +155,20 @@ async def _until_recorded(manager: RunManager, run_id: str) -> None:
 
 
 async def close_here(manager: RunManager, runtime: Runtime) -> None:
-    """Close the runtime of this process once the learning still drawn from the runs that ended (a skill's question to
-    the review model, which a run's end starts in the background) is dropped (item 1284), so that its cut-off model
-    call is recorded while the store is open. Closed the other way round, the work was cut once the process ended,
-    into a closed store. Only the learning is dropped: a run a second Ctrl-C left working keeps the command no longer
-    than ``_QUIT_WAIT_S`` and keeps the end its stop gives it."""
+    """Close the runtime of this process once the runs that ended are over (:meth:`RunManager.finish_ended`, at most
+    ``_QUIT_WAIT_S``: a second Ctrl-C quits as soon as the stop is recorded, while the run still tidies up, item 2443)
+    and the learning still drawn from them (a skill's question to the review model, which a run's end starts in the
+    background) is dropped (item 1284), so that what they record, such as a cut-off model call, reaches a store that is
+    open. Closed the other way round, the work was cut once the process ended, into a closed store. Only the learning is
+    dropped: a run a second Ctrl-C left working keeps the command no longer than ``_QUIT_WAIT_S`` and keeps the end its
+    stop gives it."""
     try:
+        try:
+            async with asyncio.timeout(_QUIT_WAIT_S):
+                await manager.finish_ended()
+        except TimeoutError:
+            # A tab or the desktop that does not answer holds the command no longer than a stop does.
+            log.warning("ended_runs_not_tidied", wait_s=_QUIT_WAIT_S)
         await manager.drop_learning()
     finally:
         await close_runtime(runtime)

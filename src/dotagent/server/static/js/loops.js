@@ -125,7 +125,13 @@ export function chatLoops({ threadId, onChange }) {
       const views = await api.get("/schedules");
       const loops = views.filter((view) => view.record.thread_id === threadId && view.record.enabled);
       unread.hidden = true;
-      list.replaceChildren(...loops.map(row));
+      // The rows are read again with every run of the chat: rows that say what they said stay, so that a Stop keeps the
+      // focus and the pointer it has (item 2445).
+      const rows = loops.map(row);
+      const same = rows.length === list.children.length && rows.every((made, at) => made.isEqualNode(list.children[at]));
+      if (!same) {
+        list.replaceChildren(...rows);
+      }
       setText(count, String(loops.length));
       summary = loops.length === 1 ? t("loops.one", { rhythm: rhythmWords(loops[0]) }) : t("loops.many", { count: loops.length });
       const times = loops.map((view) => view.record.next_run_at).filter((at) => at !== null);

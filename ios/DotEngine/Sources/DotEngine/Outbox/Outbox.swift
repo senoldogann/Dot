@@ -291,7 +291,9 @@ public actor Outbox {
     /// Wakes a wait for the link or the backoff (the supervisor: the link came back, the list went live).
     public func nudge() { Task { await waker.wake() } }
 
-    /// Stops sending while the app sleeps; what waits stays on disk and goes at the next `start`.
+    /// Stops sending while the app sleeps; what waits stays on disk and goes at the next `start`. Once it returns, the
+    /// outbox neither writes its file nor starts a sending (item 2435); only a request already on the wire still records
+    /// its answer.
     public func suspend() {
         suspended = true
         Task { await waker.wake() }
@@ -313,6 +315,9 @@ public actor Outbox {
             }
             let candidate: OutboxItem = items[at]
             let seen: Int = await waker.current
+            // A `suspend` that came during a wait here stops the loop before it writes or sends: a suspended outbox
+            // touches neither the file (a new outbox may own it by now) nor the network (item 2435).
+            guard !suspended else { return }
             guard let at: Int = items.firstIndex(where: { $0.id == candidate.id && $0.phase != .failed }) else { continue }
             if !link.state.online {
                 items[at].phase = .waiting
@@ -320,7 +325,9 @@ public actor Outbox {
                 await waker.wait(seconds: 30, clock: clock, seen: seen)
                 continue
             }
-            if !(await maySend(candidate.action)) {
+            let allowed: Bool = await maySend(candidate.action)
+            guard !suspended else { return }
+            if !allowed {
                 await waker.wait(seconds: 5, clock: clock, seen: seen)
                 continue
             }
@@ -474,6 +481,9 @@ public actor Outbox {
             return .done(item)
         case .pin(let thread, let pinned):
             try await api.pin(thread: thread, pinned: pinned)
+            return .done(item)
+        case .hide(let thread, let hidden):
+            try await api.hide(thread: thread, hidden: hidden)
             return .done(item)
         case .delete(let thread):
             try await api.delete(threads: [thread])

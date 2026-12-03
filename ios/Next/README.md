@@ -109,7 +109,10 @@ Connected pill; a floating search over the services and the skills. A row opens 
 does and how it connects, who it is connected as, Disconnect with a confirmation for what Dot can take back (a
 connected app added on the Mac or from another agent, 1Password's token, an official sign-in). Connect takes the
 daemon's step: a Mac application's, a synced folder's and Dot's browser's sign-in (`POST /api/connections/{id}`) are
-started from the phone and finished on the Mac, where macOS asks or the page opens; adding a connected app, an official
+started from the phone and finished on the Mac, where macOS asks or the page opens; a service of the list that signs in
+with Dot's own client (`phone` in `GET /api/mcp/servers`; never a service that moves money, nor in place of a server
+added on the Mac, item 2483) is added and signed in to on the phone, in the system's
+sign-in sheet, and authorized again there once its sign-in ran out (item 2459); any other connected app, an official
 sign-in and 1Password's token are refused to a phone's key (item 678, `on_this_mac`), so their Connect says "Finish on
 your Mac" on the row and names the Mac's page in the detail. A Disconnect of a sign-in the provider did not end shows
 the daemon's notice of where to end it. While the daemon says a service waits, or a step started from the phone is not finished on the Mac yet, the sheet
@@ -195,13 +198,14 @@ Next/scripts/check_strings.sh /tmp/dotnext-dd
 
 `.github/workflows/ios.yml` runs the above on GitHub's macOS runners, so the Mac does not have to: `engine`
 (`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check), `tests (chat)`,
-`tests (controls)` and `tests (rows)` (the unit and UI tests from that build; each test of `SettingsControlsUITests`
-takes 16-27 minutes on the runner, so each has a part of its own), `e2e` (`scripts/e2e_settings.sh` against a
+`tests (settings)`, `tests (controls)` and `tests (rows)` (the unit and UI tests from that build: `ChatUITests` alone
+takes 34-39 minutes on the runner and each test of `SettingsControlsUITests` 16-27, so each has a part of its own, and
+`settings` holds the unit tests with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
 - A pull request that changes `ios/` or this workflow runs `build` alone (about ten minutes: the app and its tests compile, the String
   Catalog is checked; item 1886 left pull requests no macOS job, and a compile error reached `main`). The push to
-  `main` that merges one, when it changes `ios/**`, runs `engine`, `build` and `tests (chat)` (about 20 minutes); a
+  `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (chat)` and `tests (settings)` (about 50 minutes); a
   failure there opens the issue "main is red on macOS" (`scripts/main_macos_green.py`).
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.

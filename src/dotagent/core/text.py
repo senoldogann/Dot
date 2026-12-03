@@ -35,13 +35,6 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)(authorization[\"']?\s*[:=]\s*[\"']?basic)(\s+)[A-Za-z0-9+/=]{4,}"),
     re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-]{16,}"),
     re.compile(r"(?i)(authorization[\"']?\s*[:=]\s*[\"']?)((?:[a-z][a-z0-9\-]*\s+)?)[A-Za-z0-9._~+/=\-]{16,}"),
-    # The passwords the command lines take as words of their own (item 726), where the form alone says it: the
-    # ``--user`` and ``--proxy-user`` of any tool (``user:password``). Those whose option means a password only after
-    # the tool's name (``curl -u``, ``docker login -p``, ``sshpass -p``, a MySQL client's ``-p``, ``htpasswd -b``,
-    # ``aws configure set``) are masked a command at a time (:func:`_mask_command_passwords`), which reads each once: a
-    # pattern that looked for the name, then for the option anywhere after it, tried every start against the rest of a
-    # long line.
-    re.compile(r"(?i)((?<![\w-])--(?:proxy-)?user(?:\s+|=)['\"]?[^\s:'\"]+)(:)[^\s'\"]+"),
     # The cookies of a Cookie or Set-Cookie header, with the attributes among them.
     re.compile(
         r"(?i)\b((?:set-)?cookie)([\"']?\s*:\s*[\"']?)[^\s=;\"']+=[^\s;\"']*(?:;\s*[^\s=;\"']+(?:=[^\s;\"']*)?)*"
@@ -74,68 +67,83 @@ _SECRET_FIELDS: tuple[re.Pattern[str], ...] = (
 )
 # The name of a field whose value is a secret whatever it looks like (a JSON object's key).
 _SECRET_FIELD: re.Pattern[str] = re.compile(rf"(?i)-*{_SECRET_NAME}")
-# What a key that names a secret may be given that is no secret (item 690): nothing more than a mask or a run of dots,
-# an environment variable's name (``$TOKEN``, ``${TOKEN}``, ``%TOKEN%``: upper case, digits and underscores, so that
-# ``$Tr0ngPass1`` is a password), a hint in angle brackets (``<your key>``: words, no digit, so that ``<abc12345>`` is a
-# value), a template (``{{ token }}``, ``${{ secrets.TOKEN }}``), a run of ``x`` or a word for none. An unquoted value
-# stops at a space or a brace, so the start of a hint or a template is enough.
-# The commands of a line, between the marks that end one (item 726): a password option of a tool counts in its own.
-_COMMAND_BREAK: re.Pattern[str] = re.compile(r"([|;&\n])")
-_QUOTED_OR_WORD: str = r"(?:'[^'\n]*'|\"[^\"\n]*\"|[^\s'\"]+)"
+# Shell-shaped words for display redaction. Quoted and escaped pieces can be adjacent in the same word.
+_WORD: str = r"""(?:'[^'\n]*+'|"(?:[^"\\\n]++|\\[^\n])*+"|\\[^\n]|[^\s'"\\|;&]++)++"""
+_COMMAND_PART: re.Pattern[str] = re.compile(rf"""(?:{_WORD}|[^\S\n]++|['"\\])++""")
+_WORD_TOKEN: re.Pattern[str] = re.compile(_WORD)
+_LONG_USER_OPTION: re.Pattern[str] = re.compile(rf"(?i)((?<![\w-])--(?:proxy-)?user(?:\s+|=))({_WORD})")
+_CURL: re.Pattern[str] = re.compile(r"(?i)\bcurl\b")
+_CURL_USER_OPTION: re.Pattern[str] = re.compile(rf"(\s-[A-Za-z]{{0,8}}[uU](?:\s+|=)?)((?!-){_WORD})")
 # Each: the tool's name, the word that must follow it (or None), and its password option after them.
 _COMMAND_PASSWORDS: tuple[tuple[re.Pattern[str], re.Pattern[str] | None, re.Pattern[str]], ...] = (
     (
-        # ``-u user:password``, in a cluster of short options (``-su``) or joined to its value (``-uadmin:pw``).
-        re.compile(r"(?i)\bcurl\b"),
-        None,
-        re.compile(r"(\s-[A-Za-z]{0,8}[uU](?:\s+|=)?['\"]?[^\s:'\"-][^\s:'\"]*)(:)[^\s'\"]+"),
-    ),
-    (
         re.compile(r"(?i)\b(?:docker|podman|nerdctl|buildah|helm)\b"),
         re.compile(r"(?i)\blogin\b"),
-        re.compile(rf"(\s-p)(=|\s*){_QUOTED_OR_WORD}"),
+        re.compile(rf"(\s-p)(=|\s*){_WORD}"),
     ),
     (
         # ``aws configure set <name> <value>`` of a secret, the options of aws anywhere before.
         re.compile(r"(?i)\baws\b"),
         re.compile(r"(?i)\bconfigure\b"),
-        re.compile(r"(?i)(\bset\s+(?:-\S+\s+\S+\s+)?\S{0,60}?(?:secret|token|password)\S{0,60})(\s+)\S+"),
+        re.compile(rf"(?i)(\bset\s+(?:-\S+\s+\S+\s+)?\S{{0,60}}?(?:secret|token|password)\S{{0,60}})(\s+){_WORD}"),
     ),
     (
         re.compile(r"(?i)\b(?:mysql|mysqldump|mysqladmin|mysqlimport|mysqlshow|mysqlcheck|mariadb(?:-dump|-admin)?)\b"),
         None,
-        re.compile(r"(\s-p)()(?:'[^'\n]*'|\"[^\"\n]*\"|[^\s'\"-][^\s'\"]*)"),
+        re.compile(rf"(\s-p)()(?!-){_WORD}"),
     ),
 )
 _HTPASSWD: re.Pattern[str] = re.compile(r"(?i)\bhtpasswd\b")
-_WORD_TOKEN: re.Pattern[str] = re.compile(_QUOTED_OR_WORD)
 # The options of ``htpasswd`` that take a value (a cost, rounds), which is no file, user nor password.
 _HTPASSWD_VALUES: str = "Cr"
-_COMMAND_WORDS: tuple[str, ...] = ("curl", "login", "sshpass", "configure", "mysql", "mariadb", "htpasswd")
+_COMMAND_WORDS: tuple[str, ...] = (
+    "curl",
+    "login",
+    "sshpass",
+    "configure",
+    "mysql",
+    "mariadb",
+    "htpasswd",
+    "--user",
+    "--proxy-user",
+)
+
+
+def _mask_user_password(match: re.Match[str]) -> str:
+    """Keep the option and username, masking the rest of the same word after the colon."""
+    word: str = match[2]
+    user, separator, password = word.partition(":")
+    if not user or not separator or not password:
+        return match.group()
+    quote: str = user[0] if user[0] in ("'", '"') and user[0] not in user[1:] else ""
+    return f"{match[1]}{user}:***{quote}"
+
+
+def _mask_command_part(match: re.Match[str]) -> str:
+    part: str = _LONG_USER_OPTION.sub(_mask_user_password, match.group())
+    curl: re.Match[str] | None = _CURL.search(part)
+    if curl is not None:
+        part = part[: curl.end()] + _CURL_USER_OPTION.sub(_mask_user_password, part[curl.end() :])
+    for tool, needed, option in _COMMAND_PASSWORDS:
+        found: re.Match[str] | None = tool.search(part)
+        if found is None:
+            continue
+        start: int = found.end()
+        if needed is not None:
+            after: re.Match[str] | None = needed.search(part, start)
+            if after is None:
+                continue
+            start = after.end()
+        part = part[:start] + option.sub(_mask_match, part[start:])
+    return _mask_sshpass(_mask_htpasswd(part))
 
 
 def _mask_command_passwords(text: str) -> str:
-    """``text`` with the password each command of it gives an option that means one only after the tool's name
-    (:data:`_COMMAND_PASSWORDS`, ``htpasswd -b``) masked, the tool and the option kept. Each command is read once."""
+    """Mask shell-shaped password fields without evaluating the text or splitting quoted punctuation."""
     lowered: str = text.lower()
     if not any(word in lowered for word in _COMMAND_WORDS):
         return text
-    parts: list[str] = _COMMAND_BREAK.split(text)
-    for index in range(0, len(parts), 2):
-        part: str = parts[index]
-        for tool, needed, option in _COMMAND_PASSWORDS:
-            found: re.Match[str] | None = tool.search(part)
-            if found is None:
-                continue
-            start: int = found.end()
-            if needed is not None:
-                after: re.Match[str] | None = needed.search(part, start)
-                if after is None:
-                    continue
-                start = after.end()
-            part = part[:start] + option.sub(_mask_match, part[start:])
-        parts[index] = _mask_sshpass(_mask_htpasswd(part))
-    return "".join(parts)
+    return _COMMAND_PART.sub(_mask_command_part, text)
 
 
 _SSHPASS: re.Pattern[str] = re.compile(r"(?i)\bsshpass\b")
@@ -193,6 +201,11 @@ def _mask_htpasswd(part: str) -> str:
     return f"{part[: secret.start()]}***{part[secret.end() :]}"
 
 
+# What a key that names a secret may be given that is no secret (item 690): nothing more than a mask or a run of dots,
+# an environment variable's name (``$TOKEN``, ``${TOKEN}``, ``%TOKEN%``: upper case, digits and underscores, so that
+# ``$Tr0ngPass1`` is a password), a hint in angle brackets (``<your key>``: words, no digit, so that ``<abc12345>`` is a
+# value), a template (``{{ token }}``, ``${{ secrets.TOKEN }}``), a run of ``x`` or a word for none. An unquoted value
+# stops at a space or a brace, so the start of a hint or a template is enough.
 _PLACEHOLDER: re.Pattern[str] = re.compile(
     r"[*.…]*|<[A-Za-z _\-]*>?|\$\{[A-Z0-9_]*\}?|\$[A-Z_][A-Z0-9_]*|\$?\{\{.*|%[A-Z0-9_]+%"
     r"|(?i:none|null|nil|true|false|undefined|redacted|hidden|x+)"
@@ -237,6 +250,13 @@ def fold_search(text: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char)).replace("ı", "i").strip()
 
 
+def fold_menu_title(title: str) -> str:
+    """A menu title as it is compared, by the lookup that presses a menu entry and by the review that judges the path
+    (item 2529): without a trailing ellipsis, and whatever the width, the case, the accents and the Turkish dotted or
+    dotless i ("Görünüm" is "gorunum", "İçe Aktar…" is "ice aktar", "Apple…" is "apple")."""
+    return fold_search(unicodedata.normalize("NFKC", title).strip().removesuffix("…").removesuffix("..."))
+
+
 def _omitted_mark(count: int) -> str:
     return f"\n...[{count} chars omitted]...\n"
 
@@ -247,11 +267,16 @@ def truncate_middle(text: str, max_chars: int) -> str:
     provider's cache keeps it (item 237). A size under the mark's own gives the mark alone."""
     if len(text) <= max_chars:
         return text
+    return truncate_middle_from_ends(text, text, len(text), max_chars)
+
+
+def truncate_middle_from_ends(prefix: str, suffix: str, length: int, max_chars: int) -> str:
+    """Shorten text already known to be too long, with up to ``max_chars`` characters retained at each end."""
     # The count has at most as many digits as the length of the text, so a mark sized for that one fits.
-    room: int = max(0, max_chars - len(_omitted_mark(len(text))))
+    room: int = max(0, max_chars - len(_omitted_mark(length)))
     head: int = room * 2 // 3
     tail: int = room - head
-    return f"{text[:head]}{_omitted_mark(len(text) - head - tail)}{text[len(text) - tail :]}"
+    return f"{prefix[:head]}{_omitted_mark(length - head - tail)}{suffix[len(suffix) - tail :]}"
 
 
 def text_window(text: str, start: int, budget: int) -> tuple[str, int]:

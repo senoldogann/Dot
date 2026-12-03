@@ -57,6 +57,7 @@ from dotagent.agent.continuity import (
 from dotagent.agent.executor import ToolOutcome, batch_steps, execute_calls, reached_sites, with_nested
 from dotagent.agent.gate import RunGate
 from dotagent.agent.goal_chain import goal_checker_for_run
+from dotagent.agent.goal_faults import goal_check_fault_note
 from dotagent.agent.goal_read import read_written
 from dotagent.agent.helpers import (
     MODEL_SWITCHED_EVENT,
@@ -119,6 +120,7 @@ from dotagent.agent.progress import (
     checkpoint_passed,
     clear_window,
     consult_note,
+    declines_questions,
     drift_alert,
     image_hash,
     ladder_for,
@@ -150,6 +152,7 @@ from dotagent.agent.prompt import (
     rules_text,
     started_note,
     turn_note,
+    unasked,
     with_phone,
 )
 from dotagent.agent.prompt_pin import (
@@ -343,18 +346,21 @@ from dotagent.skills.catalog import load_skills, playbook_root, unreported
 from dotagent.skills.types import SKILL_TOOL, Skill, SkillCatalog
 from dotagent.store.endings import (
     GOAL_CHECK_MARK,
-    GOAL_CHECK_UNAVAILABLE,
     HANDED_BACK_NOTE,
     OWNER_WAIT_NOTE,
     PREFIX_CUT_SHORT,
     PREFIX_MODEL_REFUSED,
     RESULT_EMPTY_REPLIES,
+    UNMET_EVIDENCE_NOTE,
     UNVERIFIED_MARK,
+    classify_ending,
+    goal_check_cause,
 )
 from dotagent.store.kinds import KindPlan, kind_plan
 from dotagent.store.models import (
     NO_PICKS,
     AgentRecord,
+    ApprovalRecord,
     EventRecord,
     MemoryRecord,
     ProofCheck,
@@ -449,8 +455,11 @@ NOT_FOR_DELEGATED_RUNS: frozenset[str] = frozenset(
 _UNASKED_SOURCES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION_SOURCE, RESUME_SOURCE, "background"}
 
 _SUMMARY_ATTEMPTS: int = 3
-# The most skills named under a message, besides those the instructions list (item 404).
+# The most skills named under a message (item 404), and how many of the best fitting are named though the instructions
+# list them too (item 2436): the owner's last week called the skill tool in 7 % of 199 runs with the skills listed in
+# the middle of a 49 KB prompt, and a message with nothing under it about them.
 _TURN_SKILLS_MOST: int = 6
+_TURN_SKILLS_BEST: int = 3
 _QUERY_EARLIER_RUNS: int = 3
 _SUMMARY_TRANSCRIPT_CHARS: int = 120_000
 # A run whose model could not be reached waits and asks the same step again (item 158): the events that say so, and the
@@ -630,6 +639,13 @@ class RunOutcome(FrozenModel):
     # them into the run's ``run_finished`` event once the run's inbox is shut.
     restated: tuple[int, ...] = ()
     goal_blocked: bool = False
+    # Decisions the finish named for the owner. A claim of success beside them is not reached while they are pending.
+    owner_questions: int = 0
+    # What validated an ``owner_wait``: cards still open, and a schedule's note that the owner was asked already. They
+    # go on ``run_finished`` (item 2502), which the API serves as the record of why a run waits; no page shows them.
+    pending_questions: int = 0
+    pending_approvals: int = 0
+    wait_noted: bool = False
 
 
 class RunEnd(FrozenModel):
@@ -956,6 +972,25 @@ def _cache_mark(history: Sequence[Message], config: AgentConfig) -> int | None:
     return None if settled is None else settled + 1
 
 
+def compaction_ceiling(summarise_at: float) -> float:
+    """The most the prompt stands right after a compaction of a run that summarises past ``summarise_at``: the
+    ``_COMPACTION_ROOM`` under that point is left for the steps that follow. It holds while
+    :func:`kept_tail_tokens` leaves the newest exchange room."""
+    return summarise_at * (1 - _COMPACTION_ROOM)
+
+
+def kept_tail_tokens(summarise_at: float, context_tokens: int, ratio: float, fixed: int) -> int:
+    """The estimated tokens of the newest messages a compaction keeps, ``ratio`` being the calibration of
+    ``estimate_tokens`` against the provider's counts and ``fixed`` the estimate of the system prompt with the tool
+    definitions: what :func:`compaction_ceiling` leaves once the fixed part and the note (its summary and its pinned
+    facts, ``_SUMMARY_SHARE`` of the budget each) are counted. Below the newest exchange when the fixed part is too
+    large for the budget: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
+    prompt after the compaction may stand above the ceiling."""
+    # The budget in the units of estimate_tokens, before its calibration.
+    plain: float = context_tokens / ratio
+    return round(compaction_ceiling(summarise_at) / ratio - 2 * _SUMMARY_SHARE * plain) - fixed
+
+
 async def _fit_context(
     agent: AgentRun,
     history: list[Message],
@@ -977,15 +1012,11 @@ async def _fit_context(
         estimated = round(estimate_tokens([system, *current], specs) * ratio)
     summarise_at: float = summarise_point(config, scaffold.window, scaffold.chosen, context_tokens)
     if estimated > summarise_at:
-        # The budget in the units of estimate_tokens, before its calibration against the provider's counts.
-        plain: float = context_tokens / ratio
-        tail_tokens: int = round(
-            summarise_at / ratio * (1 - _COMPACTION_ROOM) - 2 * _SUMMARY_SHARE * plain
-        ) - estimate_tokens([system], specs)
+        tail_tokens: int = kept_tail_tokens(summarise_at, context_tokens, ratio, estimate_tokens([system], specs))
         head, tail = split_for_summary(current, tail_tokens)
         if head:
             ledger = with_compaction(ledger)
-            part_chars: int = round(plain * _SUMMARY_SHARE * CHARS_PER_TOKEN)
+            part_chars: int = round(context_tokens / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
             compaction: Compaction = await _compact(agent, head, ledger, context_tokens, part_chars, scaffold.window)
             # The note is written by a model out of what tools returned: from here on a yolo run puts the steps that
             # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the review model
@@ -1406,7 +1437,15 @@ def _failed_finish_note(failed: Sequence[ToolOutcome]) -> str:
 
 def _finish_result(outcome: ToolOutcome) -> RunOutcome:
     args: FinishArgs = FinishArgs.model_validate(outcome.call.arguments)
-    return RunOutcome(status="done" if args.success else "failed", result=args.answer, needs=args.needs_from_user or "")
+    questions: int = len(args.questions or [])
+    # ``success`` stays what the model claimed. A question it named is not a reached goal while that question is
+    # still pending; the end is decided once the cards are read (:func:`asked_owner_end`, :func:`_agree_owner_wait`).
+    return RunOutcome(
+        status="done" if args.success else "failed",
+        result=args.answer,
+        needs=args.needs_from_user or "",
+        owner_questions=questions,
+    )
 
 
 class SendBack(FrozenModel):
@@ -1662,13 +1701,19 @@ async def _owner_blocked_end(
     if verdict.decision != "blocked":
         return settled
     asked: bool = ended.needs.strip() != ""
+    noted: bool = False
     if await _is_firing(agent.runtime, agent.run):
-        waits: bool = asked or OWNER_WAIT_OPEN in goal.content
+        noted = OWNER_WAIT_OPEN in goal.content
+        waits: bool = asked or noted
     elif agent.run.parent_run_id is not None:
         waits = False
     else:
         waits = asked or await _left_for_the_owner(agent.runtime, agent.run.id)
-    return owner_wait_end(shorten_reason(verdict.reason), ended) if waits else settled
+    if not waits:
+        return settled
+    # What made it a wait goes with the end (item 2502): the cards still open, or the schedule's note that asked.
+    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    return _marked_wait(ended, shorten_reason(verdict.reason), questions, approvals, noted)
 
 
 async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
@@ -1678,21 +1723,54 @@ async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A helper and a
     run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply;
     resumed ones too), whose own follow-ups read a failed end, keep their end."""
-    if ended.status != "failed" or agent.run.parent_run_id is not None:
+    # A reached goal keeps its end. A finish that named questions has not reached it while they are still pending,
+    # whatever ``success`` said (item 2502: a claim of success then is premature).
+    if ended.status != "failed" and ended.owner_questions == 0:
         return ended
-    # An origin that cannot be read (a resume chain whose first run is gone) may be a firing: it keeps its end too.
+    if not await _watched_top(agent):
+        return ended
+    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    # A finish that claimed success waits on a question it named; one without success on any card it left.
+    waits: bool = questions > 0 if ended.status != "failed" else questions + approvals > 0
+    return _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False) if waits else ended
+
+
+async def _watched_top(agent: AgentRun) -> bool:
+    """Whether ``agent``'s run is at the top of a chat the owner watches: not a helper, and not a run nobody watches
+    (:data:`UNWATCHED_SOURCES`). An origin that cannot be read (a resume chain whose first run is gone) may be a
+    firing: it is not one either."""
+    if agent.run.parent_run_id is not None:
+        return False
     origin: str | None = await origin_source(agent.runtime, agent.run)
-    if origin is None or origin in UNWATCHED_SOURCES:
-        return ended
-    if not await _left_for_the_owner(agent.runtime, agent.run.id):
-        return ended
-    return owner_wait_end("its questions wait on the chat.", ended)
+    return origin is not None and origin not in UNWATCHED_SOURCES
+
+
+def _marked_wait(ended: RunOutcome, reason: str, questions: int, approvals: int, noted: bool) -> RunOutcome:
+    """``ended`` as a wait on the owner, with the cards that made it one (item 2502)."""
+    return owner_wait_end(reason, ended).model_copy(
+        update={"pending_questions": questions, "pending_approvals": approvals, "wait_noted": noted}
+    )
+
+
+async def _pending_counts(runtime: Runtime, run_id: str) -> tuple[int, int]:
+    """The questions and the other approvals ``run_id`` left still open. A question is ``ask_user`` or a card whose
+    severity says it is one; every other open card is an approval."""
+    left: list[ApprovalRecord] = [
+        record for record in await runtime.store.run_approvals(run_id) if record.status == "left"
+    ]
+    questions: int = sum(1 for record in left if record.tool == ASK_USER_TOOL or record.severity == "question")
+    return questions, len(left) - questions
 
 
 async def _left_for_the_owner(runtime: Runtime, run_id: str) -> bool:
     """Whether the run ``run_id`` left the owner a card that is still open: a question or an approval it left, or a step
     it kept for them (``left``), which their answer carries on in the chat (item 2070)."""
     return any(record.status == "left" for record in await runtime.store.run_approvals(run_id))
+
+
+def _unmet(text: str) -> str:
+    """A goal-check note whose cause is that the evidence does not show the goal reached."""
+    return f"{UNMET_EVIDENCE_NOTE}. {text}"
 
 
 def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, patience: int) -> RunOutcome | SendBack:
@@ -1705,7 +1783,7 @@ def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, pati
     if verdict.decision == "blocked":
         return RunOutcome(
             status="failed",
-            result=_with_check_note(ended.result, f"the goal cannot be reached from here. {reason}"),
+            result=_with_check_note(ended.result, _unmet(f"the goal cannot be reached from here. {reason}")),
             needs=ended.needs,
             goal_blocked=True,
         )
@@ -1719,7 +1797,7 @@ def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, pati
         return RunOutcome(
             status="failed",
             result=_with_check_note(
-                ended.result, f"the goal is still not reached after {patience} rounds of further work. {reason}"
+                ended.result, _unmet(f"the goal is still not reached after {patience} rounds of further work. {reason}")
             ),
             needs=ended.needs,
         )
@@ -1790,13 +1868,15 @@ def _after_limit_verdict(verdict: GoalVerdict, ended: RunOutcome) -> RunOutcome:
     if verdict.decision == "blocked":
         return RunOutcome(
             status="failed",
-            result=_with_check_note(ended.result, f"the goal cannot be reached from here. {reason}"),
+            result=_with_check_note(ended.result, _unmet(f"the goal cannot be reached from here. {reason}")),
             needs=ended.needs,
             goal_blocked=True,
         )
     return RunOutcome(
         status="failed",
-        result=_with_check_note(ended.result, f"the goal is not reached, and the run's limit is reached. {reason}"),
+        result=_with_check_note(
+            ended.result, _unmet(f"the goal is not reached, and the run's limit is reached. {reason}")
+        ),
         needs=ended.needs,
     )
 
@@ -1928,6 +2008,8 @@ class PromptFacts:
     the secrets Dot held as it started."""
 
     can_ask: bool
+    # The owner chose not to be asked (yolo, free mode): the prompt tells the run to decide (item 2456).
+    declined: bool
     questions: AskMode
     thread: ThreadRecord
     lead: TeamBrief | None
@@ -1964,9 +2046,8 @@ async def gather_prompt_facts(
     plan_first: bool = agent.opening.picks.plan_first
     # Free mode (item 922) asks no run's owner anything; a Plan first, the owner's own word for this message, stands
     # (item 1563).
-    can_ask: bool = can_ask_user(
-        run.source, run.parent_run_id, run.approvals, runtime.approvals.free and not plan_first
-    )
+    free: bool = runtime.approvals.free and not plan_first
+    can_ask: bool = can_ask_user(run.source, run.parent_run_id, run.approvals, free)
     asks: AskMode = question_mode(config.questions, can_ask, agent.spawner.answers_reach_runs)
     # A message sent with Plan first acts only once the owner agrees (item 318): where the run chooses, its questions
     # wait for the answer whatever it says (item 508).
@@ -1986,6 +2067,7 @@ async def gather_prompt_facts(
     )
     return PromptFacts(
         can_ask=can_ask,
+        declined=declines_questions(run.approvals, free),
         questions=questions,
         thread=thread,
         # The team the chat is with (item 610): every run of its thread, a follow-up too, leads it as the team is now.
@@ -2007,10 +2089,15 @@ async def gather_prompt_facts(
 
 
 def turn_skills(facts: PromptFacts) -> list[Skill]:
-    """The skills that fit the run's goal and that its instructions do not list, handed under its message (item 404),
-    at most :data:`_TURN_SKILLS_MOST`."""
+    """The skills that fit the run's goal, handed under its message (items 404 and 2436), at most
+    :data:`_TURN_SKILLS_MOST`: the :data:`_TURN_SKILLS_BEST` best fitting, and then those its instructions do not
+    list. None when the instructions list every skill the run has, since nothing then fits better than the rest."""
+    if facts.fitting.left == 0:
+        return []
     listed: set[str] = {skill.name for skill in facts.listing.skills}
-    return [skill for skill in facts.fitting.skills if skill.name not in listed][:_TURN_SKILLS_MOST]
+    best: list[Skill] = list(facts.fitting.skills[:_TURN_SKILLS_BEST])
+    rest: list[Skill] = [skill for skill in facts.fitting.skills[_TURN_SKILLS_BEST:] if skill.name not in listed]
+    return [*best, *rest][:_TURN_SKILLS_MOST]
 
 
 async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence[ToolSpec]) -> PromptInputs:
@@ -2021,61 +2108,59 @@ async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence
     record: AgentRecord | None = facts.agent_record
     names: AssistantView = runtime.assistant.view()
     tool_names: list[str] = [spec.name for spec in tools]
-    return _with_phone_state(
-        runtime,
-        tool_names,
-        collect_prompt_inputs(
-            run.mode,
-            run.source,
-            runtime.config.policy.preset,
-            run.approvals,
-            facts.questions,
-            run.goal_mode,
-            splits_work(run.once),
-            runtime.workspace,
-            (),
-            0,
-            tools_in_order(tools, facts.subject),
-            facts.listing.skills,
-            facts.listing.left,
-            facts.helpers,
-            None
-            if record is None
-            else AgentBrief(
-                name=record.name,
-                role=record.role,
-                instructions=record.instructions,
-                made_by_dot=record.made_by is not None,
-                team=team_name(record.name),
-                refuses=record.refuses,
-                folder=str(await _agent_folder(runtime.workspace, record.id)),
-            ),
-            [
-                AgentBrief(
-                    name=member.name,
-                    role=member.role,
-                    instructions="",
-                    made_by_dot=member.made_by is not None,
-                    team=team_name(member.name),
-                )
-                for member in facts.team
-            ],
-            (
-                *owner_name_lines(names.owner, names.mac_name),
-                *(called_lines(names.name) if record is None else ()),
-                # The accounts are named only to a run that has one of the tools that take them (an agent's may have
-                # none, or only some).
-                *(account_lines(list(facts.signed_in)) if tools_in(tool_names, ACCOUNTS_GROUP) else ()),
-                *owner_prompt_lines(await owner_section(runtime.store), facts.held),
-            ),
-            devtools_address(facts.browser.config),
-            runtime.config.agent.prompt,
-            facts.harness,
-            facts.lead,
-            skills_left_names=facts.listing.left_names,
-            group_purposes=facts.purposes,
+    collected: PromptInputs = collect_prompt_inputs(
+        run.mode,
+        run.source,
+        runtime.config.policy.preset,
+        run.approvals,
+        facts.questions,
+        run.goal_mode,
+        splits_work(run.once),
+        runtime.workspace,
+        (),
+        0,
+        tools_in_order(tools, facts.subject),
+        facts.listing.skills,
+        facts.listing.left,
+        facts.helpers,
+        None
+        if record is None
+        else AgentBrief(
+            name=record.name,
+            role=record.role,
+            instructions=record.instructions,
+            made_by_dot=record.made_by is not None,
+            team=team_name(record.name),
+            refuses=record.refuses,
+            folder=str(await _agent_folder(runtime.workspace, record.id)),
         ),
+        [
+            AgentBrief(
+                name=member.name,
+                role=member.role,
+                instructions="",
+                made_by_dot=member.made_by is not None,
+                team=team_name(member.name),
+            )
+            for member in facts.team
+        ],
+        (
+            *owner_name_lines(names.owner, names.mac_name),
+            *(called_lines(names.name) if record is None else ()),
+            # The accounts are named only to a run that has one of the tools that take them (an agent's may have
+            # none, or only some).
+            *(account_lines(list(facts.signed_in)) if tools_in(tool_names, ACCOUNTS_GROUP) else ()),
+            *owner_prompt_lines(await owner_section(runtime.store), facts.held),
+        ),
+        devtools_address(facts.browser.config),
+        runtime.config.agent.prompt,
+        facts.harness,
+        facts.lead,
+        skills_left_names=facts.listing.left_names,
+        group_purposes=facts.purposes,
     )
+    # A run whose owner chose not to be asked (yolo, free mode) is never told to ask what they mean (item 2456).
+    return _with_phone_state(runtime, tool_names, unasked(collected) if facts.declined else collected)
 
 
 async def _missing_in_answer(agent: AgentRun, answer: str, facts: RunFacts) -> tuple[str, ...]:
@@ -2114,6 +2199,7 @@ async def _ask_checker(
     plan: PlanPayload = await current_plan(agent)
     request: GoalRequest = GoalRequest(
         goal=run.goal,
+        owner_words=agent.gate.instructions,
         plan=render_plan(plan.steps),
         targets=plan.targets,
         digest=goal_digest(render_transcript(_since_goal(history, goal))),
@@ -2156,11 +2242,13 @@ async def _ask_checker(
         verdict: GoalVerdict = await _checked(agent, checker, request, facts)
     except (ProviderError, MissingSecretError) as error:
         log.error("goal_check_failed", run_id=run.id, error=error.message, context=error.context)
+        note: str = goal_check_fault_note(error)
         await agent.runtime.bus.emit(
             run.id,
             "goal_check",
             {
                 "decision": "error",
+                "cause": goal_check_cause(note),
                 "reason": shorten_reason(error.message),
                 # No step was judged; every goal check says how many it could not bear out, which the evals count.
                 "unproven_steps": [],
@@ -2174,9 +2262,7 @@ async def _ask_checker(
         )
         return RunOutcome(
             status="failed",
-            result=_with_check_note(
-                ended.result, f"{GOAL_CHECK_UNAVAILABLE} ({error.message}); this answer is not verified."
-            ),
+            result=_with_check_note(ended.result, note),
             needs=ended.needs,
         )
     if verdict.decision == "scheduled" and not request.follow_ups:
@@ -2226,6 +2312,23 @@ async def follow_ups_of(runtime: Runtime, run: RunRecord) -> str:
     return "\n".join(lines)
 
 
+async def _agree_owner_wait(agent: AgentRun, ended: RunOutcome, settled: RunOutcome) -> RunOutcome:
+    """``settled``, or a wait on the owner when it is a reached goal and ``ended``, the finish, named questions that
+    are still pending (item 2502): a claim of success is not reached while they are open. Only a done end becomes a
+    wait, which is done too: an end the check did not accept stays failed with its own cause, so no check is loosened.
+    A helper, a run nobody watches and an end that already waits or was handed back stay as they are."""
+    if settled.status != "done" or ended.owner_questions == 0:
+        return settled
+    if classify_ending(settled.status, settled.result) != "finished" or not await _watched_top(agent):
+        return settled
+    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    return (
+        settled
+        if questions == 0
+        else _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False)
+    )
+
+
 async def check_goal(
     agent: AgentRun,
     checker: GoalChecker,
@@ -2249,6 +2352,8 @@ async def check_goal(
         before: list[EventRecord] = await agent.runtime.store.events_of_kind(agent.run.id, "goal_check", patience + 1)
         decisions: list[str] = [str(event.data.get("decision")) for event in before]
         settled = held_verdict(asked, plain, blocked_in_a_row(decisions), patience)
+    if isinstance(settled, RunOutcome):
+        settled = await _agree_owner_wait(agent, ended, settled)
     await agent.runtime.bus.emit(
         agent.run.id,
         "goal_check",
@@ -2296,7 +2401,8 @@ async def _check_goal_at_limit(
         },
         True,
     )
-    return await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
+    limited: RunOutcome = await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
+    return await _agree_owner_wait(agent, ended, limited)
 
 
 class StallAnswer(FrozenModel):
@@ -2336,6 +2442,7 @@ async def _consult(
     run: RunRecord = agent.run
     request: ProgressRequest = ProgressRequest(
         goal=run.goal,
+        owner_words=agent.gate.instructions,
         plan=plan if plan else _NO_PLAN,
         digest=goal_digest(render_transcript(_since_goal(history, goal))),
         pattern=alert.detail,
@@ -2822,7 +2929,7 @@ def filtered_stop(reply: ModelReply, model: str) -> ProviderFilterError | None:
     )
 
 
-def _owners_words(run: RunRecord) -> bool:
+def owners_words(run: RunRecord) -> bool:
     """Whether the goal of ``run`` is the owner's own words: a run they started with a message in the app, with ``dotx
     run`` or from their phone, not a part another run handed on nor Dot's words for a reaction."""
     return (
@@ -2849,7 +2956,7 @@ def declined_text(reply: ModelReply) -> str | None:
 
 def _grounds_of(agent: AgentRun) -> RefusalGrounds | None:
     recon: ReconConfig = agent.runtime.config.recon
-    return refusal_grounds(agent.run.goal, _owners_words(agent.run), lambda name: authorising_if_readable(name, recon))
+    return refusal_grounds(agent.run.goal, owners_words(agent.run), lambda name: authorising_if_readable(name, recon))
 
 
 async def _refusal_models(runtime: Runtime, ref: ModelRef, left: frozenset[str]) -> list[str]:

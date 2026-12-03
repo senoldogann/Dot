@@ -41,6 +41,18 @@ test("each bot says whether it needs the owner, works, or its newest chat's last
   assert.deepEqual([waiting.state, waiting.line], ["needs", "Needs you"]);
 });
 
+test("a bot the owner hid says so, and Dot is never hidden (item 2465)", () => {
+  const hid = agents.map(({ record, home }) => ({ record: { ...record, hidden_at: 1_700_000_000 }, home }));
+  assert.deepEqual(
+    botEntries(hid, [], new Set(), "Dotty").map((entry) => entry.hidden),
+    [false, true, true],
+  );
+  assert.deepEqual(
+    botEntries(agents, [], new Set(), "Dotty").map((entry) => entry.hidden),
+    [false, false, false],
+  );
+});
+
 test("a group chat shows two of its bots' faces and what it is for, else who is in it", () => {
   const [jobs, plain] = teamEntries(
     [

@@ -8,6 +8,13 @@ final class ChatWordsTests: XCTestCase {
     private let turkish: Locale = Locale(identifier: "tr")
     private let english: Locale = Locale(identifier: "en")
 
+    func testApprovalTargetShowsInvisibleFormatting() {
+        XCTAssertEqual(
+            reviewedApprovalText("Türkçe\u{202E}中文\u{00AD}\u{E0100}"),
+            "Türkçe<U+202E>中文<U+00AD><U+E0100>"
+        )
+    }
+
     func testOneDurationShapeWithoutAbbreviationDots() {
         XCTAssertEqual(durationWords(2475, locale: turkish), "41 dk 15 sn")
         XCTAssertEqual(durationWords(134, locale: turkish), "2 dk 14 sn")
@@ -65,6 +72,31 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertFalse(isDotTool(entry("delegate", "fix it")), "a delegated task wears the hammer")
         XCTAssertEqual(toolSymbol(.helper), "hammer")
         XCTAssertFalse(isDotTool(entry("shell", "ls")))
+    }
+
+    /// Item 2451, in the simulator's language: a work order that came back names its agent and its title, and says how it
+    /// ended.
+    func testAWorkOrdersReportSaysWhatHappened() {
+        let report: (String) -> WorkReport = { ended in
+            WorkReport(orderId: "wo_1", orderTitle: "How a local voice session can be a Dot chat", agent: "Research Desk", endedAs: ended, report: "x", tainted: true)
+        }
+        let heads: [String] = ["done", "failed", "cancelled", "handed_back", "stuck"].map { workReportHead(report($0)) }
+        for head in heads {
+            XCTAssertTrue(head.hasPrefix("Research Desk "), head)
+            XCTAssertTrue(head.contains(shortTitle("How a local voice session can be a Dot chat")), head)
+            XCTAssertFalse(head.contains("wo_1") || head.contains("[Note from Dot"), head)
+        }
+        XCTAssertEqual(Set(heads).count, heads.count, "each ending says itself: \(heads)")
+    }
+
+    /// Item 2452, in the simulator's language: a `delegate` Dot's rule sent to the team says another thing than a helper
+    /// that failed.
+    func testASteeredHelperIsNotAFailedOne() {
+        let helper: (DotEngine.ToolState) -> ToolEntry = { state in
+            ToolEntry(id: "d", tool: "delegate", kind: .helper, target: "Check the slots", args: "", output: "", state: state, images: [], startedAt: 0, endedAt: 1)
+        }
+        XCTAssertTrue(toolLine(helper(.steered)).hasSuffix(": Check the slots"), toolLine(helper(.steered)))
+        XCTAssertNotEqual(toolLine(helper(.steered)), toolLine(helper(.failed)))
     }
 
     func testWordsArriveAtASteadyPaceAndTheNewestFadeIn() {

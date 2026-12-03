@@ -237,6 +237,13 @@ async def test_a_chat_reads_its_run_once(chat: tuple[str, list[RunRecord]]) -> N
                 page: Page = await _opened(browser, address, opened.id, read)
                 await expect(page.locator(".history", has_text=_NOT_SHOWN)).to_have_count(0)
                 assert read["paths"].count(f"/runs/{opened.id}") == 1, (engine.name, read["paths"])
+                # Dot opened at the chat (item 2470): the side menu looks it up once the chats are listed, after the
+                # chat's box claimed the captures, a write, which left every read on its way and so the run's.
+                read["paths"].clear()
+                await page.reload()
+                await expect(page.locator(".history > .turn")).to_have_count(_TURNS - 2, timeout=15000)
+                await page.wait_for_timeout(_SETTLE_MS)
+                assert read["paths"].count(f"/runs/{opened.id}") == 1, (engine.name, "opened at", read["paths"])
                 await page.context.close()
             finally:
                 await browser.close()

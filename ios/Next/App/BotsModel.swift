@@ -150,6 +150,24 @@ extension AppModel {
     }
 
     /// Deletes an agent; its chats stay and are Dot's from then on.
+    /// Hides the bot from the lists, or brings it back (item 2465): a flag on the Mac, the same on every device; its
+    /// schedules, watchers and runs go on. Why not, when the Mac refused.
+    func hideBot(_ id: String, hidden: Bool) async -> SettingsFailure? {
+        let result: Result<AgentRecord, SettingsFailureBox> = await write { api throws(DaemonRequestError) in
+            if hidden { return try await api.hideAgent(id) }
+            return try await api.unhideAgent(id)
+        }
+        switch result {
+        case .success:
+            await loadAgents()
+            return nil
+        case .failure(let box): return box.failure
+        }
+    }
+
+    /// The chats whose Hide or Unhide is on its way to the Mac (item 2465): the lists show it at once.
+    var hidesOnTheirWay: [String: Bool] { hidesUnderWay(outbox) }
+
     func deleteBot(_ id: String) async -> SettingsFailure? {
         switch await write({ api throws(DaemonRequestError) in try await api.deleteAgent(id) }) {
         case .success:

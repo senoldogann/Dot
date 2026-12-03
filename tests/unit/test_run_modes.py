@@ -293,7 +293,7 @@ def test_the_prompt_tells_the_model_how_its_questions_are_answered() -> None:
 def test_the_prompt_keeps_the_model_from_asking_permission_for_an_action() -> None:
     modes: tuple[ApprovalMode, ...] = ("ask", "auto", "yolo")
     for mode in modes:
-        assert "Never use it to ask permission for an action" in _prompt(mode, False), mode
+        assert "Never use ask_user to ask permission for an action" in _prompt(mode, False), mode
 
 
 def test_a_run_that_hesitates_over_what_it_was_asked_says_so_at_once() -> None:
@@ -345,7 +345,7 @@ def test_the_note_under_a_message_carries_what_changes_from_message_to_message(t
     assert "never override what the user says now" in full and "stand above" in full
     assert "1 note was left out: saved while reading outside content" in full
     assert full.rstrip().endswith("- invoice-pdf: Fill in an invoice.")
-    assert "Skills that fit this message, besides those your instructions list" in full
+    assert "Skills that fit this message. When one covers the work you were asked, call the skill tool" in full
     # What is handed again after a compaction folds the note away: the same without the time, "" when nothing was.
     assert recalled_note([], 0, [], []) == ""
     recalled: str = recalled_note(

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
-from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, BrowserContext, Locator, Page, Route, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
@@ -460,6 +460,10 @@ async def _served(config: AppConfig, login_env: dict[str, str]) -> AsyncIterator
             await close_runtime(runtime)
 
 
+async def _refused(route: Route) -> None:
+    await route.fulfill(status=500, json={"message": "the passkeys could not be read"})
+
+
 @pytest.mark.browser
 async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_lands(
     login_env: dict[str, str], standin: PhoneStandIn, tmp_path: Path
@@ -481,7 +485,9 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
                         {**playwright.devices[_OWNERS_PHONE], "reduced_motion": "reduce"}
                         if phone
                         else {"viewport": {"width": 1280, "height": 900}, "reduced_motion": "reduce"}
-                    )
+                    ),
+                    # The page's own requests, which the service worker would make out of `page.route`'s sight.
+                    service_workers="block",
                 )
                 page: Page = await context.new_page()
                 await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), _TOKEN))
@@ -494,6 +500,13 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
                 await expect(page.locator('[data-phone-lease="free"]')).to_contain_text("No task holds it")
                 await expect(page.get_by_text("Taken unasked while it charges")).to_be_visible()
                 await page.screenshot(path=tmp_path / f"iphone-link-{name}.png", full_page=True)
+                # Item 2497: a card whose read fails shows its error in its own place, and hides none of the others.
+                await page.route("**/api/payments/keys", _refused)
+                await page.reload()
+                await expect(link).to_contain_text("Reachable but locked: unlock it, and Dot reaches it again.")
+                await expect(page.locator('[data-phone-lease="free"]')).to_contain_text("No task holds it")
+                await expect(page.get_by_text("This could not be loaded")).to_be_visible()
+                await expect(page.locator(".toast")).to_have_count(0)
                 await context.close()
         finally:
             await chromium.close()

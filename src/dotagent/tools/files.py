@@ -13,7 +13,7 @@ import stat
 from collections.abc import Iterator
 from itertools import islice
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, TextIO
 
 from pydantic import AliasChoices, Field, JsonValue
 
@@ -21,7 +21,7 @@ from dotagent.core.errors import ToolExecutionError, ToolInputError
 from dotagent.core.held import held_folder, open_regular
 from dotagent.core.images import EncodedImage, encode_image
 from dotagent.core.photos import MACOS_IMAGE_SUFFIXES, drawn_by_macos
-from dotagent.core.text import truncate_middle
+from dotagent.core.text import truncate_middle, truncate_middle_from_ends
 from dotagent.core.types import FrozenModel
 from dotagent.office import OfficeKind, names_office_file, office_kind, office_text, unreadable_office_file
 from dotagent.policy.paths import CHANGES_DOT, CHANGES_GIT_CODE, PathClass, classify_path, expand_path, runs_as_git_code
@@ -32,6 +32,7 @@ from dotagent.tools.base import (
     RegisteredTool,
     ToolArgs,
     ToolResult,
+    fail,
     make_path_tool,
     mark_untrusted,
     ok,
@@ -48,6 +49,10 @@ _IMAGE_SUFFIXES: frozenset[str] = frozenset(
 _NEW_FILE_MODE: int = 0o666
 _DEFAULT_LINE_LIMIT: int = 2000
 _MAX_LINE_CHARS: int = 2000
+_TEXT_CHUNK_CHARS: int = 8192
+_MAX_FILE_INPUT_BYTES: int = 64 * 1024 * 1024
+# Line separators recognized by str.splitlines(), for the text extracted by a document reader.
+_EXTRACTED_BREAK: re.Pattern[str] = re.compile(r"\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
 _HEADROOM_CHARS: int = 200  # room next to a page for the line that says where it continues
 _LIST_LIMIT: int = 300
 _SKIPPED_DIRS: frozenset[str] = frozenset(
@@ -196,24 +201,71 @@ def _opened(path: Path) -> int:
 def _numbered(lines: Iterator[str], path: Path, offset: int, limit: int, budget: int) -> str:
     """The lines of ``path`` from ``offset`` (1-based), numbered, cut by line count and by character budget, with the
     offset to go on from."""
-    window: list[str] = list(islice(lines, offset - 1, offset - 1 + limit))
-    more: bool = next(lines, None) is not None
     shown: list[str] = []
     used: int = 0
-    truncated: bool = False
-    for index, line in enumerate(window):
+    more: bool = False
+    for index, line in enumerate(islice(lines, offset - 1, offset - 1 + limit)):
         rendered: str = f"{offset + index:>6}\t{truncate_middle(line.rstrip(chr(10)), _MAX_LINE_CHARS)}"
         if used + len(rendered) > budget and shown:
-            truncated = True
+            more = True
             break
         shown.append(rendered)
         used += len(rendered) + 1
+    else:
+        more = next(lines, None) is not None
     if not shown:
         return f"(empty file or offset {offset} is past the end) {path}"
     last: int = offset + len(shown) - 1
-    if truncated or more:
+    if more:
         return "\n".join(shown) + f"\n[showing lines {offset}-{last}; pass offset={last + 1} to continue]"
     return "\n".join(shown) + f"\n[lines {offset}-{last}; end of file]"
+
+
+def _file_lines(handle: TextIO) -> Iterator[str]:
+    """Read universal-newline text in bounded chunks, keeping the head and tail of an overlong line."""
+    while chunk := handle.readline(_TEXT_CHUNK_CHARS):
+        if chunk.endswith("\n") or len(chunk) < _TEXT_CHUNK_CHARS:
+            yield chunk
+            continue
+        prefix: str = chunk[:_MAX_LINE_CHARS]
+        suffix: str = chunk[-_MAX_LINE_CHARS:]
+        length: int = len(chunk)
+        while chunk := handle.readline(_TEXT_CHUNK_CHARS):
+            part: str = chunk.removesuffix("\n")
+            length += len(part)
+            suffix = (suffix + part)[-_MAX_LINE_CHARS:]
+            if chunk.endswith("\n"):
+                break
+        yield truncate_middle_from_ends(prefix, suffix, length, _MAX_LINE_CHARS)
+
+
+def _extracted_lines(text: str) -> Iterator[str]:
+    """Page extracted text with the same line separators as ``str.splitlines()``."""
+    start: int = 0
+    for boundary in _EXTRACTED_BREAK.finditer(text):
+        yield text[start : boundary.start()]
+        start = boundary.end()
+    if start < len(text):
+        yield text[start:]
+
+
+def _bounded_payload(handle: BinaryIO, path: Path) -> bytes:
+    """Read a file for a reader that needs all its bytes, checking both its size and the actual read."""
+    size: int = handle.seek(0, os.SEEK_END)
+    if size <= _MAX_FILE_INPUT_BYTES:
+        handle.seek(0)
+        data: bytes = handle.read(_MAX_FILE_INPUT_BYTES + 1)
+        size = len(data)
+        if size <= _MAX_FILE_INPUT_BYTES:
+            return data
+    raise ToolExecutionError(
+        "file is too large to read in full",
+        {
+            "path": str(path),
+            "bytes": size,
+            "limit": _MAX_FILE_INPUT_BYTES,
+        },
+    )
 
 
 def _read_blocking(path: Path, offset: int, limit: int, budget: int, max_edge: int, quality: int) -> ToolResult:
@@ -227,34 +279,34 @@ def _read_held(
     """What ``read_file`` shows of the file open in ``handle``, which is the one at ``path``."""
     suffix: str = path.suffix.lower()
     if suffix in _IMAGE_SUFFIXES:
-        raw: bytes = handle.read()
+        raw: bytes = _bounded_payload(handle, path)
         drawn: bytes = drawn_by_macos(raw) if suffix in MACOS_IMAGE_SUFFIXES else raw
         encoded: EncodedImage = encode_image(drawn, max_edge, quality)
         return ok_with_images(f"Image {path.name}: {encoded.source_width}x{encoded.source_height}px", (encoded.image,))
     if suffix == ".pdf":
         # The text of a PDF is paged by its lines like a text file's, so no part of a long one is out of reach.
-        text: str = _pdf_text(path, handle.read())
+        text: str = _pdf_text(path, _bounded_payload(handle, path))
         if not text:
             return ok("(the PDF contains no extractable text)")
-        return ok(_numbered(iter(text.splitlines()), path, offset, limit, budget))
+        return ok(_numbered(_extracted_lines(text), path, offset, limit, budget))
     if names_office_file(path.name):
         # A Word, Excel or PowerPoint file reads as its text (dotagent.office), paged by its lines like a PDF's.
-        data: bytes = handle.read()
-        unreadable: str | None = unreadable_office_file(path.name, data)
+        head: bytes = handle.read(8)
+        unreadable: str | None = unreadable_office_file(path.name, head)
         if unreadable is not None:
             raise ToolExecutionError(unreadable, {"path": str(path)})
-        office: OfficeKind | None = office_kind(path.name, data)
+        office: OfficeKind | None = office_kind(path.name, head)
         if office is not None:
-            written: str = office_text(office, data)
+            written: str = office_text(office, _bounded_payload(handle, path))
             if not written:
                 return ok("(the file holds no text)")
-            return ok(_numbered(iter(written.splitlines()), path, offset, limit, budget))
+            return ok(_numbered(_extracted_lines(written), path, offset, limit, budget))
     handle.seek(0)
     if b"\0" in handle.read(8192):
         return ok(f"Binary file ({os.fstat(handle.fileno()).st_size} bytes): {path}")
     handle.seek(0)
     text_handle: io.TextIOWrapper = io.TextIOWrapper(handle, encoding="utf-8", errors="replace")
-    return ok(_numbered(text_handle, path, offset, limit, budget))
+    return ok(_numbered(_file_lines(text_handle), path, offset, limit, budget))
 
 
 class ReadFileArgs(ToolArgs):
@@ -357,6 +409,58 @@ def atomic_write_bytes(path: Path, data: bytes, journal: JournalTarget) -> int:
     return len(data)
 
 
+def _held_bytes(path: Path) -> bytes:
+    """The bytes the regular file at the resolved ``path`` holds, opened as ``read_file`` opens it (:func:`_opened`).
+    Blocking."""
+    with os.fdopen(_opened(path), "rb") as handle:
+        try:
+            return handle.read()
+        except OSError as exc:
+            raise ToolExecutionError("the file could not be read", {"path": str(path), "error": str(exc)}) from exc
+
+
+class ReadBackError(ToolExecutionError):
+    """A write that changed its file but whose read-back did not show the bytes it meant (item 2568)."""
+
+
+def read_back(path: Path, data: bytes) -> None:
+    """Read the file at ``path`` back from disk after a write and raise unless it holds ``data``, the very bytes the
+    write meant to put there (item 2568): a write so read back is held by its own record, and one that is not is a
+    failed call, never a quiet success. It says that the bytes landed, not that they are the right ones. Blocking."""
+    try:
+        held: bytes = _held_bytes(path)
+    except ToolExecutionError as exc:
+        raise ReadBackError(
+            "the file could not be read back after the write, so the write is not shown to have held; read it",
+            {"path": str(path), "written_bytes": len(data), "error": exc.message},
+        ) from exc
+    if held != data:
+        raise ReadBackError(
+            "the file read back after the write does not hold the bytes written (something else changed it, or the "
+            "disk did not keep them); read it, and write it again if it is wrong",
+            {"path": str(path), "written_bytes": len(data), "read_bytes": len(held)},
+        )
+
+
+def held_write(text: str) -> ToolResult:
+    """The result of a write that :func:`read_back` found held: its own record, so it leaves no act open (item 2568)."""
+    return ok(text).model_copy(update={"read_back": True})
+
+
+def unheld_write(error: ReadBackError) -> ToolResult:
+    """The result of a write whose read-back failed: a failed call, with the error and its context, that still leaves
+    the write's file act open, as the file on disk changed (item 2568)."""
+    return fail(str(error)).model_copy(update={"unheld_write": True})
+
+
+def _write_blocking(path: Path, content: str, journal: JournalTarget) -> int:
+    """Write ``content`` to ``path`` (:func:`atomic_write`) and read it back (:func:`read_back`): the bytes written."""
+    data: bytes = content.encode("utf-8")
+    written: int = atomic_write_bytes(path, data, journal)
+    read_back(path, data)
+    return written
+
+
 class WriteFileArgs(ToolArgs):
     path: str = Field(description="File to create or overwrite. Parent directories are created.")
     # Read by the name Anthropic's text editor tool gives it too (item 1902): Claude models sent ``file_text`` five
@@ -372,8 +476,12 @@ def _write_file_tool() -> RegisteredTool:
 
     async def run(args: WriteFileArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         path: Path = Path(authorized.target)
-        written: int = await asyncio.to_thread(atomic_write, path, args.content, journal_for(ctx, "write_file"))
-        return ok(f"Wrote {written} bytes ({args.content.count(chr(10)) + 1} lines) to {path}")
+        try:
+            written: int = await asyncio.to_thread(_write_blocking, path, args.content, journal_for(ctx, "write_file"))
+        except ReadBackError as exc:
+            return unheld_write(exc)
+        lines: int = args.content.count(chr(10)) + 1
+        return held_write(f"Wrote {written} bytes ({lines} lines) to {path}; read back, the file holds them")
 
     return make_path_tool(
         name="write_file",
@@ -472,8 +580,11 @@ def _edit_blocking(path: Path, old: str, new: str, replace_all: bool, journal: J
             {"path": str(path), "at_lines": at_lines},
         )
     updated: str = text.replace(old, new) if replace_all else text.replace(old, new, 1)
-    atomic_write(path, updated, journal)
-    return f"Edited {path}: replaced {occurrences if replace_all else 1} occurrence(s)"
+    _write_blocking(path, updated, journal)
+    return (
+        f"Edited {path}: replaced {occurrences if replace_all else 1} occurrence(s); read back, the file holds the "
+        "change"
+    )
 
 
 def _edit_file_tool() -> RegisteredTool:
@@ -481,16 +592,19 @@ def _edit_file_tool() -> RegisteredTool:
         return _write_action("edit_file", resolve_path(args.path, ctx), ctx, "Edit")
 
     async def run(args: EditFileArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
-        message: str = await asyncio.to_thread(
-            _edit_blocking,
-            Path(authorized.target),
-            args.old,
-            args.new,
-            args.replace_all,
-            journal_for(ctx, "edit_file"),
-            ctx.workspace,
-        )
-        return ok(message)
+        try:
+            message: str = await asyncio.to_thread(
+                _edit_blocking,
+                Path(authorized.target),
+                args.old,
+                args.new,
+                args.replace_all,
+                journal_for(ctx, "edit_file"),
+                ctx.workspace,
+            )
+        except ReadBackError as exc:
+            return unheld_write(exc)
+        return held_write(message)
 
     return make_path_tool(
         name="edit_file",

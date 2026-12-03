@@ -6,7 +6,7 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | ------------------- | ----------------------------------------------------------------------------------------- | --------------------------- |
 | `main`              | the agent loop of a run with no chosen model or task-kind mapping; Settings › Models sets it                    | `ollama:glm-5.3-flash:cloud` |
 | `vision`            | describing the images a tool returns, when `main` cannot see them; Settings › Models sets it | `ollama:gemma4:cloud`    |
-| `fast`              | writing the summary of a compaction (see [Tools](runs.md#tools)) and a run's recap (its page's side panel, item 536); Settings › Models sets it | `ollama:gpt-oss:20b-cloud`  |
+| `fast`              | writing the summary of a compaction (see [Tools](runs.md#tools)), a run's recap (its page's side panel, item 536) and the live line's few words of what a task is doing (item 2555, [Runs](runs.md)); Settings › Models sets it | `ollama:gpt-oss:20b-cloud`  |
 | `search`            | relaying a web search through the Anthropic API's own search tool (see [Tools](runs.md#tools))   | `anthropic:claude-haiku-5-5` |
 | `review`            | answering the policy's questions in `auto` approvals, checking a run against its goal, and drawing its lessons; Settings › Models sets it | `ollama:glm-5.3-flash:cloud` |
 | `effort`            | default reasoning level of a run on `main` (see below)                                    | `medium`                    |
@@ -489,7 +489,10 @@ answer keeps its words, Ollama's too.
   time it out. The run's timeline shows the agent's text and thinking as they come, each tool call (`opencode_bash`,
   `opencode_edit`, `browser_open`, ...) with its result and each step with its tokens; your messages reach the agent
   while it works, and Stop stops it. A chat keeps its OpenCode session from run to run, so the agent remembers it, and a
-  session that missed what the chat said on another model hears it with the next message. The run's limits
+  session that missed what the chat said on another model hears it with the next message; after a run you stopped, the
+  next message goes on in it, told that the stopped task is no longer in force, and none of what it took in is sent
+  again; a run that goes on in a session whose last run was tainted, without your own words, starts tainted, as on
+  the Claude plan (item 2434). The run's limits
   (`run_max_minutes`, `run_max_tokens`) bind the agent as they bind Dot's own loop (item 552): the first step that ends
   past one while the agent goes on tells it to stop and answer, and an agent that goes on two steps after that is
   stopped and the run ends failed. A reply that stopped at the model's output limit ends the run failed too ("the
@@ -544,8 +547,8 @@ answer keeps its words, Ollama's too.
   program's arguments are shown by `ps` to every process; Claude Code records it with the session, and a resume sends
   it as recorded until a compaction renders it again; under your message
   come how the run was started, the notes of Dot's memory recalled for it, as Dot's own loop hands them (item 1055:
-  before it, a run on the plan said it did not know what the memory held), and the skills that fit its goal that the
-  prompt does not list; and it works with Dot's tools alone, served by Dot's bridge at a door named `dot` for every
+  before it, a run on the plan said it did not know what the memory held), and the skills that fit its goal (the best
+  three, though the prompt lists them too, and those it does not list; item 2436); and it works with Dot's tools alone, served by Dot's bridge at a door named `dot` for every
   chat (item 1052: the tools' names, in their order, head every chat's prompt the same, so Anthropic's cache of that
   head is read by a new chat instead of written again), every tool a run of Dot's own loop gets (`code_run`, item 1501, among
   them: found with `ToolSearch` like the others) (Claude Code's own are
@@ -598,9 +601,34 @@ answer keeps its words, Ollama's too.
   composer come with the message as on Dot's own models (item 1022): each picked skill's instructions in its first
   message, the apps' tools through the door, and so the accounts picked, whose mail and calendars the door gives (item
   1063); a message picked with Plan first is refused before it runs, as its plan and ask are Dot's own loop's. A chat keeps its Claude Code session from
-  run to run (it is resumed, and hears what the chat said on other models since) while each run ends clean; a run that
-  fails, is stopped or is cut at its limits lets the session go, and so does a rewind, and the next run starts a new
-  one that hears the chat with its first message. The run's limits
+  run to run: the next message resumes it, with everything the runs before it read and did, and it hears what the chat
+  said on other models since. A run you stop keeps it too (item 2434), so your next message goes on from where the work
+  was, told first that the stopped task is no longer in force unless the message asks for it; so does a run cut at its
+  limits or cut after its finish. Dot counts the messages the session took in, so a resumed session never hears one
+  twice, and one it missed (written in the last seconds before a stop) comes with the next message. A kept session
+  holds what its runs read: when the run that left it was tainted (it read a page, a mail or other content others can
+  write, and no word of yours cleared that), a run that goes on in it without your own words (a schedule, a watcher, a
+  note of Dot's) starts tainted, its steps checked as those after untrusted content are; your own message clears the
+  mark, as it does while a run works ([Safety](safety.md)). A kept session that had grown to
+  `[providers.claude_code] renew_tokens` (150,000) tokens or more as its last run ended (the last step's input, which
+  the chat keeps with the session) is not resumed (item 2474): the next run starts a new session, told the fast model's
+  note of the chat's older part (Dot's words and its tools' shortened, yours never restated: the note names a message
+  of yours by its number), your own messages of that part as you wrote them (the newest within `seed_owner_tokens`,
+  6,000; the older ones counted, not paraphrased) and the newest messages whole, a call with its results, within
+  `seed_tail_tokens` (25,000): about 80,000 tokens with Claude Code's own part, against the 774,000 a session reached
+  on 2026-12-03. The note is written again only once the messages after it pass `summary_rewrite_tokens` (40,000), so a
+  renewal until then begins as the last one did; the run's page has a `claude_code_session_renewed` event. A note
+  that cannot be written after three tries fails the run's start, saying why, and the session stays for the next
+  message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
+  read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
+  starts a run that is not your own message tainted. `renew_tokens = 0` turns renewal off. Only the start of a run
+  renews: one run that grows past the limit on its own goes on to its end. A run another run handed its work to (a
+  helper, the work an agent is given in its one chat) works in a Claude Code session of its own, told the chat's
+  newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
+  with several tasks is a chat of its own and has its own session. A run whose
+  reply was cut at the model's output limit or that ended in an error lets the session go, and so does a rewind: the next run
+  starts a new one that hears the chat with its first message, and so does a run whose kept session Claude Code no
+  longer has or cannot take up again. The run's limits
   (`run_max_minutes`, `run_max_tokens`) bind it as they bind OpenCode's agent, and a reply cut at the model's output
   limit ends the run failed. When the plan's window is used up and your plan's extra usage does not take the calls
   past it, the run ends failed and says which window and when it resets: nothing moves the run to another model on its

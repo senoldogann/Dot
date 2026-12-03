@@ -74,9 +74,10 @@ copied them from a page it read. Each change to the store holds a lock on it, so
 during Remove, both land.
 
 Whether runs may do this is your switch: **Settings › Rules › Tasks register bug bounty scopes themselves** (`[recon]
-runs_add_scopes`, on by default; item 2219). Off, runs are not offered `scope_add`, and a run hands you the one
-`dotx scope add` line to run instead. It takes effect from the next run, with no restart, and a paired phone switches
-it both ways: it is your own switch, and neither way gives a run more than you allowed.
+runs_add_scopes`, on by default; item 2219). Off, runs are not offered `scope_add`, and a run gives you the one
+`dotx scope add` line to type in your own terminal; the run does not try to execute that command itself. It takes
+effect from the next run, with no restart, and a paired phone switches it both ways: it is your own switch, and neither
+way gives a run more than you allowed.
 
 What the tool holds to, in every mode:
 

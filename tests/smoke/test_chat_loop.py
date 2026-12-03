@@ -10,13 +10,14 @@ import re
 import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
 import httpx
 import pytest
 from dock_scenario import is_phone, open_sheet
-from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, ElementHandle, Locator, Page, Response, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
@@ -44,6 +45,9 @@ _RUN_WAIT_S: float = 60.0
 _MAX_SCHEDULES: int = 2
 _MIN_INTERVAL_S: int = 600
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = ((1280, "light"), (390, "dark"))
+# The least time after a run's end that the loops of a chat are read again (READ_AGAIN_MS of loops.js, 400 ms), less a
+# margin for the time the run's end takes to reach the page.
+_READ_AGAIN_S: float = 0.3
 
 
 def _finish(answer: str) -> ScriptedTurn:
@@ -94,6 +98,13 @@ async def _daemon(turns: Sequence[ScriptedTurn]) -> AsyncIterator[tuple[RunManag
                 await manager.shutdown()
         finally:
             await close_runtime(runtime)
+
+
+def _after_end(answer: Response, ended: list[float], heard: asyncio.Event) -> None:
+    """Set ``heard`` at the answer of the loops' read that a run's end at ``ended`` asks for: the page reads them again
+    READ_AGAIN_MS after the run's end (loops.js), so an answer sooner than that is of a read asked before."""
+    if ended and "/api/schedules" in answer.url and time.monotonic() - ended[0] >= _READ_AGAIN_S:
+        heard.set()
 
 
 async def _first_run(manager: RunManager) -> RunRecord:
@@ -221,6 +232,12 @@ _LOOP_ROW_BOXES: str = """() => {
         return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
     };
     return { badge: box(row.querySelector('.side-loop')), words: box(row.querySelector('.side-chat-words')) };
+}"""
+# How the loop's mark moves, read in the same look as its row is found: a mark taken in one call and read in the next
+# may be gone with its row by then, and a mark out of the page has no style ('' for each).
+_LOOP_MARK_MOTION: str = """() => {
+    const mark = [...document.querySelectorAll('aside .side-run .side-loop')][0];
+    return [getComputedStyle(mark).animationName, getComputedStyle(mark, '::after').animationName];
 }"""
 
 
@@ -361,9 +378,7 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                 assert badge["width"] > 0 and words["width"] > 0, boxes
                 assert badge["x"] + badge["width"] <= words["x"] + 1, (badge, words)
                 assert abs((badge["y"] + badge["height"] / 2) - (words["y"] + words["height"] / 2)) <= 2, (badge, words)
-                still: list[str] = await mark.evaluate(
-                    "node => [getComputedStyle(node).animationName, getComputedStyle(node, '::after').animationName]"
-                )
+                still: list[str] = await page.evaluate(_LOOP_MARK_MOTION)
                 assert still == ["none", "none"], still
                 await sidebar.screenshot(path=tmp_path / f"loop-mark-{scheme}.png")
                 # While chats are chosen for deletion, the row keeps the mark, ticked or not (item 635).
@@ -426,9 +441,9 @@ async def test_the_loops_of_a_chat_fold_under_their_head_and_keep_their_stops_in
                     await expect(rows.first).to_be_visible()
                     lefts: list[float] = []
                     for at in range(2):
-                        stop = (
-                            await rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating")).bounding_box()
-                        )
+                        shown: Locator = rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating"))
+                        await expect(shown).to_be_visible()
+                        stop = await shown.bounding_box()
                         assert stop is not None and stop["height"] >= 43.99, stop
                         lefts.append(stop["x"])
                     assert abs(lefts[0] - lefts[1]) <= 1, lefts
@@ -446,11 +461,44 @@ async def test_the_loops_of_a_chat_fold_under_their_head_and_keep_their_stops_in
                 # Every Stop ends where the others do, whatever the words beside it.
                 stops: list[float] = []
                 for at in range(2):
-                    found = await rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating")).bounding_box()
+                    # The rows open with a transition: each Stop is measured once it is shown (a busy runner measured
+                    # the first one before it was drawn, and found no box).
+                    button: Locator = rows.nth(at).get_by_role("button", name=re.compile(r"^Stop repeating"))
+                    await expect(button).to_be_visible()
+                    found = await button.bounding_box()
                     assert found is not None
                     stops.append(found["x"] + found["width"])
                 assert abs(stops[0] - stops[1]) <= 1, stops
                 await page.screenshot(path=tmp_path / f"loops-open-{width}-{scheme}.png")
+                # The rows are read again as any run comes and goes, of this chat or another: rows that say what they
+                # said stay, so a Stop keeps the focus (item 2445; the rows drawn anew under the measure above left it
+                # no box on a busy runner).
+                first: Locator = rows.nth(0).get_by_role("button", name=re.compile(r"^Stop repeating"))
+                await first.focus()
+                held: ElementHandle = await first.element_handle()
+                ended: list[float] = []
+                read_again: asyncio.Event = asyncio.Event()
+                page.on("response", partial(_after_end, ended=ended, heard=read_again))
+                other: RunRecord = await manager.start(
+                    "Say hello elsewhere",
+                    "task",
+                    SCRIPTED_MODEL,
+                    None,
+                    UI_SOURCE,
+                    None,
+                    None,
+                    "standard",
+                    None,
+                    "ask",
+                    False,
+                    (),
+                )
+                async with asyncio.timeout(_RUN_WAIT_S):
+                    await manager.wait(other.id)
+                    ended.append(time.monotonic())
+                    await read_again.wait()
+                await page.evaluate("() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)))")
+                assert await held.evaluate("(node) => node.isConnected && document.activeElement === node")
                 # Folded, the head alone stands, saying when the next one asks; the fold outlives a reload.
                 await head.click()
                 await expect(head).to_have_attribute("aria-expanded", "false")

@@ -24,16 +24,24 @@ from dotagent.agent.page_script import reads
 from dotagent.core.outcomes import StepTally, tally_unverified
 from dotagent.core.text import redact_secrets
 from dotagent.core.types import FrozenModel
+from dotagent.meetings.desk import MEETING_LEAVE_TOOL
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
+from dotagent.tools.cards import SHOW_CARDS_TOOL
 from dotagent.tools.images import GENERATE_IMAGE_TOOL
+from dotagent.tools.meetings import MEETING_POST_TOOL
+from dotagent.tools.meta import NOTIFY_TOOL
+from dotagent.tools.pages import SHOW_PAGE_TOOL
+from dotagent.tools.phone import PHONE_ACT_TOOL, PHONE_SCREENSHOT_TOOL, PHONE_SNAPSHOT_TOOL
 from dotagent.tools.pipeline import (
     PIPELINE_BEGIN_TOOL,
     PIPELINE_CLIENT_TOOL,
     PIPELINE_END_TOOL,
     PIPELINE_OUTCOME_TOOL,
 )
+from dotagent.tools.scope import SCOPE_ADD_TOOL
+from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL
 
 _FAILURES_KEPT: int = 10
 # The entries of the record the goal check reads and cites (item 2097): the newest calls of the run.
@@ -121,6 +129,25 @@ _OWN_RECORD_WRITES: frozenset[str] = frozenset(
 )
 # The writes whose result shows the model what they wrote (item 2166): ``generate_image`` returns the picture it saved.
 _SHOWN_WRITES: frozenset[str] = frozenset({GENERATE_IMAGE_TOOL})
+# The meta calls that do the work a goal can ask for (item 2437): what reaches the owner (a notification, cards, a
+# page), the meeting Dot is in (a post, leaving it) or lasts for the owner beyond the run (an agent, a team, a scope).
+# Their success is an entry of the record the goal check cites; the bookkeeping of a run (finish, its plan, a tool
+# group, a question, a proof check) is no work done, and stays out of it.
+_WORK_META: frozenset[str] = frozenset(
+    {
+        NOTIFY_TOOL,
+        SHOW_CARDS_TOOL,
+        SHOW_PAGE_TOOL,
+        MEETING_POST_TOOL,
+        MEETING_LEAVE_TOOL,
+        CREATE_AGENT_TOOL,
+        CREATE_TEAM_TOOL,
+        SCOPE_ADD_TOOL,
+    }
+)
+# The tools that look at and act on the owner's iPhone (item 2493): the policy gives them the screen's kinds, yet a look
+# at the Mac's screen shows nothing of the phone's, nor the phone's of the Mac's.
+_PHONE_TOOLS: frozenset[str] = frozenset({PHONE_SNAPSHOT_TOOL, PHONE_SCREENSHOT_TOOL, PHONE_ACT_TOOL})
 _SPACED_WORD: re.Pattern[str] = re.compile(r" [\w.@+\-]+(?:/[\w.@+\-]+)*")
 
 
@@ -136,7 +163,7 @@ class CallFact(FrozenModel):
 
 # What an act that only a later look can prove acted on (item 2096): a file the file tools wrote, a page a run typed
 # into or clicked on, the screen a run typed into or clicked on.
-type OpenActKind = Literal["file", "page", "screen"]
+type OpenActKind = Literal["file", "page", "screen", "phone"]
 
 
 class OpenAct(FrozenModel):
@@ -327,15 +354,23 @@ def _shows_lines_of(output: str, path: str) -> bool:
     return name != "" and re.search(rf"(?<![\w.\-]){re.escape(name)}:", output) is not None
 
 
-def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: bool) -> bool:
-    """Whether a successful call classified as ``action``, which returned ``result``, is the look that shows ``act``
-    held: a read of the file, a command that names it or prints lines of it, a check that ran as a command and passed; a
-    read of a page of the same site, a script there that only reads (:func:`script_reads`), or a later act there whose
-    own tally saw each step hold; a look at the screen, or such an act on it."""
+def _looks_at_screen(action: ActionInfo, result: ToolResult) -> bool:
+    return action.kind == "desktop_observe" or (action.kind == "desktop_input" and _act_held(result.tally))
+
+
+def _closes(act: OpenAct, action: ActionInfo, tool: str, result: ToolResult, check_passed: bool) -> bool:
+    """Whether a successful call of ``tool`` classified as ``action``, which returned ``result``, is the look that shows
+    ``act`` held: a read of the file, a write of it that its tool read back (item 2568), a command that names it or
+    prints lines of it, a check that ran as a command and passed; a read of a page of the same site, a script there
+    that only reads (:func:`script_reads`), or a later act there whose own tally saw each step hold; a look at the same
+    screen, the Mac's or the iPhone's, or such an act on it."""
     match act.kind:
         case "file":
+            same_file: bool = os.path.normpath(action.target) == os.path.normpath(act.target)
             return (
-                (action.kind == "read" and os.path.normpath(action.target) == os.path.normpath(act.target))
+                (action.kind == "read" and same_file)
+                # A write that read its file back (item 2568) saw what the file now holds.
+                or (action.kind == "write" and result.read_back and same_file)
                 or (
                     action.kind == "shell"
                     and (_names_file(action.target, act.target) or _shows_lines_of(result.text, act.target))
@@ -351,53 +386,83 @@ def _closes(act: OpenAct, action: ActionInfo, result: ToolResult, check_passed: 
                 or (action.kind in ("browser_input", "browser_click") and _act_held(result.tally))
             )
         case "screen":
-            return action.kind == "desktop_observe" or (action.kind == "desktop_input" and _act_held(result.tally))
+            return tool not in _PHONE_TOOLS and _looks_at_screen(action, result)
+        case "phone":
+            # A batch's own tally says it showed the iPhone's screen after its steps, whatever kind the policy gave it:
+            # one of only ``home`` and ``open_app`` is ``app_control``, and it shows the screen as any other.
+            return tool in _PHONE_TOOLS and (
+                action.kind == "desktop_observe" or (tool == PHONE_ACT_TOOL and _act_held(result.tally))
+            )
 
 
-def _opened(action: ActionInfo, tool: str, tally: StepTally | None) -> OpenAct | None:
-    """The act a successful call classified as ``action`` leaves open, or ``None``: one its own record proves (a
-    command, a message sent, a value fetched, an act whose tally says each step held, a picture its tool showed the
-    model as it wrote it, a script in the page that only read it) leaves none."""
+def _opened(action: ActionInfo, tool: str, result: ToolResult) -> OpenAct | None:
+    """The act a successful call classified as ``action``, which returned ``result``, leaves open, or ``None``: one its
+    own record proves (a command, a message sent, a value fetched, an act whose tally says each step held, a write its
+    tool read back and found held, a picture its tool showed the model as it wrote it, a script in the page that only
+    read it) leaves none."""
+    tally: StepTally | None = result.tally
     if (
         action.kind == "write"
+        and not result.read_back
         and "self_change" not in action.flags
         and tool not in _OWN_RECORD_WRITES
         and tool not in _SHOWN_WRITES
     ):
         # A change of Dot's own files (a theme, its settings) is its tool's own record: what holds them is sealed from
         # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``), and a
-        # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture.
+        # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture. So
+        # is a write whose tool read the file back and found the bytes it wrote (``read_back``, item 2568): the bytes
+        # landed; whether they are right is the goal check's to judge, as it was after a read.
         return OpenAct(kind="file", tool=tool, target=action.target)
     if action.kind in ("browser_input", "browser_click") and not _act_held(tally) and not script_reads(action):
         return OpenAct(kind="page", tool=tool, target=_whole(action.target))
     if action.kind == "desktop_input" and not _act_held(tally):
-        return OpenAct(kind="screen", tool=tool, target=_whole(action.target))
+        return OpenAct(kind="phone" if tool in _PHONE_TOOLS else "screen", tool=tool, target=_whole(action.target))
     return None
 
 
 def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result: ToolResult) -> tuple[OpenAct, ...]:
     """The acts still open after a call classified as ``action`` ended (item 2096). A failed call proves nothing and
-    opens nothing; a successful one closes the open acts it looks at (:func:`_closes`) and opens the act it made, when
-    only a later look can prove that act (:func:`_opened`). The same act made again stays open once, at its newest
-    place."""
+    opens nothing, but a write whose read-back failed leaves its file act open, as the file changed (item 2568); a
+    successful one closes the open acts it looks at (:func:`_closes`) and opens the act it made, when only a later look
+    can prove that act (:func:`_opened`). The same act made again stays open once, at its newest place."""
     if result.is_error:
+        # A failed call proves nothing; a write whose read-back failed changed its file all the same, so its act is
+        # open until a later look (item 2568).
+        if result.unheld_write and action.kind == "write":
+            unheld: OpenAct = OpenAct(kind="file", tool=tool, target=action.target)
+            return tuple([*(act for act in acts if act != unheld), unheld][-_OPEN_KEPT:])
         return acts
     check_passed: bool = action.kind == "shell" and runs_check(action.target)
-    kept: list[OpenAct] = [act for act in acts if not _closes(act, action, result, check_passed)]
-    made: OpenAct | None = _opened(action, tool, result.tally)
+    kept: list[OpenAct] = [act for act in acts if not _closes(act, action, tool, result, check_passed)]
+    made: OpenAct | None = _opened(action, tool, result)
     if made is not None:
         kept = [*(act for act in kept if act != made), made]
     return tuple(kept[-_OPEN_KEPT:])
 
 
+def _with_meta_outcome(facts: RunFacts, outcome: ToolOutcome, action: ActionInfo) -> RunFacts:
+    """The facts after a meta call (item 2437): a successful call of :data:`_WORK_META` is an entry of the record, by
+    its summary (what it showed, posted or made), as its target is empty or only a word; it names, writes and opens
+    nothing the other facts keep. Any other meta call, and one that failed, adds nothing."""
+    if outcome.call.name not in _WORK_META or outcome.result.is_error:
+        return facts
+    entry: EvidenceItem = EvidenceItem(
+        tool=outcome.call.name, kind=action.kind, target=_whole(action.summary), result=_ends(outcome.result.text)
+    )
+    return facts.model_copy(update={"evidence": (*facts.evidence, entry)[-_EVIDENCE_KEPT:]})
+
+
 def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
     action: ActionInfo | None = outcome.action
-    if action is None or action.kind == "meta":
+    if action is None:
         return facts
     if outcome.refused and not outcome.result.is_error:
         # A step the owner did themselves when a rule handed it to them (item 481): its result is no error, yet the run
         # neither did it nor failed at it, so it writes, opens and proves nothing of the run's (item 2166).
         return facts
+    if action.kind == "meta":
+        return _with_meta_outcome(facts, outcome, action)
     succeeded: bool = not outcome.result.is_error
     tool: str = outcome.call.name
     # The whole target names the call: two long ones that start alike are two calls (the outside audit of 2026-10-17,
@@ -446,7 +511,8 @@ def _with_outcome(facts: RunFacts, outcome: ToolOutcome) -> RunFacts:
 
 def with_outcomes(facts: RunFacts, outcomes: Sequence[ToolOutcome]) -> RunFacts:
     """The facts after the tool calls of one step ran. A call that never ran (an unknown tool, arguments that did not
-    fit it) and a bookkeeping call (the plan, finish, turning on a tool group) add nothing."""
+    fit it) and a bookkeeping call (the plan, finish, turning on a tool group) add nothing; a meta call that did work
+    (a notification shown) is an entry of the record (:func:`_with_meta_outcome`)."""
     current: RunFacts = facts
     for outcome in outcomes:
         current = _with_outcome(current, outcome)
@@ -598,6 +664,7 @@ _ACT_WORDS: dict[OpenActKind, str] = {
     "file": "file written, not read back since",
     "page": "page acted on, not read since",
     "screen": "screen acted on, not looked at since",
+    "phone": "iPhone acted on, not looked at since",
 }
 
 

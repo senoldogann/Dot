@@ -447,9 +447,7 @@ async def test_dots_own_chats_stand_folded_at_the_foot_and_open_as_the_owner_lea
         await page.context.close()
 
 
-@pytest.mark.parametrize(
-    ("source", "channel", "label"), [("team", "agents", "Bots' work 1"), ("review", "reviews", "Code reviews 1")]
-)
+@pytest.mark.parametrize(("source", "channel", "label"), [("team", "agents", "Bots' work 1")])
 async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_section_of_their_own(
     runtime: Runtime,
     browser: Browser,
@@ -463,7 +461,8 @@ async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_se
 ) -> None:
     """Item 1082: the chat of each agent, where the work Dot sends it goes on, left the days for a section of its own
     at the foot, folded until the owner opens it, as Dot's own work is: the owner found the list full of them. The
-    pre-push hook's reviews too (item 1256)."""
+    pre-push hook's reviews stood so too (item 1256) until item 2464 took them out of every list
+    (``test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar``)."""
     desk: ThreadRecord = await runtime.store.create_thread("Research Desk", source)
     await _done(manager, replies, "Find the opening hours", source, desk.id)
     for width in _WIDTHS:
@@ -480,6 +479,76 @@ async def test_the_agents_chats_and_the_reviews_stand_folded_at_the_foot_in_a_se
         await expect(section.locator(".side-chat")).to_have_count(1)
         await _fits(page, f"{width} with the {channel} section")
         await page.context.close()
+
+
+@pytest.mark.parametrize("source", ["review", "delegate"])
+async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar(
+    runtime: Runtime,
+    browser: Browser,
+    address: str,
+    manager: RunManager,
+    replies: Replies,
+    garden: RunRecord,
+    source: str,
+) -> None:
+    """Item 2464: the pre-push hook's reviews and the helpers' chats are machinery the lead follows, not the owner's
+    conversations; no section of the sidebar holds them, and the Code reviews section is gone."""
+    desk: ThreadRecord = await runtime.store.create_thread("Review of the branch", source)
+    await _done(manager, replies, "Review the pushed commits", source, desk.id)
+    for width in _WIDTHS:
+        page: Page = await _open(browser, address, width)
+        sidebar: Locator = page.locator("#sidebar")
+        await expect(sidebar.locator(".side-chat").first).to_be_visible()
+        await expect(sidebar.get_by_text("Review the pushed commits")).to_have_count(0)
+        await expect(sidebar.get_by_text("Review of the branch")).to_have_count(0)
+        await expect(sidebar.locator(".side-channels section[data-channel=reviews]")).to_have_count(0)
+        await page.context.close()
+
+
+_SWIPE_LEFT: str = """(row) => {
+    const box = row.getBoundingClientRect();
+    const at = (x) => new Touch({ identifier: 1, target: row, clientX: x, clientY: box.top + box.height / 2 });
+    const send = (kind, x, touching) => row.dispatchEvent(
+        new TouchEvent(kind, { touches: touching ? [at(x)] : [], changedTouches: [at(x)], bubbles: true }),
+    );
+    send("touchstart", box.right - 20, true);
+    send("touchmove", box.right - 80, true);
+    send("touchmove", box.right - 140, true);
+    send("touchend", box.right - 140, false);
+}"""
+
+
+async def test_a_swipe_hides_a_chat_under_hidden_and_a_swipe_there_brings_it_back(
+    runtime: Runtime, browser: Browser, address: str, manager: RunManager, replies: Replies, garden: RunRecord
+) -> None:
+    """Item 2465: on a phone a swipe to the left on a chat's row hides it, where it deleted nothing and offered nothing
+    before; the chat stands under Hidden at the foot of the list, folded, the drawer stays open, and a swipe on its
+    row there brings it back. Nothing is deleted."""
+    run: RunRecord = await _done(manager, replies, "Sort the photos", "test", None)
+    context = await browser.new_context(
+        viewport={"width": 390, "height": 900}, reduced_motion="reduce", has_touch=True, is_mobile=True
+    )
+    page: Page = await context.new_page()
+    await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+    await page.get_by_role("button", name="Show sidebar").click()
+    sidebar: Locator = page.locator("#sidebar")
+    row: Locator = sidebar.locator(f".side-runs .side-chat[data-chat={run.thread_id}]")
+    await expect(row).to_have_count(1)
+    await row.evaluate(_SWIPE_LEFT)
+    await expect(row).to_have_count(0)
+    await expect(page.locator(".toast", has_text="Chat hidden.")).to_be_visible()
+    hidden: Locator = sidebar.locator(".side-channels section[data-channel=hidden]")
+    await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+    await expect(sidebar).to_be_visible()
+    assert (await runtime.store.get_thread(run.thread_id)).id == run.thread_id
+    await hidden.locator("> .side-label .side-fold").click()
+    shelved: Locator = hidden.locator(f".side-chat[data-chat={run.thread_id}]")
+    await expect(shelved).to_have_count(1)
+    await shelved.evaluate(_SWIPE_LEFT)
+    await expect(hidden).to_have_count(0)
+    await expect(row).to_have_count(1)
+    await _fits(page, "390 after a swipe")
+    await context.close()
 
 
 async def test_the_chats_have_no_heading_and_select_stands_on_the_line_of_their_first_label(

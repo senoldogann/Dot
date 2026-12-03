@@ -241,13 +241,21 @@ function checkedFolder(value) {
   if (!isRecord(value) || typeof value.folder !== "string" || !Array.isArray(value.themes) || !Array.isArray(value.skipped)) {
     throw new Error("Dot's list of themes is not one this page reads");
   }
-  const themes = value.themes.map((entry) => {
+  const themes = [];
+  const skipped = value.skipped.map((entry) => ({ file: String(entry.file), reason: String(entry.reason) }));
+  for (const entry of value.themes) {
     if (!isRecord(entry) || typeof entry.id !== "string" || !THEME_ID.test(entry.id)) {
       throw new Error("Dot listed a theme without an id this page reads");
     }
-    return described(entry.id, themeFileOf(entry.file));
-  });
-  const skipped = value.skipped.map((entry) => ({ file: String(entry.file), reason: String(entry.reason) }));
+    try {
+      themes.push(described(entry.id, themeFileOf(entry.file)));
+    } catch (error) {
+      if (!(error instanceof ThemeFileError)) {
+        throw error;
+      }
+      skipped.push({ file: `${entry.id}.json`, reason: error.message });
+    }
+  }
   return { path: value.folder, themes, skipped };
 }
 

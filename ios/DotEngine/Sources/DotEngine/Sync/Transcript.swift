@@ -8,7 +8,7 @@ import Foundation
 /// |----------------------------------------|----------|-----------------|----------|--------|
 /// | command, read/edit, wait, search, web, screen step (succeeded) | row | hidden | hidden | hidden |
 /// | the same, still running                | row      | row             | hidden   | hidden |
-/// | a failed tool                          | row      | row             | row      | hidden |
+/// | a failed tool                          | row      | row             | hidden   | hidden |
 /// | helper group (each helper's step)      | card     | card            | card     | hidden |
 /// | thinking (live as written, then the step's stored thinking) | row | row       | hidden   | hidden |
 /// | plan                                   | card     | card            | card     | hidden |
@@ -36,11 +36,13 @@ public enum ToolCallMode: String, CaseIterable, Codable, Sendable {
     case zen
 }
 
-/// How a tool call stands.
+/// How a tool call stands. `steered` is a call Dot's own rule turned another way (a `tool_result` with `steered`, item
+/// 1722: a `delegate` sent to the team's agents instead): it did not run, and it did not fail.
 public enum ToolState: Sendable, Equatable {
     case running
     case done
     case failed
+    case steered
 }
 
 /// What kind of step a tool call is, for the fold's tally and the filter (read from the tool's name: Dot's own tools
@@ -131,8 +133,8 @@ public struct WorkTally: Sendable, Equatable, Hashable {
 }
 
 /// A finished stretch of work folded to one line (plan §4.1): "Worked for 2m 14s · read 3 files, ran 2 commands".
-/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps (with "Show steps" off there is
-/// no fold at all, item 2128).
+/// `startsOpen`: whether it is drawn open, as one with a failed step is beside the steps; in Hide all it starts closed
+/// and its tally still counts the failures (item 2469; with "Show steps" off there is no fold at all, item 2128).
 public struct WorkFold: Sendable, Equatable {
     public let id: String
     public let seconds: Int
@@ -224,6 +226,23 @@ public struct AskAnchor: Sendable, Equatable, Hashable {
     public let status: String
     public let decider: AskDecider?
     public let note: String
+    /// The options of a question ask_user put while its run worked (item 2457), which the conversation draws as its
+    /// choice card where it was asked; empty for any other ask, which keeps its one line.
+    public var choices: [AskOption] = []
+
+    public init(
+        id: String, approvalId: String, severity: String, summary: String, status: String, decider: AskDecider?, note: String,
+        choices: [AskOption]
+    ) {
+        self.id = id
+        self.approvalId = approvalId
+        self.severity = severity
+        self.summary = summary
+        self.status = status
+        self.decider = decider
+        self.note = note
+        self.choices = choices
+    }
 }
 
 /// Hosts a run's `scope_add` added to a bug bounty program's scope (a `scope_added` event, item 2215).
@@ -247,6 +266,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// A helper that worked in the background came back (item 2329): its report, folded to one line until opened. The
     /// text is the report the helper wrote, without the note's words to the model around it.
     case helperReport(id: String, text: String)
+    /// A work order came back to the run that gave it (item 2451): who worked on it, its title and how it ended on one
+    /// folded line, the agent's own words once opened; never the note's words to the model.
+    case workReport(id: String, report: WorkReport)
     /// The run's model could not answer and Dot went on with another (a `model_switched` event, item 2317): the model
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
@@ -271,6 +293,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case posts(id: String, posts: ShownPosts)
     /// Hosts the run added to a program's scope (item 2215), kept at its event: one line with Remove.
     case scopeAdded(id: String, scope: AddedScope)
+    /// The pictures a run made (`madeImages`, item 2432): one strip of them under its final answer once it ended, so
+    /// that they are found without opening its steps. Names under `/api/images/`.
+    case images(id: String, names: [String])
     /// The message a routine sent into the chat (a schedule's, a watcher's or a hook's run, owner 2026-11-27): one compact
     /// row, "Routine · <its title>", whose chevron shows the whole `prompt`; never an owner's bubble.
     case automation(id: String, title: String, prompt: String)
@@ -292,8 +317,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
 
     public var id: String {
         switch self {
-        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _):
+        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .images(let id, _):
             id
         case .tool(let entry): entry.id
         case .decision(let anchor): anchor.id
@@ -350,8 +376,52 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
         let rows: [Built] = runItems(
             run, timeline: chat.runs[run.id], writing: streaming ? chat.writing[run.id] : nil, thinking: streaming ? chat.thinking[run.id] : nil,
             helpers: own, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context)
-        return BuiltRun(rows: withAgentsSaid(rows, said: agentSaidRows(own, runs: chat.runs)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
+        // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
+        let events: [EventRecord] = ([run.id] + delegatedRuns(of: run.id, helpers: helpers)).flatMap { chat.runs[$0]?.events ?? [] }
+        let said: [Built] = withAgentsSaid(rows, said: agentSaidRows(own, runs: chat.runs))
+        return BuiltRun(rows: withMadeImages(said, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
     }
+}
+
+/// The tool whose pictures a run made (item 1969): the strip under the answer holds what it gave back.
+let generatedPictureTool: String = "generate_image"
+
+/// The pictures run `run` made, for the strip under its answer (item 2432): the names `generate_image` gave back in its
+/// results that succeeded, among `events` (the run's own and those of the runs it delegated to), in the order they were
+/// made, each once; none until the run ended (its own `run_finished` is among them). A picture the run only read
+/// (`read_file` of a PNG) or a screenshot is no picture it made. Pure.
+public func madeImages(of run: String, events: [EventRecord]) -> [String] {
+    guard events.contains(where: { $0.runId == run && $0.kind == "run_finished" }) else { return [] }
+    let made: [EventRecord] = events.filter { event in
+        event.kind == "tool_result" && event.data["tool"]?.string == generatedPictureTool && event.data["ok"]?.bool == true
+    }
+    var seen: Set<String> = []
+    return made.sorted { ($0.ts, $0.id) < ($1.ts, $1.id) }.flatMap { ($0.data["images"]?.array ?? []).compactMap(\.string) }.filter {
+        seen.insert($0).inserted
+    }
+}
+
+/// The runs `run` delegated to, theirs too, among `helpers`. Pure.
+func delegatedRuns(of run: String, helpers: [HelperView]) -> [String] {
+    var found: [String] = []
+    var parents: Set<String> = [run]
+    while true {
+        let next: [String] = helpers.filter { $0.parentRunId.map(parents.contains) ?? false }.map(\.runId).filter { !found.contains($0) && $0 != run }
+        guard !next.isEmpty else { return found }
+        found += next
+        parents = Set(next)
+    }
+}
+
+/// `rows` with the strip of `names` right under the run's final answer, or after its last row when it has none; `rows`
+/// as they are when it made no picture. Pure.
+func withMadeImages(_ rows: [Built], run: String, names: [String]) -> [Built] {
+    guard !names.isEmpty else { return rows }
+    let at: Int = rows.lastIndex { $0.category == .answer(final: true) }.map { $0 + 1 } ?? rows.count
+    let time: Double = at > 0 ? rows[at - 1].end : 0
+    var placed: [Built] = rows
+    placed.insert(Built(item: .images(id: "img:\(run)", names: names), category: .images, start: time, end: time), at: at)
+    return placed
 }
 
 /// The answers of the owner's bots among `helpers` (each a helper with an agent), from their runs' `run_finished` as the
@@ -432,6 +502,7 @@ enum Category: Equatable {
     case runEnd
     case page
     case firstWords
+    case images
 }
 
 /// A row with what the filter and the fold need: its category and when it began and ended.
@@ -546,7 +617,8 @@ private func runItems(
             items.append(Built(item: .tool(entry), category: .tool(.running), start: event.ts, end: event.ts))
         case "tool_result":
             guard let call: String = event.data["call_id"]?.string, let at: Int = calls[call], case .tool(let entry) = items[at].item else { continue }
-            let state: ToolState = event.data["ok"]?.bool == false ? .failed : .done
+            let state: ToolState =
+                event.data["ok"]?.bool != false ? .done : event.data["steered"]?.bool == true ? .steered : .failed
             let output: String = event.data["text"]?.string ?? event.data["error"]?.string ?? ""
             let images: [String] = (event.data["images"]?.array ?? []).compactMap(\.string)
             let done: ToolEntry = ToolEntry(
@@ -624,7 +696,10 @@ private func runItems(
             let decider: AskDecider? = auto ? .automatic(event.data["decided_by"]?.string ?? "") : nil
             let anchor: AskAnchor = AskAnchor(
                 id: "ask:\(approval)", approvalId: approval, severity: event.data["severity"]?.string ?? "",
-                summary: askLine(event.data), status: status, decider: decider, note: event.data["note"]?.string ?? "")
+                summary: askLine(event.data), status: status, decider: decider, note: event.data["note"]?.string ?? "",
+                choices: choiceOptions(
+                    severity: event.data["severity"]?.string ?? "", args: event.data["args"]?.object ?? [:],
+                    kept: event.data["kept_until"]?.double != nil))
             if let at: Int = asks[approval] {
                 items[at].item = .decision(anchor)
             } else {
@@ -641,7 +716,7 @@ private func runItems(
             items[at].item = .decision(
                 AskAnchor(
                     id: anchor.id, approvalId: approval, severity: anchor.severity, summary: anchor.summary, status: status, decider: decider,
-                    note: event.data["note"]?.string ?? ""))
+                    note: event.data["note"]?.string ?? "", choices: anchor.choices))
         case "attachments":
             // What the run's first message carried (item 1992): the owner's row shows it above the words.
             if let first: Int = items.firstIndex(where: { $0.category == .owner }), case .owner(let id, let text, let delivery, _) = items[first].item, id.hasPrefix("u:") {
@@ -654,6 +729,9 @@ private func runItems(
             // A helper's report read by the run at work (item 2329) folds as the one that starts a run does.
             if event.data["source"]?.string == "helper_report" {
                 items.append(Built(item: .helperReport(id: "n:\(event.id)", text: helperReportWords(text)), category: .note, start: event.ts, end: event.ts))
+            } else if let report: WorkReport = WorkReport(steer: event.data) {
+                // A work order's note to its lead (item 2451) is drawn from its fields; an older one, with none, as a note.
+                items.append(Built(item: .workReport(id: "n:\(event.id)", report: report), category: .note, start: event.ts, end: event.ts))
             } else if event.data["of_dot"]?.bool == true || event.data["vouches"]?.bool == false {
                 items.append(Built(item: .note(id: "n:\(event.id)", text: text), category: .note, start: event.ts, end: event.ts))
             } else if let timeline {
@@ -800,11 +878,11 @@ func shows(_ category: Category, mode: ToolCallMode) -> Bool {
     // Dot's first words are its words, in every mode.
     case (_, .firstWords): true
     case (.showAll, _): true
-    case (_, .owner), (_, .note), (_, .answer(final: true)), (_, .writing), (_, .decision), (_, .runEnd), (_, .page): true
+    case (_, .owner), (_, .note), (_, .answer(final: true)), (_, .writing), (_, .decision), (_, .runEnd), (_, .page), (_, .images): true
     case (.zen, .thought), (.hideAll, .thought): false
     case (_, .thought): true
     case (.hideSuccessful, .tool(let state)): state != .done
-    case (.hideAll, .tool(let state)): state == .failed
+    case (.hideAll, .tool): false
     case (.zen, _): false
     case (.hideSuccessful, _), (.hideAll, _): true
     }
@@ -842,7 +920,7 @@ func shaped(_ built: [Built], finished: Bool, mode: ToolCallMode) -> [Transcript
             .work(
                 WorkFold(
                     id: "f:\(stretch[0].item.id)", seconds: max(0, Int((end - start).rounded())), tally: tally, items: stretch.map(\.item),
-                    startsOpen: tally.failed > 0)))
+                    startsOpen: mode != .hideAll && tally.failed > 0)))
         stretch = []
     }
     for row in kept {
@@ -907,6 +985,38 @@ public func waitsOnHelpers(of chat: ChatProjection, run: String) -> Bool {
     return !open.isEmpty && open.allSatisfy { event in
         let tool: String = event.data["tool"]?.string?.lowercased() ?? ""
         return helperWaitTools.contains(tool) && event.data["args"]?.object?["wait"]?.bool != false
+    }
+}
+
+/// What a work order's note to its lead carries for the pages (item 2451, the daemon's `agent/work_report.py`): the
+/// order's title, the agent that worked on it, how its attempt ended (`done`, `failed`, `cancelled`, `handed_back`, or
+/// `stuck` when the follow-up sent it to review) and the agent's own words, or why it waits when stuck. `tainted` when
+/// third parties could author them: the row shows them as plain text then, never as markup.
+public struct WorkReport: Sendable, Equatable, Hashable {
+    public let orderId: String
+    public let orderTitle: String
+    public let agent: String
+    public let endedAs: String
+    public let report: String
+    public let tainted: Bool
+
+    public init(orderId: String, orderTitle: String, agent: String, endedAs: String, report: String, tainted: Bool) {
+        self.orderId = orderId
+        self.orderTitle = orderTitle
+        self.agent = agent
+        self.endedAs = endedAs
+        self.report = report
+        self.tainted = tainted
+    }
+
+    /// The report a `steer` event's data carries (`source` `work_report`); `nil` for any other steer, and for an older
+    /// work order's note, which has no fields.
+    public init?(steer data: [String: JSONValue]) {
+        guard data["source"]?.string == "work_report", let orderId = data["order_id"]?.string, let orderTitle = data["order_title"]?.string,
+            let agent = data["agent"]?.string, let endedAs = data["ended_as"]?.string, let report = data["report"]?.string,
+            let tainted = data["tainted"]?.bool
+        else { return nil }
+        self.init(orderId: orderId, orderTitle: orderTitle, agent: agent, endedAs: endedAs, report: report, tainted: tainted)
     }
 }
 

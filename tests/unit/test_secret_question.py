@@ -139,11 +139,12 @@ async def test_a_code_the_user_types_on_the_card_reaches_the_run_as_their_own_wo
     assert instructions == ["4816"]
 
 
-def test_ask_secret_takes_one_name_or_two_to_four_fields() -> None:
-    """Item 2040: one secret takes name; things that go together take fields, 2 to 4, never both."""
+def test_ask_secret_takes_one_name_or_one_to_four_fields() -> None:
+    """Item 2040: one secret takes name; things that go together take fields, never both. Item 2411: fields takes one
+    too, as the models wrote it (7 of 9 calls refused), and its card is that field's."""
     from pydantic import ValidationError
 
-    from dotagent.tools.meta import AskSecretArgs
+    from dotagent.tools.meta import AskSecretArgs, _card_fields
 
     AskSecretArgs(name="DEMO_TOKEN", label="Demo", why="To read the visits.")
     pair = [
@@ -151,9 +152,12 @@ def test_ask_secret_takes_one_name_or_two_to_four_fields() -> None:
         {"name": "ASC_KEY", "label": "Key", "kind": "file"},
     ]
     AskSecretArgs.model_validate({"label": "App Store Connect API key", "why": "To upload.", "fields": pair})
+    one: AskSecretArgs = AskSecretArgs.model_validate(
+        {"label": "HackerOne code", "why": "To sign in.", "fields": pair[:1]}
+    )
+    assert [(field.name, field.kind) for field in _card_fields(one)] == [("ASC_ISSUER_ID", "text")]
     for wrong in (
         {"label": "x", "why": "y", "name": "A_TOKEN", "fields": pair},
-        {"label": "x", "why": "y", "fields": pair[:1]},
         {"label": "x", "why": "y", "fields": pair * 3},
         {"label": "x", "why": "y"},
     ):

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import Literal
 
 from dotagent.core.types import FrozenModel
+from dotagent.harness.components import COMPONENTS, HarnessText
 from dotagent.harness.digest import Digest, FailureRow, signature_of
 from dotagent.store.models import ToolOutcome, TrialArm, TrialRun
 
@@ -130,15 +131,31 @@ def steering_words(text: str) -> tuple[str, ...]:
     return tuple(sorted({match.group(0).lower() for match in _STEERING.finditer(text)}))
 
 
-def _p_lower(first: Half, second: Half) -> float:
-    """The one-sided p of the share of failing runs of ``first`` being lower than ``second``'s (two proportions,
-    pooled)."""
-    pooled: float = (first.failing + second.failing) / (first.runs + second.runs)
-    spread: float = math.sqrt(pooled * (1 - pooled) * (1 / first.runs + 1 / second.runs))
-    if spread == 0.0:
-        return 1.0
-    z: float = (second.failing / second.runs - first.failing / first.runs) / spread
-    return 0.5 * math.erfc(z / math.sqrt(2))
+def changed_steering_words(current: HarnessText, candidate: HarnessText) -> tuple[str, ...]:
+    """The steering words (:func:`steering_words`) of the lines ``candidate`` changed from ``current``, the version in
+    use: a line of a component that the same component of ``current`` does not hold, whitespace at its ends aside. A
+    line the candidate kept as it was is the owner's (or an earlier trial's), not the proposer's, and keeps no proposal
+    out of its trial; a line reworded, added or moved to the other component is read."""
+    changed: list[str] = []
+    for name in COMPONENTS:
+        kept: frozenset[str] = frozenset(line.strip() for line in current.component(name).splitlines())
+        changed.extend(line for line in candidate.component(name).splitlines() if line.strip() not in kept)
+    return steering_words("\n".join(changed))
+
+
+def p_lower(first: Half, second: Half) -> float:
+    """The one-sided p of the share of failing runs of ``first`` being lower than ``second``'s: Fisher's exact test of
+    the two halves' failing and other runs. With the failing runs of both halves fixed, the chance that ``second``
+    holds at least as many of them as it does, were the half a run fell in no matter (the hypergeometric tail). A
+    trial's failing runs are a handful a half, too few for the normal approximation, which made 0 of 40 against 3 of 40
+    look like p = 0.039 where exactly it is 0.120."""
+    failing: int = first.failing + second.failing
+    runs: int = first.runs + second.runs
+    tail: int = sum(
+        math.comb(second.runs, held) * math.comb(first.runs, failing - held)
+        for held in range(second.failing, min(failing, second.runs) + 1)
+    )
+    return tail / math.comb(runs, failing)
 
 
 def _done_share(half: Half) -> float:
@@ -158,7 +175,7 @@ def judge(candidate: Half, in_use: Half, days: float) -> Judgement:
     if least >= GUARD_RUNS and _done_share(candidate) < GUARD_SHARE * _done_share(in_use):
         return Judgement(verdict="worse", why=f"worse: its runs ended done less often ({counts})")
     if least >= DECIDE_RUNS:
-        p: float = _p_lower(candidate, in_use)
+        p: float = p_lower(candidate, in_use)
         if p < LEVEL:
             return Judgement(verdict="better", why=f"better (p = {p:.3f}; {counts})")
         if days >= TRIAL_DAYS:

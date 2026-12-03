@@ -18,6 +18,10 @@ The shell is one design on a Mac and on a phone, after the reference app's: plai
 or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's room larger; the sizes and the colours are
 the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_tokens.py`).
 
+- **Sidebar width** (`sidebarresize.js`, `shell.css`): drag the right edge of the docked sidebar or focus it and use the
+  Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,
+  whichever is smaller. Double-click the edge to restore 272 px. The browser remembers the chosen width through reloads
+  and when the sidebar is collapsed. Narrow windows keep the drawer at its own width.
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
   bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
   `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square and its name,
@@ -26,15 +30,16 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
   in it while it has no chat in the list; each row has its menu as a chat's row has (item 2326: a right-click, a finger's
   hold, the context-menu key or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen
-  reader): a bot's Mark read while one of its chats is unread and Delete… (Dot is never deleted, and with nothing unread
-  has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
+  reader): a bot's Mark read while one of its chats is unread, Hide or Unhide (item 2465, `hiding.js`, and a phone's swipe
+  to the left, `rowswipe.js`: a hidden bot stands under a Hidden fold under the others) and Delete… (Dot is never hidden
+  or deleted, and with nothing unread has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
   the team does (`botremoval.js`); a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
   Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
-  and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work, the
-  code reviews and iMessage stand as sections of the same look. Each section but Needs you shows three rows (item
+  and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work and
+  iMessage stand as sections of the same look (the code reviews and the helpers' chats are in no list, item 2464). Each section but Needs you shows three rows (item
   2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a
@@ -95,7 +100,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
-| Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](../roadmap/2205.md)). |
+| Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)). |
 | Appearance | `appearance.js` | Colour schemes as miniatures of Dot's window. |
 | Skills | `skills.js` | Learned and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |

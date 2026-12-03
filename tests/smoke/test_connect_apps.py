@@ -216,7 +216,7 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             )
             # A search looks in every section whatever chip is pressed (item 1000), and one that finds nothing says so,
             # rather than leave the page empty.
-            search: Locator = page.get_by_role("searchbox", name="Search connectors")
+            search: Locator = page.get_by_role("searchbox", name="Search apps and skills")
             await search.fill("linear")
             await expect(page.locator(".plugin-tile[data-plugin]")).to_have_count(1)
             await search.fill("no-such-service-anywhere")
@@ -229,7 +229,7 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             await search.press_sequentially("linear")
             await expect(search).to_be_focused()
             await expect(page.locator(".plugin-tile[data-plugin]")).to_have_count(1)
-            await expect(page.get_by_role("button", name="Add Linear")).to_have_text("Add")
+            await expect(page.get_by_role("button", name="Connect Linear")).to_have_text("Connect")
             await search.fill("")
             wide: int = await page.evaluate("document.scrollingElement.scrollWidth - window.innerWidth")
             assert wide <= 0, wide

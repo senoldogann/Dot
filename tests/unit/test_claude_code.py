@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pytest
 
+from dotagent.agent.handover import STOPPED_NOTE, ChatSession, after_stop, resumes_tainted
 from dotagent.agent.limits import LimitReached, RunLimits
+from dotagent.agent.loop import owners_words
 from dotagent.agent.picks import owner_server_groups
 from dotagent.agent.prompt import AgentBrief, team_sections
 from dotagent.claude_code.ask import Answer, Question, reply_of
@@ -40,6 +42,7 @@ from dotagent.claude_code.run import (
     opened_bounds,
     run_effort,
     run_speed,
+    seen_with_answer,
     system_prompt,
     tools_needed,
     tools_not_given,
@@ -79,7 +82,7 @@ from dotagent.llm.router import ModelRef, offers_fast_mode
 from dotagent.llm.types import Effort, ImageData, ToolSpec
 from dotagent.opencode.bridge import Door, new_door
 from dotagent.repair.claude import window_refused
-from dotagent.store.models import RunPicks
+from dotagent.store.models import RunPicks, RunRecord
 from dotagent.tools.base import ToolResult, ok
 from dotagent.tools.shell import build_shell_tool
 
@@ -385,12 +388,58 @@ def test_a_message_goes_to_the_program_as_a_line_with_its_pictures() -> None:
 
 
 def test_a_run_ends_clean_only_neither_past_its_limits_nor_cut_at_the_models_output_limit() -> None:
-    """The pre-push review of item 1013: a reply cut at the model's output limit ends the run failed, so its session is
-    let go as one past the run's limits is."""
+    """The pre-push review of item 1013: a reply cut at the model's output limit ends the run failed, as one past the
+    run's limits does; only the first lets the chat's session go (item 2434)."""
     over: LimitReached = LimitReached(seconds=99.0, tokens=1, limits=RunLimits(max_minutes=1.0, max_tokens=10))
     assert ended_clean(None, "end_turn")
     assert not ended_clean(None, "max_tokens")
     assert not ended_clean(over, "end_turn")
+
+
+def test_the_answer_counts_as_seen_only_after_every_message_before_it_was_taken_in() -> None:
+    """Item 2434: ``seen`` is a count of the chat from its start, so the answer, the session's own words, counts only
+    when the session took in every message before it; a message it missed is sent with the next run, the answer too."""
+    assert seen_with_answer(5, 5) == 6
+    assert seen_with_answer(4, 5) == 4
+
+
+def test_a_stopped_session_is_told_so_and_a_file_from_before_reads_as_not_stopped() -> None:
+    """Item 2434: the next run in a session whose run was stopped is told its goal is no longer in force; a chat's file
+    kept before the field existed reads as a run that ended."""
+    old: ChatSession = ChatSession.model_validate_json('{"session_id": "ses-1", "seen": 3}')
+    assert not old.stopped and after_stop("Go on.", old) == "Go on." and after_stop("Go on.", None) == "Go on."
+    stopped: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True)
+    assert after_stop("Go on.", stopped) == f"{STOPPED_NOTE}\n\nGo on."
+
+
+def test_a_run_going_on_in_a_tainted_session_without_the_owners_words_starts_tainted() -> None:
+    """Item 2434's pre-push review: a session holds what its last run read; when that run was tainted, a run that goes
+    on in it without the owner's own words (a schedule, a watcher) starts tainted, while the owner's message clears the
+    mark as it does while a run works. A file from before the field reads as untainted."""
+    tainted: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True, tainted=True)
+    assert resumes_tainted(tainted, owners_words=False)
+    assert not resumes_tainted(tainted, owners_words=True)
+    assert not resumes_tainted(ChatSession(session_id="ses-1", seen=3, stopped=True), owners_words=False)
+    assert not resumes_tainted(None, owners_words=False)
+    assert not ChatSession.model_validate_json('{"session_id": "ses-1", "seen": 3, "stopped": true}').tainted
+
+
+def test_the_owners_words_come_from_the_app_the_command_line_and_their_phone() -> None:
+    """Item 2434's pre-push review: a message the owner sent from their phone's channel is their own words, so a run
+    it starts in a tainted session starts untainted, as one from the app does; a part another run handed on is not."""
+    run: RunRecord = RunRecord.model_validate(
+        {
+            "id": "run_1", "thread_id": "thr_1", "goal": "Go on.", "mode": "task", "model": "a:b", "status": "running",
+            "created_at": 0.0, "finished_at": None, "result": "", "steps": 0, "input_tokens": 0, "output_tokens": 0,
+            "parent_run_id": None, "source": "imessage", "effort": None, "speed": "standard", "once": None,
+            "approvals": "ask", "goal_mode": False, "agent_id": None, "rewindable": True,
+        }
+    )  # fmt: skip
+    tainted: ChatSession = ChatSession(session_id="ses-1", seen=3, stopped=True, tainted=True)
+    assert owners_words(run) and not resumes_tainted(tainted, owners_words(run))
+    assert owners_words(run.model_copy(update={"source": "ui"}))
+    assert not owners_words(run.model_copy(update={"source": "schedule"}))
+    assert not owners_words(run.model_copy(update={"source": "ui", "parent_run_id": "run_0"}))
 
 
 def test_a_message_the_program_took_in_is_read_and_a_tool_result_is_not() -> None:

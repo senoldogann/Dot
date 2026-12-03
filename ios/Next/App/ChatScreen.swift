@@ -114,6 +114,8 @@ struct ChatScreen: View {
     @State private var findIndex: Int = 0
     /// The snippet of the search's find this chat opened at, until its message is scrolled to.
     @State private var findSnippet: String?
+    /// How far a drag to the left slides the rows to show when each message was written (item 2450).
+    @State private var timeReveal: TimeReveal = TimeReveal()
 
     private var chat: ChatProjection? { model.chat(thread) }
     private var view: ThreadView? { chat?.view }
@@ -134,6 +136,15 @@ struct ChatScreen: View {
     /// Whether the steps are hidden, so that the live line says the work (items 1769 and 1915).
     private var linesTheWork: Bool { !showsSteps || chosenMode == .hideAll || chosenMode == .zen }
     private var mode: DotEngine.ToolCallMode { stepsShown && showsSteps && linesTheWork ? .showAll : chosenMode }
+
+    /// What the live line says the run does now. Every mode but Zen draws what the run says on the way to its calls as
+    /// its message, right above the line, which then says the call at hand rather than those words again (item 2472);
+    /// Zen folds those words away, and the line says them (item 1131).
+    private func lineNow(of chat: ChatProjection, run: String) -> WorkNow? {
+        showsSteps && mode == .zen
+            ? workNow(of: chat, run: run, stopping: stopping)
+            : workNowBesideMessages(of: chat, run: run, stopping: stopping)
+    }
     private var followUp: FollowUp { FollowUp(rawValue: followUpRaw) ?? .queue }
     private var phase: ChatPhase { chatPhase(of: view) }
 
@@ -154,13 +165,16 @@ struct ChatScreen: View {
             context: TranscriptContext(answeredHere: model.answeredHere))
     }
 
-    private var dock: [DockEntry] {
+    /// The asks waiting, the choice cards among them (item 2457), which the transcript draws where they were asked.
+    private var dockWithChoices: [DockEntry] {
         let ownRunIds: Set<String> = Set(ownRuns.map(\.id))
         return dockEntries(
             asks: view?.asks ?? [], chatRuns: ownRunIds, outbox: model.outbox, online: model.online, local: model.askPhases,
             shown: shownAsks, decided: decidedAsks, answeredHere: model.answeredHere
         ).filter { !dismissedAsks.contains($0.id) }
     }
+
+    private var dock: [DockEntry] { dockedEntries(dockWithChoices) }
 
     /// How each ask of the transcript ended, by approval id.
     private var decidedAsks: [String: String] {
@@ -298,6 +312,8 @@ struct ChatScreen: View {
                         case .steps(let rows): StepRun(rows: rows)
                         }
                     }
+                    // A drag of the chat to the left shows when each message was written (item 2450).
+                    .modifier(TimeColumn(id: block.id, thread: thread, reveal: timeReveal))
                     .id(block.id)
                 }
                 if startingSince != nil {
@@ -305,7 +321,7 @@ struct ChatScreen: View {
                     // own line (item 1919). Nothing more is claimed than that it starts.
                     StartingLine()
                 }
-                if let run = activeRun, let chat, let now = workNow(of: chat, run: run.id, stopping: stopping) {
+                if let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id) {
                     // An ask that waits on the owner is the dock's, never this line's.
                     if !stopping, now != .waitingForYou, case .tool(let step)? = activity(of: chat, run: run.id), let waiting = waitingWords(step) {
                         // While the run waits on something, one quiet line says on what in every mode (item 1909); Stop
@@ -319,11 +335,9 @@ struct ChatScreen: View {
                         // With the steps shown too, while the run has no row to show yet (it waits to start, or its model
                         // has not answered), the line moves so the chat never stands still (item 1919).
                         WorkLineView(
-                            now: now, stepsShown: stepsShown && showsSteps,
-                            speaker: showsSteps
-                                ? nil
-                                : WorkLineSpeaker(
-                                    id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look, since: Date(timeIntervalSince1970: run.createdAt))
+                            now: now, summary: workSummary(of: chat, run: run.id), stepsShown: stepsShown && showsSteps,
+                            face: WorkLineFace(id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look),
+                            speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt))
                         ) {
                             if showsSteps { stepsShown.toggle() } else { panel = .inspector }
                         }
@@ -335,6 +349,7 @@ struct ChatScreen: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.m)
+            .modifier(TimeShift(reveal: timeReveal))
         }
         .overlay {
             if items.isEmpty, chat?.freshness != .deleted {
@@ -475,6 +490,8 @@ struct ChatScreen: View {
             DotNoteRow(text: text)
         case .helperReport(_, let text):
             HelperReportRow(text: text)
+        case .workReport(_, let report):
+            WorkReportRow(report: report)
         case .modelSwitched(_, let from, let to, let reason):
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentSaid(_, let agentId, _, let text):
@@ -486,6 +503,7 @@ struct ChatScreen: View {
                 DotBubble(blank: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                     AnswerBody(markdown: text, writing: writing)
                 }
+                .modifier(AnswerMessageActions(item: id, text: text, reactions: writing ? nil : focusReactions(of: id), quote: quoteMessage, tell: { toast = $0 }))
                 // The footer is the final answer's alone, once the run ended (plan §24): none under passing words.
                 if let endedAt, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
                     ReactionsBar(
@@ -499,16 +517,14 @@ struct ChatScreen: View {
                 }
             }
             .swipeToQuote(text, quote: quoteMessage)
-            .contextMenu {
-                Button(String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"), systemImage: "arrowshape.turn.up.left") { quoteMessage(text) }
-                Button(String(localized: "Copy", comment: "Code block header button that copies the code"), systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
-            }
         case .page(_, let page):
             ShownPageCard(page: page)
         case .chart(_, let chart):
             ShownChartCard(chart: chart)
         case .scopeAdded(_, let scope):
             ScopeAddedRow(scope: scope)
+        case .images(_, let names):
+            MadeImagesStrip(names: names)
         case .products(_, let products):
             ShownProductsCard(products: products, ask: { text in
                 await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
@@ -538,7 +554,14 @@ struct ChatScreen: View {
             // The plan is the chip beside the capsule (item 1880), never a card in the stream.
             EmptyView()
         case .decision(let anchor):
-            AskAnchorRow(anchor: anchor)
+            if anchor.choices.isEmpty {
+                AskAnchorRow(anchor: anchor)
+            } else {
+                // A question asked while the run works (item 2457): its choice card, answered where it was asked.
+                ChoiceCard(anchor: anchor, entry: choiceEntries(dockWithChoices)[anchor.approvalId]) { ask, approve, note in
+                    model.decide(ask, approve: approve, note: note, remember: false, thread: thread)
+                }
+            }
         case .work(let fold):
             WorkFoldView(fold: fold, row: { AnyView(self.row($0)) })
         case .ended(let id, let status, let detail):
@@ -790,6 +813,14 @@ struct ChatScreen: View {
             return
         }
         openedTask = task
+    }
+
+    /// The reactions a held answer offers (item 2449): those on it and a press's, where the daemon takes one on it.
+    private func focusReactions(of answer: String) -> FocusReactions? {
+        guard let target = chat.flatMap({ reactionTarget(of: answer, in: $0) }) else { return nil }
+        return FocusReactions(
+            on: Set((view?.reactions ?? []).filter { $0.runId == target.run && $0.message == target.message }.map(\.reaction)),
+            toggle: { reaction in react(reaction, target: target) })
     }
 
     private func react(_ reaction: ReactionKind, target: (run: String, message: String)) {

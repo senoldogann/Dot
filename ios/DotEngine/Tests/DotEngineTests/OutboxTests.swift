@@ -361,6 +361,29 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(try onDisk().map(\.text), ["one", "two", "three"])
     }
 
+    /// Item 2435: a `suspend` that came while the outbox waited on its way to a sending let it go on, write its file and
+    /// send. The test above lost its file to such a write (the new file came after the chmod, readable again).
+    func testASuspendThatComesWhileTheOutboxIsOnItsWayStopsItBeforeItWritesOrSends() async throws {
+        let gate: Gate = Gate()
+        let outbox: Outbox = Outbox(
+            directory: folder, api: daemon.api(), link: LinkWatcher(initial: .up), clock: clock, policy: quick, jitter: { 0 },
+            maySend: { _ in await gate.pass() })
+        try await outbox.enqueue(message("one"), id: newMessageKey(), images: [])
+        await gate.reached()
+        await outbox.suspend()
+        let path: String = folder.appending(path: "outbox.json").path
+        let before: Int = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int)
+        await gate.open()
+        for _ in 0..<500 where await outbox.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+        let busy: Bool = await outbox.isBusy
+        XCTAssertFalse(busy, "the outbox stopped")
+        XCTAssertEqual(daemon.count("POST", "/queue"), 0, "nothing was sent after the suspend")
+        let after: Int = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int)
+        XCTAssertEqual(after, before, "the file was not written after the suspend")
+        let left: [OutboxItem] = await outbox.current
+        XCTAssertEqual(left.map(\.phase), [.waiting])
+    }
+
     // MARK: Doings that say the same twice
 
     func testAnAnswerAlreadyGivenElsewhereIsAnOutcomeNotAFailure() async throws {
@@ -435,6 +458,31 @@ final class Collected: @unchecked Sendable {
             XCTFail("timed out; outcomes=\(all)")
             throw TimedOut(what: "outcomes")
         }
+    }
+}
+
+/// Holds an outbox's `maySend` until the test lets it go.
+actor Gate {
+    private var arrived: Bool = false
+    private var arrival: CheckedContinuation<Void, Never>?
+    private var held: CheckedContinuation<Void, Never>?
+
+    func pass() async -> Bool {
+        arrived = true
+        arrival?.resume()
+        arrival = nil
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in held = continuation }
+        return true
+    }
+
+    func reached() async {
+        if arrived { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in arrival = continuation }
+    }
+
+    func open() {
+        held?.resume()
+        held = nil
     }
 }
 

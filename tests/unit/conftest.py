@@ -50,12 +50,14 @@ MACOS_ONLY: tuple[str, ...] = (
     "test_desktop_deadline.py",
     "test_desktop_failures.py",
     "test_desktop_front.py",
+    "test_desktop_menu_titles.py",
     "test_desktop_outcomes.py",
     "test_desktop_own_windows.py",
     "test_desktop_paste.py",
     "test_desktop_pointer.py",
     "test_desktop_press_click.py",
     "test_desktop_readback.py",
+    "test_desktop_return_text.py",
     "test_desktop_review.py",
     "test_desktop_screenshots.py",
     "test_desktop_secrets.py",
@@ -74,6 +76,7 @@ MACOS_ONLY: tuple[str, ...] = (
     "test_screenshot_redaction_order.py",
     "test_snapshots.py",
     "test_tool_groups.py",
+    "test_tool_texts.py",
 )
 
 _GONE: list[str] = [name for name in MACOS_ONLY if not (Path(__file__).parent / name).is_file()]

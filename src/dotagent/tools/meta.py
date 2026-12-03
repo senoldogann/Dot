@@ -55,6 +55,9 @@ NOTIFY_TOOL: str = "notify"
 ASK_USER_TOOL: str = "ask_user"
 # Asks the owner for a key, a token or a password on a card of its own (item 857); the value never reaches the run.
 ASK_SECRET_TOOL: str = "ask_secret"
+# The mark of a question ask_user put while its run works (item 2457), as against one a finish leaves as the run ends:
+# the chat draws it as a card in the conversation, answered with a tap, and its dismissal tells the run to pick itself.
+MID_RUN_KEY: str = "mid_run"
 UPDATE_PLAN_TOOL: str = "update_plan"
 MARK_PLAN_STEP_TOOL: str = "mark_plan_step"
 USE_TOOLS_TOOL: str = "use_tools"
@@ -118,6 +121,8 @@ class FinishQuestion(FrozenModel):
 
 
 class FinishArgs(ToolArgs):
+    # Before answer (item 2412): a model that wrote a long answer first left success out.
+    success: bool = Field(description="True only if the goal was fully achieved and you verified the result.")
     answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
         description=(
             "Your complete final message, exactly as the user will read it, in the user's language and in markdown. "
@@ -127,7 +132,6 @@ class FinishArgs(ToolArgs):
             "time as plain text before the call."
         )
     )
-    success: bool = Field(description="True only if the goal was fully achieved and you verified the result.")
     needs_from_user: Annotated[str, StringConstraints(strip_whitespace=True)] | None = Field(
         default=None,
         description=(
@@ -285,9 +289,15 @@ def secret_asked(question: str) -> tuple[str, str] | None:
 
 
 class AskUserArgs(ToolArgs):
-    question: str = Field(description="One precise question. Only ask what you cannot find out or decide yourself.")
+    question: str = Field(
+        description="One short, precise question. Only ask what you cannot find out or decide yourself."
+    )
     options: list[Option] | None = Field(
-        default=None, description="Answers to pick from; the user may also write their own."
+        default=None,
+        description=(
+            "Two to four short answers to pick from, built from what you know of the user; they pick one with a tap "
+            "or write their own."
+        ),
     )
     multiple: bool = Field(default=False, description="True if several may be chosen.")
     wait: bool = Field(
@@ -319,6 +329,8 @@ def _ask_user_tool() -> RegisteredTool:
             "question": args.question,
             "options": [option.model_dump() for option in options],
             "multiple": args.multiple,
+            # Asked while the run works, not left as it ends (item 2457): the chat draws it as its choice card.
+            MID_RUN_KEY: True,
         }
         # Where the run chooses (item 508), a question asked without wait is left as one nobody answers during the run
         # is: the answer reaches the run as the user's message while it works (``RunManager.decide``).
@@ -346,8 +358,10 @@ def _ask_user_tool() -> RegisteredTool:
         description=(
             "Ask the user a question. With wait, the result is their answer. Without it the question stays on the "
             "chat for them and you go on: the result says so, and their answer comes to you later as their message. "
-            "In a run nobody watches the question is always left for the user. Use sparingly: prefer deciding "
-            "yourself. A question that asks for a secret (a password, a key, a code from their phone) is refused: "
+            "In a run nobody watches the question is always left for the user. Ask only when judgement says so: the "
+            "request leads to materially different outcomes, a wrong guess would waste real work, and neither memory "
+            "nor the conversation settles it. A clear request, small talk or a choice you can make yourself is never "
+            "asked about. A question that asks for a secret (a password, a key, a code from their phone) is refused: "
             "ask_secret is the card for those."
         ),
         args_model=AskUserArgs,
@@ -719,16 +733,20 @@ class AskSecretArgs(ToolArgs):
     label: str = Field(min_length=1, max_length=120, description="The card's title: what it is and its least access.")
     why: str = Field(min_length=1, max_length=1500, description="Why you need it, and how to make it, step by step.")
     fields: list[SecretField] = Field(
-        default_factory=list, max_length=4, min_length=0, description="Instead of name: 2-4 that go together."
+        default_factory=list,
+        max_length=4,
+        min_length=0,
+        description="Instead of name: 1-4 on one card, each its own name.",
     )
     replace: bool = Field(default=False, description="True to ask again for one this chat holds that is wrong.")
 
     @model_validator(mode="after")
     def _one_shape(self) -> Self:
-        if (self.name == "") == (not self.fields):
-            raise ValueError("give either name (one secret) or fields (several), not both")
-        if len(self.fields) == 1:
-            raise ValueError("fields are for 2 to 4 that go together; one secret takes name")
+        # A model that writes one field in fields means one secret, as name does (item 2411: 7 of 9 calls refused).
+        if self.name == "" and not self.fields:
+            raise ValueError("name the secret: name for one, or fields for 1 to 4 on one card")
+        if self.name != "" and self.fields:
+            raise ValueError("give either name or fields, not both: a field of fields has its own name")
         return self
 
 

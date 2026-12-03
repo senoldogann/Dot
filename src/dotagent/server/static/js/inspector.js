@@ -671,6 +671,13 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
     scrollToSection(id);
   }
 
+  function endPeek() {
+    if (peeking) {
+      peeking = false;
+      arrange();
+    }
+  }
+
   /** Show the section `id`, scrolled to: beside the conversation, or in the drawer opened for it (the buttons of a
    * phone's bar and the line over its composer, items 295 and 297). A section the reader hid is shown again, as the
    * reader asked for it. */
@@ -797,6 +804,7 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
     isShown,
     openSection,
     peekSection,
+    endPeek,
     showFile,
     restoreFile,
     dispose: () => {

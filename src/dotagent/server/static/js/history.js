@@ -13,11 +13,12 @@ import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { ROUTINE_SOURCES } from "./routinewords.js";
 import { pageCard } from "./pageframe.js";
 import { prose } from "./prose.js";
-import { reportNote } from "./reportnote.js";
+import { reportNote, workReportNote } from "./reportnote.js";
+import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
-import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, narrates, pictureCard, toolRow } from "./tools.js";
+import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, toolRow } from "./tools.js";
 import { firstWordsPhrase } from "./workstatus.js";
 
 // The runs of a chat read at a time (item 2115): a long chat opens with its newest page and the "Load earlier activity"
@@ -267,6 +268,10 @@ function drawFlow(past, flow, asked, events, reactions) {
       files = event.data.files;
     } else if (event.kind === "picks" && message !== null) {
       picks = event.data;
+    } else if (event.kind === "steer" && workReportOf(event.data) !== null) {
+      // A work order that came back (item 2451) is Dot's note, folded, as on the run's own page.
+      batch = null;
+      blocks.push({ report: workReportOf(event.data) });
     } else if (event.kind === "steer") {
       // Dot's note about a reaction of yours (item 586) is no line of the conversation, as on the run's own page: the
       // chips under the message say what you put on it.
@@ -334,7 +339,8 @@ function drawFlow(past, flow, asked, events, reactions) {
       const entry = open.get(event.data.call_id);
       if (entry !== undefined) {
         entry.row.finish(event.data);
-        if (!event.data.ok) {
+        // A call a rule sent another way (item 2452) did not fail, as on the run's own page.
+        if (!event.data.ok && event.data.steered !== true) {
           entry.batch.failed += 1;
         }
         open.delete(event.data.call_id);
@@ -372,6 +378,8 @@ function drawFlow(past, flow, asked, events, reactions) {
       ? besideLine(block.beside)
       : block.noted !== undefined
       ? chatNoteLine(block.noted)
+      : block.report !== undefined
+      ? workReportNote(block.report)
       : block.steer !== undefined
       ? steerMessage(block, block === reactedTo ? reaction : null)
       : block.kept !== undefined
@@ -513,7 +521,9 @@ function turn(past, editFromHereOf, known, signal, reactions) {
     // draws it: its outcome is not verified either way, so the needs are not told by the outcome.
     const unverifiedNeeds = isUnverified(past.status, past.end_reason) && needs !== "";
     const sources = sourcesRow(events);
-    if (!waits && !unverifiedNeeds && sources === null) {
+    // The pictures the run made, in one strip under its answer (item 2432).
+    const pictures = madePictures(past.id, events);
+    if (!waits && !unverifiedNeeds && sources === null && pictures.length === 0) {
       return;
     }
     keepPlace(answer, () => {
@@ -532,6 +542,7 @@ function turn(past, editFromHereOf, known, signal, reactions) {
       if (sources !== null) {
         answer.querySelector(":scope > .answer-foot")?.before(sources);
       }
+      showPictures(answer, pictures);
     });
   };
   const asked = followsReaction(past) || past.source === WELCOME_SOURCE

@@ -40,14 +40,24 @@ from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.gate import RunGate, SiteLocks
 from dotagent.agent.loop import record_refusals
 from dotagent.agent.manager import RunManager
+from dotagent.agent.progress import can_ask_user, declines_questions
+from dotagent.agent.prompt import (
+    WHEN_TO_ASK,
+    WHEN_TO_ASK_LEAN,
+    PromptInputs,
+    build_system_prompt,
+    collect_prompt_inputs,
+    unasked,
+)
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
-from dotagent.config import AppConfig, PaceConfig, load_default_config
+from dotagent.config import AppConfig, PaceConfig, PromptStyle, load_default_config
 from dotagent.core.errors import ApprovalRejected, PolicyDenied
 from dotagent.core.outcomes import StepTally
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.events import EventBus
+from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.router import parse_model_ref
 from dotagent.mcp.naming import exposed_name
 from dotagent.mcp.types import McpCatalogue, McpResource, McpTool, ToolHints
@@ -64,6 +74,7 @@ from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, Thread
 from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool, ok, refuse
 from dotagent.tools.context import ToolContext
 from dotagent.tools.mcp import build_mcp_tools
+from dotagent.tools.meta import ASK_USER_TOOL
 from dotagent.tools.registry import ToolRegistry, build_registry
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -1393,16 +1404,24 @@ class _PostArgs(ToolArgs):
     label: str = Field(description="The control to press.")
 
 
-_BROWSER_FLAGS: dict[str, tuple[str, ...]] = {"Post": ("public_post",), "Pay now": ("financial",), "Save": ()}
+_BROWSER_FLAGS: dict[str, tuple[str, ...]] = {
+    "Post": ("public_post",),
+    "Pay now": ("financial",),
+    "Save": (),
+    "Like": (),
+}
 
 
 # What the stand-in browser's press says it saw: its one step held (item 2096 reads it as the look after the act).
 _SEEN: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=0)
+# What it says of a press of "Like": the step went through with nothing checked, an act only a later look can prove.
+_UNSEEN: StepTally = StepTally(verified=0, contradicted=0, uncertain=0, not_checked=1, failed=0)
 
 
 def _fake_browser() -> RegisteredTool:
     """A browser that presses nothing: it classifies a press by the control's label, as the real one does, and says
-    that it saw the press take, as the real one's tally does for a step whose check held (item 1744)."""
+    that it saw the press take, as the real one's tally does for a step whose check held (item 1744), but of "Like",
+    whose step it says went through with nothing checked."""
 
     def classify(args: _PostArgs, ctx: ToolContext) -> ActionInfo:
         return ActionInfo(
@@ -1415,7 +1434,8 @@ def _fake_browser() -> RegisteredTool:
         )
 
     async def run(args: _PostArgs, ctx: ToolContext) -> Any:
-        return ToolResult(text=f"pressed {args.label}", images=(), is_error=False, tally=_SEEN)
+        tally: StepTally = _UNSEEN if args.label == "Like" else _SEEN
+        return ToolResult(text=f"pressed {args.label}", images=(), is_error=False, tally=tally)
 
     return make_tool(
         name="browser_act",
@@ -1606,11 +1626,15 @@ async def test_a_yolo_or_free_run_asks_about_the_payment_alone(
 async def test_a_run_that_never_looks_at_its_act_ends_not_verified_and_asks_nothing(
     loop_factory: Callable[..., Any], approvals: ApprovalMode, free: bool
 ) -> None:
-    """Item 2096 changes the end a run reaches, not what it may do: a yolo or free run that writes a file and finishes
-    without a look is sent back once and then ends not verified, its answer kept, and neither the reminder nor the end
-    asks the owner anything."""
+    """Item 2096 changes the end a run reaches, not what it may do: a yolo or free run that presses a control of a page
+    and finishes without a look is sent back once and then ends not verified, its answer kept, and neither the reminder
+    nor the end asks the owner anything. Its file write is no such act: ``write_file`` reads its file back (item
+    2568)."""
     loop: Loop = await loop_factory(
-        [*_script(_turn("write_file", path="note.txt", content="hi")), _turn("finish", answer="Done.", success=True)],
+        [
+            *_script(_turn("write_file", path="note.txt", content="hi"), _turn("browser_act", label="Like")),
+            _turn("finish", answer="Done.", success=True),
+        ],
         free,
     )
     run: RunRecord = await _start(loop, approvals)
@@ -1810,3 +1834,23 @@ async def test_a_refused_call_tried_again_ends_the_run_and_the_step_after_it_nev
     assert results and results[-1].data["refused"] is True, results[-1].data
     assert ended.status == "failed" and ended.result is not None
     assert "neither retried nor gone round" in ended.result
+
+
+@pytest.mark.parametrize("style", ["full", "lean"])
+@pytest.mark.parametrize(("approvals", "free"), [("yolo", False), ("ask", True)])
+def test_a_yolo_or_free_run_is_never_told_to_ask_what_the_owner_means(
+    style: PromptStyle, approvals: ApprovalMode, free: bool
+) -> None:
+    """Item 2456's rule of when to ask what the owner means is said only to a run that can ask: a yolo run, and every
+    run while free mode is on, is told to decide instead, so the rule makes none of them ask anything new."""
+    assert declines_questions(approvals, free) and not can_ask_user("ui", None, approvals, free)
+    inputs: PromptInputs = collect_prompt_inputs(
+        "task", "ui", "aggressive", approvals, "leave", False, False, Path("/tmp/work"), [], 0,
+        ["shell", ASK_USER_TOOL], [], 0, [], None, (), (), None, style, NO_HARNESS,
+    )  # fmt: skip
+    told: str = build_system_prompt(unasked(inputs))
+    assert WHEN_TO_ASK not in told and WHEN_TO_ASK_LEAN not in told
+    assert "ask once" not in told
+    assert "Nobody is asked what they mean in this run" in told
+    asking: str = build_system_prompt(inputs)
+    assert (WHEN_TO_ASK_LEAN if style == "lean" else WHEN_TO_ASK) in asking, "a run that can ask is told when"

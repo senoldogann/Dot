@@ -395,7 +395,10 @@ def _delete_tool() -> RegisteredTool:
 
     return make_live_tool(
         name="schedule_delete",
-        description="Delete a schedule by its id, for example because it is no longer wanted or to replace it.",
+        description=(
+            "Delete a schedule by its schedule_id, the id schedule_list shows, for example because it is no longer "
+            "wanted or to replace it."
+        ),
         args_model=DeleteArgs,
         modes=ACTING_MODES,
         parallel_safe=False,

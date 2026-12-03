@@ -23,12 +23,12 @@ from dotagent.desktop.safety import (
     step_role,
     window_role,
 )
-from dotagent.desktop.types import AppInfo, Step
+from dotagent.desktop.types import AppInfo, Point, Step
 from dotagent.help.apps import app_identities
 from dotagent.policy.elements import Element, StepAssessment
 from dotagent.policy.engine import auto_review
 from dotagent.policy.types import ActionInfo
-from dotagent.tools.apple import secrets_reason
+from dotagent.tools.apple import secrets_reason, unescaped
 from dotagent.tools.desktop import _bundle_of, _on_the_sealed_system_volume
 
 
@@ -197,6 +197,35 @@ def test_keys_for_a_ref_go_only_to_its_application_when_it_holds_the_keyboard(
     assert sent == [text]
 
 
+def test_typing_stops_at_the_key_where_another_application_takes_the_keyboard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A text typed key by key into Notes, and Terminal takes the keyboard after the first keys (item 2527): the rest
+    of the text, its line breaks included, would have gone to Terminal's shell without its own review. The keys are
+    made as for real and only their posting is held here; none is posted once Terminal is in front."""
+    posted: list[object] = []
+    fronts: list[int] = [101, 202]
+    monkeypatch.setattr(hid.Quartz, "CGEventPost", lambda tap, event: posted.append(event))
+    monkeypatch.setattr(apps, "frontmost_pid", lambda: fronts.pop(0) if len(fronts) > 1 else fronts[0])
+    monkeypatch.setattr(actions.screen, "pointer_location", lambda: Point(x=600, y=400))
+    monkeypatch.setattr(actions, "_field_of", lambda env, ref: None)
+    text: str = "echo one\nrm -rf build\n"
+    step: Step = Step(action="type", text=text)
+    inspection: Inspection = Inspection(
+        context=StepContext(
+            role="other", app="Notes", element=Element(role="AXTextArea", name="Body"), secure=False, line=None
+        ),
+        target='text area "Body" in Notes',
+        pid=101,
+    )
+    every: int = len(hid.text_events(None, text))
+    with pytest.raises(DesktopError, match="Terminal took the keyboard focus while the text was typed") as raised:
+        actions._type(_notes_env(tmp_path, 101), step, inspection)
+    assert raised.value.context == {"pid": 202, "expected_pid": 101}
+    # One look at the front before the first keys, one after the first few: those keys went, and the rest did not.
+    assert 0 < len(posted) < every
+
+
 @pytest.mark.parametrize(
     ("script", "reaches"),
     [
@@ -216,12 +245,58 @@ def test_keys_for_a_ref_go_only_to_its_application_when_it_holds_the_keyboard(
         ('tell application "System Events" to get name of application process "Finder"', False),
         ("var app = Application.currentApplication(); app.includeStandardAdditions = true", False),
         ('display dialog "Change your passwords today"', False),
+        # Item 2531: a JavaScript target made of parts or spelled with escapes is computed or read as it runs.
+        ('Application("System Events").processes.byName("1Pass"+"word").windows[0].entireContents()', True),
+        ('Application("1Pass" + "word").activate()', True),
+        ('Application("1Pass".concat("word")).activate()', True),
+        ('Application(["1Pass", "word"].join("")).activate()', True),
+        ('Application("Bit\\u0077arden").activate()', True),
+        ('Application("\\u{42}itwarden").activate()', True),
+        ('Application("\\x42itwarden").activate()', True),
+        ("Application('\\102itwarden').activate()", True),
+        ("Application('Bit\\warden').activate()", True),
+        # Strings joined into a name through a neighbouring entry point, and in AppleScript.
+        (
+            'Application("System Events").applicationProcesses.byName("1Pass" + "word").windows[0].entireContents()',
+            True,
+        ),
+        ('Application("System Events").processes.whose({name: "1Pass" + "word"})[0].windows[0].entireContents()', True),
+        (
+            'tell application "System Events" to get entire contents of window 1 of process ("1Pass" & "word")',
+            True,
+        ),
+        ('Application("System Events").processes.whose({name: "Pass".concat("words")})[0].windows()', True),
+        # A name joined after another string of the same run (the second review of item 2531).
+        (
+            'tell application "System Events" to get windows of (processes whose name is in {"Finder", "Pass" & '
+            '"words"})',
+            True,
+        ),
+        (
+            'Application("System Events").processes.whose({bundleIdentifier: ["x", "com.agilebits." + '
+            '"onepassword7"]})',
+            True,
+        ),
+        ('tell application "Notes" to make new note with properties {name:"1", body:"Pass word"}', False),
+        ('Application( "Finder" ).activate()', False),
+        ("Application(`Finder`).activate()", False),
+        ('Application("System Events").processes["Safari"].windows()', False),
+        ('Application("System Events").processes.byName( "Safari" ).windows()', False),
     ],
 )
 def test_a_script_that_names_or_computes_a_password_manager_reaches_secrets(script: str, reaches: bool) -> None:
     """The code review's Y10: only ``tell application "X"`` was read, so ``tell app``, a bundle id, a process of System
     Events or a target the script computes drove a password manager with no question."""
     assert (secrets_reason(script, {}) is not None) is reaches, secrets_reason(script, {})
+
+
+def test_a_literals_escapes_are_read_as_javascript_reads_them() -> None:
+    """What a string names once its escapes are read (item 2531), and AppleScript's own escapes read the same."""
+    assert unescaped("\\u0031Pass\\x77ord") == "1Password"
+    assert unescaped("\\u{1F600}") == "\U0001f600" and unescaped("\\u{110000}") == "\\u{110000}"
+    assert unescaped("\\061P\\assword") == "1Password"
+    assert unescaped('say \\"hi\\" \\\\ done') == 'say "hi" \\ done'
+    assert unescaped("line\\\nnext") == "linenext"
 
 
 def test_an_application_a_script_names_is_known_by_its_bundle_id(tmp_path: Path) -> None:

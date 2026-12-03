@@ -205,6 +205,8 @@ async def test_a_run_that_gets_nowhere_climbs_the_ladder_and_is_stopped_with_wha
     assert _offered(consult) == {PROGRESS_TOOL}
     assert "Write summary.md" in _said(consult)
     assert "The same step ran 4 times in a row" in _said(consult)
+    # The owner's words stand apart from the digest (item 2533).
+    assert "<<OWNER'S WORDS" in _said(consult)
     assert played.stalls[2]["diagnosis"] == "It reads notes.txt again and again although it already has the text."
     assert played.stalls[2]["next_steps"] == ["Write summary.md from the text of notes.txt now."]
     assert "1. Write summary.md from the text of notes.txt now." in _said(played.steps[13])

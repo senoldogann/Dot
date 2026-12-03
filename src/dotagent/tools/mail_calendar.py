@@ -280,7 +280,7 @@ def build_mail_calendar_tools() -> tuple[RegisteredTool, ...]:
         )
         return _fenced(
             f"{source}: {_counted(len(found.messages), 'message')} {what}, times in {zone.key}.{cut} Read one whole "
-            f"with {MAIL_READ_TOOL} and its id.",
+            f"with {MAIL_READ_TOOL}, its id as message_id.",
             source,
             body,
         )

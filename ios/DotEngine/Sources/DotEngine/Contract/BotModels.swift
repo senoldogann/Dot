@@ -24,12 +24,16 @@ public struct AgentRecord: Codable, Sendable, Hashable, Identifiable {
     public let look: AgentLook?
     public let pausedAt: Double?
     public let refuses: String?
+    /// When the owner hid the bot from the lists (item 2465, on any device); `nil` for one in sight and from an older
+    /// daemon.
+    public var hiddenAt: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, role, instructions, model, effort, approvals, tools, look, refuses
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case pausedAt = "paused_at"
+        case hiddenAt = "hidden_at"
     }
 
     public init(
