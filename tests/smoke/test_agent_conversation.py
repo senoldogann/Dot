@@ -397,3 +397,66 @@ async def test_a_phone_opens_an_agent_as_a_chat_and_goes_back_to_the_chats(
             await context.close()
         finally:
             await browser.close()
+
+
+async def test_the_bots_menu_opens_with_the_agents_read_as_it_was_pressed(
+    served: tuple[RunManager, httpx.AsyncClient],
+) -> None:
+    """Item 2471: the bots menu reads the agents as it opens, and only the newest reading draws. A reading that began
+    while the menu's own was on its way (a run's end, a change of a bot) left the menu with the list of before its
+    press: an entry with a chat led to its page (main's browser run 47000517237), or to an older chat. The menu now
+    opens once the newest reading has drawn. The reads are held so that the newer one begins between the menu's agents
+    and its teams."""
+    manager, client = served
+    made = await client.post("/api/agents", json={**_AGENT, "name": "Courier"})
+    assert made.status_code == 201, made.text
+    agent_id: str = made.json()["id"]
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        try:
+            page: Page = await _opened(browser, client, f"/agents/{agent_id}")
+            await expect(page.get_by_role("textbox", name="Message")).to_be_visible()
+            # While the chat starts and ends, the sidebar's readings of the agents fail: it knows the bot with no chat.
+            opening: bool = False
+            agents_read: int = 0
+            newer_asked: asyncio.Event = asyncio.Event()
+            newer_held: asyncio.Event = asyncio.Event()
+            teams_held: asyncio.Event = asyncio.Event()
+
+            async def agents(route: Route) -> None:
+                nonlocal agents_read
+                if not opening:
+                    await route.abort()
+                    return
+                agents_read += 1
+                if agents_read > 1:
+                    newer_asked.set()
+                    await newer_held.wait()
+                await route.continue_()
+
+            async def teams(route: Route) -> None:
+                if opening:
+                    await teams_held.wait()
+                await route.continue_()
+
+            await page.route("**/api/agents", agents)
+            await page.route("**/api/teams", teams)
+            first: str = await _sent_from_page(manager, page, "Carry this over")
+            opening = True
+            # The menu's own reading: its agents answer (the chat is in them), its teams are held.
+            async with page.expect_response(re.compile(r"/api/agents$")):
+                await page.get_by_role("button", name="Your bots", exact=True).click()
+            # A newer reading begins (a page that changed a bot says so), and its agents are held.
+            await page.evaluate("window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
+            async with asyncio.timeout(10):
+                await newer_asked.wait()
+            teams_held.set()
+            await page.wait_for_timeout(300)
+            newer_held.set()
+            entry: Locator = page.get_by_role("menu", name="Your bots").get_by_role(
+                "menuitem", name=re.compile("^Courier")
+            )
+            await entry.click()
+            await expect(page).to_have_url(re.compile(f"#/runs/{first}$"))
+        finally:
+            await browser.close()

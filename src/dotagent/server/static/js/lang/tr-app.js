@@ -1307,6 +1307,7 @@ export const TR_APP = {
   // sidebar.js
   "sidebar.activity": "Etkinlik",
   "sidebar.chats": "Sohbetler",
+  "sidebar.resize": "Kenar çubuğu genişliği",
   "sidebar.sidebar": "Kenar çubuğu",
   // skilldiff.js
   "skilldiff.learnedFromATask": "Bir görevden öğrenildi",

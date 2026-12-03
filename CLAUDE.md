@@ -35,7 +35,8 @@ compile, once). The other macOS jobs (the gate's macOS unit and smoke tests, the
 parts, ios.yml's short set) run on the push to main that merges it, each when the files changed since main was last
 green can affect it (`scripts/python_ci.py`, `scripts/browser_ci.py`, ios.yml's paths; a decision that fails runs
 everything). So `main`'s macOS run is where a break only macOS shows is seen: the issue "main is red on macOS" says
-so (item 1899), and a red `main` is fixed before anything else is merged. The owner's Dot is updated only from a
+so (item 1899), and a red `main` is fixed before anything else is merged (a browser-suite red whose failed tests
+each passed in another attempt at the commit is flaky and holds no merge, item 2477). The owner's Dot is updated only from a
 commit `uv run python scripts/main_macos_green.py check` says is green. The whole browser suite (four parallel shards,
 about half an hour) and the iPhone suite run each night and when asked (`gh workflow run browser.yml` or `ios.yml --ref <branch>`, a branch's macOS run before its pull
 request merges). `-n auto` spreads the tests over the Mac's cores.
@@ -110,7 +111,8 @@ A change that takes days is many pushes, each waiting on the review and the gate
   macOS job, item 1886) and two pull requests that pass alone and break `main` together. A run of `main` shown as
   cancelled before it began was replaced by a newer waiting one (item 1011),
   whose run checks that merge too. A red `main` is fixed before anything else is merged: `scripts/merge_pr.py`
-  refuses to merge over it (item 2100), but the pull request whose body says `Fixes-main-red: <run id>` for a run
+  refuses to merge over it (item 2100; a browser-suite red whose failed tests all passed in another attempt at the
+  same commit does not hold merges, item 2477), but the pull request whose body says `Fixes-main-red: <run id>` for a run
   that is red now.
 - **A test a change weakens says why (item 2100).** A removed or changed assertion, a removed test, a new skip,
   xfail, rerun or raised timeout is named, file by file, in a `Test-change:` line of a commit's body, with what the old

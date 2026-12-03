@@ -132,6 +132,11 @@ class UserInput(FrozenModel):
     # ``steer`` event names the question for a page to draw it once. A kept step's note names its question too
     # (item 482) and is drawn as Dot's words.
     answers_question: bool = False
+    # The owner's own words of an answer to a question or a kept step (``question_id``), and where they gave it from
+    # (item 2463): what goes to the chat's queue when the answer reached the run too late for it to read, as the card
+    # may not hold them yet.
+    answer: str = ""
+    answered_by: str = ""
 
     def owners_own(self) -> bool:
         """Whether these are the owner's own words: a message, the answer to a question, or a queued message they sent

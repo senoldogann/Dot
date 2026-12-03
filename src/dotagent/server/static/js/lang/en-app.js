@@ -1306,6 +1306,7 @@ export const EN_APP = {
   // sidebar.js
   "sidebar.activity": "Activity",
   "sidebar.chats": "Chats",
+  "sidebar.resize": "Sidebar width",
   "sidebar.sidebar": "Sidebar",
   // skilldiff.js
   "skilldiff.learnedFromATask": "Learned from a task",
