@@ -55,7 +55,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
-from dotagent.store.endings import RESULT_RESTARTED, RESULT_SHUTDOWN
+from dotagent.store.endings import RESULT_NOT_STARTED, RESULT_RESTARTED, RESULT_SHUTDOWN
 from dotagent.store.models import NO_PICKS, EventRecord, QueuedMessage, RunRecord, RunStatus, ThreadRecord
 from dotagent.tools.shell import read_login_env
 
@@ -1266,3 +1266,46 @@ async def test_a_claim_the_store_refused_to_end_is_ended_by_the_chats_next_start
         assert await runtime.store.claim_owners() == []
         await model.release()
         assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_a_queued_message_whose_start_the_store_refused_is_held_and_starts_once(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2523: a write the start of a queued message makes (here, the clearing of a mark its chat kept, item 952)
+    that the store refuses comes before the run is under way: the run is ended as one that never started, its model is
+    never asked, and the message stays first in the held queue. Resumed, it starts once."""
+    model: _GatedModel = _GatedModel()
+    async with _session(login_env, model) as (runtime, manager):
+        run: RunRecord = await _start(manager)
+        await _queue(manager, run, SUMMARY, "yolo")
+        clear = runtime.store.clear_thread_taint
+        refused: list[str] = []
+
+        async def marked(thread_id: str) -> bool:
+            return True
+
+        async def refused_once(thread_id: str) -> None:
+            if not refused:
+                refused.append(thread_id)
+                raise StoreError("the database refused the write", {"method": "clear_thread_taint"})
+            await clear(thread_id)
+
+        monkeypatch.setattr(runtime.store, "thread_tainted", marked)
+        monkeypatch.setattr(runtime.store, "clear_thread_taint", refused_once)
+        async with _changes(runtime) as changes:
+            await model.release()
+            await _held(changes, runtime, run)
+        unstarted: RunRecord = (await runtime.store.list_runs(1, run.thread_id))[0]
+        assert (unstarted.goal, unstarted.status, unstarted.result) == (SUMMARY, "failed", RESULT_NOT_STARTED)
+        assert [text for _, text in await _queued(runtime, run)] == [SUMMARY]
+        async with _changes(runtime) as changes, asyncio.timeout(WAIT_S):
+            await manager.resume_queue(run.thread_id)
+            while (again := (await runtime.store.list_runs(1, run.thread_id))[0]).id == unstarted.id:
+                await changes.get()
+        await model.release()
+        assert (await _ended(manager, again.id)).status == "done"
+        assert await _queued(runtime, run) == []
+        driven: list[RunRecord] = [
+            each for each in await runtime.store.list_runs(10, run.thread_id) if each.result != RESULT_NOT_STARTED
+        ]
+        assert [each.goal for each in driven] == [SUMMARY, GOAL]
