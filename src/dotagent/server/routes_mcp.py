@@ -658,6 +658,10 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         found: tuple[McpServerConfig, McpOrigin] | None = servers.get(config.name)
         if found is not None and found[1] != "connected":
             raise RunConflict(_TAKEN_NAME, {"server": config.name, "set_up": found[1]})
+        if from_a_phone(request.scope) and found is not None and not _same_server(found[0], config):
+            # A phone adds a service of the list again, never in place of another server of that name the owner added
+            # on the Mac (the security review of item 2459).
+            refuse_from_a_phone(request.scope, "replace a connected app added on the Mac")
         current: _Try | None = tries.get(config.name)
         if current is not None and current.running():
             raise RunConflict("Dot is trying this server already", {"server": config.name})

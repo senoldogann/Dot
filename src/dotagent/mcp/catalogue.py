@@ -122,6 +122,10 @@ class McpService(FrozenModel):
     setup: str | None = None
     allow: tuple[str, ...] = ()
     mac_callback_only: bool = False
+    # A service that can move the owner's money (payments, banking, cards): a paired phone may not add it, as a phone
+    # stolen unlocked could connect Dot to the owner's accounts through its browser's signed-in sessions; it is added on
+    # the Mac (the security review of item 2459). Payments still wait for the owner's yes either way (item 2140).
+    moves_money: bool = False
 
     @property
     def kind(self) -> ServiceKind:
@@ -158,14 +162,15 @@ def phone_may_add(service: McpService) -> bool:
     """Whether a paired phone may add ``service`` (item 2459): one reached at its address, that signs in in the owner's
     browser with the client Dot registers itself, and takes no key and no client of the owner's. Its server runs no
     command on this Mac and nothing the phone sends is kept but the service's name; the sign-in's code is traded for
-    tokens by the daemon, which keeps them. A service whose sign-in comes back to this Mac alone, a key, a client of the
-    owner's, a command and an address of the owner's own are still added on the Mac (item 678)."""
+    tokens by the daemon, which keeps them. A service whose sign-in comes back to this Mac alone, one that moves money,
+    a key, a client of the owner's, a command and an address of the owner's own are added on the Mac (item 678)."""
     return (
         service.url is not None
         and service.signs_in
         and not service.secrets
         and service.owner_client is None
         and not service.mac_callback_only
+        and not service.moves_money
     )
 
 
@@ -408,6 +413,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look up and manage customers, payments, invoices and products in Stripe.",
         url="https://mcp.stripe.com",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="todoist",
@@ -908,6 +914,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look up and manage invoices, orders, payments, subscriptions and disputes in PayPal.",
         url="https://mcp.paypal.com/mcp",
         signs_in=True,
+        moves_money=True,
     ),
     # Item 535: those that sign in, each taken through Dot's sign-in to the service's own page (the docstring).
     McpService(
@@ -946,6 +953,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look into your Plaid team's dashboard: Link conversion, the health of its Items and its API usage.",
         url="https://api.dashboard.plaid.com/mcp/sse",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="railway",
@@ -1285,6 +1293,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look at your Mercury bank accounts, balances and transactions.",
         url="https://mcp.mercury.com/mcp",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="ramp",
@@ -1292,6 +1301,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look into your Ramp cards, transactions, bills and spend.",
         url="https://mcp.ramp.com/mcp",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="greenhouse",

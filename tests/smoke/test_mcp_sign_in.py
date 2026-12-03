@@ -747,6 +747,7 @@ async def test_a_phone_adds_a_service_of_the_list_signs_in_on_its_own_and_is_sen
         id="phoned", name="Phoned", does="A service a phone adds.", url=f"{world.signed}/mcp", signs_in=True
     )
     mac_alone: McpService = phoned.model_copy(update={"id": "mac-alone", "mac_callback_only": True})
+    money: McpService = phoned.model_copy(update={"id": "money", "moves_money": True})
     keyed: McpService = McpService(
         id="keyed-remote",
         name="Keyed",
@@ -755,28 +756,45 @@ async def test_a_phone_adds_a_service_of_the_list_signs_in_on_its_own_and_is_sen
         headers={"Authorization": "Bearer ${KEYED_TOKEN}"},
         secrets=(ServiceSecret(name="KEYED_TOKEN", label="Token", help=None),),
     )
-    monkeypatch.setattr(routes_mcp, "MCP_SERVICES", (*MCP_SERVICES, phoned, mac_alone, keyed))
+    monkeypatch.setattr(routes_mcp, "MCP_SERVICES", (*MCP_SERVICES, phoned, mac_alone, keyed, money))
     async with _client(world) as client:
         phone: dict[str, str] = {"Authorization": f"Bearer {await _phone_key(client)}"}
         services: list[dict[str, object]] = (await client.get("/api/mcp/servers", headers=phone)).json()["services"]
         flags: dict[object, object] = {one["id"]: one["phone"] for one in services}
-        assert (flags["phoned"], flags["mac-alone"], flags["keyed-remote"], flags["linear"]) == (
+        assert (flags["phoned"], flags["mac-alone"], flags["keyed-remote"], flags["linear"], flags["money"]) == (
             True,
             False,
             False,
             True,
+            False,
         )
+        # The payment services of the list are added on the Mac alone.
+        assert not any(flags[name] for name in ("stripe", "paypal", "plaid", "mercury", "ramp"))
         refused: list[dict[str, object]] = [
             {"service": "mac-alone", "name": None, "address": None},
             {"service": "keyed-remote", "name": None, "address": None, "secrets": {"KEYED_TOKEN": "k"}},
             {"service": None, "name": "mine", "address": f"{world.open}/mcp"},
             {"service": "phoned", "name": "renamed", "address": None},
+            {"service": "money", "name": None, "address": None},
         ]
         for body in refused:
             answer: httpx.Response = await client.post(
                 "/api/mcp/servers", json={**body, "origin": PHONE_ORIGIN, "back": "app"}, headers=phone
             )
             assert answer.status_code == 403 and "a phone cannot" in answer.json()["message"], (body, answer.text)
+        # A server the owner added on the Mac under a service's name is never replaced from a phone.
+        on_mac: httpx.Response = await client.post(
+            "/api/mcp/servers",
+            json={"service": None, "name": "linear", "address": f"{world.open}/mcp", "origin": world.dot},
+        )
+        assert on_mac.status_code == 200, on_mac.text
+        replaced: httpx.Response = await client.post(
+            "/api/mcp/servers",
+            json={"service": "linear", "name": None, "address": None, "origin": PHONE_ORIGIN, "back": "app"},
+            headers=phone,
+        )
+        assert replaced.status_code == 403 and "a phone cannot" in replaced.json()["message"], replaced.text
+        assert (await client.delete("/api/mcp/servers/linear")).status_code == 200
         added: httpx.Response = await client.post(
             "/api/mcp/servers",
             json={"service": "phoned", "name": None, "address": None, "origin": PHONE_ORIGIN, "back": "app"},
