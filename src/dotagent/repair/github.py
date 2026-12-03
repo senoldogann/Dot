@@ -81,12 +81,14 @@ def human_paths(review: str) -> tuple[str, ...]:
 
 def needs_the_owner(files: Sequence[str], paths: Sequence[str]) -> tuple[str, ...]:
     """The ``files`` of a change that are under ``paths`` (:func:`human_paths`): in a folder of them, one of them, or
-    matching one as a pattern."""
+    matching one as a pattern, ignoring case while keeping the original names."""
     return tuple(
         name
         for name in files
         if any(
-            name.startswith(path) if path.endswith("/") else (name == path or fnmatch.fnmatch(name, path))
+            name.casefold().startswith(path.casefold())
+            if path.endswith("/")
+            else (name.casefold() == path.casefold() or fnmatch.fnmatchcase(name.casefold(), path.casefold()))
             for path in paths
         )
     )
