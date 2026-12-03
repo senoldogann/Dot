@@ -50,6 +50,7 @@ _FAMILIES: dict[str, str] = {
     "auth-status": "dotagent.cli_models",
     "models-profile": "dotagent.cli_profile",
     "doctor": "dotagent.cli_doctor",
+    "updates": "dotagent.cli_doctor",
     "health": "dotagent.cli_health",
     "setup": "dotagent.cli_setup",
     "reflect": "dotagent.cli_reflect",
@@ -100,6 +101,7 @@ _FAMILIES: dict[str, str] = {
     "hooks-rotate": "dotagent.cli_hooks",
     "hooks-remove": "dotagent.cli_hooks",
     "mcp-list": "dotagent.cli_mcp",
+    "import": "dotagent.cli_import",
     "skills-list": "dotagent.cli_skills",
     "skills-lint": "dotagent.cli_skills_lint",
     "skills-versions": "dotagent.cli_playbooks",
@@ -244,6 +246,11 @@ def build_parser() -> argparse.ArgumentParser:
     auth_commands.add_parser("status", help="show which API keys are present")
 
     commands.add_parser("doctor", help="check the setup")
+    commands.add_parser(
+        "updates",
+        help="check now the programs Dot keeps up to date (Claude Code, OpenCode, Firecrawl Local) and the packages it "
+        "pins, and say where each stands; installs nothing",
+    )
     commands.add_parser(
         "health", help="the health report of the last 24 hours, as Dot makes it each night; reads only (item 2486)"
     )
@@ -488,6 +495,17 @@ def build_parser() -> argparse.ArgumentParser:
     hooks_rotate.add_argument("hook_id", help="the id shown by 'dotx hooks list'")
     hooks_remove = hooks_commands.add_parser("remove", help="delete a hook")
     hooks_remove.add_argument("hook_id", help="the id shown by 'dotx hooks list'")
+
+    bring = commands.add_parser(
+        "import",
+        help="bring skills, MCP servers and notes from Claude Code, OpenClaw or Hermes into Dot",
+    )
+    bring.add_argument("source", choices=("claude-code", "openclaw", "hermes"))
+    bring.add_argument(
+        "--apply",
+        action="store_true",
+        help="write what was found; without it, only print what would be imported",
+    )
 
     mcp = commands.add_parser("mcp", help="the MCP tool servers that Dot connects to")
     mcp_commands = mcp.add_subparsers(dest="mcp_action", required=True)

@@ -12,6 +12,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from glob import glob
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import httpx
 from playwright.async_api import Error as PlaywrightError
@@ -38,7 +39,15 @@ from dotagent.config import (
     ModelsConfig,
     ProvidersConfig,
 )
-from dotagent.core.errors import BrowserError, ConfigError, DesktopError, ProviderError, ToolExecutionError, WebError
+from dotagent.core.errors import (
+    BrowserError,
+    ConfigError,
+    DesktopError,
+    ProviderError,
+    ToolExecutionError,
+    UpdateError,
+    WebError,
+)
 from dotagent.core.paths import (
     chrome_data_dir,
     claude_code_command,
@@ -73,6 +82,7 @@ from dotagent.opencode.server import find_program
 from dotagent.phone.ports import phone_ports
 from dotagent.plugins.catalog import load_plugins
 from dotagent.plugins.types import PluginCatalog, PluginProblem
+from dotagent.scheduler.timing import resolve_zone
 from dotagent.secrets import require_secret, resolve_secret
 from dotagent.skills.catalog import load_skills, playbook_root
 from dotagent.skills.office import (
@@ -86,6 +96,8 @@ from dotagent.skills.office import (
 from dotagent.skills.types import SkillCatalog, SkillProblem
 from dotagent.store.backup import backup_state
 from dotagent.tools.shell import read_login_env
+from dotagent.updates.report import update_rows
+from dotagent.updates.state import UpdatesState, read_state, state_path
 from dotagent.web.client import WebClient
 from dotagent.web.keyed import SEARCH_KEYS, keyed_engines
 from dotagent.web.ladder import SearchEngine
@@ -994,6 +1006,17 @@ def _office_checks() -> list[CheckResult]:
     ]
 
 
+def update_checks(config: AppConfig) -> list[CheckResult]:
+    """Where each program Dot updates itself stands (item 2488), as the daemon's last check wrote it: no registry is
+    asked here. A state file that cannot be read is a warn row that says so."""
+    try:
+        state: UpdatesState | None = read_state(state_path())
+    except UpdateError as error:
+        return [_result("updates", False, False, str(error))]
+    zone: ZoneInfo = resolve_zone(config.scheduler.timezone)
+    return [_result(row.name, row.ok, False, row.detail) for row in update_rows(state, config.updates, zone)]
+
+
 def _backup_row(config: AppConfig) -> CheckResult:
     """How fresh the copies of the database are (item 526); never required, as Dot runs without them."""
     fresh, detail = backup_state(config.store, db_path(), time.time())
@@ -1014,6 +1037,7 @@ async def _machine_checks(config: AppConfig) -> list[CheckResult]:
         *_check_desktop(config),
         await asyncio.to_thread(_codes_row, config),
         await asyncio.to_thread(_backup_row, config),
+        *await asyncio.to_thread(update_checks, config),
         await asyncio.to_thread(_check_browser_mode, config),
         await asyncio.to_thread(_check_browser_profile, config),
         _plugins_row(plugins),
