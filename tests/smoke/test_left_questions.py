@@ -7,14 +7,15 @@ No network and no model service is used: the scripted model plays the runs.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 
 import pytest
 import pytest_asyncio
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
-from dotagent.agent.manager import RunManager
+from dotagent.agent.attachments import UserInput
+from dotagent.agent.manager import RunManager, _answer_input
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import InvalidValueError, RunConflict
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home, seed_workspace
@@ -28,7 +29,16 @@ from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
 from dotagent.store.endings import GOAL_CHECK_MARK, classify_ending
-from dotagent.store.models import NO_PICKS, AgentRecord, ApprovalRecord, EventRecord, RunPicks, RunRecord, ThreadRecord
+from dotagent.store.models import (
+    NO_PICKS,
+    AgentRecord,
+    ApprovalRecord,
+    EventRecord,
+    RunPicks,
+    RunRecord,
+    RunStatus,
+    ThreadRecord,
+)
 from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
 from dotagent.tools.shell import read_login_env
 
@@ -263,6 +273,43 @@ async def test_an_answer_during_the_last_step_is_read_before_the_run_ends(login_
         assert (ended.status, ended.result, ended.steps) == ("done", "port.txt holds 8431.", 2)
         assert [record.id for record in await runtime.store.list_runs(5, run.thread_id)] == [run.id]
         assert [event.data["text"] for event in await _events(runtime, run) if event.kind == "steer"] == [CARRIED]
+
+
+async def test_an_answer_that_reaches_a_finishing_run_too_late_carries_the_work_on(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2463, the owner's report of 2026-12-02: a run left a question as it finished, the owner answered it while
+    the run's end was being recorded (its goal check), and the answer reached the inbox of a run that read nothing more.
+    It was kept as a message nobody read and the work never went on. Now it goes to the chat's queue as the answer to
+    its question, and the queue starts the continuation of the task with it."""
+    turns: list[ScriptedTurn] = [ASK, _finish("Which one first?", True, ""), _finish("port.txt holds 8431.", True, "")]
+    async with _session(login_env, ScriptedProvider(_PROVIDER, turns)) as (runtime, manager):
+        keep_answers: Callable[[RunRecord, RunStatus, Sequence[UserInput]], Awaitable[None]] = manager._keep_answers
+
+        async def answered_as_it_ends(run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
+            # The answer is decided and in the run's inbox, unread, as the run ends: the race of the owner's report.
+            left: list[ApprovalRecord] = await runtime.store.list_left_questions(run.id)
+            if not left:
+                # The run the answer starts left no question.
+                await keep_answers(run, status, unread)
+                return
+            # In the order ``decide`` keeps: the answer is handed over first and the card recorded after, so the late
+            # answer must carry the owner's words itself, not read them off the card.
+            await keep_answers(run, status, [*unread, _answer_input(left[0], run, ANSWER, UI_SOURCE)])
+            await runtime.approvals.resolve(left[0].id, True, UI_SOURCE, ANSWER, None)
+
+        monkeypatch.setattr(manager, "_keep_answers", answered_as_it_ends)
+        async with runtime.bus.subscribe(None) as subscription:
+            asked: RunRecord = await _ended(manager, await _start(manager, UI_SOURCE, "yolo"))
+            assert asked.status == "done"
+            started: EventRecord = await _next(subscription, "run_started")
+            while started.run_id == asked.id:
+                started = await _next(subscription, "run_started")
+        newest: RunRecord = await runtime.store.get_run(started.run_id)
+        assert newest.id != asked.id
+        assert newest.goal == f"{GOAL}\n\n(Answer to a question of the run) {ANSWER}"
+        assert (await _ended(manager, newest)).status == "done"
+        assert await runtime.store.list_queued(asked.thread_id) == []
 
 
 async def test_an_answer_a_stopped_run_did_not_read_stays_in_its_thread(login_env: dict[str, str]) -> None:
