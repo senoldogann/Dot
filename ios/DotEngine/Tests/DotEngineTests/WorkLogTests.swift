@@ -367,6 +367,29 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(now([event(1, "run_started", [:]), step, quiet]), .typing, "a message that only finishes tells nothing next")
     }
 
+    func testBesideTheMessagesTheLineSaysTheCallNotTheWordsAboveIt() {
+        // Item 2472: with the messages in sight the step's words stand right above the line; Grok Bot's line under its
+        // message says the work at hand, never the same sentence twice.
+        let started: EventRecord = event(1, "run_started", [:])
+        let step: EventRecord = event(
+            2, "assistant",
+            ["step": .int(1), "text": .string("Gistsmith için kanalları araştırmaya başlıyorum."), "tool_calls": .array([.string("web_search")])])
+        let search: EventRecord = event(
+            3, "tool_call", ["call_id": .string("c1"), "tool": .string("web_search"), "args": .object(["query": .string("Gistsmith kanalları")])])
+        let live: ChatProjection = chat([run("run_a", status: "running")], [started, step, search])
+        guard case .tool(let call)? = workNowBesideMessages(of: live, run: "run_a", stopping: false) else { return XCTFail("the call at hand") }
+        XCTAssertEqual(call.tool, "web_search")
+        XCTAssertEqual(call.target, "Gistsmith kanalları")
+        XCTAssertEqual(
+            workNow(of: live, run: "run_a", stopping: false), .told("Gistsmith için kanalları araştırmaya başlıyorum"),
+            "with the messages folded the line says what the message told")
+        let back: ChatProjection = chat([run("run_a", status: "running")], [started, step, search, result(4, "c1", ok: true)])
+        XCTAssertEqual(workNowBesideMessages(of: back, run: "run_a", stopping: false), .typing, "the call back: the model types")
+        let ask: ChatProjection = chat(
+            [run("run_a", status: "running")], [started, step, search, event(5, "approval_requested", ["approval_id": .string("apr_1")])])
+        XCTAssertEqual(workNowBesideMessages(of: ask, run: "run_a", stopping: false), .waitingForYou, "the other states as before")
+    }
+
     func testTheLiveThinkingAndWordsComeBeforeTheSteps() {
         var live: ChatProjection = chat([run("run_a", status: "running")], [event(1, "run_started", [:])])
         live.thinking["run_a"] = LiveThought(step: 1, text: "Which test fails?")
