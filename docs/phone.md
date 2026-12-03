@@ -1272,8 +1272,8 @@ web uses:
   Screen Recording on the Mac) is said in the daemon's words with Try again.
 - **Following a run** (a chat): a mini player floats at the top of the chat after a frame arrives from the run's
   browser (`GET /api/runs/{id}/screencast`) or from the Mac's screen during a desktop call. It closes when the task
-  ends, the browser loses its page, the desktop call ends, or five seconds pass without a frame. It comes back when
-  live use resumes. The player shows what the run does now, read from the run's newest unanswered call with the mark and
+  ends, the browser loses its page, the desktop call ends, the run waits for you or is queued, or five seconds pass
+  without a frame. It comes back when live use resumes. The player shows what the run does now, read from the run's newest unanswered call with the mark and
   the words of that call's row in the chat's work log (item 1996: a page's call wears the globe and reads "Browsed
   example.com", as in the chat); while the run makes another call (a command, a file), that call's row the same way;
   between calls, Thinking or Writing. A tap opens it full screen (zoom with two fingers or a double tap, landscape), and the header's Watch live does

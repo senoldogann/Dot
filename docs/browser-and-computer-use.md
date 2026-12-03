@@ -196,9 +196,10 @@ its screenshots are drawn at it, so a pixel of one is a pixel for `click_at`. A 
 Dot's own Chrome keeps its own zoom. Dot's own Chrome is let go of and starts with them at the next call that needs it;
 the tabs Dot opens in your Chrome are told the colour scheme one by one, and keep the size of its window and the zoom of
 each site. Before, Dot's own Chrome told every page Playwright's default, light. **Show Dot's computer when a task opens
-the browser** (kept in the browser you read Dot in, on by default) opens the details panel at Dot's computer when a run
-at work first uses its browser, beside the chat on a wide window, without making it the panel or the section you chose; its
-switch hides it, and a phone keeps the button of its bar. Dot has no row for where links open (a link in Dot's chats
+the browser** (kept in the browser you read Dot in, on by default) opens the details panel at Dot's computer once a
+frame comes from a run's browser, beside the chat on a wide window, without making it the panel or the section you
+chose. It closes by itself five seconds after the last frame, or when the browser goes idle, and later frames open it
+again (item 2466); its switch hides it, and a phone keeps the button of its bar. Dot has no row for where links open (a link in Dot's chats
 opens in the browser you read Dot in, and Sign in… covers signing in for Dot).
 
 
