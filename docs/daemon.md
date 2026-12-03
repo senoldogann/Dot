@@ -304,7 +304,12 @@ a noun; but "make config.toml read-only", "copy prod.db. Keep it read-only", "ru
 read-only" and "dosyayı salt okunur yap" name a thing and are a task, item 691; "change nothing" followed by a word that
 limits it ("don't change anything else", "touch nothing in src/", "anything other than the title") or after "başka" or
 "dışında" ("başka hiçbir şeyi değiştirme") limits a task to a part and leaves it a task, while "don't change anything
-at all" is still research, item 2517), and a task otherwise, which ends at
+at all" is still research, item 2517; "just research" or "only research" counts where "research" is the verb ("just
+research it", "just research the market", "just research first", "just research, then report"), and a noun it describes
+right after it ("papers", "articles", "studies", "results", "data", "reports", "findings", "surveys", "sources",
+"publications", "notes", "documents") makes the goal a task about that noun ("collect only research papers", "send
+only research articles"); any other word there leaves it an ask, the side a doubt takes, item 2561), and a task
+otherwise, which ends at
 once when it answers without a tool, as a chat does (`agent/mode_words.py`). A mode named with `/task`, `/chat` or
 `/research`, or picked in the Mode row, is said in grey after the model's name (Task, Chat or Research);
 `POST /api/runs` takes `mode: "auto"`. The approval modes are Supervised, Auto-accept edits, Auto and **Ask only to pay
