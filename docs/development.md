@@ -350,8 +350,10 @@ passed on main's head; then it starts main's gate on what it merged, since a mer
 no push run, and the desktop checks and zizmor when it changed what they read. One merge at a time, each after the
 previous one's run passed: look at those runs as at any merge's. One with a major version in it is not marked and waits
 for a person, who reads what the release changed; one whose `ci` fails stays open; one that cannot merge is put on hold,
-with the label `dependabot-hold`, and says why in a comment, as is one that changes more than the locks and manifests
-Dependabot raises versions in (`pyproject.toml`, under "Always needs a human", is not one of them). Put
+with the label `dependabot-hold`, and says why in a comment, as is one that changes anything else: a file outside the
+locks and manifests Dependabot raises versions in, a privileged workflow (`release.yml`, this workflow itself) or a
+shared action under `.github/actions/` (`pyproject.toml`, under "Always needs a human", is not one of them either;
+`scripts/dependabot_merge.py` holds the list, item 2554). Put
 `dependabot-hold` on a pull request to keep it from merging; it stays through Dependabot's rebases until a person takes
 it off. Put `dependabot-merge` on one by hand to have it merged the same way, a major version too, which is then your
 decision; Dependabot's next push to it takes a mark the job would not set off again. A workflow's token cannot hold the

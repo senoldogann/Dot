@@ -95,6 +95,13 @@ jobs:
       statuses: read # and part of the status rollup that is read
       actions: write # main's gate, desktop checks and zizmor are started
     steps:
+      # The eligibility check is main's own copy (scripts/dependabot_merge.py, item 2554), so a branch cannot loosen the
+      # check that decides whether its pull request merges.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          fetch-depth: 1
       - name: Merge one marked pull request if main's gate passed on main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,10 +142,12 @@ jobs:
             exit 0
           fi
           read -r number sha <<< "$pick"
-          # The files Dependabot raises versions in, and nothing else: the locks and manifests of its ecosystems, the
-          # Rust version and the CI's actions. Anything more, `pyproject.toml` first (its dependencies are under "Always
-          # needs a human" in REVIEW.md, and a security update can move a requirement there), waits for a person.
-          # The list holds at most 100 files; one that changes more is handed over whole.
+          # Which changed files a bump may write and still merge by itself (scripts/dependabot_merge.py): the locks and
+          # manifests of its ecosystems, the Rust version and the workflows of the actions it raises, but not a
+          # workflow that publishes a release or merges with a token, and no shared action. Anything else,
+          # `pyproject.toml` first (its dependencies are under "Always needs a human" in REVIEW.md, and a security
+          # update can move a requirement there), waits for a person. The list holds at most 100 files; one that
+          # changes more is handed over whole.
           # Each answer is read into a variable first: a command's failure inside (( )) would not stop the job.
           changed=$(ask gh pr view "$number" --json changedFiles --jq .changedFiles)
           if ((changed > 100)); then
@@ -147,11 +156,8 @@ jobs:
             exit 0
           fi
           files=$(ask gh pr view "$number" --json files --jq '.files[].path')
-          allowed='^(uv\.lock|package\.json|package-lock\.json|desktop/package\.json|desktop/package-lock\.json'
-          allowed+='|desktop/src-tauri/Cargo\.toml|desktop/src-tauri/Cargo\.lock|desktop/src-tauri/rust-toolchain\.toml'
-          allowed+='|\.github/workflows/[^/]+\.yml|\.github/actions/.+)$'
-          if other=$(grep -vE "$allowed" <<< "$files"); then
-            hand_over "$number" "it changes $(tr '\n' ' ' <<< "$other")beyond the locks and manifests it merges."
+          if ! waiting=$(printf '%s\n' "$files" | python3 scripts/dependabot_merge.py); then
+            hand_over "$number" "$waiting"
             echo "#$number changes files a person reads first; on hold"
             exit 0
           fi
