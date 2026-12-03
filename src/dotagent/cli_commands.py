@@ -574,6 +574,16 @@ class AutonomyReportCommand(FrozenModel):
     days: int = Field(ge=1)
 
 
+class ReplayCheckCommand(FrozenModel):
+    """`dotx replay check RUN` (item 2584): whether the run's trace is recovered from its events, the spans a replay
+    cannot serve and why, and the decision today's code makes on it again (item 2585); ``as_json`` prints it as one
+    JSON line."""
+
+    name: Literal["replay-check"]
+    run_id: str
+    as_json: bool
+
+
 class PerfCommand(FrozenModel):
     """`dotx perf` (item 2003): where the runs' seconds went in the last ``window``, stage by stage; a ``budget`` of
     ``stage=seconds`` lines asks the command to fail when the stage's slowest row is over (item 2196)."""
@@ -736,6 +746,7 @@ type Command = Annotated[
     | EvalCostsCommand
     | StatsCommand
     | AutonomyReportCommand
+    | ReplayCheckCommand
     | PerfCommand
     | BenchCommand
     | DaemonCommand
