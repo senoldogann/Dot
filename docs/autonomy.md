@@ -302,7 +302,7 @@ is left on the chat as above and the run goes on with what does not depend on th
 the card waits in the panel at the composer's place (item 973), and your answer comes to the run as your instruction at once (a step whose model
 is still answering is cut short and asked again with it, item 509), clearing no mark of untrusted content, as a waited
 answer does not ([Safety](safety.md#safety)), or, once it has ended, carries the work on as above, in a run that starts
-as untrusted as the run that asked ended. A run of a message sent with Plan first (your own word for that run, so free mode does not change it, item 1563), and a run of a `dotx` command that works in its own process, which
+as untrusted as the run that asked ended. An answer that comes as a run is ending done, after its last step (while its goal is checked), is not lost: it goes to the chat's queue as the answer to its question and starts that continuation once the end is recorded; a run that was stopped, failed or was blocked keeps it in the chat instead, for the next run to find (item 2463). A run of a message sent with Plan first (your own word for that run, so free mode does not change it, item 1563), and a run of a `dotx` command that works in its own process, which
 no other process can reach while it works, wait for every answer; a `dotx run` handed to the daemon (item 1203) is the
 daemon's run and chooses as the daemon's do.
 

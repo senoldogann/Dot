@@ -56,7 +56,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
 from dotagent.store.endings import RESULT_RESTARTED, RESULT_SHUTDOWN
-from dotagent.store.models import NO_PICKS, EventRecord, QueuedMessage, RunRecord, ThreadRecord
+from dotagent.store.models import NO_PICKS, EventRecord, QueuedMessage, RunRecord, RunStatus, ThreadRecord
 from dotagent.tools.shell import read_login_env
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -357,12 +357,12 @@ async def test_a_stop_while_a_done_run_is_recorded_holds_its_chats_queue(
     async with _session(login_env, model) as (runtime, manager), _changes(runtime) as changes:
         recording: asyncio.Event = asyncio.Event()
         recorded: asyncio.Event = asyncio.Event()
-        keep_answers: Callable[[RunRecord, Sequence[UserInput]], Awaitable[None]] = manager._keep_answers
+        keep_answers: Callable[[RunRecord, RunStatus, Sequence[UserInput]], Awaitable[None]] = manager._keep_answers
 
-        async def held_end(run: RunRecord, unread: Sequence[UserInput]) -> None:
+        async def held_end(run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
             recording.set()
             await recorded.wait()
-            await keep_answers(run, unread)
+            await keep_answers(run, status, unread)
 
         monkeypatch.setattr(manager, "_keep_answers", held_end)
         first: RunRecord = await _start(manager)

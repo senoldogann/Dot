@@ -54,6 +54,15 @@ export function drawnOf(rect, natural) {
 }
 
 /**
+ * The picture's own size as it is drawn: `natural`, its size as the image reads it now, or `last`, the size of the frame
+ * before, while that reads 0 by 0. Chrome reads an image whose source changed as 0 by 0 until the new frame is decoded,
+ * though it goes on drawing the last one: a touch then fell on no page and was dropped (item 2476).
+ */
+export function drawnSize(natural, last) {
+  return natural.width > 0 && natural.height > 0 ? natural : last;
+}
+
+/**
  * What a finger's touch has come to so far: still a `tap`; a `scroll` once it moved further than a tap may before a
  * press came; a `press` once it stayed still long enough, or once it is one already.
  */
