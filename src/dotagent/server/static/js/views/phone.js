@@ -11,6 +11,7 @@
 import { api, blobUrl, holdsPhoneKey, unreachable } from "../api.js";
 import { addPasskey, passkeysWork } from "../paymentproof.js";
 import { copyText, duration, el } from "../dom.js";
+import { experimentalBadge } from "../experimental.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, inlineLoading, loadingPanel, segmented, setCard, setRow, setSection, switchRowSetting } from "../panels.js";
 import { getSnapshot } from "../state.js";
@@ -91,8 +92,9 @@ function iphoneSection(view) {
     view.state === null ? t("views.phone.notCheckedYet") : t("views.phone.valueForLastedCheckedLasted2", { value: IPHONE_STATES[view.state], lasted: lasted(view.since_s), lasted2: lasted(view.checked_s) });
   const row = setRow({ title: "iPhone", lead });
   row.dataset.iphone = view.state ?? "unchecked";
+  // Driving the iPhone is experimental (docs/maturity.md): no tap, type or screen of the phone is on record yet.
   return setSection({
-    title: t("views.phone.dotSLinkToYour"),
+    title: [t("views.phone.dotSLinkToYour"), " ", experimentalBadge()],
     lead: t("views.phone.webdriveragentOnThePhoneWhich"),
     body: setCard(row),
   });
@@ -136,7 +138,7 @@ function handoverSection(lease, reload) {
   const holder = setRow({ title: "iPhone", lead, control: back });
   holder.dataset.phoneLease = lease.held !== null ? "held" : lease.asked !== null ? "asked" : "free";
   return setSection({
-    title: t("views.phone.handover"),
+    title: [t("views.phone.handover"), " ", experimentalBadge()],
     lead: t("views.phone.handoverLead"),
     body: setCard(rule, holder),
   });
@@ -272,7 +274,8 @@ export function mount(root, ctx) {
     made.push(url);
     pairQr.replaceChildren(
       el("img", { class: "phone-qr", src: url, alt: t("views.phone.aQrCodeThatOpens"), width: "152", height: "152" }),
-      el("p", { class: "hint" }, t("views.phone.dotNextOnTheIphone")),
+      // Dot Next is experimental (docs/maturity.md) until it passes its parity list on the owner's iPhone.
+      el("p", { class: "hint" }, t("views.phone.dotNextOnTheIphone"), " ", experimentalBadge()),
     );
     pairQr.hidden = false;
   }

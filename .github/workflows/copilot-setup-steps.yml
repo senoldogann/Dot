@@ -1,0 +1,28 @@
+# The environment GitHub's cloud coding agents (Copilot, and the Claude and Codex agents GitHub runs) work in on this
+# repository (item 2548): the locked Python environment, Node for the web UI's checks and ripgrep, as the gate's Linux
+# job prepares them, so that an agent can run the unit tests, ruff, mypy and `npm run check` before it opens a pull
+# request. GitHub runs the job named `copilot-setup-steps` before an agent starts; it also runs here when this file
+# changes, so a broken setup shows on its pull request.
+name: Copilot setup steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+permissions:
+  contents: read
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: $/.github/actions/prepare
+        with:
+          node: true
+          ripgrep: true
