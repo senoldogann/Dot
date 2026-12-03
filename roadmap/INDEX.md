@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2565](2565.md) | done | 2026-12-03 | A browser confirm is accepted only for the reviewed step's effect |
 | [2564](2564.md) | done | 2026-12-03 | A reviewed browser keyboard activation is judged by the focused control |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |

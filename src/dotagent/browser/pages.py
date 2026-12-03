@@ -24,6 +24,8 @@ from dotagent.browser.types import HeldValue, Viewport
 from dotagent.core.errors import BrowserError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
+from dotagent.policy.elements import Element, assessment_for, naming_reasons
+from dotagent.policy.types import Flag
 
 _log = get_logger("dotagent.browser.pages")
 
@@ -32,6 +34,7 @@ _MAX_NOTES: int = 30
 # How many of the tabs that closed under a thread it remembers, newest last (item 1209).
 _KEPT_CLOSED: int = 6
 _CLOSED_URL_CHARS: int = 200
+_CONFIRM_EFFECT_FLAGS: frozenset[Flag] = frozenset({"destructive", "external_send", "message_send", "public_post"})
 
 
 def _set_event() -> asyncio.Event:
@@ -61,6 +64,8 @@ class Tab:
     nav_idle: asyncio.Event = field(default_factory=_set_event)
     status: int | None = None
     accept_confirms: bool = False
+    reviewed_flags: frozenset[Flag] | None = None
+    confirm_step_flags: frozenset[Flag] | None = None
     expect_chooser: bool = False
     lines: tuple[SnapshotLine, ...] = ()
     rendered: str = ""
@@ -196,12 +201,29 @@ def _drop_empty(target: Path) -> None:
             target.unlink()
 
 
+def _confirm_effect_authorized(tab: Tab, message: str) -> bool:
+    """Whether a reviewed confirm matches a side effect of the step that opened it and that step's authorization."""
+    if tab.reviewed_flags is None:
+        return True
+    if tab.confirm_step_flags is None:
+        return False
+    step_effects: frozenset[Flag] = tab.confirm_step_flags & _CONFIRM_EFFECT_FLAGS
+    authorized_effects: frozenset[Flag] = tab.reviewed_flags & _CONFIRM_EFFECT_FLAGS
+    if not step_effects <= authorized_effects:
+        return False
+    dialog_effects: frozenset[Flag] = (
+        frozenset(assessment_for(naming_reasons(Element(role="dialog", name=message))).flags) & _CONFIRM_EFFECT_FLAGS
+    )
+    return dialog_effects <= step_effects
+
+
 async def _on_dialog(tab: Tab, dialog: Dialog) -> None:
     tab.events += 1
     kind: str = dialog.type
     message: str = dialog.message
+    confirm_authorized: bool = kind == "confirm" and _confirm_effect_authorized(tab, message)
     accept: bool = kind in ("alert", "beforeunload") or (
-        kind == "confirm" and tab.accept_confirms and not dialog_is_financial(message)
+        kind == "confirm" and tab.accept_confirms and not dialog_is_financial(message) and confirm_authorized
     )
     try:
         if accept:
@@ -219,7 +241,11 @@ async def _on_dialog(tab: Tab, dialog: Dialog) -> None:
     verdict: str = "accepted" if accept else "dismissed"
     hint: str = ""
     if not accept and kind == "confirm":
-        hint = " (to accept confirm dialogs, repeat the batch with accept_dialogs=true)"
+        hint = (
+            " (the dialog did not match the reviewed step)"
+            if not confirm_authorized
+            else " (to accept confirm dialogs, repeat the batch with accept_dialogs=true)"
+        )
     elif kind == "prompt":
         hint = " (prompt dialogs cannot be answered; tell the user if the input is needed)"
     add_note(tab, f"{kind} dialog {verdict}: {message}{hint}")

@@ -146,7 +146,16 @@ from dotagent.browser.profiles import (
 )
 from dotagent.browser.remote_input import InputEvent, InputResult, MouseButton, ScreenHold, dispatch, let_go
 from dotagent.browser.render import describe_step
-from dotagent.browser.safety import UrlVerdict, check_browser_url, request_verdict
+from dotagent.browser.safety import (
+    UrlVerdict,
+    activates_control,
+    assess_step,
+    check_browser_url,
+    parse_element,
+    request_verdict,
+    submits_field,
+    submits_unnamed,
+)
 from dotagent.browser.snapshot import (
     HIDDEN_VALUE,
     SnapshotLine,
@@ -227,7 +236,8 @@ from dotagent.core.outcomes import (
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.desktop.types import AppInfo
-from dotagent.policy.elements import Element
+from dotagent.policy.elements import Element, StepAssessment, assessment_for, combine_assessments
+from dotagent.policy.types import Flag
 from dotagent.store.models import BrowserMode
 from dotagent.vault.hosts import SameOrigin
 from dotagent.vault.masking import in_address, mask_error, masked
@@ -4142,7 +4152,12 @@ class BrowserSession:
             sends: _Sends = _Sends(tab.page)
             sends.start()
             try:
-                made: _StepMade = await self._run_one(thread, tab, index, step, secret_field, sends, left, written)
+                if tab.reviewed_flags is not None:
+                    tab.confirm_step_flags = await self._confirm_flags_for_step(tab, step)
+                try:
+                    made: _StepMade = await self._run_one(thread, tab, index, step, secret_field, sends, left, written)
+                finally:
+                    tab.confirm_step_flags = None
             finally:
                 sends.stop()
                 # Every step Dot ran ends with its look (item 1744): what it set off is not the page changing by itself.
@@ -4154,6 +4169,39 @@ class BrowserSession:
             if unverified is None and made.unverified:
                 unverified = index
         return reports, stopped
+
+    async def _confirm_flags_for_step(self, tab: Tab, step: Step) -> frozenset[Flag]:
+        """The policy flags of this exact step, for binding a confirm dialog to the effect it was reviewed as."""
+        ref: str | None = step.ref
+        if ref is None and step.action in ("click_at", "drag_at") and step.x is not None and step.y is not None:
+            refs: tuple[str, ...] = refs_at_point(tab.lines, step.x, step.y)
+        else:
+            refs = () if ref is None else (ref,)
+        elements: list[Element | None] = []
+        for one in refs:
+            line: str | None = line_for_ref(tab.lines, one)
+            elements.append(parse_element(line) if line is not None else None)
+        if not elements and ref is None and activates_control(step):
+            elements = [await focused_control(tab.page)]
+        target: Element | None = None
+        if step.action == "drag":
+            target_line: str | None = line_for_ref(tab.lines, step.to_ref) if step.to_ref is not None else None
+            target = parse_element(target_line) if target_line is not None else None
+        elif step.action == "drag_at" and step.to_x is not None and step.to_y is not None:
+            target_refs: tuple[str, ...] = refs_at_point(tab.lines, step.to_x, step.to_y)
+            target_line = line_for_ref(tab.lines, target_refs[0]) if target_refs else None
+            target = parse_element(target_line) if target_line is not None else None
+        assessed: list[StepAssessment] = []
+        for element in elements or [None]:
+            near: tuple[Element, ...] = ()
+            if ref is not None and submits_field(step, element):
+                near = tuple(
+                    parsed for line in controls_near(tab.lines, ref) if (parsed := parse_element(line)) is not None
+                )
+            assessed.append(assess_step(step, element, target, near))
+        if ref is None and submits_unnamed(step) and (not elements or submits_field(step, elements[0])):
+            assessed.append(assessment_for(["send"]))
+        return frozenset(combine_assessments(assessed).flags)
 
     async def _run_one(
         self,
@@ -4612,6 +4660,7 @@ class BrowserSession:
         accept_confirms: bool,
         secret_field: SecretFieldCheck,
         hide_secrets: bool,
+        reviewed_flags: Sequence[Flag] | None = None,
     ) -> ActOutcome:
         """Run the steps in order against the latest snapshot; stop at the first failure or surprise. ``secret_field``
         decides what a step does at a field that takes a secret: a step it refuses fails and stops the batch, and one
@@ -4622,10 +4671,13 @@ class BrowserSession:
             # read takes no click.
             await self._enforce_landing(tab)
             tab.accept_confirms = accept_confirms
+            tab.reviewed_flags = None if reviewed_flags is None else frozenset(reviewed_flags)
             try:
                 reports, stopped = await self._run_steps(thread, tab, steps, secret_field)
             finally:
                 tab.accept_confirms = False
+                tab.reviewed_flags = None
+                tab.confirm_step_flags = None
             current: Tab = await self._current_tab(thread)
             unsettled: str | None = await self._settle_acted(current)
             done: str | None = _steps_said(reports)

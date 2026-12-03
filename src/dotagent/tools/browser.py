@@ -879,6 +879,7 @@ def _act_tool() -> RegisteredTool:
             args.accept_dialogs,
             _secret_field_check(ctx),
             hides_secrets(ctx.approvals),
+            reviewed_flags=(authorized.flags if ctx.approvals != "yolo" and not ctx.runtime.approvals.free else None),
         )
         # A second, scripted click of a step that sends, posts, pays or removes would do it twice where the first one
         # acted slowly (the review of every module): such a batch is not retried; the page says where it stands.

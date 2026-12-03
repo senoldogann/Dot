@@ -91,8 +91,15 @@ class _Browser:
         return TextView(url=URL, text="Order total: $10.00", offset=0, total_chars=19)
 
     async def act(
-        self, thread_id: str, steps: Sequence[Step], accept_dialogs: bool, secret_check: object, hide: bool
+        self,
+        thread_id: str,
+        steps: Sequence[Step],
+        accept_dialogs: bool,
+        secret_check: object,
+        hide: bool,
+        reviewed_flags: object = None,
     ) -> ActOutcome:
+        del reviewed_flags
         return ActOutcome(steps=(), stopped=None, view=_view())
 
     async def upload(self, thread_id: str, ref: str, paths: Sequence[str], hide: bool) -> PageView:

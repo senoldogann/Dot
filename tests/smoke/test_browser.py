@@ -91,6 +91,13 @@ _PAGES: dict[str, str] = {
 <ul>{_ITEMS}</ul>""",
     "/activation": """<!doctype html><title>Activation</title>
 <button>Send message</button><button>Post update</button><button>Delete account</button>""",
+    "/confirm-effects": """<!doctype html><title>Confirm effects</title>
+<button onclick="document.getElementById('deleted').textContent =
+  confirm('Are you sure you want to delete this?') ? 'deleted' : 'still here'">Delete account</button>
+<span id="deleted">still here</span>
+<button onclick="document.getElementById('opened').textContent =
+  confirm('Proceed?') ? 'opened' : 'closed'">Open details</button>
+<span id="opened">closed</span>""",
     "/form": """<!doctype html><title>Form</title>
 <form action="/done" method="get">
 <label>Name <input name="name"></label>
@@ -771,6 +778,45 @@ async def test_keyboard_focus_reads_the_live_control_after_tab(browser: BrowserS
     await act(browser, "activation", [Step(action="press", key="Tab")], False)
 
     assert await browser.focused_element("activation") == Element(role="button", name="Send message")
+
+
+async def test_reviewed_confirms_match_the_effect_of_their_step(browser: BrowserSession, site: str) -> None:
+    view: PageView = await browser.open_url("unbound-confirm", f"{site}/confirm-effects", True)
+    refused: ActOutcome = await browser.act(
+        "unbound-confirm",
+        [Step(action="click", ref=ref_of(view.body, 'button "Delete account"'))],
+        True,
+        refuse_secret_field,
+        True,
+        reviewed_flags=(),
+    )
+    assert any("confirm dialog dismissed" in note for note in refused.view.notes)
+    assert any("did not match the reviewed step" in note for note in refused.view.notes)
+    assert "still here" in (await browser.read_text("unbound-confirm", None, 0, 1000)).text
+
+    view = await browser.open_url("bound-confirm", f"{site}/confirm-effects", True)
+    accepted: ActOutcome = await browser.act(
+        "bound-confirm",
+        [Step(action="click", ref=ref_of(view.body, 'button "Delete account"'))],
+        True,
+        refuse_secret_field,
+        True,
+        reviewed_flags=("destructive",),
+    )
+    assert any("confirm dialog accepted" in note for note in accepted.view.notes)
+    assert "deleted" in (await browser.read_text("bound-confirm", None, 0, 1000)).text
+
+    view = await browser.open_url("harmless-confirm", f"{site}/confirm-effects", True)
+    harmless: ActOutcome = await browser.act(
+        "harmless-confirm",
+        [Step(action="click", ref=ref_of(view.body, 'button "Open details"'))],
+        True,
+        refuse_secret_field,
+        True,
+        reviewed_flags=(),
+    )
+    assert any("confirm dialog accepted" in note for note in harmless.view.notes)
+    assert "opened" in (await browser.read_text("harmless-confirm", None, 0, 1000)).text
 
 
 async def test_download_is_saved_under_a_safe_name(browser: BrowserSession, site: str, downloads: Path) -> None:
