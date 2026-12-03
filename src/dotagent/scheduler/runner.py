@@ -39,6 +39,7 @@ from dotagent.core.paths import failsafe_path, workspace_dir
 from dotagent.events import SYSTEM_RUN_ID
 from dotagent.harness.schedule import schedule_of
 from dotagent.harness.weekly import night as harness_night
+from dotagent.health.night import last_report_at, nightly_report, report_due
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import Effort, Speed
 from dotagent.memory.kinds import classify_untold
@@ -317,6 +318,9 @@ class Scheduler:
         # The pass that keeps each day's numbers (item 2304), looked for at most once an hour, one at a time.
         self._metrics_from: float = 0.0
         self._rolling: asyncio.Task[None] | None = None
+        # The nightly health report (item 2486): the last attempt of this process, and the one under way.
+        self._health_from: float = 0.0
+        self._reporting: asyncio.Task[None] | None = None
         # Dot's own initiative (item 715): its runs while the Mac is idle, started from the tick.
         self._initiative: Initiative = Initiative(runtime, manager)
         # The day's check and update of the programs Dot runs (item 2488), timed like the reflection.
@@ -492,6 +496,7 @@ class Scheduler:
             self._tell_kinds,
             self._roll_up_if_due,
             self._update_programs_if_due,
+            self._health_if_due,
         ):
             try:
                 await part(now)
@@ -565,6 +570,28 @@ class Scheduler:
             await roll_up(self._runtime.store, metrics_path(self._runtime.config.store), self._zone, now)
         except Exception:
             log.exception("daily_metrics_failed", note="the next pass, an hour on, reads the days not kept")
+
+    async def _health_if_due(self, now: float) -> None:
+        """Start the nightly health report (item 2486, :func:`nightly_report`) in a task when ``[health] report_time``
+        has passed since the last report (or, with none, this process's start), one at a time, in the daemon only. It
+        reads the store and the log and calls no model, so the emergency stop leaves it."""
+        running: asyncio.Task[None] | None = self._reporting
+        if not self._daemon_jobs or (running is not None and not running.done()):
+            return
+        last: float | None = await last_report_at(self._runtime)
+        anchor: float = max(self._health_from, PROCESS_STARTED_AT if last is None else last)
+        if not report_due(self._runtime.config.health.report_time, anchor, now, self._zone):
+            return
+        self._health_from = now
+        self._reporting = asyncio.create_task(self._report_health(now), name="health-report")
+
+    async def _report_health(self, now: float) -> None:
+        """One nightly health report. A failure is logged with its traceback; the next is tried at the next night's
+        time."""
+        try:
+            await nightly_report(self._runtime, self._manager, now)
+        except Exception:
+            log.exception("health_report_failed", note="the next report is made at the next night's time")
 
     async def _classify_untold(self) -> None:
         """One pass of the fast model over the notes without a kind. A provider's error or an answer that is no kind

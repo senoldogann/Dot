@@ -684,3 +684,70 @@ async def test_an_agents_chat_starts_an_unrelated_request_beside_its_work_and_a_
         one: JsonObject = await _send(client, chat.thread_id, "Plan the TRIP.")
         waiting: object = one["messages"]
         assert isinstance(waiting, list) and [message["separate"] for message in waiting] == [False], one
+
+
+async def _steer(client: httpx.AsyncClient, thread_id: str, text: str, key: str) -> JsonObject:
+    """``text`` sent to ``thread_id`` as the pages and the phone send a follow-up with Settings › Follow-up while Dot
+    works = Steer (item 2441)."""
+    answer: httpx.Response = await client.post(
+        f"/api/threads/{thread_id}/queue",
+        json={"text": text, "mode": "task", "model": SCRIPTED_MODEL, "steer": True, "key": key},
+    )
+    assert answer.status_code == 201, answer.text
+    body: JsonObject = answer.json()
+    return body
+
+
+async def test_a_steer_is_routed_an_unrelated_one_starts_its_own_task_and_a_related_one_steers(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2441, the owner's decision of 2026-11-28: with Follow-up while Dot works = Steer a message went into the run
+    at work without the router. It is routed now, with one call of the fast model, as a queued one is: an unrelated
+    request starts a task of its own and the run at work is not given it; a related one, and one the router cannot
+    place, goes into the run at work, as before; the same message sent again is not steered twice."""
+    gates: dict[str, asyncio.Event] = {"REPORT": asyncio.Event(), "XCOM": asyncio.Event()}
+    model: _Model = _Model(gates, {})
+    async with _served(login_env, model, 5) as (runtime, manager, client):
+        chat: RunRecord = await manager.start(
+            "Write the REPORT.",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            UI_SOURCE,
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        asked: int = len(model.routed)
+        model.route = 0
+        apart: JsonObject = await _steer(client, chat.thread_id, X_GOAL, "steer-unrelated-0001")
+        started: JsonObject = _routed(apart)
+        assert started["kind"] == "new" and started["thread_id"] != chat.thread_id, apart
+        assert apart["steered_run_id"] is None and apart["messages"] == []
+        assert (await _newest(runtime, str(started["thread_id"]))).goal == X_GOAL
+        assert len(model.routed) == asked + 1
+        # Related: the router names the report, the task the message was sent to, so it goes into the run at work.
+        model.route = 1
+        kept: JsonObject = await _steer(client, chat.thread_id, "Use the March figures too.", "steer-related-00001")
+        assert kept["routed"] is None and kept["steered_run_id"] == chat.id and kept["messages"] == [], kept
+        assert len(model.routed) == asked + 2
+        # Sent again with its key (an answer that was lost): said again, neither routed nor steered twice.
+        again: JsonObject = await _steer(client, chat.thread_id, "Use the March figures too.", "steer-related-00001")
+        assert again["steered_run_id"] == chat.id and len(model.routed) == asked + 2
+        # A doubt goes where a steer went before routing: into the run at work.
+        model.route = None
+        doubt: JsonObject = await _steer(client, chat.thread_id, "And the April ones.", "steer-doubt-000001")
+        assert doubt["routed"] is None and doubt["steered_run_id"] == chat.id
+        assert await runtime.store.list_queued(chat.thread_id) == []
+        gates["REPORT"].set()
+        assert (await _ended(runtime, chat.id)).status == "done"
+        steers: list[str] = [
+            str(event.data["text"])
+            for event in await runtime.store.list_events(chat.id, 0, 500)
+            if event.kind == "steer"
+        ]
+        assert steers == ["Use the March figures too.", "And the April ones."], steers

@@ -862,8 +862,9 @@ square: in the ink in the Neutral look, the phone's, and in the danger colour in
 send does (item 1320): while the run works a message waits in the chat's queue, **After this
 task**, where its **Send now** stops the run and starts it in its place (item 2106; ⌘⇧Enter with the box empty steers
 it into the run instead, see [How a run works](runs.md#how-a-run-works)), unless
-Settings › General › Messages has it steer the run now, **Add to task**; the send, its tooltip, its name to a screen
-reader and the box's placeholder say which. A message that starts the chat's next run (the run before it ended) is in the chat the moment it is sent (item 1999, as the iPhone app does it): its words leave the box, its bubble stands under the conversation with a quiet **Pending** at its right edge, and under it the agent's typing dots say **Starting…** until the page of the new run is open; a send Dot refuses takes the bubble away and gives the words back to the box. The run's choices (its model, reasoning and options) shown from the
+Settings › General › Messages has it steer the run now, **Add to task**, where an unrelated request starts a task of
+its own instead (item 2441, see [How a run works](runs.md#how-a-run-works)); the send, its tooltip, its name to a
+screen reader and the box's placeholder say which. A message that starts the chat's next run (the run before it ended) is in the chat the moment it is sent (item 1999, as the iPhone app does it): its words leave the box, its bubble stands under the conversation with a quiet **Pending** at its right edge, and under it the agent's typing dots say **Starting…** until the page of the new run is open; a send Dot refuses takes the bubble away and gives the words back to the box. The run's choices (its model, reasoning and options) shown from the
 button beside the "+" stand at the right, by the microphone and the send, on every page. Where one way alone is open (a held run, a run a
 Terminal command drives) the send names that way. A message queued waits above the box: a sheet whose head (Queued
 and the count) folds it, with a row per message: an up and a down arrow that move it a place (32 px with a pointer, 44 px on a phone,
@@ -1586,6 +1587,28 @@ dotx service uninstall   # stop the daemon and remove the job
   only, until the job is loaded. What it saw is
   kept in `watchdog.json` in Dot's
   home; the database is read through a read-only connection.
+- **Health in use** (items 2486 and 2487, `[health]`): green tests do not make a healthy Dot, so Dot looks at itself as
+  it runs. Each night at `report_time` (07:00 by default in `[scheduler] timezone`; `"off"` makes none) the scheduler
+  reads the store (read-only) and `dotx.log` of the last 24 hours and writes a short report in Turkish: the tasks
+  started, done, failed, stopped and still at work, and the most frequent endings of those that did not finish; the tool
+  calls and the share that failed, with the tools that failed most; the schedules whose runs failed, and those whose
+  firings are skipped now; the stuck tasks the watchdog told (`run_stuck_told`) and the progress watchdog's warnings
+  (`stall`); the tokens of the usual task and the tasks that spent at least five times as much (200,000 at least); the
+  daemon's starts (`daemon_ready`, with those that found the last one had not ended cleanly) and the watchdog's
+  restarts; and the errors of the log by event. The lines of Dot's own and the evals' runs are not counted. What rose
+  against the 24 hours before (a count by at least its floor and by half; the share of failed tool calls by 3 points)
+  leads the report as "Kötüleşen". The report is a line of Dot's own in the chat "Dot'un sağlığı", which no model wrote,
+  and its first line (what got worse, or that all is well) is told to you as Dot tells you anything (the phone, the
+  desktop, the messaging apps); a tap opens the line. It calls no model, and `dotx health` prints the same report
+  without keeping or telling it. After an update, the first start of the service on new code (the commit of the checkout
+  Dot runs from, or its version; a daemon started by hand or by a test is no service and checks nothing) runs the
+  doctor's checks (those of Settings › Diagnostics: all of `dotx doctor` but its throwaway start of Chrome; checks that
+  cannot run count as failed) and, with `canary` on, one small task: a research run of the main model at its lowest
+  effort, in the same chat, that reads a word Dot wrote in a file of the workspace (`.dot-canary/`, removed after) and
+  must answer it within five minutes. It runs as an eval's run, which nobody watches and the reports do not count, and
+  not while the emergency stop is engaged. When a required check fails, or the canary fails or cannot start, you are
+  told at once, with what failed ("Güncellemeden sonra Dot'ta sorun var"). Nothing is rolled back. The code checked is
+  kept in the store before the check starts, so a check that brings the daemon down is not run again at each start.
 - **A run restarts the daemon with `dotx service restart --when-idle`, never with a launchd job of its own** (item 441;
   the shell tool's description tells the model so). A run that merged a change of Dot's own code wants the daemon
   restarted once it has ended, and restarting at once would cut the run itself off. A run you started reaches
@@ -1718,7 +1741,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /runs/{id}/chat-context`                                                   | the tool calls of the chat's turns before the run that succeeded, for the side panel's context (item 650) |
 | `POST /teach`, `GET\|DELETE /teach/{thread_id}`, `POST /teach/{thread_id}/stop`, `/draft`, `/save`, `GET /teach/{thread_id}/screencast` | a task the owner shows Dot once: start the recording of the chat's tab, the steps as they come, stop it, the review model's draft of the skill, the saving of it (`{"skill": …}`), the discarding, and the tab's frames while it goes on (item 423) |
 | `POST /runs/{id}/loop` (`{"every": "30m", "text": …}`)                         | a loop of the run's chat (item 281): a schedule of the chat, returned |
-| `GET\|POST\|PUT /threads/{id}/queue`, `POST /threads/{id}/queue/resume`         | a chat's queue (`held`, `messages`); queue a message (`text` and the choices of `POST /runs`; 409 for a chat with no run yet or the thread of a delegated run); reorder it (`{"ids": […]}`, each once); resume a held one, also in a chat with no run left |
+| `GET\|POST\|PUT /threads/{id}/queue`, `POST /threads/{id}/queue/resume`         | a chat's queue (`held`, `messages`); queue a message (`text` and the choices of `POST /runs`; 409 for a chat with no run yet or the thread of a delegated run; with `"steer": true`, item 2441, what the router leaves in the chat goes into its run at work, `steered_run_id` in the answer); reorder it (`{"ids": […]}`, each once); resume a held one, also in a chat with no run left |
 | `PATCH\|DELETE /queue/{id}` (`{"text": …}`), `POST /queue/{id}/steer`            | edit or take out a queued message, its files too when `attachments` names them (item 376; left out, they stay); send it to the run at work now (409 with none); 409 while its run is starting; each answers with the queue, each message's `files` named |
 | `POST /queue/{id}/now`                                                            | start a queued message as its chat's next run now (item 2106): the run at work there stops and the message starts in its place, the rest of the queue after it; with none at work it starts at once, a stop's or a crash's hold let go, also in a chat with no run left; 409 for a run a `dotx` command drives or one still starting; answers with the queue |
 | `POST /attachments` (`{"name", "media_type", "data_b64"}`)                      | keep a file for a message; `POST /runs` and `steer` name it in `attachments` |

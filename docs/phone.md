@@ -750,6 +750,11 @@ or drop the video onto it. Dot keeps uploaded videos in the run's workspace, whe
 
 ## DotNext push and Live Activities
 
+**Experimental (Deneysel)**, as Dot Next itself is until it passes its parity list on the owner's iPhone
+([Maturity](maturity.md)): Apple accepts its Live Activity starts on the owner's Dot, and whether the lock screen shows
+them, and the Turkish alerts, is not yet on record. Settings › Phone on the web wears an Experimental badge beside
+Dot Next's QR code.
+
 DotNext registers APNs and Live Activity tokens using its paired key and the existing phone routes. Its lock-screen
 card shows running tasks, each task's live line and its elapsed time. Tapping it opens the task's chat. The daemon
 updates the card and ends it when the last run ends. A long task on the Mac can start a card by push, with the silent
@@ -903,6 +908,9 @@ Errors: 403 for the Mac's token (a record is a phone's own; one phone never read
 while its `POST` was on its way. Removing a phone drops its record.
 
 ### Handing the iPhone over (item 2334)
+
+Experimental, as [Dot and your iPhone](phone-control.md) is: the sheet's section and This Mac's handover section wear
+the Experimental badge.
 
 When a task asks to use this iPhone (its screen, over WebDriverAgent: [Dot and your iPhone](phone-control.md)), Dot
 Next shows the question as a sheet when it comes to the front (`GET /api/phone/lease`): the task's chat, how long, and

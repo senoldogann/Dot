@@ -392,9 +392,9 @@ still fails after its retries and the wait for a model out of reach (see [Models
 in goal mode by the goal check giving up; at a limit of minutes or tokens you set; or when you stop it. With
 `verify_answer_paths = true` in `[agent]`, a successful end whose answer names paths that do not exist is sent back once
 before it is accepted, and before goal mode checks it (see [How a run works](runs.md#how-a-run-works)). A successful
-`finish` that leaves an act no call of the run was seen to hold (a file written and never read back, a click whose page
-was never read) is sent back once, and then ends the run **not verified**, never done, before the goal check is asked
-(item 2096, [How a run works](runs.md#how-a-run-works)). A goal that should go
+`finish` that leaves an act no call of the run was seen to hold (a file a tool wrote and nothing read back, a click
+whose page was never read; `write_file` and `edit_file` read their own file back, item 2568) is sent back once, and
+then ends the run **not verified**, never done, before the goal check is asked (item 2096, [How a run works](runs.md#how-a-run-works)). A goal that should go
 on across runs and days is a bot's, a team's work order or a schedule's (see [Work
 orders](agents-and-campaigns.md#work-orders) and [Memory and schedules](memory-and-schedules.md)).
 

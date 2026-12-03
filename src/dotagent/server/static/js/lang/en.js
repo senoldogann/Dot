@@ -613,10 +613,10 @@ const CORE = {
   "tools.generateImage": "Make picture",
   "tools.judgeItems": "Judge list",
   "tools.mailDraft": "Draft mail",
-  "tools.meetingJoin": "Join meeting",
-  "tools.meetingLeave": "Leave meeting",
-  "tools.meetingPost": "Post in meeting",
-  "tools.meetingRead": "Read meeting",
+  "tools.meetingJoin": "Join meeting (experimental)",
+  "tools.meetingLeave": "Leave meeting (experimental)",
+  "tools.meetingPost": "Post in meeting (experimental)",
+  "tools.meetingRead": "Read meeting (experimental)",
   "tools.objectiveAdd": "Add objective",
   "tools.objectiveUpdate": "Update objective",
   "tools.objectives": "Read objectives",
@@ -1120,9 +1120,9 @@ const CORE = {
   "settings.language": "Language",
   "settings.languageHint": "The language of Dot's own words: buttons, labels and messages of the chats, the sidebar and sign-in. What you and Dot write stays as written. Changing it reloads the page.",
   "settings.busy": "While a task works",
-  "settings.busyHint": "What a message does by default while a task works: it waits and starts the next task once this one has ended, or it is added to the task at once. The send's name and the box's placeholder say which, a queued message's Steer adds it to the task, and ⌘⇧Enter sends the other way.",
+  "settings.busyHint": "What a message does by default while a task works: it waits and starts the next task once this one has ended, or it is added to the task at once, unless it is an unrelated request, which starts a task of its own. The send's name and the box's placeholder say which, a queued message's Steer adds it to the task, and ⌘⇧Enter sends the other way.",
   "settings.busyQueueHint": "The message waits and starts the next task.",
-  "settings.busySteerHint": "The message goes to the task at work at once.",
+  "settings.busySteerHint": "The message goes to the task at work; an unrelated request starts a task of its own.",
   "modelRefused.sendOn": "Send on {model}",
   // The note after a steer sent with the shortcut.
   "intent.keepsModel": "Added to the task, which keeps the model it works on, {model}: {picked} waits for your next message.",
@@ -1229,6 +1229,8 @@ const CORE = {
   "change.sourceHint": "Show the Markdown as it is written",
   "change.view": "View",
   "change.noDiff": "This file has no diff to show.",
+  "experimental.label": "Experimental",
+  "experimental.title": "Not yet proven on a real Mac or iPhone: it may not work as described.",
 };
 
 /** Every English key: the core words here, those of the screens in views/ and those of the other modules. */

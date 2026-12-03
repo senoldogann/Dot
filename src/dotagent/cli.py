@@ -51,6 +51,7 @@ _FAMILIES: dict[str, str] = {
     "models-profile": "dotagent.cli_profile",
     "doctor": "dotagent.cli_doctor",
     "updates": "dotagent.cli_doctor",
+    "health": "dotagent.cli_health",
     "setup": "dotagent.cli_setup",
     "reflect": "dotagent.cli_reflect",
     "review-plan": "dotagent.cli_review",
@@ -246,6 +247,9 @@ def build_parser() -> argparse.ArgumentParser:
         "updates",
         help="check now the programs Dot keeps up to date (Claude Code, OpenCode, Firecrawl Local) and the packages it "
         "pins, and say where each stands; installs nothing",
+    )
+    commands.add_parser(
+        "health", help="the health report of the last 24 hours, as Dot makes it each night; reads only (item 2486)"
     )
     setup = commands.add_parser(
         "setup", help="check this Mac, choose the model Dot runs on and store its key, and install the service"

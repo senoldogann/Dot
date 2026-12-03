@@ -480,7 +480,7 @@ TR: dict[str, str] = {
     "Explain: Dot says why": "Açıkla: Dot nedenini söyler",
     "Fold what Dot asked": "Dot'un sorduklarını katla",
     "Follow-up while Dot works": "Dot çalışırken yazılan mesaj",
-    "Goes into the running task at its next step": "Çalışan göreve bir sonraki adımında gider",
+    "Goes into the running task; an unrelated request starts a task of its own": "Çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar",
     "Good: Dot keeps doing it this way": "İyi: Dot böyle yapmayı sürdürür",
     "Hold: the run waits until you write": "Beklet: sen yazana kadar çalışma bekler",
     "I did it": "Yaptım",
@@ -2769,5 +2769,16 @@ TR.update(
         "Nothing hidden": "Gizli bir şey yok",
         "Swipe a chat to the left to hide it from the list.": "Bir sohbeti listeden gizlemek için sola kaydır.",
         "Swipe a bot to the left to hide it from the list.": "Bir botu listeden gizlemek için sola kaydır.",
+    }
+)
+# Item 2492: the Experimental badge and the meeting tools' words, as the web's (`experimental.js`, `tools.js`).
+TR.update(
+    {
+        "Experimental": "Deneysel",
+        "Experimental: not yet proven, it may not work as described": "Deneysel: henüz kanıtlanmadı, anlatıldığı gibi çalışmayabilir",
+        "Join meeting (experimental)": "Toplantıya katıl (deneysel)",
+        "Leave meeting (experimental)": "Toplantıdan ayrıl (deneysel)",
+        "Post in meeting (experimental)": "Toplantıya yaz (deneysel)",
+        "Read meeting (experimental)": "Toplantıyı oku (deneysel)",
     }
 )

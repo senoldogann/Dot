@@ -8243,6 +8243,28 @@
         }
       }
     },
+    "Experimental": {
+      "comment": "Badge beside a feature not yet proven on the owner's real Mac or iPhone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deneysel"
+          }
+        }
+      }
+    },
+    "Experimental: not yet proven, it may not work as described": {
+      "comment": "VoiceOver: the Experimental badge",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deneysel: henüz kanıtlanmadı, anlatıldığı gibi çalışmayabilir"
+          }
+        }
+      }
+    },
     "Expiry (MM / YY)": {
       "comment": "Vault form: a card's expiry",
       "localizations": {
@@ -9262,13 +9284,13 @@
         }
       }
     },
-    "Goes into the running task at its next step": {
+    "Goes into the running task; an unrelated request starts a task of its own": {
       "comment": "Follow-up setting: what Steer does",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çalışan göreve bir sonraki adımında gider"
+            "value": "Çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar"
           }
         }
       }
@@ -10661,6 +10683,17 @@
         }
       }
     },
+    "Join meeting (experimental)": {
+      "comment": "Tool row: Dot joins a Google Meet call; experimental",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplantıya katıl (deneysel)"
+          }
+        }
+      }
+    },
     "Judged by": {
       "comment": "Objective: how progress is judged",
       "localizations": {
@@ -10987,6 +11020,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bana bırak"
+          }
+        }
+      }
+    },
+    "Leave meeting (experimental)": {
+      "comment": "Tool row: Dot leaves a Google Meet call; experimental",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplantıdan ayrıl (deneysel)"
           }
         }
       }
@@ -15636,6 +15680,17 @@
         }
       }
     },
+    "Post in meeting (experimental)": {
+      "comment": "Tool row: Dot writes in a Google Meet call's chat; experimental",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplantıya yaz (deneysel)"
+          }
+        }
+      }
+    },
     "Postal code": {
       "comment": "Vault form: an address's postal code",
       "localizations": {
@@ -16359,6 +16414,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oku"
+          }
+        }
+      }
+    },
+    "Read meeting (experimental)": {
+      "comment": "Tool row: Dot reads a Google Meet call's lines; experimental",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplantıyı oku (deneysel)"
           }
         }
       }
