@@ -15,10 +15,11 @@
 name: gate
 
 # A change to prose alone (the Markdown at the root, docs/, the issue and pull request templates) runs nothing heavy, as
-# no command below reads it; but docs/freedom.md, which tests/unit/test_freedom_contract.py reads, and a skill's
-# SKILL.md under src/, which Dot reads, do run the gate. The desktop shell's checks (desktop.yml) and zizmor's audit of
-# the workflows (zizmor.yml) run from here for a pull request that changes what they read (item 1189), so that `ci`
-# waits for them, and from their own workflows for a push to main.
+# no command below reads it; but the Markdown a test or a script of the gate reads does run it, listed once in
+# scripts/prose_ci.py (REVIEW.md, the pages the sheets, the interface map, the harness and the scorecard are checked
+# against, docs/freedom.md), and a skill's SKILL.md under src/, which Dot reads, does too (item 2553). The desktop
+# shell's checks (desktop.yml) and zizmor's audit of the workflows (zizmor.yml) run from here for a pull request that
+# changes what they read (item 1189), so that `ci` waits for them, and from their own workflows for a push to main.
 #
 # A pull request starts this workflow even when it changes prose alone: branch protection requires `ci`, and a workflow
 # a path filter skips reports no check at all, so that pull request would wait on a check nothing would ever report. The
@@ -28,12 +29,19 @@ on:
   pull_request:
   push:
     branches: [main]
-    # Everything but prose; a later pattern wins, so docs/freedom.md runs it.
+    # Everything but prose; a later pattern wins, so the Markdown a test or a script of the gate reads runs it. The list
+    # is scripts/prose_ci.py's, and tests/unit/test_prose_ci.py holds the two equal (item 2553).
     paths:
       - "**"
       - "!*.md"
+      - "REVIEW.md"
       - "!docs/**"
+      - "docs/daemon.md"
+      - "docs/dot-ui.md"
       - "docs/freedom.md"
+      - "docs/harness.md"
+      - "docs/maturity.md"
+      - "docs/phone.md"
       - "!.github/ISSUE_TEMPLATE/**"
       - "!.github/pull_request_template.md"
   # The release runs the whole gate again on the tagged commit before it publishes (release.yml, item 457), the core
@@ -66,8 +74,10 @@ concurrency:
 # part that this pull request skips reports no check of its own, and branch protection would wait for it forever.
 jobs:
   # The one job a pull request that changes prose alone still runs: it reads the changed files and tells the heavy jobs
-  # to skip. It applies the patterns the push filter names above. Anything it cannot read (no base sha, a base that will
-  # not fetch, a diff that fails) counts as not prose, so a broken answer runs the gate rather than skipping it.
+  # to skip. scripts/prose_ci.py decides which are prose: the Markdown nothing in the gate reads, and not the files a
+  # test or a script of it does (item 2553). Anything it cannot read (no base sha, a base that will not fetch, a diff
+  # that fails, a classifier that gives no answer) counts as not prose, so a broken answer runs the gate rather than
+  # skipping it.
   prose:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -98,28 +108,20 @@ jobs:
             echo "the changed files could not be listed; the gate runs"
             exit 0
           fi
-          prose=true
-          while IFS= read -r file; do
-            if [[ -z "$file" ]]; then
-              continue
-            fi
-            case "$file" in
-              # docs/freedom.md is read by a test (tests/unit/test_freedom_contract.py): it is not prose alone here.
-              docs/freedom.md) prose=false ;;
-              # The push filter's `docs/**` and templates first: `*.md` below would catch a file under docs/ too, and
-              # it takes the root only.
-              docs/*|.github/ISSUE_TEMPLATE/*|.github/pull_request_template.md) ;;
-              *.md)
-                if [[ "$file" == */* ]]; then
-                  prose=false
-                fi
-                ;;
-              *) prose=false ;;
-            esac
-          done <<< "$files"
-          echo "changed files: $(printf '%s\n' "$files" | wc -l | tr -d ' ')"
-          echo "prose alone: $prose"
-          decide "$prose"
+          if ! answer="$(printf '%s\n' "$files" | python3 scripts/prose_ci.py)"; then
+            echo "the changed files could not be classified; the gate runs"
+            exit 0
+          fi
+          case "$answer" in
+            true|false)
+              echo "changed files: $(printf '%s\n' "$files" | wc -l | tr -d ' ')"
+              echo "prose alone: $answer"
+              decide "$answer"
+              ;;
+            *)
+              echo "the classifier gave no answer ($answer); the gate runs"
+              ;;
+          esac
 
   # Checks a model is not asked for (item 2100), on every pull request, prose alone included: every commit of the
   # branch was made with the repository's hooks (scripts/hook_stamps.py: a commit with no stamp skipped them, and a push
