@@ -583,8 +583,7 @@ async function ask(method, path, body, signal, outcome) {
   }
   if (method !== "GET") {
     // A read on its way may return what was there before this change: the next one goes to the daemon (item 1169).
-    sharedReads.clear();
-    flights.clear();
+    forgetSharedReads(path);
   }
   if (!response.ok) {
     throw await errorOf(response, path);
@@ -676,6 +675,25 @@ export const api = {
 // The reads of a path that are on their way (item 1169): parts of the page that want the same thing at once (the
 // agents, as Dot opens) share one request. Nothing is kept once it answered.
 const sharedReads = new Map();
+
+// The write that changes nothing the page's other reads say, and the reads it does change: a capture claimed (snapshots.js),
+// which each box asks for as it is made, changes only what the captures' own reads say (item 2470).
+const CLAIM_PATH = "/snapshots/claim";
+const CLAIMED_READS = "/snapshots";
+
+/** Leave the reads on their way that the change made by `path` may make out of date, so that the next asks the daemon. A
+ * capture claimed leaves the others: as a chat opens, its box claims while its page reads the run, and the side menu's
+ * look-up of the run's chat, which would have shared that read, read it again (item 2470). */
+function forgetSharedReads(path) {
+  const changed = path === CLAIM_PATH ? CLAIMED_READS : "";
+  for (const reads of [sharedReads, flights]) {
+    for (const read of [...reads.keys()]) {
+      if (read.startsWith(changed)) {
+        reads.delete(read);
+      }
+    }
+  }
+}
 
 /** `GET path`, shared with the same read already on its way; each caller gets a copy of its own, so that none sees
  * what another changes in it. Once a change (`request`) is answered, the next read goes to the daemon again; a read
