@@ -134,6 +134,8 @@ async def test_a_host_that_is_not_the_owners_is_refused() -> None:
     assert result.is_error
     assert "[recon] owned_hosts" in result.text
     assert "scope_add" in result.text
+    assert "type the one `dotx scope add` line in their own terminal" in result.text
+    assert "do not run it from this run" in result.text
 
 
 async def test_a_host_in_a_scope_of_a_program_is_tested_and_the_program_is_named() -> None:
