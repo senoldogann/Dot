@@ -81,6 +81,9 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
     built: Runtime = await build_runtime(load_config(home / "config.toml"))
     await built.router.register(_PROVIDER, MODEL)
+    # Dot has had its first conversation (item 420): on a home with no chat yet it would take the face's place as soon
+    # as the page learns there is none, which races a run the test starts.
+    built.assistant.mark_introduced(True)
     try:
         yield built
     finally:

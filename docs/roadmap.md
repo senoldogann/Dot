@@ -18,4 +18,5 @@ real tasks, where the ledger records fewer successful calls.
 
 Windows and Linux may be considered after work on macOS. There are no dates for either port.
 
-See the [item index](https://github.com/senoldogann/Dot/blob/main/roadmap/INDEX.md) for the full backlog.
+See the [item files](https://github.com/senoldogann/Dot/tree/main/roadmap) for the full backlog; `uv run python
+scripts/roadmap_index.py` writes them as one table, `roadmap/INDEX.md`, in a checkout.
