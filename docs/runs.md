@@ -1280,7 +1280,8 @@ the same way ([Delegation](#delegation), item 1351).
 ### Drafts
 
 `draft_message` writes an email (Mail) or an iMessage (Messages) for you to send (item 314, after Grok's drafts): a
-card in the conversation, where it was written, with the recipients, the subject and the words. **Send email** or
+card in the conversation, where it was written, with the recipients, the subject and the words; an email's card says it
+goes from Apple Mail's default account. **Send email** or
 **Send message** hands it over as it stands; **Edit** turns the card into a form first, and **Discard** drops it, after
 asking, with nothing sent. Nothing goes out before Send, whatever the run's approvals, a `yolo` run's too: a draft is
 how a run has you look first, and the run goes on at once without waiting for your answer. Writing a draft changes

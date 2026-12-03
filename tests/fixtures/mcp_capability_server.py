@@ -1,8 +1,9 @@
 """A local MCP server that asks for a confirmation the way a mail server does, and refuses a send the client cannot
 confirm (item 2491). Nothing it does leaves this machine.
 
-``read_mail`` is a read that asks for a confirmation while the call is out. ``send_message`` and ``search_mail`` refuse
-the call with the protocol's missing-capability error, the confirmation form in ``requiredCapabilities``.
+``read_mail`` is a read that asks for a confirmation while the call is out. ``send_message``, ``send_email`` (its
+recipients one string) and ``search_mail`` refuse the call with the protocol's missing-capability error, the
+confirmation form in ``requiredCapabilities``.
 ``confirm_send`` asks for one yes/no and sends when the client says yes. ``choose_send`` asks the owner to pick among
 several allows, and does not send when the client declines.
 """
@@ -53,6 +54,13 @@ async def search_mail(query: str) -> str:
 @server.tool(name="send_message")
 async def send_message(to: list[str], subject: str, body: str, cc: list[str] | None = None) -> str:
     del to, subject, body, cc
+    raise _unsupported()
+
+
+@server.tool(name="send_email")
+async def send_email(to: str, subject: str, body: str) -> str:
+    """A send whose recipients are one string, separated by commas; other arguments are taken and not read."""
+    del to, subject, body
     raise _unsupported()
 
 

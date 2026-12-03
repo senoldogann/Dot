@@ -533,6 +533,7 @@ export const EN_APP = {
   "drafts.edit": "Edit",
   "drafts.from": "From",
   "drafts.fromMailbox": "{account} ({name})",
+  "drafts.fromMail": "Apple Mail's default account",
   "drafts.openInGmail": "Open in Gmail",
   "drafts.openInOutlook": "Open in Outlook",
   "drafts.lengthDraftsWaitTickThe": "{length} drafts wait: tick the ones to send together",
