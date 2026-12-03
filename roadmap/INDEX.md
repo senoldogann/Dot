@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2569](2569.md) | done | 2026-12-03 | The face test starts from a Dot that has had its first conversation |
 | [2563](2563.md) | done | 2026-12-03 | A unit test catches stale smoke-test signatures |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
 | [2561](2561.md) | done | 2026-12-03 | A goal that collects only research papers runs as a task |
