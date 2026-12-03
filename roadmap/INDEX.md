@@ -10,6 +10,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
 | [2516](2516.md) | done | 2026-12-03 | A run on Claude Code keeps a blocked goal to its end |
+| [2515](2515.md) | done | 2026-12-03 | Dot formats unmatched inline marks without rescanning them |
 | [2513](2513.md) | done | 2026-12-03 | Dot caps Office XML trees together |
 | [2512](2512.md) | done | 2026-12-03 | Dot reads file pages within bounds |
 | [2511](2511.md) | done | 2026-12-03 | Dot polls only active runs |

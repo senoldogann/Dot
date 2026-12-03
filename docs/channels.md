@@ -46,8 +46,9 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   Dot on your Mac (with `[channels] links` on, a link to the chat in Dot for it). A messaging app draws no Markdown, so the answer reads clean (item 617): a list item
   has a bullet (`• `, a nested one `  ◦ `, a task its box; a numbered item stays as it is), a heading stands on a line
   of its own with a blank line before it, a horizontal rule and the `> ` of a quote are gone, and so are the marks of
-  bold, emphasis, strike and code (a link reads *words (address)*). A table reads as a phone's narrow screen holds it
-  (item 804), where a row of cells on one line wrapped into words no column kept together: a table of two columns is
+  bold, emphasis, strike and code (a link reads *words (address)*). Inline links and code spans are read without
+  repeatedly scanning runs of unmatched brackets or backticks (item 2515). A table reads as a phone's narrow screen
+  holds it (item 804), where a row of cells on one line wrapped into words no column kept together: a table of two columns is
   a line to each row, `• first: second`; one of three columns or more is a card to each row, its first cell after a
   bullet and each other cell under it as `Header: value` (an empty one left out), a blank line between the cards; one
   of one column is its header and a bullet to each cell. The lines of a block of code stay exactly as they are
