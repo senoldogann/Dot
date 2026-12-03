@@ -59,6 +59,40 @@ final class ChatUITests: XCTestCase {
         }
     }
 
+    /// Holding a message opens its focus (item 2449), on the fixtures: your message with its menu and no reactions, Dot's
+    /// answer with its reactions over it, "What each reaction does" listing them with their words, and its menu; the
+    /// answer's own text selection does not come with the hold. A press on the dim closes it.
+    @MainActor
+    func testHoldingAMessageOpensItsReactionsAndMenu() {
+        let app: XCUIApplication = launch("n2-failed", defaults: [])
+        let dim: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        let owner: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
+        XCTAssertTrue(owner.waitForExistence(timeout: 10))
+        owner.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Copy the text"].waitForExistence(timeout: 5), "your message's menu")
+        XCTAssertTrue(app.buttons["Select text"].exists)
+        XCTAssertFalse(app.buttons["What each reaction does"].exists, "your message takes no reaction")
+        dim.tap()
+        XCTAssertFalse(app.buttons["Copy the text"].waitForExistence(timeout: 2), "the dim closes it")
+
+        // An answer of plain words: a hold on a link is the link's.
+        let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Tuesday and Thursday")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        answer.press(forDuration: 1.0)
+        let more: XCUIElement = app.buttons["What each reaction does"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "Dot's answer has its reactions")
+        XCTAssertTrue(app.buttons["Quote"].exists)
+        XCTAssertFalse(app.menuItems["Look Up"].exists, "the text's own menu stays away")
+        more.tap()
+        XCTAssertTrue(app.buttons["Good: Dot keeps doing it this way"].firstMatch.waitForExistence(timeout: 5), "each reaction with its words")
+        let attachment: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "held-answer"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        dim.tap()
+        XCTAssertFalse(more.waitForExistence(timeout: 2))
+    }
+
     /// The round "↓" beside the bottom capsule (item 1991): it is absent while the chat stands at its end, comes once the owner
     /// scrolls up, and a tap on it scrolls to the end, follows again and hides it.
     @MainActor
@@ -106,16 +140,23 @@ final class ChatUITests: XCTestCase {
 
         let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "merged, see")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
-        // With the keyboard up the answer's first lines sit under the navigation bar, where a drag is the bar's: the chat
-        // is moved down until the answer is clear of it, by a vertical drag, which quotes nothing.
+        // With the keyboard up the answer's first lines sit under the navigation bar and the strip of helper chats below
+        // it, where a drag is the bar's or the strip's own scroll: the chat is moved down until the answer is clear of both,
+        // by a vertical drag held at its end, which quotes nothing and flings nothing (a fling carried the answer down
+        // under the capsule, where a drag across is no message's either).
         let bar: XCUIElement = app.navigationBars.firstMatch
-        for _ in 0..<3 where answer.frame.minY < bar.frame.maxY + 20 {
-            origin.withOffset(CGVector(dx: 200, dy: 300)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 420)))
+        let switcher: XCUIElement = app.scrollViews["switcher"]
+        XCTAssertTrue(switcher.exists, "the fixture's helpers draw the strip of their chats")
+        let top: CGFloat = max(bar.frame.maxY, switcher.frame.maxY)
+        for _ in 0..<5 where answer.frame.minY < top + 20 {
+            origin.withOffset(CGVector(dx: 200, dy: 300))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 360)), withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         // From the words "merged, see", just past the #1012 link, rather than the middle of a bubble of links.
         let pullRequest: XCUIElement = app.links["#1012"]
         XCTAssertTrue(pullRequest.exists)
-        XCTAssertGreaterThan(pullRequest.frame.minY, bar.frame.maxY, "the answer is clear of the navigation bar")
+        XCTAssertGreaterThan(pullRequest.frame.minY, top, "the answer is clear of the navigation bar and the helpers' strip")
+        XCTAssertLessThan(pullRequest.frame.maxY, app.buttons["capsule.plan"].frame.minY, "the answer is clear of the capsule")
         let start: CGVector = CGVector(dx: pullRequest.frame.maxX + 30, dy: pullRequest.frame.midY)
         origin.withOffset(start).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: start.dx + 200, dy: start.dy)))
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "a swipe on Dot's message quotes it")
@@ -569,7 +610,11 @@ final class ChatUITests: XCTestCase {
     func testATablesLongCellsWrapInsideTheirRows() {
         for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
             let app: XCUIApplication = launch("n2-chat", defaults: ["-UIPreferredContentSizeCategoryName", size])
-            let table: XCUIElement = app.descendants(matching: .any).matching(identifier: "answer.table").firstMatch
+            // Found by its kind (the table is a horizontal scroll view), never by a search of the whole tree
+            // (`descendants(matching: .any)`): that query reads every element's identifier on the app's main thread, and
+            // over the chat at AccessibilityXXXL it held that thread past XCUITest's 30 s limit on the runner (run
+            // 46912065506); the loop below reads it twice for each of its swipes.
+            let table: XCUIElement = app.scrollViews["answer.table"].firstMatch
             for _ in 0..<12 where !(table.exists && table.isHittable) {
                 app.swipeDown()
             }
@@ -788,9 +833,14 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(fold.waitForExistence(timeout: 5))
         XCTAssertFalse(fold.label.contains("·"), "no counts: \(fold.label)")
         // A stored step's thinking is one folded row, "Thought" and the chevron; its words show once opened. The failed
-        // run's steps are folded: open its fold first.
-        let folds: [XCUIElement] = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).allElementsBoundByIndex
-        folds.last?.tap()
+        // run's steps are folded, the fold with its failed command too in Hide all (item 2469): open the fold the step's
+        // thinking stands in, the last one above the step's answer.
+        let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Tuesday and Thursday")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        let folds: [XCUIElement] = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).allElementsBoundByIndex
+        let stepFold: XCUIElement? = folds.last { $0.frame.maxY <= answer.frame.minY }
+        XCTAssertEqual(stepFold?.value as? String, "Collapsed", "the fold of the failed step starts closed in Hide all")
+        stepFold?.tap()
         let thought: XCUIElement = app.buttons["thought.row"]
         XCTAssertTrue(thought.waitForExistence(timeout: 5))
         XCTAssertEqual(thought.label, "Thought")

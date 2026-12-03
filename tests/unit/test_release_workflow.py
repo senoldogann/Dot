@@ -171,10 +171,12 @@ def test_only_dependabots_patch_and_minor_pull_requests_merge_by_themselves() ->
     assert script.index('select(.name == "ci")') < script.index('gh api "repos/$GH_REPO/commits/main"')
     assert script.index('any(.[]; .status != "completed")') < script.index("gh pr merge")
     assert ".headSha != $head" in script
-    # Only the locks and manifests merge alone: pyproject.toml's dependencies are under "Always needs a human".
-    allowed = "".join(re.findall(r"allowed\+?='([^']*)'", script))
-    assert allowed and "pyproject" not in allowed
-    assert script.index('grep -vE "$allowed"') < script.index("gh pr merge")
+    # Only the locks and manifests merge alone: pyproject.toml's dependencies are under "Always needs a human", and a
+    # privileged workflow or a shared action waits for a person too (scripts/dependabot_merge.py, whose list
+    # tests/unit/test_dependabot_merge.py feeds a release workflow, the merge workflow and a shared action).
+    assert "python3 scripts/dependabot_merge.py" in script
+    assert script.index("scripts/dependabot_merge.py") < script.index("gh pr merge")
+    assert "allowed=" not in script
     assert script.index("gh run list --workflow desktop.yml --branch main") < script.index("gh pr merge")
     assert script.index("gh pr merge") < script.rindex("gh workflow run gate.yml --ref main")
     # A warning of a retried call goes to stderr, out of the answer a caller reads into a variable.

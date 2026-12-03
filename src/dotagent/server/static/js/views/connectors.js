@@ -9,10 +9,11 @@
 // key, 1Password's token and an MCP server of one's own are asked for in dialogs (item 615). Under the sections, an MCP
 // server of one's own by its address; Connected lists too the servers that come from Dot's config, a
 // plugin or another agent of the Mac, and the one that comes with Dot, whose switch is on its tile (item 583). The
-// plugins Dot installs are Plugins' (views/plugins.js).
+// plugins Dot installs are Plugins' (views/plugins.js); a search lists the skills and the installed plugins it finds too,
+// as the phone's Connect apps does (item 2473), each leading to its own page.
 
 import { accountsCard } from "../accounts.js";
-import { holdsPhoneKey } from "../api.js";
+import { api, holdsPhoneKey } from "../api.js";
 import { createCatalogue, redirectField, MCP_STATE_TONES, MCP_STATE_WORDS, pluginMark, serviceWords, STATE_WORDS, STEP_LABELS, WAY_NAMES, CONNECTED_STATES } from "../catalogue.js";
 import { customizeHead } from "../customizehead.js";
 import { el, foldSearch } from "../dom.js";
@@ -44,6 +45,8 @@ const MCP_ORIGIN_WORDS = {
   elsewhere: t("views.connectors.addedFromAnotherAgentOf"),
   builtin: t("views.connectors.comesWithDotItSearches"),
 };
+// The states of a plugin of the gallery that is installed (views.py GalleryState).
+const INSTALLED_STATES = new Set(["installed", "outdated", "updated"]);
 // A server's tile names this many of its tools.
 const SHOWN_TOOLS = 6;
 
@@ -112,7 +115,7 @@ function serverGuide(server) {
   }
 }
 
-/** The buttons of an MCP server of `catalogue`: its sign-in page while Dot waits for one, Sign in again or Try again,
+/** The buttons of an MCP server of `catalogue`: its sign-in page while Dot waits for one, Authorize or Try again,
  * Remove for one added here or from another agent, and Remove plugin for one of a plugin (item 497); the one that comes
  * with Dot has its switch, and Try again when it was left out (item 583); null when it has none. */
 function serverActions(catalogue, server, service) {
@@ -124,7 +127,7 @@ function serverActions(catalogue, server, service) {
   const again = server.origin === "connected" || server.origin === "builtin" || (server.origin === "config" && server.signs_in);
   const acting = catalogue.busy(`server:${server.name}`);
   if (again && !working && (server.signs_in || server.state === "left_out")) {
-    const button = el("button", { class: "btn sm", type: "button", disabled: acting }, server.signs_in ? t("views.connectors.signInAgain") : t("views.connectors.tryAgain"));
+    const button = el("button", { class: "btn sm", type: "button", disabled: acting }, server.signs_in ? t("catalogue.authorize") : t("views.connectors.tryAgain"));
     button.addEventListener("click", () => attempt(() => catalogue.connectAgain(server)));
     actions.push(button);
   }
@@ -329,6 +332,9 @@ export function mount(root, ctx) {
   let accountsRead = pluginId !== undefined;
   let shown = "all";
   let words = "";
+  // The skills a run can use and the plugins installed, which a search lists beside the services (item 2473).
+  let skills = [];
+  let installed = [];
   const holder = el("div", { class: "stack" }, loadingPanel());
   const catalogue = createCatalogue(paint);
 
@@ -347,19 +353,25 @@ export function mount(root, ctx) {
         step.label,
       );
     } else if (step !== null) {
-      // The step in its words (item 545), as Connect apps' dialog had them: Add, Allow, Sign in.
+      // The step in its words (items 545 and 2460), as the phone's sheet has them: Connect, Allow, Authorize, and
+      // Connecting while Dot adds or tries the server.
+      const busy = catalogue.busy(step.key);
+      // A server Dot adds or tries says Connecting…; a Mac application's step keeps its words while macOS asks.
+      const working = step.working === true || (busy && /^(mcp|server):/.test(step.key));
+      const label = working ? t("catalogue.connecting") : step.label;
       action = el(
         "button",
         {
-          class: "btn sm plugin-add",
+          class: step.label === t("catalogue.authorize") ? "btn sm primary plugin-add" : "btn sm plugin-add",
           type: "button",
-          title: `${step.label}: ${plugin.name}`,
-          "aria-label": `${step.label} ${plugin.name}`,
+          title: `${label}: ${plugin.name}`,
+          "aria-label": `${label} ${plugin.name}`,
           // A service that takes a key asks for it in a dialog (item 615).
           "aria-haspopup": step.keyed ? "dialog" : null,
-          disabled: catalogue.busy(step.key),
+          "aria-busy": working ? "true" : null,
+          disabled: working || busy,
         },
-        step.label,
+        label,
       );
       action.addEventListener("click", () => attempt(step.take));
     }
@@ -470,7 +482,7 @@ export function mount(root, ctx) {
     return words === "" || foldSearch(`${plugin.name} ${plugin.does}`).includes(words);
   }
 
-  const search = el("input", { class: "input customize-search", type: "search", placeholder: t("views.connectors.searchConnectors"), "aria-label": t("views.connectors.searchConnectors"), autocomplete: "off", spellcheck: "false" });
+  const search = el("input", { class: "input customize-search", type: "search", placeholder: t("views.connectors.searchAppsAndSkills"), "aria-label": t("views.connectors.searchAppsAndSkills"), autocomplete: "off", spellcheck: "false" });
   search.addEventListener("input", () => {
     words = foldSearch(search.value);
     paint();
@@ -554,6 +566,28 @@ export function mount(root, ctx) {
     });
   }
 
+  /** A skill or a plugin a search found: its name, which leads to its page, and what it does. */
+  function foundTile(name, does, href) {
+    return el(
+      "div",
+      { class: "plugin-tile plugin-found" },
+      el("span", { class: "plugin-mark", "aria-hidden": "true" }, icon("puzzle")),
+      el("div", { class: "plugin-main" }, el("a", { class: "plugin-name", href }, name), el("div", { class: "plugin-does" }, does)),
+    );
+  }
+
+  /** The section of the skills or the plugins a search found, or null for none. */
+  function foundSection(kind, title, tiles) {
+    return tiles.length === 0
+      ? null
+      : el(
+          "section",
+          { class: "plugin-section", dataset: { section: kind } },
+          el("h2", { class: "section-label plugin-section-title", dataset: { count: String(tiles.length) } }, title),
+          el("div", { class: "plugin-grid" }, tiles),
+        );
+  }
+
   function paintList() {
     paintTabs();
     const showing = catalogue.plugins.filter((plugin) => (shown === "all" || catalogue.connected(plugin)) && matches(plugin));
@@ -572,6 +606,13 @@ export function mount(root, ctx) {
           el("h2", { class: "section-label plugin-section-title" }, t("views.connectors.otherConnectedApps")),
           el("div", { class: "plugin-grid" }, others.map(serverTile)),
         ),
+      );
+    }
+    // A search lists the skills and installed plugins it finds under the services (item 2473).
+    if (words !== "") {
+      parts.push(
+        foundSection("skills", t("views.connectors.skills"), skills.filter((skill) => foldSearch(`${skill.name} ${skill.description}`).includes(words)).map((skill) => foundTile(skill.name, skill.description, "#/settings/skills"))),
+        foundSection("plugins", t("views.connectors.plugins"), installed.filter(matches).map((plugin) => foundTile(plugin.name, plugin.does, `#/settings/plugins/${plugin.id}`))),
       );
     }
     // Nothing drawn (a search that found nothing, or Connected with nothing connected): the page says so rather than
@@ -629,7 +670,14 @@ export function mount(root, ctx) {
 
   async function load() {
     try {
-      await catalogue.load();
+      if (pluginId === undefined) {
+        const [, palette, gallery] = await Promise.all([catalogue.load(), api.get("/palette"), api.get("/plugin-gallery")]);
+        skills = palette.skills;
+        installed = gallery.plugins.filter((plugin) => INSTALLED_STATES.has(plugin.state));
+        paint();
+      } else {
+        await catalogue.load();
+      }
     } catch (error) {
       if (!disposed) {
         holder.replaceChildren(errorPanel(error, () => attempt(load)));

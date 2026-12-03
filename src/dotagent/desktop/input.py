@@ -16,7 +16,7 @@ from Foundation import NSData
 
 from dotagent.core.errors import DesktopError
 from dotagent.desktop.chords import KEYCODES, Chord
-from dotagent.desktop.types import Modifier, Point
+from dotagent.desktop.types import Modifier, Point, presses_return
 
 type CGEvent = object
 type EventSource = object
@@ -226,15 +226,17 @@ def typed_units(text: str) -> tuple[str, ...]:
 
 
 def presses_keys(text: str) -> bool:
-    """Whether typing ``text`` presses Return or Tab (for a line break or a tab), which a paste would not."""
-    return "\n" in text or "\t" in text
+    """Whether typing ``text`` presses Return or Tab (for a line break of any kind, or a tab), which a paste would
+    not."""
+    return presses_return(text) or "\t" in text
 
 
 def text_events(source: EventSource, text: str) -> tuple[TimedEvent, ...]:
     """Type ``text`` as Unicode strings, one key event per character (calculators, terminals and games read a single
-    character per event); a newline presses Return and a tab presses Tab."""
+    character per event); a line break of any kind presses Return (a bare ``\\r`` too, which an application would
+    take as Return all the same, item 2530) and a tab presses Tab."""
     events: list[TimedEvent] = []
-    for line_index, line in enumerate(text.replace("\r\n", "\n").split("\n")):
+    for line_index, line in enumerate(text.replace("\r\n", "\n").replace("\r", "\n").split("\n")):
         if line_index > 0:
             events.extend(_press_key_events(source, _RETURN_KEY))
         for tab_index, segment in enumerate(line.split("\t")):

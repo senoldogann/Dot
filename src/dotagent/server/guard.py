@@ -360,12 +360,13 @@ def held_phone_refusal(method: str, path: str, held: bool) -> Refusal | None:
     """Why a request made with the key of a paired phone must not be served while a run holds that phone (item 2338,
     the owner's yes of 2026-12-01): every write is refused (an approval answered, a message or a share sent, free mode
     switched), whatever screen of the phone it came from, so that no answer the owner alone gives rests on what the
-    phone tools refuse to drive. A read is served, and so is the hold's own route, where the owner takes the phone
-    back, and Dot Next's own plumbing (:data:`_HELD_PHONE_PLUMBING`, an ask's answer, item 2393): refused, the app's
-    alerts went to a token that changed meanwhile and an ask a run waited on was lost."""
+    phone tools refuse to drive. A read is served, and so is the take back, ``DELETE /api/phone/lease`` exactly (item
+    2499: the answer to a handover question below it is a write as any other), and Dot Next's own plumbing
+    (:data:`_HELD_PHONE_PLUMBING`, an ask's answer, item 2393): refused, the app's alerts went to a token that changed
+    meanwhile and an ask a run waited on was lost."""
     if not held or method.upper() in _READING_METHODS:
         return None
-    if path == PHONE_LEASE_PATH or path.startswith(f"{PHONE_LEASE_PATH}/"):
+    if method.upper() == "DELETE" and path == PHONE_LEASE_PATH:
         return None
     if (method.upper(), path) in _HELD_PHONE_PLUMBING:
         return None

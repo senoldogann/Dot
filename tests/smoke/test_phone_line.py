@@ -179,6 +179,9 @@ async def test_a_key_that_was_refused_is_said_on_the_sign_in_with_the_way_to_pai
                     context: BrowserContext = await phone(browser, playwright, width, height, scheme)
                     page: Page = await context.new_page()
                     await page.goto(f"{resting.address}/")
+                    # Dot opens after the page's load (i18n.js waits for its catalogue of words at its top): the key is
+                    # put in once it has, or Dot opening late reads it, is refused and forgets it before the reload.
+                    await expect(page.locator(".signin")).to_be_visible()
                     await page.evaluate("localStorage.setItem('dot.token', 'a-key-the-daemon-does-not-know')")
                     await page.goto(f"{resting.address}/#/runs")
                     await page.reload()

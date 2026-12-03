@@ -88,9 +88,7 @@ async def take_back(runtime: Runtime, plan: UndoPlan) -> FilesTakenBack:
             left.append(step.model_copy(update={"state": "cannot", "reason": exc.message}))
             continue
         reverted.append(step)
-    try:
-        await asyncio.to_thread(remove_empty_dirs, plan.folders)
-    except UndoError as exc:
-        log.warning("rewound_folder_left", error=exc.message, context=exc.context)
+    # A folder that could not be removed is logged as ``undo_folder_left``; the files' outcome is what the chat is told.
+    await asyncio.to_thread(remove_empty_dirs, plan.folders)
     log.info("rewound_files_taken_back", reverted=[step.path for step in reverted], left=[step.path for step in left])
     return FilesTakenBack(reverted=tuple(reverted), left=tuple(left))

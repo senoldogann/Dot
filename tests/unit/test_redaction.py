@@ -302,3 +302,17 @@ def test_the_working_folder_of_an_object_is_kept_as_in_a_line() -> None:
         "OLDPWD": "~/project",
     }
     assert redact_json({"pwd": "Hunter2xyz", "MYSQL_PWD": "/SuperSecret123"}) == {"pwd": "***", "MYSQL_PWD": "***"}
+
+
+@pytest.mark.parametrize(
+    ("command", "masked"),
+    [
+        ("curl -u alice:'fake;sample&with|spaces here'", "curl -u alice:***"),
+        ('curl --proxy-user alice:"fake;sample&with|spaces here"', "curl --proxy-user alice:***"),
+        ('docker login -p "fake;sample&with|spaces here"', "docker login -p ***"),
+        ("sshpass -p'fake;sample&with|spaces here' ssh host", "sshpass -p*** ssh host"),
+        ('curl -u "alice:fake;sample"suffix', 'curl -u "alice:***"'),
+    ],
+)
+def test_a_shell_shaped_password_is_masked_through_the_end_of_its_word(command: str, masked: str) -> None:
+    assert redact_secrets(f"{command}; echo remaining text") == f"{masked}; echo remaining text"

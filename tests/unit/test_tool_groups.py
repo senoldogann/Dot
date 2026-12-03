@@ -125,7 +125,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "accounts",
         "schedule",
         "office",
-        "replies",
+        # A research run hands no reply to another chat, whose run would act (item 2537).
         "recon",
         "pages",
         "appearance",

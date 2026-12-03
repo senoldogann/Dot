@@ -5,9 +5,11 @@
 // time it took beside it (item 374), that the reader can fold away. A group is timed from the moment the work began (the
 // start of the run or the last message) to the moment it ended, so the groups of a run add up to the time the run took.
 
-import { reportNote } from "./reportnote.js";
+import { reportNote, workReportNote } from "./reportnote.js";
+import { workReportOf } from "./workreport.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
 import { approvalCard, fromEvent, LEFT_IN_RUN } from "./approvals.js";
+import { choiceCard, isChoiceQuestion } from "./choicecard.js";
 import { sentFiles, sentPictures } from "./attachments.js";
 import { memoryChange } from "./contextpanel.js";
 import { stillAsks } from "./openasks.js";
@@ -473,7 +475,7 @@ function buildFlock() {
  * every compaction of the run (item 260; the conversation shows a quiet line where it happened, item 312; `flagged`
  * counts the checks that found a section missing or a name the conversation never had),
  * `onRunStatus({ status, model, endedAt })` (`endedAt` is null until the run is over), `onAnswer(node, { status, needs })` when
- * the answer is on the page, with how the run ended as the answer says it (`outcomeOf`) and what it needs from the owner, `onImage(name)` for every screenshot a tool returned and `onBrowserStep()` for the root run's first
+ * the answer is on the page, with how the run ended as the answer says it (`outcomeOf`) and what it needs from the owner, `onImage(name)` for every screenshot a tool returned and `onBrowserStep()` for the root run's
  * browser tool call (Dot's computer starts its view on it). `onGoalFiles(files)` takes the files that came
  * with the run's goal, to show them under it, and `onGoalPicks(picks)` what the owner picked for it in the composer
  * (item 318); null where the page shows no goal, and they stand in the timeline. `reactions` are the page's reactions of
@@ -514,13 +516,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const card = helperCard(element);
   const scopes = new Map();
   const cards = new Map();
+  // The choice cards of questions the run left and went on without (item 2457), by approval id, folded once decided.
+  const choiceCards = new Map();
   // The scopes of the delegated runs that have not ended: their rows count their time on (`tick`).
   const liveChildren = new Set();
   // The delegated runs the run stopped waiting for (item 1351): they work on in the background.
   const released = new Set();
   // The calls of the run's own that have no result yet, by call id (`rootOpenCalls`): whether it only waits on helpers.
   const rootOpen = new Map();
-  let browserSeen = false;
   const totals = { calls: 0, failed: 0 };
   // The results of `generate_image` of the run and of the runs it delegated to: the strip under its answer (item 2432).
   const pictureResults = [];
@@ -1391,8 +1394,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         scope.finishing.set(data.call_id, data.args);
         return;
       }
-      if (scope.runId === rootRunId && data.tool.startsWith("browser_") && !browserSeen) {
-        browserSeen = true;
+      if (scope.runId === rootRunId && data.tool.startsWith("browser_")) {
         onBrowserStep();
       }
       if (atWork(scope)) {
@@ -1451,7 +1453,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         // A call the policy or the owner refused (item 2245) did not fail: it never ran, and the failed counts leave it
         // out, as they leave out a call a rule steered (item 1722).
         group.refusedCalls += 1;
-      } else if (!data.ok) {
+      } else if (!data.ok && data.steered !== true) {
         group.failedCalls += 1;
         if (scope.runId === rootRunId) {
           totals.failed += 1;
@@ -1504,6 +1506,16 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     },
 
     approval_requested(scope, record) {
+      // A question asked while the run works, with options to pick one of (item 2457), stands in the conversation as its
+      // choice card, where it was asked, rather than in the panel at the composer's place; the run waits on it as on any.
+      if (isChoiceQuestion(fromEvent(record.run_id, record.data))) {
+        const choice = choiceCard({ approval: fromEvent(record.run_id, record.data), chat });
+        cards.set(record.data.approval_id, { card: choice, scope, severity: record.data.severity });
+        place(scope, choice.node, record.ts);
+        reveal(scope);
+        markWaiting(scope, true, record.ts);
+        return;
+      }
       const card = approvalCard({ approval: fromEvent(record.run_id, record.data), heading: null, onSettled: () => undefined, leftNote: LEFT_IN_RUN, onUseHere, actor, chat });
       // The line that asked says what the card says, word for word: the card stands alone (item 871, after
       // OpenMausBot's quiet approvals). Wherever it stands, a step's row or a thought between them (item 891), but only
@@ -1530,6 +1542,11 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (typeof data.kept_until === "number") {
         const summary = clip(data.summary, 300);
         note(scope, record.ts, "hand", data.severity === "handoff" ? t("timeline.keptHandoff", { summary }) : t("timeline.keptAllow", { summary }), "warn");
+      } else if (isChoiceQuestion(fromEvent(record.run_id, data))) {
+        // Asked while the run works, with options to pick one of (item 2457): the choice card, answered with a tap.
+        const choice = choiceCard({ approval: fromEvent(record.run_id, data), chat });
+        choiceCards.set(data.approval_id, choice);
+        place(scope, choice.node, record.ts);
       } else {
         const question = typeof data.args.question === "string" ? data.args.question : data.summary;
         note(scope, record.ts, "help", t("timeline.askedWentOn", { question: clip(question, 300) }), "warn");
@@ -1540,6 +1557,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     },
 
     approval_decided(_scope, record) {
+      const choice = choiceCards.get(record.data.approval_id);
+      if (choice !== undefined) {
+        choiceCards.delete(record.data.approval_id);
+        choice.settle(record.data.status, typeof record.data.note === "string" ? record.data.note : "");
+        return;
+      }
       const entry = cards.get(record.data.approval_id);
       if (entry !== undefined) {
         cards.delete(record.data.approval_id);
@@ -1604,6 +1627,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     steer(scope, record) {
       const files = record.data.files ?? [];
       const text = record.data.text;
+      // A work order that came back (item 2451) is Dot's note, folded to who did what and how it ended.
+      const report = workReportOf(record.data);
+      if (report !== null) {
+        place(scope, workReportNote(report), record.ts);
+        return;
+      }
       // Dot's note about a reaction of yours (item 586) is no message of yours, nor a line of the conversation: the chips
       // under the message say what you put on it, and a hold has its own line.
       if (record.data.reaction !== undefined) {

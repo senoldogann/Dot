@@ -2,6 +2,7 @@
 1929 and 2114)."""
 
 from dotagent.agent.goal_chain import other_family_checker, usable_check_chain
+from dotagent.agent.goal_faults import goal_check_fault_note
 from dotagent.agent.lessons import LessonCase
 from dotagent.agent.loop import AgentRun, RunOutcome, current_plan, follow_ups_of, scheduled_goal_end
 from dotagent.agent.plan import PlanPayload, render_plan
@@ -10,7 +11,7 @@ from dotagent.agent.review import GoalRequest, GoalVerdict, shorten_reason
 from dotagent.core.errors import ConfigError, MissingSecretError, ProviderError
 from dotagent.core.logs import get_logger
 from dotagent.llm.roles import ModelRoles
-from dotagent.store.endings import GOAL_CHECK_MARK, GOAL_CHECK_UNAVAILABLE, HANDED_BACK_NOTE, classify_ending
+from dotagent.store.endings import GOAL_CHECK_MARK, HANDED_BACK_NOTE, classify_ending
 from dotagent.store.models import RunRecord
 
 log = get_logger(__name__)
@@ -47,6 +48,7 @@ async def check_helper_result(agent: AgentRun, roles: ModelRoles, outcome: RunOu
     follow_ups: str = await follow_ups_of(agent.runtime, parent)
     request: GoalRequest = GoalRequest(
         goal=run.goal,
+        owner_words=agent.gate.instructions,
         plan=render_plan(plan.steps),
         targets=plan.targets,
         digest=case.digest,
@@ -68,7 +70,7 @@ async def check_helper_result(agent: AgentRun, roles: ModelRoles, outcome: RunOu
         )(request)
     except (ConfigError, MissingSecretError, ProviderError) as error:
         log.error("helper_check_failed", run_id=run.id, models=list(chain), error=error.message, context=error.context)
-        decision, reason, unproven = "error", f"{GOAL_CHECK_UNAVAILABLE} ({error.message})", ()
+        decision, reason, unproven = "error", goal_check_fault_note(error), ()
     else:
         decision, reason, unproven = verdict.decision, verdict.reason, verdict.unproven_steps
         if decision == "scheduled" and not follow_ups:

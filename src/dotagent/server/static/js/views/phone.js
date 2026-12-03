@@ -642,18 +642,45 @@ export function mount(root, ctx) {
   }
   const reachSlot = el("div", null);
   const setupSlot = el("div", null);
-  // Dot's link to the owner's iPhone, drawn only while [phone] is on.
-  const iphoneSlot = el("div", null);
+  // Dot's link to the owner's iPhone and its handover, drawn only while [phone] is on, and the passkeys of payments.
+  const linkSlot = el("div", null);
+  const leaseSlot = el("div", null);
+  const paymentsSlot = el("div", null);
+  const iphoneSlot = el("div", { class: "set-sections" }, linkSlot, leaseSlot, paymentsSlot);
   const sections = el("div", { class: "set-sections" }, iphoneSlot, reachSlot, setupSlot, signIn, paired);
 
-  async function loadIphone() {
-    const [view, lease, keys] = await Promise.all([api.get("/iphone"), api.get("/phone/lease"), api.get("/payments/keys")]);
-    if (!disposed) {
-      iphoneSlot.replaceChildren(
-        ...(view.enabled ? [iphoneSection(view), handoverSection(lease, loadIphone)] : []),
-        paymentsSection(keys, loadIphone),
-      );
+  /**
+   * Read one card from `path` and draw it in `slot` with `draw`; a read that fails shows its error with Retry in that
+   * card's place (item 2497), so that it hides none of the other cards and is no toast at every look at the page.
+   * @param {HTMLElement} slot
+   * @param {string} path
+   * @param {(read: any) => HTMLElement[]} draw
+   */
+  async function loadCard(slot, path, draw) {
+    let read;
+    try {
+      read = await api.get(path);
+    } catch (error) {
+      if (!disposed) {
+        slot.hidden = false;
+        slot.replaceChildren(errorPanel(error, () => attempt(() => loadCard(slot, path, draw))));
+      }
+      return;
     }
+    if (!disposed) {
+      const drawn = draw(read);
+      // An empty card's place takes no room, nor the sections' gap.
+      slot.hidden = drawn.length === 0;
+      slot.replaceChildren(...drawn);
+    }
+  }
+
+  async function loadIphone() {
+    await Promise.all([
+      loadCard(linkSlot, "/iphone", (view) => (view.enabled ? [iphoneSection(view)] : [])),
+      loadCard(leaseSlot, "/phone/lease", (lease) => (lease.enabled ? [handoverSection(lease, loadIphone)] : [])),
+      loadCard(paymentsSlot, "/payments/keys", (keys) => [paymentsSection(keys, loadIphone)]),
+    ]);
   }
 
   /** Read Tailscale again a moment from now while a step is left: the guide follows an install, a sign-in or a start. */

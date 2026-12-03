@@ -105,3 +105,30 @@ async def test_a_step_whose_run_stopped_stops_typing_though_its_thread_cannot_be
     assert len(typed) < 200
     # The next call of the thread is not stopped by the one before.
     assert await session._call(lambda: actions.check_failsafe(env)) is None
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "stops"),
+    [
+        (0.0, 0.0, True),
+        (1.5, 2.0, True),
+        # A display left of the main one whose top is higher: the top of it is no corner of the main display.
+        (-800.0, -100.0, False),
+        (-1.0, 1.0, False),
+        # A display above the main one.
+        (1.0, -1.0, False),
+        (3.0, 0.0, False),
+    ],
+)
+def test_only_the_top_left_corner_of_the_main_display_is_the_emergency_stop(
+    x: float, y: float, stops: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The corner test had no lower bound (item 2528): the pointer resting at the top of a display left of the main
+    one, or above it, has negative points and stopped every desktop step."""
+    monkeypatch.setattr(screen, "pointer_location", lambda: Point(x=x, y=y))
+    config = load_default_config().desktop
+    if stops:
+        with pytest.raises(FailSafeTriggered, match="top-left corner of the main screen"):
+            actions.check_stop(config, tmp_path / "STOP")
+    else:
+        actions.check_stop(config, tmp_path / "STOP")

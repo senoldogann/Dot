@@ -153,6 +153,13 @@ class EventBus:
             yield subscription
 
     @asynccontextmanager
+    async def subscribe_run_kinds(self, run_id: str, kinds: frozenset[str]) -> AsyncIterator[Subscription]:
+        """The events of ``run_id`` whose kind is in ``kinds``: a listener of a few kinds of one run is not crowded out
+        of its queue by that run's live text."""
+        async with self._listening(Subscription(run_id, kinds)) as subscription:
+            yield subscription
+
+    @asynccontextmanager
     async def subscribe_family(self, family: set[str]) -> AsyncIterator[Subscription]:
         """The events of the runs in ``family``, which the caller may grow, and of the runs they queue, which join it
         (:class:`FamilySubscription`)."""

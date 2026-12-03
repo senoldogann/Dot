@@ -445,6 +445,48 @@ async def test_a_run_that_opens_its_browser_shows_its_page_beside_the_chat(site:
             await browser.close()
 
 
+@pytest.mark.browser
+async def test_the_browser_preview_goes_away_without_frames_and_returns_with_the_next_page(site: str) -> None:
+    turns: tuple[ScriptedTurn, ...] = (
+        ScriptedTurn(text="", calls=(ScriptedCall(tool="browser_open", arguments={"url": site}),)),
+        ScriptedTurn(
+            text="", calls=(ScriptedCall(tool=ASK_USER_TOOL, arguments={"question": "Go on?", "wait": True}),)
+        ),
+    )
+    async with _daemon(turns) as (manager, address), async_playwright() as playwright:
+        run: RunRecord = await manager.start(
+            "Watch the page", "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "ask", False, ()
+        )
+        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        try:
+            page: Page = await _page(browser, address, 1280, "light")
+            await page.clock.install()
+            await page.goto(f"{address}/#/runs/{run.id}")
+            await expect(page.locator(".approval").first).to_be_visible(timeout=30_000)
+            image: Locator = page.locator(".computer-image")
+            peek: Locator = page.locator("[data-inspector='on']")
+            await expect(image).to_be_visible()
+            # The local page is still. The cast's keep-alives do not keep the preview open.
+            await page.clock.fast_forward(6000)
+            await expect(image).to_be_hidden()
+            await expect(peek).to_have_count(0)
+
+            cast: BrowserSession = manager._runtime.browser
+            await cast.open_url(run.thread_id, f"{site}?repaint", True)
+            await expect(image).to_be_visible()
+            await cast.release_thread(run.thread_id)
+            # The tab closed: the stream reports it before the five-second frame timeout.
+            await expect(peek).to_have_count(0, timeout=3500)
+
+            await cast.open_url(run.thread_id, f"{site}?reopened", True)
+            await expect(image).to_be_visible()
+            await manager.stop(run.id)
+            await expect(peek).to_have_count(0, timeout=3500)
+            await expect(image).to_be_hidden()
+        finally:
+            await browser.close()
+
+
 async def _chrome_worked_in(folder: Path) -> bool:
     """Whether a Chrome worked on the profile in ``folder``: its Local State, which only Chrome writes (Dot writes the
     zoom into the profile's preferences before Chrome starts, item 358)."""

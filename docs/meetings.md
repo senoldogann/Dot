@@ -30,8 +30,9 @@ Say "join my call https://meet.google.com/abc-defg-hij" in a chat. Then:
    General.
 4. **Dot keeps the captions and the chat.** It turns Meet's captions on and reads them as they are drawn, and the chat
    too, with code, no model, every half second: a caption that stood still `[meetings] settle_s` (1.5 s) is a line, a
-   chat message is one at once. It keeps the chat open, as its messages are on the page only then. If the host turned
-   captions off, Dot says so and leaves: it does not take notes another way. Dot records no sound.
+   chat message is one at once. When Meet rebuilds the panel, Dot compares its opening rows with the previous
+   panel's last rows so that a redrawn message is not recorded again. It keeps the chat open, as its messages are
+   on the page only then. If the host turned captions off, Dot says so and leaves. Dot records no sound.
 5. **Dot answers whoever speaks to it** (item 1150, `[meetings] answers`, on). A line speaks to Dot when it starts with
    its name, after a greeting or two ("Dot, …", "Hey Dot …", "Selam Dot …"), ends on it ("what was the budget, Dot?"),
    or is a chat message with `@Dot`; someone who only says "Hey Dot" asks with their next line. "Dot com", "the dot",

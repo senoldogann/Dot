@@ -25,8 +25,10 @@ _KEY_LIKE: re.Pattern[str] = re.compile(
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
 # Where a label's own sentence starts: at its start, on a new line, or after a stop or a separator ("Total 9 €. Pay",
-# "Lamp · Buy", "Lamp — $9.90 — Buy", "Total: €9.90").
-_SENTENCE_START: str = r"(?:^\s*|\n\s*|[.!?·•|:—–]\s+|\s-\s+)"
+# "Lamp · Buy", "Lamp — $9.90 — Buy", "Total: €9.90"). A new line is read from the last line break before the word, so
+# that each line break of a run of blank lines reads only the blanks up to the next one: `\n\s*` read to the end of
+# the run from each, quadratic in its length (X2-01, item 2534), and a search says yes for the same texts either way.
+_SENTENCE_START: str = r"(?:^\s*|\n[^\S\n]*|[.!?·•|:—–]\s+|\s-\s+)"
 # A call to pay. The control that takes the money is the one that counts, so a way to the payment page ("Checkout",
 # "Proceed to checkout", "Continue to payment") stays a plain click: the run fills the order and the button that pays
 # ("Place order", "Pay €19.90", "Complete checkout") is the one handed to the owner.

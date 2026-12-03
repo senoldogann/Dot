@@ -20,12 +20,13 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from mcp.types import GetPromptResult
 from pydantic import JsonValue, ValidationError
+from starlette.types import Scope
 
 from dotagent.config import McpOwnerClient, McpServerConfig
 from dotagent.config_edit import set_builtin_server
@@ -37,12 +38,12 @@ from dotagent.help.added import read_added_servers
 from dotagent.help.added import remove_server as take_back_added_server
 from dotagent.help.elsewhere import dot_server_name
 from dotagent.mcp.builtin import builtin_servers, switch_of
-from dotagent.mcp.catalogue import MCP_SERVICES, McpService, on_this_install, unversioned
+from dotagent.mcp.catalogue import MCP_SERVICES, McpService, on_this_install, phone_may_add, unversioned
 from dotagent.mcp.connected import ConnectedServers, forget_connected, keep_connected, read_connected
 from dotagent.mcp.github import read_only_of, with_read_only
 from dotagent.mcp.hub import McpHub
 from dotagent.mcp.launch import SECRET_REFERENCE
-from dotagent.mcp.masking import masked_context, shown_command, shown_url
+from dotagent.mcp.masking import masked_error, shown_command, shown_url
 from dotagent.mcp.signin import (
     CALLBACK_PATH,
     SIGN_IN_NEEDED,
@@ -61,11 +62,12 @@ from dotagent.plugins.removal import is_dots_own, move_to_trash, trash_folder
 from dotagent.plugins.types import Plugin
 from dotagent.proactive.defaults import give_defaults_safely
 from dotagent.secrets import remove_env_value, write_env_value
-from dotagent.server.callback_page import Callback, Subject, account_callback, render, status_of
+from dotagent.server.callback_page import Callback, Outcome, Subject, account_callback, render, status_of
 from dotagent.server.context import ServerContext
-from dotagent.server.guard import origin_is_local, refuse_from_a_phone
+from dotagent.server.guard import PHONE_STATE, from_a_phone, origin_is_local, refuse_from_a_phone
 from dotagent.server.views import (
     McpAllow,
+    McpBack,
     McpClientAdd,
     McpLeftOut,
     McpOfferedTool,
@@ -100,12 +102,16 @@ _SSE_SUFFIX: str = "/sse"
 _URL_SCHEMES: tuple[str, ...] = ("http://", "https://")
 _NAME_RULE: str = "a server's name is lowercase letters, digits and dashes, at most 24, starting with a letter"
 _TAKEN_NAME: str = "another connected app has its name"
+# The address of Dot Next a sign-in it started comes back to (item 2459): its own scheme, which ends the sign-in sheet.
+APP_RETURN: str = "dotnext://connect-apps/signed-in"
+_SEE_OTHER: int = 303
 
 
 @dataclass
 class _Try:
     """Dot trying a server now, or the last try that failed: what it keeps once the server answers, where it is set up,
-    the page the owner signs in on, why the try failed, and a signal for each of those news."""
+    the page the owner signs in on, why the try failed, a signal for each of those news, and where the browser that
+    signed in is sent once the code is back (``back``, item 2459)."""
 
     config: McpServerConfig
     origin: McpOrigin
@@ -113,6 +119,7 @@ class _Try:
     task: asyncio.Task[None] | None
     link: str | None
     error: str | None
+    back: McpBack
 
     def running(self) -> bool:
         return self.task is not None and not self.task.done()
@@ -121,6 +128,17 @@ class _Try:
 def _answer(callback: Callback) -> HTMLResponse:
     """The page for how a sign-in came out, with the status that says it."""
     return HTMLResponse(render(callback), status_code=status_of(callback.outcome))
+
+
+def app_return(server: str, outcome: Outcome) -> str:
+    """Where the sign-in sheet of Dot Next is sent once its code is back (item 2459): the app's own address, which ends
+    the sheet, with the server and how it came out. It carries neither the code nor a token: the daemon trades the
+    code, and the app reads where the server stands as it does for any other."""
+    return f"{APP_RETURN}?{urlencode({'server': server, 'outcome': outcome})}"
+
+
+def _back_to_app(server: str, outcome: Outcome) -> RedirectResponse:
+    return RedirectResponse(app_return(server, outcome), status_code=_SEE_OTHER)
 
 
 def _address(config: McpServerConfig, origin: McpOrigin) -> str:
@@ -290,6 +308,21 @@ def requested_service(body: McpServerAdd) -> McpService | None:
     if service is None:
         raise NotFoundError("the list of apps has no such app", {"service": body.service})
     return service
+
+
+def refuse_phone_add(scope: Scope, body: McpServerAdd) -> None:
+    """Refuse what a phone asks to add but a service :func:`phone_may_add` lets it add, named alone: no key, no
+    client, no name and no address of its own (item 2459). Raises PhoneRefused."""
+    service: McpService | None = requested_service(body)
+    if (
+        service is None
+        or not phone_may_add(service)
+        or body.secrets
+        or body.client is not None
+        or body.name is not None
+        or body.address is not None
+    ):
+        refuse_from_a_phone(scope, "add this connected app")
 
 
 def requested_server(body: McpServerAdd) -> McpServerConfig:
@@ -492,6 +525,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
                     logo=logo_of_service(service.id),
                     added=service.id in servers,
                     setup=service.setup,
+                    phone=phone_may_add(service),
                 )
                 for service in MCP_SERVICES
             ),
@@ -556,7 +590,8 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             tries.pop(config.name, None)
             log.info("mcp_server_added", server=config.name, origin=attempt.origin, signs_in=signs)
         except DotError as error:
-            attempt.error = error.message
+            message, context = masked_error(error)
+            attempt.error = message
             # A try that failed after signing in keeps the sign-in, as one that succeeds is kept with it: Choose tools
             # and Try again connect with it (item 499).
             if not config.oauth and await asyncio.to_thread(signed_in, sign_in_path(config.name)):
@@ -565,8 +600,8 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             log.warning(
                 "mcp_server_not_added",
                 server=config.name,
-                error=error.message,
-                context=masked_context(error.context),
+                error=message,
+                context=context,
             )
         except Exception as error:
             # Not one of Dot's own errors: a fault in Dot or in the MCP library, as the hub reports it.
@@ -575,13 +610,15 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         finally:
             attempt.news.set()
 
-    async def start(config: McpServerConfig, origin: McpOrigin, page: str) -> McpServerView:
+    async def start(config: McpServerConfig, origin: McpOrigin, page: str, back: McpBack) -> McpServerView:
         """Try ``config`` in a task of its own, and answer once the sign-in page is known, the try ended, or after
         ``_ANSWER_WITHIN_S``."""
         current: _Try | None = tries.get(config.name)
         if current is not None and current.running():
             raise RunConflict("Dot is trying this server already", {"server": config.name})
-        attempt: _Try = _Try(config=config, origin=origin, news=asyncio.Event(), task=None, link=None, error=None)
+        attempt: _Try = _Try(
+            config=config, origin=origin, news=asyncio.Event(), task=None, link=None, error=None, back=back
+        )
         tries[config.name] = attempt
         attempt.task = asyncio.create_task(keep(attempt, page), name=f"mcp-try-{config.name}")
         try:
@@ -610,15 +647,22 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
     @router.post("/api/mcp/servers")
     async def add_server(body: McpServerAdd, request: Request) -> McpServerView:
         """Add a service of the catalogue or a server by its address: tried first, signed in to when it asks (the
-        answer's ``link``), kept and offered to runs once it answered with its tools. Not from a phone (item 678): a
-        server Dot starts runs its command at each start of the daemon, outside the sandbox."""
-        refuse_from_a_phone(request.scope, "add a connected app")
+        answer's ``link``), kept and offered to runs once it answered with its tools. From a phone, only a service that
+        signs in with Dot's own client and takes nothing else (item 2459, :func:`phone_may_add`); the rest is added on
+        the Mac (item 678): a server Dot starts runs its command at each start of the daemon, outside the sandbox, and
+        a key or an address is the owner's to give there."""
+        if from_a_phone(request.scope):
+            refuse_phone_add(request.scope, body)
         page: str = page_origin(body.origin)
         config: McpServerConfig = requested_server(body)
         servers: dict[str, tuple[McpServerConfig, McpOrigin]] = await everything()
         found: tuple[McpServerConfig, McpOrigin] | None = servers.get(config.name)
         if found is not None and found[1] != "connected":
             raise RunConflict(_TAKEN_NAME, {"server": config.name, "set_up": found[1]})
+        if from_a_phone(request.scope) and found is not None and not _same_server(found[0], config):
+            # A phone adds a service of the list again, never in place of another server of that name the owner added
+            # on the Mac (the security review of item 2459).
+            refuse_from_a_phone(request.scope, "replace a connected app added on the Mac")
         current: _Try | None = tries.get(config.name)
         if current is not None and current.running():
             raise RunConflict("Dot is trying this server already", {"server": config.name})
@@ -637,7 +681,9 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             # The client the owner registered goes into Dot's .env as a service's key does (item 2111).
             for kept_name, value in client_entries(config.name, body.client).items():
                 await asyncio.to_thread(write_env_value, env_file_path(), kept_name, value)
-        return await start(config, "connected", page)
+        if from_a_phone(request.scope):
+            log.info("mcp_server_added_from_phone", server=config.name, phone=request.scope["state"][PHONE_STATE])
+        return await start(config, "connected", page, body.back)
 
     @router.post("/api/mcp/servers/{name}/connect")
     async def connect_again(name: str, body: McpReconnect) -> McpServerView:
@@ -659,7 +705,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             raise RunConflict(
                 "this connected app is set up elsewhere; connect it again there", {"server": name, "set_up": origin}
             )
-        return await start(config, origin, page)
+        return await start(config, origin, page, body.back)
 
     async def chosen_server(name: str) -> McpServerConfig:
         """The server ``name`` whose tools the owner chooses on the page: one added there (Dot's config keeps its own
@@ -857,14 +903,14 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         log.info("plugin_removed", plugin=name, trash=str(moved))
         return await listing()
 
-    @router.get(CALLBACK_PATH)
+    @router.get(CALLBACK_PATH, response_model=None)
     async def come_back(
         state: str = "",
         code: str | None = None,
         error: str | None = None,
         error_description: str | None = None,
         iss: str | None = None,
-    ) -> HTMLResponse:
+    ) -> HTMLResponse | RedirectResponse:
         """Where the authorization server sends the browser back: the code goes to the sign-in that waits for it, an
         account's of Google or Microsoft (item 422) first, else an MCP server's. The page says how it came out (item
         437); the words the server sent with a no are shown only for a state that waits."""
@@ -880,9 +926,14 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         server: str | None = sign_ins.answer(state, code, iss, error)
         if server is None:
             return _answer(Callback(outcome="unknown", subject=None, reason=None))
+        # Read with no wait after the answer: the try that waited on the code goes on only once this returns.
+        attempt: _Try | None = tries.get(server)
+        outcome: Outcome = "declined" if error is not None or code is None else "back"
+        if attempt is not None and attempt.back == "app":
+            return _back_to_app(server, outcome)
         found: tuple[McpServerConfig, McpOrigin] | None = servers.get(server)
         subject: Subject = mcp_subject(server, None if found is None else found[0])
-        if error is not None or code is None:
+        if outcome == "declined":
             return _answer(
                 Callback(outcome="declined", subject=subject, reason=denial_reason(error, error_description))
             )

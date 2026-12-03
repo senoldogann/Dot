@@ -22,8 +22,12 @@ async def page_height(page: Page) -> int:
 
 
 async def settled_height(page: Page) -> int:
-    """The page's height once it holds still for a few tenths of a second: the lists a page reads after it opened move
-    it, and a form does not have to."""
+    """The page's height once Dot has opened and the page holds still for a few tenths of a second: the lists a page
+    reads after it opened move it, and a form does not have to. Dot opens after the page's load (i18n.js waits for its
+    catalogue of words at its top) and its curtain (waiting.js) holds still too: measured under it, a slow runner took
+    the curtain's height for the page's (run 47015702001)."""
+    await expect(page.locator("#app > .shell")).to_have_count(1)
+    await expect(page.locator(".waiting")).to_have_count(0)
     last: int = await page_height(page)
     still: int = 0
     for _ in range(60):

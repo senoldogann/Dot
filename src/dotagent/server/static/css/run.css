@@ -123,6 +123,34 @@
   overflow-x: clip;
 }
 
+/* While a drag shows the times (item 2450, timereveal.js), the rows slide left and a column of times stands past the
+   thread's right edge, which the slide brings into sight. */
+.run-thread.revealing {
+  position: relative;
+}
+
+.reveal-times {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 64px;
+  height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.reveal-time {
+  position: absolute;
+  inset-inline: 0;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .run-main > * + *,
 .run-thread > * + * {
   margin-top: 16px;
@@ -627,6 +655,12 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* A drag across the conversation is the page's (item 2450): to the left it shows when each message was written
+     (timereveal.js). A scroll and a pinch stay the browser's, and a box that scrolls across keeps its own drag. */
+  html.chat-shell .run-thread {
+    touch-action: pan-y pinch-zoom;
   }
 
   /* A menu of the composer opens over the bar, not under it. */

@@ -105,6 +105,33 @@ async def test_a_meeting_is_joined_read_posted_in_and_left(browser: Browser) -> 
         await page.close()
 
 
+async def test_remounting_the_chat_emits_only_the_appended_message(browser: Browser) -> None:
+    page: Page = await browser.new_page()
+    try:
+        await page.set_content(
+            '<div aria-live="polite"><div><b>Dee</b><span>Same words</span></div>'
+            "<div><b>Dee</b><span>Same words</span></div></div>"
+        )
+        meet: MeetPage = MeetPage(page)
+        await meet.watch()
+        first: PageBatch = await meet.drain()
+        assert [row.text for row in first.chat] == ["Same words", "Same words"]
+
+        await page.evaluate("""() => {
+            const panel = document.querySelector('[aria-live="polite"]');
+            const next = panel.cloneNode(true);
+            for (const row of next.children) { delete row.dataset.dotKey; }
+            next.insertAdjacentHTML('beforeend', '<div><b>Dee</b><span>Same words</span></div>');
+            panel.replaceWith(next);
+        }""")
+        await settle()
+        remounted: PageBatch = await meet.drain()
+        assert [row.text for row in remounted.chat] == ["Same words"]
+        assert remounted.chat[0].key not in {row.key for row in first.chat}
+    finally:
+        await page.close()
+
+
 async def test_a_page_without_the_toggles_is_not_joined(browser: Browser) -> None:
     page: Page = await browser.new_page()
     await page.set_content("<button>Ask to join</button>")

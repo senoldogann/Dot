@@ -15,7 +15,7 @@ import { buildAdder } from "../ruleadder.js";
 import { ruleSentence } from "../rulesentence.js";
 import { usageLine } from "../rulepreview.js";
 import { DEFAULT_CHOICE, LATELY_DAYS, neverUsedWhy, ruleText } from "../rulewords.js";
-import { emptyPanel, inlineError, inlineLoading, setSection, switchRowSetting } from "../panels.js";
+import { dedicatedSwitchRow, emptyPanel, inlineError, inlineLoading, setSection, switchRowSetting } from "../panels.js";
 import { onLifecycle, onStreamBack, readFailed } from "../state.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
 import { t, tCount } from "../i18n.js";
@@ -215,7 +215,7 @@ function protections() {
  */
 function buildFreeMode(isDisposed) {
   let view = null;
-  const setting = switchRowSetting({
+  const setting = dedicatedSwitchRow({
     label: t("views.rules.freeModeDotAsksYou"),
     hint: [
       t("views.rules.onNoTaskAsksYou"),
@@ -320,7 +320,7 @@ function buildScopeAdding(isDisposed) {
 /** The macOS sandbox of a run's commands (item 262), switched here while the daemon runs; the config file keeps it. */
 function buildSandbox(isDisposed) {
   let view = null;
-  const setting = switchRowSetting({
+  const setting = dedicatedSwitchRow({
     label: t("views.rules.keepDotSCommandsIn"),
     hint: [
       t("views.rules.commandsTerminalsScriptsAndSearche"),

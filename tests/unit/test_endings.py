@@ -47,7 +47,7 @@ from dotagent.store.models import RunStatus
         (
             "failed",
             f"the answer{GOAL_CHECK_MARK}{GOAL_CHECK_UNAVAILABLE} (HTTP 429); this answer is not verified.",
-            "goal_check_unavailable",
+            "unavailable",
         ),
         ("cancelled", RESULT_STOPPED, "stopped"),
         ("cancelled", RESULT_SHUTDOWN, "daemon_shutdown"),
@@ -79,7 +79,7 @@ def test_a_run_stored_as_refused_before_the_check_that_could_not_run_had_an_endi
         f"the work{GOAL_CHECK_MARK}{GOAL_CHECK_UNAVAILABLE} (missing API key); this answer is not verified."
     )
     refused: str = f"the work{GOAL_CHECK_MARK}the goal is not reached."
-    assert classify_ending("failed", unavailable, "goal_check_refused") == "goal_check_unavailable"
+    assert classify_ending("failed", unavailable, "goal_check_refused") == "unavailable"
     assert classify_ending("failed", unavailable, "goal_check_unavailable") == "goal_check_unavailable"
     assert classify_ending("failed", refused, "goal_check_refused") == "goal_check_refused"
     assert classify_ending("failed", "no mark at all", "goal_check_refused") == "goal_check_refused"

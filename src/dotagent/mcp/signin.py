@@ -71,8 +71,8 @@ CALLBACK_PATH: str = "/oauth/callback"
 SIGN_IN_WAIT_S: float = 600.0
 _DIR_MODE: int = 0o700
 _CLIENT_NAME: str = "Dot"
-NOT_SIGNED_IN: str = "the MCP server needs you to sign in first: Settings › Connectors › Sign in again"
-SIGN_IN_AGAIN: str = "the MCP server asks you to sign in again: Settings › Connectors › Sign in again"
+NOT_SIGNED_IN: str = "the MCP server needs you to sign in first: Settings › Connectors › Authorize"
+SIGN_IN_AGAIN: str = "the MCP server asks you to sign in again: Settings › Connectors › Authorize"
 # The key of an error's context that says the server wants a sign-in from the owner (no tokens kept, or ones that can no
 # longer be renewed): what decides a new sign-in, rather than the words of the message. The connection keeps the context
 # of Dot's own errors as it reports them.

@@ -1,7 +1,7 @@
 # Autonomy roadmap and handoff
 
-> This file stops at item 458. **For items after 458 use [roadmap/INDEX.md](roadmap/INDEX.md)**: every item from 459
-> on in one table, newest first, each linking to its own file.
+> This file stops at item 458. **For items after 458 see [roadmap/](roadmap/)**: one file each; `uv run python
+> scripts/roadmap_index.py` writes every item from 459 on in one table, newest first, in `roadmap/INDEX.md`.
 
 The owner asked for Dot's autonomy to be smarter, steadier and sturdier **whatever model runs it**. This file is the
 handoff for that work: what is planned, why, in which order, what is done and how it was checked. If you continue the

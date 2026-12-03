@@ -210,7 +210,9 @@ export function createCatalogue(onChange) {
   }
 
   /** The first step `plugin` offers, by its ways in order: `{ label, take }` for a button, `{ label, link }` for the
-   * sign-in page an MCP server waits on, or null when it has none to take, as while Dot tries its server. A service
+   * sign-in page an MCP server waits on, `{ label, working }` while Dot tries its server (Connecting, item 2460), or
+   * null when it has none to take. A service's server is added with Connect, and one whose sign-in ran out is signed in
+   * to again with Authorize, the words of the phone's sheet (item 2460). A service
    * whose name a server of the config or of a plugin holds already is not added again. A service that takes a key
    * (item 408) asks for it first (`keyed`): its step opens the dialog that takes it (item 615). 1Password's step is its
    * page (`page`, item 493), which offers its two ways to connect. */
@@ -232,19 +234,19 @@ export function createCatalogue(onChange) {
           const service = now.service;
           if (service !== undefined && service !== null && service.secrets.length > 0) {
             const button = () => document.querySelector(`[data-plugin="${plugin.id}"] .plugin-add`);
-            return { label: t("catalogue.add"), key: `mcp:${way.ref}`, keyed: true, take: () => askSecrets(service, button) };
+            return { label: t("catalogue.connect"), key: `mcp:${way.ref}`, keyed: true, take: () => askSecrets(service, button) };
           }
-          return { label: t("catalogue.add"), key: `mcp:${way.ref}`, keyed: false, take: () => add({ service: way.ref, name: null, address: null, secrets: {} }) };
+          return { label: t("catalogue.connect"), key: `mcp:${way.ref}`, keyed: false, take: () => add({ service: way.ref, name: null, address: null, secrets: {} }) };
         }
         if (now.server.state === "signing_in" && now.server.link !== null) {
           return { label: t("catalogue.signIn"), link: now.server.link };
         }
         if (now.server.state === "trying" || now.server.state === "signing_in") {
-          return null;
+          return { label: t("catalogue.connecting"), key: `server:${now.server.name}`, keyed: false, working: true, take: async () => undefined };
         }
         if (now.server.state === "left_out" && now.server.origin === "connected") {
           const server = now.server;
-          return { label: server.signs_in ? t("catalogue.signInAgain") : t("catalogue.tryAgain"), key: `server:${server.name}`, keyed: false, take: () => connectAgain(server) };
+          return { label: server.signs_in ? t("catalogue.authorize") : t("catalogue.tryAgain"), key: `server:${server.name}`, keyed: false, take: () => connectAgain(server) };
         }
         continue;
       }

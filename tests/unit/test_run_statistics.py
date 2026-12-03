@@ -736,7 +736,7 @@ async def test_a_check_that_could_not_run_is_counted_apart_from_a_refusal_even_f
     endings = _by_model(stats)["ollama:a"].endings
     assert sorted((count.ending, count.runs) for count in endings) == [
         ("goal_check_refused", 1),
-        ("goal_check_unavailable", 2),
+        ("unavailable", 2),
     ]
     lines: list[str] = render_model(_by_model(stats)["ollama:a"])
     assert "goal check could not run (answer not verified) 2" in lines[1]

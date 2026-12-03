@@ -3,6 +3,7 @@ run back from those notes and from what is at each path now."""
 
 import shutil
 import stat
+import threading
 from pathlib import Path
 
 import pytest
@@ -10,8 +11,16 @@ import pytest
 from dotagent.core.errors import UndoError
 from dotagent.tools.files import _edit_blocking, atomic_write
 from dotagent.undo import restore
-from dotagent.undo.journal import JOURNAL_FILE, JournalTarget, backup_path, read_journal, run_journal
+from dotagent.undo.journal import (
+    JOURNAL_FILE,
+    JournalTarget,
+    backup_path,
+    note_change,
+    read_journal,
+    run_journal,
+)
 from dotagent.undo.restore import (
+    FolderCleanup,
     RunChange,
     UndoStep,
     apply_undo,
@@ -83,7 +92,7 @@ def test_a_created_file_is_deleted_and_the_folders_made_for_it_are_removed(tmp_p
     plan: list[UndoStep] = _plan(changes)
     assert [(step.state, step.action) for step in plan] == [("ready", "delete")]
     apply_undo(due_steps(plan), root)
-    assert remove_empty_dirs(created_dirs(changes)) == [work / "a" / "b", work / "a"]
+    assert remove_empty_dirs(created_dirs(changes)) == FolderCleanup(removed=(work / "a" / "b", work / "a"), left=())
     assert list(work.iterdir()) == []
 
 
@@ -223,6 +232,135 @@ def test_the_changes_of_a_delegated_run_are_taken_back_to_the_copy_its_parent_ke
 
 
 @pytest.mark.macos
+def test_a_runs_changes_keep_the_order_of_its_journal_when_its_clock_went_back(tmp_path: Path) -> None:
+    """Item 2495: the clock set back between two changes of a run does not make the later one first, which would take
+    the file back to what the first change wrote, with the copy of what was there never used."""
+    root: Path = tmp_path / "undo"
+    notes: Path = tmp_path / "notes.txt"
+    notes.write_text("one\n", encoding="utf-8")
+    target: JournalTarget = _target(root, RUN_ID, MIB, MIB)
+    atomic_write(notes, "two\n", target)
+    atomic_write(notes, "three\n", target)
+    first, second = read_journal(run_journal(root, RUN_ID))
+    changes: list[RunChange] = [
+        RunChange(run_id=RUN_ID, entry=first.model_copy(update={"ts": 2000.0})),
+        RunChange(run_id=RUN_ID, entry=second.model_copy(update={"ts": 1000.0})),
+    ]
+    plan: list[UndoStep] = _plan(changes)
+    assert [(step.state, step.origin.entry.seq) for step in plan] == [("ready", 0)]
+    apply_undo(due_steps(plan), root)
+    assert notes.read_text(encoding="utf-8") == "one\n"
+
+
+@pytest.mark.macos
+def test_a_file_a_helper_changed_after_its_parent_made_it_is_taken_back_only_in_an_order_its_journals_prove(
+    tmp_path: Path,
+) -> None:
+    """Item 2495 (the independent security review): a parent made a file, then its helper changed it. With the clock
+    set back between the two, the helper's change merges first by the clock and its copy (the parent's write) would be
+    put back over a file that was not there before the runs; the helper's copy shows it followed the parent's write, so
+    the order the clocks give is not proven and the step cannot be carried out. In the clocks' own order the file made
+    is deleted."""
+    root: Path = tmp_path / "undo"
+    made: Path = tmp_path / "made.txt"
+    atomic_write(made, "parent\n", _target(root, RUN_ID, MIB, MIB))
+    atomic_write(made, "helper\n", _target(root, CHILD_ID, MIB, MIB))
+    parent, helper = (change.entry for change in _changes(root, (RUN_ID, CHILD_ID)))
+    in_order: list[UndoStep] = _plan(_changes(root, (RUN_ID, CHILD_ID)))
+    assert [(step.state, step.action, step.origin.run_id) for step in in_order] == [("ready", "delete", RUN_ID)]
+    set_back: list[RunChange] = [
+        RunChange(run_id=RUN_ID, entry=parent.model_copy(update={"ts": 2000.0})),
+        RunChange(run_id=CHILD_ID, entry=helper.model_copy(update={"ts": 1000.0})),
+    ]
+    plan: list[UndoStep] = _plan(set_back)
+    assert [(step.state, step.origin.run_id) for step in plan] == [("cannot", CHILD_ID)]
+    assert "order" in (plan[0].reason or "")
+    apply_undo(due_steps(plan), root)
+    assert made.read_text(encoding="utf-8") == "helper\n"
+
+
+def test_changes_noted_at_once_in_one_journal_are_numbered_one_after_another(tmp_path: Path) -> None:
+    """Item 2495 (the independent security review): two writers noting changes in one journal at once each read the
+    journal the other left, under its lock, so no change is numbered twice and the copy of what was there before the
+    first is the one kept."""
+    root: Path = tmp_path / "undo"
+    notes: Path = tmp_path / "notes.txt"
+    notes.write_text("one\n", encoding="utf-8")
+    target: JournalTarget = _target(root, RUN_ID, MIB, MIB)
+    start: threading.Barrier = threading.Barrier(8)
+
+    def note(number: int) -> None:
+        start.wait()
+        for turn in range(10):
+            note_change(target, notes, f"{number}-{turn}\n".encode())
+
+    writers: list[threading.Thread] = [threading.Thread(target=note, args=(number,)) for number in range(8)]
+    for writer in writers:
+        writer.start()
+    for writer in writers:
+        writer.join()
+    entries = read_journal(run_journal(root, RUN_ID))
+    assert [entry.seq for entry in entries] == list(range(80))
+    assert [entry.seq for entry in entries if entry.backup] == [0]
+    assert backup_path(run_journal(root, RUN_ID), 0).read_bytes() == b"one\n"
+
+
+@pytest.mark.macos
+def test_a_folder_the_run_made_that_cannot_be_looked_at_is_left_and_the_rest_reported(tmp_path: Path) -> None:
+    """Item 2495 (the independent security review): a folder the run made whose permissions were taken away leaves its
+    file a step that cannot be carried out, and is left by the folders' clean-up with why, once the other files were
+    taken back, rather than stopping the outcome's report."""
+    root: Path = tmp_path / "undo"
+    work: Path = tmp_path / "work"
+    work.mkdir()
+    notes: Path = tmp_path / "notes.txt"
+    notes.write_text("one\n", encoding="utf-8")
+    target: JournalTarget = _target(root, RUN_ID, MIB, MIB)
+    atomic_write(work / "a" / "new.txt", "new\n", target)
+    atomic_write(notes, "two\n", target)
+    changes: list[RunChange] = _changes(root, (RUN_ID,))
+    (work / "a").chmod(0o000)
+    try:
+        plan: list[UndoStep] = _plan(changes)
+        assert sorted((Path(step.path).name, step.state) for step in plan) == [
+            ("new.txt", "cannot"),
+            ("notes.txt", "ready"),
+        ]
+        apply_undo(due_steps(plan), root)
+        cleanup: FolderCleanup = remove_empty_dirs(created_dirs(changes))
+    finally:
+        (work / "a").chmod(0o700)
+    assert notes.read_text(encoding="utf-8") == "one\n"
+    assert cleanup.removed == ()
+    assert [item.folder for item in cleanup.left] == [work / "a"]
+    assert cleanup.left[0].reason != ""
+
+
+@pytest.mark.macos
+def test_a_file_that_cannot_be_read_is_one_step_that_cannot_be_taken_back(tmp_path: Path) -> None:
+    """Item 2495: one changed file the owner made unreadable (``chmod 000``) is a step that cannot be carried out, with
+    why; the other files of the run are planned and taken back as ever."""
+    root: Path = tmp_path / "undo"
+    shut: Path = tmp_path / "shut.txt"
+    notes: Path = tmp_path / "notes.txt"
+    shut.write_text("one\n", encoding="utf-8")
+    notes.write_text("one\n", encoding="utf-8")
+    target: JournalTarget = _target(root, RUN_ID, MIB, MIB)
+    atomic_write(shut, "two\n", target)
+    atomic_write(notes, "two\n", target)
+    shut.chmod(0o000)
+    try:
+        plan: list[UndoStep] = _plan(_changes(root, (RUN_ID,)))
+        assert [(step.path, step.state) for step in plan] == [(str(notes), "ready"), (str(shut), "cannot")]
+        assert "cannot be looked at" in (plan[1].reason or "")
+        apply_undo(due_steps(plan), root)
+    finally:
+        shut.chmod(0o600)
+    assert notes.read_text(encoding="utf-8") == "one\n"
+    assert shut.read_text(encoding="utf-8") == "two\n"
+
+
+@pytest.mark.macos
 def test_a_copy_that_is_not_the_one_noted_is_not_written_back(tmp_path: Path) -> None:
     root: Path = tmp_path / "undo"
     notes: Path = tmp_path / "notes.txt"
@@ -298,7 +436,7 @@ def test_a_folder_the_run_made_below_a_link_that_came_since_is_not_removed(tmp_p
     changes: list[RunChange] = _changes(root, (RUN_ID,))
     shutil.rmtree(work / "a")
     (work / "a").symlink_to(elsewhere, target_is_directory=True)
-    assert remove_empty_dirs(created_dirs(changes)) == []
+    assert remove_empty_dirs(created_dirs(changes)) == FolderCleanup(removed=(), left=())
     assert (elsewhere / "b").is_dir()
 
 
