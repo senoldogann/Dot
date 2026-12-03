@@ -26,6 +26,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2477](2477.md) | done | 2026-12-03 | A browser-suite red whose failed tests all passed in another attempt does not hold merges |
 | [2476](2476.md) | done | 2026-12-03 | A press, a tap or a click from the screen lands while the run's picture loads its next frame |
 | [2473](2473.md) | done | 2026-12-03 | The web's Connectors search finds skills and plugins too, and a service connected from the phone reaches the next task |
+| [2472](2472.md) | done | 2026-12-03 | The live line says the work at hand beside Dot's face, never the message just above it |
 | [2471](2471.md) | done | 2026-12-03 | The bots menu opens with the bots as they are when a newer reading of them begins on the way |
 | [2470](2470.md) | done | 2026-12-03 | A chat Dot opens at reads its run once, though its box claims the captures on the way |
 | [2469](2469.md) | done | 2026-12-03 | Hide failed steps when Dot Next hides steps |

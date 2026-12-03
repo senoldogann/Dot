@@ -136,6 +136,15 @@ struct ChatScreen: View {
     /// Whether the steps are hidden, so that the live line says the work (items 1769 and 1915).
     private var linesTheWork: Bool { !showsSteps || chosenMode == .hideAll || chosenMode == .zen }
     private var mode: DotEngine.ToolCallMode { stepsShown && showsSteps && linesTheWork ? .showAll : chosenMode }
+
+    /// What the live line says the run does now. Every mode but Zen draws what the run says on the way to its calls as
+    /// its message, right above the line, which then says the call at hand rather than those words again (item 2472);
+    /// Zen folds those words away, and the line says them (item 1131).
+    private func lineNow(of chat: ChatProjection, run: String) -> WorkNow? {
+        showsSteps && mode == .zen
+            ? workNow(of: chat, run: run, stopping: stopping)
+            : workNowBesideMessages(of: chat, run: run, stopping: stopping)
+    }
     private var followUp: FollowUp { FollowUp(rawValue: followUpRaw) ?? .queue }
     private var phase: ChatPhase { chatPhase(of: view) }
 
@@ -312,7 +321,7 @@ struct ChatScreen: View {
                     // own line (item 1919). Nothing more is claimed than that it starts.
                     StartingLine()
                 }
-                if let run = activeRun, let chat, let now = workNow(of: chat, run: run.id, stopping: stopping) {
+                if let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id) {
                     // An ask that waits on the owner is the dock's, never this line's.
                     if !stopping, now != .waitingForYou, case .tool(let step)? = activity(of: chat, run: run.id), let waiting = waitingWords(step) {
                         // While the run waits on something, one quiet line says on what in every mode (item 1909); Stop
@@ -327,10 +336,8 @@ struct ChatScreen: View {
                         // has not answered), the line moves so the chat never stands still (item 1919).
                         WorkLineView(
                             now: now, stepsShown: stepsShown && showsSteps,
-                            speaker: showsSteps
-                                ? nil
-                                : WorkLineSpeaker(
-                                    id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look, since: Date(timeIntervalSince1970: run.createdAt))
+                            face: WorkLineFace(id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look),
+                            speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt))
                         ) {
                             if showsSteps { stepsShown.toggle() } else { panel = .inspector }
                         }

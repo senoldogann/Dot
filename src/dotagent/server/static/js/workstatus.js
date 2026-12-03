@@ -207,7 +207,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     if (now === "away") {
       return t("work.awayWaiting");
     }
-    if (told !== "") {
+    // "Messages only" draws those words as the message right above the line, which then says the call at hand rather
+    // than the same sentence again (item 2472, Grok Bot's line under its message).
+    if (told !== "" && !messagesOnly()) {
       return told;
     }
     if (detail !== "") {

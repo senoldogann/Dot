@@ -54,6 +54,22 @@ public func workNow(of chat: ChatProjection, run: String, stopping: Bool) -> Wor
     let lastStep: Int? = events.lastIndex { $0.kind == "assistant" }
     // What the newest message said it does next stands while its calls run and the model is asked again (item 1131).
     if let step: Int = lastStep, let told: String = toldWords(events[step]) { return .told(told) }
+    return callAtHand(events)
+}
+
+/// What the line says where the run's messages are in sight (item 2472): `workNow`, but for the words the newest
+/// message told, which stand right above the line as that message; the line says the call at hand instead ("Searching
+/// the web for “Gistsmith channels”"), as Grok Bot's line under its message does, never the same sentence twice. Pure.
+public func workNowBesideMessages(of chat: ChatProjection, run: String, stopping: Bool) -> WorkNow? {
+    let now: WorkNow? = workNow(of: chat, run: run, stopping: stopping)
+    guard case .told? = now else { return now }
+    return callAtHand(chat.runs[run]?.events ?? [])
+}
+
+/// The first call of the newest step that has not come back and that the line says, or typing once none is open (the
+/// model is asked again when the last of the step's calls came back). Pure.
+private func callAtHand(_ events: [EventRecord]) -> WorkNow {
+    let lastStep: Int? = events.lastIndex { $0.kind == "assistant" }
     let since: ArraySlice<EventRecord> = events[((lastStep ?? -1) + 1)..<events.count]
     let answered: Set<String> = Set(since.filter { $0.kind == "tool_result" }.compactMap { $0.data["call_id"]?.string })
     let open: [EventRecord] = since.filter { event in

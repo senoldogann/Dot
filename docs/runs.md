@@ -79,7 +79,10 @@ tells the run as a conversation: the steps and thoughts fold out as with *What i
 to its calls is drawn as one of its messages and stays where it was said; a call is never a message of its own (the
 owner's word of 2026-11-27: stacked "Code run" and "Running a command" lines read as noise): the one line under the
 conversation says what the run does now, in plain words and never by a tool's name ("Running a command… · 2 min",
-"Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The daemon still records a `narration` event
+"Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The words the run said on the way stand
+right above it as that message, so the line says the call at hand rather than them again (item 2472, Grok Bot's line
+under its message); the iPhone's line does the same in every mode but Zen, which folds those words away, and wears the
+bot's face in every mode, as the web's does. The daemon still records a `narration` event
 beside a call's `tool_call` (`agent/narration.py`), in every harness; no model is asked for it, and neither the web
 nor the iPhone draws it as a line. A task you start in a chat says its first words
 the moment it starts (item 2018, `agent/first_words.py`, `[agent] first_words`): *Looking into it…* at once, then in its
