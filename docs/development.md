@@ -758,6 +758,9 @@ pass), a skill whose one command totals a quarter's paid orders, and a tool of a
 reading the files and working it out. Five choice tasks follow (item 659, below): what a run picks when nobody picks for
 it.
 
+Each eval invocation writes to its own JSON file. After each attempt Dot replaces that file atomically, so an
+interrupted update leaves the last completed report readable.
+
 | Command                                                  | What it does                                                                                                                                                                                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `dotx eval list`                                         | The tasks, with their kind, mode and number of checks.                                                                                                                                                             |

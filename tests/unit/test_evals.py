@@ -2,6 +2,8 @@
 
 import io
 import json
+import os
+import re
 from pathlib import Path
 
 import httpx
@@ -736,13 +738,41 @@ def test_a_failure_is_explained_by_the_cut_the_first_failed_check_or_the_ending(
 
 def test_a_report_is_saved_under_a_name_that_tells_the_time_and_the_model_and_loads_back(tmp_path: Path) -> None:
     report: EvalReport = _report((_outcome("a", 1, True, "done", _metrics(2, 2000, 2, 0)),))
-    assert (
-        report_file_name("ollama:glm-5.3-flash:cloud", 1_700_000_000.0)
-        == "20231114-221320-ollama-glm-5-3-flash-cloud.json"
-    )
-    path: Path = save_report(tmp_path / "evals", report)
+    name: str = report_file_name("ollama:glm-5.3-flash:cloud", 1_700_000_000.0)
+    prefix: str = "20231114-221320-ollama-glm-5-3-flash-cloud-"
+    assert name.startswith(prefix)
+    assert re.fullmatch(r"[a-f0-9]{32}\.json", name.removeprefix(prefix))
+    path: Path = tmp_path / "evals" / name
+    save_report(path, report)
     assert path.parent == tmp_path / "evals"
     assert load_report(path) == report
+
+
+def test_same_second_eval_reports_stay_separate_and_an_interrupted_save_leaves_the_last_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first: EvalReport = _report(())
+    second: EvalReport = first.model_copy(update={"started_at": first.started_at + 0.1})
+    path: Path = tmp_path / report_file_name(first.model, first.started_at)
+    other: Path = tmp_path / report_file_name(second.model, second.started_at)
+    save_report(path, first)
+    save_report(other, second)
+    assert path != other
+    assert load_report(path) == first and load_report(other) == second
+
+    updated: EvalReport = first.model_copy(update={"finished_at": first.finished_at + 1})
+
+    def interrupted(source: str, target: Path) -> None:
+        assert Path(source).parent == target.parent
+        assert load_report(Path(source)) == updated
+        raise OSError("interrupted before replacement")
+
+    with monkeypatch.context() as staging:
+        staging.setattr(os, "replace", interrupted)
+        with pytest.raises(OSError, match="interrupted before replacement"):
+            save_report(path, updated)
+    assert load_report(path) == first
+    assert set(tmp_path.iterdir()) == {path, other}
 
 
 def test_a_file_that_is_not_a_report_is_refused(tmp_path: Path) -> None:
