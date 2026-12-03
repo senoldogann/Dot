@@ -56,6 +56,9 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "mcp/hub.py:_failure": (True,),
     "mcp/masking.py:shown_command": (True,),
     "mcp/masking.py:masked_context": (True,),
+    # A server's error text, the messages added to a refusal and the connection warnings (item 2542).
+    "mcp/masking.py:masked_error": (True,),
+    "mcp/masking.py:masked_mcp_text": (True,),
     "opencode/run.py:_Follow.seen": (True,),
     "opencode/run.py:_Follow.tool": (True,),
     "opencode/run.py:_Follow.step_ended": (True,),

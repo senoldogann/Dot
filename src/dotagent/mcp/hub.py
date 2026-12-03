@@ -20,7 +20,7 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.mcp.catalogue import on_this_install
 from dotagent.mcp.connection import McpConnection
 from dotagent.mcp.launch import resolve_server_secrets, server_environment, server_headers
-from dotagent.mcp.masking import masked_context
+from dotagent.mcp.masking import masked_error
 from dotagent.mcp.naming import PREFIX, require_distinct_names
 from dotagent.mcp.purpose import READ_CHARS, purpose_of
 from dotagent.mcp.signin import kept_sign_in
@@ -167,12 +167,8 @@ async def _connect_server(
             await connection.discover_catalogue()
         except McpError as error:
             # Resources and prompts are an optional extra: a server that cannot list them keeps the tools it served.
-            log.warning(
-                "mcp_catalogue_unavailable",
-                server=config.name,
-                error=error.message,
-                context=masked_context(error.context),
-            )
+            message, context = masked_error(error)
+            log.warning("mcp_catalogue_unavailable", server=config.name, error=message, context=context)
         instructions: str = (connection.instructions() or "")[:READ_CHARS]
         cleanup.pop_all()
     log.info("mcp_server_ready", server=config.name, tools=len(tools), offered=len(listed))
@@ -372,9 +368,9 @@ def _failure(config: McpServerConfig, error: Exception) -> McpFailure:
     if isinstance(error, DotError):
         # The context holds the server's URL and arguments and the tail of what it printed, where a key may be (item
         # 558): the log, the status and the page say where it is and why it failed without it.
-        detail: JsonObject = masked_context(error.context)
-        log.warning("mcp_server_left_out", server=config.name, error=error.message, context=detail)
-        return McpFailure(server=config.name, error=error.message, detail=detail, log=log_file)
+        message, detail = masked_error(error)
+        log.warning("mcp_server_left_out", server=config.name, error=message, context=detail)
+        return McpFailure(server=config.name, error=message, detail=detail, log=log_file)
     log.error("mcp_server_crashed", server=config.name, exc_info=error)
     words: str = redact_known(f"{type(error).__name__}: {error}", known_secrets(filled=True))
     return McpFailure(server=config.name, error=words, detail={}, log=log_file)

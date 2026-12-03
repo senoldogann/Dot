@@ -650,6 +650,10 @@ The composer's `/` menu lists MCP prompts by server and name. Pick a prompt, fil
 insert its text into the draft. Review and edit the draft before sending it as a message. Text and embedded text
 resources can be inserted. A starter with images, audio, or other non-text content shows an error.
 
+When an MCP call fails, Dot masks its error message and context before showing them to the model or recording
+connection diagnostics. The server address uses the same display form as Connectors, with the query and
+credentials removed.
+
 **A server that asks for input during a call** (MCP elicitation, item 2330). Dot's client says it can be asked, so a
 server such as Gmail's that wants a confirmation before it sends asks Dot instead of refusing the call. The call that
 asks has already passed Dot's own rules: you said yes to it, or the run's mode lets it through without asking
