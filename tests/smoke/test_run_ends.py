@@ -70,6 +70,9 @@ class _SteeredAtTheEnd(RunManager):
         inbox: RunInbox,
         restated: tuple[int, ...],
         goal_blocked: bool,
+        pending_questions: int,
+        pending_approvals: int,
+        wait_noted: bool,
     ) -> bool:
         try:
             self.steer(run.id, "One more thing.", ())
@@ -77,7 +80,19 @@ class _SteeredAtTheEnd(RunManager):
             self.refused.append(True)
         else:
             self.refused.append(False)
-        return await super()._record_end(run, status, result, needs, error, inbox, restated, goal_blocked)
+        return await super()._record_end(
+            run,
+            status,
+            result,
+            needs,
+            error,
+            inbox,
+            restated,
+            goal_blocked,
+            pending_questions,
+            pending_approvals,
+            wait_noted,
+        )
 
 
 class _StoreFailsAtTheEnd(RunManager):
@@ -93,6 +108,9 @@ class _StoreFailsAtTheEnd(RunManager):
         inbox: RunInbox,
         restated: tuple[int, ...],
         goal_blocked: bool,
+        pending_questions: int,
+        pending_approvals: int,
+        wait_noted: bool,
     ) -> bool:
         raise StoreError("the database is locked", {"run_id": run.id})
 
@@ -346,6 +364,9 @@ async def test_the_end_of_a_run_masks_the_secrets_dot_holds_in_its_answer_its_ne
                 RunInbox(),
                 restated=(),
                 goal_blocked=True,
+                pending_questions=0,
+                pending_approvals=0,
+                wait_noted=False,
             )
             stored: RunRecord = await runtime.store.get_run(run.id)
             finished = await runtime.store.last_event(run.id, "run_finished")

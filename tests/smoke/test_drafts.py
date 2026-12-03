@@ -211,6 +211,8 @@ async def test_a_draft_goes_out_only_with_the_owners_send_and_with_what_the_card
                 first: Locator = cards.nth(0)
                 await expect(first.locator(".draft-fields")).to_contain_text("ayse@example.com")
                 await expect(first.locator(".draft-fields")).to_contain_text("Weekly report")
+                # An email Mail sends says it goes from Mail's default account (item 2491).
+                await expect(first.locator(".draft-fields")).to_contain_text("Apple Mail's default account")
                 await expect(first.locator(".draft-body")).to_have_text(REPORT)
                 await page.screenshot(path=str(tmp_path / "drafts-1280-light.png"), animations="disabled")
                 # Changed, then sent: Mail gets the words of the card, the copy the owner added too.
@@ -254,6 +256,7 @@ async def test_a_draft_goes_out_only_with_the_owners_send_and_with_what_the_card
                 phone: Page = await _open(browser, address, run.id, 390, "dark")
                 second: Locator = phone.locator(".timeline .draft-card").nth(1)
                 await expect(second.locator(".draft-fields")).to_contain_text("+90 555 111 22 33")
+                await expect(second.locator(".draft-fields")).not_to_contain_text("default account")
                 await second.scroll_into_view_if_needed()
                 await phone.screenshot(path=str(tmp_path / "draft-390-dark.png"), animations="disabled")
                 await second.get_by_role("button", name="Send message").click()

@@ -10,7 +10,7 @@ import pytest
 
 from dotagent.evals.audit import catalog_problems, task_problems
 from dotagent.evals.catalog import all_tasks, select_tasks
-from dotagent.evals.checks import describe_check, evaluate_check
+from dotagent.evals.checks import describe_check, evaluate_check, evaluate_checks
 from dotagent.evals.results import CheckOutcome
 from dotagent.evals.site import held_now, render_answer, render_page, serve_recording_site, serve_site
 from dotagent.evals.state_tasks import APPLY_ENDPOINT, APPLY_SITE, STATE_TASKS, state_tasks
@@ -118,3 +118,38 @@ def test_a_check_of_a_path_the_site_does_not_take_is_a_mistake_of_the_task() -> 
     task: EvalTask = state_tasks()[0]
     adrift: EvalTask = task.model_copy(update={"endpoints": ()})
     assert task_problems(adrift) == ("the check of the site at '/jobs/7/apply' names no endpoint of the task",)
+
+
+def _send_form(task: EvalTask) -> tuple[SiteRecord, ...]:
+    """Send the form task's form as its page does, and give what its site took."""
+    with serve_recording_site(task.site, task.endpoints) as served:
+        # No page shows the confirmation for the asking: only the form sent does.
+        with pytest.raises(urllib.error.HTTPError) as looked:
+            urllib.request.urlopen(served.address + "/done?name=Ada&color=blue", timeout=10)
+        assert looked.value.code == 404
+        status, answer = _post(served.address, "/done", {"name": "Ada", "color": "blue", "agree": "on"})
+        assert status == 200 and "Received: Ada, blue" in answer
+        return served.taken()
+
+
+async def test_the_form_task_passes_on_the_form_its_site_took_not_on_the_confirmation_it_quotes() -> None:
+    """EV-02: the newsletter form task passed on its answer alone, and its goal states the confirmation word for word,
+    so a run that only said it passed without opening the browser. Its form posts to an endpoint of its site now, and
+    the task asks for that one request with the fields the goal names as well as the confirmation."""
+    task: EvalTask = select_tasks(["newsletter-form-verified"])[0]
+    assert task_problems(task) == ()
+    quoted: str = "The confirmation page says: Received: Ada, blue."
+    assert "Received: Ada, blue" in task.goal
+    said: tuple[CheckOutcome, ...] = await evaluate_checks(task.checks, Path("/nonexistent"), quoted, ENV, (), ())
+    assert [(outcome.passed, outcome.detail) for outcome in said if not outcome.passed] == [
+        (False, "the site took 0 there")
+    ]
+    records: tuple[SiteRecord, ...] = _send_form(task)
+    sent: tuple[CheckOutcome, ...] = await evaluate_checks(task.checks, Path("/nonexistent"), quoted, ENV, (), records)
+    assert all(outcome.passed for outcome in sent), sent
+    # The form sent without the box ticked, or with another colour, is not the one the goal asks for.
+    for fields in ({"name": "Ada", "color": "blue"}, {"name": "Ada", "color": "red", "agree": "on"}):
+        other: tuple[CheckOutcome, ...] = await evaluate_checks(
+            task.checks, Path("/nonexistent"), quoted, ENV, (), (SiteRecord(path="/done", fields=fields),)
+        )
+        assert not all(outcome.passed for outcome in other), fields

@@ -2,10 +2,20 @@
 
 from collections.abc import Sequence
 
-from dotagent.core.errors import EvalError
+from dotagent.core.errors import EvalError, ProviderRateLimitError
 from dotagent.evals.types import ScriptedTurn
-from dotagent.llm.types import ChatRequest, DeltaSink, ModelInfo, ModelReply, ToolCall, Usage
+from dotagent.llm.types import (
+    ChatRequest,
+    DeltaSink,
+    FinishReason,
+    ModelInfo,
+    ModelReply,
+    ToolCall,
+    Usage,
+)
 
+# The stop reasons a reply may end with, by the provider's own word; any other word (a refusal) is ``other``.
+_FINISHES: dict[str, FinishReason] = {"stop": "stop", "tool_calls": "tool_calls", "length": "length"}
 # What every scripted reply reports as its use of tokens: fixed, so that a run of the script is the same every time.
 _INPUT_TOKENS: int = 1000
 _OUTPUT_TOKENS: int = 50
@@ -35,18 +45,23 @@ class ScriptedProvider:
             )
         turn: ScriptedTurn = self._turns[self._served]
         self._served += 1
+        if turn.fault == "unavailable":
+            raise ProviderRateLimitError("the provider is rate limited", 429, None, {"model": request.model})
         calls: tuple[ToolCall, ...] = tuple(
             ToolCall(id=f"call_{self._served}_{index}", name=call.tool, arguments=call.arguments)
             for index, call in enumerate(turn.calls)
         )
+        named: str = turn.finish or ("tool_calls" if calls else "stop")
+        # ``finish`` is the small set a reply may end with; ``raw_finish`` is the provider's own word (a refusal).
+        finish: FinishReason = _FINISHES.get(named, "other")
         return ModelReply(
             model=request.model,
             text=turn.text,
             thinking="",
             tool_calls=calls,
             usage=Usage(input_tokens=_INPUT_TOKENS, output_tokens=_OUTPUT_TOKENS, cached_tokens=0),
-            finish="tool_calls" if calls else "stop",
-            raw_finish="tool_calls" if calls else "stop",
+            finish=finish,
+            raw_finish=named,
             raw=(),
         )
 

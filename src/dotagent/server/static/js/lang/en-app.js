@@ -365,6 +365,10 @@ export const EN_APP = {
   "channelfacts.noNumberIsPairedSo": "No number is paired, so no message is read.",
   "channelfacts.dotLookedTheDatabaseHolds": "Dot looked: the database holds no message. {ending}",
   "channelfacts.dotLookedTheNewestMessage": "Dot looked: the newest message is row {rowid}{dated}. {ending}",
+  // choicecard.js
+  "choicecard.dismiss": "Dismiss; Dot picks itself",
+  "choicecard.orAnswerInTheChat": "Or answer in the chat below",
+  "choicecard.skipped": "Skipped",
   // checkincard.js
   "checkincard.offAtTheEndOf": "Off: at the end of the day, what got done, what waits for you and the next step",
   "checkincard.weekdays": "Weekdays",
@@ -533,6 +537,7 @@ export const EN_APP = {
   "drafts.edit": "Edit",
   "drafts.from": "From",
   "drafts.fromMailbox": "{account} ({name})",
+  "drafts.fromMail": "Apple Mail's default account",
   "drafts.openInGmail": "Open in Gmail",
   "drafts.openInOutlook": "Open in Outlook",
   "drafts.lengthDraftsWaitTickThe": "{length} drafts wait: tick the ones to send together",

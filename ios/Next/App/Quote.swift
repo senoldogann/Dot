@@ -130,18 +130,6 @@ struct SwipePan: UIGestureRecognizerRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
             isPullBack(other, near: gestureRecognizer.view)
         }
-
-        /// Whether `other` is a pull-back of the navigation controller that holds `view`.
-        private func isPullBack(_ other: UIGestureRecognizer, near view: UIView?) -> Bool {
-            var responder: UIResponder? = view
-            while let current = responder {
-                if let navigation = current as? UINavigationController {
-                    return other === navigation.interactivePopGestureRecognizer || other === navigation.interactiveContentPopGestureRecognizer
-                }
-                responder = current.next
-            }
-            return false
-        }
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
@@ -162,6 +150,19 @@ struct SwipePan: UIGestureRecognizerRepresentable {
         default: break
         }
     }
+}
+
+/// Whether `other` is a pull-back of the navigation controller that holds `view` (the edge's and iOS 26's from anywhere).
+@MainActor
+func isPullBack(_ other: UIGestureRecognizer, near view: UIView?) -> Bool {
+    var responder: UIResponder? = view
+    while let current = responder {
+        if let navigation = current as? UINavigationController {
+            return other === navigation.interactivePopGestureRecognizer || other === navigation.interactiveContentPopGestureRecognizer
+        }
+        responder = current.next
+    }
+    return false
 }
 
 extension View {

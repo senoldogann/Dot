@@ -152,7 +152,7 @@ async def test_a_goal_check_that_cannot_run_fails_the_attempt_which_is_judged_an
     assert outcome.status == "failed", outcome
     assert "the check could not run (missing API key)" in outcome.answer
     # And its ending says no model judged it: not that the check refused it (item 1402).
-    assert classify_ending("failed", outcome.answer) == "goal_check_unavailable"
+    assert classify_ending("failed", outcome.answer) == "unavailable"
     assert all(check.passed for check in outcome.checks) and not outcome.passed
     assert outcome.metrics.unproven_steps == 0
 
@@ -198,6 +198,20 @@ async def test_the_site_tasks_are_served_for_the_attempt_and_count_the_numbers_o
     form: TaskOutcome = await replay_reference(select_tasks(["newsletter-form-verified"])[0], config, login_env)
     assert form.passed, form
     assert form.status == "done" and form.metrics.unproven_steps == 0
+    # A run that only quotes the confirmation its goal states, the browser never opened, fails on what the site took
+    # (item 2552): it passed on its answer alone. Played without goal mode, so that the run ends done on its word, as it
+    # does when a review model takes the quote for the page: the score's own checks hold without that review.
+    quoted: TaskOutcome = await replay_reference(
+        _with_reference(
+            "newsletter-form-verified", [_finish("The confirmation page says: Received: Ada, blue.", True)]
+        ).model_copy(update={"goal_mode": False}),
+        config,
+        login_env,
+    )
+    assert (quoted.status, quoted.passed) == ("done", False), quoted
+    assert [(check.passed, check.detail) for check in quoted.checks if not check.passed] == [
+        (False, "the site took 0 there")
+    ]
 
 
 async def test_the_help_tasks_bring_their_skills_and_server_and_tell_whether_a_run_took_the_easy_way(

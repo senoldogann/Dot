@@ -14,10 +14,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from dotagent.core.errors import RepairError
 from dotagent.core.logs import get_logger
+from dotagent.core.retry import RetryPolicy, retry_async
 from dotagent.core.types import FrozenModel
 from dotagent.tools.shell import kill_group
 
@@ -80,12 +81,14 @@ def human_paths(review: str) -> tuple[str, ...]:
 
 def needs_the_owner(files: Sequence[str], paths: Sequence[str]) -> tuple[str, ...]:
     """The ``files`` of a change that are under ``paths`` (:func:`human_paths`): in a folder of them, one of them, or
-    matching one as a pattern."""
+    matching one as a pattern, ignoring case while keeping the original names."""
     return tuple(
         name
         for name in files
         if any(
-            name.startswith(path) if path.endswith("/") else (name == path or fnmatch.fnmatch(name, path))
+            name.casefold().startswith(path.casefold())
+            if path.endswith("/")
+            else (name.casefold() == path.casefold() or fnmatch.fnmatchcase(name.casefold(), path.casefold()))
             for path in paths
         )
     )
@@ -305,6 +308,55 @@ async def open_pr(folder: Path, branch: str, title: str, body: str, env: Mapping
     if pr_number(out) is None:
         raise RepairError("GitHub's CLI gave no link of the pull request it opened", {"output": out[:_OUTPUT_KEPT]})
     return out.strip().splitlines()[-1]
+
+
+class _BranchPull(FrozenModel):
+    url: str
+    headRefName: str
+    isCrossRepository: bool
+
+
+_BRANCH_PULLS: TypeAdapter[list[_BranchPull]] = TypeAdapter(list[_BranchPull])
+
+
+async def pr_for_branch(repo: Path, branch: str, env: Mapping[str, str]) -> str | None:
+    """Find the pull request for a repair branch in this repository, including one already merged or closed."""
+    argv: tuple[str, ...] = (
+        "gh",
+        "pr",
+        "list",
+        "--head",
+        branch,
+        "--base",
+        "main",
+        "--state",
+        "all",
+        "--json",
+        "url,headRefName,isCrossRepository",
+    )
+    raw: str = await retry_async(
+        lambda: command(argv, repo, env),
+        lambda error: isinstance(error, RepairError),
+        lambda _error: None,
+        RetryPolicy(attempts=3, base_delay_s=0.5, max_delay_s=2.0),
+        "repair pull request lookup",
+    )
+    try:
+        pulls: list[_BranchPull] = _BRANCH_PULLS.validate_json(raw)
+    except ValidationError as error:
+        raise RepairError(
+            "GitHub's pull requests for a repair branch could not be read",
+            {"branch": branch, "output": raw[:_OUTPUT_KEPT]},
+        ) from error
+    matches: list[str] = [pull.url for pull in pulls if pull.headRefName == branch and not pull.isCrossRepository]
+    if not matches:
+        return None
+    if len(matches) != 1 or _PR_URL.fullmatch(matches[0]) is None:
+        raise RepairError(
+            "GitHub did not identify one pull request for the repair branch",
+            {"branch": branch, "output": raw[:_OUTPUT_KEPT]},
+        )
+    return matches[0]
 
 
 async def retitle_pr(repo: Path, number: int, title: str, body: str, env: Mapping[str, str]) -> None:

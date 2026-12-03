@@ -176,8 +176,12 @@ struct ChatListView: View {
     @State private var selecting: Bool = false
     @State private var picked: Set<String> = []
     @State private var deletingPicked: Bool = false
-    /// What the daemon refused to delete, said once.
+    /// What the daemon refused to delete, said once; a chat just hidden, with its Undo.
     @State private var toast: ToastMessage?
+    /// The chat each Hidden toast brings back on its Undo (item 2465).
+    @State private var undoHides: [UUID: String] = [:]
+    /// The Hidden list, pushed from its row at the list's foot (item 2465).
+    @State private var showsHidden: Bool = false
 
     var body: some View {
         list
@@ -211,7 +215,10 @@ struct ChatListView: View {
             }
         }
         .navigationDestination(isPresented: $composing) { PushedNewChat(botId: scope.agent ?? dotAgentId, header: botChat) }
-        .toastHost($toast, seconds: 5) { _ in }
+        .toastHost($toast, seconds: 5) { message in
+            if let thread = undoHides.removeValue(forKey: message.id) { model.perform(.hide(thread: thread, hidden: false)) }
+        }
+        .navigationDestination(isPresented: $showsHidden) { HiddenChatsList(scope: scope) }
         .onChange(of: model.refusedDeletes) { _, refused in
             guard let detail = refused.values.first else { return }
             // The Mac deletes the chats sent together all or none (item 1964): one at work keeps them all.
@@ -271,10 +278,28 @@ struct ChatListView: View {
         if confirmDelete { deleting = row } else { model.perform(.delete(thread: row.summary.id)) }
     }
 
+    /// Hides the chat (item 2465): a flag on the Mac, nothing of it goes; the toast's Undo brings it back.
+    private func hide(_ row: ThreadRow) {
+        model.perform(.hide(thread: row.summary.id, hidden: true))
+        let message: ToastMessage = ToastMessage(
+            id: UUID(), text: String(localized: "Chat hidden. It is under Hidden at the end of the list.", comment: "Toast: a chat was hidden from the list"),
+            systemImage: "eye.slash", actionTitle: String(localized: "Undo", comment: "Toast action: takes back what was just done"))
+        undoHides = [message.id: row.summary.id]
+        toast = message
+    }
+
+    /// The chats the owner hid, which the list's Hidden row opens (item 2465); one that waits on them stays in the list.
+    private var hiddenRows: [ThreadRow] {
+        let bots: [Bot] = model.bots
+        let pending: [String: Bool] = model.hidesOnTheirWay
+        return model.list.ordered.filter { scope.holds($0, bots: bots) && standsHidden($0, pending: pending) }
+    }
+
     private var rows: [ThreadRow] {
         let words: String = query.trimmingCharacters(in: .whitespaces)
         let bots: [Bot] = model.bots
-        let all: [ThreadRow] = model.list.ordered.filter { scope.holds($0, bots: bots) }
+        let pending: [String: Bool] = model.hidesOnTheirWay
+        let all: [ThreadRow] = model.list.ordered.filter { scope.holds($0, bots: bots) && !standsHidden($0, pending: pending) }
         guard !words.isEmpty else { return all }
         return all.filter { $0.summary.title.localizedStandardContains(words) || $0.summary.lastMessage.localizedStandardContains(words) }
     }
@@ -306,6 +331,17 @@ struct ChatListView: View {
             section(String(localized: "Working", comment: "Chat list section: chats with a run at work"), grouped.working)
             section(String(localized: "Recent", comment: "Chat list section: the other chats, newest first"), grouped.recent)
             section(String(localized: "Dot's own work", comment: "Chat list section: the chats of Dot's schedules, initiative and code reviews"), grouped.dotsWork)
+            let hidden: Int = hiddenRows.count
+            if hidden > 0, !selecting, query.isEmpty {
+                Button { showsHidden = true } label: {
+                    HiddenRowLabel(count: hidden)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Tone.ground)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: Space.s, leading: Space.gutter, bottom: Space.s, trailing: Space.gutter))
+                .accessibilityIdentifier("chats.hidden")
+            }
         }
         .listStyle(.plain)
         .focusEffectDisabled()
@@ -431,10 +467,11 @@ struct ChatListView: View {
                                 .tint(Tone.glyph)
                             }
                         }
+                        // A swipe hides the chat (item 2465): Delete stays in the menu, with its confirmation.
                         .swipeActions(edge: .trailing) {
                             if !selecting {
-                                Button(String(localized: "Delete…", comment: "Context menu of a chat: asks before deleting"), systemImage: "trash") { askOrDelete(row) }
-                                    .tint(Tone.failure)
+                                Button(String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash") { hide(row) }
+                                    .tint(Tone.glyph)
                             }
                         }
                         .contextMenu {
@@ -447,6 +484,7 @@ struct ChatListView: View {
                                     model.perform(.pin(thread: row.summary.id, pinned: row.summary.pinnedAt == nil))
                                 }
                                 Button(String(localized: "Select", comment: "Chat list toolbar: checks chats to act on several"), systemImage: "checkmark.circle") { beginSelecting(with: row) }
+                                Button(String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash") { hide(row) }
                                 Button(String(localized: "Delete…", comment: "Context menu of a chat: asks before deleting"), systemImage: "trash", role: .destructive) { askOrDelete(row) }
                             }
                         }
@@ -455,6 +493,79 @@ struct ChatListView: View {
                 Text(title).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary)
             }
         }
+    }
+}
+
+/// The row at a list's foot that opens what the owner hid (item 2465): "Hidden (N)" and a chevron.
+struct HiddenRowLabel: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: "eye.slash").foregroundStyle(Tone.secondary).accessibilityHidden(true)
+            Text(String(localized: "Hidden (\(count))", comment: "The row at the end of a list that opens the hidden chats or bots; the argument is how many"))
+                .textRole(.body).foregroundStyle(Tone.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right").font(.system(.footnote, weight: .semibold)).foregroundStyle(Tone.tertiary).accessibilityHidden(true)
+        }
+        .frame(minHeight: Metric.hit)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The chats the owner hid (item 2465), each with Unhide (a swipe, its menu, or its button). Nothing of them went: their
+/// asks and notifications still come, and a chat that waits on the owner stands back in the list until answered.
+struct HiddenChatsList: View {
+    let scope: ChatListScope
+    @Environment(AppModel.self) private var model: AppModel
+
+    private var rows: [ThreadRow] {
+        let bots: [Bot] = model.bots
+        let pending: [String: Bool] = model.hidesOnTheirWay
+        return model.list.ordered.filter { scope.holds($0, bots: bots) && standsHidden($0, pending: pending) }
+    }
+
+    var body: some View {
+        List {
+            Text(String(localized: "Hidden chats stay on your Mac. Their questions and notifications still reach you.", comment: "Hidden chats list: what hiding does"))
+                .textRole(.footnote).foregroundStyle(Tone.secondary)
+                .listRowBackground(Tone.ground).listRowSeparator(.hidden)
+            ForEach(rows, id: \.summary.id) { row in
+                HStack(spacing: Space.s) {
+                    ChatRow(chat: ChatRowModel(row: row, now: .now, bots: model.bots))
+                    Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list")) { unhide(row) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("hidden.unhide")
+                }
+                .listRowBackground(Tone.ground)
+                .listRowSeparatorTint(Tone.separator)
+                .listRowInsets(EdgeInsets(top: Space.s, leading: Space.gutter, bottom: Space.s, trailing: Space.gutter))
+                .swipeActions(edge: .trailing) {
+                    Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list"), systemImage: "eye") { unhide(row) }
+                        .tint(Tone.glyph)
+                }
+                .contextMenu {
+                    Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list"), systemImage: "eye") { unhide(row) }
+                }
+                .accessibilityIdentifier("hidden.row")
+            }
+        }
+        .listStyle(.plain)
+        .pageGround()
+        .overlay {
+            if rows.isEmpty {
+                EmptyState(
+                    title: String(localized: "Nothing hidden", comment: "Hidden chats list: empty state title"), systemImage: "eye",
+                    detail: String(localized: "Swipe a chat to the left to hide it from the list.", comment: "Hidden chats list: empty state detail"),
+                    actionTitle: nil, action: {})
+            }
+        }
+        .navigationTitle(String(localized: "Hidden", comment: "Title of the list of hidden chats or bots"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func unhide(_ row: ThreadRow) {
+        model.perform(.hide(thread: row.summary.id, hidden: false))
     }
 }
 

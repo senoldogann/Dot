@@ -75,7 +75,8 @@ public func endCause(status: String, ending: String, error: String, result: Stri
         // The line's own title already says it ("Not verified: Dot never checked part of what it did"), and the note
         // under the answer says which acts: nothing is added by the answer's first line.
         cause = ""
-    } else if status == "failed", ending.isEmpty || ending == "goal_check_refused" || ending == "goal_check_unavailable",
+    } else if status == "failed",
+        ending.isEmpty || ending == "goal_check_refused" || unverifiedCause(endReason: ending) != nil,
         let note: String = goalCheckNote(result)
     {
         cause = note

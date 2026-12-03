@@ -246,6 +246,38 @@ private struct TranscriptGallery: View {
         HelperGroup(helpers: Samples.helpers, open: { _ in })
         AnswerText(text: Samples.answer())
         CodeBlock(language: "python", code: Samples.code)
+        ChoiceGallery()
+    }
+}
+
+/// The choice card (item 2457): open, with its options lettered, and folded to the option chosen.
+private struct ChoiceGallery: View {
+    private let question: String = String(localized: "What should I research?", comment: "Component gallery (debug builds): a heading or sample text")
+    private let choices: [AskOption] = [
+        AskOption(label: String(localized: "New jobs in Oulu and remote", comment: "Component gallery (debug builds): a heading or sample text"), detail: "", recommended: false),
+        AskOption(label: String(localized: "New launch channels for Gistsmith", comment: "Component gallery (debug builds): a heading or sample text"), detail: "", recommended: false),
+        AskOption(label: String(localized: "Agent projects like Dot", comment: "Component gallery (debug builds): a heading or sample text"), detail: "", recommended: false),
+    ]
+
+    private var entry: DockEntry? {
+        let record: ApprovalRecord = ApprovalRecord(
+            id: "apr_gallery", runId: "run_gallery", createdAt: 0, status: "left", tool: "ask_user", summary: question, severity: "question",
+            args: ["question": .string(question), "mid_run": .bool(true), "options": .array(choices.map { .object(["label": .string($0.label)]) })],
+            note: nil, keptUntil: nil)
+        return choiceEntries(
+            dockEntries(asks: [record], chatRuns: ["run_gallery"], outbox: [], online: true, local: [:], shown: [], decided: [:], answeredHere: [])
+        )["apr_gallery"]
+    }
+
+    var body: some View {
+        ChoiceCard(
+            anchor: AskAnchor(id: "ask:apr_gallery", approvalId: "apr_gallery", severity: "question", summary: question, status: "left", decider: nil, note: "", choices: choices),
+            entry: entry, decide: { _, _, _ in })
+        ChoiceCard(
+            anchor: AskAnchor(
+                id: "ask:apr_gallery_done", approvalId: "apr_gallery_done", severity: "question", summary: question, status: "approved", decider: .thisPhone,
+                note: choices[1].label, choices: choices),
+            entry: nil, decide: { _, _, _ in })
     }
 }
 

@@ -33,6 +33,13 @@ _AMOUNT: re.Pattern[str] = re.compile(
     rf"(?i)(?:(?P<sign>{_SIGNS})\s?(?P<a>{_NUMBER})|(?P<code>\b(?:{_CODES})\b)\s?(?P<b>{_NUMBER})"
     rf"|(?P<c>{_NUMBER})\s?(?:(?P<sign2>{_SIGNS})|(?P<code2>\b(?:{_CODES})\b)))"
 )
+# The same patterns in parts, for :func:`find_amounts`: an amount that starts with its currency, the currency after a
+# number, and a stretch of the characters a number is written with.
+_LEADING: re.Pattern[str] = re.compile(rf"(?i)(?:{_SIGNS})\s?{_NUMBER}|\b(?:{_CODES})\b\s?{_NUMBER}")
+_TRAILING: re.Pattern[str] = re.compile(rf"(?i)\s?(?:{_SIGNS}|\b(?:{_CODES})\b)")
+_NUMERIC_RUN: re.Pattern[str] = re.compile(r"[\d.,'\u2019\u00a0\u202f ]+")
+_GROUPINGS: str = ".,'\u2019\u00a0\u202f "
+_BLANK_GROUPINGS: str = "\u00a0\u202f "
 _TOTAL_CUE: re.Pattern[str] = re.compile(r"(?i)\b(?:total|amount due|you pay|to pay|toplam|tutar|yhteens[äa])\b")
 _TOTAL_WINDOW_CHARS: int = 80
 
@@ -56,10 +63,84 @@ def _value(digits: str) -> float:
     return float(f"{whole or '0'}.{match.group(1)}")
 
 
+def _digits_start(text: str, low: int, end: int) -> int:
+    start: int = end
+    while start > low and text[start - 1].isdecimal():
+        start -= 1
+    return start
+
+
+def _grouped_start(text: str, low: int, end: int) -> int:
+    """The leftmost place from ``low`` where digits followed by groups of three, each after one grouping character,
+    run to ``end``."""
+    start: int = _digits_start(text, low, end)
+    while end - start == 3 and start - 2 >= low and text[start - 1] in _GROUPINGS and text[start - 2].isdecimal():
+        end = start - 1
+        start = _digits_start(text, low, end)
+    return start
+
+
+def _number_start(text: str, low: int, end: int) -> int:
+    """A place from ``low`` that no number of :data:`_NUMBER` ending at ``end`` (after a digit) starts before: the
+    leftmost start of its digits and groups, with or without the decimals it may end with."""
+    grouped: int = _grouped_start(text, low, end)
+    mark: int = low
+    if end - 2 > low and text[end - 2] in ".,":
+        mark = end - 2
+    elif end - 3 > low and text[end - 3] in ".," and text[end - 2].isdecimal():
+        mark = end - 3
+    if mark > low and text[mark - 1].isdecimal():
+        return min(grouped, _grouped_start(text, low, mark))
+    return grouped
+
+
+def _trailing_amount(text: str, start: int, limit: int) -> re.Match[str] | None:
+    """The first amount of :data:`_AMOUNT` from ``start`` that starts before ``limit`` with its number, its currency
+    after it.
+
+    Such an amount lies in a stretch of the characters a number is written with and ends with a currency right after
+    the stretch, so a stretch without one is passed over whole, and a stretch with one is searched from the leftmost
+    place its number can start: each stretch is read once, where the pattern alone tried every group of a long number
+    and read the rest of it each time (X2-01: "1 234 567 ..." without a currency took quadratic time)."""
+    for run in _NUMERIC_RUN.finditer(text, start, limit):
+        low, end = run.span()
+        if not text[end - 1].isdecimal():
+            if not (end - 2 >= low and text[end - 1] in _BLANK_GROUPINGS and text[end - 2].isdecimal()):
+                continue
+            end -= 1
+        currency: re.Match[str] | None = _TRAILING.match(text, end)
+        if currency is None:
+            continue
+        found: re.Match[str] | None = _AMOUNT.search(text, _number_start(text, low, end), currency.end())
+        if found is not None:
+            return found
+    return None
+
+
+def _amount_matches(text: str) -> tuple[re.Match[str], ...]:
+    """The matches of :data:`_AMOUNT` in ``text``, as its ``finditer`` gives them, in time linear in the text: an
+    amount whose currency comes first is found by :data:`_LEADING`, one whose currency follows its number by
+    :func:`_trailing_amount`, and the earlier of the two is taken."""
+    found: list[re.Match[str]] = []
+    start: int = 0
+    leading: re.Match[str] | None = _LEADING.search(text)
+    while True:
+        if leading is not None and leading.start() < start:
+            leading = _LEADING.search(text, start)
+        limit: int = len(text) if leading is None else leading.start()
+        match: re.Match[str] | None = _trailing_amount(text, start, limit)
+        if match is None and leading is not None:
+            match = _AMOUNT.match(text, leading.start())
+        if match is None:
+            return tuple(found)
+        found.append(match)
+        start = match.end()
+
+
 def find_amounts(text: str) -> tuple[Amount, ...]:
     """Every amount of money in ``text``, in order."""
     found: list[Amount] = []
-    for match in _AMOUNT.finditer(text):
+    for match in _amount_matches(text):
         digits: str = match.group("a") or match.group("b") or match.group("c")
         currency: str = (
             match.group("sign") or match.group("code") or match.group("sign2") or match.group("code2")

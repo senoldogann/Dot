@@ -2433,7 +2433,7 @@ export const EN_VIEWS = {
   "views.system.providerlabelSOwn": "{providerLabel}'s own",
   "views.system.unavailable": "unavailable",
   "views.system.failingUnavailable": "{failing} unavailable",
-  "views.system.reviewsEachChangeOfDot": "Reviews each change of Dot's own code before it is pushed, following REVIEW.md, and cannot change it. Its chats are kept under Code reviews.",
+  "views.system.reviewsEachChangeOfDot": "Reviews each change of Dot's own code before it is pushed, following REVIEW.md, and cannot change it. Its chats stay out of the chat lists; the search finds them.",
   "views.system.reviewsASmallChangeFirst": "Reviews a small change first: one under the line limit below that touches no file REVIEW.md says always needs a human.",
   "views.system.schedulesCount": "Routines: {count}. ",
   "views.system.agentsCount": "Bots: {count}. ",

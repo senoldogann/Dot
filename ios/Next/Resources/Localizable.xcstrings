@@ -223,6 +223,17 @@
         }
       }
     },
+    "%@ is hidden. Its schedules and watchers keep running.": {
+      "comment": "Toast: a bot was hidden; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder."
+          }
+        }
+      }
+    },
     "%@ is not a Tailscale address. It ends in .ts.net; Settings › Phone on the Mac shows it.": {
       "comment": "Pairing error: the address is not under ts.net; the argument is the host",
       "localizations": {
@@ -2671,6 +2682,17 @@
         }
       }
     },
+    "Agent projects like Dot": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a benzer ajan projeleri"
+          }
+        }
+      }
+    },
     "Agents": {
       "comment": "Chat header quick panel: the chat's helpers\nComponent gallery (debug builds): a heading or sample text\nTitle of the agents list\nTitle of the sheet of a chat's helpers\nWhere on the Mac: the Agents page",
       "localizations": {
@@ -3114,6 +3136,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfaların görünümü"
+          }
+        }
+      }
+    },
+    "Apple Mail's default account": {
+      "comment": "Draft card: an email Mail on the Mac sends, from the account Mail sends from by default",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Mail'in varsayılan hesabı"
           }
         }
       }
@@ -4385,6 +4418,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbet"
+          }
+        }
+      }
+    },
+    "Chat hidden. It is under Hidden at the end of the list.": {
+      "comment": "Toast: a chat was hidden from the list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet gizlendi. Listenin sonundaki Gizli bölümünde."
           }
         }
       }
@@ -6377,6 +6421,17 @@
         }
       }
     },
+    "Dismiss; Dot picks itself": {
+      "comment": "Choice card: the ✕ that dismisses Dot's question, so Dot picks an option itself",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat; Dot kendisi seçsin"
+          }
+        }
+      }
+    },
     "Do the job from start to finish on this Mac": {
       "comment": "Chat mode Task, its hint",
       "localizations": {
@@ -6433,7 +6488,7 @@
       }
     },
     "Done": {
-      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nObjective: done\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
+      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nHidden bots sheet: closes it\nObjective: done\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -9643,8 +9698,52 @@
         }
       }
     },
+    "Hidden": {
+      "comment": "Title of the list of hidden chats or bots",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli"
+          }
+        }
+      }
+    },
+    "Hidden (%lld)": {
+      "comment": "The row at the end of a list that opens the hidden chats or bots; the argument is how many",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli (%lld)"
+          }
+        }
+      }
+    },
+    "Hidden bots keep working: their schedules and watchers run, and their questions reach you.": {
+      "comment": "Hidden bots list: what hiding does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli botlar çalışmaya devam eder: zamanlanmış işleri ve izleyicileri çalışır, soruları sana ulaşır."
+          }
+        }
+      }
+    },
+    "Hidden chats stay on your Mac. Their questions and notifications still reach you.": {
+      "comment": "Hidden chats list: what hiding does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli sohbetler Mac'inde kalır. Soruları ve bildirimleri sana ulaşmaya devam eder."
+          }
+        }
+      }
+    },
     "Hide": {
-      "comment": "Ask dock: hides an id typed on a card of secrets",
+      "comment": "Ask dock: hides an id typed on a card of secrets\nSwipe and context action: hides a chat or a bot from the list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11782,6 +11881,17 @@
         }
       }
     },
+    "Message actions": {
+      "comment": "VoiceOver action: opens a message's reactions and menu",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj işlemleri"
+          }
+        }
+      }
+    },
     "Message agent": {
       "comment": "Tool row of Dot's own tool: a message to another agent",
       "localizations": {
@@ -12449,6 +12559,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni öğe"
+          }
+        }
+      }
+    },
+    "New jobs in Oulu and remote": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oulu ve remote yeni iş ilanları"
+          }
+        }
+      }
+    },
+    "New launch channels for Gistsmith": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gistsmith için yeni tanıtım kanalları"
           }
         }
       }
@@ -13461,6 +13593,50 @@
         }
       }
     },
+    "Not verified: the check came back in a form Dot could not read": {
+      "comment": "Notice at the end of a run whose goal check returned no verdict Dot could read (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: denetim, Dot'un okuyamadığı bir biçimde döndü"
+          }
+        }
+      }
+    },
+    "Not verified: the check could not run": {
+      "comment": "Notice at the end of a run whose goal check no model could answer (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: denetim çalışamadı"
+          }
+        }
+      }
+    },
+    "Not verified: the evidence is not enough": {
+      "comment": "Notice at the end of a run whose goal check did not see the goal reached (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: kanıt yetmiyor"
+          }
+        }
+      }
+    },
+    "Not verified: the model refused to check this task": {
+      "comment": "Notice at the end of a run whose goal check the model refused (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: model bu görevi denetlemeyi reddetti"
+          }
+        }
+      }
+    },
     "Not well": {
       "comment": "System: the daemon reports a problem",
       "localizations": {
@@ -13567,6 +13743,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz burada bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing hidden": {
+      "comment": "Hidden chats list: empty state title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli bir şey yok"
           }
         }
       }
@@ -14679,6 +14866,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçenekler"
+          }
+        }
+      }
+    },
+    "Or answer in the chat below": {
+      "comment": "Choice card: under Dot's question, the owner may write an answer of their own instead",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya da aşağıdaki sohbette yanıtla"
           }
         }
       }
@@ -19799,6 +19997,28 @@
         }
       }
     },
+    "Swipe a bot to the left to hide it from the list.": {
+      "comment": "Hidden bots list: empty state detail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir botu listeden gizlemek için sola kaydır."
+          }
+        }
+      }
+    },
+    "Swipe a chat to the left to hide it from the list.": {
+      "comment": "Hidden chats list: empty state detail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sohbeti listeden gizlemek için sola kaydır."
+          }
+        }
+      }
+    },
     "Switch chat": {
       "comment": "VoiceOver: the strip of chats under a chat's header (item 2241)",
       "localizations": {
@@ -22205,7 +22425,7 @@
       }
     },
     "Undo": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nInspector: takes a file's change back",
+      "comment": "Component gallery (debug builds): a heading or sample text\nInspector: takes a file's change back\nToast action: takes back what was just done",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22255,6 +22475,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri alındı"
+          }
+        }
+      }
+    },
+    "Unhide": {
+      "comment": "Swipe, menu and button: brings a hidden chat or bot back into the list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göster"
           }
         }
       }
@@ -23399,6 +23630,17 @@
         }
       }
     },
+    "What each reaction does": {
+      "comment": "Held answer: the button that lists the reactions with what each does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her tepki ne yapar"
+          }
+        }
+      }
+    },
     "What is it for?": {
       "comment": "Group edit: the field of its purpose",
       "localizations": {
@@ -23505,6 +23747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot neyi hatırlasın?"
+          }
+        }
+      }
+    },
+    "What should I research?": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neyi araştırayım?"
           }
         }
       }

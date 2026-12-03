@@ -181,6 +181,34 @@ async def test_the_last_error_is_kept_after_the_problem_is_gone(
     assert healed.error == failed.error
 
 
+async def test_a_read_recovery_clears_its_problem_and_keeps_a_send_failure(
+    store: Store, db: MessagesDb, runner: Osascript, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    channel: IMessageChannel = await _paired(store, db, runner, clock)
+
+    def interrupted(path: Path) -> None:
+        raise DesktopError("the Messages database is busy", {})
+
+    with monkeypatch.context() as broken:
+        broken.setattr(imessage, "look_at", interrupted)
+        await channel.look()
+        assert channel.problem == "the Messages database is busy"
+    await channel.poll(Heard())
+    assert channel.problem is None
+
+    runner.error = DesktopError("osascript failed", {"stderr": "Not authorized (-1743)"})
+    with pytest.raises(ChannelError, match="Not authorized"):
+        await channel.send("an answer")
+    send_problem: str | None = channel.problem
+    with monkeypatch.context() as broken:
+        broken.setattr(imessage, "look_at", interrupted)
+        await channel.look()
+        assert channel.problem == "the Messages database is busy"
+    await channel.look()
+    assert send_problem is not None
+    assert (channel.problem, channel.needs) == (send_problem, "automation")
+
+
 async def test_a_message_that_did_not_go_is_the_last_error_too(
     store: Store, db: MessagesDb, runner: Osascript, clock: Clock
 ) -> None:

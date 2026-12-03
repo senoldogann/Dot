@@ -23,6 +23,8 @@ import re
 import stat
 from pathlib import Path
 
+import regex
+
 from dotagent.plugins.scout_types import MAX_FINDINGS, Finding, Severity
 
 _SNIPPET_CHARS: int = 100
@@ -77,9 +79,14 @@ _BINARY_SUFFIXES: frozenset[str] = frozenset(
 _MEDIA_SUFFIXES: frozenset[str] = frozenset(
     {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".pdf", ".ttf", ".otf", ".woff", ".woff2"}
 )
-# Characters a reader does not see and a model reads: zero-width ones, direction overrides and isolates, the tag block.
-_HIDDEN: re.Pattern[str] = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\U000e0000-\U000e007f]")
+# Keep ordinary emoji presentation, joiners between emoji, and the selector in keycaps.
+_EMOJI: str = r"\p{Extended_Pictographic}[\ufe0e\ufe0f]?\p{Emoji_Modifier}?"
+_HIDDEN: regex.Pattern[str] = regex.compile(
+    rf"(?:{_EMOJI}(?:\u200d{_EMOJI})*|[#*0-9]\ufe0f\u20e3)(*SKIP)(*F)|[\p{{Default_Ignorable_Code_Point}}\p{{Cf}}]"
+)
 _BASE64: re.Pattern[str] = re.compile(r"[A-Za-z0-9+/]{300,}={0,2}")
+_BASE64_LINE: re.Pattern[str] = re.compile(r"(?m)^[ \t]*([A-Za-z0-9+/]{16,299}={0,2})[ \t]*\r?$")
+_BASE64_MIN_CHARS: int = 300
 _RULES: tuple[tuple[str, Severity, re.Pattern[str]], ...] = (
     (
         # Makers install their own tools this way too (Hugging Face's CLI): the review weighs whose address it is.
@@ -172,25 +179,39 @@ def _snippet(text: str, start: int, end: int) -> str:
     return shown[:_SNIPPET_CHARS]
 
 
+def _wrapped_base64(text: str) -> str | None:
+    """Describe consecutive lines of encoded text once they reach the scan's threshold."""
+    end: int = -1
+    count: int = 0
+    preview: str = ""
+    for line in _BASE64_LINE.finditer(text):
+        chars: str = line[1]
+        if line.start() != end + 1 or end == -1:
+            count = 0
+            preview = ""
+        count += len(chars)
+        preview = (preview + chars)[:40]
+        if count >= _BASE64_MIN_CHARS:
+            return f"At least {count} characters of wrapped base64: {preview}…"
+        end = -1 if chars.endswith("=") else line.end()
+    return None
+
+
 def _text_findings(relative: str, text: str) -> list[Finding]:
     findings: list[Finding] = []
-    hidden: re.Match[str] | None = _HIDDEN.search(text)
+    hidden: regex.Match[str] | None = _HIDDEN.search(text)
     if hidden is not None:
-        count: int = len(_HIDDEN.findall(text))
+        count: int = 1 + sum(1 for _ in _HIDDEN.finditer(text, pos=hidden.end()))
         detail: str = (
             f"{count} invisible or direction-changing characters, first: {_snippet(text, hidden.start(), hidden.end())}"
         )
         findings.append(Finding(rule="hidden-unicode", severity="high", path=relative, detail=detail[:200]))
     blob: re.Match[str] | None = _BASE64.search(text)
-    if blob is not None:
-        findings.append(
-            Finding(
-                rule="base64",
-                severity="medium",
-                path=relative,
-                detail=f"{len(blob.group())} characters of base64: {blob.group()[:40]}…",
-            )
-        )
+    encoded: str | None = (
+        f"{len(blob.group())} characters of base64: {blob.group()[:40]}…" if blob is not None else _wrapped_base64(text)
+    )
+    if encoded is not None:
+        findings.append(Finding(rule="base64", severity="medium", path=relative, detail=encoded))
     for rule, severity, pattern in _RULES:
         found: re.Match[str] | None = next(
             (match for match in pattern.finditer(text) if not (rule in _NEGATED and _negated(text, match.start()))),

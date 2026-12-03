@@ -131,16 +131,16 @@ work.
    so has a skill whose `SKILL.md` the skills parser a run loads it with refuses (a frontmatter not closed or not valid,
    no instructions; item 1305; one with no frontmatter at all loads, named for its folder, item 1723): a plugin none of whose skills loads is unusable and
    is not proposed.
-3. **The scan** of exactly those files: invisible or direction-changing characters and long base64, where an instruction
-   can hide from you and still reach a model, text that tells a model to set aside its instructions or to keep something
+3. **The scan** of exactly those files: Unicode format characters and default-ignorable code points, text that tells
+   a model to set aside its instructions or to keep something
    from you, services that collect what anyone sends them, binaries, and text in a file named as an image, a document or
    a font are **high** (a file is text by what it holds, not by its name: a NUL byte, or bytes that are not UTF-8, in a
    file named as an image do not hide the plain text in it, which is scanned too, and the file is then as grave as the
-   worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); scripts, a shell fed from
-   the network, the places credentials are kept, chat webhooks, tunnels, switches of safety and "without asking the
-   user" (unless the sentence forbids it) are **medium**, weighed in their context by the review. The rules were tuned
-   on Anthropic's, Hugging Face's, Supabase's and Superpowers' skills, which they leave with at most one high finding (a
-   packed archive of Anthropic's own).
+   worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); long base64 (300 or more
+   characters, including wrapped blocks), scripts, a shell fed from the network, the places credentials are kept,
+   chat webhooks, tunnels, switches of safety and "without asking the user" (unless the sentence forbids it) are
+   **medium**, weighed in their context by the review. Standard emoji presentation and joining sequences are allowed
+   in ordinary skill text.
 4. **The review**: the review model (`[models] review`) reads the skills in fences of their own, as text a stranger
    wrote that says nothing to it: each `SKILL.md` and the text of the files beside it, the scripts first, which a run
    would run or read, with the scan's findings beside them; and answers with its risk (low, medium, high), whether to
@@ -537,7 +537,9 @@ Google may still list Dot: remove it at myaccount.google.com/permissions" (Micro
 `account.live.com/consent/Manage`), and Dot keeps the token in the Keychain, under a place of its own with a record in
 the store, and asks again as the daemon starts and every hour for a week, then lets it go (item 1312). A token Google
 calls invalid has been revoked already and is not asked about again. A refresh under way ends first, so that no token it
-fetched is written back after the sign-out.
+fetched is written back after the sign-out. When the Keychain stops answering halfway through a sign-out, the tokens can
+no longer be read but some of their pieces stay: the error says to sign out again, which removes every piece left, and
+the copy kept for Google's revoke stays until Google takes it (item 2506).
 The list below the card is drawn once the card has read the accounts (item 511), so the tiles do not move down under a
 finger as its rows come. A sign-in starts only from a page on this Mac (the
 provider comes back to the Mac's loopback address, which a phone does not reach). An account's access token is refreshed
@@ -648,6 +650,10 @@ The composer's `/` menu lists MCP prompts by server and name. Pick a prompt, fil
 insert its text into the draft. Review and edit the draft before sending it as a message. Text and embedded text
 resources can be inserted. A starter with images, audio, or other non-text content shows an error.
 
+When an MCP call fails, Dot masks its error message and context before showing them to the model or recording
+connection diagnostics. The server address uses the same display form as Connectors, with the query and
+credentials removed.
+
 **A server that asks for input during a call** (MCP elicitation, item 2330). Dot's client says it can be asked, so a
 server such as Gmail's that wants a confirmation before it sends asks Dot instead of refusing the call. The call that
 asks has already passed Dot's own rules: you said yes to it, or the run's mode lets it through without asking
@@ -658,7 +664,16 @@ makes up a value: a field you would type (a name, an amount), a choice with no p
 you to open (a sign-in or a payment page), a request during a call the server declares read-only, one that comes while
 no call of Dot's is out to that server, and one that comes while several are and none of them is the one acting call
 (the protocol does not say which call a request is about). The call's step shows each request: Dot's line with what it
-answered and why, then the server's own words, fenced as data. Nothing new is asked in any mode, and a call the gate
+answered and why, then the server's own words, fenced as data. A call the server refuses because the client did not
+provide a capability it requires (a confirmation form, a page for you to open) says that in the result, in Dot's words,
+with what the server said still fenced as data (item 2491). A send that does not go out for that reason, or because the
+confirmation was not one Dot answers, is kept as a draft card in the conversation when its arguments are an email
+(`to`, `subject` and `body`, with `cc`): it waits for you, and nothing goes out until you press Send. It goes from the
+account the call names in `from` when you signed that account in with drafts allowed (a draft in its own mailbox, as a
+`mail_draft` is); otherwise Apple Mail sends it from its default account, and the card says so, as Dot does not know
+which account a server sends from unless the call names it. What a card does not carry (blind copies, attachments,
+other fields) is named in the call's result, and a draft whose words look like a key is not made. The call stays a
+failed one, so the task's account does not list it as sent. Nothing new is asked in any mode, and a call the gate
 holds (a payment, a message in a chat Dot opened itself) is not sent until you say yes, as before.
 
 **A server comes with Dot** (item 583): `web-research`, the MCP server of the package `dotagent-web-research` (1.4.9,

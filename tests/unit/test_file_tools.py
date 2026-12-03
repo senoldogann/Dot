@@ -3,14 +3,18 @@ found between every two characters; an iPhone's photo (HEIC), which read_file co
 write_file made private where any program makes it with the usual permission bits."""
 
 import base64
+import io
 import os
 import stat
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from dotagent.core.errors import ToolInputError
+from dotagent.core.errors import ToolExecutionError, ToolInputError
+from dotagent.core.text import truncate_middle
+from dotagent.tools import files
 from dotagent.tools.base import RegisteredTool, ToolResult
 from dotagent.tools.files import _read_blocking, atomic_write, build_file_tools
 from dotagent.undo.journal import JournalTarget
@@ -60,6 +64,45 @@ def test_a_heic_photo_is_read_as_an_image(tmp_path: Path) -> None:
     photo.write_bytes(HEIC)
     read: ToolResult = _read_blocking(photo, 1, 100, 10_000, 1568, 80)
     assert (read.is_error, read.text, len(read.images)) == (False, "Image IMG_0001.HEIC: 16x12px", 1)
+
+
+def test_read_file_consumes_only_a_page_and_rejects_oversized_binary_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    consumed: int = 0
+
+    def lines() -> Iterator[str]:
+        nonlocal consumed
+        for index in range(1, 2001):
+            consumed += 1
+            yield f"line {index}\n"
+
+    path: Path = tmp_path / "lines.txt"
+    page: str = files._numbered(lines(), path, 5, 2000, 29)
+    assert page.splitlines() == ["     5\tline 5", "     6\tline 6", "[showing lines 5-6; pass offset=7 to continue]"]
+    assert consumed == 7
+
+    class BoundedLines(io.StringIO):
+        def readline(self, size: int = -1) -> str:
+            assert 0 < size <= 8192
+            return super().readline(size)
+
+    long_line: str = "ä" * 9999 + "end"
+    with BoundedLines(f"before\r\n{long_line}\r\nafter", newline=None) as handle:
+        assert [line.rstrip("\n") for line in files._file_lines(handle)] == [
+            "before",
+            truncate_middle(long_line, 2000),
+            "after",
+        ]
+
+    class OversizedPayload(io.BytesIO):
+        def read(self, size: int = -1) -> bytes:
+            pytest.fail("the oversized payload must be rejected before reading it")
+
+    binary: io.BytesIO = OversizedPayload(b"%PDF-" + bytes(256))
+    monkeypatch.setattr(files, "_MAX_FILE_INPUT_BYTES", 64)
+    with pytest.raises(ToolExecutionError, match="too large"):
+        files._read_held(binary, tmp_path / "oversized.pdf", 1, 10, 2000, 512, 80)
 
 
 @pytest.mark.macos

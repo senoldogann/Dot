@@ -18,7 +18,9 @@ from dotagent.core.paths import db_path
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.harness.components import HarnessText
 from dotagent.harness.seat import TRIAL_EVENT, text_for_run, trial_of
+from dotagent.harness.service import OWNER, adopt, create_version
 from dotagent.harness.trial import DAY_S, PROPOSED_KEY, TRIAL_KEY, Trial, arm_of
 from dotagent.harness.weekly import night
 from dotagent.llm.router import parse_model_ref
@@ -114,6 +116,7 @@ async def test_a_pattern_of_a_week_is_proposed_for_and_tried_half_and_half(login
         step: HarnessStep = await night(runtime, now)
         record = json.loads(step.outcome)
         assert record["week"].startswith("trying “Wait for pages” on half of the runs, for ")
+        assert record["proposal"] == "trial"
         assert SNAPSHOT in record["week"]
         trial: Trial | None = await trial_of(runtime.store)
         assert trial is not None and trial.signatures == (SNAPSHOT,) and trial.in_use is None
@@ -173,6 +176,7 @@ async def test_a_version_that_names_the_shell_is_never_tried_and_a_quiet_week_pr
         # A week later the pattern is there, and the proposal names the shell: set aside, no trial.
         steered: HarnessStep = await night(runtime, now + 8 * DAY_S)
         assert json.loads(steered.outcome)["week"].startswith("a proposal named shell")
+        assert json.loads(steered.outcome)["proposal"] == "set_aside"
         assert await trial_of(runtime.store) is None
         versions: list[HarnessVersion] = await runtime.store.list_harness_versions(10)
         assert [one.state for one in versions] == ["retired"]
@@ -183,6 +187,42 @@ async def test_a_version_that_names_the_shell_is_never_tried_and_a_quiet_week_pr
         ended: HarnessStep = await night(runtime, now + 9 * DAY_S)
         assert (ended.state, json.loads(ended.outcome)["week"]) == ("keep", "the trial ended: its version is gone")
         assert await trial_of(runtime.store) is None
+
+
+LEGACY: str = "- Ask the owner when a goal is unclear."
+
+
+@pytest.mark.parametrize(
+    ("added", "proposal", "week"),
+    [
+        (HABIT, "trial", "trying “Wait for pages” on half of the runs, for "),
+        ("- Confirm with the owner before a page is read.", "set_aside", "a proposal named confirm, "),
+    ],
+)
+async def test_wording_the_version_in_use_already_had_keeps_no_proposal_from_its_trial(
+    login_env: dict[str, str], added: str, proposal: str, week: str
+) -> None:
+    """HN-02: a version in use whose habits say "Ask the owner" set aside every weekly proposal that kept the line,
+    each week. Only what the proposal changed is read: a benign line beside the kept one is tried, a steering line added
+    is not, and the step's record says which (``proposal``)."""
+    async with _session(login_env, [_propose(f"{LEGACY}\n{added}")]) as runtime:
+        base: HarnessVersion = await create_version(
+            runtime.store, runtime.config.harness, HarnessText(habits=LEGACY, tool_guidance=""), "legacy", OWNER, "", ()
+        )
+        await adopt(runtime.store, base.id, 1.0)
+        now: float = time.time()
+        for day in (1, 2, 3):
+            await _failing_run(runtime, now - day * DAY_S, False)
+        step: HarnessStep = await night(runtime, now)
+        record = json.loads(step.outcome)
+        assert record["week"].startswith(week), record["week"]
+        assert record["proposal"] == proposal
+        trial: Trial | None = await trial_of(runtime.store)
+        assert (trial is not None) == (proposal == "trial")
+        if trial is not None:
+            assert trial.in_use == base.id
+            tried: HarnessVersion = await runtime.store.get_harness_version(trial.version_id)
+            assert (tried.state, tried.habits) == ("candidate", f"{LEGACY}\n{added}")
 
 
 async def test_a_proposal_that_stays_unusable_keeps_the_digest_and_the_next_night_asks_again(

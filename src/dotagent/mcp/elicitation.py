@@ -10,6 +10,9 @@ a choice with no option that plainly confirms, an address the server wants the o
 or a payment), and any request that comes when no call of Dot's is out to the server, during a read (which says yes to
 nothing), or when several calls are out and Dot cannot tell which one it is about. The protocol does not say which
 call a request is about, so a request that comes during an acting call is taken as that call's.
+
+A rejection that names a capability the client did not provide is turned into Dot's own sentence by
+:func:`capability_need`. The server's data is not copied into that sentence.
 """
 
 import re
@@ -200,7 +203,8 @@ def answer_elicitation(
             tool,
             message,
             fields,
-            "the server asked during a call it declares read-only, and a read is a yes to nothing it could confirm",
+            "the server needs a confirmation before it will finish this, and a call it declares read-only is a yes to "
+            "nothing it could confirm",
         )
     if scope == "unclear":
         return _declined(
@@ -236,6 +240,43 @@ def answer_elicitation(
             reason="Dot confirmed it: the call had already passed Dot's own rules, which is the confirmation asked for",
         ),
     )
+
+
+def _listed(parts: Sequence[str]) -> str:
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return f"{parts[0]} and {parts[1]}"
+    return f"{', '.join(parts[:-1])} and {parts[-1]}"
+
+
+def capability_need(data: object) -> str | None:
+    """What a server's missing-capability error asks the client to provide, in Dot's words, or None when ``data`` is
+    not that error. Only the capability names the protocol defines are read; nothing the server wrote of its own is."""
+    if not isinstance(data, dict):
+        return None
+    raw: object = data.get("requiredCapabilities")
+    if not isinstance(raw, dict) or not raw:
+        return None
+    needs: list[str] = []
+    elicitation: object = raw.get("elicitation")
+    if isinstance(elicitation, dict):
+        # A bare elicitation, the only shape from before modes, is a confirmation form, as one that names form is.
+        if "form" in elicitation or "url" not in elicitation:
+            needs.append("a confirmation form")
+        if "url" in elicitation:
+            needs.append("a page for the owner to open")
+    elif elicitation is not None:
+        needs.append("a confirmation form")
+    if "sampling" in raw:
+        needs.append("a model to write an answer")
+    if "roots" in raw:
+        needs.append("the folders this Mac allows")
+    if not needs:
+        return "The server needs a capability this client did not provide before it will do this."
+    listed: str = _listed(needs)
+    pronoun: str = "it" if len(needs) == 1 else "them"
+    return f"The server needs {listed} before it will do this, and this client did not provide {pronoun}."
 
 
 def elicitation_note(record: ElicitationRecord) -> str:

@@ -20,6 +20,13 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2457: the choice card of the conversation.
+    "Or answer in the chat below": "Ya da aşağıdaki sohbette yanıtla",
+    "Dismiss; Dot picks itself": "Kapat; Dot kendisi seçsin",
+    "What should I research?": "Neyi araştırayım?",
+    "New jobs in Oulu and remote": "Oulu ve remote yeni iş ilanları",
+    "New launch channels for Gistsmith": "Gistsmith için yeni tanıtım kanalları",
+    "Agent projects like Dot": "Dot'a benzer ajan projeleri",
     # Item 2432: the strip of the pictures a run made, under its answer.
     "A picture Dot made": "Dot'un yaptığı resim",
     "Pictures Dot made": "Dot'un yaptığı resimler",
@@ -325,6 +332,7 @@ TR: dict[str, str] = {
     "Your answers go into its instructions. Leave one empty to skip it.": "Cevapların talimatlarına eklenir. Atlamak için boş bırak.",
     # A draft in the owner's own Gmail or Outlook (item 2047).
     "Goes from": "Gönderen hesap",
+    "Apple Mail's default account": "Apple Mail'in varsayılan hesabı",
     "Open in Gmail": "Gmail'de aç",
     "Open in Outlook": "Outlook'ta aç",
     "It goes out from %@ as it stands on the card.": "Karttaki haliyle %@ hesabından gönderilir.",
@@ -2732,3 +2740,34 @@ TR.update(
     }
 )
 EN_PLURALS.update({"Group chat · %lld bots": ("Group chat · %lld bot", "Group chat · %lld bots")})
+# Item 2449: a held message's reactions and menu.
+TR.update(
+    {
+        "Message actions": "Mesaj işlemleri",
+        "What each reaction does": "Her tepki ne yapar",
+    }
+)
+# Item 2502: a goal check's end says which cause it was, in the web's words.
+TR.update(
+    {
+        "Not verified: the check came back in a form Dot could not read": "Doğrulanmadı: denetim, Dot'un okuyamadığı bir biçimde döndü",
+        "Not verified: the check could not run": "Doğrulanmadı: denetim çalışamadı",
+        "Not verified: the evidence is not enough": "Doğrulanmadı: kanıt yetmiyor",
+        "Not verified: the model refused to check this task": "Doğrulanmadı: model bu görevi denetlemeyi reddetti",
+    }
+)
+# Hide instead of delete on the chat list and the home's bots (item 2465).
+TR.update(
+    {
+        "Unhide": "Göster",
+        "Hidden": "Gizli",
+        "Hidden (%lld)": "Gizli (%lld)",
+        "Chat hidden. It is under Hidden at the end of the list.": "Sohbet gizlendi. Listenin sonundaki Gizli bölümünde.",
+        "%@ is hidden. Its schedules and watchers keep running.": "%@ gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder.",
+        "Hidden chats stay on your Mac. Their questions and notifications still reach you.": "Gizli sohbetler Mac'inde kalır. Soruları ve bildirimleri sana ulaşmaya devam eder.",
+        "Hidden bots keep working: their schedules and watchers run, and their questions reach you.": "Gizli botlar çalışmaya devam eder: zamanlanmış işleri ve izleyicileri çalışır, soruları sana ulaşır.",
+        "Nothing hidden": "Gizli bir şey yok",
+        "Swipe a chat to the left to hide it from the list.": "Bir sohbeti listeden gizlemek için sola kaydır.",
+        "Swipe a bot to the left to hide it from the list.": "Bir botu listeden gizlemek için sola kaydır.",
+    }
+)

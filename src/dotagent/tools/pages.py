@@ -55,6 +55,8 @@ _DESCRIPTION: str = (
     "around a midpoint --chart-div-neg/-mid/-pos, gains and losses --chart-pos/-neg. "
     'To let the user choose, give each option an element with data-answer="Option B": a tap writes those words '
     "into their message box, for them to send. "
+    'A plan or a ranked list: <aside class="callout"> for the line that matters and <ol class="steps"> for the '
+    "steps, each <li> a <strong> title over its detail and links, are styled for you. "
     "Make it live: animate its entrance, show values on hover, let a table sort and a chart toggle its "
     "series, and keep still under prefers-reduced-motion. Libraries that fit, in a pinned version: Apache ECharts or "
     "Chart.js for charts, Mermaid for diagrams, D3 for a drawing of your own, three.js for 3D. A page you made in the "
