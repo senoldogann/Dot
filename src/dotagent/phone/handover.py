@@ -37,6 +37,7 @@ type Ended = Callable[[str, LeaseEnd], Awaitable[None]]
 
 # What a run reads when it does not get the phone, in Dot's words.
 _DENIED: str = "the owner did not hand over the iPhone (they answered Deny); go on without it"
+_TAKEN_BACK: str = "the owner took the iPhone back before Dot used it; go on without it"
 _UNANSWERED: str = (
     "the owner did not answer whether Dot may use the iPhone within {seconds} seconds; go on without it, or use the "
     "phone_app tools, which work while it is locked"
@@ -72,6 +73,9 @@ class _Waiting:
     answer: asyncio.Future[tuple[bool, str | None]] = field(
         default_factory=lambda: asyncio.get_running_loop().create_future()
     )
+    # The owner pressed Take back while the question waited, or after it was answered and before the run that asked
+    # went on (item 2494): no hold comes of it, whatever the answer was.
+    withdrawn: bool = False
 
 
 class PhoneHandover:
@@ -155,6 +159,8 @@ class PhoneHandover:
         finally:
             if self._waiting is waiting:
                 self._waiting = None
+        if waiting.withdrawn:
+            raise PhoneNotHanded(_TAKEN_BACK, {"run": run_id})
         if not allowed:
             raise PhoneNotHanded(_DENIED, {"run": run_id})
         self._lease = PhoneLease(
@@ -184,21 +190,34 @@ class PhoneHandover:
             self._lease = lease.model_copy(update={"left_app": app})
 
     async def end(self, run_id: str, why: LeaseEnd) -> bool:
-        """End ``run_id``'s hold, if it has one; ``True`` when it had."""
+        """End ``run_id``'s hold, if it has one; ``True`` when it had. A hold whose time was up before it ended is
+        recorded as ``expired``, whatever ended it later (item 2494)."""
         lease: PhoneLease | None = self._lease
         if lease is None or lease.run_id != run_id:
             return False
         self._lease = None
-        log.info("phone_given_back", run_id=run_id, why=why)
-        await self._ended(run_id, why)
+        ended: LeaseEnd = "expired" if self._clock() >= lease.until else why
+        log.info("phone_given_back", run_id=run_id, why=ended)
+        await self._ended(run_id, ended)
         return True
+
+    async def expire(self) -> str | None:
+        """End the hold whose time is up, recorded as ``expired`` (item 2494), so that its run's events say when the
+        phone was given back and why, and not the run's end later; the run whose hold it was, if one was."""
+        lease: PhoneLease | None = self._lease
+        if lease is None or self._clock() < lease.until:
+            return None
+        await self.end(lease.run_id, "expired")
+        return lease.run_id
 
     async def take_back(self) -> str | None:
         """The owner takes the phone back, whoever holds it; the run that held it, if one did. A question that waits
-        is answered with no."""
+        is answered with no, and one answered whose run has not gone on yet hands it nothing (item 2494)."""
         waiting: _Waiting | None = self._waiting
-        if waiting is not None and not waiting.answer.done():
-            waiting.answer.set_result((False, None))
+        if waiting is not None:
+            waiting.withdrawn = True
+            if not waiting.answer.done():
+                waiting.answer.set_result((False, None))
         lease: PhoneLease | None = self._lease
         if lease is None:
             return None
