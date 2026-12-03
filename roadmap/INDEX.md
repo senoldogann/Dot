@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2477](2477.md) | done | 2026-12-03 | A browser-suite red whose failed tests all passed in another attempt does not hold merges |
 | [2471](2471.md) | done | 2026-12-03 | The bots menu opens with the bots as they are when a newer reading of them begins on the way |
 | [2470](2470.md) | done | 2026-12-03 | A chat Dot opens at reads its run once, though its box claims the captures on the way |
 | [2455](2455.md) | done | 2026-12-02 | The vault's open over 200 items is timed without XCTest's one-second wait |

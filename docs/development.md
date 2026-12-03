@@ -188,7 +188,8 @@ reaches `main` before a macOS job sees it. Runs of `main` are never stopped half
 as one run, the newest, which tests what they changed since main was last green. The last job of each macOS
 workflow on `main`, `main-health`, runs `scripts/main_macos_green.py report`: it opens the issue "main is red on
 macOS" with the runs and jobs that failed, adds a comment while it stays red, and closes it once a commit passes. A
-red `main` is fixed before anything else is merged. The owner's Dot is updated only from a green commit:
+red `main` is fixed before anything else is merged, but for a browser-suite red that is only flaky tests (item 2477,
+below). The owner's Dot is updated only from a green commit:
 
 ```bash
 uv run python scripts/main_macos_green.py check   # 0: main's newest commit passed on macOS; 1: it failed; 2: not yet
@@ -210,8 +211,12 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   commit's runs, and while they are still to come the open issue "main is red on macOS") and merges nothing over a red
   one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
   red now (while main's runs are still to come, those of the issue's latest report). A main whose state cannot be read
-  is not merged over either. Only this script asks: the repair night's merge, Dependabot's and a `gh pr merge` by hand
-  do not.
+  is not merged over either. A red browser suite whose newest attempt failed only on tests that passed in another
+  attempt at the same commit does not hold merges (item 2477, the owner's decision of 2026-12-03: the suite fails two
+  or three different tests a run on the macOS runner). A test counts as passed in an attempt when the same job (the
+  same files) passed there, or failed there naming other tests. A test that failed twice at the commit holds merges, as does a test job that
+  did not pass and names no failed or errored test, and a test no other attempt shows passed. Only this script asks:
+  the repair night's merge, Dependabot's and a `gh pr merge` by hand do not.
 - *A weakened test says why.* A branch that removes or changes an assertion line, removes a test, adds a skip, xfail,
   fixme, rerun or `pytest.mark.timeout` to a test that was there, or raises a timeout in a test file (`tests/`, the
   Swift files of `ios/`'s test folders) names each such file in a `Test-change:` line of a commit's body, with the
