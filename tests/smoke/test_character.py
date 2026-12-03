@@ -136,7 +136,21 @@ async def _open(browser: Browser, client: httpx.AsyncClient, reduced: bool, sche
     await expect(page.locator("main .character")).to_have_count(SHAPES + EXPRESSIONS + COLOURS + ANIMATIONS + FACES)
     # The moving faces in sight: one out of sight is not drawn (item 2321), and they sit below the gallery's fold.
     await page.locator(".character[data-animation='orbit']").scroll_into_view_if_needed()
+    if not reduced:
+        await _drawn_once_in_sight(page)
     return page
+
+
+async def _drawn_once_in_sight(page: Page) -> None:
+    """Wait until the ticker draws the moving faces scrolled into sight. The page's observer of what is in sight says
+    so a frame or more after the scroll, and until then holds the faces it found below the fold still (item 2321): on
+    a runner that draws 17 frames a second the ticker was read before it (run 46935173156). A poll of the page, since
+    its script rules (`script-src 'self'`) stop Playwright's own wait for a function."""
+    for _ in range(50):
+        if await page.evaluate(_TICKER):
+            return
+        await page.wait_for_timeout(100)
+    raise AssertionError("the moving faces scrolled into sight were not drawn within 5 s")
 
 
 async def _path_moves(page: Page, selector: str) -> bool:
