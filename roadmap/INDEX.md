@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2478](2478.md) | done | 2026-12-03 | The wait that times out on a page still loading leaves only once the click has returned |
 | [2477](2477.md) | done | 2026-12-03 | A browser-suite red whose failed tests all passed in another attempt does not hold merges |
 | [2476](2476.md) | done | 2026-12-03 | A press, a tap or a click from the screen lands while the run's picture loads its next frame |
 | [2471](2471.md) | done | 2026-12-03 | The bots menu opens with the bots as they are when a newer reading of them begins on the way |
