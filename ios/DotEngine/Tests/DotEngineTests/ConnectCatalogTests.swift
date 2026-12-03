@@ -61,6 +61,25 @@ final class ConnectCatalogTests: XCTestCase {
         XCTAssertTrue(apps.allSatisfy { $0.removals.isEmpty }, "nothing connected here has a Disconnect")
     }
 
+    /// Item 2459: a service the daemon marks `phone` is added and signed in to here; one whose server was added and is
+    /// left out is signed in to again here when it signs in; one the daemon does not mark still finishes on the Mac.
+    func testAServiceTheDaemonLetsAPhoneAddIsSignedInToHere() throws {
+        let services: String =
+            #""services":[{"id":"notion","name":"Notion","added":false,"phone":false},{"id":"sentry","name":"Sentry","added":false,"phone":true},"#
+            + #"{"id":"linear","name":"Linear","added":true,"phone":true},{"id":"microsoft-learn","name":"Microsoft Learn","added":true,"phone":false}]"#
+        let server: (String, String, Bool) -> String = { name, state, signsIn in
+            #"{"name":"\#(name)","origin":"connected","service":"\#(name)","state":"\#(state)","error":null,"read_only":null,"signs_in":\#(signsIn),"link":null}"#
+        }
+        let servers: String = #"{"servers":["# + [server("linear", "left_out", true), server("microsoft-learn", "left_out", false)].joined(separator: ",") + "]," + services + "}"
+        let apps: [ConnectApp] = connectApps(try sources(servers: servers, vault: noVault, accounts: noAccounts))
+        XCTAssertEqual(try app(apps, "sentry").action, .signInHere(service: "sentry"))
+        XCTAssertEqual(try app(apps, "notion").action, .onMacOnly, "not marked: a key, a client or a sign-in that comes back to the Mac alone")
+        XCTAssertEqual(try app(apps, "linear").action, .authorizeHere(server: "linear"), "its sign-in ran out: Authorize")
+        XCTAssertEqual(try app(apps, "microsoft-learn").action, .onMacOnly, "left out, but it neither signs in nor is marked")
+        let older: [ConnectApp] = connectApps(try sources(servers: noServers, vault: noVault, accounts: noAccounts))
+        XCTAssertEqual(try app(older, "sentry").action, .onMacOnly, "a daemon before item 2459 marks nothing")
+    }
+
     func testGitHubsServerThatRunsHasItsReadOnlySwitchAndNoOtherDoes() throws {
         // Item 2113: the daemon says `read_only` of GitHub's server added on the Connectors page alone.
         let servers: String =

@@ -124,13 +124,17 @@ public struct McpServerView: Codable, Sendable, Hashable {
     public let state: String
     public let error: String?
     public let readOnly: Bool?
+    /// Whether it signs in, and the authorization server's page a sign-in under way waits on (item 2459); `nil` from a
+    /// daemon before them, and `link` while no sign-in waits.
+    public let signsIn: Bool?
+    public let link: String?
 
     public let resources: [McpResourceView]?
     public let prompts: [McpPromptView]?
 
     public init(
         name: String, origin: String, service: String?, state: String, error: String?, readOnly: Bool?,
-        resources: [McpResourceView]? = nil, prompts: [McpPromptView]? = nil
+        signsIn: Bool? = nil, link: String? = nil, resources: [McpResourceView]? = nil, prompts: [McpPromptView]? = nil
     ) {
         self.name = name
         self.origin = origin
@@ -138,13 +142,16 @@ public struct McpServerView: Codable, Sendable, Hashable {
         self.state = state
         self.error = error
         self.readOnly = readOnly
+        self.signsIn = signsIn
+        self.link = link
         self.resources = resources
         self.prompts = prompts
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, origin, service, state, error, resources, prompts
+        case name, origin, service, state, error, resources, prompts, link
         case readOnly = "read_only"
+        case signsIn = "signs_in"
     }
 }
 
@@ -154,14 +161,24 @@ struct McpReadOnlyChange: Encodable, Sendable {
 }
 
 /// A service of the MCP catalogue, the part the sheet reads: whether a server of the config or of a plugin holds its
-/// name already (`added`).
+/// name already (`added`), and whether this phone may add it and sign in to it (`phone`, item 2459; `false` from a
+/// daemon before it).
 public struct McpServiceView: Codable, Sendable, Hashable {
     public let id: String
     public let added: Bool
+    public let phone: Bool
 
-    public init(id: String, added: Bool) {
+    public init(id: String, added: Bool, phone: Bool) {
         self.id = id
         self.added = added
+        self.phone = phone
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        added = try container.decode(Bool.self, forKey: .added)
+        phone = try container.decodeIfPresent(Bool.self, forKey: .phone) ?? false
     }
 }
 

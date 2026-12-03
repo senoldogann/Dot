@@ -76,6 +76,9 @@ _POLL_S: float = 0.1
 _MANY_TOOLS: int = 40
 FIXTURE: Path = Path(__file__).resolve().parent.parent / "fixtures" / "mcp_fixture_server.py"
 _PHONE_PX: int = 860
+# The name a phone reaches the daemon at, through the tailnet's proxy (item 2459).
+TAILNET_NAME: str = "dot-mac.tailnet-test.ts.net"
+PHONE_ORIGIN: str = f"https://{TAILNET_NAME}"
 
 
 @dataclass
@@ -296,7 +299,7 @@ class _World:
 async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_World]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
+        f'[browser]\nheadless = true\n\n[server]\nreach = ["{TAILNET_NAME}"]\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
         f'[[mcp]]\nname = "fixture"\ncommand = {json.dumps(sys.executable)}\nargs = [{json.dumps(str(FIXTURE))}]'
         "\n\n[agent]"
         "\ngoal_mode = false",
@@ -682,6 +685,88 @@ async def test_a_service_s_secrets_go_into_dot_s_env_file_and_its_server_refers_
         assert (added.json()["address"], added.json()["origin"]) == ("/usr/bin/false", "connected")
     assert parse_env_file(env_file_path().read_text(encoding="utf-8"))["MCP_KEYED_KEYED_TOKEN"] == "s3cret-value"
     assert all(server.name != "keyed" for server in read_connected(connected_servers_path()).servers)
+
+
+async def _phone_key(client: httpx.AsyncClient) -> str:
+    code: str = (await client.post("/api/phone/pairing")).json()["code"]
+    paired: httpx.Response = await client.post(
+        "/api/phone/pair", json={"code": code}, headers={"Host": TAILNET_NAME, "Origin": PHONE_ORIGIN}
+    )
+    assert paired.status_code == 200, paired.text
+    return str(paired.json()["token"])
+
+
+async def test_a_phone_adds_a_service_of_the_list_signs_in_on_its_own_and_is_sent_back_to_the_app(
+    world: _World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2459: a phone adds a service of the list that signs in with Dot's own client, and nothing else. Its sign-in
+    comes back to the daemon at the tailnet address the phone reaches it at, which trades the code and keeps the
+    tokens, and sends the phone's sign-in sheet on to Dot Next's own address with the server and how it came out, no
+    code and no token. A service whose sign-in comes back to the Mac alone, one that takes a key and a server by its
+    address are still refused to a phone."""
+    phoned: McpService = McpService(
+        id="phoned", name="Phoned", does="A service a phone adds.", url=f"{world.signed}/mcp", signs_in=True
+    )
+    mac_alone: McpService = phoned.model_copy(update={"id": "mac-alone", "mac_callback_only": True})
+    keyed: McpService = McpService(
+        id="keyed-remote",
+        name="Keyed",
+        does="A service that takes a key.",
+        url=f"{world.open}/mcp",
+        headers={"Authorization": "Bearer ${KEYED_TOKEN}"},
+        secrets=(ServiceSecret(name="KEYED_TOKEN", label="Token", help=None),),
+    )
+    monkeypatch.setattr(routes_mcp, "MCP_SERVICES", (*MCP_SERVICES, phoned, mac_alone, keyed))
+    async with _client(world) as client:
+        phone: dict[str, str] = {"Authorization": f"Bearer {await _phone_key(client)}"}
+        services: list[dict[str, object]] = (await client.get("/api/mcp/servers", headers=phone)).json()["services"]
+        flags: dict[object, object] = {one["id"]: one["phone"] for one in services}
+        assert (flags["phoned"], flags["mac-alone"], flags["keyed-remote"], flags["linear"]) == (
+            True,
+            False,
+            False,
+            True,
+        )
+        refused: list[dict[str, object]] = [
+            {"service": "mac-alone", "name": None, "address": None},
+            {"service": "keyed-remote", "name": None, "address": None, "secrets": {"KEYED_TOKEN": "k"}},
+            {"service": None, "name": "mine", "address": f"{world.open}/mcp"},
+            {"service": "phoned", "name": "renamed", "address": None},
+        ]
+        for body in refused:
+            answer: httpx.Response = await client.post(
+                "/api/mcp/servers", json={**body, "origin": PHONE_ORIGIN, "back": "app"}, headers=phone
+            )
+            assert answer.status_code == 403 and "a phone cannot" in answer.json()["message"], (body, answer.text)
+        added: httpx.Response = await client.post(
+            "/api/mcp/servers",
+            json={"service": "phoned", "name": None, "address": None, "origin": PHONE_ORIGIN, "back": "app"},
+            headers=phone,
+        )
+        assert added.status_code == 200, added.text
+        assert (added.json()["state"], added.json()["origin"]) == ("signing_in", "connected")
+        link: str = added.json()["link"]
+        assert parse_qs(urlsplit(link).query)["redirect_uri"] == [f"{PHONE_ORIGIN}/oauth/callback"]
+        # The phone's sign-in sheet: the authorization server says yes and sends it to the tailnet address, which the
+        # proxy hands to the daemon.
+        async with httpx.AsyncClient(timeout=30.0) as sheet:
+            said_yes: httpx.Response = await sheet.get(link)
+        assert said_yes.status_code == 302, said_yes.text
+        callback = urlsplit(said_yes.headers["location"])
+        assert f"{callback.scheme}://{callback.netloc}" == PHONE_ORIGIN
+        async with httpx.AsyncClient(base_url=world.dot, timeout=30.0) as sheet:
+            back: httpx.Response = await sheet.get(f"{callback.path}?{callback.query}", headers={"Host": TAILNET_NAME})
+        assert back.status_code == 303, back.text
+        assert back.headers["location"] == "dotnext://connect-apps/signed-in?server=phoned&outcome=back"
+        ready: dict[str, object] = await _ready(client, "phoned")
+        assert (ready["state"], ready["tools"], ready["signs_in"]) == ("ready", ["whoami"], True)
+        assert "mcp__phoned__whoami" in world.runtime.registry.tools
+        # The tokens are the daemon's, kept as a sign-in from the Mac is.
+        stored = read_sign_in(sign_in_path("phoned"))
+        assert stored is not None and stored.tokens is not None
+        assert stored.redirect_uri == f"{PHONE_ORIGIN}/oauth/callback"
+        removed: httpx.Response = await client.delete("/api/mcp/servers/phoned", headers=phone)
+        assert removed.status_code == 200, removed.text
 
 
 def _server_row(page: Page, name: str) -> Locator:

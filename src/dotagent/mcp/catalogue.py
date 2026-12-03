@@ -92,7 +92,9 @@ class McpService(FrozenModel):
     ``headers``, which may refer to its ``secrets``); a local one a ``command`` with ``args`` and ``env`` that may
     refer to them. ``signs_in``: Dot signs in to it in the owner's browser; with ``owner_client``, with an OAuth client
     the owner registers with the service (its id and secret are among ``secrets``). The credential dialog shows
-    ``setup`` when supplied. ``allow`` selects the initial set of tools available to Dot."""
+    ``setup`` when supplied. ``allow`` selects the initial set of tools available to Dot. ``mac_callback_only``: its
+    authorization server sends the browser back to this Mac's own address alone (``http://127.0.0.1``), and refuses the
+    address a phone reaches Dot at, so a sign-in for it starts on the Mac (item 2459)."""
 
     id: str
     name: str
@@ -107,6 +109,7 @@ class McpService(FrozenModel):
     owner_client: McpOwnerClient | None = None
     setup: str | None = None
     allow: tuple[str, ...] = ()
+    mac_callback_only: bool = False
 
     @property
     def kind(self) -> ServiceKind:
@@ -118,6 +121,8 @@ class McpService(FrozenModel):
             raise ValueError("a service is reached at a url or started by a command, one of the two")
         if self.signs_in and self.url is None:
             raise ValueError("only a service at a url signs in")
+        if self.mac_callback_only and not self.signs_in:
+            raise ValueError("only a service that signs in has an address its sign-in comes back to")
         if self.owner_client is not None and not self.signs_in:
             raise ValueError("a service with a client of the owner's signs in")
         if self.owner_client is not None and self.setup is None:
@@ -135,6 +140,21 @@ class McpService(FrozenModel):
             differ: str = ", ".join(sorted(names ^ used))
             raise ValueError(f"the secrets a service names and the ones its headers and env refer to differ: {differ}")
         return self
+
+
+def phone_may_add(service: McpService) -> bool:
+    """Whether a paired phone may add ``service`` (item 2459): one reached at its address, that signs in in the owner's
+    browser with the client Dot registers itself, and takes no key and no client of the owner's. Its server runs no
+    command on this Mac and nothing the phone sends is kept but the service's name; the sign-in's code is traded for
+    tokens by the daemon, which keeps them. A service whose sign-in comes back to this Mac alone, a key, a client of the
+    owner's, a command and an address of the owner's own are still added on the Mac (item 678)."""
+    return (
+        service.url is not None
+        and service.signs_in
+        and not service.secrets
+        and service.owner_client is None
+        and not service.mac_callback_only
+    )
 
 
 type Registry = Literal["npm", "pypi"]
@@ -797,6 +817,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Research keywords, domains, backlinks and traffic with Semrush's data.",
         url="https://mcp.semrush.com/v2/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="parallel-search",
@@ -867,6 +888,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Query your New Relic telemetry, alerts and incidents.",
         url="https://mcp.newrelic.com/mcp/",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="paypal",
@@ -882,6 +904,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look into your Vercel projects, their deployments and logs, and search Vercel's docs.",
         url="https://mcp.vercel.com",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="sourcegraph",
@@ -994,6 +1017,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Work with your Stytch projects and their sign-in settings.",
         url="https://mcp.stytch.dev/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="clerk",
@@ -1099,6 +1123,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Search, read and organize the files and folders of your Dropbox.",
         url="https://mcp.dropbox.com/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="cal-com",
@@ -1148,6 +1173,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Find, create and update stories, epics and iterations in Shortcut.",
         url="https://mcp.shortcut.com/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="productboard",

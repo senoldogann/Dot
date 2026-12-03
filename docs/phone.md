@@ -59,8 +59,11 @@ Mac's (the owner's decision of 2026-11-29, items 2205 on, which replaced "what y
 every setting and where it stands is in [roadmap/2205.md](../roadmap/2205.md)); what the daemon refuses to a phone's key
 is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
 with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
-on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect; adding a
-connected app, a sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
+on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect. A service of
+the list that signs in with Dot's own client is added and signed in to on the phone, in the system's sign-in sheet,
+whose code comes back to the Mac's daemon, which keeps the sign-in, and is authorized again there once its sign-in ran
+out (item 2459); its row's pill says Connect, Connecting, Connected or Authorize, and the search lists apps, skills and
+plugins (item 2460). Adding any other connected app, an official sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
 which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Permissions**, read rules in the order Dot checks
 them. Open a rule to see what it matches and how often it decided a step in the last 30 days. To add a rule, describe
@@ -499,7 +502,9 @@ sign-in code, nor see or remove the paired phones, nor switch the iMessage chann
 nor set or change the X or LinkedIn account whose posts Dot takes as yours (item 2144) (403), so a phone that is taken
 cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
-command at each start of the daemon), or one another agent of the Mac set up, switch Dot's safe box for commands or its
+command at each start of the daemon), but a service of the list that signs in with Dot's own client and takes no key,
+no client and no address (item 2459: its server runs nothing on the Mac, the sign-in is yours to give in the sheet, and
+Disconnect on either side takes it back), or one another agent of the Mac set up, switch Dot's safe box for commands or its
 extra checker (the typed judge) off, add or switch on a rule that lets steps through
 (allow, pre-approved), delete or
 switch off a rule that asks, delete or switch off an allow rule that a pre-approved rule after it would stand in for

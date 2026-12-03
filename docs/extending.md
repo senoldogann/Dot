@@ -364,13 +364,24 @@ The ways a service connects:
   `routes_mcp.py` says so): a try that fails leaves the key for **Try again**, an add after a failed one writes it
   anew, and a daemon's restart forgets a failed try but not its key. The addresses, keys and commands are as the
   services' own docs read on
-  2026-10-19, and item 505's on 2026-10-21 (`mcp/catalogue.py`). **Add** tries the server first and keeps it only once
+  2026-10-19, and item 505's on 2026-10-21 (`mcp/catalogue.py`). **Connect** (Add before item 2460) tries the server first and keeps it only once
   it answered with its tools, which go to the runs that start next, without a restart. A server that asks for a sign-in
   gets one in the browser you are using: its tile says **Waiting for your sign-in**, and its page has **Open the sign-in
   page**, the service's own page, which sends you back to Dot's `/oauth/callback` on the address you added it from (the
   Mac's, or your phone's through `[server] reach`), to a page that names the service and its mark and says Dot is
   finishing the sign-in, because the service's code is traded for its tokens after that page; then the tile turns
-  **Ready**. This is MCP's own authorization: OAuth with PKCE, Dot registering itself with the service as a client
+  **Ready**. A tile's button says **Connect**, **Connecting…** while Dot adds or tries the server, and **Authorize**
+  once the server's sign-in ran out and it was left out (item 2460), as the phone's sheet does. From the phone (item
+  2459) a service of the list that signs in with Dot's own client and takes no key, no client of yours and no address
+  (`phone` in `GET /api/mcp/servers`) is added too, from Connect apps: the system's sign-in sheet opens the service's
+  page, which comes back to `/oauth/callback` at the address the phone reaches Dot at (`[server] reach`), where the
+  daemon trades the code and keeps the tokens, and the daemon then sends the sheet on to the app's own
+  `dotnext://connect-apps/signed-in?server=…&outcome=…` (`back: "app"`), which ends it and carries no code and no
+  token; the daemon logs `mcp_server_added_from_phone` with the phone. A service whose authorization server takes this
+  Mac's own address alone (`mac_callback_only`: Canva, Semrush, New Relic, Vercel, Stytch, Dropbox and Shortcut, as
+  Dot's client found on 2026-12-02) is signed in to on the Mac. Item 2461 added Canva, Higgsfield, Datadog's US1 site,
+  Plaid's dashboard, Railway, Otter.ai and Ahrefs, each seen to open its sign-in page to Dot's own client on
+  2026-12-02; what is still left out, and why, is in `mcp/catalogue.py`. This is MCP's own authorization: OAuth with PKCE, Dot registering itself with the service as a client
   without a secret. A service that registers it with a secret all the same and names no way of sending it (Supabase)
   is sent the secret the way its metadata lists, `client_secret_basic` as the standard has it unless it lists only
   `client_secret_post` (item 816: the sign-in failed with "Required parameter: client_secret" and the service was left
