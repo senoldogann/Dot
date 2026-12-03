@@ -521,6 +521,31 @@ the store's key/value table (`scheduler.watch.<id>`) and go with the schedule. A
 this way: such a source fails every time, and the schedule runs as before. Each schedule's quiet runs, and the tokens
 they saved at its runs' mean, are counted in Usage ([Models](models.md), item 2139).
 
+**The offer to watch instead** (item 2362). As each run a firing started ends, the scheduler writes to that schedule
+(not to its chat, which several schedules may share), the newest six kept in the key/value table
+(`scheduler.idle.<id>`), whether the run ended done with `nothing_new` in its finish, and what outside it read, told
+from its tool calls: mail (`mail_*`), the pages it opened (`browser_open`, `browser_new_tab`, `web_fetch`), or something
+a watched source cannot stand for: every tool but those, the browser's reads and the tools that read nothing outside
+(files, notes, plans, the shell), so a web search or crawl, the calendar, contacts, Safari, the Mac's apps, the phone, a
+chat, a connected server's tool, a helper or a bot it handed work to, a tool added later, and a sign-in, a click, a form
+or a script in a page (a page worked that way is often one the run is signed in to, which a watched source reads without
+the session, as a form that never changes). A call counts as it was made, one the policy refused too. A run started by
+hand or by a hook is not written, nor one whose schedule was deleted while it worked. Once at least four of the last six
+found nothing new, Settings › Scheduled tasks shows, above the list, on the web and on the phone alike: "This routine
+found nothing new in 5 of its last 6 tasks; run it only when something changes?", with what it would watch and two
+buttons. It watches `mail` when every one of the six read mail and nothing else outside, or the pages they opened when
+every one opened pages and nothing else outside and they are five at most; a mix, a run that read nothing outside or
+something else gets no offer. Only a repeating, switched-on schedule that runs a model, watches nothing and runs no
+check is offered one. **Run only when it changes** sets those sources as the edit's "Run only when something changed"
+does, everything else of the schedule kept (`POST /api/schedule-offers/{id}/watch`, 409 when there is no offer now), and
+its row of ends starts again. **Dismiss** (`POST /api/schedule-offers/{id}/dismiss`) keeps it from being offered for
+that schedule again. Nothing changes a schedule without one of the two. What a run fetched with a command in the shell,
+in code or in a terminal is not seen: such a run may be offered the pages it opened, or mail, and the owner's tap
+decides. `GET /api/schedule-offers` lists the offers there are (a row of ends that cannot be read fails it, naming its
+key); the finder reads the six ends each schedule keeps and nothing else, so it runs when the page asks, with no nightly
+pass. A "nothing new" counts here even from a run that read a mail or a page (item 880 does not believe such a run to
+keep its end quiet): the most it does is an offer the owner decides on.
+
 **A command each time, no model** (item 2323). A schedule may run a command line instead of a goal: the bot's
 `schedule_create` takes `command` (with `cwd`, its folder, and `timeout_s`, which defaults to `[shell]
 default_timeout_s` and is held to `max_timeout_s`) in place of `goal`, for a script that does the whole job, such as a

@@ -184,4 +184,14 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(perResultCost(CostEstimate(usd: nil, pricedUsd: 0, unknownModels: ["?"], planModels: [], pricesAt: 1), verified: 2), "cost unknown")
         XCTAssertEqual(watchedSources(" https://a.example/x \n\nmail\n"), ["https://a.example/x", "mail"])
     }
+
+    func testAnOfferToWatchASourceSaysWhatTheRunsFoundAndWhatItWouldRead() {
+        let mail: IdleSchedule = IdleSchedule(scheduleId: "sch_1", name: "Inbox check", quiet: 5, looked: 6, sources: ["mail"], kind: "mail")
+        XCTAssertEqual(idleOfferWords(mail), "This routine found nothing new in 5 of its last 6 tasks; run it only when something changes?")
+        XCTAssertTrue(idleSourceWords(mail).contains("inboxes of the mail accounts signed in"))
+        let pages: IdleSchedule = IdleSchedule(
+            scheduleId: "sch_3", name: "Jobs", quiet: 4, looked: 6, sources: ["https://example.com/jobs.rss", "https://example.com/b"], kind: "page")
+        XCTAssertEqual(
+            idleSourceWords(pages), "Each time, Dot first reads, with no model: https://example.com/jobs.rss, https://example.com/b. It runs only when something there changed.")
+    }
 }

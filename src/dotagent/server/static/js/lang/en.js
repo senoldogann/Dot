@@ -263,6 +263,7 @@ const CORE = {
   "readFailed.sidebar": "The sidebar",
   "readFailed.chatList": "The chat list",
   "readFailed.schedules": "The routines",
+  "readFailed.scheduleOffers": "The offers to run routines only when something changed",
   "readFailed.status": "Dot's status",
   "readFailed.freeMode": "Free mode",
   "readFailed.sandbox": "The sandbox",

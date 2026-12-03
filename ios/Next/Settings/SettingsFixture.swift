@@ -373,6 +373,13 @@
                 return (403, #"{"message":"a phone cannot raise or take off a cap of what the tasks spend: do it on your Mac","context":{"phone":true}}"#)
             case ("GET", "/api/usage"): return (200, usage(now: now))
             case ("GET", "/api/schedules"): return (200, schedules(now: now))
+            case ("GET", "/api/schedules/results"): return (200, "[]")
+            // The offer to run the client mail only when the inboxes changed (item 2362).
+            case ("GET", "/api/schedule-offers"):
+                return (200, #"[{"schedule_id":"sch_mail","name":"Client mail check","quiet":5,"looked":6,"sources":["mail"],"kind":"mail"}]"#)
+            case ("POST", "/api/schedule-offers/sch_mail/watch"):
+                return (200, schedule("sch_mail", "Client mail check", "0 */2 * * *", true, now + 1800, now - 5400, "failed", 2, "Every 2 hours", now: now))
+            case ("POST", "/api/schedule-offers/sch_mail/dismiss"): return (204, "")
             case ("POST", "/api/schedules"):
                 return (201, schedule("sch_plants", "Water the plants", "0 9 * * *", true, now + 7200, nil, "never", 0, "Every day at 09:00", now: now))
             case ("GET", let route) where route.hasPrefix("/api/schedules/") && route.hasSuffix("/firings"):

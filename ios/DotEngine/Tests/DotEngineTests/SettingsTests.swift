@@ -110,6 +110,14 @@ final class SettingsTests: XCTestCase {
         let old: Data = Data(#"{"days":[],"windows":[]}"#.utf8)
         XCTAssertNil(try JSONDecoder().decode(UsageView.self, from: old).results)
     }
+
+    func testAnOfferToWatchASourceIsRead() throws {
+        let body: Data = Data(
+            #"[{"schedule_id":"sch_1","name":"Inbox check","quiet":5,"looked":6,"sources":["mail"],"kind":"mail"}]"#.utf8)
+        let read: [IdleSchedule] = try JSONDecoder().decode([IdleSchedule].self, from: body)
+        XCTAssertEqual(read, [IdleSchedule(scheduleId: "sch_1", name: "Inbox check", quiet: 5, looked: 6, sources: ["mail"], kind: "mail")])
+        XCTAssertEqual(read.first?.id, "sch_1")
+    }
 }
 
 final class SettingsFailureTests: XCTestCase {

@@ -312,6 +312,26 @@ final class SettingsUITests: XCTestCase {
         app.buttons.matching(identifier: "Actions").firstMatch.tap()
         XCTAssertTrue(app.buttons["Run now"].waitForExistence(timeout: 3), "the row's menu runs it now")
     }
+    /// Item 2362: a schedule whose runs keep finding nothing new is offered its source; the tap sets it and the offer
+    /// goes, and Dismiss takes the offer away.
+    func testAnIdleScheduleIsOfferedItsSourceAndTheTapTakesIt() {
+        let app: XCUIApplication = launch("settings-schedules")
+        let offer: XCUIElement = app.staticTexts["This routine found nothing new in 5 of its last 6 tasks; run it only when something changes?"]
+        XCTAssertTrue(offer.waitForExistence(timeout: 10))
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "schedule-idle-offer"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["schedules.idle.watch"].tap()
+        XCTAssertTrue(app.staticTexts["“Client mail check” now runs only when something changed."].waitForExistence(timeout: 5))
+        XCTAssertFalse(offer.exists, "the offer taken is gone")
+
+        let again: XCUIApplication = launch("settings-schedules")
+        XCTAssertTrue(again.buttons["schedules.idle.dismiss"].waitForExistence(timeout: 10))
+        again.buttons["schedules.idle.dismiss"].tap()
+        XCTAssertTrue(again.buttons["schedules.idle.dismiss"].waitForNonExistence(timeout: 5), "the dismissed offer is gone")
+    }
+
     /// G1(a): a new schedule is made from the phone (+, its name and goal, Add) and lands in the list; a schedule's menu
     /// opens its history, whose run opens its chat.
     func testAScheduleIsMadeAndItsHistoryOpensARunsChat() {

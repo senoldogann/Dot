@@ -257,6 +257,7 @@ const CORE = {
   "readFailed.sidebar": "Kenar çubuğu",
   "readFailed.chatList": "Sohbet listesi",
   "readFailed.schedules": "Rutinler",
+  "readFailed.scheduleOffers": "Rutinleri yalnızca bir şey değişince çalıştırma önerileri",
   "readFailed.status": "Dot'un durumu",
   "readFailed.freeMode": "Serbest mod",
   "readFailed.sandbox": "Güvenli kutu",

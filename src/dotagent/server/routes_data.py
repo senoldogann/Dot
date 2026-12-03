@@ -58,6 +58,7 @@ from dotagent.policy.drafting import DraftedRule
 from dotagent.proactive.brief import read_state
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scheduler.command import command_goal
+from dotagent.scheduler.idle import IdleSuggestion, dismiss, idle_suggestion, idle_suggestions, taken
 from dotagent.scheduler.loops import is_loop
 from dotagent.scheduler.plans import (
     ScheduleRequest,
@@ -128,6 +129,7 @@ from dotagent.store.models import (
 )
 from dotagent.store.results import RoutineResults
 from dotagent.store.stats import local_day_start
+from dotagent.tools.schedule import watched_plan
 
 
 def _checked_pattern(pattern: str) -> str:
@@ -569,6 +571,36 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
         book: PriceBook | None = ctx.runtime.prices.book
         since: float = local_day_start(time.time(), query.days - 1)
         return await routine_results(store, book, tier_sizes(book), since)
+
+    @router.get("/schedule-offers")
+    async def idle_schedules() -> tuple[IdleSuggestion, ...]:
+        """The schedules whose runs keep finding nothing new, each with the watched sources offered to run it only when
+        that changed (item 2362); nothing is changed until the owner takes one."""
+        return await idle_suggestions(store)
+
+    @router.post("/schedule-offers/{schedule_id}/watch")
+    async def watch_idle_schedule(schedule_id: str) -> ScheduleView:
+        """Take the offer of item 2362: the schedule watches the sources offered, everything else of it kept, as the
+        edit's "Run only when something changed" sets it; 409 when there is no offer for it now."""
+        offer: IdleSuggestion | None = await idle_suggestion(store, schedule_id)
+        if offer is None:
+            raise RunConflict(
+                "there is no offer to watch a source for this schedule now: it watches one, runs a check, was changed"
+                " or the offer was dismissed",
+                {"schedule_id": schedule_id},
+            )
+        record: ScheduleRecord = await store.get_schedule(schedule_id)
+        plan: ScheduleRequest = watched_plan(record, watch_sources(offer.sources))
+        edited: ScheduleRecord = await edit_schedule(
+            store, config, zone, schedule_id, plan, record.enabled, time.time()
+        )
+        await taken(store, schedule_id)
+        return await view_of(edited)
+
+    @router.post("/schedule-offers/{schedule_id}/dismiss", status_code=204)
+    async def dismiss_idle_schedule(schedule_id: str) -> None:
+        """Dismiss the offer of item 2362 for the schedule: it is not offered again."""
+        await dismiss(store, schedule_id)
 
     @router.get("/schedules/{schedule_id}")
     async def get_schedule(schedule_id: str) -> ScheduleView:

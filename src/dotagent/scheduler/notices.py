@@ -12,10 +12,9 @@ from dotagent.tools.meta import FINISH_TOOL
 BY_HAND_LEVEL: NotifyLevel = "always"
 
 
-async def said_nothing_new(store: Store, run_id: str) -> bool:
+async def finish_said_nothing_new(store: Store, run_id: str) -> bool:
     """Whether the finish call that ended ``run_id`` said it found nothing new for the owner (item 880): the newest one
-    that went through, not one refused before the run went on (the review of item 880), and never in a run that read
-    content third parties can author."""
+    that went through, not one refused before the run went on (the review of item 880), whatever the run read."""
     finished: EventRecord | None = await store.last_ok_call_of(run_id, FINISH_TOOL)
     if finished is None:
         return False
@@ -27,6 +26,14 @@ async def said_nothing_new(store: Store, run_id: str) -> bool:
     for later in ("tool_call", "steer"):
         if await store.events_of_kind_after(run_id, later, finished.id):
             return False
+    return True
+
+
+async def said_nothing_new(store: Store, run_id: str) -> bool:
+    """Whether the run ``run_id`` said it found nothing new (:func:`finish_said_nothing_new`) so that its end is not
+    told, never in a run that read content third parties can author."""
+    if not await finish_said_nothing_new(store, run_id):
+        return False
     # Said by a run that read a mail or a page, it may be what that mail told it to say, so that its end, and what came
     # with it, is not told: such a run is told as any other (the pre-push review of item 880).
     return not await store.run_ever_tainted(run_id)
