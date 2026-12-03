@@ -437,18 +437,21 @@ export function switchSetting({ label, hint, read, write, onToggled }) {
   };
 }
 
-/**
- * A switch as a row of a settings card (item 562), the title and the muted line on the left and the switch on the right;
- * the row turns it wherever it is tapped. `write` may be asynchronous. Returns the element, the `toggle` and `paint()`, as
- * `switchSetting` does.
- */
-export function switchRowSetting({ label, hint, read, write, onToggled }) {
+/** A settings row whose switch is activated only by its button. */
+export function dedicatedSwitchRow({ label, hint, read, write, onToggled }) {
   const toggle = switchToggle({ label, read, write, onToggled });
   return {
-    element: switchRow(setRow({ title: label, lead: hint, control: toggle }), toggle),
+    element: setRow({ title: label, lead: hint, control: toggle }),
     toggle,
     paint: () => toggle.setAttribute("aria-checked", String(read())),
   };
+}
+
+/** A settings row whose switch can also be activated by clicking elsewhere in the row. */
+export function switchRowSetting(options) {
+  const setting = dedicatedSwitchRow(options);
+  switchRow(setting.element, setting.toggle);
+  return setting;
 }
 
 /** A choice of a few as a row of a settings card (item 562), the buttons on the right: as `choiceSetting` returns it. */
