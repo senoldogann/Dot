@@ -642,6 +642,11 @@ scopes = ["search:read"]                    # empty: those the server's metadata
 # issuer = "https://slack.com"              # the only authorization server the secret goes to
 ```
 
+A server at the address of a service of the list, saved with your client but with neither `authorize_params` nor
+`issuer`, asks what the service asks (item 2587): Google's Drive or Calendar added by its address signs in with
+`access_type = "offline"` and `prompt = "consent"` at Google alone, as the service of the list does, so Google gives
+it a refresh token and it keeps going past the hour.
+
 **Resources and prompts.** Settings › Connectors on the web and Settings › Connect apps on the phone list the
 resources and prompts each connected server advertised. Dot discovers these lists when the server connects. A run
 can use `mcp_resource` to list servers and their resources, and read a listed URI as context. Dot fetches the content

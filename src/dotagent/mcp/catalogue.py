@@ -303,9 +303,31 @@ def on_this_install(config: McpServerConfig) -> McpServerConfig:
     env: dict[str, str] = dict(config.env)
     if _ADS_TOOLS_CONFIG in env and Path(env[_ADS_TOOLS_CONFIG]).name == _ADS_READ_ONLY.name:
         env[_ADS_TOOLS_CONFIG] = str(_ADS_READ_ONLY)
-    if command == config.command and env == config.env:
+    owner: McpOwnerClient | None = _service_sign_in(config)
+    if command == config.command and env == config.env and owner == config.owner_client:
         return config
-    return config.model_copy(update={"command": command, "env": env})
+    return config.model_copy(update={"command": command, "env": env, "owner_client": owner})
+
+
+def _service_sign_in(config: McpServerConfig) -> McpOwnerClient | None:
+    """The owner's client of ``config`` asking what its service's own asks (item 2587): a server at the address of a
+    service of the catalogue, saved with the owner's client but none of the service's authorization parameters or
+    authorization server (added by its address, or saved before the service had them), takes them from the service.
+    Google gives a refresh token only to a sign-in that asks for one (``access_type`` and ``prompt``): without them the
+    owner's Drive and Calendar signed in, ran an hour and asked to sign in again from then on, while Gmail, added from
+    the catalogue, kept going. The owner's client id, secret and scopes are kept as saved."""
+    owner: McpOwnerClient | None = config.owner_client
+    if owner is None or owner.authorize_params or owner.issuer is not None:
+        return owner
+    service: McpService | None = next(
+        (one for one in MCP_SERVICES if one.url is not None and one.url == config.url and one.owner_client is not None),
+        None,
+    )
+    if service is None or service.owner_client is None:
+        return owner
+    return owner.model_copy(
+        update={"authorize_params": dict(service.owner_client.authorize_params), "issuer": service.owner_client.issuer}
+    )
 
 
 def _adc_file(guide: str) -> tuple[ServiceSecret, ...]:
