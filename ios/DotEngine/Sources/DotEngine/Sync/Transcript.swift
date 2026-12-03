@@ -36,11 +36,13 @@ public enum ToolCallMode: String, CaseIterable, Codable, Sendable {
     case zen
 }
 
-/// How a tool call stands.
+/// How a tool call stands. `steered` is a call Dot's own rule turned another way (a `tool_result` with `steered`, item
+/// 1722: a `delegate` sent to the team's agents instead): it did not run, and it did not fail.
 public enum ToolState: Sendable, Equatable {
     case running
     case done
     case failed
+    case steered
 }
 
 /// What kind of step a tool call is, for the fold's tally and the filter (read from the tool's name: Dot's own tools
@@ -247,6 +249,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// A helper that worked in the background came back (item 2329): its report, folded to one line until opened. The
     /// text is the report the helper wrote, without the note's words to the model around it.
     case helperReport(id: String, text: String)
+    /// A work order came back to the run that gave it (item 2451): who worked on it, its title and how it ended on one
+    /// folded line, the agent's own words once opened; never the note's words to the model.
+    case workReport(id: String, report: WorkReport)
     /// The run's model could not answer and Dot went on with another (a `model_switched` event, item 2317): the model
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
@@ -295,7 +300,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
 
     public var id: String {
         switch self {
-        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
+        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
             .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
@@ -595,7 +600,8 @@ private func runItems(
             items.append(Built(item: .tool(entry), category: .tool(.running), start: event.ts, end: event.ts))
         case "tool_result":
             guard let call: String = event.data["call_id"]?.string, let at: Int = calls[call], case .tool(let entry) = items[at].item else { continue }
-            let state: ToolState = event.data["ok"]?.bool == false ? .failed : .done
+            let state: ToolState =
+                event.data["ok"]?.bool != false ? .done : event.data["steered"]?.bool == true ? .steered : .failed
             let output: String = event.data["text"]?.string ?? event.data["error"]?.string ?? ""
             let images: [String] = (event.data["images"]?.array ?? []).compactMap(\.string)
             let done: ToolEntry = ToolEntry(
@@ -703,6 +709,9 @@ private func runItems(
             // A helper's report read by the run at work (item 2329) folds as the one that starts a run does.
             if event.data["source"]?.string == "helper_report" {
                 items.append(Built(item: .helperReport(id: "n:\(event.id)", text: helperReportWords(text)), category: .note, start: event.ts, end: event.ts))
+            } else if let report: WorkReport = WorkReport(steer: event.data) {
+                // A work order's note to its lead (item 2451) is drawn from its fields; an older one, with none, as a note.
+                items.append(Built(item: .workReport(id: "n:\(event.id)", report: report), category: .note, start: event.ts, end: event.ts))
             } else if event.data["of_dot"]?.bool == true || event.data["vouches"]?.bool == false {
                 items.append(Built(item: .note(id: "n:\(event.id)", text: text), category: .note, start: event.ts, end: event.ts))
             } else if let timeline {
@@ -956,6 +965,38 @@ public func waitsOnHelpers(of chat: ChatProjection, run: String) -> Bool {
     return !open.isEmpty && open.allSatisfy { event in
         let tool: String = event.data["tool"]?.string?.lowercased() ?? ""
         return helperWaitTools.contains(tool) && event.data["args"]?.object?["wait"]?.bool != false
+    }
+}
+
+/// What a work order's note to its lead carries for the pages (item 2451, the daemon's `agent/work_report.py`): the
+/// order's title, the agent that worked on it, how its attempt ended (`done`, `failed`, `cancelled`, `handed_back`, or
+/// `stuck` when the follow-up sent it to review) and the agent's own words, or why it waits when stuck. `tainted` when
+/// third parties could author them: the row shows them as plain text then, never as markup.
+public struct WorkReport: Sendable, Equatable, Hashable {
+    public let orderId: String
+    public let orderTitle: String
+    public let agent: String
+    public let endedAs: String
+    public let report: String
+    public let tainted: Bool
+
+    public init(orderId: String, orderTitle: String, agent: String, endedAs: String, report: String, tainted: Bool) {
+        self.orderId = orderId
+        self.orderTitle = orderTitle
+        self.agent = agent
+        self.endedAs = endedAs
+        self.report = report
+        self.tainted = tainted
+    }
+
+    /// The report a `steer` event's data carries (`source` `work_report`); `nil` for any other steer, and for an older
+    /// work order's note, which has no fields.
+    public init?(steer data: [String: JSONValue]) {
+        guard data["source"]?.string == "work_report", let orderId = data["order_id"]?.string, let orderTitle = data["order_title"]?.string,
+            let agent = data["agent"]?.string, let endedAs = data["ended_as"]?.string, let report = data["report"]?.string,
+            let tainted = data["tainted"]?.bool
+        else { return nil }
+        self.init(orderId: orderId, orderTitle: orderTitle, agent: agent, endedAs: endedAs, report: report, tainted: tainted)
     }
 }
 

@@ -64,6 +64,8 @@ func toolLine(_ entry: ToolEntry) -> String {
         case .running: return String(localized: "Handed to a helper: \(title)", comment: "Tool row: work handed to a helper, at work; the argument is its title")
         case .done: return String(localized: "A helper finished: \(title)", comment: "Tool row: work handed to a helper, ended; the argument is its title")
         case .failed: return String(localized: "A helper failed: \(title)", comment: "Tool row: work handed to a helper that failed; the argument is its title")
+        // Dot's rule sent the work to the team's agents instead (item 2452, `delegate` with a team): nothing failed.
+        case .steered: return String(localized: "Sent to the team instead: \(title)", comment: "Tool row: work Dot's rule sent to the team's agents instead of a helper; the argument is its title")
         }
     default: return target.isEmpty ? toolName(entry.tool) : "\(toolName(entry.tool)) · \(target)"
     }

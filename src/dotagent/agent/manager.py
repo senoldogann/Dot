@@ -134,6 +134,7 @@ from dotagent.agent.resume import (
 from dotagent.agent.review import reviewer_for, shorten_reason
 from dotagent.agent.task_kind import task_kind
 from dotagent.agent.welcome import WELCOME_SOURCE
+from dotagent.agent.work_report import WorkReport
 from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, InputTally, MouseButton, ScreenHold
 from dotagent.browser.session import BrowserSession
 from dotagent.claude_code.run import run_in_claude_code
@@ -1991,7 +1992,7 @@ class RunManager:
                     continue
                 if isinstance(found, _HelperNote):
                     try:
-                        self.note(run_id, found.text, found.tainted, entry.helper_run_id)
+                        self.note(run_id, found.text, found.tainted, entry.helper_run_id, None)
                     except RunConflict:
                         self._put_back_untold(thread_id, [*waiting, *entries[index:]])
                         return False
@@ -2393,12 +2394,15 @@ class RunManager:
         except asyncio.QueueShutDown as exc:
             raise RunConflict("the run is not active", {"run_id": run_id}) from exc
 
-    def note(self, run_id: str, text: str, taints: bool, helper_run_id: str | None) -> None:
+    def note(
+        self, run_id: str, text: str, taints: bool, helper_run_id: str | None, work_report: WorkReport | None
+    ) -> None:
         """Hand the running agent a note of Dot's from another run (a chat's note, a work order, a helper's answer),
         which it reads before its next step as it reads a steer: Dot's words, which clear no mark and say nothing to
         the reviewer, as :meth:`tell`'s do, and which are no sign that the owner is there (item 974). ``taints`` marks
         the reading run when the note carries words of content third parties can author. ``helper_run_id`` names the
-        helper whose report the note is (item 1686: its ``steer`` event says so), ``None`` for any other note.
+        helper whose report the note is (item 1686: its ``steer`` event says so), and ``work_report`` the work order
+        whose end it tells (item 2451: its event carries the order's fields for the pages), ``None`` for any other note.
         Refused like a steer to a run that has ended."""
         handle: RunHandle = self._handle(run_id)
         try:
@@ -2413,6 +2417,7 @@ class RunManager:
                     taints=taints,
                     of_dot=True,
                     helper_run_id=helper_run_id,
+                    work_report=work_report,
                 )
             )
         except asyncio.QueueShutDown as exc:
@@ -2477,7 +2482,7 @@ class RunManager:
             )
         tainted: bool = True
         try:
-            self.note(target.run_id, note.text, tainted, None)
+            self.note(target.run_id, note.text, tainted, None, None)
         except RunConflict:
             return None
         await self._runtime.bus.emit(

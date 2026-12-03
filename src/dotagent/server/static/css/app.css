@@ -7519,6 +7519,18 @@ html[data-chat-details="on"] .chat-internal {
   color: var(--text);
 }
 
+/* A work order's line (item 2451) names the agent and the order: two lines at most, never a wider chat. */
+.report-note-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Words third parties could author (item 2451) stand as they were written, never as markup. */
+.report-note-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Drafts written one after another: one row that slides sideways, the next card peeking in (item 2328). */
 .draft-row {
   display: flex;

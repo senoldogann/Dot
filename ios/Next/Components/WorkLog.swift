@@ -172,6 +172,9 @@ struct WorkToolRow: View {
                     Spacer(minLength: Space.xs)
                     if entry.state == .failed {
                         Symbol(name: "xmark", context: .status).foregroundStyle(Tone.failure)
+                    } else if entry.state == .steered {
+                        // Dot's rule sent the call another way (item 2452): no failure, so no red mark.
+                        Symbol(name: "arrow.turn.up.right", context: .status).foregroundStyle(Tone.tertiary)
                     }
                     if !detail.isEmpty || !entry.images.isEmpty {
                         Symbol(name: "chevron.down", context: .status).foregroundStyle(Tone.glyph)
@@ -239,6 +242,7 @@ struct WorkToolRow: View {
         case .running: return String(localized: "\(words), running", comment: "VoiceOver: a tool call at work; the argument is its line")
         case .done: return words
         case .failed: return String(localized: "\(words), failed", comment: "VoiceOver: a tool call that failed; the argument is its line")
+        case .steered: return String(localized: "\(words), redirected", comment: "VoiceOver: a tool call Dot's rule sent another way; the argument is its line")
         }
     }
 }
@@ -421,6 +425,63 @@ struct HelperReportRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+/// A work order that came back to the run that gave it (item 2451): one folded line under Dot's face, who worked on it,
+/// its title and how it ended ("Research Desk finished: …  · waits for review"); a tap opens the agent's own words. Words
+/// third parties could author (`tainted`) show as plain text, never as Markdown.
+struct WorkReportRow: View {
+    let report: WorkReport
+    @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
+    @State private var open: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Button {
+                open.toggle()
+                disclosureToggled()
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    DotFace(size: 18)
+                    Text(workReportHead(report)).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                    Spacer(minLength: Space.xs)
+                    Symbol(name: open ? "chevron.up" : "chevron.down", context: .chevron).foregroundStyle(Tone.glyph)
+                }
+                .frame(minHeight: Metric.hit)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityValue(open ? String(localized: "Open", comment: "VoiceOver: a folded row is open") : String(localized: "Folded", comment: "VoiceOver: a folded row is closed"))
+            if open {
+                Group {
+                    if report.tainted {
+                        Text(verbatim: report.report).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
+                    } else {
+                        AnswerBody(markdown: report.report, writing: false)
+                    }
+                }
+                .padding(.leading, 18 + Space.xs)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The folded line of a work order that came back (item 2451), the web's `workReportHead`: the agent, the order's title and
+/// how its attempt ended, then that it waits for the lead's review.
+func workReportHead(_ report: WorkReport) -> String {
+    let agent: String = report.agent
+    let title: String = shortTitle(report.orderTitle)
+    let ended: String =
+        switch report.endedAs {
+        case "done": String(localized: "\(agent) finished: \(title)", comment: "Chat: a work order came back done; the arguments are the agent and the order's title")
+        case "failed": String(localized: "\(agent) failed: \(title)", comment: "Chat: a work order came back failed; the arguments are the agent and the order's title")
+        case "cancelled": String(localized: "\(agent) was stopped: \(title)", comment: "Chat: a work order's attempt was stopped; the arguments are the agent and the order's title")
+        case "handed_back": String(localized: "\(agent) handed back: \(title)", comment: "Chat: an agent handed a work order back unfinished; the arguments are the agent and the order's title")
+        default: String(localized: "\(agent) is stuck: \(title)", comment: "Chat: a work order's run never started, was lost or ran past its time; the arguments are the agent and the order's title")
+        }
+    return String(localized: "\(ended) · waits for review", comment: "Chat: a work order that came back waits for the lead's review; the argument is how it ended")
 }
 
 /// The line of a run whose model could not answer (item 2317, the web's `timeline.modelSwitched`): the model chosen, why,

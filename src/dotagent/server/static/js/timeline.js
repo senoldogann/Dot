@@ -5,7 +5,8 @@
 // time it took beside it (item 374), that the reader can fold away. A group is timed from the moment the work began (the
 // start of the run or the last message) to the moment it ended, so the groups of a run add up to the time the run took.
 
-import { reportNote } from "./reportnote.js";
+import { reportNote, workReportNote } from "./reportnote.js";
+import { workReportOf } from "./workreport.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
 import { approvalCard, fromEvent, LEFT_IN_RUN } from "./approvals.js";
 import { sentFiles, sentPictures } from "./attachments.js";
@@ -1449,7 +1450,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         // A call the policy or the owner refused (item 2245) did not fail: it never ran, and the failed counts leave it
         // out, as they leave out a call a rule steered (item 1722).
         group.refusedCalls += 1;
-      } else if (!data.ok) {
+      } else if (!data.ok && data.steered !== true) {
         group.failedCalls += 1;
         if (scope.runId === rootRunId) {
           totals.failed += 1;
@@ -1602,6 +1603,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     steer(scope, record) {
       const files = record.data.files ?? [];
       const text = record.data.text;
+      // A work order that came back (item 2451) is Dot's note, folded to who did what and how it ended.
+      const report = workReportOf(record.data);
+      if (report !== null) {
+        place(scope, workReportNote(report), record.ts);
+        return;
+      }
       // Dot's note about a reaction of yours (item 586) is no message of yours, nor a line of the conversation: the chips
       // under the message say what you put on it, and a hold has its own line.
       if (record.data.reaction !== undefined) {

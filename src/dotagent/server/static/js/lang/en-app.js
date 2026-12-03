@@ -2175,4 +2175,11 @@ export const EN_APP = {
   "mentions.taken": "Posts taken",
   "mentions.takenLead": "Each post is taken once.",
   "mentions.openTheChat": "Open the chat",
+  // workreport.js
+  "workReport.finished": "{agent} finished: {title}",
+  "workReport.failed": "{agent} failed: {title}",
+  "workReport.stopped": "{agent} was stopped: {title}",
+  "workReport.handedBack": "{agent} handed back: {title}",
+  "workReport.stuck": "{agent} is stuck: {title}",
+  "workReport.waits": "{ended} · waits for review",
 };
