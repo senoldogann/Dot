@@ -485,8 +485,9 @@ step's record (`week`) and said under its row:
 - **How it ends.** Each night weighs it: the share of the ended runs of each half in which one of the patterns it was
   proposed for failed, and the share that ended done. With at least twenty runs a half it stops at once as *worse* when
   the candidate's runs end done less than three quarters as often as the others'. With at least forty runs a half it is
-  *better* when its share of failing runs is lower with p < 0.1 (a one-sided test of two proportions) and its done runs
-  are not fewer by a quarter. After 21 days without a decision it is *unclear*, and from then no run takes the candidate, even when no night
+  *better* when its share of failing runs is lower with p < 0.1 (Fisher's exact test, one-sided: a half's failing
+  runs are a handful, too few for the normal approximation, which called 0 of 40 against 3 of 40 p = 0.039 where
+  exactly it is 0.120, item 2550) and its done runs are not fewer by a quarter. After 21 days without a decision it is *unclear*, and from then no run takes the candidate, even when no night
   ends the trial (the nightly learning switched off). A better candidate waits for you, as
   *tried* (**Use** puts it in use), or with `adopt = "auto"` is put in use if the version in use is still the one the
   trial began with; a worse or unclear one, or one you set aside on the page meanwhile, is set aside and the trial
