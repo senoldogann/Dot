@@ -589,6 +589,14 @@ class UndoCommand(FrozenModel):
     force: bool
 
 
+class ImpossibleCheckCommand(FrozenModel):
+    """`dotx impossible check` (item 2484): run the check of every entry of IMPOSSIBLE.md again, or of the one ``id``
+    names."""
+
+    name: Literal["impossible-check"]
+    id: str | None
+
+
 class PruneCommand(FrozenModel):
     name: Literal["prune"]
     apply: bool
@@ -701,6 +709,7 @@ type Command = Annotated[
     | ScopeRemoveCommand
     | ScopeCheckCommand
     | UndoCommand
+    | ImpossibleCheckCommand
     | EvalListCommand
     | EvalCheckCommand
     | EvalFromRunCommand
