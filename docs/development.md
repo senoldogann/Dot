@@ -236,6 +236,10 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
 - *An item carries its record.* `scripts/check_item_records.py` (the gate's item-records step) fails a branch whose
   `Item N:` commit names an item the head holds no `roadmap/<n>.md` for (item 2589). The record may come in any commit
   of the item, and an item already on main keeps the record it has.
+- *A change in what Dot does names its page.* The same script fails an item whose `changes/<n>.md` the pull request
+  adds while no commit of the item changes a page under `docs/` that the pull request, as a whole, still changes, and
+  none carries a trailer `Docs: none (<why>)` in its last paragraph, as `git interpret-trailers --parse` reads it
+  (item 2590). Whether the page is right, and whether the reason holds, is the review's.
 - *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
   `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
   --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull
