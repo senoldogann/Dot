@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
+| [2525](2525.md) | done | 2026-12-03 | A browser step that went out keeps its report when looking at its page after it fails |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
 | [2523](2523.md) | done | 2026-12-03 | A run's start makes no write the store can refuse once its task is under way |
 | [2522](2522.md) | done | 2026-12-03 | A line kept in a chat waits while a run of the daemon's works there |

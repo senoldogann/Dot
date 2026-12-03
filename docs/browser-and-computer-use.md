@@ -309,7 +309,10 @@ Both modes share what follows.
   the steps, a script or an upload went through is said, rather than failing the call, which a run took for a step that
   did not happen (item 792): after steps or an upload in the page's notes ("do not repeat it"), after a script in what
   it says happened ("then: …"), with any surprise of the tab. When the page cannot be read after steps or an upload
-  that went through, the error names the steps that did and says not to repeat them (item 800). A step that
+  that went through, the error names the steps that did and says not to repeat them (item 800); so does the error of
+  a page that landed on a forbidden address after them (item 2525). A step that went out and whose page cannot be
+  looked at after it (waiting for what it was expected to show failed) keeps its line, done and sent, with an uncertain
+  check that says what was not looked at, and the batch stops there (item 2525). A step that
   changed the page names what the page says new in an alert or a live region and the fields it newly marks invalid. A
   change that comes later than half a second is seen by the next look. A tab that closes under a batch (a sign-in
   callback that did its job, a tab the user closed) stops the batch without a failed step: the result says the page
