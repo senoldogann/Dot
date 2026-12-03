@@ -53,8 +53,14 @@ HANDED_BACK_NOTE: str = "handed back to the run that asked: the goal was not rea
 # such an act after one reminder ends failed under this mark, never done, and the goal check is not asked.
 UNVERIFIED_MARK: str = "\n\n---\nNot verified: "
 # What the goal check's note starts with when no model could answer it (item 1402): the run's work stands, not checked.
-# Any other note under the mark is the check's own word on the end.
+# Any other note under the mark is the check's own word on the end, or one of the causes below.
 GOAL_CHECK_UNAVAILABLE: str = "the check could not run"
+# The check ran, and what the run showed does not establish the goal (item 2502).
+UNMET_EVIDENCE_NOTE: str = "the evidence is not sufficient"
+# The model provider refused the check: it declined, or a filter stopped the reply.
+PROVIDER_REFUSAL_NOTE: str = "the model provider refused the check"
+# The reviewer answered, and the answer was not a verdict, after its own retry.
+MALFORMED_VERDICT_NOTE: str = "the reviewer returned malformed output"
 
 type Ending = Literal[
     "active",
@@ -64,6 +70,10 @@ type Ending = Literal[
     "failed",
     "goal_check_refused",
     "goal_check_unavailable",
+    "unmet_evidence",
+    "provider_refusal",
+    "malformed_verdict",
+    "unavailable",
     "unverified",
     "stalled",
     "limit",
@@ -88,6 +98,10 @@ ENDING_LABELS: dict[Ending, str] = {
     "failed": "failed (the agent's own report, or an error of the model service)",
     "goal_check_refused": "refused by the goal check",
     "goal_check_unavailable": "goal check could not run (answer not verified)",
+    "unmet_evidence": "evidence not sufficient (the goal check did not see the goal reached)",
+    "provider_refusal": "the model provider refused the goal check",
+    "malformed_verdict": "the reviewer returned malformed output",
+    "unavailable": "goal check could not run (answer not verified)",
     "unverified": "not verified (an act of the run that no call of it was seen to hold)",
     "stalled": "stopped by the progress watchdog",
     "limit": "stopped at its limit of minutes or tokens",
@@ -129,10 +143,42 @@ def _failed_ending(result: str) -> Ending:
 
 
 def _goal_check_ending(result: str) -> Ending:
-    """How a run the goal check ended ended, from the note after its last mark: the check could not run (no model could
-    answer it: the work is not judged), or it refused the end (its own word on it)."""
+    """How a run the goal check ended ended, from the note after its last mark.
+
+    The evidence was not enough, the provider refused, the reviewer returned no verdict, or no model could answer.
+    Any other note is the check's own word (``goal_check_refused``). A run stored as ``goal_check_unavailable`` before
+    the typed name ``unavailable`` keeps that stored name (:func:`classify_ending`).
+    """
     note: str = result.rpartition(GOAL_CHECK_MARK)[2]
-    return "goal_check_unavailable" if note.startswith(GOAL_CHECK_UNAVAILABLE) else "goal_check_refused"
+    if note.startswith(UNMET_EVIDENCE_NOTE):
+        return "unmet_evidence"
+    if note.startswith(PROVIDER_REFUSAL_NOTE):
+        return "provider_refusal"
+    if note.startswith(MALFORMED_VERDICT_NOTE):
+        return "malformed_verdict"
+    if note.startswith(GOAL_CHECK_UNAVAILABLE):
+        return "unavailable"
+    return "goal_check_refused"
+
+
+def goal_check_cause(note: str) -> Ending:
+    """The ending of a goal-check note, the same reading :func:`_goal_check_ending` uses under the mark."""
+    return _goal_check_ending(f"{GOAL_CHECK_MARK}{note}")
+
+
+# Failed ends whose work was not confirmed. A schedule does not try them again, and a page says not verified rather
+# than that the task failed. ``goal_check_unavailable`` is the name stored before ``unavailable``.
+NOT_CONFIRMED: frozenset[Ending] = frozenset(
+    {
+        "unverified",
+        "goal_check_refused",
+        "goal_check_unavailable",
+        "unmet_evidence",
+        "provider_refusal",
+        "malformed_verdict",
+        "unavailable",
+    }
+)
 
 
 def _done_ending(result: str) -> Ending:

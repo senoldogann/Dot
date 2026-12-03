@@ -2,11 +2,8 @@
    keeps the scroll, so the sticky bars and the follow-the-bottom behaviour of the run page work as they always did, but
    in a chat on a phone, which is one screen whose conversation alone scrolls (item 352, run.css). */
 
-:root {
-  --sidebar-w: 272px;
-}
-
 .shell {
+  --sidebar-resize-w: 8px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
@@ -28,10 +25,59 @@
 .shell[data-nav="docked"] .sidebar {
   min-width: 0;
   overflow: clip;
+  padding-right: var(--sidebar-resize-w);
 }
 
-.shell[data-nav="docked"] .sidebar > * {
-  min-width: var(--sidebar-w);
+.shell[data-nav="docked"] .sidebar > :not(.side-resize) {
+  min-width: calc(var(--sidebar-w) - var(--sidebar-resize-w));
+}
+
+.side-resize {
+  display: none;
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: var(--sidebar-resize-w);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.shell[data-nav="docked"][data-sidebar="open"] .side-resize {
+  display: block;
+}
+
+.side-resize::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 1px;
+  background: var(--border);
+  content: "";
+}
+
+@media (hover: hover) {
+  .side-resize:hover::after {
+    width: 2px;
+    background: var(--accent);
+  }
+}
+
+.side-resize:focus-visible::after,
+.shell[data-resizing-sidebar] .side-resize::after {
+  width: 2px;
+  background: var(--accent);
+}
+
+.side-resize:focus-visible {
+  outline-offset: -2px;
+}
+
+.shell[data-nav="docked"][data-resizing-sidebar],
+.shell[data-resizing-sidebar] .outline {
+  transition: none;
+}
+
+.shell[data-resizing-sidebar] {
+  user-select: none;
 }
 
 /* ---------- stage ---------- */
@@ -535,6 +581,16 @@ a.stage-name-link {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--muted);
+}
+
+.shell[data-nav="docked"] .side-search {
+  container: sidebar-search / inline-size;
+}
+
+@container sidebar-search (max-width: 128px) {
+  .side-search kbd {
+    display: none;
+  }
 }
 
 .side-search .icon {
@@ -1362,8 +1418,8 @@ a.stage-name-link {
 
 /* The sidebar's head of the desktop shell holds the button that folds the sidebar and the title beside the lights (item
    1273). The buttons that stand where its fold button does, the bar's opener while the sidebar is away and the settings'
-   Hide sidebar, are 32 px too, so the button keeps its place and its size. The sidebar stays 272 px wide, as the panel
-   beside a conversation needs its room in a 1280 px window. A window as narrow as a phone keeps the phone's head. */
+   Hide sidebar, are 32 px too, so the button keeps its place and its size. A window as narrow as a phone keeps the
+   phone's head. */
 @media (min-width: 721px) {
   :root[data-shell="desktop"] .side-head {
     gap: 4px;
@@ -1503,7 +1559,7 @@ a.stage-name-link {
 
 /* While the settings are open the sidebar holds their nav and nothing of the chats and the pages (sidebar.js sets
    data-mode; a phone's settings are a list on a page of their own and leave the sidebar as it is). */
-.sidebar[data-mode="settings"] > :not(.settings-nav) {
+.sidebar[data-mode="settings"] > :not(.settings-nav, .side-resize) {
   display: none;
 }
 
@@ -1732,6 +1788,42 @@ a.stage-name-link {
     -webkit-user-select: none;
     user-select: none;
   }
+}
+
+/* A row a finger draws to the left (item 2465, rowswipe.js): it follows the finger, and what its release does (Hide,
+   or Unhide under Hidden) shows at its right, where the row was. */
+.side-chat[data-swiping],
+.side-bot-row[data-swiping] {
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.side-chat[data-swiping] > :first-child,
+.side-bot-row[data-swiping] > :first-child {
+  translate: var(--swipe) 0;
+}
+
+.side-chat[data-swiping] > .side-more,
+.side-bot-row[data-swiping] > .side-more {
+  visibility: hidden;
+}
+
+.side-chat[data-swiping]::after,
+.side-bot-row[data-swiping]::after {
+  content: attr(data-swipe-label);
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  translate: 0 -50%;
+  color: var(--text);
+  font: var(--weight-label) var(--text-xs) / var(--leading-xs) var(--font);
+  pointer-events: none;
+}
+
+/* The fold of the bots the owner hid, under the others (item 2465). */
+.side-hidden-bots {
+  margin-top: var(--space-1);
 }
 
 .side-bot {

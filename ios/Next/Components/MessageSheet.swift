@@ -53,10 +53,11 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate {
     }
 }
 
-/// The owner's message's actions (web `messagesheet.js`, item 1064): held, the message opens the system's menu with
-/// when it was sent, Copy, Select text, Read aloud and Edit from here (item 282). Edit from here asks first whether the
-/// files the later runs changed go back too, is offered only where the chat can go back to before the message, and is
-/// greyed while a run works (the daemon refuses a rewind then). The message's words come back to the composer.
+/// The owner's message's actions (web `messagesheet.js`, items 1064 and 2449): held, the message stands sharp over the
+/// dimmed chat (`MessageFocus`) with its menu under it: when it was sent, Quote, Copy, Select text, Read aloud and Edit
+/// from here (item 282). Edit from here asks first whether the files the later runs changed go back too, is offered only
+/// where the chat can go back to before the message, and is greyed while a run works (the daemon refuses a rewind then).
+/// The message's words come back to the composer.
 struct OwnerMessageActions: ViewModifier {
     let item: String
     let text: String
@@ -78,13 +79,11 @@ struct OwnerMessageActions: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contextMenu {
-                if let run {
-                    Section(sentWords(run.createdAt)) { menuItems(run: run) }
-                } else {
-                    menuItems(run: nil)
+            .modifier(
+                MessageFocus(mine: true, header: run.map { sentWords($0.createdAt) }, reactions: nil, actions: actions(run: run)) {
+                    OwnerMessage(text: text)
                 }
-            }
+            )
             .sheet(isPresented: $selecting) {
                 ScrollView {
                     Text(text).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
@@ -111,28 +110,31 @@ struct OwnerMessageActions: ViewModifier {
             }
     }
 
-    @ViewBuilder private func menuItems(run: RunRecord?) -> some View {
-        Button(String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"), systemImage: "arrowshape.turn.up.left") { quote(text) }
-        Button(String(localized: "Copy the text", comment: "Owner's message menu: copies its words"), systemImage: "doc.on.doc") {
-            UIPasteboard.general.string = text
-            tell(ToastMessage(id: UUID(), text: String(localized: "Copied", comment: "Code block header after a copy"), systemImage: "checkmark", actionTitle: nil))
-        }
-        Button(String(localized: "Select text", comment: "Owner's message menu: opens the message's words to select a part"), systemImage: "selection.pin.in.out") { selecting = true }
-        Button(
-            speaker.reading == item
-                ? String(localized: "Stop reading", comment: "Message menu: stops reading the message aloud")
-                : String(localized: "Read aloud", comment: "Message menu: reads the message aloud"),
-            systemImage: speaker.reading == item ? "stop.circle" : "speaker.wave.2"
-        ) { speaker.toggle(text, id: item) }
+    private func actions(run: RunRecord?) -> [FocusAction] {
+        var rows: [FocusAction] = [
+            FocusAction(
+                title: String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"),
+                systemImage: "arrowshape.turn.up.left", enabled: true, note: nil, run: { quote(text) }),
+            FocusAction(
+                title: String(localized: "Copy the text", comment: "Owner's message menu: copies its words"), systemImage: "doc.on.doc", enabled: true, note: nil,
+                run: {
+                    UIPasteboard.general.string = text
+                    tell(ToastMessage(id: UUID(), text: String(localized: "Copied", comment: "Code block header after a copy"), systemImage: "checkmark", actionTitle: nil))
+                }),
+            FocusAction(
+                title: String(localized: "Select text", comment: "Owner's message menu: opens the message's words to select a part"), systemImage: "selection.pin.in.out",
+                enabled: true, note: nil, run: { selecting = true }),
+            readAloudAction(text: text, item: item, speaker: speaker),
+        ]
         if let run, ownerMessageOffer(run: run, chatWorking: false).canRewind {
-            Button(String(localized: "Edit from here", comment: "Owner's message menu: takes the chat back to before this message"), systemImage: "arrow.uturn.backward") {
-                confirming = true
-            }
-            .disabled(working || rewinding)
-            if working {
-                Text(String(localized: "Stop the run at work to edit from here.", comment: "Owner's message menu: why Edit from here is greyed"))
-            }
+            rows.append(
+                FocusAction(
+                    title: String(localized: "Edit from here", comment: "Owner's message menu: takes the chat back to before this message"),
+                    systemImage: "arrow.uturn.backward", enabled: !working && !rewinding,
+                    note: working ? String(localized: "Stop the run at work to edit from here.", comment: "Owner's message menu: why Edit from here is greyed") : nil,
+                    run: { confirming = true }))
         }
+        return rows
     }
 
     private func sentWords(_ at: Double) -> String {
@@ -155,6 +157,66 @@ struct OwnerMessageActions: ViewModifier {
                 failure = failureWords(box.failure, macPlace: String(localized: "the chat on the web", comment: "Where on the Mac a chat's action is done"))
             }
         }
+    }
+}
+
+/// Read aloud, or Stop reading while the message `item` is read, for a held message's menu.
+@MainActor
+func readAloudAction(text: String, item: String, speaker: ReadAloud) -> FocusAction {
+    let reading: Bool = speaker.reading == item
+    return FocusAction(
+        title: reading
+            ? String(localized: "Stop reading", comment: "Message menu: stops reading the message aloud")
+            : String(localized: "Read aloud", comment: "Message menu: reads the message aloud"),
+        systemImage: reading ? "stop.circle" : "speaker.wave.2", enabled: true, note: nil, run: { speaker.toggle(text, id: item) })
+}
+
+/// Dot's answer's actions (web `messagesheet.js`, item 2449): held, the answer stands sharp over the dimmed chat
+/// (`MessageFocus`) with the reactions over it, when the daemon takes one on it (item 586: its run and its message key),
+/// and its menu under it: Quote, Copy, Select text and Read aloud.
+struct AnswerMessageActions: ViewModifier {
+    let item: String
+    let text: String
+    let reactions: FocusReactions?
+    let quote: (String) -> Void
+    let tell: (ToastMessage) -> Void
+    @State private var selecting: Bool = false
+    private let speaker: ReadAloud = ReadAloud.shared
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.wordsSelectable, false)
+            .modifier(
+                MessageFocus(mine: false, header: nil, reactions: reactions, actions: actions) {
+                    DotBubble(blank: false) { AnswerBody(markdown: text, writing: false) }
+                }
+            )
+            .sheet(isPresented: $selecting) {
+                ScrollView {
+                    Text(text).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Space.gutter)
+                }
+                .inspectorSheet(title: String(localized: "Select text", comment: "Owner's message menu: opens the message's words to select a part"), close: { selecting = false })
+            }
+    }
+
+    private var actions: [FocusAction] {
+        [
+            FocusAction(
+                title: String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"),
+                systemImage: "arrowshape.turn.up.left", enabled: true, note: nil, run: { quote(text) }),
+            FocusAction(
+                title: String(localized: "Copy", comment: "Code block header button that copies the code"), systemImage: "doc.on.doc", enabled: true, note: nil,
+                run: {
+                    UIPasteboard.general.string = text
+                    tell(ToastMessage(id: UUID(), text: String(localized: "Copied", comment: "Code block header after a copy"), systemImage: "checkmark", actionTitle: nil))
+                }),
+            FocusAction(
+                title: String(localized: "Select text", comment: "Owner's message menu: opens the message's words to select a part"), systemImage: "selection.pin.in.out",
+                enabled: true, note: nil, run: { selecting = true }),
+            readAloudAction(text: text, item: item, speaker: speaker),
+        ]
     }
 }
 

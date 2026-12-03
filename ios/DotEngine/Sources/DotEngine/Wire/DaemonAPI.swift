@@ -370,6 +370,7 @@ private struct OrderBody: Encodable { let ids: [String] }
 private struct IdsBody: Encodable { let ids: [String] }
 private struct TitleBody: Encodable { let title: String }
 private struct PinBody: Encodable { let pinned: Bool }
+private struct HideBody: Encodable { let hidden: Bool }
 private struct SeenBody: Encodable { let seen: Bool }
 private struct CodeBody: Encodable { let code: String }
 
@@ -596,6 +597,11 @@ extension DaemonAPI {
 
     public func pin(thread: String, pinned: Bool) async throws(DaemonRequestError) {
         try await sendVoid("PATCH", "/api/threads/\(thread)", body: Self.json(PinBody(pinned: pinned)))
+    }
+
+    /// Hides the chat from the lists, or brings it back (item 2465).
+    public func hide(thread: String, hidden: Bool) async throws(DaemonRequestError) {
+        try await sendVoid("PATCH", "/api/threads/\(thread)", body: Self.json(HideBody(hidden: hidden)))
     }
 
     public func markSeen(thread: String) async throws(DaemonRequestError) {

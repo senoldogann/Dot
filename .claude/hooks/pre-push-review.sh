@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Git pre-push hook: Dot reviews the commits about to be pushed, following REVIEW.md, in research mode (read-only). Its
-# chat is kept under Dot's Code reviews (`--review`), apart from the owner's own chats. An Important finding stops the
+# chat is one no list shows (`--review`, item 2464): a link and the chat search reach it. An Important finding stops the
 # push.
 #
 # The models are the owner's to choose (item 1663): `[code_review]` of Dot's config.toml, which Settings › Models ›

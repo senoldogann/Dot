@@ -110,6 +110,18 @@ final class WatchRulesTests: XCTestCase {
         XCTAssertEqual(helpersOnly.map(\.run), ["run_d", "run_a"])
     }
 
+    func testTheMiniPlayerNeedsAFreshFrameAndAnActiveSurface() {
+        let desktop = call(1, "desktop_act", [:], call: "a")
+        let working = liveAction([desktop])
+        let finished = liveAction([desktop, result(2, call: "a"), call(3, "shell", [:], call: "b")])
+        XCTAssertTrue(showsLiveMiniPlayer(surface: .desktop, active: true, freshFrame: true, action: working))
+        XCTAssertFalse(showsLiveMiniPlayer(surface: .desktop, active: true, freshFrame: true, action: finished))
+        XCTAssertFalse(showsLiveMiniPlayer(surface: .desktop, active: true, freshFrame: false, action: working))
+        XCTAssertFalse(showsLiveMiniPlayer(surface: .browser, active: true, freshFrame: false, action: nil))
+        XCTAssertTrue(showsLiveMiniPlayer(surface: .browser, active: true, freshFrame: true, action: nil))
+        XCTAssertFalse(showsLiveMiniPlayer(surface: .browser, active: false, freshFrame: true, action: nil))
+    }
+
     func testTheSurfaceIsTheNewestStepsOwn() {
         XCTAssertNil(runSurface([call(1, "shell", [:], call: "a")]))
         XCTAssertEqual(runSurface([call(1, "browser_act", [:], call: "a"), call(2, "shell", [:], call: "b")]), .browser)

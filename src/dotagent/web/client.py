@@ -323,6 +323,13 @@ class WebClient:
         too_many.hops_followed = len(visited)
         raise too_many
 
+    async def get_form(self, url: str, max_bytes: int) -> FetchedDocument:
+        """GET a form whose fields are in ``url``'s query (item 2535). A redirect is not followed, as a form's POST is
+        not (:meth:`post_form`): no hop reaches a host the caller did not check, and the answer's status and
+        ``Location`` say where the form sent its answer."""
+        exchange: _Exchange = await self._exchange("GET", url, {}, None, max_bytes)
+        return _document(url, exchange, ())
+
     async def post_form(self, url: str, data: Mapping[str, str], max_bytes: int) -> FetchedDocument:
         """POST a form's fields as ``application/x-www-form-urlencoded`` (item 781). A redirect is not followed, so
         the answer's status and ``Location`` say whether the form was accepted."""

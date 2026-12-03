@@ -60,6 +60,12 @@ here points at a test that no longer exists.
 - `tests/unit/test_prompt_cache_stable.py::test_only_a_message_of_the_users_is_said_to_have_started_the_run` — a run
   that a post of the owner's own on X or LinkedIn started was told Dot started it, since its source `mention` was known
   to nothing that names the owner's sources (item 2144's review).
+- `tests/unit/test_goal_check_causes.py::test_the_web_and_the_phone_tell_the_same_causes_in_the_same_words` — the
+  web named each cause of an end the goal check did not accept, and the phone said "Dot could not confirm all of it"
+  for every one (item 2502's review).
+- `tests/unit/test_goal_check_causes.py::test_a_claimed_success_with_a_pending_question_waits_and_one_with_no_card_does_not` — a
+  check that found the evidence short was turned into a wait, stored done, when a question of the finish was still
+  open (item 2502's review).
 - `tests/unit/test_goal_check_mark.py::test_the_web_and_the_phone_read_the_mark_the_daemon_writes` — the goal check's
   mark the web and the phone cut a run's answer at was a copy of the daemon's, which nothing kept equal (item 2130's
   review).

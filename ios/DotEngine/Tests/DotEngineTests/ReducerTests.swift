@@ -289,7 +289,7 @@ final class ReducerTests: XCTestCase {
         }
         XCTAssertEqual(ids(.showAll, true), ["u:run_a", "t:c1", "a:12", "t:c2", "w:run_a"])
         XCTAssertEqual(ids(.hideSuccessful, true), ["u:run_a", "a:12", "t:c2", "w:run_a"], "a failure always shows")
-        XCTAssertEqual(ids(.hideAll, true), ["u:run_a", "a:12", "t:c2", "w:run_a"], "a failed tool still shows (the mode table)")
+        XCTAssertEqual(ids(.hideAll, true), ["u:run_a", "a:12", "w:run_a"], "the live line replaces the tool rows")
         XCTAssertEqual(ids(.zen, true), ["u:run_a", "w:run_a"], "Zen keeps the last answer only")
         XCTAssertEqual(ids(.showAll, false), ["u:run_a", "t:c1", "a:12", "t:c2"], "streaming off: an answer shows once it is whole")
     }

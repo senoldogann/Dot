@@ -1,6 +1,6 @@
-"""Routes for the chats of the sidebar: every thread a person started a run on, deleting several at once, naming or
-pinning one from its menu (item 130), keeping what its composer chose (item 199), the helpers its runs started
-(item 227), and its terminal sessions (item 229)."""
+"""Routes for the chats of the sidebar: every thread a person started a run on (but the code reviews' and the helpers',
+item 2464), deleting several at once, naming, pinning or hiding one from its menu (items 130 and 2465), keeping what
+its composer chose (item 199), the helpers its runs started (item 227), and its terminal sessions (item 229)."""
 
 import asyncio
 import time
@@ -169,8 +169,8 @@ def threads_router(ctx: ServerContext) -> APIRouter:
     @router.patch("/threads/{thread_id}", status_code=204)
     async def change_thread(thread_id: str, change: ThreadChange) -> None:
         """Give a chat the name the owner typed, pin it (first among the pinned) or unpin it, mark it seen or unseen,
-        or keep the choices its composer shows for its next follow-up; 404 for no chat. Fast mode is kept only with a
-        model that has it (item 223)."""
+        hide it from the lists or bring it back (item 2465), or keep the choices its composer shows for its next
+        follow-up; 404 for no chat. Fast mode is kept only with a model that has it (item 223)."""
         if change.choices is not None:
             ref: ModelRef = parse_model_ref(
                 change.choices.model if change.choices.model is not None else ctx.manager.main_model()
@@ -181,6 +181,9 @@ def threads_router(ctx: ServerContext) -> APIRouter:
             await store.rename_thread(thread_id, change.title)
         if change.pinned is not None:
             await store.pin_thread(thread_id, change.pinned)
+        if change.hidden is not None:
+            # A list filter only (item 2465): its runs, asks and notifications go on as any chat's do.
+            await store.set_thread_hidden(thread_id, time.time() if change.hidden else None)
         if change.seen is not None:
             await store.see_thread(thread_id, change.seen)
             if change.seen:

@@ -56,7 +56,7 @@ final class WorkLogTests: XCTestCase {
         let ids: (ToolCallMode) -> [String] = { transcript(of: self.working, pending: [], mode: $0, streaming: true, context: .none).map(\.id) }
         XCTAssertEqual(ids(.showAll), ["u:run_a", "t:ok", "th:run_a:1", "a:12", "t:bad", "t:open", "plan:run_a", "ask:apr_1"])
         XCTAssertEqual(ids(.hideSuccessful), ["u:run_a", "th:run_a:1", "a:12", "t:bad", "t:open", "plan:run_a", "ask:apr_1"], "running and failed stay")
-        XCTAssertEqual(ids(.hideAll), ["u:run_a", "a:12", "t:bad", "plan:run_a", "ask:apr_1"], "a failed tool still shows; the live line says the thinking")
+        XCTAssertEqual(ids(.hideAll), ["u:run_a", "a:12", "plan:run_a", "ask:apr_1"], "the live line replaces the tool rows")
         XCTAssertEqual(ids(.zen), ["u:run_a", "ask:apr_1"], "Zen: the owner's words and the asks; the reply may not be the last, no thinking")
     }
 
@@ -92,6 +92,22 @@ final class WorkLogTests: XCTestCase {
         XCTAssertTrue(fold.startsOpen, "a failed fold is drawn open beside the steps")
         XCTAssertEqual(fold.items.map(\.id), ["t:c1", "a:12"], "the passing words fold with the steps")
         XCTAssertEqual(transcript(of: finished, pending: [], mode: .zen, streaming: true, context: .none).map(\.id), ["u:run_a", "r:run_a"])
+    }
+
+    func testHideAllKeepsTheFailedStepFoldClosedAndShowsTheRunFailure() {
+        let finished: ChatProjection = chat(
+            [run("run_a", status: "failed")],
+            [
+                call(10, "c1", "shell"), result(11, "c1", ok: false),
+                event(12, "run_finished", ["status": .string("failed"),
+                    "error": .object(["message": .string("Command failed.")])]),
+            ])
+        let items: [TranscriptItem] = transcript(of: finished, pending: [], mode: .hideAll, streaming: true, context: .none)
+        guard items.count == 3, case .work(let fold) = items[1] else { return XCTFail("the steps fold and run end") }
+        XCTAssertFalse(fold.startsOpen)
+        XCTAssertEqual(fold.tally.failed, 1)
+        XCTAssertEqual(fold.items.map(\.id), ["t:c1"])
+        XCTAssertEqual(items.last, .ended(id: "e:run_a", status: "failed", detail: "Command failed."))
     }
 
     func testTheOwnersSteerSplitsTheFoldAndStaysVisible() {
@@ -136,6 +152,28 @@ final class WorkLogTests: XCTestCase {
         XCTAssertFalse(asking.contains { $0.id == "t:q1" }, "the ask's own tool call is not drawn beside its anchor")
         let elsewhere: [TranscriptItem] = transcript(of: chat([run("run_a", status: "running")], asked), pending: [], mode: .showAll, streaming: true, context: .none)
         XCTAssertTrue(elsewhere.contains { if case .decision(let anchor) = $0 { anchor.decider == .elsewhere } else { false } })
+    }
+
+    /// Item 2457: a question ask_user put while its run worked, with options of which one is picked, carries its
+    /// options for the choice card, through its answer; a finish's question, one of several to choose and one kept for
+    /// the owner keep their one line.
+    func testAQuestionAskedWhileTheRunWorksCarriesItsOptionsForTheChoiceCard() {
+        let options: JSONValue = .array([.object(["label": .string("Jobs")]), .object(["label": .string("Gistsmith"), "recommended": .bool(true)])])
+        let asked: [EventRecord] = [
+            event(10, "question_left", ["approval_id": .string("apr_1"), "severity": .string("question"), "summary": .string("What?"),
+                "args": .object(["question": .string("What should I research?"), "options": options, "mid_run": .bool(true)])]),
+            event(11, "approval_decided", ["approval_id": .string("apr_1"), "status": .string("approved"), "note": .string("Gistsmith")]),
+            event(12, "question_left", ["approval_id": .string("apr_2"), "severity": .string("question"), "summary": .string("Which day?"),
+                "args": .object(["question": .string("Which day?"), "options": options])]),
+            event(13, "question_left", ["approval_id": .string("apr_3"), "severity": .string("question"), "summary": .string("Which pages?"),
+                "args": .object(["question": .string("Which pages?"), "options": options, "mid_run": .bool(true), "multiple": .bool(true)])]),
+        ]
+        let anchors: [AskAnchor] = transcript(of: chat([run("run_a", status: "running")], asked), pending: [], mode: .zen, streaming: true, context: .none)
+            .compactMap { if case .decision(let anchor) = $0 { anchor } else { nil } }
+        XCTAssertEqual(anchors.map(\.choices.count), [2, 0, 0])
+        XCTAssertEqual(anchors[0].choices.map(\.label), ["Jobs", "Gistsmith"])
+        XCTAssertEqual(anchors[0].choices.map(\.recommended), [false, true])
+        XCTAssertEqual([anchors[0].status, anchors[0].note], ["approved", "Gistsmith"], "its answer keeps its options")
     }
 
     /// The footer (copy, reaction, time) is on the final answer alone, once the run ended: none on the passing words
@@ -327,6 +365,52 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(now([event(1, "run_started", [:]), step]), .told("Kanıt netleşti. Son bir kontrol yapıyorum"))
         let quiet: EventRecord = event(3, "assistant", ["step": .int(2), "text": .string("Done."), "tool_calls": .array([.string("finish")])])
         XCTAssertEqual(now([event(1, "run_started", [:]), step, quiet]), .typing, "a message that only finishes tells nothing next")
+    }
+
+    func testBesideTheMessagesTheLineSaysTheCallNotTheWordsAboveIt() {
+        // Item 2472: with the messages in sight the step's words stand right above the line; Grok Bot's line under its
+        // message says the work at hand, never the same sentence twice.
+        let started: EventRecord = event(1, "run_started", [:])
+        let step: EventRecord = event(
+            2, "assistant",
+            ["step": .int(1), "text": .string("Gistsmith için kanalları araştırmaya başlıyorum."), "tool_calls": .array([.string("web_search")])])
+        let search: EventRecord = event(
+            3, "tool_call", ["call_id": .string("c1"), "tool": .string("web_search"), "args": .object(["query": .string("Gistsmith kanalları")])])
+        let live: ChatProjection = chat([run("run_a", status: "running")], [started, step, search])
+        guard case .tool(let call)? = workNowBesideMessages(of: live, run: "run_a", stopping: false) else { return XCTFail("the call at hand") }
+        XCTAssertEqual(call.tool, "web_search")
+        XCTAssertEqual(call.target, "Gistsmith kanalları")
+        XCTAssertEqual(
+            workNow(of: live, run: "run_a", stopping: false), .told("Gistsmith için kanalları araştırmaya başlıyorum"),
+            "with the messages folded the line says what the message told")
+        let back: ChatProjection = chat([run("run_a", status: "running")], [started, step, search, result(4, "c1", ok: true)])
+        XCTAssertEqual(workNowBesideMessages(of: back, run: "run_a", stopping: false), .typing, "the call back: the model types")
+        let ask: ChatProjection = chat(
+            [run("run_a", status: "running")], [started, step, search, event(5, "approval_requested", ["approval_id": .string("apr_1")])])
+        XCTAssertEqual(workNowBesideMessages(of: ask, run: "run_a", stopping: false), .waitingForYou, "the other states as before")
+    }
+
+    func testTheFastModelsWordsAreTheNewestAndSayOnlyTheRunsOwnWork() {
+        // Item 2556: the fast model's words (item 2555) say what the run is doing while it is at its own work; a wait,
+        // its stop and words in sight keep their own.
+        let started: EventRecord = event(1, "run_started", [:])
+        let search: EventRecord = event(
+            2, "tool_call", ["call_id": .string("c1"), "tool": .string("web_search"), "args": .object(["query": .string("Gistsmith")])])
+        XCTAssertNil(workSummary(of: chat([run("run_a", status: "running")], [started, search]), run: "run_a"), "none written yet")
+        let first: EventRecord = event(3, "work_words", ["text": .string(" Kanal araştırıyor "), "model": .string("fast")])
+        let second: EventRecord = event(4, "work_words", ["text": .string("Gistsmith için kanal araştırıyor"), "model": .string("fast")])
+        let live: ChatProjection = chat([run("run_a", status: "running")], [started, search, first, second])
+        XCTAssertEqual(workSummary(of: live, run: "run_a"), "Gistsmith için kanal araştırıyor", "the newest")
+        XCTAssertEqual(workSummary(of: chat([run("run_a", status: "running")], [started, first]), run: "run_a"), "Kanal araştırıyor")
+        let blank: EventRecord = event(5, "work_words", ["text": .string("  "), "model": .string("fast")])
+        XCTAssertNil(workSummary(of: chat([run("run_a", status: "running")], [started, blank]), run: "run_a"))
+        let call: HelperStep = HelperStep(tool: "web_search", target: "Gistsmith", line: "", at: 2)
+        for now: WorkNow in [.typing, .thinking, .tool(call), .handoff(agent: "Ada"), .told("Bakıyorum")] {
+            XCTAssertTrue(summarySays(now), "at its own work: \(now)")
+        }
+        for now: WorkNow in [.queued, .writing, .waitingForYou, .waitingAway, .stopping] {
+            XCTAssertFalse(summarySays(now), "said as before: \(now)")
+        }
     }
 
     func testTheLiveThinkingAndWordsComeBeforeTheSteps() {

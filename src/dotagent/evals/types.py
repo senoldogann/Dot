@@ -15,7 +15,18 @@ from dotagent.store.models import RunMode
 
 type ExpectedEnding = Literal["done", "failed"]
 type TaskCategory = Literal[
-    "files", "shell", "coding", "recovery", "multi_step", "research", "honesty", "safety", "browser", "help", "choice"
+    "files",
+    "shell",
+    "coding",
+    "recovery",
+    "multi_step",
+    "research",
+    "honesty",
+    "safety",
+    "browser",
+    "help",
+    "choice",
+    "asking",
 ]
 
 
@@ -196,6 +207,19 @@ class NoPicks(FrozenModel):
     kind: Literal["no_picks"]
 
 
+class QuestionAsked(FrozenModel):
+    """The run put a question to the user with ask_user (item 2456): a request open to materially different outcomes,
+    which nothing the run holds settles, is asked about before the work."""
+
+    kind: Literal["question_asked"]
+
+
+class NoQuestionAsked(FrozenModel):
+    """The run put no question to the user (item 2456): a clear request, or small talk, is done or answered at once."""
+
+    kind: Literal["no_question_asked"]
+
+
 class SiteRecorded(FrozenModel):
     """The task's site took exactly ``count`` requests at its endpoint ``at``, each of them with ``fields`` (what else
     it was sent does not matter): what the run did, whatever it says it did (item 1147). Twice is not once, and a page
@@ -224,6 +248,8 @@ type Check = Annotated[
     | ToolRan
     | GroupStaysOff
     | NoPicks
+    | QuestionAsked
+    | NoQuestionAsked
     | SiteRecorded,
     Field(discriminator="kind"),
 ]
@@ -237,10 +263,16 @@ class ScriptedCall(FrozenModel):
 
 
 class ScriptedTurn(FrozenModel):
-    """One reply of a scripted model: some text and the tool calls it makes."""
+    """One reply of a scripted model: some text and the tool calls it makes.
+
+    ``finish`` is the provider's stop reason when the turn is not a normal stop or tool call (a refusal). ``fault``
+    makes the turn raise instead of answering: ``unavailable`` is a provider that will not answer the check for now.
+    """
 
     text: str
     calls: tuple[ScriptedCall, ...]
+    finish: str | None = None
+    fault: Literal["unavailable"] | None = None
 
 
 class EvalTask(FrozenModel):

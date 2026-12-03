@@ -152,7 +152,11 @@ export function draftCard(initial, changed) {
       el(
         "div",
         { class: "draft-fields" },
-        mailbox === null ? null : field(t("drafts.from"), t("drafts.fromMailbox", { account: mailbox.account, name: mailbox.name })),
+        mailbox !== null
+          ? field(t("drafts.from"), t("drafts.fromMailbox", { account: mailbox.account, name: mailbox.name }))
+          : mail
+            ? field(t("drafts.from"), t("drafts.fromMail"))
+            : null,
         field("To", draft.to.join(", ")),
         mail && draft.cc.length > 0 ? field("Cc", draft.cc.join(", ")) : null,
         mail ? field(t("drafts.subject"), draft.subject) : null,

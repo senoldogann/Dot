@@ -10,6 +10,7 @@ import { followSeen, PHONE, setSidebarOpen, sidebarOpen, trackScrolled, trackSta
 import { installShortcuts, requestCompose } from "./shortcuts.js";
 import { createConnectionLine } from "./connectionline.js";
 import { buildSidebar } from "./sidebar.js";
+import { installSidebarResize } from "./sidebarresize.js";
 import { stageTitleSlot, stageToolsSlot } from "./stage.js";
 import { SCHEMES, chooseScheme, nextScheme } from "./theme.js";
 import { attempt, toast } from "./ui.js";
@@ -195,6 +196,7 @@ export function buildShell({ homeRoute }) {
   const stopFollowing = followSeen();
   const scrim = el("div", { class: "scrim", onclick: closeToOpener });
   const frame = el("div", { class: "shell" }, sidebar.element, scrim, stage);
+  const resize = installSidebarResize(frame, sidebar.element);
 
   function isOpen() {
     return narrow ? drawer : docked;
@@ -205,6 +207,7 @@ export function buildShell({ homeRoute }) {
     frame.dataset.nav = narrow ? "drawer" : "docked";
     frame.dataset.sidebar = open ? "open" : "closed";
     sidebar.element.inert = !open;
+    if (narrow || !open) resize.cancelDrag();
     stage.inert = narrow && open;
     opener.hidden = open;
     paintOpener();
@@ -314,6 +317,7 @@ export function buildShell({ homeRoute }) {
       stopFollowing();
       stopScrollLine();
       link.dispose();
+      resize.dispose();
       sidebar.dispose();
     },
   };

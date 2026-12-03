@@ -45,8 +45,9 @@ _SLOW_REST_S: float = 8.0
 # navigation is pending, and allowed, until then. A blocked host itself is refused as it is asked, so a navigation to it
 # is never pending: its refusal raced the wait it is about. The wait the test makes, and when the answer comes after it.
 _HELD_REDIRECT: threading.Event = threading.Event()
-# /leave-when-told answers once the test lets it (``_LEAVE``), and /to-blocked leaves then: a timer of 0.9 s fired while
-# a slow runner's click still settled, which then waited for the navigation it had set off, the refusal with it.
+# /leave-when-told answers once the test lets it (``_LEAVE``), and /to-blocked and /leaving leave then: a timer of 0.9 s
+# fired while a slow runner's click still settled, which then waited for the navigation it had set off, the refusal with
+# it, or showed the page it went to, so that the wait after it had nothing new to show.
 _LEAVE: threading.Event = threading.Event()
 # /busy-when-told answers once the test lets it (``_BUSY``), and /busy then holds its main thread (item 1134).
 _BUSY: threading.Event = threading.Event()
@@ -257,10 +258,9 @@ setTimeout(tick, 1500)</script>""",
   document.body.append(d) }, 900)">Pay</button>
 <button onclick="setTimeout(() => { const d = document.createElement('div'); d.setAttribute('role', 'dialog');
   d.innerHTML = '<p>Order placed</p>'; document.body.append(d) }, 900)">Order</button>""",
-    # The page leaves 0.9 s after the click (past the watch of a click's effect, item 739), for one whose end comes
-    # only after _SLOW_REST_S.
+    # The page leaves once the test says so after the click, for one whose end comes only after _SLOW_REST_S.
     "/leaving": """<!doctype html><title>Leaving</title>
-<button onclick="setTimeout(() => { location.href = '/half-page' }, 900)">Leave</button>""",
+<button onclick="fetch('/leave-when-told').then(() => { location.href = '/half-page' })">Leave</button>""",
     # The page leaves once the test says so after the click, for one whose answer, held, sends it on to another host.
     "/to-blocked": """<!doctype html><title>Leaving</title>
 <button onclick="fetch('/leave-when-told').then(() => { location.href = '/held-redirect' })">Leave</button>""",
@@ -1088,7 +1088,10 @@ async def test_a_wait_that_times_out_while_a_page_still_loads_shows_it_without_w
     browser: BrowserSession, site: str
 ) -> None:
     view: PageView = await browser.open_url("wait-leaving", f"{site}/leaving", True)
+    _LEAVE.clear()
     await act(browser, "wait-leaving", [Step(action="click", ref=ref_of(view.body, 'button "Leave"'))], False)
+    # The click has returned: the page leaves now, during the wait, for one still loading when the wait ends.
+    _LEAVE.set()
     started: float = time.monotonic()
     wait: TextWait = await browser.wait_text("wait-leaving", "Arrived", 1.5, True)
     took: float = time.monotonic() - started

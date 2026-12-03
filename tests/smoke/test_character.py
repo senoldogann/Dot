@@ -11,6 +11,7 @@ from typing import Literal
 import httpx
 import pytest
 import pytest_asyncio
+from dot_opened import dot_opened
 from playwright.async_api import Browser, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
@@ -130,13 +131,28 @@ async def _open(browser: Browser, client: httpx.AsyncClient, reduced: bool, sche
     assert port is not None
     # Signing in stores the token; the gallery is then one route away.
     await page.goto(ui_url(host, port, TOKEN))
+    await dot_opened(page)
     await page.goto(f"http://{host}:{port}/#/controls")
     await page.evaluate("(scheme) => { document.documentElement.dataset.scheme = scheme; }", scheme)
     # The gallery's characters, not the faces of the sidebar's bots (item 2256).
     await expect(page.locator("main .character")).to_have_count(SHAPES + EXPRESSIONS + COLOURS + ANIMATIONS + FACES)
     # The moving faces in sight: one out of sight is not drawn (item 2321), and they sit below the gallery's fold.
     await page.locator(".character[data-animation='orbit']").scroll_into_view_if_needed()
+    if not reduced:
+        await _drawn_once_in_sight(page)
     return page
+
+
+async def _drawn_once_in_sight(page: Page) -> None:
+    """Wait until the ticker draws the moving faces scrolled into sight. The page's observer of what is in sight says
+    so a frame or more after the scroll, and until then holds the faces it found below the fold still (item 2321): on
+    a runner that draws 17 frames a second the ticker was read before it (run 46935173156). A poll of the page, since
+    its script rules (`script-src 'self'`) stop Playwright's own wait for a function."""
+    for _ in range(50):
+        if await page.evaluate(_TICKER):
+            return
+        await page.wait_for_timeout(100)
+    raise AssertionError("the moving faces scrolled into sight were not drawn within 5 s")
 
 
 async def _path_moves(page: Page, selector: str) -> bool:
@@ -258,6 +274,7 @@ async def test_dots_look_card_previews_the_pick_under_reduced_motion(
     port: int | None = client.base_url.port
     assert port is not None
     await page.goto(ui_url(host, port, TOKEN))
+    await dot_opened(page)
     # The note under "Faces that move" (Settings › Appearance) says the system reduces motion (item 107).
     await page.goto(f"http://{host}:{port}/#/settings/appearance")
     await expect(page.locator("[data-reduced-motion]")).to_be_visible()

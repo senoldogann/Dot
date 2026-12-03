@@ -293,7 +293,7 @@ def test_the_prompt_tells_the_model_how_its_questions_are_answered() -> None:
 def test_the_prompt_keeps_the_model_from_asking_permission_for_an_action() -> None:
     modes: tuple[ApprovalMode, ...] = ("ask", "auto", "yolo")
     for mode in modes:
-        assert "Never use it to ask permission for an action" in _prompt(mode, False), mode
+        assert "Never use ask_user to ask permission for an action" in _prompt(mode, False), mode
 
 
 def test_a_run_that_hesitates_over_what_it_was_asked_says_so_at_once() -> None:

@@ -1,7 +1,6 @@
 // Dot's computer: the page of the run's browser as Chrome paints it, and the handover of that browser to the reader.
-// Nothing is cast while the view is closed or the page is out of sight, and a view whose stream broke comes back by
-// itself (`watchInView`); the card is shown for a run that is going on and keeps its last frame once the run has ended,
-// when Watch goes too (there is no page left to watch). On a phone it also opens over the whole page (item 298), and
+// The chat previews fresh frames only; Watch and the full-screen viewer can hold the last picture.
+// On a phone the card also opens over the whole page (item 298), and
 // "Use it here" uses the page from this screen while the reader holds the run (item 475). Zoom, or a tap on the page
 // where it is only watched, opens the view in the full-screen viewer, live (item 1071): two fingers, a double tap or −
 // and + zoom it, to read a page's small print on a phone.
@@ -29,6 +28,7 @@ const EMPTY_STATES = {
 
 // The address of a frame of the owner's iPhone (item 2334): the app in front, by its bundle id.
 const IPHONE_PREFIX = "iphone://";
+const FRAME_FRESH_MS = 5000;
 
 /** What the view says it shows: a page's address, or "iPhone · <app>" while the run holds the owner's iPhone. */
 function shownAddress(url) {
@@ -44,13 +44,15 @@ function shownAddress(url) {
  * stream stops with the run), `openFull()` (show it over the whole page, the button of a phone's bar), `useHere()`
  * (hold the run and use its page from this screen, item 475) and `dispose()`.
  */
-export function createComputer({ runId, active, elsewhere, held, name, sizes }) {
+export function createComputer({ runId, active, elsewhere, held, name, sizes, onPreviewStart, onPreviewEnd }) {
   let isActive = active;
   let isElsewhere = elsewhere;
   let isHeld = held;
   let hasPage = false;
   let controller = null;
   let objectUrl = null;
+  let expiry = null;
+  let watchingManually = false;
 
   const image = el("img", { class: "computer-image", alt: t("computer.thePageOfDotS"), hidden: true });
   const emptyMark = el("span", { class: "computer-empty-mark", "aria-hidden": "true" });
@@ -82,7 +84,7 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
   const actions = el("span", { class: "computer-actions" }, ...(coarse ? [useButton, handButton] : [handButton, useButton]));
   const pill = el("div", { class: "computer-pill" }, icon("hand"), who, actions, controlNote);
   let control = null;
-  const watchButton = el("button", { class: "btn ghost sm", type: "button", "aria-pressed": "false", onclick: () => (controller === null ? start() : stop()) });
+  const watchButton = el("button", { class: "btn ghost sm", type: "button", "aria-pressed": "false", onclick: () => (controller === null ? watch() : closeWatch()) });
   // A section of the panel: the watch button sits beside the title, and the toolbar under it says where the browser is.
   const card = panelSection({
     id: "run-computer",
@@ -137,9 +139,50 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
     image.hidden = false;
     empty.hidden = true;
     address.textContent = shownAddress(frame.url);
+    address.hidden = false;
+    const wasFresh = expiry !== null;
+    clearTimeout(expiry);
+    expiry = setTimeout(expirePreview, FRAME_FRESH_MS);
+    if (!wasFresh && !watchingManually && full === null && zoomed === null) {
+      onPreviewStart();
+    }
     if (first) {
       paint();
     }
+  }
+
+  function expirePreview() {
+    if (expiry !== null) {
+      clearTimeout(expiry);
+      expiry = null;
+      onPreviewEnd();
+    }
+    // A view the reader opened keeps its last frame, including for zoom and remote control.
+    if (!watchingManually && full === null && zoomed === null) {
+      image.hidden = true;
+      empty.hidden = false;
+      address.hidden = true;
+      paint();
+    }
+  }
+
+  function revealLastFrame() {
+    if (objectUrl !== null) {
+      image.hidden = false;
+      empty.hidden = true;
+      address.hidden = false;
+    }
+  }
+
+  function watch() {
+    watchingManually = true;
+    revealLastFrame();
+    start();
+  }
+
+  function closeWatch() {
+    watchingManually = true;
+    stop();
   }
 
   // The view over the whole screen, zoomed (item 1071): the page as it is drawn, frame by frame, until it is closed.
@@ -158,6 +201,9 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
         zoomed = null;
         zoomDialog = null;
         zoomButton.focus({ preventScroll: true });
+        if (expiry === null) {
+          expirePreview();
+        }
       },
     });
   }
@@ -181,8 +227,13 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
           path: `/runs/${encodeURIComponent(runId)}/screencast`,
           signal,
           onMessage: (message) => {
+            if (signal.aborted) {
+              return;
+            }
             if (message.event === "frame") {
               show(message.data);
+            } else if (message.event === "cast_idle") {
+              expirePreview();
             }
           },
         });
@@ -193,8 +244,9 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
       } finally {
         if (controller !== null && controller.signal === signal) {
           controller = null;
+          expirePreview();
+          paint();
         }
-        paint();
       }
     })();
   }
@@ -204,6 +256,7 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
       controller.abort();
       controller = null;
     }
+    expirePreview();
     paint();
   }
 
@@ -310,7 +363,9 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
     document.body.append(dialog);
     dialog.showModal();
     closeButton.focus();
+    revealLastFrame();
     start();
+    paint();
   }
 
   function closeFull() {
@@ -323,6 +378,9 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
     full = null;
     home.insertBefore(element, next);
     dialog.remove();
+    if (expiry === null) {
+      expirePreview();
+    }
   }
 
   paint();
@@ -333,7 +391,9 @@ export function createComputer({ runId, active, elsewhere, held, name, sizes }) 
     /** The run's browser has a page (its first browser step): the view starts by itself while the run works. */
     notePage() {
       hasPage = true;
-      start();
+      if (!watchingManually) {
+        start();
+      }
     },
     setHeld(flag) {
       isHeld = flag;

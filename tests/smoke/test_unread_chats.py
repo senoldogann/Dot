@@ -34,7 +34,7 @@ PHOTOS: str = "Sort the photos."
 FOLDERS: str = "Name the folders."
 SHELVES: str = "Label the shelves."
 # The menu of a read chat whose run is over.
-_MENU: list[str] = ["Pin", "Mark unread", "Rename", "Copy link", "Select", "Delete"]
+_MENU: list[str] = ["Pin", "Mark unread", "Rename", "Copy link", "Select", "Hide", "Delete"]
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 # Four runs, each finished at its first step.
 _RUNS: int = 4

@@ -532,18 +532,26 @@ class DeleteThreadsRequest(FrozenModel):
 
 
 class ThreadChange(FrozenModel):
-    """What the owner changes on a chat: from its menu (item 130), its name, its pin, or whether it is seen (item 131);
-    from its composer, the choices its next follow-up starts with (item 199). One of them at least."""
+    """What the owner changes on a chat: from its menu (item 130), its name, its pin, whether it is seen (item 131) or
+    hidden from the lists (item 2465); from its composer, the choices its next follow-up starts with (item 199). One of
+    them at least."""
 
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=_NAME_CHARS)] | None = None
     pinned: StrictBool | None = None
     seen: StrictBool | None = None
+    hidden: StrictBool | None = None
     choices: ChatChoices | None = None
 
     @model_validator(mode="after")
     def _something(self) -> Self:
-        if self.title is None and self.pinned is None and self.seen is None and self.choices is None:
-            raise ValueError("a change of a chat names its title, its pin, whether it is seen or its choices")
+        if (
+            self.title is None
+            and self.pinned is None
+            and self.seen is None
+            and self.hidden is None
+            and self.choices is None
+        ):
+            raise ValueError("a change of a chat names its title, its pin, whether it is seen or hidden, or choices")
         return self
 
 
@@ -2305,7 +2313,7 @@ class McpServerView(FrozenModel):
     its URL or its command. ``state``: its tools are offered to runs (``ready``, with ``tools``, their names on the
     server), it was left out (``error`` says why), it is switched off in the config, or Dot tries it now, waiting for
     the owner to sign in on ``link`` (``signing_in``). ``signs_in``: Dot signs in to it with the owner's account, and
-    Sign in again renews that. ``mark``: its service's, the one the service's tile wears (item 477), ``None`` for a
+    Authorize renews that. ``mark``: its service's, the one the service's tile wears (item 477), ``None`` for a
     server of no service (Dot's own icon, item 581). ``picks_tools``: the owner may choose on the page which of its
     tools to offer (``allow``): of one that runs, to cut its tools down, and of one left out with an allow list, to
     choose the list again."""
@@ -2382,6 +2390,8 @@ class McpServiceView(FrozenModel):
     added: bool
     # How to make the OAuth client the service signs in with (item 2111); ``None`` for one that registers its own.
     setup: str | None = None
+    # A paired phone may add it and sign in to it (item 2459, :func:`dotagent.mcp.catalogue.phone_may_add`).
+    phone: bool = False
 
 
 class McpServersView(FrozenModel):
@@ -2401,15 +2411,21 @@ class McpClientAdd(FrozenModel):
     scopes: tuple[str, ...]
 
 
+# Where the browser that signed in to a server is sent once its code is back (item 2459): Dot's page of how it came
+# out, or Dot Next's own address, which ends the app's sign-in sheet.
+type McpBack = Literal["page", "app"]
+
+
 class McpServerAdd(FrozenModel):
     """``POST /mcp/servers``: a service of the catalogue (``service``), or a server by ``name`` and ``address``, a URL
     (over SSE when its path ends in ``/sse``, else streamable HTTP) or a command line. ``origin`` is the page's own
-    origin, where the authorization server sends the browser back after a sign-in."""
+    origin, where the authorization server sends the browser back after a sign-in; ``back``, where Dot sends it on."""
 
     service: str | None
     name: str | None
     address: str | None
     origin: str
+    back: McpBack = "page"
     # The values of the service's secrets, by name (item 408): kept in Dot's ``.env``, never in the record.
     secrets: dict[str, str] = Field(default_factory=dict)
     # An OAuth client the owner registered for a server added by its address (item 2111).
@@ -2417,9 +2433,11 @@ class McpServerAdd(FrozenModel):
 
 
 class McpReconnect(FrozenModel):
-    """``POST /mcp/servers/{name}/connect``: the page's own origin, as in :class:`McpServerAdd`."""
+    """``POST /mcp/servers/{name}/connect``: the page's own origin and where the browser goes on, as in
+    :class:`McpServerAdd`."""
 
     origin: str
+    back: McpBack = "page"
 
 
 class McpReadOnly(FrozenModel):

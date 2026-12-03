@@ -4,7 +4,8 @@
 // Working (with a count and a fold), then the days; in a dock that keeps its place, Settled (the chats resting past a
 // week, folded); and, at the foot, four small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545), the Mac's screen live
 // and the models. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
-// wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it and deletes it (several
+// wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it, hides it (item 2465: under Hidden at the foot,
+// a phone's swipe to the left too) and deletes it (several
 // can be deleted at once); the pinned chats come first, under Pinned.
 // A chat whose latest run ended after it was last seen is unread (item 131): an accent dot, until it is opened, or Mark
 // read. Each chat stands once (item 202): a chat at work stands under Working, counting the runs it delegated (item 507),
@@ -45,6 +46,8 @@ import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onStreamBack, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
+import { isHiddenBot, isHiddenChat } from "./hiding.js";
+import { swipeToAct } from "./rowswipe.js";
 
 // The chats listed at first, the step by which "Show older chats" lists more, and the most the API lists at once.
 const LIST_LIMIT = 200;
@@ -66,7 +69,7 @@ const WAITS_WORDS = t("side.needsYou");
 const DAY_LABELS = [t("side.today"), t("side.yesterday"), t("side.week"), t("side.older")];
 // Where Connect apps leads (item 545): the services' page of the settings (its address was under Customize until item 1336).
 const CONNECTORS_PATH = "#/settings/connectors";
-// Which sections at the foot the owner folded, by their ids (`work`, `agents`, `reviews`, `imessage`), kept between visits; a fold of
+// Which sections at the foot the owner folded, by their ids (`work`, `agents`, `imessage`), kept between visits; a fold of
 // `chats`, `initiative` or `schedule` kept from before item 855, or of `waiting` or `working` from before item 836,
 // whose groups no longer fold, is not read.
 const FOLDS_KEY = "dot.sideFolds";
@@ -79,12 +82,12 @@ const DAY_KEYS = ["today", "yesterday", "week", "older"];
 // router makes the thread): the section's name and whether it starts folded. Dot's own work, the chats of its own
 // initiative and of its schedules, is one (item 855, after "On its own" and "Scheduled" of their own, items 822 and
 // 827), folded until the owner opens it; the agents' chats, one an agent, the work Dot sends them, another (item 1082:
-// the owner found the list full of them); the code reviews of the pre-push hook another; iMessage's another. A thread of any other source is a chat among the days.
+// the owner found the list full of them); iMessage's another. The code reviews of the pre-push hook and the helpers' chats
+// are in no list (item 2464): the daemon leaves them out. A thread of any other source is a chat among the days.
 // No label has a mark, so that it stands where the days' labels do (items 827, 828 and 855).
 const CHANNEL_SECTIONS = {
   work: { label: t("side.dotsWork"), folded: true, sources: ["initiative", "schedule"] },
   agents: { label: t("side.agentsWork"), folded: true, sources: ["team"] },
-  reviews: { label: t("side.reviews"), folded: true, sources: ["review"] },
   imessage: { label: "iMessage", folded: false, sources: ["imessage"] },
 };
 // The sections of the dock at the foot of the list (the rows of the reference app's sidebar): what works and waits, and the chats
@@ -92,6 +95,11 @@ const CHANNEL_SECTIONS = {
 // `working` or `waiting` kept from before item 836 is never read as theirs.
 const DOCK_KEY = "dock";
 const SETTLED = { label: t("side.settled"), folded: true };
+// The chats and the bots the owner hid (item 2465): a fold of each at the foot of its list, folded until opened. A chat
+// or a bot that waits for the owner stands in sight whatever its flag.
+const HIDDEN = { label: t("side.hidden"), folded: true };
+const HIDDEN_KEY = "hidden";
+const HIDDEN_BOTS_KEY = "hiddenBots";
 const SECTION_OF_SOURCE = new Map(Object.entries(CHANNEL_SECTIONS).flatMap(([id, section]) => section.sources.map((source) => [source, id])));
 // What a status dot means, for screen readers; a chat whose latest run is done or cancelled shows no dot and needs no word.
 const STATUS_WORD = {
@@ -669,7 +677,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const chatIsOpen = (chat) => chat.id === routeThreadId;
   // Whether a section is folded: as the owner left it, else as it starts (item 822: Dot's own work starts folded).
   function isFolded(key) {
-    return folds[key] ?? (key === "settled" ? SETTLED.folded : CHANNEL_SECTIONS[key]?.folded) ?? false;
+    return folds[key] ?? (key === "settled" ? SETTLED.folded : key === HIDDEN_KEY || key === HIDDEN_BOTS_KEY ? HIDDEN.folded : CHANNEL_SECTIONS[key]?.folded) ?? false;
   }
   function toggleFold(key) {
     folds = { ...folds, [key]: !isFolded(key) };
@@ -785,6 +793,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // The owner's agents as `GET /agents` last gave them, Dot first and the others the conversation that moved last first.
   let agentList = [];
   let facesTicket = 0;
+  // The newest reading of the agents (`loadFaces`).
+  let facesReading = Promise.resolve();
   let agentsNamed = null;
   let agentsLooked = null;
   // The group chats' faces as last drawn: none before the first reading, so that a home with no team draws its rows once.
@@ -884,8 +894,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     openMenu({ label: t("sidebar.yourAgents"), items, at: { x: box.left, y: box.bottom + 4 }, back: agentsButton, button: agentsButton });
   }
 
-  async function loadFaces() {
-    const mine = ++facesTicket;
+  /** Read the agents and the group chats and draw them; what it gives settles once the newest reading has drawn. */
+  function loadFaces() {
+    const reading = readFaces(++facesTicket);
+    facesReading = reading;
+    return reading;
+  }
+
+  async function readFaces(mine) {
     let found;
     // The group chats are read beside the bots and are not needed for them: a list of teams that fails leaves the bots
     // (as the Agents page reads them apart, views/agents.js), its rows wait for the next reading.
@@ -901,7 +917,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     const read = await teamsRead;
     const teams = read ?? teamList;
-    if (!disposed && mine === facesTicket) {
+    if (!disposed && mine !== facesTicket) {
+      // A newer reading began while this one was on its way, and only the newest draws: who waits on this one waits on
+      // that one, so that the bots menu, which reads them as it opens, opens with them as they are and not with the list
+      // of before its press, an entry that led to a chat's page or to an older chat (item 2471).
+      await facesReading;
+      return;
+    }
+    if (!disposed) {
       teamList = teams;
       const entries = teamEntries(teams, [], new Set());
       const marks = JSON.stringify(entries.map((team) => [team.id, team.members]));
@@ -948,6 +971,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       openTeam ?? (leadsTeam ? open.actor_id : null),
       folded,
       isOpened("bots"),
+      isFolded(HIDDEN_BOTS_KEY),
     ]);
     if (shown === botsShown) {
       return;
@@ -959,12 +983,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       return;
     }
     const currentTeam = openTeam ?? (leadsTeam ? open.actor_id : null);
-    const [dot, ...others] = bots;
+    const [dot, ...rest] = bots;
+    // The bots the owner hid stand under their own Hidden fold, under the others (item 2465).
+    const others = rest.filter((bot) => !isHiddenBot(bot));
+    const shelved = rest.filter(isHiddenBot);
     const recordOf = (id) => agentList.find(({ record }) => record.id === id);
     const rowOf = (entry) => {
       const summary = recordOf(entry.id);
       const row = botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
-      return withMenu(row, entry.name, () => botActions(entry));
+      const wrapped = withMenu(row, entry.name, () => botActions(entry));
+      if (entry.id !== DOT_ID) {
+        swipeToAct(wrapped, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
+      }
+      return wrapped;
     };
     const teamOf = (entry) => withMenu(teamRow(entry, ageSlot, entry.id === currentTeam, onNavigate), entry.name, () => teamActions(entry));
     // Dot, the group chats, then the other bots, three of them in sight until Show more (item 2281).
@@ -982,10 +1013,30 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         () => null,
         (entry) => (entry.group === undefined ? entry.bot.id === openBot : entry.group.id === currentTeam),
       ),
+      ...hiddenBotRows(shelved, rowOf),
     );
   }
-  // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, and Delete…
-  // with the bot's page's confirmation; Dot is never deleted. Pin and Mute are the phone's own (kept on the phone).
+  // The fold of the bots the owner hid (item 2465): "Hidden N", and their rows once it is opened.
+  function hiddenBotRows(shelved, rowOf) {
+    if (shelved.length === 0) {
+      return [];
+    }
+    const folded = isFolded(HIDDEN_BOTS_KEY);
+    const label = foldLabel("h4", folded, () => toggleFold(HIDDEN_BOTS_KEY), `${HIDDEN.label} `, el("span", { class: "side-label-count" }, String(shelved.length)));
+    label.classList.add("side-hidden-bots");
+    return [label, ...(folded ? [] : shelved.map(rowOf))];
+  }
+  // Hide a bot from the list, or bring it back (item 2465): its schedules, watchers and runs go on, which the toast says.
+  async function hideBot(entry, hidden) {
+    await api.post(`/agents/${entry.id}/${hidden ? "hide" : "unhide"}`, {});
+    if (hidden) {
+      toast("ok", t("sidebar.botHidden", { name: entry.name }), { label: t("run.undo"), run: () => attempt(() => hideBot(entry, false)) });
+    } else {
+      toast("ok", t("sidebar.botShown", { name: entry.name }));
+    }
+  }
+  // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, Hide or
+  // Unhide (item 2465), and Delete… with the bot's page's confirmation; Dot is never hidden or deleted. Pin and Mute are the phone's own (kept on the phone).
   /** @returns {Array<import("./menu.js").MenuEntry>} */
   function botActions(entry) {
     /** @type {Array<import("./menu.js").MenuEntry>} */
@@ -995,7 +1046,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     return [
       ...read,
-      ...(read.length === 0 ? [] : /** @type {Array<import("./menu.js").MenuEntry>} */ (["separator"])),
+      entry.hidden
+        ? { label: t("sidebar.unhideRow"), icon: "eye", run: () => attempt(() => hideBot(entry, false)) }
+        : { label: t("sidebar.hideRow"), icon: "eyeOff", run: () => attempt(() => hideBot(entry, true)) },
+      /** @type {import("./menu.js").MenuEntry} */ ("separator"),
       {
         label: t("sidebar.deleteAsk"),
         icon: "trash",
@@ -1062,9 +1116,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return above.has(chat.id);
   }
 
-  // The chats of the list: every chat but those that stand above it.
+  // The chats of the list: every chat but those that stand above it, and those the owner hid (item 2465).
   function shownChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && matchesQuery(chat, needle));
+    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && !hiddenHere(chat) && matchesQuery(chat, needle));
+  }
+
+  // The chats under Hidden, at the foot of the list (item 2465): those the owner hid that wait for nothing of theirs.
+  function hiddenChats() {
+    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && matchesQuery(chat, needle));
+  }
+
+  // A chat the owner hid stands under Hidden unless its run waits for them (it is above the list then, or about to be).
+  function hiddenHere(chat) {
+    return isHiddenChat(chat) && chat.latest_status !== "blocked";
   }
 
   function markCurrent() {
@@ -1268,11 +1332,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const channelChats = shown.filter((chat) => channelOf(chat) !== null);
     const own = shown.filter((chat) => channelOf(chat) === null);
     const { groups, settled } = groupChats(own, new Date());
-    const ids = paintChannels(channelChats);
+    const hidden = hiddenChats();
+    const ids = paintChannels(channelChats, hidden);
     ids.push(...paintSettled(settled));
     pruneSections(ids);
     if (groups.length === 0) {
-      list.replaceChildren(activityNav, ...emptyNote(channelChats.length > 0 || settled.length > 0), ...olderNote());
+      list.replaceChildren(activityNav, ...emptyNote(channelChats.length > 0 || settled.length > 0 || hidden.length > 0), ...olderNote());
       pruneKept(shown);
       return;
     }
@@ -1315,7 +1380,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   function sectionLabel(id) {
     let kept = keptLabels.get(id);
     if (kept === undefined) {
-      const words = id === "settled" ? SETTLED.label : CHANNEL_SECTIONS[id].label;
+      const words = id === "settled" ? SETTLED.label : id === HIDDEN_KEY ? HIDDEN.label : CHANNEL_SECTIONS[id].label;
       const count = el("span", { class: "side-label-count" });
       const unread = el("span", { class: "side-label-dot", role: "img", "aria-label": t("sidebar.unread"), hidden: true });
       kept = { count, unread, label: foldLabel("h3", false, () => toggleFold(id), `${words} `, unread, count) };
@@ -1353,9 +1418,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return keptEntry(chat);
   }
 
-  // The sections of the channels' chats, at the foot of the list (item 619): each has its label and its chats' rows. The
-  // ids of those painted are returned.
-  function paintChannels(channelChats) {
+  // The sections of the channels' chats, at the foot of the list (item 619), then Hidden, the chats the owner hid (item
+  // 2465): each has its label and its chats' rows. The ids of those painted are returned.
+  function paintChannels(channelChats, hidden) {
     const sections = [];
     for (const id of Object.keys(CHANNEL_SECTIONS)) {
       const section = paintSection(
@@ -1366,6 +1431,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       if (section !== null) {
         sections.push(section);
       }
+    }
+    const shelf = paintSection(HIDDEN_KEY, hidden, isFolded(HIDDEN_KEY));
+    if (shelf !== null) {
+      sections.push(shelf);
     }
     keepChildren(channelsNav, sections);
     return sections.map((section) => section.dataset.channel);
@@ -1392,8 +1461,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   function keptEntry(chat) {
     const family = work.pinned.get(chat.id) ?? null;
     // What waits of it is in the key: a pinned chat whose step was answered, or that gained one, is drawn anew (the
-    // pre-push review of item 836).
-    const key = JSON.stringify([chat, family, waits.byChat.get(chat.id) ?? null, agentOf(chat).name]);
+    // pre-push review of item 836); so are the helpers its run waits on and what works for it in the background
+    // (`GET /threads/view`, item 2010), which can come after the list was drawn (item 2446).
+    const key = JSON.stringify([chat, family, waits.byChat.get(chat.id) ?? null, waitsByChat.get(chat.id) ?? null, agentOf(chat).name]);
     const kept = keptRows.get(chat.id);
     if (kept !== undefined && kept.key === key) {
       rowNodes.set(chat.id, kept.link);
@@ -1524,6 +1594,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       }
     });
     const row = el("div", { class: "side-chat", "data-chat": chat.id }, link, more);
+    // On a phone a swipe to the left hides the chat, or under Hidden brings it back (item 2465): Delete is in its menu.
+    swipeToAct(row, isHiddenChat(chat) ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideChat(chat, !isHiddenChat(chat))));
     // On a phone a finger's hold opens the row's menu (item 1079), as a right-click does with a mouse.
     openOnHold(row, () => ({ label: chat.title, items: renaming === null ? chatActions(chat) : [], back: link }));
     // While the row holds the name's field, a right-click is the field's own.
@@ -1550,6 +1622,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       "separator",
       // A chat above the list, with what waits or what works, is not in it, where the chats are chosen.
       aboveTheList(chat) ? null : { label: t("sidebar.select"), icon: "squareCheck", run: () => enterSelectMode(chat.id) },
+      isHiddenChat(chat)
+        ? { label: t("sidebar.unhideRow"), icon: "eye", run: () => attempt(() => hideChat(chat, false)) }
+        : { label: t("sidebar.hideRow"), icon: "eyeOff", run: () => attempt(() => hideChat(chat, true)) },
       { label: t("sidebar.delete"), icon: "trash", danger: true, run: () => attempt(() => deleteChats([chat.id])) },
     ];
     return actions.filter((item) => item !== null);
@@ -1576,6 +1651,18 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     await api.patch(`/threads/${chat.id}`, { seen });
     await load();
     rowNodes.get(chat.id)?.focus({ preventScroll: true });
+  }
+
+  // Hide the chat from the list, or bring it back (item 2465): a flag, nothing of it goes; hidden, it can be had back at
+  // once from the toast.
+  async function hideChat(chat, hidden) {
+    await api.patch(`/threads/${chat.id}`, { hidden });
+    await load();
+    if (hidden) {
+      toast("ok", t("sidebar.chatHidden"), { label: t("run.undo"), run: () => attempt(() => hideChat(chat, false)) });
+    } else {
+      toast("ok", t("sidebar.chatShown"));
+    }
   }
 
   async function pinChat(chat, pinned) {

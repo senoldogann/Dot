@@ -39,6 +39,9 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         case resumeQueue(thread: String)
         case rename(thread: String, title: String)
         case pin(thread: String, pinned: Bool)
+        /// The chat hidden from the lists, or brought back (`PATCH /threads/{id}` `hidden`, item 2465): a flag, nothing
+        /// of it goes.
+        case hide(thread: String, hidden: Bool)
         case delete(thread: String)
         /// Several chats deleted in one request (`DELETE /threads` with their ids, item 1964): the list hides them at
         /// once and shows them again if the daemon refuses.
@@ -135,7 +138,7 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         case .message(let thread, _, _, _, _), .steer(_, let thread, _, _, _), .decision(_, _, let thread, _, _, _), .stop(_, let thread), .stopChat(let thread),
             .stopHelper(_, _, let thread), .reorder(let thread, _), .removeQueued(let thread, _), .steerQueued(let thread, _),
             .sendQueuedNow(let thread, _),
-            .editQueued(let thread, _, _, _), .resumeQueue(let thread), .rename(let thread, _), .pin(let thread, _), .delete(let thread),
+            .editQueued(let thread, _, _, _), .resumeQueue(let thread), .rename(let thread, _), .pin(let thread, _), .hide(let thread, _), .delete(let thread),
             .react(_, let thread, _, _, _), .choices(let thread, _):
             thread
         case .newChat, .deleteChats: nil

@@ -5,8 +5,8 @@ serves a REST API and a web UI (plain JavaScript modules and CSS under `src/dota
 a Tauri desktop shell in Rust (`desktop/`). It runs with the owner's rights on their Mac, so a change is judged by what
 it lets a run do as much as by how it reads.
 
-Roadmap: `ROADMAP.md` stops at item 458; for items after 458 use [roadmap/INDEX.md](roadmap/INDEX.md) (a table of every
-item, newest first, one file each under `roadmap/`).
+Roadmap: `ROADMAP.md` stops at item 458; items after 458 are one file each under `roadmap/`, and `uv run python
+scripts/roadmap_index.py` writes them as one table, newest first, in `roadmap/INDEX.md` (git does not keep it, item 2570).
 
 ## Goals and non-goals
 
@@ -35,7 +35,8 @@ compile, once). The other macOS jobs (the gate's macOS unit and smoke tests, the
 parts, ios.yml's short set) run on the push to main that merges it, each when the files changed since main was last
 green can affect it (`scripts/python_ci.py`, `scripts/browser_ci.py`, ios.yml's paths; a decision that fails runs
 everything). So `main`'s macOS run is where a break only macOS shows is seen: the issue "main is red on macOS" says
-so (item 1899), and a red `main` is fixed before anything else is merged. The owner's Dot is updated only from a
+so (item 1899), and a red `main` is fixed before anything else is merged (a browser-suite red whose failed tests
+each passed in another attempt at the commit is flaky and holds no merge, item 2477). The owner's Dot is updated only from a
 commit `uv run python scripts/main_macos_green.py check` says is green. The whole browser suite (four parallel shards,
 about half an hour) and the iPhone suite run each night and when asked (`gh workflow run browser.yml` or `ios.yml --ref <branch>`, a branch's macOS run before its pull
 request merges). `-n auto` spreads the tests over the Mac's cores.
@@ -74,7 +75,7 @@ npm run check
 [REVIEW.md](REVIEW.md) says what the code review looks for here. `.claude/hooks/pre-push-review.sh` runs that review
 before every push, through Dot on the models the owner chose in Settings › Models › Code review (`[code_review]`, read by
 `dotx review plan`; by default `claude_code:opus` of the owner's Claude plan, effort medium, then DeepSeek), in research
-mode, so it reads the code and cannot change it, in a chat under Dot's **Code reviews**; a review that no model gives a
+mode, so it reads the code and cannot change it, in a chat no list shows (a link and the chat search reach it); a review that no model gives a
 verdict on, or that runs past its time limit, stops the push with "could not be reviewed"; its header says how to install and skip
 it. That hook is the one review a change gets: `/code-review` or a review subagent is not run on top of it. A finding is fixed or answered and pushed again, and the hook reads only
 the new commits. `/security-review` runs only when a change touches a path REVIEW.md lists under "Always needs a human".
@@ -95,7 +96,7 @@ A change that takes days is many pushes, each waiting on the review and the gate
 - **A pull request carries a batch (item 541).** What a session builds goes in one branch and one pull request, so that
   the review, the gate and the merge run once: several roadmap items, each its own commit `Item N: ...` with its own
   `roadmap/<n>.md` (and `changes/<n>.md` when what Dot does changes), the numbers taken together (`scripts/next_item.py
-  3`); run `uv run python scripts/roadmap_index.py` before each commit and commit `roadmap/INDEX.md` with it (item 1317). Merge a batch with `uv run python scripts/merge_pr.py <n> rebase`, so that each item stays one commit that can be
+  3`); the roadmap's index is not committed (item 2570), so items added side by side never conflict. Merge a batch with `uv run python scripts/merge_pr.py <n> rebase`, so that each item stays one commit that can be
   reverted alone (a pull request of one item may be squashed: `squash`). Order the commits by item and say in the body which is which. Keep a part out of
   the batch when it needs the owner's look (a change under "Always needs a human" waiting on them must not hold the
   rest) or is a risk that should be reverted alone.
@@ -110,7 +111,8 @@ A change that takes days is many pushes, each waiting on the review and the gate
   macOS job, item 1886) and two pull requests that pass alone and break `main` together. A run of `main` shown as
   cancelled before it began was replaced by a newer waiting one (item 1011),
   whose run checks that merge too. A red `main` is fixed before anything else is merged: `scripts/merge_pr.py`
-  refuses to merge over it (item 2100), but the pull request whose body says `Fixes-main-red: <run id>` for a run
+  refuses to merge over it (item 2100; a browser-suite red whose failed tests all passed in another attempt at the
+  same commit does not hold merges, item 2477), but the pull request whose body says `Fixes-main-red: <run id>` for a run
   that is red now.
 - **A test a change weakens says why (item 2100).** A removed or changed assertion, a removed test, a new skip,
   xfail, rerun or raised timeout is named, file by file, in a `Test-change:` line of a commit's body, with what the old
@@ -125,11 +127,11 @@ A change that takes days is many pushes, each waiting on the review and the gate
 
 ## How much process a change needs
 
-- Small: prose only (`docs/`, `ROADMAP.md`, `roadmap/`, `CHANGELOG.md`, `changes/`, comments), or under about 50 changed
-  lines outside the
-  "Always needs a human" paths. No `PLAN.md`, no review but the pre-push hook, the checks of what changed; push it.
-  (CI still runs the whole gate for `roadmap/` and `changes/`: its item-records check is part of it, and only `docs/`
-  and the root's `*.md` skip it.)
+- Small: prose only (Markdown under `docs/` but the pages `scripts/prose_ci.py` lists, `ROADMAP.md`, `roadmap/`,
+  `CHANGELOG.md`, `changes/`, comments), or under about 50 changed lines outside the "Always needs a human" paths. No `PLAN.md`, no
+  review but the pre-push hook, the checks of what changed; push it. (CI still runs the whole gate for `roadmap/` and
+  `changes/`: its item-records check is part of it, and only the Markdown nothing in the gate reads skips it; the
+  Markdown a test or a script of the gate reads is listed in `scripts/prose_ci.py`.)
 - A roadmap or changelog entry goes in the pull request of the change it records, not in a pull request of its own,
   in files of the change's own: `roadmap/<item>.md` and `changes/<item>.md` (their READMEs say how), not in ROADMAP.md
   or CHANGELOG.md, which changes made side by side would all write at the same lines.

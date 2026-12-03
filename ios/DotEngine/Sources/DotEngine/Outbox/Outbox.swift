@@ -491,6 +491,9 @@ public actor Outbox {
         case .pin(let thread, let pinned):
             try await api.pin(thread: thread, pinned: pinned)
             return .done(item)
+        case .hide(let thread, let hidden):
+            try await api.hide(thread: thread, hidden: hidden)
+            return .done(item)
         case .delete(let thread):
             try await api.delete(threads: [thread])
             return .done(item)

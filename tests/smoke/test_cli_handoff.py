@@ -151,7 +151,7 @@ async def test_dotx_run_hands_its_run_to_the_daemon_and_prints_its_answer(
 
 
 async def test_a_review_is_handed_with_its_own_source(own_home: Path) -> None:
-    """``dotx run --review`` (the pre-push hook's) starts a run whose chat the sidebar keeps under Code reviews."""
+    """``dotx run --review`` (the pre-push hook's) starts a run whose chat is in no list of chats (item 2464)."""
     async with _daemon(own_home, [_FINISH]) as (runtime, _manager):
         assert await cmd_run(_command("ask", True)) == 0
         (run,) = await runtime.store.list_runs(10, None)
