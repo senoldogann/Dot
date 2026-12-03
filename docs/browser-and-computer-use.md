@@ -884,11 +884,13 @@ every mode but `yolo` (item 433).
   yolo run asks nothing (item 443).
 - `desktop_act` runs up to `max_batch_steps` steps in one call (25 by default; a longer batch is cut the same way):
   `click`, `double_click`, `right_click`, `hover`, `press`,
-  `focus`, `set_value`, `type`, `paste`, `key`, `scroll`, `drag`, `menu`, `wait` and `activate`. A step names an element
-  by its ref or a point by its coordinates. `press`, `focus` and `set_value` work through accessibility without moving
-  the pointer, and so does a `click` on the ref of a button, a link, a menu item, a pop-up or a box to tick, with no key
-  held (item 862): it is a press, the pointer stays where you have it and your front window stays in front; one that
-  takes no press is clicked as before, its window brought forward. A real click on such a control is a `click` at its
+  `focus`, `set_value`, `type`, `paste`, `key`, `scroll`, `drag`, `menu`, `wait` and `activate`. A `menu` step's path
+  is matched whatever its case, accents, width or trailing ellipsis, and its review reads the path the same way: one
+  that starts at the Apple menu, however it is spelled, is judged as changing system settings (item 2529). A step
+  names an element by its ref or a point by its coordinates. `press`, `focus` and `set_value` work through
+  accessibility without moving the pointer, and so does a `click` on the ref of a button, a link, a menu item, a
+  pop-up or a box to tick, with no key held (item 862): it is a press, the pointer stays where you have it and your
+  front window stays in front; one that takes no press is clicked as before, its window brought forward. A real click on such a control is a `click` at its
   `x` and `y`, for one that takes the press and does nothing. Any other `click`, and `hover`, `scroll` and `drag`,
   are real pointer events. A failed accessibility call says whether the same step may be made again: a read is safe to
   retry, an action that got no answer may have been done, and one the element does not support fails the same way

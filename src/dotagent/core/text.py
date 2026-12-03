@@ -237,6 +237,13 @@ def fold_search(text: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char)).replace("ı", "i").strip()
 
 
+def fold_menu_title(title: str) -> str:
+    """A menu title as it is compared, by the lookup that presses a menu entry and by the review that judges the path
+    (item 2529): without a trailing ellipsis, and whatever the width, the case, the accents and the Turkish dotted or
+    dotless i ("Görünüm" is "gorunum", "İçe Aktar…" is "ice aktar", "Apple…" is "apple")."""
+    return fold_search(unicodedata.normalize("NFKC", title).strip().removesuffix("…").removesuffix("..."))
+
+
 def _omitted_mark(count: int) -> str:
     return f"\n...[{count} chars omitted]...\n"
 
