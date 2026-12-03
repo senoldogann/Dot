@@ -2209,6 +2209,18 @@
         }
       }
     },
+    "A task is partly done": {
+      "comment": "Remote notification: fixed words shown by iOS",
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görev kısmen bitti"
+          }
+        }
+      }
+    },
     "A task of %@": {
       "comment": "Under a task's title: the chat it is a task of; the argument is the chat's title",
       "localizations": {
@@ -15235,6 +15247,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kâğıt"
+          }
+        }
+      }
+    },
+    "Partly done": {
+      "comment": "Status word: the run ended with its answer, and part of what the owner asked for was not delivered",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısmen bitti"
+          }
+        }
+      }
+    },
+    "Partly done: the plan you asked for was not shown as a page": {
+      "comment": "Notice at the end of a run whose answer stands and whose plan the owner asked for was not shown as a page (item 2581)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısmen bitti: istediğin plan sayfa olarak gösterilmedi"
           }
         }
       }

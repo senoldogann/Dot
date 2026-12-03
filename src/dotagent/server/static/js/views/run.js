@@ -92,7 +92,7 @@ import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { atEnd, followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
 import { forgetPlace, openingPlace, placeAtTop, readPlace, scrollTopFor, writePlace } from "../readplace.js";
-import { isUnverified } from "../runoutcome.js";
+import { isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -123,6 +123,26 @@ const CUT_OFF_LINES = {
 const RESUME_WITHOUT_CUT = "resume.stopped";
 // A run that finished with its work but whose end Dot could not confirm (items 2096 and 2249): nothing stopped it.
 const RESUME_NOT_VERIFIED = "resume.notVerified";
+// A run that ended partly done (item 2581): its answer stands, and what the owner asked for was not all delivered.
+const RESUME_PARTIAL = "resume.partial";
+
+/**
+ * The words over Continue of a run that was not cut off: it asked the owner, it ended partly done, it ended not
+ * verified, or it stopped.
+ * @param {boolean} asked whether it ended on what only the owner can give
+ * @param {string} status the run's stored status
+ * @param {string | null | undefined} endReason why the run ended as the store keeps it
+ * @returns {import("../i18n.js").WordKey}
+ */
+function resumeWords(asked, status, endReason) {
+  if (asked) {
+    return RESUME_WHEN_ASKED;
+  }
+  if (isPartial(status, endReason)) {
+    return RESUME_PARTIAL;
+  }
+  return isUnverified(status, endReason) ? RESUME_NOT_VERIFIED : RESUME_WITHOUT_CUT;
+}
 // A run that ended on what only the owner can give (item 1061): what it asked stands above, in "What Dot needs from you".
 const RESUME_WHEN_ASKED = "resume.asked";
 // Edit from here (item 282): the dialog's line and the owner's two ways of rewinding.
@@ -1651,7 +1671,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         ? t(CUT_OFF_LINES[cutOff])
         : !resumable
           ? ""
-          : t(asked ? RESUME_WHEN_ASKED : isUnverified(run.status, run.end_reason) ? RESUME_NOT_VERIFIED : RESUME_WITHOUT_CUT);
+          : t(resumeWords(asked, run.status, run.end_reason));
     // A delegated run is not steered: its dock keeps the arrow down (item 96) and its pill, whose Stop stops it.
     const delegated = run.parent_run_id !== null;
     frame.element.hidden = delegated;

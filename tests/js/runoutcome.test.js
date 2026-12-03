@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isUnverified, outcomeOf } from "../../src/dotagent/server/static/js/runoutcome.js";
+import { isPartial, isUnverified, outcomeOf } from "../../src/dotagent/server/static/js/runoutcome.js";
 
 test("a run stored failed with the reason unverified shows not verified, whatever it needs", () => {
   assert.equal(outcomeOf("failed", "", false, "unverified"), "unverified");
@@ -38,4 +38,13 @@ test("any other end shows as before", () => {
   assert.equal(isUnverified("cancelled", "unverified"), false);
   // A run the daemon ended waiting on the owner (item 2070) waits, done as it is stored.
   assert.equal(outcomeOf("done", "", true, null), "waiting");
+});
+
+test("a run stored failed with the reason partial shows partly done, never failed nor not verified (item 2581)", () => {
+  assert.equal(outcomeOf("failed", "", false, "partial"), "partial");
+  assert.equal(isPartial("failed", "partial"), true);
+  assert.equal(isUnverified("failed", "partial"), false);
+  // Only the stored reason says it: a done run, and a failed one without it, are not partly done.
+  assert.equal(isPartial("done", "partial"), false);
+  assert.equal(outcomeOf("failed", "", false, null), "failed");
 });

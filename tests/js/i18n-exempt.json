@@ -149,6 +149,8 @@
   "outcome.failedEmpty": "a catalogue key or an id, not shown as it is",
   "outcome.waiting": "a catalogue key or an id, not shown as it is",
   "outcome.waitingEmpty": "a catalogue key or an id, not shown as it is",
+  "outcome.partial": "a catalogue key or an id, not shown as it is",
+  "outcome.partialEmpty": "a catalogue key or an id, not shown as it is",
   "outcome.unverified": "a catalogue key or an id, not shown as it is",
   "outcome.unverifiedEmpty": "a catalogue key or an id, not shown as it is",
   "outcome.unmetEmpty": "a catalogue key or an id, not shown as it is",

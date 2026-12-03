@@ -2561,6 +2561,15 @@ TR.update(
     }
 )
 
+# Item 2581: a run that ended partly done.
+TR.update(
+    {
+        "Partly done": "Kısmen bitti",
+        "A task is partly done": "Bir görev kısmen bitti",
+        "Partly done: the plan you asked for was not shown as a page": "Kısmen bitti: istediğin plan sayfa olarak gösterilmedi",
+    }
+)
+
 # Your posts on X and LinkedIn (item 2144) and Dot Next's share sheet (item 2143).
 TR.update(
     {

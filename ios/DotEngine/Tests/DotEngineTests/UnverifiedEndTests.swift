@@ -33,6 +33,18 @@ final class UnverifiedEndTests: XCTestCase {
         XCTAssertFalse(endedUnverified(status: "failed", endReason: nil))
     }
 
+    /// A run that ended partly done (item 2581) is neither failed nor not verified, and its chip says no failure.
+    func testAFailedRunWithTheReasonPartialEndedPartlyDone() throws {
+        XCTAssertTrue(endedPartial(status: "failed", endReason: "partial"))
+        XCTAssertFalse(endedPartial(status: "done", endReason: "partial"))
+        XCTAssertFalse(endedPartial(status: "failed", endReason: nil))
+        XCTAssertFalse(endedUnverified(status: "failed", endReason: "partial"))
+        XCTAssertEqual(endCause(status: "failed", ending: "partial", error: "", result: "1. Pack.\n2. Move."), "")
+        let partial: String = #"{"summary":\#(row.replacingOccurrences(of: #""unverified""#, with: #""partial""#)),"revision":1,"asks":0}"#
+        let rowOf: ThreadRow = try JSONDecoder().decode(ThreadRow.self, from: Data(partial.utf8))
+        XCTAssertEqual(switchMark(rowOf), .done)
+    }
+
     /// Each cause of an end the goal check did not accept is told apart, as the web tells it (item 2502).
     func testEachCauseOfTheGoalCheckIsToldApart() {
         XCTAssertEqual(unverifiedCause(endReason: "unmet_evidence"), .unmetEvidence)

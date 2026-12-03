@@ -71,9 +71,10 @@ public func endCause(status: String, ending: String, error: String, result: Stri
     let cause: String
     if !error.isEmpty {
         cause = firstLine(error)
-    } else if ending == "unverified" {
-        // The line's own title already says it ("Not verified: Dot never checked part of what it did"), and the note
-        // under the answer says which acts: nothing is added by the answer's first line.
+    } else if ending == "unverified" || ending == "partial" {
+        // The line's own title already says it ("Not verified: Dot never checked part of what it did", "Partly done:
+        // the plan you asked for was not shown as a page"), and the answer stands above it: nothing is added by the
+        // answer's first line.
         cause = ""
     } else if status == "failed",
         ending.isEmpty || ending == "goal_check_refused" || unverifiedCause(endReason: ending) != nil,
