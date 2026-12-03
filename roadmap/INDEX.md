@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
+| [2553](2553.md) | done | 2026-12-03 | A pull request that changes only the Markdown a test reads runs the gate |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
 | [2546](2546.md) | done | 2026-12-03 | Show hidden approval text |
 | [2545](2545.md) | done | 2026-12-03 | Use dedicated rules switches |
