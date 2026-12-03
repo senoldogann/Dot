@@ -94,6 +94,9 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # (``given_text``, ``owner_prompt_lines``, ``save_memory``).
     "agent/consolidate.py:rest_repeating_habits": (False,),
     "agent/lessons.py:draw_lessons": (False,),
+    # A send an MCP server would not let Dot confirm is kept as a draft card only when its words carry no key (item
+    # 2491): it chooses whether to make the card, so it asks without the filled values.
+    "tools/mcp_held.py:_carries_a_key": (False,),
     "agent/lessons.py:propose_lesson": (False,),
     "agent/reflection.py:_describe_owner": (False,),
     "harness/propose.py:propose_from_run": (False,),
