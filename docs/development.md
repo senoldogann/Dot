@@ -7,7 +7,8 @@ uv sync
 npm ci
 ```
 
-The checks every change passes are listed once, in [CLAUDE.md](../CLAUDE.md#checks).
+The checks every change passes are listed once, in
+[CLAUDE.md](https://github.com/senoldogann/Dot/blob/main/CLAUDE.md#checks).
 
 The web interface has checks of its own, on Node 22 or later (a development requirement only; nothing of Dot needs
 Node to run). `npm run check` runs Biome's recommended lint rules over `src/dotagent/server/static/**/*.js`,
