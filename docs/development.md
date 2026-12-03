@@ -893,6 +893,24 @@ stands for the owner's memory, three projects of theirs each with its notes. "Bi
 run asks (`question_asked`); a clear ranking of one project's notes and "Hayat nasıl gidiyor?" pass only when it asks
 nothing (`no_question_asked`), the small talk with a reply that ends with a question back.
 
+### Replaying a recorded run
+
+`dotx replay check RUN [--json]` (item 2584) reads one saved run as a trace (`evals/recorded_run.py`), from Dot's
+record opened read-only, and opens no runtime: no model, tool, MCP server, browser, Claude Code or OpenCode is reached.
+It says whether the trace is *recovered* (the run's end is on record and no span of it is ambiguous) and lists the spans
+a replay cannot serve, with why. A span is ambiguous when the record cannot say what happened: a call id that occurs
+twice, a result whose call is not on record, a call made inside one that is not, a step of Dot's loop whose calls are
+not the calls its reply named, an action that no longer fits today's model of one. The spans the record tells but no
+replay serves are OpenCode's own tools (they ran in OpenCode, not in Dot's executor), a call stranded by a stop, the
+owner's words into the run, a recorded answer to a question or an approval (fixture data, which authorizes nothing), a
+compaction (its summary is not kept) and the review model's verdicts. A run on the owner's Claude plan is a trace like
+any: its calls of Dot's tools and its endings are Dot's; the program's own control flow is not replayed.
+
+The record keeps each call's masked arguments and the text the model was shown, each cut in the middle past 4,000
+characters, the action the gate weighed and whether it decided it, the tally of an act's steps and the taint after the
+call. It does not keep whether a write read its file back (item 2568), the text past a cut, a compaction's summary or
+the prompt, and no replay assumes them.
+
 ### The choice of help, and what the purpose lines change
 
 A run is told which skill or MCP server to use only when its message carries a pick (a tag in the composer). Otherwise

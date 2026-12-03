@@ -140,6 +140,7 @@ _FAMILIES: dict[str, str] = {
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
     "autonomy-report": "dotagent.cli_autonomy",
+    "replay-check": "dotagent.cli_replay",
     "perf": "dotagent.cli_perf",
     "bench": "dotagent.cli_bench",
     "daemon": "dotagent.cli_daemon",
@@ -780,6 +781,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     autonomy_report.add_argument("--days", type=int, default=7, help="only the tasks of the last N days")
 
+    replay = commands.add_parser("replay", help="read a saved run as a trace and decide it again offline, no model")
+    replay_commands = replay.add_subparsers(dest="replay_action", required=True)
+    replay_check = replay_commands.add_parser(
+        "check",
+        help="whether the run's trace is recovered, which spans cannot be replayed and why, and whether today's code "
+        "reproduces the failure it recorded; reads Dot's record opened read-only",
+    )
+    replay_check.add_argument("run_id", metavar="RUN", help="the id of the run")
+    replay_check.add_argument("--json", dest="as_json", action="store_true", help="print the check as one JSON line")
+
     perf = commands.add_parser(
         "perf",
         help="where the runs' seconds went, stage by stage: n, p50, p95, p99, the longest and how many took over 3 s",
@@ -897,6 +908,9 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
     autonomy_action: object = raw.pop("autonomy_action", None)
     if raw["name"] == "autonomy":
         raw["name"] = f"autonomy-{autonomy_action}"
+    replay_action: object = raw.pop("replay_action", None)
+    if raw["name"] == "replay":
+        raw["name"] = f"replay-{replay_action}"
     try:
         return COMMAND_ADAPTER.validate_python(raw)
     except ValidationError as exc:
