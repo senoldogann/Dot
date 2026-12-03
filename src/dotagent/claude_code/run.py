@@ -1931,7 +1931,11 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     )
     queue: asyncio.Queue[_Item] = asyncio.Queue()
     quiet: _Quiet = _Quiet(heard=time.monotonic(), queue=queue)
-    chat: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(run.thread_id))
+    # A run another run handed its work to (a helper, an agent's work in the agent's one chat) works in a session of its
+    # own, told the chat's newest messages with its first one: it never resumes, keeps or lets go of the chat's session,
+    # which holds the work of the runs before it (item 2475: a helper that resumed its agent's chat began at 332k).
+    shares_session: bool = run.parent_run_id is None
+    chat: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(run.thread_id)) if shares_session else None
     # A kept session that has grown long is started anew, told a note of the chat and its newest messages (item 2474);
     # a note that cannot be written fails the run here, before anything of the chat changes.
     renewal: Renewal | None = None
@@ -2111,7 +2115,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
         # finish is often empty, and a later run read nothing of the answer).
         closing: str = answer if quiet.finished is None else quiet.finished.answer
         await runtime.store.append_messages(run.thread_id, [assistant_message(closing, None, ())])
-        if follow.finish not in _CUT_SHORT and follow.session_id and follow.heard:
+        if shares_session and follow.finish not in _CUT_SHORT and follow.session_id and follow.heard:
             seen: int = seen_with_answer(follow.heard, follow.opened + follow.added)
             await asyncio.to_thread(
                 write_chat,
@@ -2129,7 +2133,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     except (RunCancelled, asyncio.CancelledError):
         # Stopped (a Stop sets the run's cancel and cancels its task, so either may come): the program is ended already
         # (the ``finally`` above), and its session holds what it took in.
-        if not kept and following is not None and following.session_id and following.heard:
+        if shares_session and not kept and following is not None and following.session_id and following.heard:
             writing: asyncio.Future[None] = asyncio.ensure_future(
                 asyncio.to_thread(
                     write_chat,
