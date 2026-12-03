@@ -113,7 +113,7 @@ const CHOICES_JOIN = "; ";
  * The options a question offers (item 192): each with its label, what choosing it leads to (empty when the label says
  * it), and whether Dot recommends it. A question asked before then stored its options as words alone.
  */
-function questionOptions(args) {
+export function questionOptions(args) {
   if (!Array.isArray(args.options)) {
     return [];
   }
@@ -137,7 +137,7 @@ function chosenAnswer(chosen, written) {
 }
 
 /** An option's words: its label, marked when Dot recommends it, over what choosing it leads to. */
-function choiceText(option) {
+export function choiceText(option) {
   return el(
     "span",
     { class: "choice-text" },

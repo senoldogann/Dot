@@ -156,13 +156,16 @@ struct ChatScreen: View {
             context: TranscriptContext(answeredHere: model.answeredHere))
     }
 
-    private var dock: [DockEntry] {
+    /// The asks waiting, the choice cards among them (item 2457), which the transcript draws where they were asked.
+    private var dockWithChoices: [DockEntry] {
         let ownRunIds: Set<String> = Set(ownRuns.map(\.id))
         return dockEntries(
             asks: view?.asks ?? [], chatRuns: ownRunIds, outbox: model.outbox, online: model.online, local: model.askPhases,
             shown: shownAsks, decided: decidedAsks, answeredHere: model.answeredHere
         ).filter { !dismissedAsks.contains($0.id) }
     }
+
+    private var dock: [DockEntry] { dockedEntries(dockWithChoices) }
 
     /// How each ask of the transcript ended, by approval id.
     private var decidedAsks: [String: String] {
@@ -544,7 +547,14 @@ struct ChatScreen: View {
             // The plan is the chip beside the capsule (item 1880), never a card in the stream.
             EmptyView()
         case .decision(let anchor):
-            AskAnchorRow(anchor: anchor)
+            if anchor.choices.isEmpty {
+                AskAnchorRow(anchor: anchor)
+            } else {
+                // A question asked while the run works (item 2457): its choice card, answered where it was asked.
+                ChoiceCard(anchor: anchor, entry: choiceEntries(dockWithChoices)[anchor.approvalId]) { ask, approve, note in
+                    model.decide(ask, approve: approve, note: note, remember: false, thread: thread)
+                }
+            }
         case .work(let fold):
             WorkFoldView(fold: fold, row: { AnyView(self.row($0)) })
         case .ended(let id, let status, let detail):

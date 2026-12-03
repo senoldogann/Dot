@@ -42,6 +42,23 @@ final class ChatRulesTests: XCTestCase {
         XCTAssertEqual(mine.map(\.id), ["apr_b"], "never 'answered elsewhere' for an answer of this phone")
     }
 
+    /// Item 2457: a question asked while its run works, one of whose options is picked, is the transcript's choice card,
+    /// not the dock's; a finish's question and one that takes several stay in the dock.
+    func testTheChoiceCardsLeaveTheDockAndAnswerFromTheTranscript() {
+        let options: JSONValue = .array([.string("Jobs"), .string("Gistsmith")])
+        let asks: [ApprovalRecord] = [
+            record("apr_a", at: 1, severity: "question", args: ["question": .string("What?"), "options": options, "mid_run": .bool(true)], tool: "ask_user"),
+            record("apr_b", at: 2, severity: "question", args: ["question": .string("Which day?"), "options": options], tool: "ask_user"),
+            record("apr_c", at: 3, severity: "question", args: ["question": .string("Which?"), "options": options, "mid_run": .bool(true), "multiple": .bool(true)], tool: "ask_user"),
+            record("apr_d", at: 4, severity: "question", args: ["question": .string("Anything?"), "mid_run": .bool(true)], tool: "ask_user"),
+        ]
+        let entries: [DockEntry] = dockEntries(
+            asks: asks, chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: [], decided: [:], answeredHere: [])
+        XCTAssertEqual(entries.map(\.ask.choiceCard), [true, false, false, false])
+        XCTAssertEqual(dockedEntries(entries).map(\.id), ["apr_b", "apr_c", "apr_d"])
+        XCTAssertEqual(Array(choiceEntries(entries).keys), ["apr_a"])
+    }
+
     func testARefusedAnswerSaysTheDaemonsWords() {
         var refused: OutboxItem = OutboxItem(id: "k1", action: .decision(approval: "apr_a", run: "run_a", thread: "thr_1", approve: true, note: "", remember: false), createdAt: 5)
         refused.phase = .failed

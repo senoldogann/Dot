@@ -20,6 +20,13 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2457: the choice card of the conversation.
+    "Or answer in the chat below": "Ya da aşağıdaki sohbette yanıtla",
+    "Dismiss; Dot picks itself": "Kapat; Dot kendisi seçsin",
+    "What should I research?": "Neyi araştırayım?",
+    "New jobs in Oulu and remote": "Oulu ve remote yeni iş ilanları",
+    "New launch channels for Gistsmith": "Gistsmith için yeni tanıtım kanalları",
+    "Agent projects like Dot": "Dot'a benzer ajan projeleri",
     # Item 2432: the strip of the pictures a run made, under its answer.
     "A picture Dot made": "Dot'un yaptığı resim",
     "Pictures Dot made": "Dot'un yaptığı resimler",
