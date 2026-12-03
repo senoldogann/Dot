@@ -504,16 +504,12 @@ struct ChatScreen: View {
                     AnswerBody(markdown: text, writing: writing)
                 }
                 .modifier(AnswerMessageActions(item: id, text: text, reactions: writing ? nil : focusReactions(of: id), quote: quoteMessage, tell: { toast = $0 }))
-                // The footer is the final answer's alone, once the run ended (plan §24): none under passing words.
-                if let endedAt, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
-                    ReactionsBar(
-                        at: Date(timeIntervalSince1970: endedAt),
+                // The reactions that stand on the final answer, once the run ended (plan §24, item 2571): its copy,
+                // its reactions and its time are a long press and a drag away, not a row under it.
+                if endedAt != nil, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
+                    StandingReactions(
                         on: Set((view?.reactions ?? []).filter { $0.runId == target.run && $0.message == target.message }.map(\.reaction)),
-                        toggle: { reaction in react(reaction, target: target) },
-                        copy: {
-                            UIPasteboard.general.string = text
-                            toast = ToastMessage(id: UUID(), text: String(localized: "Copied", comment: "Code block header after a copy"), systemImage: "checkmark", actionTitle: nil)
-                        })
+                        toggle: { reaction in react(reaction, target: target) })
                 }
             }
             .swipeToQuote(text, quote: quoteMessage)
