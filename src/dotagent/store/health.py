@@ -96,15 +96,18 @@ _RUNS_SQL: str = (
     " UNION ALL SELECT id, '', status, '', end_reason, input_tokens + output_tokens FROM run_ledger"
     " WHERE created_at >= ? AND created_at < ? AND parent_run_id IS NULL AND source NOT IN (?, ?)"
 )
+# The tool calls of the runs that are work, as the runs above are: not those of a notice line or an eval's run.
+_WORK_EVENTS_SQL: str = " AND run_id NOT IN (SELECT id FROM runs WHERE source IN (?, ?))"
 _TOOLS_SQL: str = (
     "SELECT COALESCE(SUM(kind = 'tool_call'), 0),"
     f" COALESCE(SUM(kind = 'tool_result' AND {failed_result_sql('data')}), 0)"
-    " FROM events WHERE kind IN ('tool_call', 'tool_result') AND ts >= ? AND ts < ?"
+    " FROM events WHERE kind IN ('tool_call', 'tool_result') AND ts >= ? AND ts < ?" + _WORK_EVENTS_SQL
 )
 _FAILING_TOOLS_SQL: str = (
     "SELECT COALESCE(json_extract(data, '$.tool'), ''), COUNT(*) FROM events"
     f" WHERE kind = 'tool_result' AND ts >= ? AND ts < ? AND {failed_result_sql('data')}"
-    " GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT ?"
+    + _WORK_EVENTS_SQL
+    + " GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT ?"
 )
 _SCHEDULE_FAILURES_SQL: str = (
     "SELECT COALESCE(s.name, ''), COUNT(*) FROM runs r JOIN threads t ON t.id = r.thread_id"
@@ -173,7 +176,7 @@ def _facts(connection: sqlite3.Connection, start: float, end: float) -> WindowFa
     told: Counter[Ending] = Counter(
         {ending: count for ending, count in endings.items() if ending not in ("finished", "active")}
     )
-    tools: tuple[object, ...] = connection.execute(_TOOLS_SQL, span).fetchone() or (0, 0)
+    tools: tuple[object, ...] = connection.execute(_TOOLS_SQL, (*span, *LEFT_OUT_SOURCES)).fetchone() or (0, 0)
     median: int = int(statistics.median([run.tokens for run in runs])) if runs else 0
     return WindowFacts(
         started=len(runs),
@@ -184,7 +187,7 @@ def _facts(connection: sqlite3.Connection, start: float, end: float) -> WindowFa
         endings=tuple(Counted(name=name, count=count) for name, count in told.most_common(TOP)),
         tool_calls=_int(tools[0]),
         tool_errors=_int(tools[1]),
-        failing_tools=_counted(connection.execute(_FAILING_TOOLS_SQL, (*span, TOP)).fetchall()),
+        failing_tools=_counted(connection.execute(_FAILING_TOOLS_SQL, (*span, *LEFT_OUT_SOURCES, TOP)).fetchall()),
         schedule_failures=_counted(connection.execute(_SCHEDULE_FAILURES_SQL, (*span, TOP)).fetchall()),
         stalls=_int(connection.execute(_COUNT_SQL, ("stall", *span)).fetchone()[0]),
         starts=_int(connection.execute(_COUNT_SQL, ("daemon_ready", *span)).fetchone()[0]),
