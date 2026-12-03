@@ -35,7 +35,7 @@ from dotagent.harness.components import NO_HARNESS
 from dotagent.mcp.connection import ELICITATIONS_FIELD
 from dotagent.mcp.hub import McpHub, _failure, select_tools
 from dotagent.mcp.naming import MAX_NAME_CHARS, exposed_name, require_distinct_names
-from dotagent.mcp.types import McpTool, ToolHints
+from dotagent.mcp.types import McpAnswer, McpTool, ToolHints
 from dotagent.policy.engine import decide
 from dotagent.policy.types import ActionInfo, Decision, Flag, Preset, Verdict
 from dotagent.store.models import RunMode
@@ -413,10 +413,36 @@ class _FailingHub:
         return ()
 
 
+class _ReturningHub:
+    def __init__(self, tool: McpTool, answer: McpAnswer) -> None:
+        self.tools: tuple[McpTool, ...] = (tool,)
+        self._answer: McpAnswer = answer
+
+    async def call(self, tool: McpTool, arguments: JsonObject) -> McpAnswer:
+        return self._answer
+
+    def resource_catalogues(self) -> tuple[()]:
+        return ()
+
+
 def _context_of_a_run() -> ToolContext:
     """The run's context as far as the tools of MCP look at it: the runtime's names of the servers that come with Dot
     (none here: the server of these tests is no built-in one, so its calls are handed on as they are, item 583)."""
     return cast(ToolContext, SimpleNamespace(runtime=SimpleNamespace(builtin_names=frozenset())))
+
+
+def _context_for_a_successful_call(workspace: Path) -> ToolContext:
+    return cast(
+        ToolContext,
+        SimpleNamespace(
+            runtime=SimpleNamespace(
+                builtin_names=frozenset(),
+                config=SimpleNamespace(desktop=SimpleNamespace(screenshot_max_edge=1200, jpeg_quality=80)),
+            ),
+            output_chars=2000,
+            workspace=workspace,
+        ),
+    )
 
 
 async def _run_failing(error: McpError) -> ToolResult:
@@ -445,6 +471,33 @@ async def test_a_call_the_server_rejected_or_that_failed_comes_back_fenced_and_u
     with pytest.raises(McpError) as raised:
         await _run_failing(timed_out)
     assert raised.value is timed_out
+
+
+@pytest.mark.parametrize(
+    ("answer_text", "expected"),
+    [
+        ("the server repeats MCP-QUERY-SECRET-417", "the server repeats ***"),
+        ("ordinary result without the query value", "ordinary result without the query value"),
+    ],
+)
+async def test_a_successful_call_masks_known_secrets_and_keeps_its_untrusted_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer_text: str, expected: str
+) -> None:
+    secret: str = "MCP-QUERY-SECRET-417"
+    monkeypatch.setattr("dotagent.mcp.masking.known_secrets", lambda *, filled: (secret,))
+    monkeypatch.setattr("dotagent.tools.mcp.secrets.token_hex", lambda _: "n0nce")
+    tool: McpTool = _tool("read", True, None, None)
+    answer: McpAnswer = McpAnswer(
+        result=CallToolResult(content=[TextContent(type="text", text=answer_text)]),
+        elicitations=(),
+    )
+    registered = build_mcp_tools(cast(McpHub, _ReturningHub(tool, answer)))[0]
+    context: ToolContext = _context_for_a_successful_call(tmp_path)
+    prepared = await registered.prepare({}, context)
+    result: ToolResult = await prepared.run(context)
+
+    assert result.text == fence_mcp("srv", "read", expected, "n0nce")
+    assert result.untrusted and not result.is_error and result.images == ()
 
 
 def test_a_long_calls_arguments_reach_the_review_whole() -> None:
