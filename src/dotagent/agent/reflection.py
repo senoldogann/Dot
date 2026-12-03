@@ -77,6 +77,7 @@ from dotagent.agent.review import (
 from dotagent.agent.skill_history import settle_read_dates
 from dotagent.agent.skill_proposals import propose_merges
 from dotagent.agent.verify import CallFact
+from dotagent.channels.types import TITLES
 from dotagent.core.errors import StoreError
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import playbooks_dir
@@ -102,14 +103,18 @@ from dotagent.memory.service import (
 )
 from dotagent.memory.words import search_terms
 from dotagent.policy.types import OUTSIDE_CHANNELS, TAINTING_KINDS
+from dotagent.proactive import MENTION_SOURCE
 from dotagent.runtime import Runtime
 from dotagent.scheduler.timing import next_firing
 from dotagent.secrets import known_secrets
-from dotagent.server import REVIEW_SOURCE
+from dotagent.server import CLI_SOURCE, UI_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import EventRecord, MemoryRecord, MemoryScore, RunRecord, RunStatus
 
 log = get_logger(__name__)
+
+# Sources whose top-level goals are written by the owner.
+_OWNER_GOAL_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE, *TITLES, MENTION_SOURCE})
 
 # The first reflection reads the runs of the last day.
 _FIRST_WINDOW_S: float = 86400.0
@@ -187,11 +192,19 @@ def wants_reflection(run: RunRecord) -> bool:
 
 
 def describes_owner(run: RunRecord) -> bool:
-    """Whether a run's goal tells who the owner is (item 2260): a run of the owner's own that ended, in any mode (a chat
-    tells as much as a task), and never a code review or an eval, whose goals the pre-push hook and the evals write. On
-    2026-11-30 the 30 goals the owner section was written from were all code reviews, and it said the owner writes in
-    English though 60 of their 74 chats were in Turkish."""
-    return run.parent_run_id is None and run.source not in (EVAL_SOURCE, REVIEW_SOURCE) and run.status in _ENDED
+    """Whether a run's goal was written by the owner (item 2260): a top-level run started by their message, not a
+    schedule, watcher, reply, initiative, code review or eval."""
+    return run.parent_run_id is None and run.source in _OWNER_GOAL_SOURCES and run.status in _ENDED
+
+
+async def _owner_runs(store: Store, runs: Sequence[RunRecord]) -> list[RunRecord]:
+    """Runs whose goals may describe the owner: owner-message sources that did not start holding outside content. One
+    that read a page later keeps the goal the owner wrote (item 2559)."""
+    owners: list[RunRecord] = []
+    for run in runs:
+        if describes_owner(run) and not await store.run_started_tainted(run.id):
+            owners.append(run)
+    return owners
 
 
 def ending_signal(status: RunStatus, result: str) -> str | None:
@@ -692,10 +705,13 @@ async def _put_aside_outdated(
 
 
 async def _describe_owner(runtime: Runtime, runs: Sequence[RunRecord], now: float) -> bool:
-    """Rewrite Dot's lines of the owner section from the section as it stands, the owner's own lines, the owner's
-    notes and the goals of ``runs``; the owner's lines are kept as they are. Returns whether the lines changed."""
+    """Rewrite Dot's lines from the owner's section, notes and clean owner-message goals; the owner's lines are kept.
+    Returns whether the lines changed."""
     before: OwnerSection = await owner_section(runtime.store)
-    notes: list[MemoryRecord] = await runtime.store.user_memories(_OWNER_NOTES)
+    # A note no run saved is the owner's, but one kept while outside content was read (a reaction's note of an answer
+    # that had read a page, item 2518) holds a third party's words, and is no note the owner wrote: the writer is not
+    # handed it, as the start notes of a run are not (item 384).
+    notes: list[MemoryRecord] = [note for note in await runtime.store.user_memories(_OWNER_NOTES) if not note.tainted]
     latest: RunRecord = max(runs, key=lambda run: run.finished_at or 0.0)
     writer: OwnerWriter = owner_writer_for(
         runtime.router,
@@ -763,7 +779,7 @@ async def reflect(runtime: Runtime, deciding: asyncio.Lock, now: float) -> Refle
         run for run in await store.runs_finished_since(since) if run.finished_at is not None and run.finished_at < now
     ]
     runs: list[RunRecord] = [run for run in finished if wants_reflection(run)]
-    owners: list[RunRecord] = [run for run in finished if describes_owner(run)]
+    owners: list[RunRecord] = await _owner_runs(store, finished)
     # The runs of earlier nights whose lessons could not be drawn are drawn again, up to a bound (item 687); they are
     # not among the runs this reflection tells in its journal.
     retried: list[RunRecord] = (

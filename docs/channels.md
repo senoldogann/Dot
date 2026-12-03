@@ -46,8 +46,9 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   Dot on your Mac (with `[channels] links` on, a link to the chat in Dot for it). A messaging app draws no Markdown, so the answer reads clean (item 617): a list item
   has a bullet (`• `, a nested one `  ◦ `, a task its box; a numbered item stays as it is), a heading stands on a line
   of its own with a blank line before it, a horizontal rule and the `> ` of a quote are gone, and so are the marks of
-  bold, emphasis, strike and code (a link reads *words (address)*). A table reads as a phone's narrow screen holds it
-  (item 804), where a row of cells on one line wrapped into words no column kept together: a table of two columns is
+  bold, emphasis, strike and code (a link reads *words (address)*). Inline links and code spans are read without
+  repeatedly scanning runs of unmatched brackets or backticks (item 2515). A table reads as a phone's narrow screen
+  holds it (item 804), where a row of cells on one line wrapped into words no column kept together: a table of two columns is
   a line to each row, `• first: second`; one of three columns or more is a card to each row, its first cell after a
   bullet and each other cell under it as `Header: value` (an empty one left out), a blank line between the cards; one
   of one column is its header and a bullet to each cell. The lines of a block of code stay exactly as they are
@@ -292,7 +293,8 @@ took (every three seconds while the channel is on):
   write-ahead log, where Messages keeps what it has just written until it folds it into the database (`os.stat`; the
   program that runs Dot needs Full Disk Access for them, as for the database).
 - **Last command**: the last row Dot took as a command, and when; it survives a restart. **Last error**: the last thing
-  that went wrong, with its time and the secrets Dot holds masked; it stays after the problem is gone.
+  that went wrong, with its time and the secrets Dot holds masked; it stays after the problem is gone. A successful
+  read clears the active database problem. An automation permission problem stays until a send succeeds.
 - **Links in messages** (items 611 and 934): the name the links in Dot's messages open at, or that Dot sends no link
   and why: `[channels] links` is off (`links_off`), or `[server] reach` names no address (`links` in `GET
   /api/channels`). The log says which once as the daemon starts (`channel_links_not_sent`, its `why`).

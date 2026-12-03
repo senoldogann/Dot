@@ -632,8 +632,18 @@ class IMessageChannel:
         self._polling: asyncio.Lock = asyncio.Lock()
         # One send at a time writes what Dot sent in the store, so that an older list never takes a newer one's place.
         self._keeping: asyncio.Lock = asyncio.Lock()
-        self.problem: str | None = None
-        self.needs: Needs | None = None
+        self._read_problem: tuple[str, Needs | None] | None = None
+        self._write_problem: str | None = None
+
+    @property
+    def problem(self) -> str | None:
+        return self._read_problem[0] if self._read_problem is not None else self._write_problem
+
+    @property
+    def needs(self) -> Needs | None:
+        if self._read_problem is not None:
+            return self._read_problem[1]
+        return "automation" if self._write_problem is not None else None
 
     async def load(self) -> None:
         """Read what the channel kept in the store, and remove the copies of pictures that an earlier daemon left in the
@@ -718,7 +728,7 @@ class IMessageChannel:
                 self._read_failed(error.message, None, now)
                 return
             self._watch.saw(looked, now)
-            self._clear("full_disk_access")
+            self._read_problem = None
 
     async def _poll(self, receive: Receive) -> None:
         cursor: int | None = self._state.cursor
@@ -738,7 +748,7 @@ class IMessageChannel:
             self._read_failed(error.message, None, now)
             return
         self._watch.saw(looked, now)
-        self._clear("full_disk_access")
+        self._read_problem = None
         if cursor is None:
             await self._keep(cursor=upto)
             return
@@ -1026,20 +1036,12 @@ class IMessageChannel:
             return self._words().by_a_run
         return None
 
-    def _fail(self, message: str, needs: Needs | None) -> None:
-        if message != self.problem:
-            log.warning("imessage_not_read", problem=message)
-        self.problem, self.needs = message, needs
-
     def _read_failed(self, message: str, needs: Needs | None, now: float) -> None:
-        """A look at the database failed at ``now``: the channel's problem, and the last error the tab shows."""
-        self._fail(message, needs)
+        """A read failed at ``now``: the active read problem and the last error shown in Channels."""
+        if self._read_problem != (message, needs):
+            log.warning("imessage_not_read", problem=message)
+        self._read_problem = (message, needs)
         self._watch.failed(message, now)
-
-    def _clear(self, needs: Needs) -> None:
-        """A problem that was about ``needs`` is over."""
-        if self.needs == needs:
-            self.problem, self.needs = None, None
 
     # ----- sending ---------------------------------------------------------------------------
 
@@ -1079,7 +1081,7 @@ class IMessageChannel:
             await asyncio.to_thread(self._staging.drop, staged)
             raise self._not_taken(error) from error
         self._staging.sent(staged, self._clock())
-        self._clear("automation")
+        self._write_problem = None
 
     async def _reply(self, handle: str, text: str) -> None:
         """Answer in the conversation a message came from; a failure is logged, as nothing waits for the answer."""
@@ -1105,7 +1107,7 @@ class IMessageChannel:
             await self._script("AppleScript", SCRIPTS["message"], (f"{MARKER}{text}", handle), (), self._timeout_s)
         except DesktopError as error:
             raise self._not_taken(error) from error
-        self._clear("automation")
+        self._write_problem = None
 
     def _not_taken(self, error: DesktopError) -> ChannelError:
         """What a send Messages did not take comes to: the channel's problem when macOS has not let the app that runs
@@ -1113,7 +1115,10 @@ class IMessageChannel:
         said: object = error.context.get("stderr")
         detail: str = said if isinstance(said, str) and said else error.message
         if "-1743" in detail or "not authorized" in detail.casefold():
-            self._fail("macOS has not let the app that runs Dot control Messages", "automation")
+            problem: str = "macOS has not let the app that runs Dot control Messages"
+            if self._write_problem != problem:
+                log.warning("imessage_not_sent", problem=problem)
+            self._write_problem = problem
         failure: str = f"Messages did not take the message: {detail}"
         self._watch.failed(failure, self._clock())
         return ChannelError(failure, {})

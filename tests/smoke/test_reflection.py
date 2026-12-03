@@ -54,6 +54,7 @@ from dotagent.memory.service import (
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.scheduler.runner import Scheduler
 from dotagent.scheduler.timing import next_firing
+from dotagent.server import UI_SOURCE
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.store.db import Store
@@ -209,7 +210,7 @@ def _kept() -> ScriptedTurn:
 
 async def _start(home: Home, goal: str, approvals: str) -> RunRecord:
     return await home.manager.start(
-        goal, "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, approvals, False, ()
+        goal, "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, approvals, False, ()
     )  # type: ignore[arg-type]
 
 

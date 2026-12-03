@@ -730,3 +730,34 @@ async def test_a_step_that_failed_after_its_page_sent_something_says_what_was_se
         "sending the step again"
     )
     assert len(site.orders) == 1
+
+
+async def test_a_step_that_went_out_keeps_its_report_when_looking_at_its_page_fails(
+    browser: BrowserSession, site: _Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The click went out, and waiting for what it was expected to show failed (a review of 2026-11-19): the error
+    left the batch and its reports with it, so a run told only that the wait failed sent the order again. The step's
+    report stays, sent, with what was not looked at, and the step after it is not sent."""
+
+    async def wait_fails(tab: Tab, named: _Sights, left_s: float) -> tuple[OutcomeCheck, ...]:
+        raise BrowserError("waiting for the text failed", {"url": tab.page.url})
+
+    monkeypatch.setattr(browser, "_await_expected", wait_fails)
+    view: PageView = await browser.open_url("unobserved", f"{_address(site)}/", True)
+    outcome: ActOutcome = await browser.act(
+        "unobserved",
+        [
+            Step(action="click", ref=_ref(view, "Send", "button"), expect_text="Order 1 received"),
+            Step(action="click", ref=_ref(view, "Send", "button")),
+        ],
+        False,
+        refuse_secret_field,
+        True,
+    )
+    sent, after = outcome.steps
+    assert (sent.outcome, sent.dispatched, _statuses(sent)) == ("done", "sent", ["uncertain"])
+    assert "waiting for the text failed" in sent.checks[0].evidence
+    assert "do not send the step again" in sent.checks[0].reason
+    assert (after.outcome, after.dispatched) == ("skipped", "not_sent")
+    assert outcome.stopped is not None and "step 1 was sent" in outcome.stopped
+    assert len(site.orders) == 1

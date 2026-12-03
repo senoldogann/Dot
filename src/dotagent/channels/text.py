@@ -30,13 +30,14 @@ _TASK: re.Pattern[str] = re.compile(r"^\[(?P<done>[ xX])\][ \t]+")
 _TABLE_RULE_CELL: re.Pattern[str] = re.compile(r"^:?-+:?$")
 _CELL_BREAK: re.Pattern[str] = re.compile(r"(?<!\\)\|")
 # An inline code span keeps what is in it as it is; every other mark is read around it.
-_CODE_SPAN: re.Pattern[str] = re.compile(r"(?P<ticks>`+)(?!`)(?P<code>.+?)(?<!`)(?P=ticks)(?!`)")
+_CODE_BOUNDARY: re.Pattern[str] = re.compile(r"`+|\n")
 # A link keeps its address in brackets after its words, as the page it points to would be lost else; so does an image
 # (a picture of the Mac's own that goes with the answer never reaches here: see pictures.py). Its words may hold
-# pairs of brackets (``[see [1] and [2]](…)``) and no unpaired one, so that a run of unclosed ``[`` is read once
-# (item 1242).
+# pairs of brackets (``[see [1] and [2]](…)``) and no unpaired one. Each label or address token has a unique end.
+# A failed link need only try the next opener, without giving back characters inside a label, address or title.
 _LINK: re.Pattern[str] = re.compile(
-    r"!?\[(?P<words>(?:[^\[\]\n]|\[[^\[\]\n]*\])*)\]\((?P<address>(?:[^()\s]|\([^()\s]*\))+)(?:[ \t]+\"[^\"\n]*\")?\)"
+    r"!?\[(?P<words>(?:[^\[\]\n]++|\[[^\[\]\n]*+\])*+)\]\("
+    r"(?P<address>(?:[^()\s]++|\([^()\s]*+\))++)(?:[ \t]++\"[^\"\n]*+\")?\)"
 )
 _AUTOLINK: re.Pattern[str] = re.compile(r"<(https?://[^>\s]+)>")
 _LINE_BREAK: re.Pattern[str] = re.compile(r"<br\s*/?>", re.IGNORECASE)
@@ -191,7 +192,37 @@ def _hold_code(line: str, held: list[str]) -> str:
     """``line`` with each code span replaced by a mark that stands for it, the span (without its backticks) kept in
     ``held``."""
 
-    return _CODE_SPAN.sub(lambda span: _hold(span.group("code"), held), line)
+    if "`" not in line:
+        return line
+    # Find the nearest closing run of each width on the same line. An opener can start at any tick in a run,
+    # but a closer must take the entire run. Try the widths from the earliest possible opening tick onward.
+    closing: dict[int, tuple[int, int]] = {}
+    spans: list[tuple[int, int, int, int]] = []
+    length: int = len(line)
+    for boundary in _CODE_BOUNDARY.finditer(line[::-1]):
+        start: int = length - boundary.end()
+        end: int = length - boundary.start()
+        if line[start] == "\n":
+            closing.clear()
+            continue
+        width: int = end - start
+        if closing:
+            for opening_width in range(width, 0, -1):
+                if opening_width in closing:
+                    close_start, close_end = closing[opening_width]
+                    spans.append((end - opening_width, end, close_start, close_end))
+                    break
+        closing[width] = (start, end)
+
+    fragments: list[str] = []
+    position: int = 0
+    for start, code_start, code_end, end in reversed(spans):
+        if start >= position:
+            fragments.append(line[position:start])
+            fragments.append(_hold(line[code_start:code_end], held))
+            position = end
+    fragments.append(line[position:])
+    return "".join(fragments)
 
 
 def _hold(text: str, held: list[str]) -> str:

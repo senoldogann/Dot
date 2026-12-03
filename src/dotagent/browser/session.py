@@ -270,6 +270,23 @@ async def _read_after(read: Awaitable[PageView], done: str | None) -> PageView:
         ) from error
 
 
+async def _landing_after(landing: Awaitable[None], done: str | None) -> None:
+    """The check of where the page landed after a batch (``done`` says what of it went through, ``None`` when nothing
+    did). A forbidden address is raised with what went through (a review of 2026-11-19): raised alone, it told the
+    run only that the page went where it may not, and the run did a submit that had gone through again."""
+    try:
+        await landing
+    except ForbiddenUrlError as error:
+        if done is None:
+            raise
+        raise ForbiddenUrlError(
+            f"{done}; do not repeat what went through; then {error.message}",
+            error.url,
+            error.reason,
+            error.resource_type,
+        ) from error
+
+
 _REAP_INTERVAL_S: float = 60.0
 # The screencast of a tab (``screencast``): JPEG quality, the longest edge, and how often a silent cast says so.
 # 80 rather than 50 (item 1071): a page's small print zoomed on a phone stayed blotted at 50.
@@ -855,6 +872,52 @@ class _Sights:
 
     def any(self) -> bool:
         return self.text is not None or self.url is not None
+
+
+@dataclass(frozen=True, slots=True)
+class _Went:
+    """A step of a batch as it went out (:meth:`BrowserSession._run_one`): what was watched of the page before it,
+    its pulse and whether the page was changing by itself, the requests counted before it, what the step reported,
+    when it went and what it named to expect."""
+
+    before: _Watch
+    pulse: Pulse | None
+    busy: bool
+    requests: int
+    result: StepResult
+    went_at: float
+    named: _Sights
+
+
+# The check a step that went out takes when looking at the page after it failed (a review of 2026-11-19).
+_AFTER_STEP: str = "what the page showed after the step"
+
+
+def _sent_unobserved(index: int, step: Step, own: tuple[OutcomeCheck, ...], error: BrowserError) -> StepReport:
+    """The report of step ``index``, which went out, when looking at the page after it failed with ``error``: done
+    and sent, with the checks it made of itself (``own``) and one uncertain check that says what was not looked at."""
+    unseen: OutcomeCheck = OutcomeCheck(
+        condition=_AFTER_STEP,
+        status="uncertain",
+        evidence=f"looking at the page after the step failed: {error.message}",
+        reason="read the page again (browser_snapshot) before going on, and do not send the step again",
+    )
+    return StepReport(
+        index=index,
+        description=describe_step(step),
+        outcome="done",
+        detail=f"sent; looking at the page after it failed ({error.message})",
+        dispatched="sent",
+        checks=(*own, unseen),
+    )
+
+
+def _unobserved_stop(index: int) -> str:
+    """Why a batch stops after step ``index``, which went out and whose page could not be looked at after it."""
+    return (
+        f"step {index} was sent, and looking at the page after it failed: do not send it again; read the page "
+        "(browser_snapshot) before going on"
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4173,6 +4236,34 @@ class BrowserSession:
                 checks=result.checks,
             )
             return _StepMade(report=dropped, stopped=f"step {index} failed", unverified=False, left=left)
+        out: _Went = _Went(
+            before=before, pulse=pulse, busy=busy, requests=requests, result=result, went_at=went_at, named=named
+        )
+        try:
+            return await self._observe_sent(thread, tab, index, step, sends, left, out)
+        except ForbiddenUrlError:
+            raise
+        except BrowserError as error:
+            # The step went out: its report is kept and the batch stops (a review of 2026-11-19), since a run told
+            # only that the call failed sent it again, a submit or a post twice.
+            sends.stop()
+            unobserved: StepReport = _sent_unobserved(index, step, result.checks, error)
+            return _StepMade(report=unobserved, stopped=_unobserved_stop(index), unverified=False, left=left)
+
+    async def _observe_sent(
+        self,
+        thread: ThreadTabs,
+        tab: Tab,
+        index: int,
+        step: Step,
+        sends: _Sends,
+        left: _Waits,
+        out: _Went,
+    ) -> _StepMade:
+        """What a step that went out came to: what it set off, what the page did, what it was expected to show and
+        what its page sent. A :class:`BrowserError` raised here comes after the step went out (:meth:`_run_one`)."""
+        before, pulse, busy, requests = out.before, out.pulse, out.busy, out.requests
+        result, went_at, named = out.result, out.went_at, out.named
         opening: bool = False
         if step.has_side_effects():
             opening = await self._let_events_land(tab)
@@ -4528,12 +4619,13 @@ class BrowserSession:
                 tab.accept_confirms = False
             current: Tab = await self._current_tab(thread)
             unsettled: str | None = await self._settle_acted(current)
-            await self._enforce_landing(current)
+            done: str | None = _steps_said(reports)
+            await _landing_after(self._enforce_landing(current), done)
             view: PageView = await _read_after(
                 self._changes_view(thread, current, hide_secrets)
                 if current is tab
                 else self._settled_view(thread, current, hide_secrets),
-                _steps_said(reports),
+                done,
             )
             if unsettled is not None:
                 view = view.model_copy(update={"notes": (*view.notes, unsettled)})

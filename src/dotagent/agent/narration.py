@@ -73,7 +73,7 @@ def _named(key: str, value: str) -> str:
     return flat if len(flat) <= _ABOUT_CHARS else f"{flat[: _ABOUT_CHARS - 1].rstrip()}…"
 
 
-def _about(arguments: JsonObject, known: Sequence[str]) -> JsonObject:
+def call_about(arguments: JsonObject, known: Sequence[str]) -> JsonObject:
     """The one argument of a call that says what it is about (:func:`_named`), masked of the secrets Dot holds
     (``known``) and of the forms of keys; empty when the call names nothing a line shows."""
     for key in _ABOUT_KEYS:
@@ -146,7 +146,7 @@ def narration_of(
     now: LiveNow | None = tool_now(tool)
     if now is None:
         return None
-    about: JsonObject = _about(arguments, known)
+    about: JsonObject = call_about(arguments, known)
     if _goes_on(recent, now.kind, _subject(about)):
         return None
     return Narration(call_id=call_id, tool=tool, args=about)
