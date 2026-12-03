@@ -324,10 +324,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   the owner's, a schedule's, an initiative's, a hook's, on Dot's own loop and on your Claude plan) ends done only when
   the record of its calls, never its own words, shows that each act it made held. Three kinds of act are proved only by
   a later look, each by the kind the policy gave the call and only when it succeeded:
-  - a file the file tools wrote or edited: a later read of that file (by any spelling of its path), a later command
-    whose program reads it by name or runs it (`cat`, `wc`, `python3 main.py`, `./hello.sh`; not one that only
-    lists, tests or moves it: `ls`,
-    `stat`, `test`, `mv`) or prints lines of it as a search does (`src/a.py:3: ...`), or a later check that succeeds, run as a command of its line (a test
+  - a file a tool wrote or edited whose result does not say it read the file back (`write_file` and `edit_file` do,
+    below): a later read of that file (by any spelling of its path), a later write of it that its tool read back, a
+    later command whose program reads it by name or runs it (`cat`, `wc`, `python3 main.py`, `./hello.sh`; not one
+    that only lists, tests or moves it: `ls`, `stat`, `test`, `mv`) or prints lines of it as a search does (`src/a.py:3: ...`), or a later check that succeeds, run as a command of its line (a test
     runner, a build or a lint, or a test file run by its name, such as `python3 test_calc.py`; `pip install pytest` or
     `echo make` runs no check); a listing of names (`ls`) is not a look;
   - an input or a click on a page: a later read of a page of the same site (a snapshot, its text, a screenshot; the
@@ -356,7 +356,13 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
   a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
-  (a theme), a picture `generate_image` shows the model as it writes it, a helper's report. A failed call proves
+  (a theme), a picture `generate_image` shows the model as it writes it, a helper's report. So is a file `write_file`
+  or `edit_file` wrote (item 2568): after its write each reads the file back from disk and compares it with the bytes
+  it meant to write, and a file that does not hold them fails the call with the path, the size written and the size
+  read; the file changed all the same, so it stays an act the run must look at before it ends done. Models forgot the read after many edits, and 16 runs in four days on the owner's Mac ended not verified with
+  their work in place. The read-back says the bytes landed, not that they are the right ones: whether the change does
+  what the goal asked is still the goal check's to judge, as it was after a read. A file a command writes (a
+  redirect) is the command's own record, as before. A failed call proves
   nothing, and a step you did yourself when a rule handed it to you is none of the run's: it is no act, no file the
   run wrote and no evidence (item 2166). A
   run that made no act at all (it read, searched, fetched and answered) needs no evidence.

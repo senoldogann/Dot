@@ -4,6 +4,9 @@ Dot Next (`DotNext` in Xcode) is Dot's native SwiftUI app for iOS and iPadOS 26 
 [phone setup](../docs/phone.md) for pairing, notifications and what the app does, and the
 [Dot Next developer guide](Next/README.md) for the source layout, tests and CI.
 
+**Experimental (Deneysel).** Dot Next is being rewritten and has not yet passed its parity list on the owner's iPhone
+([Maturity](../docs/maturity.md)); Settings › Phone on the web wears an Experimental badge beside its QR code.
+
 ## Install from Xcode
 
 1. Install XcodeGen with `brew install xcodegen`. In this folder, run `xcodegen generate` and open

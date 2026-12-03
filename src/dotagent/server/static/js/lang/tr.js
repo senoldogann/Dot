@@ -603,10 +603,10 @@ const CORE = {
   "tools.generateImage": "Görsel oluştur",
   "tools.judgeItems": "Listeyi değerlendir",
   "tools.mailDraft": "Posta taslağı yaz",
-  "tools.meetingJoin": "Toplantıya katıl",
-  "tools.meetingLeave": "Toplantıdan ayrıl",
-  "tools.meetingPost": "Toplantıya yaz",
-  "tools.meetingRead": "Toplantıyı oku",
+  "tools.meetingJoin": "Toplantıya katıl (deneysel)",
+  "tools.meetingLeave": "Toplantıdan ayrıl (deneysel)",
+  "tools.meetingPost": "Toplantıya yaz (deneysel)",
+  "tools.meetingRead": "Toplantıyı oku (deneysel)",
   "tools.objectiveAdd": "Hedef ekle",
   "tools.objectiveUpdate": "Hedefi güncelle",
   "tools.objectives": "Hedefleri oku",
@@ -1203,6 +1203,8 @@ const CORE = {
   "change.sourceHint": "Markdown'ı yazıldığı gibi göster",
   "change.view": "Görünüm",
   "change.noDiff": "Bu dosyanın gösterilecek bir farkı yok.",
+  "experimental.label": "Deneysel",
+  "experimental.title": "Henüz gerçek bir Mac'te ya da iPhone'da kanıtlanmadı: anlatıldığı gibi çalışmayabilir.",
 };
 
 /** @type {Record<keyof typeof import("./en.js").EN, string>} */
