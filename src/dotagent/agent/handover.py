@@ -85,6 +85,18 @@ async def withheld_out(runtime: Runtime, run: RunRecord, tools: ToolRegistry, la
     return ToolRegistry(tools={name: tool for name, tool in tools.tools.items() if name not in withheld})
 
 
+class SessionSummary(FrozenModel):
+    """Dot's note of the older part of a chat that a renewed Claude Code session is started with (item 2474): ``text``
+    covers the chat's first ``covers`` messages, and ``tainted`` says whether that part held content others can write
+    (a run of the chat read such content, or the note it carries on from did), which no word of the owner's clears:
+    the note holds what was read. ``model`` is the model that wrote it."""
+
+    text: str
+    covers: int
+    tainted: bool
+    model: str
+
+
 class ChatSession(FrozenModel):
     """The session of a chat in another program's agent, how many of the chat's messages it has seen, and whether the
     run that last worked in it was stopped before it ended (item 2434): the session holds that run's goal and its work,
@@ -98,6 +110,12 @@ class ChatSession(FrozenModel):
     # the owner's cleared that since): the session holds what it read, so a run that goes on in it without the owner's
     # own words starts tainted (:func:`resumes_tainted`).
     tainted: bool = False
+    # How large the session was as the run that last worked in it ended (item 2474): the input tokens of its last step,
+    # which the next run compares with ``[providers.claude_code] renew_tokens``; 0 in a file kept before.
+    tokens: int = 0
+    # The note of the chat's older part the session was started with when it was renewed, carried on while it lasts
+    # so that the next renewal writes it again only when the part after it has grown (item 2474).
+    summary: SessionSummary | None = None
 
 
 # What a session is told first, before the next message, when the run that last worked in it was stopped (item 2434):

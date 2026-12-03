@@ -700,6 +700,11 @@ an event or a notification (item 571, see [Dot comes to you](proactive.md#watche
 on from, since what a stranger wrote set it off: its goal is your own words and the item stands in its first message, in
 a fence. So does every firing of a schedule a run made after it had read outside content (`schedule_create`, item
 899): its goal may hold those words; a change of yours in its form keeps the mark, and a schedule you make is yours.
+A run on your Claude plan that goes on in its chat's kept Claude Code session starts marked when the run that left
+the session was, unless your own message starts it (item 2434), and so does one that starts a long session anew (item
+2474): the note of the chat it is told keeps the mark of what it read (its own, the chat's runs that ever read outside
+content, the earlier note it carries on), your message clears the run's mark and never the note's, and your own words
+reach the new session as you wrote them, beside the note, which only names them.
 `recall` of such a schedule gives its name and goal in a fence and marks the run that reads them, and `schedule_list`
 marks the run when it lists one and names it (item 978). A message you send starts a run unmarked, and
 a choice a run shows, in a page or a card, only writes its words into your message box: what a run wrote never goes out as

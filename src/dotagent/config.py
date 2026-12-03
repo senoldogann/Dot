@@ -235,11 +235,21 @@ class ClaudeCodeConfig(FrozenModel):
     shell's PATH and in the usual places. A program that writes no line for ``silence_s`` while none of Dot's tools is
     at work for it is ended, and its run fails. A program that ends before its result with nobody ending it (killed from
     outside, crashed) is started again in the same session and the same run, after 2 s and after 10 s, at most
-    ``continue_cut`` times in a run (item 1581); 0 turns it off, and the run fails as it did."""
+    ``continue_cut`` times in a run (item 1581); 0 turns it off, and the run fails as it did.
+
+    A chat's session that was ``renew_tokens`` or more as its last run ended (its last step's input) is not resumed
+    (item 2474): the next run starts a new one, told Dot's note of the chat's older part, the owner's own words from it
+    within ``seed_owner_tokens`` and the newest whole messages within ``seed_tail_tokens``. The note is written again
+    only once the messages after it come to more than ``summary_rewrite_tokens``; 0 ``renew_tokens`` turns renewal
+    off."""
 
     command: str = Field(min_length=1)
     silence_s: float = Field(gt=0, allow_inf_nan=False)
     continue_cut: int = Field(ge=0)
+    renew_tokens: int = Field(ge=0)
+    seed_tail_tokens: int = Field(ge=1)
+    seed_owner_tokens: int = Field(ge=0)
+    summary_rewrite_tokens: int = Field(ge=1)
 
 
 class AntigravityConfig(FrozenModel):

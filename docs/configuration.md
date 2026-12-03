@@ -71,6 +71,13 @@ it off and the run then fails as it did, saying how the program ended. Never aft
 that may have sent a message, mail, payment or post for you, or the model's own `finish`. See
 [Models and providers](models.md#models-and-providers).
 
+**A long Claude Code session** (item 2474). `[providers.claude_code] renew_tokens` (`150000`, 0 or more) is the size,
+in tokens of the last step's input, at or past which a chat's kept Claude Code session is not resumed: the next run
+starts a new one, told a note of the chat's older part, your own messages from it as you wrote them within
+`seed_owner_tokens` (`6000`) and the newest messages whole within `seed_tail_tokens` (`25000`, 1 or more); the note is
+written again only once the messages after it pass `summary_rewrite_tokens` (`40000`, 1 or more). `0` turns renewal
+off. See [Models and providers](models.md#models-and-providers).
+
 **Code mode** (items 1500 to 1507, [Code mode](code-mode.md)). `[code]` holds `enabled` (`true`: `code_run` is offered; read
 when the daemon starts), `max_seconds` (120, 1 to 900: the code's own time, a `time.sleep` included, not the time a tool call
 takes or the time you take to answer), `max_mb` (512, 64 to 8192: resident memory, which the daemon watches and the kernel does
