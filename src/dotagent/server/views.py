@@ -580,6 +580,9 @@ class QueueMessageRequest(FrozenModel):
     accounts: list[PickedName] = Field(default_factory=list, max_length=MAX_PICKED_ACCOUNTS)
     plan_first: bool = False
     key: MessageKey | None = None
+    # Sent with Settings › Follow-up while Dot works = Steer (item 2441): routed as any message is, and a message the
+    # router leaves where it was sent goes into the run at work there rather than into its queue.
+    steer: bool = False
 
 
 def sent_choices(request: StartRunRequest | QueueMessageRequest) -> MessageChoices:
@@ -653,6 +656,8 @@ class QueueView(FrozenModel):
     beside_thread_id: str | None = None
     # Where a message sent to a chat with several tasks went (item 2012); none for any other message.
     routed: RoutedMessage | None = None
+    # The run at work a message sent with ``steer`` went into (item 2441); none when it was routed or queued.
+    steered_run_id: str | None = None
 
 
 TaskState = Literal["working", "waits", "ended"]
