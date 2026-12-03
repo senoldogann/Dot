@@ -120,10 +120,13 @@ function justSent(sentAt, now) {
  * The foot shows once the turn has its answer: a run at work keeps it back (`.run-working`, `.turn-working`). The text
  * reads as markdown, as an answer does (item 206).
  */
-export function userMessage({ text, sentAt, files, editFromHere }) {
+export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
   const message = el(
     "div",
-    { class: justSent(sentAt, Date.now() / 1000) ? "user-message fresh" : "user-message" },
+    {
+      class: justSent(sentAt, Date.now() / 1000) ? "user-message fresh" : "user-message",
+      dataset: id === null ? null : { message: id },
+    },
     sentPictures(files),
     el("div", { class: "bubble user" }, prose(text)),
     sentFiles(files),
@@ -375,7 +378,7 @@ export function showMessagePicks(message, picks) {
  * `errored` says the run's end carried an error of the daemon's, whose words then stand under Details (true), or did not (false);
  * null, the default, when the page does not know (a run read again), and the shape of the words tells (`runFailure`).
  */
-export function answerMessage({ actorId, status, text, endedAt, startedAt, href, readNow = false, reactions = null, runId = null, stoppedWords = "", errored = null }) {
+export function answerMessage({ actorId, status, text, endedAt, startedAt, href, readNow = false, reactions = null, runId = null, stoppedWords = "", errored = null, id = null }) {
   const outcome = OUTCOMES[status] ?? null;
   // A run the owner stopped has the harness's own words for a result ("The run was stopped."): they say nothing the note
   // under the words it had streamed does not, so those words stay and the note says it (item 23 of the 2026-11-26 review).
@@ -400,7 +403,11 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
   const afterBlock = body?.lastElementChild?.matches("pre, table, .table-scroll, .prose-code, .prose-table, figure, img, hr") === true;
   return el(
     "article",
-    { class: `answer answer-${status}`, "aria-label": t("outcome.answer") },
+    {
+      class: `answer answer-${status}`,
+      "aria-label": t("outcome.answer"),
+      dataset: id === null ? null : { message: id },
+    },
     el("span", { class: "turn-face" }, actorFace(actorId, faceStateAtEnd(status === "waiting" || status in UNVERIFIED_ALERTS ? "blocked" : status), null)),
     ...(failure === null
       ? [

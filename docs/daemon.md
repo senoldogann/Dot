@@ -981,17 +981,23 @@ is a drawer below that, and on a phone a sheet that rises from the foot (item 29
 itself: the breadcrumb on the left, the panel button on the right; the bar is solid with a hairline under it once the
 page has scrolled (item 1329), so nothing scrolls under a blur, the panel stays in place under it, and the box stays at the bottom. Every other page names
 itself in the same bar (Agents, Settings) and opens with one line of description. A run's page, live or over, opens at
-its end, where its next words come or its newest message stands, and stays there as the earlier turns fill in above (items
-403 and 440). What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
+its end the first time, and again when you left it there, where its next words come or its newest message stands, and
+stays there as the earlier turns fill in above (items 403 and 440). Leave it on an older message — another chat, another
+page, or the window hidden — and opening it again puts that message back at the top of the view, the same distance into
+it, before anything is painted and with no slide (item 2576). The place is kept in this browser, one per chat. A message
+that is not among those already loaded is read the way Load earlier activity reads older turns; one that is gone opens
+at the newest message. Messages that arrived while you were away leave you where you were, and Jump to latest points
+down at them. What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
 whole at its foot; an older turn reads its work only as the reader scrolls up to it (item 708). The six runs opened
 last are kept while the page lives, so that coming back to one (from a delegated run's page, say) draws it at once as it
 stood and follows its stream on from the last message read, not from the first; what the lessons, the questions and the
 cost show is read again (item 426). It goes on after the last stored event read, not after a live piece of a thought
 or a message, which has no id (item 568). A run that ended while its page was open is kept as ended: coming back to it
 shows its face at rest, not the tick again. One that was still at work when its page was left has its state read again
-before it is drawn, from the side menu or any other way back: if it ended meanwhile, its chat opens at its foot with
-its answer drawn at once and its face at rest, as a run that was over when its page opened does, not on the top of its
-answer written in again (item 447).
+before it is drawn, from the side menu or any other way back: if it ended meanwhile and you left the chat at its end,
+its chat opens at its foot with its answer drawn at once and its face at rest, as a run that was over when its page
+opened does, not on the top of its answer written in again (item 447). If you had scrolled up, it opens on the message
+you were reading, and the way down points at the answer (item 2576).
 
 In the conversation each turn of the actor (Dot, or the agent the run belongs to, in its look), and the answer at the
 end, opens with its still face; the run's state is the top bar's badge and the first fact under More, with no card for

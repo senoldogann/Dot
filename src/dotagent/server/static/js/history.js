@@ -19,6 +19,7 @@ import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
 import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, toolRow } from "./tools.js";
+import { openingPlace, runOfMessage } from "./readplace.js";
 import { firstWordsPhrase } from "./workstatus.js";
 
 // The runs of a chat read at a time (item 2115): a long chat opens with its newest page and the "Load earlier activity"
@@ -89,6 +90,53 @@ export async function loadHistory(run, signal) {
     }
   });
   return { earlier, read, cut, from, threadId: run.thread_id };
+}
+
+/**
+ * `history` extended backward until the saved place's run is in it, when older runs are still unread (item 2576). The
+ * pages are the ones "Load earlier activity" reads. A place whose run is already loaded, or none, or a run the chat
+ * does not have, leaves the history as it was: a missing message opens at the newest, and the pages read while looking
+ * are not kept.
+ * @param {{ id: string, thread_id: string, created_at: number }} run the open run
+ * @param {{ earlier: { id: string, created_at: number }[], read: Map<string, object>, cut?: boolean, from?: number,
+ *   threadId?: string }} history
+ * @param {{ id: string, offset: number } | null} place
+ * @param {AbortSignal} signal
+ */
+export async function coverHistory(run, history, place, signal) {
+  const earlier = Array.isArray(history.earlier) ? history.earlier : [];
+  const plan = openingPlace(place, {
+    runs: [run.id, ...earlier.map((past) => past.id)],
+    messages: [],
+    more: history.cut === true,
+  });
+  if (plan.kind !== "load" || place === null) {
+    return history;
+  }
+  const want = runOfMessage(place.id);
+  if (want === null) {
+    return history;
+  }
+  const threadId = history.threadId ?? run.thread_id;
+  let loaded = earlier;
+  let from = typeof history.from === "number" ? history.from : run.created_at;
+  let cut = history.cut === true;
+  while (cut) {
+    if (signal.aborted) {
+      return history;
+    }
+    const page = await earlierPage(threadId, from, signal);
+    if (signal.aborted) {
+      return history;
+    }
+    loaded = page.earlier.concat(loaded);
+    from = page.from;
+    cut = page.cut;
+    if (page.earlier.some((past) => past.id === want)) {
+      return { ...history, earlier: loaded, from, cut, threadId };
+    }
+  }
+  return history;
 }
 
 /** The page of the chat `threadId`'s runs that began before `before` (epoch seconds): its own runs oldest first, and
@@ -505,7 +553,17 @@ function turn(past, editFromHereOf, known, signal, reactions) {
   const ended = FINISHED.has(past.status);
   const ops = el("div", { class: "turn-ops", hidden: true });
   const answerAs = (status) =>
-    answerMessage({ actorId: past.agent_id ?? "dot", status, text: past.result, endedAt: past.finished_at, startedAt: past.created_at, href: null, reactions, runId: past.id });
+    answerMessage({
+      actorId: past.agent_id ?? "dot",
+      status,
+      text: past.result,
+      endedAt: past.finished_at,
+      startedAt: past.created_at,
+      href: null,
+      reactions,
+      runId: past.id,
+      id: `r:${past.id}`,
+    });
   let answer = ended
     ? answerAs(outcomeOf(past.status, "", false, past.end_reason))
     : el("div", { class: "note" }, icon("clock"), el("span", null, t("history.thisTaskIsStillGoing")), el("a", { class: "small", href }, t("history.openTask")));
@@ -562,7 +620,13 @@ function turn(past, editFromHereOf, known, signal, reactions) {
               ? shareNote(past.goal)
               : ROUTINE_SOURCES.has(past.source)
               ? routineMessage({ goal: past.goal, threadId: past.thread_id })
-              : userMessage({ text: past.goal, sentAt: past.created_at, files: [], editFromHere: editFromHereOf(past) });
+              : userMessage({
+                  text: past.goal,
+                  sentAt: past.created_at,
+                  files: [],
+                  editFromHere: editFromHereOf(past),
+                  id: `u:${past.id}`,
+                });
   const element = el("section", { class: ended ? "turn" : "turn turn-working" }, asked, ops, answer);
   if (ended) {
     if (known !== undefined) {

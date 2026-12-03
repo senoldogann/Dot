@@ -1249,6 +1249,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         runId: scope.runId,
         stoppedWords,
         errored: typeof record.data.error === "object" && record.data.error !== null,
+        id: `r:${scope.runId}`,
       });
       showSources(answer, scope.reads);
       if (isRoot) {
