@@ -189,8 +189,9 @@ is told so. A run that did what the policy would have asked about can always be 
   it cannot tie to the broker is for the review to find.
 - **A scripted run through the real loop**, with a browser that presses nothing, ends done in free mode with no approval
   event and no `ask_user`, and records why it would have asked; the same run with a payment, in yolo and in free mode,
-  asks only about the payment, and records the post as yolo's. Its run reads back the file it wrote and its browser's
-  presses say they were seen to take, as a run must to end done (item 2096, [How a run works](runs.md#how-a-run-works));
+  asks only about the payment, and records the post as yolo's. The file it writes is read back by `write_file` itself (item
+  2568) and its browser's presses say they were seen to take, as a run must to end done (item 2096, [How a run
+  works](runs.md#how-a-run-works));
   a yolo or free run that never looks at what it did is sent back once and ends not verified, and neither the reminder
   nor that end asks anything. Item 2096 changes the end a run reaches, never what it may do.
 - **The gate adds no wait**: no approval and no sleep is awaited in a yolo or free run for any step but a payment, with
