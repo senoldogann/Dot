@@ -537,7 +537,9 @@ Google may still list Dot: remove it at myaccount.google.com/permissions" (Micro
 `account.live.com/consent/Manage`), and Dot keeps the token in the Keychain, under a place of its own with a record in
 the store, and asks again as the daemon starts and every hour for a week, then lets it go (item 1312). A token Google
 calls invalid has been revoked already and is not asked about again. A refresh under way ends first, so that no token it
-fetched is written back after the sign-out.
+fetched is written back after the sign-out. When the Keychain stops answering halfway through a sign-out, the tokens can
+no longer be read but some of their pieces stay: the error says to sign out again, which removes every piece left, and
+the copy kept for Google's revoke stays until Google takes it (item 2506).
 The list below the card is drawn once the card has read the accounts (item 511), so the tiles do not move down under a
 finger as its rows come. A sign-in starts only from a page on this Mac (the
 provider comes back to the Mac's loopback address, which a phone does not reach). An account's access token is refreshed

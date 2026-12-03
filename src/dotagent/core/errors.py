@@ -481,6 +481,11 @@ class SignInError(DotError):
     provider refused, its tokens cannot be read or refreshed, or the Keychain did not answer."""
 
 
+class TokenPiecesLeftError(SignInError):
+    """A sign-out removed the Keychain item that names an account's tokens, so they can no longer be read, but some of
+    their pieces are still in the Keychain (item 2506): signing out again removes them."""
+
+
 class PhoneRefused(DotError):
     """What a phone's key may not do (item 678): show a secret, connect an account or a password manager, or widen for
     good what runs may do without asking, which would outlast the phone's removal."""
