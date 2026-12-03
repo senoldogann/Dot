@@ -6,6 +6,9 @@ numbers of parallel work raced: a branch renumbered to the number main had just 
 item that took it. This reads each `Item N:` commit of a branch and fails when it writes `changes/<m>.md` or
 `roadmap/<m>.md` for an m it does not name.
 
+It also fails when an item a commit names has no `roadmap/<n>.md` at the head (item 2589): a new item's number is
+taken by adding its file, so a branch whose `Item N:` commits never wrote it left the item without its record.
+
 It also fails when a `roadmap/<n>.md` file has no `### <n>. <title>` line of its own number, which the index
 (`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row.
 """
@@ -19,14 +22,28 @@ import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import NamedTuple
 
 # A commit's subject: "Item 1265: ...", or "Items 1262, 1263 and 1264: ...".
 _ITEM = re.compile(r"^Items?\b[^:]*")
 _NUMBER = re.compile(r"\d+")
 # An item's records: `changes/1265.md` and `roadmap/1265.md`.
 _RECORD = re.compile(r"^(?:changes|roadmap)/(\d+)\.md$")
-# What separates one commit's block from the next in `git log`'s output.
+# What separates one commit's block from the next in `git log`'s output, and its subject from its body and files.
 _SEPARATOR = "\x1e"
+_FIELD = "\x1f"
+
+
+class Commit(NamedTuple):
+    """A commit of the branch: its subject, its message's body, and the files it touched with git's status letter."""
+
+    subject: str
+    body: str
+    changes: tuple[tuple[str, str], ...]
+
+    @property
+    def files(self) -> tuple[str, ...]:
+        return tuple(path for _, path in self.changes)
 
 
 def item_numbers(subject: str) -> set[int]:
@@ -50,21 +67,60 @@ def offences(commits: list[tuple[str, list[str]]]) -> list[str]:
     return found
 
 
-def commits(base: str, head: str, cwd: str | None = None) -> list[tuple[str, list[str]]]:
-    """The commits between `base` and `head` that touch a record, each with the records it touched."""
+def missing_roadmaps(commits: list[Commit], tracked: set[str]) -> list[str]:
+    """One line for each item a commit names whose `roadmap/<n>.md` the head does not hold (item 2589)."""
+    named: dict[int, str] = {}
+    for commit in commits:
+        for number in sorted(item_numbers(commit.subject)):
+            named.setdefault(number, commit.subject)
+    return [
+        f"{subject}\n names item {number}, and the branch holds no roadmap/{number}.md"
+        for number, subject in sorted(named.items())
+        if f"roadmap/{number}.md" not in tracked
+    ]
+
+
+def history(base: str, head: str, cwd: str | None) -> list[Commit]:
+    """Every commit between `base` and `head`, oldest last, with its body and the files it touched."""
     out = subprocess.run(
-        ["git", "log", f"--format={_SEPARATOR}%s", "--name-only", f"{base}..{head}", "--", "changes", "roadmap"],
+        [
+            "git",
+            "log",
+            "--no-renames",
+            f"--format={_SEPARATOR}%s{_FIELD}%b{_FIELD}",
+            "--name-status",
+            f"{base}..{head}",
+        ],
         check=True,
         capture_output=True,
         text=True,
         cwd=cwd,
     ).stdout
-    found: list[tuple[str, list[str]]] = []
+    found: list[Commit] = []
     for block in out.split(_SEPARATOR):
-        lines = [line for line in block.splitlines() if line.strip() != ""]
-        if lines:
-            found.append((lines[0], lines[1:]))
+        if block.strip() == "":
+            continue
+        subject, body, listing = block.split(_FIELD)
+        rows = [line.split("\t", 1) for line in listing.splitlines() if "\t" in line]
+        found.append(Commit(subject, body, tuple((status, path) for status, path in rows)))
     return found
+
+
+def commits(base: str, head: str, cwd: str | None = None) -> list[tuple[str, list[str]]]:
+    """The commits between `base` and `head`, each with the files it touched."""
+    return [(commit.subject, list(commit.files)) for commit in history(base, head, cwd)]
+
+
+def tracked_roadmaps(head: str, cwd: str | None) -> set[str]:
+    """The `roadmap/` files the head holds."""
+    out = subprocess.run(
+        ["git", "ls-tree", "-r", "--name-only", head, "--", "roadmap"],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+    ).stdout
+    return set(out.splitlines())
 
 
 def index_errors() -> list[str]:
@@ -83,13 +139,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", default="origin/main", help="the branch the commit sits on")
     parser.add_argument("--head", default="HEAD", help="the commit to read back from")
     args = parser.parse_args(argv)
-    found = offences(commits(args.base, args.head))
+    branch = history(args.base, args.head, None)
+    found = offences([(commit.subject, list(commit.files)) for commit in branch])
     for line in found:
         print(f"error: item records mixed: {line}", file=sys.stderr)
+    unrecorded = missing_roadmaps(branch, tracked_roadmaps(args.head, None))
+    for line in unrecorded:
+        print(f"error: item without its record: {line}", file=sys.stderr)
     unread = index_errors()
     for line in unread:
         print(f"error: {line}", file=sys.stderr)
-    return 1 if found or unread else 0
+    return 1 if found or unrecorded or unread else 0
 
 
 if __name__ == "__main__":

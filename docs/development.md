@@ -233,6 +233,9 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   assertion spread over lines is seen by its first, a skip in `conftest.py` or a rerun in `pyproject.toml` is not seen,
   and a looser comparison on a line that asserts nothing is the review's to see. The review is given the tests the
   change edits (`weakened_tests.py brief`) and answers for each, REVIEW.md's "Test changes".
+- *An item carries its record.* `scripts/check_item_records.py` (the gate's item-records step) fails a branch whose
+  `Item N:` commit names an item the head holds no `roadmap/<n>.md` for (item 2589). The record may come in any commit
+  of the item, and an item already on main keeps the record it has.
 - *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
   `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
   --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull

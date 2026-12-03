@@ -85,13 +85,15 @@ class TestIndex:
 
 class TestCheckedWithTheRecords:
     def test_an_unreadable_item_file_fails_the_item_records_check(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(records, "commits", lambda base, head, cwd=None: [])
+        monkeypatch.setattr(records, "history", lambda base, head, cwd: [])
+        monkeypatch.setattr(records, "tracked_roadmaps", lambda head, cwd: set())
         monkeypatch.setattr(records, "index_errors", lambda: ["roadmap/1.md has no '### 1. <title>' line"])
 
         assert records.main(["--base", "main", "--head", "HEAD"]) == 1
 
     def test_readable_item_files_pass_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(records, "commits", lambda base, head, cwd=None: [])
+        monkeypatch.setattr(records, "history", lambda base, head, cwd: [])
+        monkeypatch.setattr(records, "tracked_roadmaps", lambda head, cwd: set())
         monkeypatch.setattr(records, "index_errors", lambda: [])
 
         assert records.main(["--base", "main", "--head", "HEAD"]) == 0
