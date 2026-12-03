@@ -17,7 +17,8 @@ from dotagent.impossible.entries import (
 )
 
 _ROOT: Path = Path(__file__).resolve().parents[2]
-_COMMIT: re.Pattern[str] = re.compile(r"`[0-9a-f]{9,40}`")
+# A commit on main, or the pull request whose branch holds the record while it is open.
+_RECORD: re.Pattern[str] = re.compile(r"`[0-9a-f]{9,40}`|PR #\d+")
 _CITED_PATH: re.Pattern[str] = re.compile(r"`((?:docs|src)/[\w./-]+)`")
 
 _ONE: str = """# What Dot could not do
@@ -55,9 +56,9 @@ def test_every_entry_of_impossible_md_has_its_record_and_a_check() -> None:
     ids: list[str] = [entry.id for entry in entries]
     assert len(ids) == len(set(ids)), ids
     for entry in entries:
-        # Each failure is on record in a commit, which the evidence names, and each file of the repository it cites
-        # is there.
-        assert _COMMIT.search(entry.evidence), (entry.id, entry.evidence)
+        # Each failure is on record in a commit or a pull request, which the evidence names, and each file of the
+        # repository it cites is there.
+        assert _RECORD.search(entry.evidence), (entry.id, entry.evidence)
         for cited in _CITED_PATH.findall(entry.evidence):
             assert (_ROOT / cited).exists(), (entry.id, cited)
         match entry.check:

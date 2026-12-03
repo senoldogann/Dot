@@ -22,7 +22,7 @@ from mcp.shared.auth import AuthorizationCodeResult, OAuthClientInformationFull,
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.impossible.entries import ImpossibleEntry, ImpossibleError, McpSignInCheck, SkipCheck
-from dotagent.mcp.signin import _client_metadata, callback_address
+from dotagent.mcp.signin import callback_address, client_metadata
 
 log = get_logger(__name__)
 
@@ -114,7 +114,7 @@ async def probe_mcp_sign_in(url: str, send: Send) -> tuple[Verdict, str]:
     """Run Dot's sign-in to the MCP server at ``url`` up to its registration, with ``send`` making each request."""
     provider: OAuthClientProvider = OAuthClientProvider(
         server_url=url,
-        client_metadata=_client_metadata(_CALLBACK),
+        client_metadata=client_metadata(_CALLBACK),
         storage=_NothingKept(),
         redirect_handler=_never_redirect,
         callback_handler=_never_called_back,

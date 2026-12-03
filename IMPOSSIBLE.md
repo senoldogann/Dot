@@ -1,9 +1,10 @@
 # What Dot could not do
 
 Each entry below is a task Dot was asked to do and could not, with the record that shows it failed: a commit, a
-roadmap item, a pull request or a line of the docs. Nothing here is a guess; an entry without such a record does not
-belong here. `dotx impossible check` runs each entry's check again and says, per entry, whether it is still
-impossible, may be possible now, or cannot be checked without the owner
+roadmap item, a pull request or a line of the docs. A record still on an open pull request's branch is cited by the
+pull request, as its commits change when it is rebased onto `main`. Nothing here is a guess; an entry without such a
+record does not belong here. `dotx impossible check` runs each entry's check again and says, per entry, whether it is
+still impossible, may be possible now, or cannot be checked without the owner
 ([Maturity](docs/maturity.md#what-dot-could-not-do)).
 
 An entry is a `###` heading, its id, and six lines:
@@ -31,7 +32,7 @@ An entry that a later change makes possible is taken out by that change.
   with Dot's own client.
 - **Evidence:** left out in `src/dotagent/mcp/catalogue.py`'s docstring since its check of 2026-10-15, "clients
   registered by hand" (item 279, commit `8aa45dd37`, PR #322); read again on 2026-12-02 and still left out, "no
-  registration" (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  registration" (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** Slack's authorization server offers no dynamic client registration and takes only a client with
   a secret, so Dot cannot register itself as a client.
 - **Would make it possible:** Slack offering dynamic client registration. Until then the owner's own Slack app can be
@@ -45,7 +46,7 @@ An entry that a later change makes possible is taken out by that change.
   own client.
 - **Evidence:** left out in `src/dotagent/mcp/catalogue.py`'s docstring since 2026-10-15 (item 279, commit
   `8aa45dd37`) and again on 2026-10-22, "no registration" (item 535, commit `bb379fddd`, PR #530, `roadmap/535.md`);
-  still left out on 2026-12-02 (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  still left out on 2026-12-02 (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** Asana's authorization server (`https://app.asana.com`) offers no dynamic client registration.
 - **Would make it possible:** Asana offering dynamic client registration, or the owner's own Asana app (item 2111).
 - **Re-run:** `dotx impossible check --id mcp-asana`
@@ -56,7 +57,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect Box's own MCP server (`https://mcp.box.com`) from Connect apps, signed in with Dot's own client.
 - **Evidence:** left out in `src/dotagent/mcp/catalogue.py`'s docstring since 2026-10-15 (item 279, commit
   `8aa45dd37`) and on 2026-10-22, "no registration" (item 535, commit `bb379fddd`, `roadmap/535.md`); still left out
-  on 2026-12-02 (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  on 2026-12-02 (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** Box's authorization server (`https://api.box.com`) offers no dynamic client registration. Read on
   2026-12-03, the MCP library stops Dot's sign-in before that: Box's resource metadata names the server with a
   trailing slash and the server names itself without one, as Semgrep's do.
@@ -69,7 +70,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect HubSpot's own remote MCP server (`https://mcp.hubspot.com/`), signed in with Dot's own client.
 - **Evidence:** left out in `src/dotagent/mcp/catalogue.py`'s docstring since 2026-10-19, "clients registered by
   hand" (item 413, commit `a89f5aae9`), and on 2026-10-22, "HubSpot's own server ... no registration" (item 535, commit
-  `bb379fddd`, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  `bb379fddd`, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** its authorization server offers no dynamic client registration. HubSpot comes in by its local
   server and the owner's token instead.
 - **Would make it possible:** HubSpot offering dynamic client registration, or the owner's own HubSpot app (item 2111).
@@ -81,7 +82,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect Render's MCP server (`https://mcp.render.com/mcp`), signed in with Dot's own client.
 - **Evidence:** left out in `src/dotagent/mcp/catalogue.py`'s docstring since 2026-10-19, "clients registered by
   hand" (item 413, commit `a89f5aae9`), and on 2026-10-22, "no registration" (item 535, commit `bb379fddd`,
-  `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** Render's authorization server (`https://api.render.com`) offers no dynamic client registration.
 - **Would make it possible:** Render offering dynamic client registration, or the owner's own Render client (item
   2111).
@@ -93,7 +94,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect PagerDuty's own MCP server (`https://mcp.pagerduty.com/mcp`), signed in with Dot's own client.
 - **Evidence:** left out on 2026-10-22, "PagerDuty's [own server] ... no registration" (item 535, commit `bb379fddd`,
   `src/dotagent/mcp/catalogue.py`'s docstring, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`,
-  commit `e3376ff6f`, PR #1643).
+  PR #1643).
 - **Why it failed:** its authorization server offers no dynamic client registration. PagerDuty comes in by its local
   server and the owner's token instead.
 - **Would make it possible:** PagerDuty offering dynamic client registration, or Dot publishing a client ID metadata
@@ -106,7 +107,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect ElevenLabs' MCP server (`https://api.elevenlabs.io/v1/mcp`), which the owner's reference agent
   connects, signed in with Dot's own client.
 - **Evidence:** "ElevenLabs (it takes client ID metadata documents instead of registration, which Dot does not
-  publish)", read on 2026-12-02 (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  publish)", read on 2026-12-02 (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** its authorization server offers no dynamic client registration; it takes a client ID metadata
   document, a page at an HTTPS address that describes the client, and Dot publishes none.
 - **Would make it possible:** Dot publishing a client ID metadata document at an HTTPS address of its own, or
@@ -120,7 +121,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Evidence:** left out on 2026-10-19, "it refused the resource Dot asks for" (item 413, commit `a89f5aae9`), and on
   2026-10-22, "their authorization servers name themselves with a slash their address lacks, which the MCP library
   refuses" (item 535, commit `bb379fddd`, `src/dotagent/mcp/catalogue.py`'s docstring); still left out on 2026-12-02
-  (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** its protected resource metadata names `https://login.semgrep.dev/`, and that server's own metadata
   names itself `https://login.semgrep.dev`; the MCP library compares the two as strings and stops the sign-in.
 - **Would make it possible:** Semgrep naming its authorization server the same way in both places, or the MCP library
@@ -133,7 +134,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect Replicate's MCP server (`https://mcp.replicate.com/mcp`), signed in with Dot's own client.
 - **Evidence:** left out on 2026-10-22 for the issuer's slash (item 535, commit `bb379fddd`,
   `src/dotagent/mcp/catalogue.py`'s docstring, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`,
-  commit `e3376ff6f`, PR #1643).
+  PR #1643).
 - **Why it failed:** as Semgrep's: the authorization server its protected resource metadata names and the issuer its
   own metadata gives differ by a trailing slash, and the MCP library stops the sign-in.
 - **Would make it possible:** Replicate naming its authorization server the same way in both places, or the MCP library
@@ -181,7 +182,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Evidence:** left out on 2026-10-15, "approved clients only" (item 279, commit `8aa45dd37`), and on 2026-10-19,
   "it refused Dot's registration" (item 413, commit `a89f5aae9`, `src/dotagent/mcp/catalogue.py`'s docstring); still
   left out on 2026-12-02, "registration answers 403"
-  (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** Figma's authorization server offers a registration endpoint but answers Dot's registration with
   403. Framelink's local server reads Figma with the owner's token instead.
 - **Would make it possible:** Figma accepting Dot's registration, or approving Dot as a client.
@@ -194,7 +195,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect Gamma's MCP server, signed in with Dot's own client.
 - **Evidence:** left out on 2026-10-22, "Gamma (it refuses a callback on 127.0.0.1)" (item 535, commit `bb379fddd`,
   `src/dotagent/mcp/catalogue.py`'s docstring); on 2026-12-02, "Gamma (refuses both addresses)", this Mac's and the
-  tailnet's (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  tailnet's (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** Gamma's authorization server refuses the address Dot's sign-in sends the browser back to.
 - **Would make it possible:** Gamma taking a loopback or tailnet callback address.
 - **Re-run:** `dotx impossible check --id mcp-gamma`
@@ -205,7 +206,7 @@ An entry that a later change makes possible is taken out by that change.
 
 - **Asked:** sign in to Heroku's MCP server (`https://mcp.heroku.com/mcp`), which is in the catalogue.
 - **Evidence:** "Heroku's authorization server sends the browser straight back with an error ... from either address",
-  found on 2026-12-02 (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  found on 2026-12-02 (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** not known: the authorization server sends the browser back with an error before its sign-in
   page.
 - **Would make it possible:** knowing the error Heroku sends back and changing what Dot asks for, or Heroku changing
@@ -218,7 +219,7 @@ An entry that a later change makes possible is taken out by that change.
 
 - **Asked:** sign in to Clerk's MCP server (`https://mcp.clerk.com/mcp`), which is in the catalogue.
 - **Evidence:** "Clerk's sign-in fails before its page, from either address", found on 2026-12-02
-  (`roadmap/2461.md`, commit `e3376ff6f`, PR #1643).
+  (`roadmap/2461.md`, PR #1643).
 - **Why it failed:** not known: the sign-in fails before Clerk shows its page.
 - **Would make it possible:** knowing where Clerk's sign-in fails and changing what Dot sends, or Clerk changing its
   server.
