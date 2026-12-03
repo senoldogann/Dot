@@ -186,6 +186,7 @@ from dotagent.memory.service import REFLECTION_SOURCE, SavedMemory
 from dotagent.memory.supersede import Replacing
 from dotagent.notify.owner import tell_owner
 from dotagent.opencode.run import run_in_opencode
+from dotagent.payments.keys import is_payment
 from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
 from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT, SHARE_SOURCE, draft_again_data
@@ -3927,7 +3928,14 @@ class RunManager:
             return await self._runtime.approvals.resolve(record.id, False, source, note, None)
         if record.severity == "handoff" or is_kept_send(record.args):
             # A send of a chat of Dot's own initiative (item 922): no yes is stored for any run of the chat to find. The
-            # run it reaches may do the step exactly as its card showed it, once; any other asks the owner again.
+            # run it reaches may do the step exactly as its card showed it, once; any other asks the owner again. A
+            # payment's yes is stored, its proof judged once as ``resolve`` keeps it, before the work is carried on
+            # (item 2498): one without the owner's proof starts nothing, and no proof judged twice can pass the first
+            # time and fail the second after the work went on.
+            if is_payment(record):
+                decided: ApprovalRecord = await self._runtime.approvals.resolve(record.id, True, source, note, proof)
+                await self._carry_kept(record, source, note)
+                return decided
             await self._carry_kept(record, source, note)
             return await self._runtime.approvals.resolve(record.id, True, source, note, proof)
         hours: float = self._runtime.config.policy.permit_hours
