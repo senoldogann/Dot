@@ -63,7 +63,8 @@ on the Mac, and a connected app, 1Password's token or an official sign-in is tak
 the list that signs in with Dot's own client is added and signed in to on the phone, in the system's sign-in sheet,
 whose code comes back to the Mac's daemon, which keeps the sign-in, and is authorized again there once its sign-in ran
 out (item 2459); its row's pill says Connect, Connecting, Connected or Authorize, and the search lists apps, skills and
-plugins (item 2460). Adding any other connected app, an official sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
+installed plugins (items 2460 and 2473), as the web's Connectors does. A service connected there is offered to the
+next task without a restart of Dot. Adding any other connected app, an official sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
 which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Permissions**, read rules in the order Dot checks
 them. Open a rule to see what it matches and how often it decided a step in the last 30 days. To add a rule, describe

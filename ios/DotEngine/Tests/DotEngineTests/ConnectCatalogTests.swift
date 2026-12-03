@@ -80,6 +80,17 @@ final class ConnectCatalogTests: XCTestCase {
         XCTAssertEqual(try app(older, "sentry").action, .onMacOnly, "a daemon before item 2459 marks nothing")
     }
 
+    /// Item 2460: the search lists the installed plugins whose words it begins, not the gallery's others.
+    func testTheSearchListsTheInstalledPluginsItMatchesAlone() throws {
+        let gallery: String =
+            #"{"plugins":[{"id":"notes","name":"Notes kit","does":"Writes notes","state":"installed","revertible":false},"#
+            + #"{"id":"notary","name":"Notary","does":"Signs documents","state":"available","revertible":false},"#
+            + #"{"id":"newer","name":"Newsroom","does":"Notes the news","state":"outdated","revertible":false}],"others":[]}"#
+        let plugins: [GalleryPlugin] = try JSONDecoder().decode(InstalledPlugins.self, from: Data(gallery.utf8)).plugins
+        XCTAssertEqual(filterPlugins(plugins, query: "no").map(\.id), ["notes", "newer"], "Notary is not installed")
+        XCTAssertEqual(filterPlugins(plugins, query: "").map(\.id), [], "listed only while searching")
+    }
+
     func testGitHubsServerThatRunsHasItsReadOnlySwitchAndNoOtherDoes() throws {
         // Item 2113: the daemon says `read_only` of GitHub's server added on the Connectors page alone.
         let servers: String =
