@@ -622,7 +622,10 @@ answer keeps its words, Ollama's too.
   message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
   read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
   starts a run that is not your own message tainted. `renew_tokens = 0` turns renewal off. Only the start of a run
-  renews: one run that grows past the limit on its own goes on to its end. A run whose
+  renews: one run that grows past the limit on its own goes on to its end. A run another run handed its work to (a
+  helper, the work an agent is given in its one chat) works in a Claude Code session of its own, told the chat's
+  newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
+  with several tasks is a chat of its own and has its own session. A run whose
   reply was cut at the model's output limit or that ended in an error lets the session go, and so does a rewind: the next run
   starts a new one that hears the chat with its first message, and so does a run whose kept session Claude Code no
   longer has or cannot take up again. The run's limits

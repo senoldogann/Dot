@@ -1768,3 +1768,45 @@ async def test_a_note_of_a_tainted_chat_keeps_the_mark_and_only_the_owners_words
         assert events[0].data["note"] == "kept" and events[0].data["tainted"] is True
         after: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(thread.id))
         assert after is not None and after.summary is not None and after.summary.tainted
+
+
+async def test_work_handed_to_an_agent_runs_in_a_session_of_its_own_and_leaves_the_chats_be(room: Room) -> None:
+    """Item 2475: work handed to an agent goes on in the agent's one chat (item 952), and on the plan it resumed the
+    chat's Claude Code session, so a research helper began at the 332k tokens the work before it had left there and
+    spent 63M tokens in 127 steps. A run another run handed its work to now starts a session of its own, told the
+    chat's newest messages, and leaves the chat's kept session as it was: it neither resumes nor keeps nor drops it."""
+    store = room.runtime.store
+    bo: AgentRecord = await store.create_agent(
+        "Bo", "Research", "", MODEL, None, None, ["read_file", "write_file"], None, None
+    )
+    # In auto, as the first test's run: the gate refuses the stand-in's write into `.claude`, and the work ends done.
+    parent: RunRecord = await _start(room, "Please talk with me.", "auto")
+    try:
+        async with asyncio.timeout(90):
+            async with room.runtime.bus.subscribe(parent.id) as feed:
+                room.manager.tell(parent.id, "The owner reacted ✋: hold on.", "hold")
+                while (await feed.queue.get()).kind != "reaction_hold":
+                    pass
+            first: RunRecord = (
+                await room.manager.delegate(parent.id, "Write a note in the workspace.", "task", None, bo.id)
+            ).run
+            assert first.status == "done", first.result
+            assert not await asyncio.to_thread(chat_path(first.thread_id).exists)
+            # The chat's own session, long, as the work of earlier runs there left it.
+            owners: ChatSession = ChatSession(
+                session_id="ses-agents-chat", seen=3, stopped=False, tainted=False, tokens=331_689
+            )
+            await asyncio.to_thread(write_chat, chat_path(first.thread_id), owners)
+            second: RunRecord = (
+                await room.manager.delegate(parent.id, "Write the note in the workspace again.", "task", None, bo.id)
+            ).run
+        assert second.thread_id == first.thread_id and second.status == "done", second.result
+        started: dict[str, object] = await asyncio.to_thread(_json, room.record / "started.json")
+        assert "--resume" not in started["args"]  # type: ignore[operator]  # a list the stand-in wrote
+        first_message: str = await asyncio.to_thread((room.record / "first.json").read_text, encoding="utf-8")
+        said: str = json.loads(first_message)[0]["text"]
+        assert said.startswith("Earlier in this conversation") and "Write a note in the workspace." in said
+        assert await asyncio.to_thread(read_chat, chat_path(first.thread_id)) == owners
+    finally:
+        with contextlib.suppress(RunConflict):
+            await room.manager.stop(parent.id)
