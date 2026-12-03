@@ -54,7 +54,7 @@ final class WorkReportTests: XCTestCase {
             id: "n:76893",
             report: WorkReport(
                 orderId: "wo_mx6bz5kt_f648ad", orderTitle: "How a local voice session can be a Dot chat, and how Dot's SVG character is driven",
-                agent: "Research Desk", endedAs: "done", report: report, tainted: true))
+                agent: "Research Desk", endedAs: "done", report: report, tainted: true, attemptRunId: nil))
         for mode in ToolCallMode.allCases {
             let items: [TranscriptItem] = transcript(of: chat([carried]), pending: [], mode: mode, streaming: true, context: .none)
             XCTAssertTrue(items.contains(expected), "\(mode): \(items.map(\.id))")

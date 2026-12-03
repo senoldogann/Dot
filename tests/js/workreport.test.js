@@ -31,7 +31,15 @@ test("a work order's note is read from its fields, never from its words to the m
     endedAs: "done",
     report: "The research file is at `docs/research/local-voice/dot-integration.md`.",
     tainted: true,
+    attemptRunId: null,
   });
+});
+
+test("a report names the attempt's run whose end it tells, and none when it was written before the field or stuck", () => {
+  // The owner's shot of 2026-12-04 (item 2588): the report of wo_mx8306yp_3f48ad stands for run_mx8306yr_b1241c's end.
+  assert.equal(workReportOf({ ...NOTE, ...FIELDS, attempt_run_id: "run_mx8306yr_b1241c" })?.attemptRunId, "run_mx8306yr_b1241c");
+  assert.equal(workReportOf({ ...NOTE, ...FIELDS, ended_as: "stuck", attempt_run_id: null })?.attemptRunId, null);
+  assert.equal(workReportOf({ ...NOTE, ...FIELDS })?.attemptRunId, null);
 });
 
 test("a note written before the fields, and any other steer, is no work order", () => {
