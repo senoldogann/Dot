@@ -240,6 +240,10 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   adds while no commit of the item changes a page under `docs/` that the pull request, as a whole, still changes, and
   none carries a trailer `Docs: none (<why>)` in its last paragraph, as `git interpret-trailers --parse` reads it
   (item 2590). Whether the page is right, and whether the reason holds, is the review's.
+- *The guides name what is there.* `tests/unit/test_guides_name_real_paths.py` fails when CLAUDE.md or CONTRIBUTING.md
+  links to a file git does not track, or names a repository path, a `path::test`, a workflow or an `npm run` script
+  that is not there; the owner's local files and `roadmap/INDEX.md`, listed in the test, and a placeholder
+  (`roadmap/<n>.md`) are not held to it (item 2591).
 - *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
   `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
   --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull

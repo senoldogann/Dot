@@ -4,6 +4,8 @@ A pull request that changes prose alone runs no heavy job: the gate reads none o
 `docs/` or in the issue and pull request templates, except the pages listed below. Some Markdown is read, and a change
 to it is not prose alone:
 
+- `CLAUDE.md` and `CONTRIBUTING.md`, the agents' guides, whose named paths, scripts and tests
+  tests/unit/test_guides_name_real_paths.py holds to the tree;
 - `REVIEW.md`, the review's guide, whose named checks tests/unit/test_review_rules.py holds to real tests (and which
   tests/unit/test_code_review_plan.py and tests/unit/test_repair.py read for the paths that need the owner);
 - `docs/daemon.md`, `docs/dot-ui.md` and `docs/phone.md`, the pages tests/unit/test_css_tokens.py checks the sheets
@@ -27,6 +29,8 @@ import sys
 # The Markdown a test or a script of the gate reads: a change to one is not prose alone.
 READ_BY_THE_GATE: frozenset[str] = frozenset(
     {
+        "CLAUDE.md",  # tests/unit/test_guides_name_real_paths.py
+        "CONTRIBUTING.md",  # tests/unit/test_guides_name_real_paths.py
         "REVIEW.md",  # tests/unit/test_review_rules.py, test_code_review_plan.py and test_repair.py read it
         "docs/daemon.md",  # tests/unit/test_css_tokens.py
         "docs/dot-ui.md",  # tests/unit/test_ui_map.py and tests/unit/test_css_tokens.py
