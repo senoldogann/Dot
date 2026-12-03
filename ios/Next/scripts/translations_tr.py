@@ -2749,3 +2749,18 @@ TR.update(
         "Not verified: the model refused to check this task": "Doğrulanmadı: model bu görevi denetlemeyi reddetti",
     }
 )
+# Hide instead of delete on the chat list and the home's bots (item 2465).
+TR.update(
+    {
+        "Unhide": "Göster",
+        "Hidden": "Gizli",
+        "Hidden (%lld)": "Gizli (%lld)",
+        "Chat hidden. It is under Hidden at the end of the list.": "Sohbet gizlendi. Listenin sonundaki Gizli bölümünde.",
+        "%@ is hidden. Its schedules and watchers keep running.": "%@ gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder.",
+        "Hidden chats stay on your Mac. Their questions and notifications still reach you.": "Gizli sohbetler Mac'inde kalır. Soruları ve bildirimleri sana ulaşmaya devam eder.",
+        "Hidden bots keep working: their schedules and watchers run, and their questions reach you.": "Gizli botlar çalışmaya devam eder: zamanlanmış işleri ve izleyicileri çalışır, soruları sana ulaşır.",
+        "Nothing hidden": "Gizli bir şey yok",
+        "Swipe a chat to the left to hide it from the list.": "Bir sohbeti listeden gizlemek için sola kaydır.",
+        "Swipe a bot to the left to hide it from the list.": "Bir botu listeden gizlemek için sola kaydır.",
+    }
+)

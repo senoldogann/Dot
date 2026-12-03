@@ -1,6 +1,8 @@
-"""The chat lists on a real server in a throw-away home (item 2464): the code reviews' and the helpers' chats are in no
-list, left out before the list's limit, yet reached by a link and the search, and listed again while one waits on the
-owner, whose ask the approvals, the activity and the status count. No model is called."""
+"""The chat lists on a real server in a throw-away home (items 2464 and 2465): a chat or an agent the owner hides is a
+flag the lists read, nothing else (the chat stays, its revision moves for the phone, its asks are counted and shown,
+an agent's schedules stay on); the code reviews' and the helpers' chats are in no list, left out before the list's
+limit, yet reached by a link and the search, and listed again while one waits on the owner, whose ask the
+approvals, the activity and the status count. No model is called."""
 
 import asyncio
 import time
@@ -21,7 +23,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.store.db import Store
-from dotagent.store.models import RunRecord, ThreadRecord
+from dotagent.store.models import AgentRecord, RunRecord, ScheduleOptions, ScheduleRecord, ThreadRecord
 
 pytestmark = pytest.mark.asyncio
 
@@ -119,6 +121,90 @@ async def _asks_in_view(http: httpx.AsyncClient, thread_id: str) -> int:
             assert isinstance(asks, int)
             return asks
     raise AssertionError(f"the chat {thread_id} is not in the view")
+
+
+async def test_a_hidden_chat_keeps_everything_and_only_its_flag_and_revision_move(served: Served) -> None:
+    store: Store = served.runtime.store
+    chat, run = await _chat(store, "Plan the garden", "ui", "Tulips in October.")
+    before: int = (await store.thread_revisions([chat.id]))[chat.id]
+    assert (await served.http.patch(f"/api/threads/{chat.id}", json={"hidden": True})).status_code == 204
+    listed: dict[str, JsonObject] = await _listed(served.http, 50)
+    hidden_at: JsonValue = listed[chat.id]["hidden_at"]
+    assert isinstance(hidden_at, float) and hidden_at <= time.time()
+    # The phone reads a chat again when its revision moves: hiding moves it, in the same write.
+    assert (await store.thread_revisions([chat.id]))[chat.id] > before
+    # Nothing went: the chat, its run and what it said are all still there.
+    assert (await store.get_run(run.id)).result == "Tulips in October."
+    assert (await served.http.get(f"/api/threads/{chat.id}/view")).status_code == 200
+    assert (await served.http.patch(f"/api/threads/{chat.id}", json={"hidden": False})).status_code == 204
+    assert (await _listed(served.http, 50))[chat.id]["hidden_at"] is None
+    assert (await served.http.patch("/api/threads/thr_missing", json={"hidden": True})).status_code == 404
+
+
+async def test_a_hidden_chats_ask_and_a_payment_still_reach_the_owner(served: Served) -> None:
+    store: Store = served.runtime.store
+    chat, run = await _chat(store, "Pay the invoice", "ui", "")
+    await store.create_left_approval(run.id, "browser_click", "Pay 40 EUR to the plumber", "payment", {})
+    assert (await served.http.patch(f"/api/threads/{chat.id}", json={"hidden": True})).status_code == 204
+    # Still listed, flagged hidden, with its ask counted: the pages keep a chat that waits on the owner in sight.
+    assert chat.id in await _listed(served.http, 50)
+    assert await _asks_in_view(served.http, chat.id) == 1
+    activity: JsonValue = await _json(await served.http.get("/api/activity"))
+    assert isinstance(activity, dict) and isinstance(activity["waiting"], list)
+    assert [row["thread_id"] for row in activity["waiting"] if isinstance(row, dict)] == [chat.id]
+    pending_run: RunRecord = await store.create_run(
+        chat.id, "Pay", "task", _MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None
+    )
+    await store.create_approval(pending_run.id, "browser_click", "Pay 40 EUR", "payment", {})
+    status: JsonValue = await _json(await served.http.get("/api/status"))
+    assert isinstance(status, dict) and status["pending_approvals"] == 1
+    approvals: JsonValue = await _json(await served.http.get("/api/approvals", params={"status": "pending"}))
+    assert isinstance(approvals, list) and len(approvals) == 1
+
+
+async def test_a_hidden_agent_keeps_its_schedules_and_dot_cannot_be_hidden(served: Served) -> None:
+    store: Store = served.runtime.store
+    bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+    schedule: ScheduleRecord = await store.add_schedule(
+        "Morning jobs",
+        "0 8 * * *",
+        None,
+        "Find new jobs",
+        "task",
+        time.time() + 3600,
+        ScheduleOptions(
+            model=None,
+            effort=None,
+            speed=None,
+            approvals=None,
+            goal_mode=None,
+            timezone=None,
+            history_runs=None,
+            same_chat=None,
+            stop_after_failures=None,
+            notify=None,
+            agent_id=bot.id,
+        ),
+        None,
+        True,
+    )
+    hidden: JsonValue = await _json(await served.http.post(f"/api/agents/{bot.id}/hide"))
+    assert isinstance(hidden, dict) and isinstance(hidden["hidden_at"], float)
+    agents: JsonValue = await _json(await served.http.get("/api/agents"))
+    assert isinstance(agents, list)
+    shown: list[JsonValue] = [
+        entry["record"]["hidden_at"]
+        for entry in agents
+        if isinstance(entry, dict) and isinstance(entry["record"], dict) and entry["record"]["id"] == bot.id
+    ]
+    assert shown == [hidden["hidden_at"]]
+    # Hiding is a list's filter: the agent's schedule stays switched on, due when it was.
+    kept: ScheduleRecord = await store.get_schedule(schedule.id)
+    assert kept.enabled and kept.next_run_at == schedule.next_run_at
+    back: JsonValue = await _json(await served.http.post(f"/api/agents/{bot.id}/unhide"))
+    assert isinstance(back, dict) and back["hidden_at"] is None
+    assert (await served.http.post("/api/agents/dot/hide")).status_code == 422
+    assert (await served.http.post("/api/agents/agt_missing/hide")).status_code == 404
 
 
 @pytest.mark.parametrize("source", ["review", "delegate"])

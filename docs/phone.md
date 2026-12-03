@@ -173,7 +173,13 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
 
 4. [Dot Next](https://github.com/senoldogann/Dot/blob/main/ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
    owner's bots (items 1881-1885): Dot large on top and one row
-   per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name, what it
+   per agent with its face and its latest line (a swipe to the left on a bot's row, or Hide in its menu, hides it, item
+   2465: it stands in the one **Hidden (N)** row at the end of the list, which opens them with Unhide and a tap that
+   opens the bot; its schedules, watchers and runs go on, as the toast says, with Undo, and while one of its chats waits
+   on the owner it stays in sight; the flag is the Mac's, `POST /api/agents/{id}/hide|unhide`, the same on the web; a
+   chat list's rows swipe the same way, to the left for Hide where they offered Delete, which stays in the row's menu
+   with its confirmation, the hidden chats behind the list's own **Hidden (N)** row, `PATCH /api/threads/{id}`
+   `hidden`, sent through the outbox and shown at once), "+" making a new agent that greets in its chat (from its name, what it
    should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
    instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched

@@ -30,8 +30,9 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
   in it while it has no chat in the list; each row has its menu as a chat's row has (item 2326: a right-click, a finger's
   hold, the context-menu key or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen
-  reader): a bot's Mark read while one of its chats is unread and Delete… (Dot is never deleted, and with nothing unread
-  has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
+  reader): a bot's Mark read while one of its chats is unread, Hide or Unhide (item 2465, `hiding.js`, and a phone's swipe
+  to the left, `rowswipe.js`: a hidden bot stands under a Hidden fold under the others) and Delete… (Dot is never hidden
+  or deleted, and with nothing unread has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
   the team does (`botremoval.js`); a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what

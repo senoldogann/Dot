@@ -20,6 +20,17 @@ extension DaemonAPI {
         try await send("POST", "/api/agents/\(id)/pause", body: nil)
     }
 
+    /// Hides the agent from the lists (`POST /api/agents/{id}/hide`, item 2465): its schedules, watchers and runs go on.
+    /// Dot is refused by the daemon (422).
+    public func hideAgent(_ id: String) async throws(DaemonRequestError) -> AgentRecord {
+        try await send("POST", "/api/agents/\(id)/hide", body: nil)
+    }
+
+    /// Brings a hidden agent back into the lists (`POST /api/agents/{id}/unhide`).
+    public func unhideAgent(_ id: String) async throws(DaemonRequestError) -> AgentRecord {
+        try await send("POST", "/api/agents/\(id)/unhide", body: nil)
+    }
+
     /// Lets a paused agent's schedules fire again (`POST /api/agents/{id}/resume`).
     public func resumeAgent(_ id: String) async throws(DaemonRequestError) -> AgentRecord {
         try await send("POST", "/api/agents/\(id)/resume", body: nil)
