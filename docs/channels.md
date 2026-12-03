@@ -293,7 +293,8 @@ took (every three seconds while the channel is on):
   write-ahead log, where Messages keeps what it has just written until it folds it into the database (`os.stat`; the
   program that runs Dot needs Full Disk Access for them, as for the database).
 - **Last command**: the last row Dot took as a command, and when; it survives a restart. **Last error**: the last thing
-  that went wrong, with its time and the secrets Dot holds masked; it stays after the problem is gone.
+  that went wrong, with its time and the secrets Dot holds masked; it stays after the problem is gone. A successful
+  read clears the active database problem. An automation permission problem stays until a send succeeds.
 - **Links in messages** (items 611 and 934): the name the links in Dot's messages open at, or that Dot sends no link
   and why: `[channels] links` is off (`links_off`), or `[server] reach` names no address (`links` in `GET
   /api/channels`). The log says which once as the daemon starts (`channel_links_not_sent`, its `why`).
