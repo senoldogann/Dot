@@ -383,24 +383,55 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(items.last, .answer(id: "r:run_a", text: "Stored result.", writing: false, endedAt: 1))
     }
 
-    /// Dot's first words (item 2018): the words said at once, then the fast model's line in their place, one row before
-    /// the run's own words, in the conversation and in every tool mode, outside a finished run's fold.
+    /// Dot's first words (item 2018): the words said at once, then the fast model's line in their place, one row right
+    /// under the owner's words, in the conversation and in every tool mode, while the run has said nothing of its own.
     func testTheFirstWordsAreOneRowFirstInEveryModeAndTheLineTakesThePlaceOfTheWordsSaidAtOnce() {
         let said: [EventRecord] = [event(2, "first_words", ["text": .string(""), "model": .null])]
-        let atOnce: [TranscriptItem] = conversation(of: chat(status: "running", said + events, pageEvents: nil), pending: [], streaming: true, context: .none)
-        XCTAssertEqual(atOnce.map(\.id), ["u:run_a", "fw:run_a", "a:10"])
+        let quiet: [EventRecord] = call(11, "browser_open", ["url": .string("https://gistsmith.com")]) + [result(13, 11)]
+        let atOnce: [TranscriptItem] = conversation(of: chat(status: "running", said + quiet, pageEvents: nil), pending: [], streaming: true, context: .none)
+        XCTAssertEqual(atOnce.map(\.id), ["u:run_a", "fw:run_a"])
         guard case .firstWords(_, let empty) = atOnce[1] else { return XCTFail("the words said at once are a row") }
         XCTAssertEqual(empty, "", "the app says them in its language")
-        let lined: [EventRecord] = said + [event(3, "first_words", ["text": .string(" Looking at the site first. "), "model": .string("fast")])] + events
-        let finished: [EventRecord] =
-            lined + [step(30, "", ["finish"]), event(31, "run_finished", ["status": .string("done"), "result": .string("Two fields.")])]
+        let lined: [EventRecord] = said + [event(3, "first_words", ["text": .string(" Looking at the site first. "), "model": .string("fast")])] + quiet
         for mode in ToolCallMode.allCases {
-            for (status, timeline) in [("running", lined), ("done", finished)] {
-                let items: [TranscriptItem] = transcript(of: chat(status: status, timeline, pageEvents: nil), pending: [], mode: mode, streaming: true, context: .none)
-                let rows: [String] = items.compactMap { if case .firstWords(_, let text) = $0 { text } else { nil } }
-                XCTAssertEqual(rows, ["Looking at the site first."], "\(mode) \(status)")
-                XCTAssertEqual(items[1].id, "fw:run_a", "\(mode) \(status): right under the owner's words")
+            let items: [TranscriptItem] = transcript(of: chat(status: "running", lined, pageEvents: nil), pending: [], mode: mode, streaming: true, context: .none)
+            let rows: [String] = items.compactMap { if case .firstWords(_, let text) = $0 { text } else { nil } }
+            XCTAssertEqual(rows, ["Looking at the site first."], "\(mode)")
+            XCTAssertEqual(items[1].id, "fw:run_a", "\(mode): right under the owner's words")
+        }
+    }
+
+    /// Item 2573, the owner's chat of 2026-12-03 (`thr_mx7y647j_8efa57`, on Claude Code): "Önce bugüne kadarki konuşmamıza
+    /// bakıyorum." stood in one bubble and the answer came in a second. The run's own words take the place of the first
+    /// words, as they stream and once stored, in every mode and in the conversation: one bubble of Dot's for the owner's
+    /// one message. A run that ended with nothing of its own keeps them.
+    func testTheRunsOwnWordsTakeThePlaceOfTheFirstWordsInOneBubble() {
+        let lined: [EventRecord] =
+            [event(2, "first_words", ["text": .string(""), "model": .null]), event(3, "first_words", ["text": .string("Looking at the chats first."), "model": .string("fast")])]
+            + call(11, "chats", ["limit": .int(20)]) + [result(13, 11)]
+        func dotSays(_ items: [TranscriptItem]) -> [String] {
+            items.compactMap { item in
+                switch item {
+                case .firstWords(let id, _), .answer(let id, _, _, _): id
+                default: nil
+                }
             }
         }
+        var streaming: ChatProjection = chat(status: "running", lined, pageEvents: nil)
+        streaming.writing["run_a"] = "Here is what we did"
+        let finished: ChatProjection = chat(
+            status: "done", lined + [step(20, "", ["finish"]), event(21, "run_finished", ["status": .string("done"), "result": .string("Here is what we did today.")])],
+            pageEvents: nil)
+        for mode in ToolCallMode.allCases {
+            XCTAssertEqual(dotSays(transcript(of: streaming, pending: [], mode: mode, streaming: true, context: .none)), ["w:run_a"], "\(mode) streaming")
+            XCTAssertEqual(dotSays(transcript(of: finished, pending: [], mode: mode, streaming: true, context: .none)), ["r:run_a"], "\(mode) done")
+        }
+        XCTAssertEqual(dotSays(conversation(of: streaming, pending: [], streaming: true, context: .none)), ["w:run_a"])
+        XCTAssertEqual(dotSays(conversation(of: finished, pending: [], streaming: true, context: .none)), ["r:run_a"])
+        let failed: ChatProjection = chat(
+            status: "failed",
+            lined + [event(21, "run_finished", ["status": .string("failed"), "result": .string(""), "error": .object(["message": .string("The model could not be reached.")])])],
+            pageEvents: nil)
+        XCTAssertEqual(dotSays(conversation(of: failed, pending: [], streaming: true, context: .none)), ["fw:run_a"], "nothing of its own: the first words stay")
     }
 }

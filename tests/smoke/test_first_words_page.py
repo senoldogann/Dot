@@ -1,7 +1,8 @@
 """Dot's first words in a chat on the web (item 2018): the words said at once as a run starts show before the run has
 done anything, the fast model's line takes their place, in every way of showing the work and at a desktop's and a
-phone's width, and they stay once the run is over. Measured in Chrome on a real daemon whose scripted model plays the
-run (held at its first step until the line is shown) and the fast model."""
+phone's width; once the run answers, its answer takes theirs (item 2573), on the page that watched it, on a page opened
+later and in an earlier turn of the chat: one message of Dot's for the owner's one. Measured in Chrome on a real daemon
+whose scripted model plays the runs (the first held at its first step until the line is shown) and the fast model."""
 
 import asyncio
 import time
@@ -40,10 +41,10 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 
 class _Model(ScriptedProvider):
-    """The run's one step, held until ``go`` is set, and the fast model's line, at once."""
+    """The runs' one step each, held until ``go`` is set, and the fast model's line, at once."""
 
     def __init__(self) -> None:
-        super().__init__(_PROVIDER, [_FINISH])
+        super().__init__(_PROVIDER, [_FINISH, _FINISH])
         self.go: asyncio.Event = asyncio.Event()
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
@@ -115,7 +116,9 @@ async def _open(browser: Browser, port: int, address: str, run_id: str, work: st
 
 
 @pytest.mark.parametrize("width", [1440, 390])
-async def test_the_first_words_show_in_every_way_of_showing_the_work_and_stay(own_home: Path, width: int) -> None:
+async def test_the_first_words_show_in_every_way_of_showing_the_work_until_the_answer_takes_their_place(
+    own_home: Path, width: int
+) -> None:
     model: _Model = _Model()
     async with _served(own_home, model) as (manager, address, port):
         run: RunRecord = await manager.start(
@@ -124,19 +127,47 @@ async def test_the_first_words_show_in_every_way_of_showing_the_work_and_stay(ow
         async with async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
             try:
+                watching: list[Page] = []
                 for work in ("steps", "status", "messages"):
                     page: Page = await _open(browser, port, address, run.id, work, width)
                     first: Locator = page.locator(".say-first")
                     # One message of Dot's, the fast model's line in the place of the words said at once.
                     await expect(first).to_have_text(LINE)
                     await expect(first).to_be_visible()
-                    await page.close()
+                    watching.append(page)
                 model.go.set()
                 async with asyncio.timeout(30):
                     assert (await manager.wait(run.id)).status == "done"
+                # Item 2573, the owner's chat of 2026-12-03: the answer takes the place of the first words on the page
+                # that watched the run, in every way of showing the work; no second message of Dot's.
+                for page in watching:
+                    await expect(page.locator(".answer .prose")).to_have_text("Done.")
+                    await expect(page.locator(".say-first")).to_have_count(0)
+                    await page.close()
                 page = await _open(browser, port, address, run.id, "messages", width)
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
-                await expect(page.locator(".say-first")).to_have_text(LINE)
+                await expect(page.locator(".say-first")).to_have_count(0)
+                await page.close()
+                # An earlier turn of the chat, drawn from its stored events, says the answer alone too.
+                second: RunRecord = await manager.start(
+                    "Now the other folder",
+                    "task",
+                    SCRIPTED_MODEL,
+                    run.thread_id,
+                    UI_SOURCE,
+                    None,
+                    None,
+                    "standard",
+                    None,
+                    "yolo",
+                    False,
+                    (),
+                )
+                async with asyncio.timeout(30):
+                    assert (await manager.wait(second.id)).status == "done"
+                page = await _open(browser, port, address, second.id, "status", width)
+                await expect(page.locator(".answer .prose")).to_have_count(2)
+                await expect(page.locator(".say-first")).to_have_count(0)
                 await page.close()
             finally:
                 await browser.close()

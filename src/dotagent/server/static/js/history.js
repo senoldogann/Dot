@@ -244,7 +244,7 @@ function drawFlow(past, flow, asked, events, reactions) {
     }
     if (event.kind === "first_words") {
       // Dot's first words (item 2018), in every way of showing the work; the fast model's line takes the place of the words
-      // said at once.
+      // said at once, and the turn's own words take theirs (item 2573, below).
       const first = blocks.find((block) => block.first !== undefined);
       if (first === undefined) {
         blocks.push({ first: firstWordsPhrase(event.data.text ?? "") });
@@ -359,7 +359,10 @@ function drawFlow(past, flow, asked, events, reactions) {
       entry.batch.cut += 1;
     }
   }
-  const nodes = blocks.map((block) =>
+  // Dot's first words held the place of what the turn says (item 2573): once it said words of its own as a message, or
+  // has an answer, they are not drawn, so one message of Dot's answers yours.
+  const spoke = answer !== "" || blocks.some((block) => block.say !== undefined && !block.progress);
+  const nodes = blocks.filter((block) => !(spoke && block.first !== undefined)).map((block) =>
     block.first !== undefined
       ? el("div", { class: "turn-told say-first", role: "article", "aria-label": t("outcome.update") }, prose(block.first))
       : block.internal !== undefined

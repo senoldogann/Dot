@@ -1050,16 +1050,28 @@ final class ChatUITests: XCTestCase {
     }
 
     /// Item 2018: Dot's first words stand under the owner's message as one of its short messages, with the steps shown and
-    /// with Show steps off.
-    func testTheFirstWordsStandUnderTheOwnersMessageWithAndWithoutTheSteps() {
-        for defaults in [["-toolCallMode", "showAll", "-showSteps", "YES", "-stepsOverrides", "{}"], ["-showSteps", "NO", "-stepsOverrides", "{}"]] {
-            let app: XCUIApplication = launch("n2-chat", defaults: defaults)
-            let words: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Looking at next week's calendar first.")).firstMatch
+    /// with Show steps off, while the run has said nothing of its own; item 2573: once it speaks, its words take their
+    /// place, so one bubble of Dot's answers the owner's message.
+    func testTheFirstWordsStandUntilTheRunsOwnWordsTakeTheirPlace() {
+        let firstWords: String = "Looking at next week's calendar first."
+        for defaults in [["-toolCallMode", "showAll", "-showSteps", "YES", "-stepsOverrides", "{}"], ["-toolCallMode", "hideAll", "-showSteps", "YES", "-stepsOverrides", "{}"], ["-showSteps", "NO", "-stepsOverrides", "{}"]] {
+            let quiet: XCUIApplication = launch("n2-first-words", defaults: defaults)
+            let words: XCUIElement = quiet.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", firstWords)).firstMatch
             // The chat opens at its newest words; the first words stand near the run's start, above them.
-            for _ in 0..<6 where !words.waitForExistence(timeout: 2) { app.swipeDown() }
-            for _ in 0..<6 where !words.exists { app.swipeUp() }
+            for _ in 0..<6 where !words.waitForExistence(timeout: 2) { quiet.swipeDown() }
+            for _ in 0..<6 where !words.exists { quiet.swipeUp() }
             XCTAssertTrue(words.waitForExistence(timeout: 15), "\(defaults): the first words")
-            app.terminate()
+            quiet.terminate()
+            let spoke: XCUIApplication = launch("n2-chat", defaults: defaults)
+            let said: XCUIElement = spoke.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Your Tuesday and Thursday afternoons are free")).firstMatch
+            for _ in 0..<6 where !said.waitForExistence(timeout: 2) { spoke.swipeDown() }
+            XCTAssertTrue(said.waitForExistence(timeout: 15), "\(defaults): the run's words")
+            // Right under the owner's message, where the first words stood, nothing of theirs is drawn.
+            let asked: XCUIElement = spoke.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
+            for _ in 0..<6 where !asked.isHittable { spoke.swipeDown() }
+            XCTAssertTrue(asked.isHittable, "\(defaults): the owner's message in sight")
+            XCTAssertFalse(spoke.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", firstWords)).firstMatch.exists, "\(defaults): no first words beside them")
+            spoke.terminate()
         }
     }
 
