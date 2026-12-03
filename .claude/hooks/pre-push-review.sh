@@ -231,6 +231,20 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     git log --format='commit %h%n%n%B' "$base..$local_sha"
     git diff "$base..$local_sha"
   } >"$diff_file"
+  # The checks made from reviews as origin/main holds them (item 2594), never the working tree's copy, which may hold
+  # what is not committed or this change's own edit of the list. A lookup that fails stops the push: it is never read
+  # as a main without the file, whose list is then REVIEW.md's own section.
+  checks_list="$review_dir/$local_sha.review-checks.md"
+  if ! listed=$(git ls-tree --name-only origin/main -- tests/review_checks.md); then
+    echo "claude-review: push stopped; origin/main's tree could not be read for tests/review_checks.md" >&2
+    exit 1
+  fi
+  if [[ "$listed" == "tests/review_checks.md" ]]; then
+    git show origin/main:tests/review_checks.md >"$checks_list"
+  else
+    echo "origin/main has no tests/review_checks.md: its checks made from reviews are REVIEW.md's own section." \
+      >"$checks_list"
+  fi
   prompt_file="$review_dir/$local_sha.prompt"
   prompt="Review the change in $diff_file (its commit messages, then the diff of $base..$local_sha) in the repository \
 at $repo_root; its working tree may differ, so trust the diff for what changed, and read every file by its path under \
@@ -240,8 +254,8 @@ starts with the finding count. Read the surrounding code before reporting a find
 your answer with one last line that is exactly \`VERDICT: BLOCK\` if there is at least one Important finding or you \
 could not review the change, otherwise exactly \`VERDICT: PASS\`. Read only the files the change touches (their paths \
 are in $changed_file) and REVIEW.md: open another file only to settle a specific doubt about a changed line, say which \
-and why, and do not survey the repository. The checks made from earlier reviews are listed in \
-$repo_root/tests/review_checks.md, as REVIEW.md says: open it when the change touches what one of them guards."
+and why, and do not survey the repository. The checks made from earlier reviews are listed in $checks_list, \
+tests/review_checks.md as origin/main holds it: open it when the change touches what one of them guards."
   if [[ -n "$previous" ]]; then
     prompt="$prompt This diff is only what the branch changed since an earlier review of it, which BLOCKed: that \
 review is in $previous. Check that each Important finding in it is fixed by this diff or still stands, say which, \

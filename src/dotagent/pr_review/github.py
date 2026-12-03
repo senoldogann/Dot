@@ -261,13 +261,11 @@ class GitHub:
         return await self._run(("git", "show", f"origin/{base}:{path}"), self._repo)
 
     async def base_holds(self, base: str, path: str) -> bool:
-        """Whether the tip of ``origin/<base>`` holds ``path``."""
-        try:
-            await self._run(("git", "cat-file", "-e", f"origin/{base}:{path}"), self._repo)
-        except DotError:
-            # A failed cat-file -e has one answer: the tip holds no such file.
-            return False
-        return True
+        """Whether the tip of ``origin/<base>`` holds ``path``: a tree lookup that succeeds and names it, or names
+        nothing. A lookup that fails (no such ref, a broken repository, git that could not start or timed out) raises,
+        so the round fails rather than read the failure as a tree without the file."""
+        listed: str = await self._run(("git", "ls-tree", "--name-only", f"origin/{base}", "--", path), self._repo)
+        return listed.strip() == path
 
     async def add_worktree(self, folder: Path, head: str) -> None:
         """A clean worktree of commit ``head`` at ``folder``, detached, its symbolic links checked out as plain files

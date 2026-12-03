@@ -27,16 +27,20 @@ _ONE = "- `tests/unit/test_a.py::test_one` — the first finding came back twice
 _TWO = "- `tests/unit/test_a.py::test_two` — the second finding came back\n  over two lines (item 2).\n"
 
 
-def test_reads_the_keys_of_a_list() -> None:
-    assert checks.entries("# Checks\n\n" + _ONE + _TWO) == {
-        "tests/unit/test_a.py::test_one",
-        "tests/unit/test_a.py::test_two",
+_A1 = "tests/unit/test_a.py::test_one"
+_A2 = "tests/unit/test_a.py::test_two"
+
+
+def test_reads_each_entry_with_its_words() -> None:
+    assert checks.entries("# Checks\n\n" + _ONE + _TWO + "\nA paragraph after.\n") == {
+        _A1: "the first finding came back twice (item 1).",
+        _A2: "the second finding came back over two lines (item 2).",
     }
 
 
 def test_reads_the_list_from_reviews_section_before_it_had_a_file() -> None:
     guide = "# Review guide\n\n## Checks made from reviews\n\nWhy.\n\n" + _ONE + "\n## Test changes\n\n" + _TWO
-    assert checks.entries(checks.section(guide)) == {"tests/unit/test_a.py::test_one"}
+    assert list(checks.entries(checks.section(guide))) == [_A1]
 
 
 def test_a_line_with_a_reason_answers_and_one_without_does_not() -> None:
@@ -47,17 +51,36 @@ def test_a_line_with_a_reason_answers_and_one_without_does_not() -> None:
     assert checks.answered(messages) == {"tests/unit/test_a.py::test_one"}
 
 
-def test_a_check_that_left_unanswered_is_found() -> None:
-    before = {"tests/unit/test_a.py::test_one", "tests/unit/test_a.py::test_two"}
-    assert checks.unanswered(before, {"tests/unit/test_a.py::test_one"}, set()) == ["tests/unit/test_a.py::test_two"]
-    assert checks.unanswered(before, {"tests/unit/test_a.py::test_one"}, {"tests/unit/test_a.py::test_two"}) == []
-    assert checks.unanswered(before, before | {"tests/unit/test_b.py::test_new"}, set()) == []
+def test_an_entry_gone_or_reworded_unanswered_is_found() -> None:
+    before = {_A1: "one", _A2: "two"}
+    assert checks.unanswered(before, {_A1: "one"}, set()) == [_A2]
+    assert checks.unanswered(before, {_A1: "one"}, {_A2}) == []
+    assert checks.unanswered(before, {_A1: "one", _A2: "two, said more loosely"}, set()) == [_A2]
+    assert checks.unanswered(before, {_A1: "one", _A2: "two, said more loosely"}, {_A2}) == []
+    assert checks.unanswered(before, {**before, "tests/unit/test_b.py::test_new": "new"}, set()) == []
 
 
-def test_a_branch_that_drops_or_repoints_a_check_fails_until_it_says_why(
+def test_a_lookup_that_fails_is_no_missing_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True, capture_output=True, env=environment)
+    subprocess.run(
+        ["git", "-c", "user.email=dot@example.com", "-c", "user.name=Dot", "commit", "-q", "--allow-empty", "-m", "s"],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        env=environment,
+    )
+    monkeypatch.chdir(tmp_path)
+    assert checks.holds("HEAD", checks.LIST) is False
+    with pytest.raises(subprocess.CalledProcessError):
+        checks.holds("no-such-revision", checks.LIST)
+    assert checks.main(["check", "--base", "no-such-revision", "--head", "HEAD"]) == 2
+
+
+def test_a_branch_that_rewords_or_repoints_a_check_fails_until_it_says_why(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # main keeps the list in REVIEW.md; the branch moves it to its file, keeping both, then re-points one.
+    # main keeps the list in REVIEW.md; the branch moves it to its file as it was, rewords one, then re-points another.
     environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
 
     def run(*arguments: str) -> None:
@@ -79,7 +102,25 @@ def test_a_branch_that_drops_or_repoints_a_check_fails_until_it_says_why(
     assert checks.main(["check", "--base", "main", "--head", "HEAD"]) == 0
 
     (tmp_path / "tests" / "review_checks.md").write_text(
-        "# Checks made from reviews\n\n" + _ONE + _TWO.replace("test_two", "test_one_again")
+        "# Checks made from reviews\n\n" + _ONE.replace("came back twice", "was seen") + _TWO
+    )
+    run("commit", "-q", "-am", "Item 1: say the first check more loosely")
+    assert checks.main(["check", "--base", "main", "--head", "HEAD"]) == 1
+    run(
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "Item 1: why the words changed",
+        "-m",
+        "Review-check-change: tests/unit/test_a.py::test_one: the finding was seen once more, not twice",
+    )
+    assert checks.main(["check", "--base", "main", "--head", "HEAD"]) == 0
+
+    (tmp_path / "tests" / "review_checks.md").write_text(
+        "# Checks made from reviews\n\n"
+        + _ONE.replace("came back twice", "was seen")
+        + _TWO.replace("test_two", "test_one_again")
     )
     run("commit", "-q", "-am", "Item 1: point the second check elsewhere")
     assert checks.main(["check", "--base", "main", "--head", "HEAD"]) == 1

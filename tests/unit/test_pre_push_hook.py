@@ -6,6 +6,7 @@ the review and records the model it was asked on: no model is called."""
 
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -625,3 +626,54 @@ def test_the_review_is_told_the_tests_the_change_edits_with_its_code_and_why(rep
     assert '## Test changes (REVIEW.md, "Test changes")' in goal
     assert "- `tests/test_count.py`" in goal and "assertion removed or changed: `assert HELPERS == 2`" in goal
     assert f"- {reason.removeprefix('Test-change: ')}" in goal
+
+
+def test_the_review_is_given_mains_checks_list_not_the_working_trees(repo: Path, tmp_path: Path) -> None:
+    """Item 2594: the checks made from reviews come from origin/main, as the list stands there, never from the working
+    tree, which may hold an edit not committed or the branch's own change to the list."""
+    _git(repo, "checkout", "-q", "main")
+    (repo / "tests").mkdir()
+    _commit(repo, "tests/review_checks.md", "main's list\n", "the list")
+    _git(repo, "push", "-q", "origin", "main")
+    _git(repo, "checkout", "-q", "feature")
+    _git(repo, "merge", "-q", "--no-edit", "main")
+    remote_tip: str = _git(repo, "rev-parse", "origin/feature")
+    tip: str = _commit(repo, "tests/review_checks.md", "the branch's list\n", "the branch edits the list")
+    (repo / "tests" / "review_checks.md").write_text("an edit not committed\n", encoding="utf-8")
+    done, _ = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 0, done.stdout + done.stderr
+    given: Path = _review_dir(repo) / f"{tip}.review-checks.md"
+    assert given.read_text(encoding="utf-8") == "main's list\n"
+    assert str(given) in (_review_dir(repo) / f"{tip}.prompt").read_text(encoding="utf-8")
+
+
+def test_a_main_without_the_list_says_it_is_reviews_own_section(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _commit(repo, "later.txt", "later\n", "later")
+    done, _ = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 0, done.stdout + done.stderr
+    given: str = (_review_dir(repo) / f"{tip}.review-checks.md").read_text(encoding="utf-8")
+    assert "REVIEW.md's own section" in given
+
+
+def test_a_failed_lookup_of_mains_list_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    """Item 2594: a lookup of origin/main's tree that fails is never read as a main without the list: the push stops
+    before the model is asked."""
+    real_git: str | None = shutil.which("git")
+    assert real_git is not None
+    bin_dir: Path = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    wrapper: Path = bin_dir / "git"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = ls-tree ] && [ "$3" = origin/main ]; then echo "fatal: bad object" >&2; exit 128; fi\n'
+        f'exec "{real_git}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _commit(repo, "later.txt", "later\n", "later")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "origin/main's tree could not be read for tests/review_checks.md" in done.stderr
+    assert asked == 0

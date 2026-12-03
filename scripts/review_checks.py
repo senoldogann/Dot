@@ -2,16 +2,18 @@
 
 `tests/review_checks.md` names, line by line, the test that keeps a finding the review made more than once from coming
 back (REVIEW.md, "Checks made from reviews"); `tests/unit/test_review_rules.py` holds each line to a test that exists.
-That test cannot see a line removed, nor one pointed at another test that exists, and GitHub asks no code owner while
-branch protection does not require one: so a branch that drops a guard's line, then the guard, would pass. This fails
-a branch whose list, where it leaves the base, named a test the list at its head no longer names, unless a line of one
-of its commits' messages answers for it: `Review-check-change: <path>::<test>: <why>`, three words of why at least, the
-same way a `Test-change:` line answers for a weakened test (scripts/weakened_tests.py).
+That test cannot see a line removed, one pointed at another test that exists, nor one whose finding was reworded, and
+GitHub asks no code owner while branch protection does not require one: so a branch that drops a guard's line, then
+the guard, would pass. This fails a branch whose list, where it leaves the base, held an entry (its test and its words)
+that the list at its head no longer holds as it was, unless a line of one of its commits' messages answers for that
+test: `Review-check-change: <path>::<test>: <why>`, three words of why at least, the same way a `Test-change:` line
+answers for a weakened test (scripts/weakened_tests.py). An entry added is no change to answer for.
 
 Before item 2594 the list was REVIEW.md's own section; a revision without `tests/review_checks.md` is read there.
 
 Stdlib only. Usage: ``review_checks.py check --base <rev> --head <rev>``: the branch is read from where it leaves
-``--base`` (their merge base). Exit 0: no check left the list unanswered; 1: those that did, listed; 2: git failed.
+``--base`` (their merge base). Exit 0: no entry changed unanswered; 1: those that did, listed; 2: git failed, a tree
+lookup among them (a failed lookup is never read as a file that is not there).
 """
 
 import argparse
@@ -22,8 +24,8 @@ import sys
 LIST = "tests/review_checks.md"
 GUIDE = "REVIEW.md"
 SECTION = "## Checks made from reviews"
-# An entry: "- `tests/unit/test_x.py::test_y` — the finding it keeps fixed".
-_ENTRY = re.compile(r"^- `(?P<key>tests/[^`]+?::test_[A-Za-z0-9_]+)` — ", re.MULTILINE)
+# An entry: "- `tests/unit/test_x.py::test_y` — the finding it keeps fixed", continued on lines indented by two.
+_ENTRY = re.compile(r"^- `(?P<key>tests/[^`]+?::test_[A-Za-z0-9_]+)` — (?P<words>.*)$")
 # The line that answers for one: "Review-check-change: tests/unit/test_x.py::test_y: why it left".
 _ANSWER = re.compile(r"^Review-check-change:\s*(?P<key>tests/\S+?::test_[A-Za-z0-9_]+):\s*(?P<why>.+)$", re.MULTILINE)
 _REASON_WORDS = 3
@@ -33,9 +35,20 @@ def _git(arguments: list[str]) -> str:
     return subprocess.run(["git", *arguments], check=True, capture_output=True, text=True).stdout
 
 
-def entries(text: str) -> set[str]:
-    """The `path::test` keys a list names."""
-    return {match["key"] for match in _ENTRY.finditer(text)}
+def entries(text: str) -> dict[str, str]:
+    """The entries a list holds: each `path::test` key with its words, continuation lines joined by a space."""
+    found: dict[str, str] = {}
+    key = ""
+    for line in text.splitlines():
+        match = _ENTRY.match(line)
+        if match is not None:
+            key = match["key"]
+            found[key] = match["words"].strip()
+        elif key != "" and line.startswith("  ") and line.strip() != "":
+            found[key] = f"{found[key]} {line.strip()}"
+        else:
+            key = ""
+    return found
 
 
 def section(guide: str) -> str:
@@ -49,25 +62,27 @@ def answered(messages: str) -> set[str]:
     return {match["key"] for match in _ANSWER.finditer(messages) if len(match["why"].split()) >= _REASON_WORDS}
 
 
-def unanswered(before: set[str], after: set[str], answers: set[str]) -> list[str]:
-    """The keys the list named before and does not now, with no line that answers for them."""
-    return sorted(before - after - answers)
+def unanswered(before: dict[str, str], after: dict[str, str], answers: set[str]) -> list[str]:
+    """The keys of the entries the list held before and does not hold as they were (gone, or their words changed), with
+    no line that answers for them."""
+    return sorted(key for key, words in before.items() if after.get(key) != words and key not in answers)
 
 
-def _holds(revision: str, path: str) -> bool:
-    found = subprocess.run(["git", "cat-file", "-e", f"{revision}:{path}"], capture_output=True, check=False)
-    return found.returncode == 0
+def holds(revision: str, path: str) -> bool:
+    """Whether ``revision``'s tree holds ``path``. A lookup that fails (no such revision, a broken repository) raises
+    `subprocess.CalledProcessError`: it is never read as a tree without the file."""
+    return _git(["ls-tree", "--name-only", revision, "--", path]).strip() == path
 
 
-def listed_at(revision: str) -> set[str]:
+def listed_at(revision: str) -> dict[str, str]:
     """The keys the list names at ``revision``: its file, or REVIEW.md's section where there is no file yet. A revision
     with neither names none (a repository with no review guide); a branch that deletes both still has a base that
     named its checks, so each of them must be answered for."""
-    if _holds(revision, LIST):
+    if holds(revision, LIST):
         return entries(_git(["show", f"{revision}:{LIST}"]))
-    if _holds(revision, GUIDE):
+    if holds(revision, GUIDE):
         return entries(section(_git(["show", f"{revision}:{GUIDE}"])))
-    return set()
+    return {}
 
 
 def main(argv: list[str]) -> int:
@@ -86,15 +101,15 @@ def main(argv: list[str]) -> int:
         print(f"review_checks: git failed: {error.cmd} answered {error.returncode}: {error.stderr}", file=sys.stderr)
         return 2
     for key in missing:
-        print(f"review_checks: {LIST} no longer names {key}", file=sys.stderr)
+        print(f"review_checks: {LIST} no longer holds the entry of {key} as it was", file=sys.stderr)
     if missing:
         print(
-            "review_checks: a check made from a review left the list; say why in a commit message line"
+            "review_checks: a check made from a review left the list or changed; say why in a commit message line"
             " `Review-check-change: <path>::<test>: <why>`, or put it back",
             file=sys.stderr,
         )
         return 1
-    print("review_checks: every check made from a review is still listed, or its leaving is answered")
+    print("review_checks: every check made from a review is listed as it was, or its change is answered")
     return 0
 
 

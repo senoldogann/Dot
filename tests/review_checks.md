@@ -2,9 +2,9 @@
 
 Each line names the test that keeps a finding the review made more than once from coming back, then the finding.
 `tests/unit/test_review_rules.py` reads this file and fails when a line names a test that does not exist, so a guard
-cannot be deleted while its line stays; `scripts/review_checks.py` fails a branch that drops a line or points it at
-another test without a `Review-check-change: <path>::<test>: <why>` line in a commit message. It is under REVIEW.md's
-"Always needs a human" and in CODEOWNERS, as REVIEW.md is.
+cannot be deleted while its line stays; `scripts/review_checks.py` fails a branch that drops a line, points it at
+another test or changes its words without a `Review-check-change: <path>::<test>: <why>` line in a commit message.
+It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md is.
 
 - `tests/unit/test_scope_tool.py::test_the_name_a_site_goes_by_grounds_it_in_the_owners_words` — the owner wrote the
   brands, the check wanted the whole name, so every `scope_add` of the three hosts was refused (item 2237).

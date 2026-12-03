@@ -31,8 +31,9 @@ lets a run do as much as by how it reads.
 
 A finding that comes back gets a check, not another comment: a test or a gate step that fails the next time. Put the
 check in the same pull request as the finding, and name it in [tests/review_checks.md](tests/review_checks.md), which
-lists the checks made so far; open it when a change touches what one of them guards. A line that leaves the list, or
-names another test, needs a `Review-check-change: <path>::<test>: <why>` line in a commit message
+lists the checks made so far; open it when a change touches what one of them guards. A line that leaves the list,
+names another test or says its finding in other words needs a `Review-check-change: <path>::<test>: <why>` line in a
+commit message
 (`scripts/review_checks.py`, in the gate and the pre-push hook); whether the why holds is the review's.
 
 ## Test changes
