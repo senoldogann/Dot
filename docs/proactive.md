@@ -186,7 +186,8 @@ model's line, the notification, the event), the same in your conversation with y
 in the sidebar, unread, with the newest tell as its last line. The line is a run that no model made (its goal says which
 watcher and what kind, its result is the tell), kept by `RunManager.keep_notice` and marked untrusted: what a third
 party wrote is in its result only, never in its goal, which a later run in that chat would take as yours. A tell that
-could not be kept (a run of yours is at work in that chat) goes out all the same and opens Scheduled tasks.
+could not be kept (a run is at work in that chat, one of the daemon's own too, item 2522) goes out all the same and
+opens Scheduled tasks.
 
 **The run a watcher starts.** With **Tell me and start a task**, each item told starts a run, in a chat of its own named
 for the watcher and the item, at most `[watchers] runs_per_hour` (5) an hour from one watcher: a tell past that goes out
