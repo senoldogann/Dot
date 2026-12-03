@@ -1577,7 +1577,18 @@ class RunManager:
         the goals of the chat's runs as what the owner told it; ``text`` may, so the run is marked tainted. Its end is
         not published, as the end of a run is, for the push and the desktop would tell it a second time: what keeps
         the line tells it once. Its start is, after it ended, so that the pages list it. Raises :class:`RunConflict`
-        while a run works in the chat."""
+        while a run works in the chat: one of another process, which the store refuses, and one of this process,
+        claimed, at work or with its end still to be stored, which the claim every start takes refuses (item 2522)."""
+        self._claim_thread(thread_id)
+        try:
+            return await self._keep_notice(thread_id, goal, text)
+        finally:
+            self._claimed.discard(thread_id)
+
+    async def _keep_notice(self, thread_id: str, goal: str, text: str) -> RunRecord:
+        """:meth:`keep_notice` under the chat's claim. A run stored whose event or end then fails (the store refuses it,
+        or the call is cancelled) is ended as a start that failed is (:meth:`_end_unstarted`), so that it does not stand
+        at work in the chat."""
         runtime: Runtime = self._runtime
         model: str = self._main_model
         approvals: ApprovalMode = runtime.config.policy.approvals
@@ -1600,29 +1611,36 @@ class RunManager:
             )
 
         run: RunRecord = await self._stored_run(stored)
-        queued: EventRecord = await runtime.store.add_event(
-            run.id,
-            "run_queued",
-            {
-                "goal": goal,
-                "mode": "chat",
-                "model": model,
-                "effort": runtime.config.models.effort,
-                "speed": "standard",
-                "approvals": approvals,
-                "goal_mode": False,
-                "parent_run_id": None,
-                "agent_id": None,
-                "tainted": True,
-                "models": {
-                    "steps": model,
-                    "compaction": model,
-                    "review": runtime.roles.review(),
-                    "vision": runtime.roles.vision(),
+        # Until its end is stored, any fault or cancel ends it as a start that failed, as :meth:`_register_run` does.
+        ended: bool = False
+        try:
+            queued: EventRecord = await runtime.store.add_event(
+                run.id,
+                "run_queued",
+                {
+                    "goal": goal,
+                    "mode": "chat",
+                    "model": model,
+                    "effort": runtime.config.models.effort,
+                    "speed": "standard",
+                    "approvals": approvals,
+                    "goal_mode": False,
+                    "parent_run_id": None,
+                    "agent_id": None,
+                    "tainted": True,
+                    "models": {
+                        "steps": model,
+                        "compaction": model,
+                        "review": runtime.roles.review(),
+                        "vision": runtime.roles.vision(),
+                    },
                 },
-            },
-        )
-        await runtime.store.end_run(run.id, "done", text, {"status": "done", "result": text, "needs": ""})
+            )
+            await runtime.store.end_run(run.id, "done", text, {"status": "done", "result": text, "needs": ""})
+            ended = True
+        finally:
+            if not ended:
+                await _uncancelled(self._end_unstarted(run))
         runtime.bus.publish(queued)
         return await runtime.store.get_run(run.id)
 
