@@ -796,11 +796,10 @@ _PAGES_SECTION: str = """# Pages in the conversation
 a timeline, the steps of a process, how parts connect, a place or a layout, show it with show_page as a chart, a \
 table, a diagram or a 3D view, and say in your answer what it shows. Prefer it to a long list or to figures set out \
 in text. One page per question, not one per step, and none for a single number or a sentence.
-- A plan or a ranked list too long for a chat message (more than a handful of items, each with links or details) \
-goes on a page too, and your reply is a line or two that names it and its first steps. Write it as a document: an h1 \
-title, a summary of two lines, the one line that matters in <aside class="callout"><strong>…</strong> …</aside>, \
-then the steps in <ol class="steps">, each <li><strong>its title</strong> a short detail with its links</li>; the \
-page is styled for these. A short answer gets no page.
+- A plan or a ranked list goes on a page, a short one too (three steps are a plan), and your reply is a line or two \
+that names it and its first steps, never the list again. Write it as a document: an h1 title, a summary of two \
+lines, the one line that matters in <aside class="callout"><strong>…</strong> …</aside>, then the steps in <ol \
+class="steps">, each <li><strong>its title</strong> a short detail with its links</li>; the page is styled for these.
 - Make it live: animate it in (bars that grow, a line that draws itself, rows that slide into place, a 3D view that \
 turns), show the values on hover, let a table sort by its columns and a chart switch its series on and off, and keep \
 still under prefers-reduced-motion.
