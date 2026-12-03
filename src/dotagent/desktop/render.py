@@ -374,6 +374,9 @@ def render_act_outcome(outcome: ActOutcome, source: str, nonce: str) -> str:
         header = f"{summary} · {snapshot_header(outcome.view)}\n{AFTER_THE_STEPS}"
     elif outcome.view_note is not None:
         inner.append(f"no view: {_clip(outcome.view_note, _DETAIL_CHARS)}")
+    if outcome.route_note is not None:
+        # Dot's own words, not the application's: outside the fence (item 2489).
+        header = f"{header}\n{outcome.route_note}"
     return "\n".join((header, fence_screen(source, "\n".join(inner), nonce)))
 
 

@@ -156,11 +156,14 @@ async def test_the_background_driver_drives_a_covered_window_while_the_owner_is_
     windows: tuple[_Fixture, _Fixture], tmp_path: Path
 ) -> None:
     target, front = windows
-    base: DesktopConfig = load_default_config().desktop.model_copy(update={"enabled": True, "show_pointer": False})
+    base: DesktopConfig = load_default_config().desktop.model_copy(
+        update={"enabled": True, "show_pointer": False, "background_driver": "off"}
+    )
     off: list[_Measured] = await _run(base, target, tmp_path)
     texts_before: int = len(target.events("text"))
     wheels_before: int = len(target.events("wheel"))
-    on: list[_Measured] = await _run(base.model_copy(update={"background_driver": "cua"}), target, tmp_path)
+    # "auto", the default (item 2489), uses the installed driver as "cua" does.
+    on: list[_Measured] = await _run(base.model_copy(update={"background_driver": "auto"}), target, tmp_path)
     for name, rows in (("off", off), ("on", on)):
         for row in rows:
             print(f"{name:3} {row}")

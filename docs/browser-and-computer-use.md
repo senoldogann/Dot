@@ -1042,7 +1042,8 @@ every mode but `yolo` (item 433).
   for the window to settle and the read of it) has 20 s of its own (item 2220); past them the result lists what the
   steps did and says that the window was not read, so the model takes a `desktop_snapshot` rather than the run
   hanging on the look.
-- A background driver, a trial, off by default (item 2007): with `desktop.background_driver = "cua"` the clicks,
+- A background driver (items 2007 and 2489): with `desktop.background_driver = "auto"`, the default, and cua-driver
+  0.28.2 installed, or with `"cua"`, the clicks,
   double and right clicks with no key held, typing, pastes, keys and scrolls of `desktop_act` go to the application's
   own window through [cua-driver](https://github.com/trycua/cua), whether that window is in front or covered, with the
   Mac's pointer, keyboard and front window left alone: they go while you are at the Mac. Dot starts the driver as its
@@ -1058,9 +1059,18 @@ every mode but `yolo` (item 433).
   field takes it (the driver's own key events where it does not) and a paste is typed the same way, leaving the
   clipboard alone; a scroll is counted in wheel notches of about 20 px. Dot uses only cua-driver 0.28.2 signed by
   Cua AI (`desktop.background_driver_path`), its signature checked before it is ever run, and never installs it: `dotx doctor` says whether it is there and the
-  one command that installs it. A driver that cannot start fails the batch that needs it, and a step it fails fails, each with why; nothing falls
-  back to your pointer. A call that gets no answer within a minute stops the driver, and what it did is not known; the
-  next batch starts a new one. The driver uses private macOS interfaces that an update can break.
+  one command that installs it. Under `"auto"` a Mac without that driver, with another version or signer, or with
+  one whose check cannot finish, sends
+  the steps the Mac's own way, as `"off"` does, and the batch's result says so and why (checked once per run); under
+  `"cua"` the batch fails instead. A step the driver refuses before sending anything of it (its answer's effect
+  `refused`: measured on TextEdit with two documents open, where it will not type or press keys because they could
+  reach the other window, `same_pid_keyboard_ambiguity`) goes the Mac's own way too: it waits while you are at the
+  Mac, its line naming the refusal, and with you away the application comes to the front and the step's line ends
+  "with the Mac's own pointer and keyboard: cua-driver refused it in the background". A text it refuses partway is not
+  typed again: the step fails with how much went. A driver that cannot start fails the batch that needs it, and a
+  step it fails in any other way fails, with why; neither falls back to your pointer. A call that gets no answer
+  within a minute stops the driver, and what it did is not known; the next batch starts a new one. The driver uses
+  private macOS interfaces that an update can break.
 - `desktop.keep_awake` keeps the display awake while Dot works. Password managers are refused in every mode, and so
   are secure fields outside `yolo`, where the step is the user's; in `yolo` the run types the field itself (item 443),
   and a step the review sees take a credential keeps that reason in its record (item 429, see
