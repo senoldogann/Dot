@@ -159,7 +159,10 @@ Dot pushes the branch, opens the pull request and merges it. It never takes a se
   review (item 2100: a commit made without the repository's hooks, a test weakened with no `Test-change:` line). A push
   is given half an hour.
 - **The pull request.** Its title is the commit's subject (`Item <n>: ...`). Its body holds the commits and says it
-  came from the self-repair, with the problem and the session.
+  came from the self-repair, with the problem and the session. Dot saves the branch before asking GitHub to open
+  the pull request and records the link as soon as GitHub returns it. If Dot stops in between, the next repair night
+  finds the existing pull request by branch and leaves it for your review. If the record or branch cannot be
+  reconciled, Dot keeps the record for review, tells you what needs attention and continues with other problems.
 - **Checks.** Dot waits for the checks for `checks_minutes` at most (45), looking every minute. The failed ones go back
   to the same session, each with the end of the log of its failed steps, fenced. When the session holds a failure not
   its change's and commits nothing, Dot runs the failed checks again. A session gets `rounds` rounds in all (3): the
