@@ -112,7 +112,7 @@ The first public version of Dot, an always-on autonomous agent for macOS.
 - **SnapShots**: both Command keys pressed together in any app capture the window in front into the open chat's box,
   with a flash, and bring Dot forward. See [The daemon, the web UI and the desktop shell](docs/daemon.md).
 - **`dotx setup`** checks the Mac, stores a provider's key and chooses the model. The home of the web UI says when the
-  default model cannot answer. See the [README](README.md#install).
+  default model cannot answer. See the [installation guide](docs/overview.md#install).
 - **The desktop app**, `Dot_0.1.0_universal.dmg` of the release, for Apple silicon and Intel, signed with a Developer ID
   and notarized by Apple: Dot in a window of its own, with a menu bar item and ⌘⇧Space. It looks for a newer Dot as it
   starts and from **Check for Updates…**, and installs one on your yes, once its signature is checked. See

@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2490](2490.md) | done | 2026-12-03 | Give Dot a short README and a macOS-first docs site |
 | [2483](2483.md) | done | 2026-12-03 | A phone adds no service that moves money, and never replaces a server added on the Mac |
 | [2482](2482.md) | done | 2026-12-03 | The browser tests that open Dot with its key wait for it to open before they go to a page of it |
 | [2481](2481.md) | done | 2026-12-03 | The moving faces' tests read the ticker once the faces scrolled into sight are drawn |

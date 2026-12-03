@@ -1,7 +1,7 @@
 # Dot and your iPhone
 
 With `[phone] enabled = true` Dot keeps a link to your iPhone and can use it as it uses the Mac: read its screen, tap,
-type, swipe and open apps (item 2334; the rules and why are in [roadmap item 2333](../roadmap/2333.md)). The phone runs
+type, swipe and open apps (item 2334; the rules and why are in [roadmap item 2333](https://github.com/senoldogann/Dot/blob/main/roadmap/2333.md)). The phone runs
 WebDriverAgent, an XCUITest runner app (`[phone] runner_bundle`), whose server on port 8100 Dot reaches at the first of
 `[phone] wda_urls` that answers (for example the Tailscale address, then the home network's).
 

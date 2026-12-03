@@ -249,7 +249,7 @@ run needs, sent where the configuration points:
   (each `SKILL.md` and the text of its scripts and other files) goes to the review model (`[models] review`, the
   provider your runs already use) as a stranger's text in a fence, never as instructions, with five of the goals you
   gave Dot lately so that it writes in your language; no plugin is installed without your click (see [the nightly
-  look](extending.md#the-nightly-look-plugins-proposed-for-you)).
+  look](extending.md#plugins-proposed-for-you)).
 
 The record of the runs, the notes, the logs and the screenshots stay on this Mac in Dot's folders (see
 [Configuration](configuration.md#configuration)), and a key goes only to its own service. To keep a run's conversation here too, give

@@ -32,6 +32,8 @@ to Connectors, and a service's page at the address it had before item 542, `#/cu
 Connectors too, since the gallery's plugins took that name; but for the four services whose gallery plugin has the same
 name (Cloudflare, Supabase, MongoDB and Hugging Face), where that address opens the plugin's page.
 
+<a id="settings--plugins"></a>
+
 ## Settings › Plugins
 
 **Plugins** (item 542) is the gallery of the plugins Dot installs, after Qoder's page: a head that says what a plugin
@@ -194,6 +196,8 @@ cannot be read is counted as failed, and the others go on.
 
 Not done: MCP servers (Connectors) are not looked for yet, as they run programs on this Mac; and no update is ever
 installed without you.
+
+<a id="settings--connectors"></a>
 
 ## Settings › Connectors
 
