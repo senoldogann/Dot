@@ -12,6 +12,7 @@ from typing import Literal
 import httpx
 import pytest
 import pytest_asyncio
+from dot_opened import dot_opened
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
@@ -109,6 +110,7 @@ async def test_every_control_draws_in_both_looks_wide_and_on_a_phone_at_both_den
             for theme, width, scheme in shots:
                 page: Page = await browser.new_page(viewport={"width": width, "height": 900}, color_scheme=scheme)
                 await page.goto(ui_url(host, port, TOKEN))
+                await dot_opened(page)
                 await page.evaluate(f"localStorage.setItem('dot.theme', '{theme}')")
                 await page.goto(f"{base}/#/controls")
                 await page.reload()
@@ -125,6 +127,7 @@ async def test_every_control_draws_in_both_looks_wide_and_on_a_phone_at_both_den
 
             page = await browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="light")
             await page.goto(ui_url(host, port, TOKEN))
+            await dot_opened(page)
             await page.goto(f"{base}/#/settings/appearance")
             await expect(page.locator("html")).to_have_attribute("data-density", "comfortable")
             await page.get_by_role("group", name="Density").get_by_role("button", name="Compact").click()
@@ -139,6 +142,7 @@ async def test_every_control_draws_in_both_looks_wide_and_on_a_phone_at_both_den
             # The owner holds a colour scheme: Dark on a light system darkens the page at once and after a reload.
             page = await browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="light")
             await page.goto(ui_url(host, port, TOKEN))
+            await dot_opened(page)
             await page.goto(f"{base}/#/settings/appearance")
             await expect(page.locator("html")).not_to_have_attribute("data-scheme", re.compile(".+"))
             assert await page.evaluate(_LUMINANCE) > 0.8
