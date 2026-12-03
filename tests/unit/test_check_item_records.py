@@ -8,6 +8,8 @@ import subprocess
 from pathlib import Path
 from types import ModuleType
 
+import pytest
+
 _SCRIPTS: Path = Path(__file__).resolve().parents[2] / "scripts"
 
 
@@ -84,7 +86,7 @@ def test_reads_a_repository_it_is_given(tmp_path: Path) -> None:
 
 
 def _commit(subject: str, files: list[str]) -> object:
-    return records.Commit(subject, "", tuple(("A", path) for path in files))
+    return records.Commit(subject, (), tuple(("A", path) for path in files))
 
 
 class TestMissingRoadmaps:
@@ -133,3 +135,94 @@ def test_the_check_fails_a_branch_whose_item_has_no_record(tmp_path: Path) -> No
     found = records.missing_roadmaps(branch, records.tracked_roadmaps("HEAD", str(tmp_path)))
     assert len(found) == 1
     assert "roadmap/2.md" in found[0]
+
+
+def _change(subject: str, trailers: list[tuple[str, str]], changes: list[tuple[str, str]]) -> object:
+    return records.Commit(subject, tuple(trailers), tuple(changes))
+
+
+# The branch's net diff when it adds item 2590's entry and changes the safety page, and when it adds the entry alone.
+_WITH_PAGE: tuple[tuple[str, str], ...] = (("A", "changes/2590.md"), ("M", "docs/safety.md"))
+_ENTRY_ALONE: tuple[tuple[str, str], ...] = (("A", "changes/2590.md"),)
+
+
+class TestUndocumented:
+    def test_a_change_that_touches_a_page_under_docs_is_documented(self) -> None:
+        branch = [_change("Item 2590: a change", [], [("A", "changes/2590.md"), ("M", "docs/safety.md")])]
+        assert records.undocumented(branch, _WITH_PAGE) == []
+
+    def test_a_later_commit_of_the_item_may_bring_the_page(self) -> None:
+        branch = [
+            _change("Item 2590: the page", [], [("M", "docs/safety.md")]),
+            _change("Item 2590: a change", [], [("A", "changes/2590.md")]),
+        ]
+        assert records.undocumented(branch, _WITH_PAGE) == []
+
+    def test_a_page_the_branch_puts_back_does_not_document_it(self) -> None:
+        branch = [
+            _change("Item 2590: the page put back", [], [("M", "docs/safety.md")]),
+            _change("Item 2590: a change", [], [("A", "changes/2590.md"), ("M", "docs/safety.md")]),
+        ]
+        assert len(records.undocumented(branch, _ENTRY_ALONE)) == 1
+
+    def test_a_change_that_says_why_no_page_describes_it_is_documented(self) -> None:
+        trailers = [("Docs", "none (no page says how the retry is timed)"), ("Dot-Hooks", "commit-msg")]
+        assert (
+            records.undocumented([_change("Item 2590: a change", trailers, [("A", "changes/2590.md")])], _ENTRY_ALONE)
+            == []
+        )
+
+    def test_an_item_with_no_changelog_entry_needs_no_page(self) -> None:
+        branch = [_change("Item 2590: a check", [], [("A", "roadmap/2590.md")])]
+        assert records.undocumented(branch, (("A", "roadmap/2590.md"),)) == []
+
+    def test_an_entry_edited_later_needs_no_page(self) -> None:
+        branch = [_change("Item 2590: wording", [], [("M", "changes/2590.md")])]
+        assert records.undocumented(branch, (("M", "changes/2590.md"),)) == []
+
+    def test_a_change_with_no_page_and_no_reason_is_undocumented(self) -> None:
+        for trailers in [[], [("Docs", "none")], [("Docs", "none ()")], [("Docs", "none ( )")], [("Docs", "a page")]]:
+            branch = [_change("Item 2590: a change", trailers, [("A", "changes/2590.md")])]
+            found = records.undocumented(branch, _ENTRY_ALONE)
+            assert len(found) == 1, trailers
+            assert "changes/2590.md" in found[0]
+
+    def test_another_items_page_does_not_document_it(self) -> None:
+        branch = [
+            _change("Item 2591: another", [], [("M", "docs/safety.md")]),
+            _change("Item 2590: a change", [], [("A", "changes/2590.md")]),
+        ]
+        assert len(records.undocumented(branch, _WITH_PAGE)) == 1
+
+
+def test_git_reads_the_trailers_and_not_a_line_of_the_body_that_looks_like_one() -> None:
+    body_line = "Item 1: a change\n\nDocs: none (written mid-body)\n\nThe last paragraph says nothing.\n"
+    assert records.trailers(body_line, None) == ()
+    trailer = "Item 1: a change\n\nWhy.\n\nDocs: none (no page describes it)\nDot-Hooks: commit-msg\n"
+    assert records.trailers(trailer, None) == (("Docs", "none (no page describes it)"), ("Dot-Hooks", "commit-msg"))
+
+
+def test_the_check_fails_a_branch_whose_change_names_no_page(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A real history: an item that adds its changelog entry and record, touches no page and gives no reason.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / "code.py").write_text("print(1)\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "A start")
+    (tmp_path / "changes").mkdir()
+    (tmp_path / "roadmap").mkdir()
+    (tmp_path / "changes" / "7.md").write_text("- Dot does a new thing.\n")
+    (tmp_path / "roadmap" / "7.md").write_text("### 7. A new thing\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 7: a new thing")
+    monkeypatch.chdir(tmp_path)
+    assert records.main(["--base", "main~1", "--head", "HEAD"]) == 1
+
+    run("commit", "-q", "--amend", "-m", "Item 7: a new thing", "-m", "Docs: none (the thing has no page yet)")
+    assert records.main(["--base", "main~1", "--head", "HEAD"]) == 0

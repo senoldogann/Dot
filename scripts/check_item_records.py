@@ -9,6 +9,11 @@ item that took it. This reads each `Item N:` commit of a branch and fails when i
 It also fails when an item a commit names has no `roadmap/<n>.md` at the head (item 2589): a new item's number is
 taken by adding its file, so a branch whose `Item N:` commits never wrote it left the item without its record.
 
+It also fails when an item adds `changes/<n>.md`, which a change in what Dot does writes, while no commit of that item
+touches a page under `docs/` that the branch, as a whole, still changes, or says why none describes it in a trailer
+`Docs: none (<why>)`, read as git reads trailers (item 2590): a changelog entry says what Dot does changed, so it is
+where a page that describes the old behaviour goes stale.
+
 It also fails when a `roadmap/<n>.md` file has no `### <n>. <title>` line of its own number, which the index
 (`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row.
 """
@@ -29,16 +34,19 @@ _ITEM = re.compile(r"^Items?\b[^:]*")
 _NUMBER = re.compile(r"\d+")
 # An item's records: `changes/1265.md` and `roadmap/1265.md`.
 _RECORD = re.compile(r"^(?:changes|roadmap)/(\d+)\.md$")
+# The value of a commit's `Docs:` trailer when no page under `docs/` describes its change: "none (<why>)".
+_NO_DOCS = re.compile(r"^none \((?=[^)]*[^\s)]).+\)$")
 # What separates one commit's block from the next in `git log`'s output, and its subject from its body and files.
 _SEPARATOR = "\x1e"
 _FIELD = "\x1f"
 
 
 class Commit(NamedTuple):
-    """A commit of the branch: its subject, its message's body, and the files it touched with git's status letter."""
+    """A commit of the branch: its subject, its message's trailers as git reads them (`git interpret-trailers --parse`),
+    and the files it touched with git's status letter."""
 
     subject: str
-    body: str
+    trailers: tuple[tuple[str, str], ...]
     changes: tuple[tuple[str, str], ...]
 
     @property
@@ -80,14 +88,61 @@ def missing_roadmaps(commits: list[Commit], tracked: set[str]) -> list[str]:
     ]
 
 
+def says_no_docs(commit: Commit) -> bool:
+    """Whether a trailer of the commit is `Docs: none (<why>)`, with a why."""
+    return any(key.lower() == "docs" and _NO_DOCS.match(value.strip()) for key, value in commit.trailers)
+
+
+def undocumented(commits: list[Commit], net: tuple[tuple[str, str], ...]) -> list[str]:
+    """One line for each item whose `changes/<n>.md` the branch adds, as its net diff ``net`` from where it leaves the
+    base shows, while no commit of the item touches a page under `docs/` that the net diff still changes, and none
+    carries a `Docs: none (<why>)` trailer (item 2590). A page one commit changes and a later one puts back counts for
+    nothing."""
+    changed: set[str] = {path for _, path in net}
+    added: set[int] = set()
+    for status, path in net:
+        record = _RECORD.match(path)
+        if status == "A" and path.startswith("changes/") and record is not None:
+            added.add(int(record.group(1)))
+    documented: set[int] = set()
+    for commit in commits:
+        if says_no_docs(commit) or any(path.startswith("docs/") and path in changed for path in commit.files):
+            documented |= item_numbers(commit.subject)
+    return [
+        f"item {number} adds changes/{number}.md, and no commit of it changes a page under docs/ that the pull request"
+        " still changes, or says 'Docs: none (<why>)' in a trailer"
+        for number in sorted(added - documented)
+    ]
+
+
+def _git(arguments: list[str], cwd: str | None, given: str) -> str:
+    return subprocess.run(["git", *arguments], input=given, check=True, capture_output=True, text=True, cwd=cwd).stdout
+
+
+def trailers(message: str, cwd: str | None) -> tuple[tuple[str, str], ...]:
+    """A commit message's trailers, as git reads them (`git interpret-trailers --parse`): the last paragraph's
+    `Key: value` lines alone, never a line of the body that only looks like one."""
+    out = _git(["interpret-trailers", "--parse"], cwd, message)
+    rows = [line.split(":", 1) for line in out.splitlines() if ":" in line]
+    return tuple((key.strip(), value.strip()) for key, value in rows)
+
+
+def net_changes(base: str, head: str, cwd: str | None) -> tuple[tuple[str, str], ...]:
+    """What the branch changes, as a whole, from where it leaves `base`: each path with git's status letter."""
+    fork = _git(["merge-base", base, head], cwd, "").strip()
+    out = _git(["diff", "--no-renames", "--name-status", fork, head], cwd, "")
+    rows = [line.split("\t", 1) for line in out.splitlines() if "\t" in line]
+    return tuple((status, path) for status, path in rows)
+
+
 def history(base: str, head: str, cwd: str | None) -> list[Commit]:
-    """Every commit between `base` and `head`, oldest last, with its body and the files it touched."""
+    """Every commit between `base` and `head`, oldest last, with its trailers and the files it touched."""
     out = subprocess.run(
         [
             "git",
             "log",
             "--no-renames",
-            f"--format={_SEPARATOR}%s{_FIELD}%b{_FIELD}",
+            f"--format={_SEPARATOR}%s{_FIELD}%B{_FIELD}",
             "--name-status",
             f"{base}..{head}",
         ],
@@ -100,9 +155,9 @@ def history(base: str, head: str, cwd: str | None) -> list[Commit]:
     for block in out.split(_SEPARATOR):
         if block.strip() == "":
             continue
-        subject, body, listing = block.split(_FIELD)
+        subject, message, listing = block.split(_FIELD)
         rows = [line.split("\t", 1) for line in listing.splitlines() if "\t" in line]
-        found.append(Commit(subject, body, tuple((status, path) for status, path in rows)))
+        found.append(Commit(subject, trailers(message, cwd), tuple((status, path) for status, path in rows)))
     return found
 
 
@@ -146,10 +201,13 @@ def main(argv: list[str] | None = None) -> int:
     unrecorded = missing_roadmaps(branch, tracked_roadmaps(args.head, None))
     for line in unrecorded:
         print(f"error: item without its record: {line}", file=sys.stderr)
+    undocumented_items = undocumented(branch, net_changes(args.base, args.head, None))
+    for line in undocumented_items:
+        print(f"error: change without its docs: {line}", file=sys.stderr)
     unread = index_errors()
     for line in unread:
         print(f"error: {line}", file=sys.stderr)
-    return 1 if found or unrecorded or unread else 0
+    return 1 if found or unrecorded or undocumented_items or unread else 0
 
 
 if __name__ == "__main__":
