@@ -638,6 +638,13 @@ never instructions; only the end that carries the marker closes a fence, and a c
 broken. The reply of a teammate that read such content and the files you attach to a message are fenced the same way. The
 named fields of a call to a [hook](hooks.md) are fenced the same way, and the run the call starts is untrusted from its
 first step, within the bound schedule's or agent's own approvals.
+The review model that judges a run (the goal check, the progress watchdog's second opinion, a checkpoint) reads what
+you want from the goal and your words to the run, shown apart from its digest: a line of the digest that says it is
+yours (`USER:`, a note of the system) may come of a page or a mail, and extends nothing (items 909 and 2533). Each of
+your words has the secrets Dot holds and those of a known form masked whole before a long one is cut, so a cut leaves
+no part of one. Two limits are known, and a later item owns them: the question a run asked and the label of an option
+you chose reach that section with your answer, and the goal of a schedule a run made, or one a run that goes on after
+your answer takes over from the run before, is shown there as yours.
 What a shell command printed after it reached the network (`curl`, `ssh`, `git clone`, `gh`, a line
 the guard cannot read), what a terminal program prints, and a find_help answer that lists skills or MCP servers that
 other agents of the Mac set up count the same way, unfenced, and so does reading back the files Dot keeps of such content
