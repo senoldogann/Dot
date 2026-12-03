@@ -351,7 +351,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - Saving a note close to an existing one (`similar_threshold`) tells the model the notes that remain, which decides
   whether the old note is outdated.
 - A note a run saves while it has read content third parties can author is marked "saved while reading outside content"
-  (the Memory page, `dotx memory list`), and a `memory_search` that returns one counts as reading such content again:
+  (the Memory page, `dotx memory list`), and a `memory_search` that returns one, or a `memory_save` that shows one (the
+  note its words were saved as before, a note it replaced or kept, a note nearly the same, item 2519), counts as reading
+  such content again:
   the run is tainted, so its next save asks unless the approval mode answers that question itself, and the note it
   writes keeps the mark (`yolo` removes the approval, not the origin). Such a note is never among the notes a run
   starts with, is handed while it works or is in the note of a site a run reaches, nor among the notes the model that
