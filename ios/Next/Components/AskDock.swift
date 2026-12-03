@@ -210,7 +210,10 @@ struct AskCard: View {
                 Text(ask.why).textRole(.footnote).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if !ask.target.isEmpty {
-                CodeBlock(language: String(localized: "What it acts on", comment: "Ask dock: the header of the box with the command or path"), code: ask.target)
+                CodeBlock(
+                    language: String(localized: "What it acts on", comment: "Ask dock: the header of the box with the command or path"),
+                    code: reviewedApprovalText(ask.target), copyText: ask.target
+                )
             }
             if let words = askPhaseWords(entry.phase) { phaseLine(words) }
             if entry.phase.answerable { controls }
