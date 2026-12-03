@@ -50,6 +50,7 @@ _FAMILIES: dict[str, str] = {
     "auth-status": "dotagent.cli_models",
     "models-profile": "dotagent.cli_profile",
     "doctor": "dotagent.cli_doctor",
+    "health": "dotagent.cli_health",
     "setup": "dotagent.cli_setup",
     "reflect": "dotagent.cli_reflect",
     "review-plan": "dotagent.cli_review",
@@ -241,6 +242,9 @@ def build_parser() -> argparse.ArgumentParser:
     auth_commands.add_parser("status", help="show which API keys are present")
 
     commands.add_parser("doctor", help="check the setup")
+    commands.add_parser(
+        "health", help="the health report of the last 24 hours, as Dot makes it each night; reads only (item 2486)"
+    )
     setup = commands.add_parser(
         "setup", help="check this Mac, choose the model Dot runs on and store its key, and install the service"
     )

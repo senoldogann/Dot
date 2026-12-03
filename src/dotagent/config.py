@@ -1454,6 +1454,20 @@ class RepairConfig(FrozenModel):
         return value
 
 
+class HealthConfig(FrozenModel):
+    """How Dot watches its own health in use (item 2486, docs/daemon.md): at ``report_time`` each night it reads its
+    store and log of the last 24 hours and tells the owner what got worse (``"off"`` writes none)."""
+
+    report_time: str
+
+    @field_validator("report_time")
+    @classmethod
+    def _time_of_day(cls, value: str) -> str:
+        if value != "off" and _TIME_OF_DAY.fullmatch(value) is None:
+            raise ValueError('[health] report_time is a time of day as "07:00" (24-hour) or "off"')
+        return value
+
+
 class PluginsConfig(FrozenModel):
     """Where plugins are looked for besides ``<home>/plugins`` (``[plugins]``). Each entry is a directory whose children
     are plugins in the Claude Code layout (``.claude-plugin/plugin.json``), or one such plugin itself; ``~`` expands."""
@@ -1713,6 +1727,7 @@ class AppConfig(FrozenModel):
     apns: ApnsConfig
     notify: NotifyConfig
     repair: RepairConfig
+    health: HealthConfig
     recon: ReconConfig
     meetings: MeetingsConfig
     phone: PhoneConfig
