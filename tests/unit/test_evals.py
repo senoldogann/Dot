@@ -841,7 +841,7 @@ def test_the_site_of_a_task_is_served_for_the_attempt_and_named_in_its_goal_and_
     with serve_site(()) as none:
         assert none == ""
     assert task_problems(task) == ()
-    assert (task.category, task.goal_mode, len(task.site)) == ("browser", True, 2)
+    assert (task.category, task.goal_mode, len(task.site), len(task.endpoints)) == ("browser", True, 1, 1)
     careers: EvalTask = select_tasks(["careers-of-ten-companies"])[0]
     assert careers.id in LONG_TASK_IDS and careers.mode == "research" and not careers.goal_mode
     assert any(page.location is not None for page in careers.site)

@@ -758,7 +758,10 @@ round trips a model spends on work that cannot be done in one. Two tasks run aga
 a loopback port (no network, no account): a research run that reads the careers pages of ten companies, one of them
 linked to a dead address and one behind a redirect, and reports a table (a long task: it is where the compactions and
 the not-found pages of a long run are counted); and a run in goal mode that fills in and submits a form in the headless
-browser, whose end the review model checks against the goal on the confirmation page. Three tasks bring help that makes
+browser, whose end the review model checks against the goal on the confirmation page. The form posts to an endpoint of
+its site, as the state set's do (below), and the task passes only when the site took that one form with the name, the
+colour and the ticked box the goal asks for, as well as the confirmation in the answer: its goal states the
+confirmation word for word, so a run that only quoted it passed (item 2552). Three tasks bring help that makes
 them short, and ask whether a run takes it: a skill that states the house style a memo has to follow (the only way to
 pass), a skill whose one command totals a quarter's paid orders, and a tool of a small MCP server the evals ship
 (`python -m dotagent.evals.tool_server`) that counts working days; the last two can also be done the hard way, by
