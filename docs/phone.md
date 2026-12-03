@@ -435,7 +435,12 @@ where nothing of it is drawn, so the gaps beside the capsule scroll the conversa
 a round button beside the capsule, covers nothing of the dock while it shows. While a run writes, the conversation
 follows its new words only while the reader is at its end (item 2110, `js/followrules.js`, DotNext's `followsAfterScroll`):
 their own move up (a wheel, a finger, a key) stops it at once, even a few pixels from the end (a scroll bar dragged stops it past 140 pixels), and the
-next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. The window never scrolls and does not stretch past its ends;
+next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. Leaving a chat
+on an older message — another chat, or the app in the background — and opening it again puts that message back at the
+top of the screen, the same distance into it, with no slide (item 2577). The place is kept on the phone, one per chat.
+A message that is not in the page already loaded is read the way Load earlier activity reads older turns; one that is
+gone opens at the newest message. Messages that arrived while you were away leave you where you were, and the way down
+points at them. The window never scrolls and does not stretch past its ends;
 on the pages that scroll (the chats, Settings, Models, Memory) the window alone scrolls, with no box of the page beside it
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour

@@ -117,6 +117,57 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "at the end again, the button leaves")
     }
 
+    /// Leaving a long chat and opening it again puts the message that was at the top back there, and the way down stays
+    /// for what is below (item 2577). The app is sent to the background, which is when the place is kept, then launched
+    /// again into the same chat.
+    @MainActor
+    func testAChatOpenedAgainStartsAtTheMessageThatWasAtTheTop() {
+        expectChatFreezeBelowIOS27()
+        let app: XCUIApplication = launch("n2-long", defaults: [])
+        let scroll: XCUIElement = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 20), "the chat's transcript")
+        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
+        var message: XCUIElement?
+        for _ in 0..<8 {
+            scroll.swipeDown(velocity: .fast)
+            let found = ownerMessageNearTheTop(app, scroll: scroll)
+            if let found {
+                message = found
+                break
+            }
+        }
+        let kept: XCUIElement = message ?? app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You:")).firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 5), "a message of yours is in the upper part of the chat")
+        let label: String = kept.label
+        XCTAssertTrue(jump.waitForExistence(timeout: 5), "scrolled up, the way down is there")
+        XCUIDevice.shared.press(.home)
+        let backgrounded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state == %d", XCUIApplication.State.runningBackground.rawValue), object: app)
+        _ = XCTWaiter.wait(for: [backgrounded], timeout: 5)
+        app.terminate()
+        app.launch()
+        let again: XCUIElement = app.staticTexts[label].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 20), "the same message is in the chat")
+        let transcript: XCUIElement = app.scrollViews.firstMatch
+        XCTAssertTrue(transcript.waitForExistence(timeout: 10))
+        XCTAssertLessThan(abs(again.frame.minY - transcript.frame.minY), 80, "that message is at the top, not the newest")
+        XCTAssertTrue(app.buttons["chat.scrollToBottom"].waitForExistence(timeout: 5), "the way down points at what is below")
+        app.buttons["chat.scrollToBottom"].tap()
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// An owner's message in the upper part of the transcript, or nil when none is there yet.
+    private func ownerMessageNearTheTop(_ app: XCUIApplication, scroll: XCUIElement) -> XCUIElement? {
+        let messages = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You:"))
+        let top = scroll.frame.minY
+        let limit = top + scroll.frame.height * 0.35
+        for index in 0..<messages.count {
+            let message = messages.element(boundBy: index)
+            guard message.exists, message.frame.minY >= top - 8, message.frame.minY < limit else { continue }
+            return message
+        }
+        return nil
+    }
+
     /// The swipe to quote beats the navigation's pull-back (item 2030): iOS 26 pulls a pushed chat back from a swipe to the
     /// right anywhere in it, which a swipe on a message is. On a message of the owner's and of Dot's, from the middle of the
     /// screen, the message is quoted and the chat stays open; a swipe from the screen's edge still goes back.
