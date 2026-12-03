@@ -609,7 +609,20 @@ answer keeps its words, Ollama's too.
   holds what its runs read: when the run that left it was tainted (it read a page, a mail or other content others can
   write, and no word of yours cleared that), a run that goes on in it without your own words (a schedule, a watcher, a
   note of Dot's) starts tainted, its steps checked as those after untrusted content are; your own message clears the
-  mark, as it does while a run works ([Safety](safety.md)). A run whose
+  mark, as it does while a run works ([Safety](safety.md)). A kept session that had grown to
+  `[providers.claude_code] renew_tokens` (150,000) tokens or more as its last run ended (the last step's input, which
+  the chat keeps with the session) is not resumed (item 2474): the next run starts a new session, told the fast model's
+  note of the chat's older part (Dot's words and its tools' shortened, yours never restated: the note names a message
+  of yours by its number), your own messages of that part as you wrote them (the newest within `seed_owner_tokens`,
+  6,000; the older ones counted, not paraphrased) and the newest messages whole, a call with its results, within
+  `seed_tail_tokens` (25,000): about 80,000 tokens with Claude Code's own part, against the 774,000 a session reached
+  on 2026-12-03. The note is written again only once the messages after it pass `summary_rewrite_tokens` (40,000), so a
+  renewal until then begins as the last one did; the run's page has a `claude_code_session_renewed` event. A note
+  that cannot be written after three tries fails the run's start, saying why, and the session stays for the next
+  message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
+  read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
+  starts a run that is not your own message tainted. `renew_tokens = 0` turns renewal off. Only the start of a run
+  renews: one run that grows past the limit on its own goes on to its end. A run whose
   reply was cut at the model's output limit or that ended in an error lets the session go, and so does a rewind: the next run
   starts a new one that hears the chat with its first message, and so does a run whose kept session Claude Code no
   longer has or cannot take up again. The run's limits

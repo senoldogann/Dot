@@ -205,6 +205,15 @@ silence_s = 600.0
 # cut off and to look at the real state before it repeats anything; never after a call that sent a message or mail for
 # you, paid or posted in your name was in flight, nor after your Stop. 0 turns it off: the run then fails as it did.
 continue_cut = 2
+# A chat's session that had grown to renew_tokens tokens or more as its last run ended (the last step's input) is not
+# resumed (item 2474): the next run starts a new session, told Dot's note of the chat's older part, your own messages
+# from it word for word (within seed_owner_tokens) and the newest messages whole (within seed_tail_tokens), about 80k
+# tokens in all with Claude Code's own part. The note is written again only once the messages after it pass
+# summary_rewrite_tokens, so that a session started from it begins the same way. 0 renew_tokens turns renewal off.
+renew_tokens = 150000
+seed_tail_tokens = 25000
+seed_owner_tokens = 6000
+summary_rewrite_tokens = 40000
 
 [providers.opencode_go]
 base_url = "https://opencode.ai/zen/go/v1"

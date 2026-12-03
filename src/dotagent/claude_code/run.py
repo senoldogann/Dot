@@ -34,7 +34,8 @@ which it is told of once. A run here is told Dot's own system prompt (item 1691)
 start and the skills that fit its goal under its message, as Dot's own loop hands them (item 1055), keeps Dot's plan
 (item 1693), and ends as Dot's own runs end (item 1694: the nudge to finish, the plan's reminders, the goal check, the
 lessons, from Dot's record of its calls); not the playbooks offered or Dot's masking and compaction (the research of
-2026-11-18, item 1217)."""
+2026-11-18, item 1217): a chat's session that has grown long is started anew instead as the next run starts (item 2474,
+:mod:`dotagent.claude_code.renew`)."""
 
 import asyncio
 import base64
@@ -64,6 +65,7 @@ from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.goal_chain import goal_checker_for_run
 from dotagent.agent.handover import (
     ChatSession,
+    SessionSummary,
     after_stop,
     agent_tools,
     bridged_outcome,
@@ -138,6 +140,7 @@ from dotagent.claude_code.cut import (
     why_not_continued,
 )
 from dotagent.claude_code.env import claude_env
+from dotagent.claude_code.renew import RENEWED_EVENT, Renewal, renew, renewal_due, seeded
 from dotagent.claude_code.stream import (
     SEARCH_TOOL,
     BlockBegan,
@@ -817,6 +820,9 @@ class _Follow:
     # in the order sent (:attr:`_Pending.chat`); 0 again when a new session starts. What a run that ends keeps as the
     # session's ``seen``.
     heard: int = 0
+    # The input tokens of the run's last step: how large the session is, which the chat keeps for its next run (item
+    # 2474).
+    last_input: int = 0
     # The chat's length once the run's goal and its notes were added to it: each message the owner sends while the run
     # works comes after them (``added``).
     opened: int = 0
@@ -1084,6 +1090,7 @@ class _Follow:
         await self.stream.flush()
         self.steps += 1
         self.finish = step.stop_reason
+        self.last_input = step.input_tokens
         run_id: str = self.agent.run.id
         await self.runtime.store.add_run_tokens(run_id, step.input_tokens, step.output_tokens)
         await self.runtime.store.set_run_steps(run_id, self.steps)
@@ -1925,14 +1932,27 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     queue: asyncio.Queue[_Item] = asyncio.Queue()
     quiet: _Quiet = _Quiet(heard=time.monotonic(), queue=queue)
     chat: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(run.thread_id))
-    if resumes_tainted(chat, owners_words(run)):
+    # A kept session that has grown long is started anew, told a note of the chat and its newest messages (item 2474);
+    # a note that cannot be written fails the run here, before anything of the chat changes.
+    renewal: Renewal | None = None
+    if chat is not None and renewal_due(chat, provider.config.renew_tokens):
+        renewal = await renew(runtime, run.id, run.thread_id, chat, earlier)
+        await runtime.bus.emit(run.id, RENEWED_EVENT, renewal.event, True)
+        log.info("claude_code_session_renewed", run_id=run.id, session=chat.session_id, **renewal.event)
+    # The session the run goes on in: the chat's kept one, unless it is renewed.
+    resumed: ChatSession | None = chat if renewal is None else None
+    if renewal is not None and renewal.tainted and not owners_words(run):
+        # The note and the newest messages hold what a tainted run read, and no word of the owner's starts this run: it
+        # starts as a run that resumes a tainted session does (item 2474).
+        agent.gate.taint()
+    elif resumes_tainted(resumed, owners_words(run)):
         # The session holds what a tainted run read, and no word of the owner's starts this one (the pre-push review of
         # item 2434): its steps are checked as those after untrusted content are.
         agent.gate.taint()
     # The notes the session the run goes on in heard, read from the messages it took in whole, as Dot's own loop reads
     # what its context carries (``handed_note_ids``); what the chat said on other models since comes cut short
     # (``meanwhile``), and a new session has heard none (the pre-push reviews of item 1055).
-    heard: list[Message] = [] if chat is None else earlier[: chat.seen]
+    heard: list[Message] = [] if resumed is None else earlier[: resumed.seen]
     carried: str = "\n".join(message.content for message in heard if message.role == "user")
     goal: Message = await message_with_attachments(
         runtime, run.thread_id, run.id, await _opening_of(agent, ref, info), agent.opening.files, info.vision
@@ -1979,6 +1999,11 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     #   which hears the chat with its first message.
     # ``seen`` counts only the messages the session took in, so a resumed session never hears one twice.
     kept: bool = False
+    # The note of the chat the session carries on (item 2474): the one it was renewed with now, or the one the resumed
+    # session was, until a renewal writes another.
+    summary: SessionSummary | None = (
+        renewal.summary if renewal is not None else None if resumed is None else resumed.summary
+    )
     # The run's following of the program, once it has one: a stop that comes before has no session to keep.
     following: _Follow | None = None
     try:
@@ -2000,7 +2025,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                 thinking=thinking_display((await provider.version_of(program)).version),
             )
             pictures: tuple[ImageData, ...] = await asyncio.to_thread(_images, agent.opening.files, info.vision)
-            current: _Program = await launch.start(None if chat is None else chat.session_id, continuing=False)
+            current: _Program = await launch.start(None if resumed is None else resumed.session_id, continuing=False)
             follow: _Follow = _Follow(
                 agent=agent,
                 stdin=current.stdin,
@@ -2013,8 +2038,8 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                 needed=needed,
                 record=record,
                 checker=_checker_of(agent),
-                session_id="" if chat is None else chat.session_id,
-                heard=0 if chat is None else chat.seen,
+                session_id="" if resumed is None else resumed.session_id,
+                heard=0 if resumed is None else resumed.seen,
                 opened=len(earlier) + 2,
             )
             following = follow
@@ -2036,7 +2061,9 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
             try:
                 outgoing: list[_Pending] = [
                     _Pending(
-                        text=meanwhile(opening, earlier[0 if chat is None else chat.seen :]),
+                        text=meanwhile(opening, earlier[0 if resumed is None else resumed.seen :])
+                        if renewal is None
+                        else seeded(renewal.seed, opening),
                         images=pictures,
                         keep=True,
                         own=False,
@@ -2089,7 +2116,14 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
             await asyncio.to_thread(
                 write_chat,
                 chat_path(run.thread_id),
-                ChatSession(session_id=follow.session_id, seen=seen, stopped=False, tainted=agent.gate.tainted),
+                ChatSession(
+                    session_id=follow.session_id,
+                    seen=seen,
+                    stopped=False,
+                    tainted=agent.gate.tainted,
+                    tokens=follow.last_input,
+                    summary=summary,
+                ),
             )
             kept = True
     except (RunCancelled, asyncio.CancelledError):
@@ -2105,6 +2139,8 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                         seen=following.heard,
                         stopped=True,
                         tainted=agent.gate.tainted,
+                        tokens=following.last_input,
+                        summary=summary,
                     ),
                 )
             )
@@ -2129,7 +2165,14 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
         # kept session: it stays for the next run.
         if chat is not None and not kept and following is not None:
             await asyncio.to_thread(forget_chat, run.thread_id)
-    log.info("claude_code_run_ended", run_id=run.id, session=follow.session_id, steps=follow.steps, clean=clean)
+    log.info(
+        "claude_code_run_ended",
+        run_id=run.id,
+        session=follow.session_id,
+        steps=follow.steps,
+        clean=clean,
+        session_tokens=follow.last_input,
+    )
     # Its lessons are drawn as a run of Dot's own loop's are (item 1694), from the record of its calls.
     return run_end(agent, record.history, record.goal, _outcome(follow, answer, run, quiet.finished), record.facts)
 

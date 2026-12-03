@@ -370,6 +370,12 @@ class ClaudeCodeRefused(ClaudeCodeError):
     task."""
 
 
+class ClaudeCodeRenewalFailed(ClaudeCodeBroke):
+    """The note that starts a chat's long Claude Code session anew could not be written (item 2474), after the tries
+    with a wait between them: the run does not start rather than resume the long session or start one with less of the
+    chat. A passing failure, as any :class:`ClaudeCodeBroke` is."""
+
+
 class ClaudeCodeBrokenVersion(ClaudeCodeError):
     """The installed ``claude`` program is a version Dot is known not to work with (item 1673): a run on it is refused,
     saying which version and what to install."""
