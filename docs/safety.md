@@ -365,8 +365,10 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    by "#" or by "summary", "history", "details", "status", "number", "total" or "price", which make the label a record
    ("Order #4521 · $45.00 · Delivered", "Order summary · $45.00"); a row of past orders that shows its number without
    "#" hands the click off. A dialog that asks to confirm is judged by the same words, without that exception: there, an
-   order's number is the order about to be paid. The way to the payment page ("Checkout", "Continue to payment") is an
-   ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
+   order's number is the order about to be paid. Its message is read whole, however long, its words and the amounts it
+   names, in time that grows with its length alone (item 2534: a run of blank lines or a number of many groups that a
+   page repeats no longer holds Dot for minutes). The way to the
+   payment page ("Checkout", "Continue to payment") is an ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
    Space pressed on a button, which presses it, is judged by the button's label as a click on it is (item 561), and so
    is Return on a focused or default button of an application of the Mac (item 555). In the browser a click is judged by
    its element's label whatever its role, a `div` that shows "Pay now" as a button would, and Enter (with or without a
