@@ -169,6 +169,10 @@ QUIET_STATUS: str = "quiet: its check found nothing to wake for"
 # How far apart the late starts of firings missed while the daemon was off or the Mac slept are (item 1204), so that
 # a wake that finds several due does not start them all at once; the others wait, still due, for a later tick.
 CATCH_UP_GAP_S: float = 15.0
+# What follows an error of the programs' updates that ends in the scheduler (item 2488).
+_UPDATES_CRASHED_NOTE: str = (
+    "a check that did not finish is tried again a day on; an install whose outcome was not saved, at the next idle tick"
+)
 
 
 def late_goal(goal: str, due: float, now: float, zone: ZoneInfo) -> str:
@@ -780,19 +784,21 @@ class Scheduler:
             self._updating = asyncio.create_task(self._install_programs(before), name="program-updates")
 
     async def _check_programs(self, before: UpdatesState | None, now: float) -> None:
-        """Task body of the day's check and its installs, and the one place their errors end: logged, and the next
-        day's check tries again."""
+        """Task body of the day's check and its installs, and the one place their errors end: logged; a check that did
+        not finish is tried again a day on, and an install it saved as due at the next idle tick."""
         try:
             await check_and_install(self._runtime, before, now, self._idle_for_updates)
         except Exception:
-            log.exception("program_updates_crashed", note="the next check, a day on, tries again")
+            log.exception("program_updates_crashed", note=_UPDATES_CRASHED_NOTE)
 
     async def _install_programs(self, state: UpdatesState) -> None:
-        """Task body of the installs the last check found due, and the one place their errors end."""
+        """Task body of the installs the last check found due, and the one place their errors end. An install's own
+        error is already a failed outcome, saved and told (:func:`~dotagent.updates.service.install_due`); what ends
+        here is the read of the Mac before an install, the save of the state or the tell."""
         try:
             await install_programs(self._runtime, state, self._idle_for_updates)
         except Exception:
-            log.exception("program_updates_crashed", note="the next check, a day on, tries again")
+            log.exception("program_updates_crashed", note=_UPDATES_CRASHED_NOTE)
 
     async def _restart_when_idle(self) -> None:
         """Ask for the daemon's restart once no run works and none of the night's work is under way (the repair night

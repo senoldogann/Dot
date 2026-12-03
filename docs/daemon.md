@@ -1858,11 +1858,12 @@ Claude Code's installer keeps its versions, and the `firecrawl-local` program is
 `cargo install` and copied back). A version whose install or check failed, for any reason (`npm` or `cargo` missing
 from the login shell's `PATH` included), is not tried again until a newer one is out; deleting `updates/state.json`
 lets the next check try it. A state file that cannot be read stops the checks until it is deleted: `dotx doctor` says
-so, and the daemon logs it once (`updates_state_unreadable`). You are told in one line, as Dot tells you anything, what was updated, and when an update
-failed, the command and the end of its output; each step is in `dotx.log` (`update_checked`, `update_started`,
-`update_done`, `update_failed`, `update_waits_for_idle`). A restart of the daemon by hand during an install cuts it;
-`dotx service restart --when-idle` waits for it. While the emergency stop is engaged no check and no install starts;
-one under way ends its install, its check and its going back.
+so, and the daemon logs it once (`updates_state_unreadable`). You are told in one line, as Dot tells you anything,
+what was updated, and when an update failed, the command and the end of its output, or the error Dot's own step
+stopped on (the copy to `updates/kept/` on a full disk, say); each step is in `dotx.log` (`update_checked`,
+`update_started`, `update_done`, `update_failed`, `update_crashed`, `update_waits_for_idle`). A restart of the daemon
+by hand during an install cuts it; `dotx service restart --when-idle` waits for it. While the emergency stop is engaged
+no check and no install starts; one under way ends its install, its check and its going back.
 
 The packages Dot pins it does not update: the `npx` and `uvx` packages of its catalogue (Firecrawl Local's
 `firecrawl-mcp` among them), pinned so a new release reaches your Mac only once someone read it (item 695), and the

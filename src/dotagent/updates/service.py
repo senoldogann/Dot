@@ -361,6 +361,25 @@ async def update_program(
     )
 
 
+async def _update_or_fail(
+    program: Program, check: ProgramCheck, env: Mapping[str, str], kept_dir: Path
+) -> UpdateOutcome:
+    """:func:`update_program`, with an error it raises (the copy to ``kept_dir`` on a full disk, say) made a ``failed``
+    outcome that carries it, so that the version is recorded as failed and the owner told as for any other failure,
+    rather than the state staying at ``newer`` and each idle tick starting the same install again."""
+    try:
+        return await update_program(program, check, env, kept_dir)
+    except Exception as error:
+        # Any error, so that no failure leaves the version to be tried again; the traceback goes to the log.
+        log.exception("update_crashed", program=program.id, installed=check.installed, newest=check.newest)
+        return UpdateOutcome(
+            program=program.id,
+            result="failed",
+            line=f"{program.name} was not updated to {check.newest}: the update stopped on an error.",
+            detail=f"{type(error).__name__}: {error}",
+        )
+
+
 def _after(record: ProgramRecord, outcome: UpdateOutcome, now: float) -> ProgramRecord:
     """The record of a program once ``outcome`` happened: an update leaves it at the newest, a failure keeps the version
     that failed so that it is not tried again."""
@@ -420,7 +439,7 @@ async def install_due(
             await save(current)
             continue
         log.info("update_started", program=program.id, installed=record.check.installed, newest=record.check.newest)
-        outcome: UpdateOutcome = await update_program(program, record.check, env, kept_dir)
+        outcome: UpdateOutcome = await _update_or_fail(program, record.check, env, kept_dir)
         if outcome.result == "updated":
             log.info("update_done", program=program.id, line=outcome.line)
         else:
