@@ -22,6 +22,7 @@ from dotagent.tools import security
 from dotagent.tools.context import ToolContext
 from dotagent.tools.security import SecurityArgs, _run, build_security_tool, forms_on
 from dotagent.web.client import WebClient
+from dotagent.web.types import FetchedDocument
 
 _LOGIN = """<html><body>
 <form action="/login" method="post">
@@ -57,6 +58,13 @@ _COOKIE_LOGIN = """<html><body>
 _DROPPED = """<html><body>
 <form action="/drop" method="post"><input name="q" type="search"></form>
 </body></html>"""
+
+# A login form whose every submission is cut before any answer comes (item 2539).
+_DROPPED_LOGIN = """<html><body>
+<form action="/drop" method="post">
+  <input name="username" type="text">
+  <input name="password" type="password">
+</form></body></html>"""
 
 
 def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
@@ -97,6 +105,8 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
                 self._send(200, _COOKIE_LOGIN)
             elif path == "/dropped":
                 self._send(200, _DROPPED)
+            elif path == "/dropped-login":
+                self._send(200, _DROPPED_LOGIN)
             else:
                 self._send(404, "not found")
 
@@ -202,8 +212,8 @@ async def test_a_login_bypass_and_default_credentials_are_found() -> None:
     with _running_site() as (port, _hits):
         result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=20), _context())
     assert not result.is_error
-    assert "Login bypass" in result.text
-    assert "Default credentials" in result.text
+    assert "[high] Login bypass" in result.text
+    assert "[high] Default credentials" in result.text
 
 
 async def test_a_sql_error_and_reflected_xss_are_found() -> None:
@@ -228,6 +238,17 @@ async def test_the_attempts_are_capped() -> None:
     assert not result.is_error
     assert "2 attempt(s)" in result.text
     assert hits["post"] == 2
+    assert "7 attempt(s) were left out by max_attempts" in result.text
+
+
+async def test_a_login_form_capped_at_its_first_attempt_is_not_reported_clean() -> None:
+    """Item 2539: the cap that leaves only a login nobody has sent leaves the form's logins untried, and the report
+    says so rather than calling the form clean."""
+    with _running_site() as (port, hits):
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=1), _context())
+    assert hits["post"] == 1
+    assert "in these forms" not in result.text
+    assert "11 attempt(s) were left out by max_attempts" in result.text
 
 
 async def test_a_get_form_whose_answer_redirects_to_another_host_sends_nothing_there() -> None:
@@ -263,7 +284,8 @@ async def test_attempts_that_got_no_answer_leave_no_clean_result() -> None:
     assert hits["post"] == 3
     assert result.is_error
     assert "No sign of" not in result.text
-    assert "0 of 3 attempt(s) were answered" in result.text
+    assert "3 attempt(s) sent, 0 answered" in result.text
+    assert "No attempt was answered" in result.text
     assert "request failed in transit" in result.text
 
 
@@ -275,6 +297,26 @@ async def test_attempts_left_unsent_when_the_time_runs_out_are_said() -> None:
     assert hits["post"] == 0
     assert result.is_error
     assert "3 attempt(s) were not sent" in result.text
+
+
+async def test_a_failed_login_that_sets_a_cookie_and_greets_is_no_finding() -> None:
+    """Item 2539: an answer is a sign of a login only where it differs from the answer to a login nobody has; a
+    session cookie and a greeting that a refused login gets too are no sign."""
+    with _running_site() as (port, _hits):
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/cookie-login", max_attempts=20), _context())
+    assert not result.is_error
+    assert "Default credentials" not in result.text
+    assert "Login bypass" not in result.text
+    assert "No sign of" in result.text
+
+
+async def test_logins_whose_form_did_not_answer_a_login_nobody_has_are_not_sent() -> None:
+    """Item 2539: without the form's answer to a login nobody has, no login attempt can be judged, so none is sent."""
+    with _running_site() as (port, hits):
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/dropped-login"), _context())
+    assert hits["post"] == 1
+    assert result.is_error
+    assert "11 login attempt(s) were not sent: their form did not answer a login nobody has" in result.text
 
 
 def test_forms_keep_hidden_fields_and_the_selected_option() -> None:
@@ -316,3 +358,26 @@ async def test_a_broken_scopes_file_stops_the_scan_with_the_file_named(
     assert str(broken) in result.text
     assert "cannot be read as UTF-8" in result.text
     assert "No form of example.com is tested" in result.text
+
+
+def _answered(url: str, status: int, location: str) -> security._Answer:
+    headers: tuple[tuple[str, str], ...] = (("location", location),) if location else ()
+    page = FetchedDocument(
+        url=url, status=status, media_type="text/html", charset="utf-8", headers=headers, body=b"", truncated=False,
+        redirected_from=(),
+    )  # fmt: skip
+    return security._Answer(document=page, body="")
+
+
+@pytest.mark.parametrize(
+    ("form", "location"),
+    [("https://login.example.com/session", "/dashboard"), ("https://shop.example.com/auth/login/check", "home")],
+)
+def test_a_way_in_is_high_where_the_login_lives_under_a_login_name(form: str, location: str) -> None:
+    """Item 2539, the pre-push review: the refusal's words are read in what the redirect names, not in the host or the
+    form's folder that joining it to the page adds; a way in from a login on login.example.com, or from a form under
+    /auth/login/, is still high."""
+    refused: security._Answer = _answered(form, 200, "")
+    sign = security._signed_in(_answered(form, 302, location), refused)
+    assert sign is not None and sign.severity == "high"
+    assert security._signed_in(_answered(form, 302, "/login?error=1"), refused) is None

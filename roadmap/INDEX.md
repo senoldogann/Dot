@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
+| [2539](2539.md) | done | 2026-12-03 | A security scan measures a login's answer against the refusal of a login nobody has |
 | [2538](2538.md) | done | 2026-12-03 | A security scan whose attempts got no answer no longer reports the forms clean |
 | [2537](2537.md) | done | 2026-12-03 | A research run hands no reply to another chat |
 | [2536](2536.md) | done | 2026-12-03 | A research run may list a page's forms but not send the security scan's payloads |

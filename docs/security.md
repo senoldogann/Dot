@@ -23,7 +23,8 @@ lists the forms and their fields without sending anything. Then:
 {"target": "https://example.com/login", "depth": "payloads", "max_attempts": 40}
 ```
 
-tries the payloads. `max_attempts` (1–120, default 40) counts form submissions, not fields; each waits for its answer
+tries the payloads. `max_attempts` (1–120, default 40) counts form submissions, not fields (a login form's first, a
+login nobody has, among them); each waits for its answer
 and the next one follows after a short pause. The tool runs in the `recon` tool group and is available in every run
 mode; it is a high-risk network action, so a mode that asks before such an action asks here too. Sending the payloads
 submits the forms, which is an act: a research run, which only observes, may list the forms and is refused the
@@ -35,10 +36,13 @@ payloads before anything is sent or asked (item 2536).
 | --- | --- | --- |
 | SQL injection | a quote, a tautology (`' OR '1'='1`), a false one, `admin'--` | a database error's words in the page |
 | Reflected XSS | `<script>alert(1)</script>`, an `svg onload`, an `img onerror` | the exact payload comes back unescaped |
-| Login bypass | `' OR '1'='1' -- `, `admin'--`, `' OR 1=1#`, `" OR ""="` | a redirect away from the login, a cookie and no refusal, or a signed-in page |
-| Default credentials | admin/admin, admin/password, root/root, test/test, and three more | the same signed-in signs |
+| Login bypass | `' OR '1'='1' -- `, `admin'--`, `' OR 1=1#`, `" OR ""="` | an answer unlike the refusal of a login nobody has: a redirect away from the login (high), or a 2xx where it got an error, a cookie it did not get, a signed-in page's words it did not show (medium) |
+| Default credentials | admin/admin, admin/password, root/root, test/test, and three more | the same signs, measured the same way |
 
-A login form is found by its password field; every other form is tried field by field. Hidden fields keep the value
+A login form is found by its password field; every other form is tried field by field. A login form is first sent a
+login nobody has, and its answer is the measure of every other (item 2539): a site that sets a session cookie or
+greets on every answer, or refuses in words no list holds, shows no sign by that alone. When that first login gets no
+answer, the form's other logins are not sent and the report says so. Hidden fields keep the value
 the page gave them (a CSRF token is sent back), a checkbox and a radio keep the page's value, and a select keeps its
 selected option. A form that posts to another host is skipped and said to be. A form's answer is read as it comes,
 for a GET form as for a POST one: a redirect is not followed, so no payload reaches another host through one (item
@@ -71,7 +75,7 @@ Security scan of example.com: 2 form(s) on /login, 18 attempt(s) sent, 18 answer
   /search (GET): q
 
 Findings
-  [high] Login bypass — /login (username): `' OR '1'='1' -- ` answered 302 to /dashboard
+  [high] Login bypass — /login (username): `' OR '1'='1' -- ` answered 302 to /dashboard, where a login nobody has was not sent
   [medium] Reflected XSS — /search (q): `<script>alert(1)</script>` came back unescaped
 ```
 
@@ -83,6 +87,8 @@ tools refuse) is counted on a line of its own with the first reason, and a clean
 came; when no attempt was answered the scan fails and says nothing of the forms. The attempts stop after 150 seconds,
 within the tool's limit of 180, and the report says how many were not sent, so a slow host leaves the findings so far
 rather than none. A page whose forms all post to another host gets no clean line either: nothing was sent.
+The attempts `max_attempts` leaves out are counted too, and keep the clean line to the answers that came: a cap
+that lets only a login form's first login through does not call the form clean.
 
 ## When a model declines the work
 
