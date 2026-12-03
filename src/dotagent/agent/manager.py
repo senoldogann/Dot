@@ -452,7 +452,7 @@ def _answer_said(answer: str) -> str:
     return f"(Answer to a question of the run) {answer}"
 
 
-def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> UserInput:
+def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str, source: str) -> UserInput:
     """The owner's ``answer`` to the ``question`` the run ``asked`` left, as the input of the run at work that takes it:
     the run that asked, or the run that goes on with its task (item 2280). The answer to one a run the owner watches
     left vouches for nothing (item 508, :meth:`RunManager._carry_on`)."""
@@ -463,6 +463,8 @@ def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> Us
         vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
         said=_answer_said(answer),
         answers_question=True,
+        answer=answer,
+        answered_by=source,
     )
 
 
@@ -3336,7 +3338,7 @@ class RunManager:
                         {"message_id": message_id, "thread_id": taken.thread_id, "approval_id": question.id},
                     )
                 try:
-                    self._hand_answer(handle, question, asked, taken.text)
+                    self._hand_answer(handle, question, asked, taken.text, taken.source)
                 except asyncio.QueueShutDown as exc:
                     raise RunConflict("the run is not active", {"run_id": handle.run_id}) from exc
             elif taken.follow_up is None:
@@ -3970,7 +3972,7 @@ class RunManager:
             return
         if active is not None:
             try:
-                self._hand_kept(active, record, said)
+                self._hand_kept(active, record, said, source)
             except asyncio.QueueShutDown:
                 await active.finished.wait()
                 await self._carry_kept(record, source, note)
@@ -3986,7 +3988,7 @@ class RunManager:
         run: RunRecord = await self._launch_kept(record, asked, newest, source, said)
         log.info("kept_step_handed_back", approval_id=record.id, run_id=run.id, delivered="run")
 
-    def _hand_kept(self, handle: RunHandle, record: ApprovalRecord, said: str) -> None:
+    def _hand_kept(self, handle: RunHandle, record: ApprovalRecord, said: str, source: str) -> None:
         """Give the run at work ``handle`` the owner's answer to the step ``record`` kept for them, with their words
         ``said``, as the next thing it is told: Dot's words, which vouch for nothing (item 482), and a kept send it may
         do once (item 922). Raises :class:`asyncio.QueueShutDown` when the run reads nothing more."""
@@ -3997,7 +3999,11 @@ class RunManager:
             handle.gate.owner_answers_sends()
         if send_once is not None:
             handle.gate.allow_send_once(send_once)
-        handle.inbox.put_nowait(UserInput(text=text, files=(), question_id=record.id, vouches=False, said=said))
+        handle.inbox.put_nowait(
+            UserInput(
+                text=text, files=(), question_id=record.id, vouches=False, said=said, answer=said, answered_by=source
+            )
+        )
 
     async def _launch_kept(
         self, record: ApprovalRecord, asked: RunRecord, newest: RunRecord, source: str, said: str
@@ -4093,7 +4099,7 @@ class RunManager:
             return
         if active is not None:
             try:
-                active.inbox.put_nowait(_answer_input(question, asked, answer))
+                active.inbox.put_nowait(_answer_input(question, asked, answer, source))
             except asyncio.QueueShutDown:
                 await active.finished.wait()
                 await self._carry_on(question, source, answer)
@@ -4193,15 +4199,15 @@ class RunManager:
             return await self._root_of(card.run_id)
         return await self._runtime.store.get_run(card.run_id)
 
-    def _hand_answer(self, handle: RunHandle, card: ApprovalRecord, asked: RunRecord, text: str) -> None:
+    def _hand_answer(self, handle: RunHandle, card: ApprovalRecord, asked: RunRecord, text: str, source: str) -> None:
         """Give the run at work ``handle``, which takes the answers of ``asked`` (:meth:`_takes_answers_of`), the
         owner's answer ``text`` to ``card`` that waited in the queue: as the answer to a question of ``asked`` (item
         2280), or as Dot's words of a step kept for them (:meth:`_hand_kept`), each with what it does to trust when it
         is given to the run at work at once. Raises :class:`asyncio.QueueShutDown` when the run reads nothing more."""
         if card.kept_until is not None:
-            self._hand_kept(handle, card, text)
+            self._hand_kept(handle, card, text, source)
         else:
-            handle.inbox.put_nowait(_answer_input(card, asked, text))
+            handle.inbox.put_nowait(_answer_input(card, asked, text, source))
 
     async def _hand_queued_answers(self, run: RunRecord, asked: RunRecord, started_by: str) -> None:
         """Hand the run ``run``, which a queued answer (``started_by``) to a card of the task of ``asked`` started, the
@@ -4225,7 +4231,7 @@ class RunManager:
                 log.info("queued_answer_not_handed", run_id=run.id, message_id=message.id, error=exc.message)
                 continue
             try:
-                self._hand_answer(handle, card, asked, taken.text)
+                self._hand_answer(handle, card, asked, taken.text, taken.source)
             except asyncio.QueueShutDown:
                 await store.put_back_queued(taken)
                 return
@@ -5476,7 +5482,7 @@ class RunManager:
             # The steps of the replies the answer restates, which the run's page leaves out (item 620).
             data["restated"] = list(restated)
         try:
-            await self._keep_answers(run, [inbox.get_nowait() for _ in range(inbox.qsize())])
+            await self._keep_answers(run, status, [inbox.get_nowait() for _ in range(inbox.qsize())])
             # Before the end itself: if that write is refused, the row is already ``ending``, not running.
             await runtime.store.mark_run_ending(run.id)
             ended: EventRecord | None = await runtime.store.end_run(run.id, status, clean, data)
@@ -6035,12 +6041,26 @@ class RunManager:
             goal_mode=newest.goal_mode,
         )
 
-    async def _keep_answers(self, run: RunRecord, unread: Sequence[UserInput]) -> None:
-        """Keep in the thread, as the user's messages, the answers to questions that reached a run too late for it to
-        read them (it was stopped, failed or was cut off before its next step). Those questions are decided, so the next
-        run on the thread finds the answers there. Other messages it did not read are dropped; the run page marks them
-        as not read. An answer of the owner clears the run's taint as it ended, and Dot's words vouch for nothing (item
-        482)."""
+    async def _keep_answers(self, run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
+        """Keep the answers to questions (or to steps kept for the owner) that reached a run too late for it to read
+        them, the run ending with ``status``. Other messages it did not read are dropped; the run page marks them as
+        not read.
+
+        A run that ended done hands each such answer to its chat's queue as the answer to its card
+        (:meth:`_queue_late_answer`), and the queue, which moves on once this end is recorded, starts the continuation
+        of the task that asked with it, as an answer given after the run ended does (:meth:`_carry_on`). Item 2463, the
+        owner's report of 2026-12-02: a run left a question as it finished, they answered it while the run's goal was
+        being checked, and the answer reached the inbox of a run that read nothing more; it was kept as a message
+        nobody read, and the work never went on.
+
+        A run that was stopped, failed or was blocked keeps the answers in its thread, as the user's messages: its
+        chat's queue is held after such an end, so the next run on the thread finds them there. An answer of the owner
+        clears the run's taint as it ended, and Dot's words vouch for nothing (item 482)."""
+        if status == "done":
+            for sent in unread:
+                if sent.question_id is not None:
+                    await self._queue_late_answer(sent.question_id, sent)
+            return
         tainted: bool = await self._ended_tainted(run.id)
         for sent in unread:
             if sent.question_id is None:
@@ -6049,6 +6069,24 @@ class RunManager:
             await self._runtime.bus.emit(run.id, "steer", steer_event(sent, tainted), True)
             tainted = tainted and not sent.vouches
             log.warning("answer_kept_in_thread", run_id=run.id, approval_id=sent.question_id)
+
+    async def _queue_late_answer(self, question_id: str, sent: UserInput) -> None:
+        """Put the owner's answer ``sent`` to the card ``question_id``, which reached a run too late for it to read, in
+        the queue of the chat of the task that asked, with the words and the source the owner answered with, which the
+        input carries (the card may not hold them yet: :meth:`decide` records it after handing the answer over): the
+        queue starts that task's continuation with it (:meth:`_start_answer`) once the run before it has ended. A card
+        whose chat was deleted meanwhile is logged and left."""
+        try:
+            card: ApprovalRecord = await self._runtime.store.get_approval(question_id)
+            asked: RunRecord = await self._asker_of(card)
+        except NotFoundError:
+            log.warning("late_answer_dropped", approval_id=question_id, reason="its card or run is gone")
+            return
+        waiting: QueuedMessage = await self._runtime.store.add_queued_answer(
+            asked, card.id, sent.answer, sent.answered_by
+        )
+        await self._queue_changed(asked.thread_id, None, None, None)
+        log.warning("late_answer_queued", run_id=asked.id, approval_id=card.id, message_id=waiting.id)
 
     async def distilled(self, run_id: str) -> None:
         """Block until the playbook work of a run that ended is done (returns immediately when there is none)."""
