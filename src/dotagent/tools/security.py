@@ -17,7 +17,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import Literal
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import SplitResult, urlencode, urljoin, urlsplit
 
 from pydantic import Field
 
@@ -101,6 +101,9 @@ _LOGIN_OK: re.Pattern[str] = re.compile(
 )
 # A redirect back to the login, or to an error, is a refusal even when its words do not say "invalid".
 _LOGIN_WALL: re.Pattern[str] = re.compile(r"log\s*in|sign\s*in|error|denied", re.IGNORECASE)
+# A login nobody has (item 2539): the form's answer to it is what a refusal looks like on this site, the measure of
+# every other login attempt's answer, since many sites set a session cookie and greet on every page.
+_NOBODY: tuple[str, str] = ("dot-scan-nobody", "dot-scan-not-a-password")
 _IGNORED_INPUTS: frozenset[str] = frozenset({"submit", "button", "reset", "image", "file"})
 _FILLABLE: frozenset[str] = frozenset(
     {"text", "search", "email", "url", "tel", "number", "textarea", "select", "password"}
@@ -171,15 +174,33 @@ class _Finding:
 
 
 @dataclass(frozen=True)
+class _Answer:
+    """A form's answer and its words."""
+
+    document: FetchedDocument
+    body: str
+
+
+@dataclass(frozen=True)
+class _Sign:
+    """Why an answer to a login looks signed in, and how sure that is."""
+
+    severity: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class _Tally:
     """What the attempts came to (item 2538): the findings, how many were sent and how many of those answered, the
-    first reason one got no answer (empty when every one did), and how many were not sent when the time ran out."""
+    first reason one got no answer (empty when every one did), how many were not sent when the time ran out, and how
+    many logins were not sent as their form did not answer a login nobody has (``unjudged``, item 2539)."""
 
     findings: tuple[_Finding, ...]
     sent: int
     answered: int
     failure: str
     unsent: int
+    unjudged: int
 
 
 @dataclass
@@ -277,9 +298,9 @@ def _data(form: _Form, field: str, payload: str) -> dict[str, str]:
     return data
 
 
-def _attempts(forms: Sequence[_Form], limit: int, host: str) -> tuple[_Attempt, ...]:
-    """The payloads to try, form by form, up to ``limit``; login forms get bypass and default credentials, the
-    others get SQL injection and a reflected XSS marker on each field that takes text."""
+def _attempts(forms: Sequence[_Form], host: str) -> tuple[_Attempt, ...]:
+    """Every payload to try, form by form, before the cap: login forms get a login nobody has, then bypass and default
+    credentials, the others get SQL injection and a reflected XSS marker on each field that takes text."""
     attempts: list[_Attempt] = []
     for form in forms:
         if not _same_host(form.action, host):
@@ -293,6 +314,17 @@ def _attempts(forms: Sequence[_Form], limit: int, host: str) -> tuple[_Attempt, 
             if username is None:
                 continue
             password: _Field = passwords[0]
+            nobody: dict[str, str] = _data(form, username.name, _NOBODY[0])
+            nobody[password.name] = _NOBODY[1]
+            attempts.append(
+                _Attempt(
+                    form=form,
+                    kind="nobody",
+                    where=f"{_path(form.action)} ({username.name})",
+                    payload=f"{_NOBODY[0]}/{_NOBODY[1]}",
+                    data=nobody,
+                )
+            )
             for payload in _LOGIN:
                 by_bypass: dict[str, str] = _data(form, username.name, payload)
                 by_bypass[password.name] = "x"
@@ -339,7 +371,7 @@ def _attempts(forms: Sequence[_Form], limit: int, host: str) -> tuple[_Attempt, 
                         data=_data(form, field.name, payload),
                     )
                 )
-    return tuple(attempts[:limit])
+    return tuple(attempts)
 
 
 def _path(url: str) -> str:
@@ -375,22 +407,51 @@ def _one_line(text: str) -> str:
     return " ".join(html.unescape(text).split())[:_EVIDENCE_CHARS]
 
 
-def _logged_in(document: FetchedDocument, body: str) -> str:
-    """Why an answer looks like a successful login: its redirect, its cookie, or the words only a signed-in page
-    has; empty when it looks like a refusal."""
-    location: str = _header(document, "location")
-    if 300 <= document.status < 400:
-        if location and not _LOGIN_FAIL.search(location) and not _LOGIN_WALL.search(location):
-            return f"answered {document.status} to {_one_line(location)}"
+def _cookie_names(document: FetchedDocument) -> frozenset[str]:
+    """The names of the cookies an answer sets."""
+    return frozenset(value.split("=", 1)[0].strip() for key, value in document.headers if key.lower() == "set-cookie")
+
+
+def _redirect(answer: _Answer) -> str:
+    """Where a redirect sends the answer's reader, made absolute; empty for an answer that is no redirect."""
+    location: str = _header(answer.document, "location")
+    if not 300 <= answer.document.status < 400 or not location:
         return ""
-    if _header(document, "set-cookie") and not _LOGIN_FAIL.search(body):
-        return "set a cookie and held no refusal"
-    if _LOGIN_OK.search(body) and not _LOGIN_FAIL.search(body):
-        return "showed a signed-in page"
-    return ""
+    return urljoin(answer.document.url, location)
 
 
-def _judge(attempt: _Attempt, document: FetchedDocument, body: str) -> _Finding | None:
+def _signed_in(answer: _Answer, refused: _Answer) -> _Sign | None:
+    """Why ``answer`` looks like a successful login, measured against ``refused``, the form's answer to a login nobody
+    has (item 2539): a redirect away from the login to where the refusal did not go, a 2xx where the refusal got an
+    error, a cookie the refusal did not get, or a signed-in page's words the refusal did not show. ``None`` when the
+    answer is no different from a refusal, or says it is one. Only the redirect is high: a cookie or a word may differ
+    for reasons of its own."""
+    status: int = answer.document.status
+    if 300 <= status < 400:
+        target: str = _redirect(answer)
+        # The words are read in what the redirect itself names, its path and query: the host and the form's folder,
+        # which joining it to the page adds ("login.example.com", "/auth/login/"), would read a way in as a refusal.
+        location: str = _header(answer.document, "location")
+        named: SplitResult = urlsplit(location)
+        words: str = f"{named.path}?{named.query}"
+        if not target or _LOGIN_FAIL.search(words) or _LOGIN_WALL.search(words) or target == _redirect(refused):
+            return None
+        shown: str = _one_line(location)
+        return _Sign("high", f"answered {status} to {shown}, where a login nobody has was not sent")
+    if _LOGIN_FAIL.search(answer.body):
+        return None
+    if 200 <= status < 300 and refused.document.status >= 400:
+        return _Sign("medium", f"answered {status} where a login nobody has got {refused.document.status}")
+    cookies: frozenset[str] = _cookie_names(answer.document) - _cookie_names(refused.document)
+    if cookies:
+        return _Sign("medium", f"set the cookie(s) {', '.join(sorted(cookies))}, which a login nobody has does not get")
+    if _LOGIN_OK.search(answer.body) and not _LOGIN_OK.search(refused.body):
+        return _Sign("medium", "showed a signed-in page's words, which a login nobody has does not get")
+    return None
+
+
+def _judge_payload(attempt: _Attempt, body: str) -> _Finding | None:
+    """What an answer to a SQL injection or a reflected XSS payload shows."""
     if attempt.kind == "sqli":
         error: str = _sql_error(body)
         if error:
@@ -401,30 +462,23 @@ def _judge(attempt: _Attempt, document: FetchedDocument, body: str) -> _Finding 
                 f'`{attempt.payload}` brought a database error: "{error}"',
             )
         return None
-    if attempt.kind == "xss":
-        if attempt.payload in body:
-            return _Finding(
-                "medium",
-                "Reflected XSS",
-                attempt.where,
-                f"`{attempt.payload}` came back unescaped",
-            )
-        return None
-    if attempt.kind == "login":
-        reason: str = _logged_in(document, body)
-        if reason:
-            return _Finding("high", "Login bypass", attempt.where, f"`{attempt.payload}` {reason}")
-        return None
-    if attempt.kind == "default":
-        reason = _logged_in(document, body)
-        if reason:
-            return _Finding(
-                "high",
-                "Default credentials",
-                attempt.where,
-                f"`{attempt.payload}` {reason}",
-            )
+    if attempt.payload in body:
+        return _Finding(
+            "medium",
+            "Reflected XSS",
+            attempt.where,
+            f"`{attempt.payload}` came back unescaped",
+        )
     return None
+
+
+def _judge_login(attempt: _Attempt, answer: _Answer, refused: _Answer) -> _Finding | None:
+    """What an answer to a login bypass or default credentials shows, measured against the form's refusal."""
+    sign: _Sign | None = _signed_in(answer, refused)
+    if sign is None:
+        return None
+    kind: str = "Login bypass" if attempt.kind == "login" else "Default credentials"
+    return _Finding(sign.severity, kind, attempt.where, f"`{attempt.payload}` {sign.reason}")
 
 
 async def _submit(ctx: ToolContext, form: _Form, data: Mapping[str, str], max_bytes: int) -> FetchedDocument | str:
@@ -455,7 +509,7 @@ def _verdict(planned: int, tally: _Tally) -> str:
     if planned == 0:
         return "No form here could be tried, so nothing was sent."
     if tally.answered == 0:
-        return f"0 of {planned} attempt(s) were answered, so this scan says nothing of these forms."
+        return "No attempt was answered, so this scan says nothing of these forms."
     if tally.answered < planned:
         return (
             "No sign of SQL injection, reflected XSS, a login bypass or default credentials in the "
@@ -471,6 +525,7 @@ def _render(
     planned: int,
     tally: _Tally,
     skipped: int,
+    capped: int,
 ) -> str:
     lines: list[str] = [
         f"Security scan of {target.host}: {len(forms)} form(s) on {_path(page.url)}, {tally.sent} attempt(s) sent, "
@@ -491,6 +546,15 @@ def _render(
     if tally.sent > tally.answered:
         lines.append("")
         lines.append(f"{tally.sent - tally.answered} attempt(s) got no answer; the first: {_one_line(tally.failure)}.")
+    if tally.unjudged:
+        lines.append("")
+        lines.append(
+            f"{tally.unjudged} login attempt(s) were not sent: their form did not answer a login nobody has, which "
+            "they are measured against."
+        )
+    if capped:
+        lines.append("")
+        lines.append(f"{capped} attempt(s) were left out by max_attempts.")
     if tally.unsent:
         lines.append("")
         lines.append(f"{tally.unsent} attempt(s) were not sent: the scan's {_BUDGET_S:.0f} seconds ran out.")
@@ -576,10 +640,13 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
         )
     if args.depth == "forms":
         return mark_untrusted(ok(_render_forms(target, page, forms)))
-    attempts: tuple[_Attempt, ...] = _attempts(forms, args.max_attempts, target.host)
+    every: tuple[_Attempt, ...] = _attempts(forms, target.host)
+    attempts: tuple[_Attempt, ...] = every[: args.max_attempts]
     skipped: int = sum(1 for form in forms if not _same_host(form.action, target.host))
     tally: _Tally = await _try(ctx, attempts, limit)
-    report: str = _render(target, page, forms, len(attempts), tally, skipped)
+    # The clean line is measured against every attempt the forms called for, so that one the cap left out (a login
+    # form's logins behind its first, a login nobody has) is never taken for one that showed no sign.
+    report: str = _render(target, page, forms, len(every), tally, skipped, len(every) - len(attempts))
     if authority.program is not None:
         report = f"{report}\nScope: {authority.program}{f' — {authority.note}' if authority.note else ''}"
     shown: str = truncate_tail(report, ctx.output_chars)
@@ -592,25 +659,38 @@ async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int) -> _T
     what came of them: an attempt that got no answer is counted with its reason, never taken for a clean one."""
     findings: list[_Finding] = []
     seen: set[tuple[str, str]] = set()
+    refusals: dict[_Form, _Answer] = {}
     sent: int = 0
     answered: int = 0
+    unjudged: int = 0
     failure: str = ""
     started: float = time.monotonic()
-    for attempt in attempts:
+    for index, attempt in enumerate(attempts):
         if time.monotonic() - started >= _BUDGET_S:
-            break
+            return _Tally(tuple(findings), sent, answered, failure, len(attempts) - index, unjudged)
+        refused: _Answer | None = refusals.get(attempt.form)
+        if attempt.kind in {"login", "default"} and refused is None:
+            unjudged += 1
+            continue
         sent += 1
-        answer: FetchedDocument | str = await _submit(ctx, attempt.form, attempt.data, limit)
+        document: FetchedDocument | str = await _submit(ctx, attempt.form, attempt.data, limit)
         await asyncio.sleep(_SPACING_S)
-        if isinstance(answer, str):
-            failure = failure or answer
+        if isinstance(document, str):
+            failure = failure or document
             continue
         answered += 1
-        finding: _Finding | None = _judge(attempt, answer, _answer_text(answer))
+        answer: _Answer = _Answer(document, _answer_text(document))
+        finding: _Finding | None = None
+        if attempt.kind == "nobody":
+            refusals[attempt.form] = answer
+        elif refused is not None:
+            finding = _judge_login(attempt, answer, refused)
+        else:
+            finding = _judge_payload(attempt, answer.body)
         if finding is not None and (finding.kind, finding.where) not in seen:
             seen.add((finding.kind, finding.where))
             findings.append(finding)
-    return _Tally(tuple(findings), sent, answered, failure, len(attempts) - sent)
+    return _Tally(tuple(findings), sent, answered, failure, 0, unjudged)
 
 
 def build_security_tool() -> RegisteredTool:
