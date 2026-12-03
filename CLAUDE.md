@@ -26,7 +26,7 @@ scripts/roadmap_index.py` writes them as one table, newest first, in `roadmap/IN
 Point `DOT_HOME`, `DOT_LOG_DIR` and `DOT_CHROME_DIR` at throwaway folders first, so no test touches the owner's own Dot.
 `tests/conftest.py` does it too for a variable left unset (item 1315) and fails a test whose `dot_home()`, `log_dir()` or
 `plugins_dir()` is the owner's own; a run that holds `live`, `hosted`, `internet` or `desktop` tests keeps its variables.
-While working, run the tests of what changed (`uv run pytest tests/unit/test_x.py tests/smoke/test_y.py -q`), not the
+While working, run the tests of what changed (`uv run pytest tests/unit/test_<x>.py tests/smoke/test_<y>.py -q`), not the
 whole gate. Run the whole gate once, when the change is done; `.github/workflows/gate.yml` runs it again on the pull
 request. On GitHub a pull request runs the Linux jobs alone (item 1886: the five macOS runners were what pull requests
 waited on): the format check, the lint, mypy, `npm run check`, the item records and the unit tests Linux runs, and the

@@ -16,12 +16,13 @@ name: gate
 
 # A change to prose alone (the Markdown at the root, docs/ and the issue and pull request templates) runs nothing heavy,
 # as no command below reads it; but the Markdown a test or a script of the gate reads does run it, listed once in
-# scripts/prose_ci.py (REVIEW.md, the pages the sheets, the interface map, the harness and the scorecard are checked
-# against, docs/freedom.md), and a skill's SKILL.md under src/, which Dot reads, does too (item 2553). Only Markdown is
-# prose: a schema under docs/ that a test reads runs the gate. A pull request that changes this workflow or the
-# classifier runs it whatever the answer, so a branch cannot loosen the check that decides its own gate. The desktop
-# shell's checks (desktop.yml) and zizmor's audit of the workflows (zizmor.yml) run from here for a pull request that
-# changes what they read (item 1189), so that `ci` waits for them, and from their own workflows for a push to main.
+# scripts/prose_ci.py (CLAUDE.md, CONTRIBUTING.md, REVIEW.md, the pages the sheets, the interface map, the harness and
+# the scorecard are checked against, docs/freedom.md), and a skill's SKILL.md under src/, which Dot reads, does too
+# (item 2553). Only Markdown is prose: a schema under docs/ that a test reads runs the gate. A pull request that changes
+# this workflow or the classifier runs it whatever the answer, so a branch cannot loosen the check that decides its own
+# gate. The desktop shell's checks (desktop.yml) and zizmor's audit of the workflows (zizmor.yml) run from here for a
+# pull request that changes what they read (item 1189), so that `ci` waits for them, and from their own workflows for a
+# push to main.
 #
 # A pull request starts this workflow even when it changes prose alone: branch protection requires `ci`, and a workflow
 # a path filter skips reports no check at all, so that pull request would wait on a check nothing would ever report. The
@@ -42,6 +43,8 @@ on:
       - "!.github/ISSUE_TEMPLATE/*.md"
       - "!.github/ISSUE_TEMPLATE/**/*.md"
       - "!.github/pull_request_template.md"
+      - "CLAUDE.md"
+      - "CONTRIBUTING.md"
       - "REVIEW.md"
       - "docs/daemon.md"
       - "docs/dot-ui.md"
