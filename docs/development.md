@@ -911,6 +911,18 @@ characters, the action the gate weighed and whether it decided it, the tally of 
 call. It does not keep whether a write read its file back (item 2568), the text past a cut, a compaction's summary or
 the prompt, and no replay assumes them.
 
+The command also decides one failure again with today's code (item 2585, `evals/replay_evidence.py`): the evidence end
+of item 2096, which sends a run that finishes with success while acts of it are open back once and then ends it "not
+verified". The run's calls are folded into its facts by today's `verify.with_outcomes`, in the order its own loop
+folded them (Dot's loop: a step's calls in its reply's order, each followed by the calls made inside it; the Claude
+plan: each call of Dot's tool as it ended), and today's `loop.evidence_end` gives the ending at the run's last finish.
+Since the record lacks a write's read-back and the text past a cut, the fold runs at both edges of what it allows, with
+the fewest and the most open acts; a verdict counts only when both give it, else it is *undetermined* and the command
+names what the record lacked. *Reproduced* means today's code ends the run not verified as its record did; where the
+run was sent back, the command also compares today's open acts with the ones the loop held then. A run whose end the
+evidence end does not decide (a chat, a run in OpenCode, one stopped, cut or ended by its own failed finish) is not
+replayed, and the command says why.
+
 ### The choice of help, and what the purpose lines change
 
 A run is told which skill or MCP server to use only when its message carries a pick (a tag in the composer). Otherwise

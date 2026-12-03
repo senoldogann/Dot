@@ -1,6 +1,7 @@
 """``dotx replay check RUN`` (item 2584): a saved run read as a trace (:mod:`dotagent.evals.recorded_run`), from Dot's
-record opened read-only. It says whether the trace is recovered and which spans a replay cannot serve, and why. No
-runtime is opened, and no model, tool, program or service is reached."""
+record opened read-only. It says whether the trace is recovered and which spans a replay cannot serve, and why, and
+what today's code decides of its evidence end (:mod:`dotagent.evals.replay_evidence`, item 2585). No runtime is opened,
+and no model, tool, program or service is reached."""
 
 import asyncio
 import json
@@ -23,6 +24,7 @@ from dotagent.evals.recorded_run import (
     trace_recovered,
     unreplayable,
 )
+from dotagent.evals.replay_evidence import NOT_REPLAYED_WORDS, UNKNOWN_WORDS, EvidenceReplay, replay_evidence
 from dotagent.store.recorded import read_recorded
 
 # The reasons whose spans are listed one by one; the others are counted.
@@ -66,13 +68,34 @@ def trace_json(run: RecordedRun) -> dict[str, JsonValue]:
     }
 
 
+def evidence_lines(replay: EvidenceReplay) -> list[str]:
+    """The evidence end decided again (item 2585) as the command prints it."""
+    title: str = "Evidence end (item 2096), decided again by today's code:"
+    if not replay.replayed:
+        reason: str = "" if replay.not_replayed is None else NOT_REPLAYED_WORDS[replay.not_replayed]
+        return [title, f"  not replayed: {reason}"]
+    lines: list[str] = [
+        title,
+        f"  recorded: {replay.recorded}",
+        f"  today: {replay.fewest} with the fewest open acts the record allows, {replay.most} with the most",
+        f"  {'reproduced' if replay.recorded == 'unverified' else 'agrees'}: {replay.reproduced}",
+    ]
+    if replay.reminder_agrees is not None:
+        lines.append(f"  where the run was sent back, today's open acts agree: {replay.reminder_agrees}")
+    lines.extend(f"  the record lacks {UNKNOWN_WORDS[unknown]}" for unknown in replay.unknowns)
+    lines.extend(f"  open: {act.kind} {act.target} ({act.tool})" for act in replay.open_acts)
+    return lines
+
+
 async def cmd_replay_check(command: ReplayCheckCommand) -> int:
     header, events = await asyncio.to_thread(read_recorded, db_path(), command.run_id)
     run: RecordedRun = parse_run(header, events)
+    replay: EvidenceReplay = replay_evidence(run)
     if command.as_json:
-        sys.stdout.write(json.dumps(trace_json(run), ensure_ascii=False) + "\n")
+        line: dict[str, JsonValue] = {**trace_json(run), "evidence_end": replay.model_dump(mode="json")}
+        sys.stdout.write(json.dumps(line, ensure_ascii=False) + "\n")
     else:
-        sys.stdout.write("\n".join(trace_lines(run)) + "\n")
+        sys.stdout.write("\n".join([*trace_lines(run), *evidence_lines(replay)]) + "\n")
     return 0
 
 
