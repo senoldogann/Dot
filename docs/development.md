@@ -150,7 +150,11 @@ once, and waits for nothing (item 359).
 
 The gate runs on every pull request and every push to `main` that changes more than prose, and, called by the
 release, on the tagged commit (`.github/workflows/gate.yml`; a change to the Markdown at the root, `docs/` or the issue
-and pull request templates alone skips it, but `docs/freedom.md`, which `tests/unit/test_freedom_contract.py` reads).
+and pull request templates alone skips it, but the Markdown a test or a script of the gate reads does not: `REVIEW.md`
+and the pages `docs/daemon.md`, `docs/dot-ui.md`, `docs/freedom.md`, `docs/harness.md`, `docs/maturity.md` and
+`docs/phone.md`, listed in `scripts/prose_ci.py`, item 2553). A file under `docs/` that is not Markdown is not prose
+either (a schema a test reads runs the gate), and the job runs the classifier only when the change touches neither it
+nor `gate.yml`, so a branch cannot loosen the check that decides its own gate.
 A pull request runs its Linux jobs alone (item 1886): the account's five macOS runners were what pull requests waited
 on, one to two hours, so its `ci` is the Linux checks, in about five minutes; one that changes `ios/` also runs
 `ios.yml`'s `build` job, one macOS runner for about ten minutes (below). The other macOS jobs run on the push to `main`
