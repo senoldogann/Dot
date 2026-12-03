@@ -159,3 +159,5 @@ how the link stands and for how long, locked included, and a run that looks with
 phone unlocked while it charges when Dot is to work on it: Settings › Display & Brightness ›
 Auto-Lock › Never, with Low Power Mode off (it holds Auto-Lock at 30 seconds). `GET /api/iphone` gives the state of
 the last look.
+That card, the handover's and the payments' are each read on their own (item 2497): one whose read fails says "This
+could not be loaded" with Try again in its place, and the others show as ever.
