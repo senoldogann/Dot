@@ -314,13 +314,13 @@ async def test_a_finish_past_the_limit_is_not_sent_back_and_goal_mode_judges_it_
     )
     assert played.record.status == "failed", played.record
     assert played.record.result == (
-        f"All 20 leads are in leads.csv.{GOAL_CHECK_MARK}the goal is not reached, and the run's limit is reached. "
-        "leads.csv was never written."
+        f"All 20 leads are in leads.csv.{GOAL_CHECK_MARK}the evidence is not sufficient. "
+        "the goal is not reached, and the run's limit is reached. leads.csv was never written."
     )
-    assert classify_ending(played.record.status, played.record.result) == "goal_check_refused"
+    assert classify_ending(played.record.status, played.record.result) == "unmet_evidence"
     # Why it ended goes with its end (the owner's report of 2026-11-30): a page says the reason without reading the
     # answer, which held nothing but the report's heading.
-    assert [event["end_reason"] for event in played.data("run_finished")] == ["goal_check_refused"]
+    assert [event["end_reason"] for event in played.data("run_finished")] == ["unmet_evidence"]
     assert len(played.steps) == 1
     assert _offered(played.steps[0]) == LIMIT_TOOLS
     assert played.steps[0].messages[-1].content.startswith("[system note] The limit of this run is reached")

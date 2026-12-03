@@ -215,7 +215,7 @@ struct AnswerWords: View {
         ReferenceText(text: text, role: .body)
             .foregroundStyle(Tone.text)
             .tint(Tone.text)
-            .textSelection(.enabled)
+            .modifier(SelectableWords())
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -258,7 +258,7 @@ struct TableBlock: View {
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(Tone.nested, in: rounded(Radius.inner))
-        .textSelection(.enabled)
+        .modifier(SelectableWords())
         .accessibilityIdentifier("answer.table")
     }
 }

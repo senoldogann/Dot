@@ -104,6 +104,10 @@ def test_the_ends_a_try_helps_are_a_cut_a_passing_error_a_stall_and_the_plans_li
         "model_refused",
         "goal_check_refused",
         "goal_check_unavailable",
+        "unmet_evidence",
+        "provider_refusal",
+        "malformed_verdict",
+        "unavailable",
         "internal_error",
         "finished",
     ):

@@ -30,13 +30,14 @@ import secrets
 import time
 from typing import TYPE_CHECKING, Literal
 
+from dotagent.agent.work_report import WorkReport
 from dotagent.core.errors import DotError, NotFoundError, RunConflict, ToolInputError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import has_verification, truncate_tail, unclosing
 from dotagent.notify.owner import tell_owner
 from dotagent.proactive.text import one_line
 from dotagent.store.db import Store
-from dotagent.store.endings import Ending, classify_ending, ended_as
+from dotagent.store.endings import Ending, classify_ending, ended_as, handed_back
 from dotagent.store.models import (
     OPEN_WORK_ORDERS,
     WORKING_STATUSES,
@@ -120,16 +121,47 @@ def attempt_goal(
     return "\n\n".join(parts)
 
 
+def attempt_answer(run: RunRecord) -> str:
+    """What the agent answered in the attempt ``run``, as long as a note quotes it."""
+    return truncate_tail(run.result.strip() or _NO_ANSWER, _ANSWER_CHARS)
+
+
 def review_note(order: WorkOrderRecord, agent: str, run: RunRecord, tainted: bool, nonce: str) -> str:
     """The note that tells the lead an attempt ended (the answer fenced when it read outside content, as a reply through
     ``message_agent`` is)."""
-    said: str = truncate_tail(run.result.strip() or _NO_ANSWER, _ANSWER_CHARS)
+    said: str = attempt_answer(run)
     body: str = fenced("agent_reply", said, nonce) if tainted else said
     return (
         f"[Note from Dot: work order {order.id} ({one_line(order.title, _LINE_CHARS)!r}), attempt {order.attempts} by "
         f"{one_line(agent, 60)}, ended as {ended_as(run)} and waits for your review. Judge its answer against what "
         f"done means with review_work.]\n{body}"
     )
+
+
+def review_report(order: WorkOrderRecord, agent: str, run: RunRecord) -> WorkReport:
+    """What the pages show of :func:`review_note` (item 2451): the order, its agent, how the attempt ended and the
+    agent's answer, unfenced."""
+    return WorkReport(
+        order_id=order.id,
+        order_title=order.title,
+        agent=agent,
+        ended_as="handed_back" if handed_back(run) else run.status,
+        report=attempt_answer(run),
+    )
+
+
+def stuck_note(order: WorkOrderRecord, agent: str) -> str:
+    """The note that tells the lead the follow-up sent the order to review (its run never started, is lost, failed
+    unfollowed or is past its due time): why, in the order's ``note``."""
+    return (
+        f"[Note from Dot: work order {order.id} ({one_line(order.title, _LINE_CHARS)!r}) by {one_line(agent, 60)} "
+        f"waits for your review: {order.note}. Look at it with work_orders, then decide with review_work.]"
+    )
+
+
+def stuck_report(order: WorkOrderRecord, agent: str) -> WorkReport:
+    """What the pages show of :func:`stuck_note` (item 2451): the order, its agent, and why it waits for review."""
+    return WorkReport(order_id=order.id, order_title=order.title, agent=agent, ended_as="stuck", report=order.note)
 
 
 class WorkDesk:
@@ -323,6 +355,7 @@ class WorkDesk:
         await self._tell_lead(
             moved,
             review_note(moved, agent, run, moved.tainted, secrets.token_hex(_NONCE_BYTES)),
+            review_report(moved, agent, run),
             moved.tainted,
             (run.id,),
         )
@@ -333,14 +366,17 @@ class WorkDesk:
         except NotFoundError:
             return "an agent that is gone"
 
-    async def _tell_lead(self, order: WorkOrderRecord, text: str, taints: bool, carried: tuple[str, ...]) -> bool:
+    async def _tell_lead(
+        self, order: WorkOrderRecord, text: str, report: WorkReport, taints: bool, carried: tuple[str, ...]
+    ) -> bool:
         """Tell the lead: its run, when it is at work (the run that started the attempt, or the one the chat of the
         order has now), in a note; else a run started in the lead's chat that reads it first (item 1075,
         :meth:`RunManager.wake_lead`: a lead that ended its turn as it gave the order left its chat stopped, the answer
         told to nobody), going on from the ``carried`` runs; else, when a run started there meanwhile, that run. Dot's
         words, not the owner's: they vouch for nothing, and mark the run when ``taints``. A chat that cannot go on (a
-        run the owner stopped, its queue held) is not told, and its lead finds the order in ``work_orders``."""
-        if self._note_live(order, text, taints):
+        run the owner stopped, its queue held) is not told, and its lead finds the order in ``work_orders``. ``report``
+        is what the note's event carries for the pages (item 2451)."""
+        if self._note_live(order, text, report, taints):
             return True
         if order.thread_id is not None:
             title: str = one_line(order.title, _LINE_CHARS)
@@ -351,12 +387,12 @@ class WorkDesk:
             if await self._manager.wake_lead(order.thread_id, goal, text, taints, carried) is not None:
                 log.info("work_order_lead_told", order_id=order.id, how="a run of its chat started for it")
                 return True
-            if self._note_live(order, text, taints):
+            if self._note_live(order, text, report, taints):
                 return True
         log.info("work_order_lead_not_told", order_id=order.id, why="its chat cannot go on now")
         return False
 
-    def _note_live(self, order: WorkOrderRecord, text: str, taints: bool) -> bool:
+    def _note_live(self, order: WorkOrderRecord, text: str, report: WorkReport, taints: bool) -> bool:
         """Tell the lead's run in a note, when one is at work; whether it was."""
         live: str | None = order.lead_run_id if order.lead_run_id in self._manager.active_run_ids() else None
         if live is None and order.thread_id is not None:
@@ -364,7 +400,7 @@ class WorkDesk:
         if live is None:
             return False
         try:
-            self._manager.note(live, text, taints, None)
+            self._manager.note(live, text, taints, None, report)
         except RunConflict:
             log.info("work_order_lead_not_told", order_id=order.id, why="its run is ending")
             return False
@@ -604,12 +640,5 @@ class WorkDesk:
         if moved is None:
             return
         agent: str = await self._agent_name(moved.agent_id)
-        await self._tell_lead(
-            moved,
-            f"[Note from Dot: work order {moved.id} ({one_line(moved.title, _LINE_CHARS)!r}) by "
-            f"{one_line(agent, 60)} waits for your review: {moved.note}. Look at it with work_orders, then decide with "
-            "review_work.]",
-            moved.tainted,
-            (),
-        )
+        await self._tell_lead(moved, stuck_note(moved, agent), stuck_report(moved, agent), moved.tainted, ())
         log.info("work_order_sent_to_review", order_id=order_id, why=why)

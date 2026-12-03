@@ -348,7 +348,13 @@ async def test_send_now_hands_a_queued_answer_to_the_run_that_goes_on_with_its_t
 
         await _until(continued, "the continuation of the form task")
         (after,) = await runtime.store.list_runs(1, form.thread_id)
-        assert await runtime.store.list_queued(form.thread_id) == [], "the second answer went with the first"
+
+        async def drained() -> bool:
+            return await runtime.store.list_queued(form.thread_id) == []
+
+        # The run is listed as soon as it starts; its message leaves the queue, and the second answer goes to it, just
+        # after.
+        await _until(drained, "the second answer going with the first")
         gates["ALPHA"].set()
         assert (await _ended(runtime, after.id)).status == "done"
         assert len(await runtime.store.list_runs(10, form.thread_id)) == 3

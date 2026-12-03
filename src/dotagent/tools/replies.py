@@ -9,7 +9,8 @@ of a reply: the code decides where the reply goes, not the model. It starts a ru
 from and what the run that found it said of it, and goes on with that chat's work. That run starts as untrusted as the
 run that found the reply, nobody watches it, and in the owner's chat the review model judges what it would send. A
 reply from an address no chat wrote to in the last :data:`_SINCE_DAYS` days is the finding run's to deal with, and one
-from the same sender handed in the last :data:`_AGAIN_HOURS` hours is not handed again.
+from the same sender handed in the last :data:`_AGAIN_HOURS` hours is not handed again. A research run has no such
+tool (item 2537): the run it would start acts.
 """
 
 import re
@@ -21,7 +22,7 @@ from dotagent.core.errors import PolicyDenied, RunConflict, ToolExecutionError, 
 from dotagent.core.text import truncate_tail
 from dotagent.policy.types import ActionInfo
 from dotagent.store.models import Correspondent, RunRecord
-from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, ok
+from dotagent.tools.base import ACTING_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, ok
 from dotagent.tools.context import Spawner, ToolContext
 
 PASS_REPLY_TOOL: str = "pass_reply"
@@ -85,7 +86,9 @@ def _pass_reply_tool() -> RegisteredTool:
         name=PASS_REPLY_TOOL,
         description="Hand a reply to a mail Dot sent to the chat that sent it, where that work goes on.",
         args_model=PassReplyArgs,
-        modes=ALL_MODES,
+        # The run it starts acts in the owner's chat, which a research run, that only observes, may not set off (item
+        # 2537): it is not offered one, and the run manager refuses one all the same (`RunManager.hand_reply`).
+        modes=ACTING_MODES,
         parallel_safe=False,
         timeout_s=30.0,
         classify=classify,

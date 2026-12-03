@@ -1,0 +1,60 @@
+site_name: Dot
+site_url: https://senoldogann.github.io/Dot/
+repo_url: https://github.com/senoldogann/Dot
+edit_uri: edit/main/docs/
+theme:
+  name: readthedocs
+plugins:
+  - search
+markdown_extensions:
+  - tables
+  - fenced_code
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+nav:
+  - Getting started:
+      - Quickstart: index.md
+      - Project overview: overview.md
+      - Platform tiers: platforms.md
+      - Public roadmap: roadmap.md
+  - Using Dot:
+      - The web interface: dot-ui.md
+      - Command line: command-line.md
+      - Models and providers: models.md
+      - Runs and tools: runs.md
+      - Autonomy: autonomy.md
+      - Browser and computer use: browser-and-computer-use.md
+      - Deep macOS control: deep-os.md
+      - Phone setup: phone.md
+      - iPhone control: phone-control.md
+      - Channels: channels.md
+      - Memory and schedules: memory-and-schedules.md
+      - Proactive work: proactive.md
+      - Agents and campaigns: agents-and-campaigns.md
+      - Meetings: meetings.md
+      - Video: video.md
+      - Image generation: image-generation.md
+  - Safety:
+      - Safety and privacy: safety.md
+      - Freedom: freedom.md
+      - Browser isolation: browser-isolation.md
+      - Limits: limits.md
+  - Extending:
+      - Apps, MCP servers, skills and plugins: extending.md
+      - Configuration: configuration.md
+      - Hooks: hooks.md
+      - Code mode: code-mode.md
+      - Recon: recon.md
+      - Security tools: security.md
+      - Captcha and human checks: captcha.md
+  - Development:
+      - Development: development.md
+      - Daemon and desktop shell: daemon.md
+      - Harness: harness.md
+      - Self-repair: repair.md
+      - Maturity: maturity.md

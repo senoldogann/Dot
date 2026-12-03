@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
+from dot_opened import dot_opened
 from form_dialogs import closes_with_escape, foot_is_in_view, keeps_inside_the_window, open_form
 from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwright, expect
 from row_menu import more_of, open_row_form
@@ -159,6 +160,7 @@ async def test_every_form_is_a_sheet_that_fits_the_phone_with_its_foot_in_view(
             await context.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             page: Page = await context.new_page()
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+            await dot_opened(page)
             size = page.viewport_size
             assert size is not None
             for number, (where, prepare, opener_name, title) in enumerate(_FORMS):
@@ -204,6 +206,7 @@ async def test_the_foot_of_a_sheet_stands_on_what_is_seen_above_the_keyboard(own
             await context.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             page: Page = await context.new_page()
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+            await dot_opened(page)
             await page.goto(f"{address}/#/settings/schedules")
             dialog: Locator = await open_form(page, page.get_by_role("button", name="New watcher"), "New watcher")
             height: int = await page.evaluate("window.innerHeight")

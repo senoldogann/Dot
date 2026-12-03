@@ -134,6 +134,8 @@ from dotagent.agent.resume import (
 from dotagent.agent.review import reviewer_for, shorten_reason
 from dotagent.agent.task_kind import task_kind
 from dotagent.agent.welcome import WELCOME_SOURCE
+from dotagent.agent.work_report import WorkReport
+from dotagent.agent.work_words import tell_work_words, tells_work_words
 from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, InputTally, MouseButton, ScreenHold
 from dotagent.browser.session import BrowserSession
 from dotagent.claude_code.run import run_in_claude_code
@@ -185,6 +187,7 @@ from dotagent.memory.service import REFLECTION_SOURCE, SavedMemory
 from dotagent.memory.supersede import Replacing
 from dotagent.notify.owner import tell_owner
 from dotagent.opencode.run import run_in_opencode
+from dotagent.payments.keys import is_payment
 from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
 from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT, SHARE_SOURCE, draft_again_data
@@ -239,7 +242,7 @@ from dotagent.terminal.session import TerminalSession, ended_notices
 from dotagent.tools.context import ChatNote, DelegateOutcome
 from dotagent.tools.delegate import DELEGATE_SOURCE
 from dotagent.tools.groups import group_of, groups_of
-from dotagent.tools.meta import ASK_USER_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, MID_RUN_KEY
 from dotagent.tools.registry import tools_for_mode
 from dotagent.tools.team import TEAM_SOURCE
 
@@ -452,7 +455,25 @@ def _answer_said(answer: str) -> str:
     return f"(Answer to a question of the run) {answer}"
 
 
-def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> UserInput:
+def _dismissed_input(question: ApprovalRecord) -> UserInput:
+    """What the run at work that asked ``question`` while it worked reads once the owner dismissed its card (item 2457):
+    Dot's words, which vouch for nothing and which the review model reads as no instruction of the owner's."""
+    return UserInput(
+        text=(
+            f"The user dismissed your question “{question.summary}” without an answer: decide it yourself with your "
+            "best judgement, say your pick in one line, and go on."
+        ),
+        files=(),
+        question_id=question.id,
+        vouches=False,
+        said="",
+        # Named by the question, as an answer is: the card's own fold shows the dismissal, so a page draws no line of
+        # it.
+        answers_question=True,
+    )
+
+
+def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str, source: str) -> UserInput:
     """The owner's ``answer`` to the ``question`` the run ``asked`` left, as the input of the run at work that takes it:
     the run that asked, or the run that goes on with its task (item 2280). The answer to one a run the owner watches
     left vouches for nothing (item 508, :meth:`RunManager._carry_on`)."""
@@ -463,6 +484,8 @@ def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str) -> Us
         vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
         said=_answer_said(answer),
         answers_question=True,
+        answer=answer,
+        answered_by=source,
     )
 
 
@@ -1514,16 +1537,23 @@ class RunManager:
         nothing, a command's output (the third pre-push review of item 926). Nobody watches it
         (:data:`REPLY_SOURCE`): in the owner's chat the review model judges what it would send.
 
-        Only a run of a schedule's or a watcher's that works now, and is no run of Dot's own initiative, may hand one
-        (``from_run_id``): what the new run sends is judged as the owner's chat's, so a run whose messages ask the
-        owner in every mode (item 850) would hand one there to send without asking (the pre-push review of item 926).
+        Only an acting run (no research run, item 2537) of a schedule's or a watcher's that works now, and is no run of
+        Dot's own initiative, may hand one (``from_run_id``): what the new run sends is judged as the owner's chat's,
+        so a run whose messages ask the owner in every mode (item 850) would hand one there to send without asking (the
+        pre-push review of item 926).
         Raises :class:`PolicyDenied` for any other run, :class:`RunConflict` while a run works in the chat; the reply
         is handed again later."""
         handle: RunHandle | None = self._handles.get(from_run_id)
         finder: RunRecord = await self._runtime.store.get_run(from_run_id)
-        if handle is None or handle.gate.owners_word or finder.source not in (SCHEDULE_SOURCE, WATCHER_SOURCE):
+        if (
+            handle is None
+            or handle.gate.owners_word
+            or finder.source not in (SCHEDULE_SOURCE, WATCHER_SOURCE)
+            or finder.mode == "research"
+        ):
             raise PolicyDenied(
-                "only a run of a schedule or a watcher of the owner's hands a reply to another chat; deal with it here",
+                "only an acting run of a schedule or a watcher of the owner's hands a reply to another chat; a "
+                "research run only observes; deal with it here",
                 {"run_id": from_run_id, "source": finder.source, "thread_id": thread_id},
             )
         newest: list[RunRecord] = await self._runtime.store.list_runs(1, thread_id)
@@ -1555,7 +1585,18 @@ class RunManager:
         the goals of the chat's runs as what the owner told it; ``text`` may, so the run is marked tainted. Its end is
         not published, as the end of a run is, for the push and the desktop would tell it a second time: what keeps
         the line tells it once. Its start is, after it ended, so that the pages list it. Raises :class:`RunConflict`
-        while a run works in the chat."""
+        while a run works in the chat: one of another process, which the store refuses, and one of this process,
+        claimed, at work or with its end still to be stored, which the claim every start takes refuses (item 2522)."""
+        self._claim_thread(thread_id)
+        try:
+            return await self._keep_notice(thread_id, goal, text)
+        finally:
+            self._claimed.discard(thread_id)
+
+    async def _keep_notice(self, thread_id: str, goal: str, text: str) -> RunRecord:
+        """:meth:`keep_notice` under the chat's claim. A run stored whose event or end then fails (the store refuses it,
+        or the call is cancelled) is ended as a start that failed is (:meth:`_end_unstarted`), so that it does not stand
+        at work in the chat."""
         runtime: Runtime = self._runtime
         model: str = self._main_model
         approvals: ApprovalMode = runtime.config.policy.approvals
@@ -1578,29 +1619,36 @@ class RunManager:
             )
 
         run: RunRecord = await self._stored_run(stored)
-        queued: EventRecord = await runtime.store.add_event(
-            run.id,
-            "run_queued",
-            {
-                "goal": goal,
-                "mode": "chat",
-                "model": model,
-                "effort": runtime.config.models.effort,
-                "speed": "standard",
-                "approvals": approvals,
-                "goal_mode": False,
-                "parent_run_id": None,
-                "agent_id": None,
-                "tainted": True,
-                "models": {
-                    "steps": model,
-                    "compaction": model,
-                    "review": runtime.roles.review(),
-                    "vision": runtime.roles.vision(),
+        # Until its end is stored, any fault or cancel ends it as a start that failed, as :meth:`_register_run` does.
+        ended: bool = False
+        try:
+            queued: EventRecord = await runtime.store.add_event(
+                run.id,
+                "run_queued",
+                {
+                    "goal": goal,
+                    "mode": "chat",
+                    "model": model,
+                    "effort": runtime.config.models.effort,
+                    "speed": "standard",
+                    "approvals": approvals,
+                    "goal_mode": False,
+                    "parent_run_id": None,
+                    "agent_id": None,
+                    "tainted": True,
+                    "models": {
+                        "steps": model,
+                        "compaction": model,
+                        "review": runtime.roles.review(),
+                        "vision": runtime.roles.vision(),
+                    },
                 },
-            },
-        )
-        await runtime.store.end_run(run.id, "done", text, {"status": "done", "result": text, "needs": ""})
+            )
+            await runtime.store.end_run(run.id, "done", text, {"status": "done", "result": text, "needs": ""})
+            ended = True
+        finally:
+            if not ended:
+                await _uncancelled(self._end_unstarted(run))
         runtime.bus.publish(queued)
         return await runtime.store.get_run(run.id)
 
@@ -1989,7 +2037,7 @@ class RunManager:
                     continue
                 if isinstance(found, _HelperNote):
                     try:
-                        self.note(run_id, found.text, found.tainted, entry.helper_run_id)
+                        self.note(run_id, found.text, found.tainted, entry.helper_run_id, None)
                     except RunConflict:
                         self._put_back_untold(thread_id, [*waiting, *entries[index:]])
                         return False
@@ -2391,12 +2439,15 @@ class RunManager:
         except asyncio.QueueShutDown as exc:
             raise RunConflict("the run is not active", {"run_id": run_id}) from exc
 
-    def note(self, run_id: str, text: str, taints: bool, helper_run_id: str | None) -> None:
+    def note(
+        self, run_id: str, text: str, taints: bool, helper_run_id: str | None, work_report: WorkReport | None
+    ) -> None:
         """Hand the running agent a note of Dot's from another run (a chat's note, a work order, a helper's answer),
         which it reads before its next step as it reads a steer: Dot's words, which clear no mark and say nothing to
         the reviewer, as :meth:`tell`'s do, and which are no sign that the owner is there (item 974). ``taints`` marks
         the reading run when the note carries words of content third parties can author. ``helper_run_id`` names the
-        helper whose report the note is (item 1686: its ``steer`` event says so), ``None`` for any other note.
+        helper whose report the note is (item 1686: its ``steer`` event says so), and ``work_report`` the work order
+        whose end it tells (item 2451: its event carries the order's fields for the pages), ``None`` for any other note.
         Refused like a steer to a run that has ended."""
         handle: RunHandle = self._handle(run_id)
         try:
@@ -2411,6 +2462,7 @@ class RunManager:
                     taints=taints,
                     of_dot=True,
                     helper_run_id=helper_run_id,
+                    work_report=work_report,
                 )
             )
         except asyncio.QueueShutDown as exc:
@@ -2475,7 +2527,7 @@ class RunManager:
             )
         tainted: bool = True
         try:
-            self.note(target.run_id, note.text, tainted, None)
+            self.note(target.run_id, note.text, tainted, None, None)
         except RunConflict:
             return None
         await self._runtime.bus.emit(
@@ -3336,7 +3388,7 @@ class RunManager:
                         {"message_id": message_id, "thread_id": taken.thread_id, "approval_id": question.id},
                     )
                 try:
-                    self._hand_answer(handle, question, asked, taken.text)
+                    self._hand_answer(handle, question, asked, taken.text, taken.source)
                 except asyncio.QueueShutDown as exc:
                     raise RunConflict("the run is not active", {"run_id": handle.run_id}) from exc
             elif taken.follow_up is None:
@@ -3449,6 +3501,8 @@ class RunManager:
                 raise InvalidValueError("the answer to the question is empty", {"approval_id": approval_id})
             if approve:
                 await self._carry_on(record, source, note)
+            elif record.args.get(MID_RUN_KEY) is True:
+                await self._tell_dismissed(record)
             return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
 
     async def resumable(self, run: RunRecord) -> bool:
@@ -3920,7 +3974,14 @@ class RunManager:
             return await self._runtime.approvals.resolve(record.id, False, source, note, None)
         if record.severity == "handoff" or is_kept_send(record.args):
             # A send of a chat of Dot's own initiative (item 922): no yes is stored for any run of the chat to find. The
-            # run it reaches may do the step exactly as its card showed it, once; any other asks the owner again.
+            # run it reaches may do the step exactly as its card showed it, once; any other asks the owner again. A
+            # payment's yes is stored, its proof judged once as ``resolve`` keeps it, before the work is carried on
+            # (item 2498): one without the owner's proof starts nothing, and no proof judged twice can pass the first
+            # time and fail the second after the work went on.
+            if is_payment(record):
+                decided: ApprovalRecord = await self._runtime.approvals.resolve(record.id, True, source, note, proof)
+                await self._carry_kept(record, source, note)
+                return decided
             await self._carry_kept(record, source, note)
             return await self._runtime.approvals.resolve(record.id, True, source, note, proof)
         hours: float = self._runtime.config.policy.permit_hours
@@ -3970,7 +4031,7 @@ class RunManager:
             return
         if active is not None:
             try:
-                self._hand_kept(active, record, said)
+                self._hand_kept(active, record, said, source)
             except asyncio.QueueShutDown:
                 await active.finished.wait()
                 await self._carry_kept(record, source, note)
@@ -3986,7 +4047,7 @@ class RunManager:
         run: RunRecord = await self._launch_kept(record, asked, newest, source, said)
         log.info("kept_step_handed_back", approval_id=record.id, run_id=run.id, delivered="run")
 
-    def _hand_kept(self, handle: RunHandle, record: ApprovalRecord, said: str) -> None:
+    def _hand_kept(self, handle: RunHandle, record: ApprovalRecord, said: str, source: str) -> None:
         """Give the run at work ``handle`` the owner's answer to the step ``record`` kept for them, with their words
         ``said``, as the next thing it is told: Dot's words, which vouch for nothing (item 482), and a kept send it may
         do once (item 922). Raises :class:`asyncio.QueueShutDown` when the run reads nothing more."""
@@ -3997,7 +4058,11 @@ class RunManager:
             handle.gate.owner_answers_sends()
         if send_once is not None:
             handle.gate.allow_send_once(send_once)
-        handle.inbox.put_nowait(UserInput(text=text, files=(), question_id=record.id, vouches=False, said=said))
+        handle.inbox.put_nowait(
+            UserInput(
+                text=text, files=(), question_id=record.id, vouches=False, said=said, answer=said, answered_by=source
+            )
+        )
 
     async def _launch_kept(
         self, record: ApprovalRecord, asked: RunRecord, newest: RunRecord, source: str, said: str
@@ -4054,6 +4119,20 @@ class RunManager:
                 await self._runtime.approvals.lapse(record)
         return len(due)
 
+    async def _tell_dismissed(self, question: ApprovalRecord) -> None:
+        """Tell the run at work that asked ``question`` while it worked that the owner dismissed it (item 2457), so it
+        picks itself and goes on instead of holding back what depends on it. A run that has ended is told nothing: the
+        dismissal only closes the question, as a skip does."""
+        asked: RunRecord = await self._runtime.store.get_run(question.run_id)
+        active: RunHandle | None = self._active_on(asked.thread_id)
+        if active is None or active.run_id != question.run_id:
+            return
+        try:
+            active.inbox.put_nowait(_dismissed_input(question))
+        except asyncio.QueueShutDown:
+            return
+        log.info("question_dismissed", approval_id=question.id, run_id=active.run_id)
+
     async def _carry_on(self, question: ApprovalRecord, source: str, answer: str) -> None:
         """Deliver the answer to a question a run left (see :meth:`decide`). A run whose end is being recorded reads
         nothing more: the answer waits until it has ended and then goes on as one that came after."""
@@ -4093,7 +4172,7 @@ class RunManager:
             return
         if active is not None:
             try:
-                active.inbox.put_nowait(_answer_input(question, asked, answer))
+                active.inbox.put_nowait(_answer_input(question, asked, answer, source))
             except asyncio.QueueShutDown:
                 await active.finished.wait()
                 await self._carry_on(question, source, answer)
@@ -4193,15 +4272,15 @@ class RunManager:
             return await self._root_of(card.run_id)
         return await self._runtime.store.get_run(card.run_id)
 
-    def _hand_answer(self, handle: RunHandle, card: ApprovalRecord, asked: RunRecord, text: str) -> None:
+    def _hand_answer(self, handle: RunHandle, card: ApprovalRecord, asked: RunRecord, text: str, source: str) -> None:
         """Give the run at work ``handle``, which takes the answers of ``asked`` (:meth:`_takes_answers_of`), the
         owner's answer ``text`` to ``card`` that waited in the queue: as the answer to a question of ``asked`` (item
         2280), or as Dot's words of a step kept for them (:meth:`_hand_kept`), each with what it does to trust when it
         is given to the run at work at once. Raises :class:`asyncio.QueueShutDown` when the run reads nothing more."""
         if card.kept_until is not None:
-            self._hand_kept(handle, card, text)
+            self._hand_kept(handle, card, text, source)
         else:
-            handle.inbox.put_nowait(_answer_input(card, asked, text))
+            handle.inbox.put_nowait(_answer_input(card, asked, text, source))
 
     async def _hand_queued_answers(self, run: RunRecord, asked: RunRecord, started_by: str) -> None:
         """Hand the run ``run``, which a queued answer (``started_by``) to a card of the task of ``asked`` started, the
@@ -4225,7 +4304,7 @@ class RunManager:
                 log.info("queued_answer_not_handed", run_id=run.id, message_id=message.id, error=exc.message)
                 continue
             try:
-                self._hand_answer(handle, card, asked, taken.text)
+                self._hand_answer(handle, card, asked, taken.text, taken.source)
             except asyncio.QueueShutDown:
                 await store.put_back_queued(taken)
                 return
@@ -4781,8 +4860,10 @@ class RunManager:
             return True
         if parent is not None and parent.gate.tainted:
             return True
-        if parent is None and opening.resumed is not None:
-            return await self._ended_tainted(opening.resumed.from_run_id)
+        # The run it resumes is one thing it goes on from; the owner's message after a run that failed goes on from it
+        # with the skills picked for the message, which are in its first message all the same (item 2521).
+        if parent is None and opening.resumed is not None and await self._ended_tainted(opening.resumed.from_run_id):
+            return True
         if parent is None and source == BACKGROUND_SOURCE:
             # A chat that a rewind emptied cannot say how its last run ended: its notice starts tainted.
             newest_run_id: str | None = await self._newest_run_id(thread_id)
@@ -5042,6 +5123,13 @@ class RunManager:
                 # their yes starts there takes it.
                 if source != EVAL_SOURCE:
                     gate.keep_sends_for(send_parking(thread_id, schedule_id))
+            # The owner wrote in the chat, and their run is about to start: what a deleted run left marked there is
+            # theirs to have read now (item 952). Cleared before the run's task starts, as every write of its start is
+            # (item 2523): a write the store refuses there ends the run as one that never started, and its caller
+            # (the queue) keeps the message; past the start, the run is under way and nothing may say it is not. The
+            # mark stays cleared then: the owner wrote in the chat, so the kept message runs later as their own.
+            if _owners_message(parent, source, opening) and await runtime.store.thread_tainted(thread_id):
+                await runtime.store.clear_thread_taint(thread_id)
             cancel: asyncio.Event = asyncio.Event()
             inbox: RunInbox = RunInbox()
             finished: asyncio.Event = asyncio.Event()
@@ -5062,10 +5150,6 @@ class RunManager:
             self._watch_asks()
             if parent_run_id is None and self._untold.get(thread_id):
                 await self._hand_reports_to_new_run(thread_id, run.id)
-            # The owner wrote in the chat, and their run is under way: what a deleted run left marked there is theirs
-            # to have read now (item 952).
-            if _owners_message(parent, source, opening) and await runtime.store.thread_tainted(thread_id):
-                await runtime.store.clear_thread_taint(thread_id)
             return run, handle
         finally:
             try:
@@ -5259,7 +5343,11 @@ class RunManager:
         lessons: LessonCase | None = None
         restated: tuple[int, ...] = ()
         goal_blocked: bool = False
+        pending_questions: int = 0
+        pending_approvals: int = 0
+        wait_noted: bool = False
         first_words: asyncio.Task[None] | None = None
+        work_words: asyncio.Task[None] | None = None
         first_text: asyncio.Task[None] | None = None
         titling: asyncio.Task[None] | None = None
         try:
@@ -5273,6 +5361,9 @@ class RunManager:
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
+                # The live line says the work in a few words of the fast model's as the step changes (item 2555).
+                if tells_work_words(run.source, run.parent_run_id, runtime.config.agent.work_words, UI_SOURCE):
+                    work_words = asyncio.create_task(tell_work_words(runtime, run))
                 # When the owner sees the run's own first words (item 2303), for the daily numbers.
                 if measures_first_text(run.source, run.parent_run_id, UI_SOURCE):
                     first_text = asyncio.create_task(record_first_text(runtime.bus, run))
@@ -5293,6 +5384,9 @@ class RunManager:
                 lessons = ended.lessons
                 restated = outcome.restated
                 goal_blocked = outcome.goal_blocked
+                pending_questions = outcome.pending_questions
+                pending_approvals = outcome.pending_approvals
+                wait_noted = outcome.wait_noted
         except RunHoldLapsed as exc:
             status, result = "cancelled", exc.message
         except (RunCancelled, asyncio.CancelledError):
@@ -5325,6 +5419,8 @@ class RunManager:
         finally:
             if first_words is not None:
                 first_words.cancel()
+            if work_words is not None:
+                work_words.cancel()
             if first_text is not None:
                 first_text.cancel()
             if titling is not None:
@@ -5337,7 +5433,18 @@ class RunManager:
                 # own stop cuts them too, but keeps them: the next start resumes them (item 1668).
                 await _to_its_end(self._wait_detached_of(run.id) if self._stopping else self._stop_detached_of(run.id))
             recorded: bool = await self._close(
-                run, status, result, needs, error, inbox, finished, restated, goal_blocked
+                run,
+                status,
+                result,
+                needs,
+                error,
+                inbox,
+                finished,
+                restated,
+                goal_blocked,
+                pending_questions,
+                pending_approvals,
+                wait_noted,
             )
         # Registered before anything awaits, so that a waiter that ``finished`` wakes finds it.
         learns: bool = recorded and not self._stopping and not self._learning_dropped
@@ -5400,6 +5507,9 @@ class RunManager:
         finished: asyncio.Event,
         restated: tuple[int, ...],
         goal_blocked: bool,
+        pending_questions: int,
+        pending_approvals: int,
+        wait_noted: bool,
     ) -> bool:
         """Record the end of the run (:meth:`_record_end`), then release its handle and set ``finished`` whatever
         happens; returns whether the end was recorded. A stop that comes meanwhile waits for the record and stops
@@ -5408,7 +5518,19 @@ class RunManager:
         (:meth:`store_left_ends`), and the run stays as the store has it until then."""
         try:
             recorded: bool = await _to_its_end(
-                self._record_end(run, status, result, needs, error, inbox, restated, goal_blocked)
+                self._record_end(
+                    run,
+                    status,
+                    result,
+                    needs,
+                    error,
+                    inbox,
+                    restated,
+                    goal_blocked,
+                    pending_questions,
+                    pending_approvals,
+                    wait_noted,
+                )
             )
             # The orders a Stop ends are ended under the same shield: a second stop meanwhile cuts nothing short (the
             # pre-push review of item 907). An end not stored, as the run had ended already, follows nothing twice.
@@ -5448,6 +5570,9 @@ class RunManager:
         inbox: RunInbox,
         restated: tuple[int, ...],
         goal_blocked: bool,
+        pending_questions: int,
+        pending_approvals: int,
+        wait_noted: bool,
     ) -> bool:
         """Store how the run ended and tell about it: its waiters are released, the answers that reached its inbox
         (shut by :meth:`_drive`) too late are kept, the status and result are stored with the scores of the notes it
@@ -5467,7 +5592,12 @@ class RunManager:
         data: JsonObject = {"status": status, "result": clean, "needs": needed, "end_reason": ending}
         if ending == "owner_wait":
             # Done as far as it can go, waiting on the owner (item 2070): the pages say "Waiting for you", not done.
+            # The cards that validated the wait (item 2502): a question or an approval still open, or neither when the
+            # finish said what it needs or a schedule's note already asked.
             data["waiting"] = True
+            data["pending_questions"] = pending_questions
+            data["pending_approvals"] = pending_approvals
+            data["wait_noted"] = wait_noted
         if goal_blocked:
             data["goal_blocked"] = True
         if error is not None:
@@ -5476,7 +5606,7 @@ class RunManager:
             # The steps of the replies the answer restates, which the run's page leaves out (item 620).
             data["restated"] = list(restated)
         try:
-            await self._keep_answers(run, [inbox.get_nowait() for _ in range(inbox.qsize())])
+            await self._keep_answers(run, status, [inbox.get_nowait() for _ in range(inbox.qsize())])
             # Before the end itself: if that write is refused, the row is already ``ending``, not running.
             await runtime.store.mark_run_ending(run.id)
             ended: EventRecord | None = await runtime.store.end_run(run.id, status, clean, data)
@@ -6035,12 +6165,26 @@ class RunManager:
             goal_mode=newest.goal_mode,
         )
 
-    async def _keep_answers(self, run: RunRecord, unread: Sequence[UserInput]) -> None:
-        """Keep in the thread, as the user's messages, the answers to questions that reached a run too late for it to
-        read them (it was stopped, failed or was cut off before its next step). Those questions are decided, so the next
-        run on the thread finds the answers there. Other messages it did not read are dropped; the run page marks them
-        as not read. An answer of the owner clears the run's taint as it ended, and Dot's words vouch for nothing (item
-        482)."""
+    async def _keep_answers(self, run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
+        """Keep the answers to questions (or to steps kept for the owner) that reached a run too late for it to read
+        them, the run ending with ``status``. Other messages it did not read are dropped; the run page marks them as
+        not read.
+
+        A run that ended done hands each such answer to its chat's queue as the answer to its card
+        (:meth:`_queue_late_answer`), and the queue, which moves on once this end is recorded, starts the continuation
+        of the task that asked with it, as an answer given after the run ended does (:meth:`_carry_on`). Item 2463, the
+        owner's report of 2026-12-02: a run left a question as it finished, they answered it while the run's goal was
+        being checked, and the answer reached the inbox of a run that read nothing more; it was kept as a message
+        nobody read, and the work never went on.
+
+        A run that was stopped, failed or was blocked keeps the answers in its thread, as the user's messages: its
+        chat's queue is held after such an end, so the next run on the thread finds them there. An answer of the owner
+        clears the run's taint as it ended, and Dot's words vouch for nothing (item 482)."""
+        if status == "done":
+            for sent in unread:
+                if sent.question_id is not None:
+                    await self._queue_late_answer(sent.question_id, sent)
+            return
         tainted: bool = await self._ended_tainted(run.id)
         for sent in unread:
             if sent.question_id is None:
@@ -6049,6 +6193,24 @@ class RunManager:
             await self._runtime.bus.emit(run.id, "steer", steer_event(sent, tainted), True)
             tainted = tainted and not sent.vouches
             log.warning("answer_kept_in_thread", run_id=run.id, approval_id=sent.question_id)
+
+    async def _queue_late_answer(self, question_id: str, sent: UserInput) -> None:
+        """Put the owner's answer ``sent`` to the card ``question_id``, which reached a run too late for it to read, in
+        the queue of the chat of the task that asked, with the words and the source the owner answered with, which the
+        input carries (the card may not hold them yet: :meth:`decide` records it after handing the answer over): the
+        queue starts that task's continuation with it (:meth:`_start_answer`) once the run before it has ended. A card
+        whose chat was deleted meanwhile is logged and left."""
+        try:
+            card: ApprovalRecord = await self._runtime.store.get_approval(question_id)
+            asked: RunRecord = await self._asker_of(card)
+        except NotFoundError:
+            log.warning("late_answer_dropped", approval_id=question_id, reason="its card or run is gone")
+            return
+        waiting: QueuedMessage = await self._runtime.store.add_queued_answer(
+            asked, card.id, sent.answer, sent.answered_by
+        )
+        await self._queue_changed(asked.thread_id, None, None, None)
+        log.warning("late_answer_queued", run_id=asked.id, approval_id=card.id, message_id=waiting.id)
 
     async def distilled(self, run_id: str) -> None:
         """Block until the playbook work of a run that ended is done (returns immediately when there is none)."""

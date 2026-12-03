@@ -1049,6 +1049,8 @@ def _outcome(follow: _Follow, answer: str, run: RunRecord) -> RunOutcome:
             status="done" if follow.finished.success else "failed",
             result=follow.finished.answer,
             needs=follow.finished.needs_from_user or "",
+            # The questions it named: a claim of success is not reached while they are pending (item 2502).
+            owner_questions=len(follow.finished.questions or []),
         )
         return handed_back_end(ended) if hands_back(ended, run) else ended
     return RunOutcome(status="done", result=answer or "OpenCode's agent finished without a closing message.", needs="")

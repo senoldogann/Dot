@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 import pytest
 import pytest_asyncio
-from playwright.async_api import Browser, Page, async_playwright, expect
+from playwright.async_api import Browser, Page, Route, async_playwright, expect
 from test_themes import _base, _painted, _short
 
 from dotagent.agent.manager import RunManager
@@ -459,3 +459,37 @@ async def test_a_chat_changes_two_open_clients_and_restores_their_device_themes(
     finally:
         await light.close()
         await dark.close()
+
+
+async def test_a_theme_rejected_by_the_page_is_listed_without_blocking_startup(
+    browser: Browser, client: httpx.AsyncClient
+) -> None:
+    host, port = _base(client)
+    page: Page = await browser.new_page()
+    await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+
+    async def themes_from_an_older_daemon(route: Route) -> None:
+        await route.fulfill(
+            json={
+                "folder": str(themes_dir()),
+                "skipped": [],
+                "themes": [
+                    {"id": "moss", "file": _SHORT},
+                    {
+                        "id": "unreadable",
+                        "file": {"name": "Unreadable", "appearance": "light", "colors": {"canvas": "rgb(١ 2 3)"}},
+                    },
+                ],
+            }
+        )
+
+    try:
+        # An older daemon can still send a theme whose colour the current client cannot draw.
+        await page.route("**/api/themes", themes_from_an_older_daemon)
+        await page.goto(ui_url(host, port, TOKEN))
+        await expect(page.locator(".composer")).to_be_visible(timeout=5000)
+        await page.goto(f"http://{host}:{port}/#/settings/appearance")
+        await expect(page.locator("[data-theme-card='moss']")).to_be_visible()
+        await expect(page.locator(".theme-skipped")).to_contain_text("unreadable.json:")
+    finally:
+        await page.close()

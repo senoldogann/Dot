@@ -19,6 +19,9 @@ WATCHER_RUNS: frozenset[str] = frozenset({"watcher", "reply", "notice"})
 INITIATIVE_RUN: str = "initiative"
 # ``dotagent.tools.delegate.DELEGATE_SOURCE`` and ``dotagent.tools.team.TEAM_SOURCE``: a run another run gave work to.
 HELPER_RUNS: frozenset[str] = frozenset({"delegate", "team"})
+# ``dotagent.server.REVIEW_SOURCE`` and ``dotagent.tools.delegate.DELEGATE_SOURCE``: the chats of the pre-push code
+# reviews and of the helpers, which no list of chats shows (item 2464).
+UNLISTED_CHAT_SOURCES: tuple[str, ...] = ("review", "delegate")
 # ``dotagent.memory.service.REFLECTION_SOURCE``: the ``source_run`` of a note the nightly reflection wrote.
 REFLECTION_RUN: str = "reflection"
 

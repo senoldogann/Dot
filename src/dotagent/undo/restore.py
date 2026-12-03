@@ -9,6 +9,8 @@ resolved, so a link above it came since, and taking the change back through it w
 
 import contextlib
 import hashlib
+import heapq
+import itertools
 import os
 import secrets
 import stat
@@ -18,13 +20,20 @@ from typing import Literal
 
 from dotagent.core.errors import UndoError
 from dotagent.core.held import held_folder, open_regular
+from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.undo.journal import JournalEntry, backup_path, digest, run_journal
 
-type FileKind = Literal["absent", "file", "folder", "other", "linked"]
+log = get_logger(__name__)
+
+type FileKind = Literal["absent", "file", "folder", "other", "linked", "unreadable"]
 type UndoState = Literal["ready", "conflict", "cannot", "as_before"]
 type UndoAction = Literal["restore", "delete"]
 
+_ORDER_UNKNOWN_REASON: str = (
+    "more than one run changed it, and the order of their changes cannot be proven from their journals, so which copy "
+    "is what was there before is not known"
+)
 _LINKED_REASON: str = "a folder above it is a link now, so taking the change back would write or delete elsewhere"
 
 
@@ -36,11 +45,12 @@ class RunChange(FrozenModel):
 
 
 class FileState(FrozenModel):
-    """What is at a path now (a link is ``other``; ``linked``: a folder above it is a link); ``digest`` is the SHA-256
-    of a regular file."""
+    """What is at a path now (a link is ``other``; ``linked``: a folder above it is a link; ``unreadable``: it could not
+    be looked at, ``error`` says why); ``digest`` is the SHA-256 of a regular file."""
 
     kind: FileKind
     digest: str | None
+    error: str | None = None
 
 
 class UndoStep(FrozenModel):
@@ -65,8 +75,19 @@ class UndoStep(FrozenModel):
 
 def plan_undo(changes: Sequence[RunChange], states: Mapping[str, FileState]) -> list[UndoStep]:
     """One step per path that ``changes`` touched, the path changed last first; ``states`` holds what is at each path
-    now. Changes are ordered by when they were noted (then by run and number)."""
-    ordered: list[RunChange] = sorted(changes, key=lambda change: (change.entry.ts, change.run_id, change.entry.seq))
+    now. A run's changes keep the order of its journal (``seq``), whatever its clock said (item 2495: a clock set back
+    would have put a later change first and its copy last); the runs' journals are merged by when their changes were
+    noted, then by run, and a path whose changes by several runs do not follow one another so (:func:`_chained`) cannot
+    be taken back."""
+    runs: dict[str, list[RunChange]] = {}
+    for change in changes:
+        runs.setdefault(change.run_id, []).append(change)
+    ordered: list[RunChange] = list(
+        heapq.merge(
+            *(sorted(journal, key=lambda change: change.entry.seq) for journal in runs.values()),
+            key=lambda change: (change.entry.ts, change.run_id),
+        )
+    )
     by_path: dict[str, list[RunChange]] = {}
     for change in ordered:
         by_path.setdefault(change.entry.path, []).append(change)
@@ -76,7 +97,9 @@ def plan_undo(changes: Sequence[RunChange], states: Mapping[str, FileState]) -> 
 
 def _step(path: str, changes: Sequence[RunChange], now: FileState) -> UndoStep:
     first: JournalEntry = changes[0].entry
-    state, reason = _verdict(first, changes[-1].entry.after, now)
+    state, reason = (
+        ("cannot", _ORDER_UNKNOWN_REASON) if not _chained(changes) else _verdict(first, changes[-1].entry.after, now)
+    )
     return UndoStep(
         path=path,
         state=state,
@@ -88,12 +111,30 @@ def _step(path: str, changes: Sequence[RunChange], now: FileState) -> UndoStep:
     )
 
 
+def _chained(changes: Sequence[RunChange]) -> bool:
+    """Whether ``changes`` to one path, merged from several runs' journals by their clocks, are in the order they were
+    made: each run's first change after another run's found what the change before it wrote (its copy's SHA-256 is that
+    change's ``after``). The clocks of two journals are no proof of their order (a clock set back puts a helper's change
+    before the change of its parent that it followed), and the first change is the one whose copy is put back. A run's
+    first change with no copy kept cannot be checked, so neither can the order."""
+    seen: set[str] = {changes[0].run_id} if changes else set()
+    for earlier, change in itertools.pairwise(changes):
+        if change.run_id in seen:
+            continue
+        seen.add(change.run_id)
+        if not change.entry.existed or change.entry.before != earlier.entry.after:
+            return False
+    return True
+
+
 def _verdict(first: JournalEntry, left: str, now: FileState) -> tuple[UndoState, str | None]:
     """Where a path stands, from the first change to it, the SHA-256 of what the last one left and what is there now."""
     if now.kind == "folder":
         return "cannot", "a folder is there now"
     if now.kind == "linked":
         return "cannot", _LINKED_REASON
+    if now.kind == "unreadable":
+        return "cannot", f"it cannot be looked at now, so what it holds is not known: {now.error}"
     if not first.existed:
         if now.kind == "absent":
             return "as_before", None
@@ -158,13 +199,15 @@ def _opened_regular(path: Path) -> int:
 
 
 def current_states(paths: Sequence[str]) -> dict[str, FileState]:
-    """What is at each of ``paths`` now. Blocking."""
+    """What is at each of ``paths`` now; one that cannot be looked at (its permissions, item 2495) is ``unreadable``
+    with why, a step that cannot be carried out, and the others are planned as ever. Blocking."""
     states: dict[str, FileState] = {}
     for path in paths:
         try:
             states[path] = file_state(Path(path))
         except OSError as exc:
-            raise UndoError("a changed file cannot be looked at", {"path": path, "error": str(exc)}) from exc
+            log.warning("undo_file_unreadable", path=path, error=str(exc))
+            states[path] = FileState(kind="unreadable", digest=None, error=exc.strerror or str(exc))
     return states
 
 
@@ -236,18 +279,33 @@ def _carry_out(step: UndoStep, root: Path) -> None:
         os.close(folder)
 
 
-def remove_empty_dirs(folders: Sequence[Path]) -> list[Path]:
+class FolderLeft(FrozenModel):
+    """A folder the runs created that could not be looked at or removed, and the system's reason."""
+
+    folder: Path
+    reason: str
+
+
+class FolderCleanup(FrozenModel):
+    """What :func:`remove_empty_dirs` did: the folders removed, and those left because they could not be looked at or
+    removed (item 2495: a folder whose permissions were taken away), each with why."""
+
+    removed: tuple[Path, ...]
+    left: tuple[FolderLeft, ...]
+
+
+def remove_empty_dirs(folders: Sequence[Path]) -> FolderCleanup:
     """Remove each of ``folders`` that is an empty folder (not a link to one, nor below a folder that is a link now),
-    in their order; returns the ones removed. Blocking."""
+    in their order. One that cannot be looked at or removed is left, logged as ``undo_folder_left``, and the others are
+    still tried: the files are taken back by then, and what was done is reported whole. Blocking."""
     removed: list[Path] = []
+    left: list[FolderLeft] = []
     for folder in folders:
         try:
             if folder.is_dir() and not folder.is_symlink() and not _linked_above(folder) and not any(folder.iterdir()):
                 folder.rmdir()
                 removed.append(folder)
         except OSError as exc:
-            raise UndoError(
-                "a folder the run created could not be removed",
-                {"folder": str(folder), "error": str(exc), "removed": [str(item) for item in removed]},
-            ) from exc
-    return removed
+            log.warning("undo_folder_left", folder=str(folder), error=str(exc))
+            left.append(FolderLeft(folder=folder, reason=exc.strerror or str(exc)))
+    return FolderCleanup(removed=tuple(removed), left=tuple(left))

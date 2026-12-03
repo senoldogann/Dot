@@ -5,6 +5,7 @@ none gives a verdict, or that runs past its time, stops the push. A stand-in for
 the review and records the model it was asked on: no model is called."""
 
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -391,7 +392,9 @@ def test_a_model_off_the_claude_plan_is_told_its_budget_and_one_on_it_is_not(rep
     done, _ = _run_hook_on(repo, tmp_path, refs, plan=plan, answers={"opencode_go:deepseek": "API Error: refused"})
     assert done.returncode == 0, done.stdout + done.stderr
     deepseek: str = _goal_of(tmp_path, "opencode_go:deepseek")
-    assert "at most 40 tool calls and 12 minutes" in deepseek and "VERDICT line" in deepseek
+    # The minutes are eight tenths of what is left of the limit when the review starts, counted from the hook's start
+    # in whole seconds: 12 when it starts in the same second, 11 once a slow runner took one.
+    assert re.search(r"at most 40 tool calls and 1[12] minutes", deepseek) and "VERDICT line" in deepseek
     assert "Your budget" not in _goal_of(tmp_path, "claude_code:opus")
     assert "route security" in done.stdout
 

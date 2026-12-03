@@ -39,7 +39,7 @@ What still waits for the owner's yes. Nothing else does.
 
 | Where | What asks | The code |
 | --- | --- | --- |
-| Every run in every mode, yolo and free mode included: a chat the owner opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run nobody started, a helper (item 2140) | a payment, handed to them by the money stop (one within the caps they pre-approved for its site is their question instead, whose yes lets Dot make that one payment), never answered by a model, a rule or a "don't ask again", and answered yes only with their own proof, Face ID in Dot Next or a confirmed passkey in the web UI (item 2339, the owner's yes of 2026-12-01). That proof binds every route, click, phone key and token and every run the sandbox holds; a run the owner started in yolo has no sandbox and their rights, so it can write Dot's own files and database and is not bounded by it (item 2342, [Safety](safety.md)) | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent`; the proof, `ApprovalBroker._proven_if_paid` in `agent/approvals.py` |
+| Every run in every mode, yolo and free mode included: a chat the owner opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run nobody started, a helper (item 2140) | a payment, handed to them by the money stop (one within the caps they pre-approved for its site is their question instead, whose yes lets Dot make that one payment), never answered by a model, a rule or a "don't ask again", and answered yes only with their own proof, Face ID in Dot Next or a confirmed passkey in the web UI (item 2339, the owner's yes of 2026-12-01). That proof binds every route, click, phone key and token and every run the sandbox holds; a run the owner started in yolo has no sandbox and their rights, so it can write Dot's own files and database and is not bounded by it (item 2342, [Safety](safety.md)) | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent`; the proof, `ApprovalBroker._proven_if_paid` in `agent/approvals.py`, judged as a kept payment step's yes is stored, before the work is carried on (item 2498) |
 
 That is the one ask of yolo and of free mode. Yolo's is the owner's word of 2026-11-28 (item 2069): "Yolo modda hiçbir
 şey sormasın, sadece ödeme işlerinde sorsun"; the same day they made it every run's (item 2140): every payment waits for
@@ -90,7 +90,11 @@ or free run deny something it allowed is a regression too.
 - A `research` run changes nothing but its notes and memory (`mode_gate`).
 - The pace of a site holds for the public and social actions of the browser, in every mode (`[pace]`, `RunGate._keep_pace`).
 - A run that read outside content has the review model check the steps an instruction planted there is after, and its
-  refusal stands (`[policy] yolo_taint_check`, on by default, item 525; `false` turns it off). Nobody is asked.
+  refusal stands (`[policy] yolo_taint_check`, on by default, item 525; `false` turns it off). Nobody is asked. A run
+  that is not the owner's own message counts as having read it when what it starts with holds such content: a Claude
+  Code session it resumes whose last run was marked (item 2434), or a long session started anew from a note of a chat
+  that ever read some (item 2474). The owner's own message starts clean in both, as it does in the main chat and in a
+  lane.
 - A step of a yolo run that read outside content whose words would send a secret Dot holds out of the Mac is refused;
   free mode records it instead (item 1097).
 - The desktop tools stay away from password managers and Keychain Access in every mode.
@@ -140,7 +144,7 @@ free mode do not waive them. Each is named by file and function in `KNOWN_ASKS` 
 | `meeting_leave` | A run that read outside content asks before it leaves a meeting, in yolo; free mode does not ask. | `MeetingDesk.leave_asked` |
 | `budget` | A run past a cap of what it spends that the owner set (`[budget]`: a run with its helpers, the day, a source's day) waits and asks them, **Continue** (as many tokens again) or **Stop**, in every mode, free mode included; no answer within `approval_timeout_s` stops it. The owner's own word of 2026-11-24 (item 1731): a new ask, made by their own setting. The default caps are above everything measured on a busy Mac, so only a runaway reaches them; 0 turns each off; below them nothing asks, and the one cost is a read of the store before a step's calls. In [Limits](limits.md). | `keep_to_budget`, `agent/budget.py` (called by `execute_calls`) |
 | `phone_snapshot`, `phone_screenshot`, `phone_act` | The first phone call of a task asks the owner to hand the iPhone over ("Dot asks to use your iPhone", Allow after Face ID in Dot Next), in every mode, free mode included, under `[phone] take = "idle_then_ask"` (the default) when the phone is not idle on its charger, and always under `ask`; `idle_only` never asks. A denial or no answer within `take_wait_s` ends that call in Dot's words and the run goes on; nothing else waits. The phone may be in the owner's hand, as the Mac's pointer may (item 1890), but unlike that wait this is a question, so it is a new ask by the owner's own setting (item 2334, in [Dot and your iPhone](phone-control.md)): the owner's yes of 2026-12-01, with `idle_then_ask` as the default (item 2340). It goes through no approval broker: the handover's own question. | `PhoneHandover.ask`, `phone/handover.py` (called by `PhoneDesk.take`) |
-| `ask_user`, `ask_secret` | The agent's own question. A yolo run leaves it on the chat and goes on, and so does **every** run while free mode is on, whatever its own mode (item 1563: `can_ask_user`, `agent/progress.py`, reads free mode; the stall ladder's `ask` rung comes from the same flag); only a message sent with Plan first, the owner's own word for that run, still asks. The questions a `finish` names (item 2130, a run that waits on the owner's decisions; a helper's finish is refused them, as it has no `ask_user`, item 857) are left so in every mode, yolo and free too: cards nothing waits on, the decisions the run would otherwise have listed in its answer, so nothing new is asked. `ask_secret` follows the same flag: its card is **left** on the chat (parked) and the run goes on, as in yolo; the card keeps waiting for the owner's value, and what a saved value does for the run that parked it is the ask-a-secret work. Pinned by `test_in_free_mode_the_agents_own_question_is_left_whatever_the_runs_own_mode`, `test_in_free_mode_the_agents_secret_card_is_left_and_the_run_goes_on` and, for the modes that can ask with free mode off, `test_outside_free_mode_a_run_in_an_asking_mode_still_waits_for_its_question`. | `tools/meta.py`, `agent/loop.py` |
+| `ask_user`, `ask_secret` | The agent's own question. A yolo run leaves it on the chat and goes on, and so does **every** run while free mode is on, whatever its own mode (item 1563: `can_ask_user`, `agent/progress.py`, reads free mode; the stall ladder's `ask` rung comes from the same flag); only a message sent with Plan first, the owner's own word for that run, still asks. The rule of when to ask what the owner means (item 2456, `WHEN_TO_ASK`) is never said to a run that cannot ask: a watched yolo or free run is told to take an open request's most sensible reading and go on (`test_a_yolo_or_free_run_is_never_told_to_ask_what_the_owner_means`). The questions a `finish` names (item 2130, a run that waits on the owner's decisions; a helper's finish is refused them, as it has no `ask_user`, item 857) are left so in every mode, yolo and free too: cards nothing waits on, the decisions the run would otherwise have listed in its answer, so nothing new is asked. `ask_secret` follows the same flag: its card is **left** on the chat (parked) and the run goes on, as in yolo; the card keeps waiting for the owner's value, and what a saved value does for the run that parked it is the ask-a-secret work. Pinned by `test_in_free_mode_the_agents_own_question_is_left_whatever_the_runs_own_mode`, `test_in_free_mode_the_agents_secret_card_is_left_and_the_run_goes_on` and, for the modes that can ask with free mode off, `test_outside_free_mode_a_run_in_an_asking_mode_still_waits_for_its_question`. | `tools/meta.py`, `agent/loop.py` |
 
 ## What they record
 
@@ -157,7 +161,7 @@ is told so. A run that did what the policy would have asked about can always be 
   app's confirmation (a sheet and Face ID in Dot Next, a dialog in the web UI, item 2126), with the Mac told first (item
   2125, [Phone](phone.md)).
 - The code that decides is under what the review guide says always needs a human: `src/dotagent/policy/`,
-  `src/dotagent/agent/approvals.py` and `src/dotagent/agent/review.py` ([REVIEW.md](../REVIEW.md)). The gate that waives,
+  `src/dotagent/agent/approvals.py` and `src/dotagent/agent/review.py` ([REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md)). The gate that waives,
   `src/dotagent/agent/gate.py`, is not on that list: the test and the rule below are what guard it.
 - The contract itself, the exceptions above and `KNOWN_ASKS` of the test, change on the owner's word alone.
 
@@ -193,7 +197,7 @@ is told so. A run that did what the policy would have asked about can always be 
   no pace set for the site (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.
 
-[REVIEW.md](../REVIEW.md) makes the review of every push read for it.
+[REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md) makes the review of every push read for it.
 
 ## The rule for every contributor
 

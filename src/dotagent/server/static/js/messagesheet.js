@@ -1,16 +1,17 @@
 /**
- * A message's sheet (item 1064): on a screen with no pointer to rest a message shows no buttons under it, only the reactions that
- * stand on it, and holding it opens a sheet from the foot of the screen with what its foot holds. On top, when it was
- * sent and how long its work took; then the reactions, a press of one putting it on the message or taking it back;
- * then what the message can do, one row each: copy it, select its text, quote it, read it aloud, edit from here, open its task.
- * Each row presses the foot's own button, which a touch screen does not show, so the sheet does what the foot does.
+ * A message's sheet (items 1064 and 2449): on a screen with no pointer to rest a message shows no buttons under it, only
+ * the reactions that stand on it, and holding it opens its sheet over the conversation, which dims and blurs: the
+ * message itself stands sharp where it was, the reactions float over it, a press of one putting it on the message or
+ * taking it back, and its menu sits under it, on top when it was sent and how long its work took, then what the message
+ * can do, one row each: copy it, select its text, quote it, read it aloud, edit from here, open its task. Each row
+ * presses the foot's own button, which a touch screen does not show, so the sheet does what the foot does.
  *
  * Its states are explicit: the hold (`idle`, then `pressing` from a touch until it is held, moved or let go) and the
- * sheet, open or not, one at a time.
- */
+ * sheet, open or not, one at a time. */
 import { copyText, el } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { focusPlacement } from "./messagefocus.js";
 import { REACTIONS, reactionsOf } from "./reactions.js";
 import { toast } from "./ui.js";
 
@@ -19,8 +20,6 @@ const HOLD_MS = 450;
 const SLOP_PX = 10;
 // How long after a hold is let go its click, if the browser sends one, is the sheet's.
 const AFTER_HOLD_MS = 400;
-// A swipe down the sheet this far closes it.
-const SWIPE_CLOSE_PX = 80;
 // What can be held: your message, an answer, and what Dot said between steps, live and in an earlier turn.
 const HOLDABLE = ".user-message, article.answer, .bubble.say, .turn-say";
 // The foot of each, which holds its buttons.
@@ -63,7 +62,26 @@ function selectText(container) {
   setTimeout(() => document.addEventListener("selectionchange", leave), 0);
 }
 
-/** Open the sheet of the message `container`; the focus goes back to it as the sheet closes. */
+/** A still copy of the message `container` for its sheet: its words and files as drawn, without its foot, ids or anything
+ * that takes a press; the screen reader reads the message itself, not the copy. */
+function stillCopy(container) {
+  const copy = /** @type {HTMLElement} */ (container.cloneNode(true));
+  for (const node of copy.querySelectorAll(":scope > :is(.message-foot, .answer-foot, .say-foot), .reaction-chips")) {
+    node.remove();
+  }
+  for (const node of [copy, ...copy.querySelectorAll("[id]")]) {
+    node.removeAttribute("id");
+  }
+  copy.classList.remove("selecting");
+  copy.removeAttribute("tabindex");
+  return el("div", { class: "sheet-preview", "aria-hidden": "true", inert: true }, copy);
+}
+
+/**
+ * Open the sheet of the message `container` (item 2449): the conversation dims and blurs behind it, the message stands
+ * sharp where it was, its reactions float over it, with a "more" button that lists what each does, and its menu sits
+ * under it. The focus goes back to the message as the sheet closes.
+ */
 function openMessageSheet(container) {
   const foot = container.querySelector(FOOT);
   const when = foot?.querySelector("time.message-time");
@@ -73,32 +91,9 @@ function openMessageSheet(container) {
   ].filter((part) => part !== "");
   const button = foot?.querySelector(".react-button");
   const reacting = button ? reactionsOf(button) : undefined;
-  const dialog = el("dialog", { class: "message-sheet", "aria-label": t("sheet.actions"), tabindex: "-1" });
+  const mine = container.classList.contains("user-message");
+  const dialog = el("dialog", { class: `message-sheet message-focus${mine ? " mine" : ""}`, "aria-label": t("sheet.actions"), tabindex: "-1" });
   const close = () => dialog.close();
-  const reactionRow =
-    reacting === undefined
-      ? null
-      : el(
-          "div",
-          { class: "sheet-reactions", role: "group", "aria-label": t("sheet.react") },
-          ...REACTIONS.map((reaction) =>
-            el(
-              "button",
-              {
-                class: "sheet-reaction",
-                type: "button",
-                title: reaction.label,
-                "aria-label": reaction.label,
-                "aria-pressed": String(reacting.has(reaction.id)),
-                onclick: () => {
-                  reacting.pick(reaction.id);
-                  close();
-                },
-              },
-              el("span", { "aria-hidden": "true" }, reaction.symbol),
-            ),
-          ),
-        );
   // A foot kept back everywhere (your message while its turn's run works: its Edit from here would be refused) lends
   // the sheet none of its controls (the pre-push review).
   const actions = foot && getComputedStyle(foot).display !== "none" ? actionsOf(foot) : [];
@@ -139,50 +134,110 @@ function openMessageSheet(container) {
       }),
     );
   }
-  const handle = el("div", { class: "sheet-handle", "aria-hidden": "true" });
-  // Only the parts there are: append() writes a null as the word "null" (item 1226).
-  const parts = [
-    handle,
-    facts.length === 0 ? null : el("div", { class: "sheet-facts" }, facts.join(" · ")),
-    reactionRow,
-    rows.length === 0 ? null : el("div", { class: "sheet-actions" }, ...rows),
-  ];
-  dialog.append(...parts.filter((part) => part !== null));
-  // A press on the backdrop, outside the sheet's box, closes it.
+  const actionList = rows.length === 0 ? null : el("div", { class: "sheet-actions" }, ...rows);
+  const box = el("div", { class: "sheet-box" }, facts.length === 0 ? null : el("div", { class: "sheet-facts" }, facts.join(" · ")), actionList);
+  const pick = (id) => {
+    reacting?.pick(id);
+    close();
+  };
+  // "More" puts the reactions with what each does in the menu's place, and back.
+  const more =
+    reacting === undefined
+      ? null
+      : el(
+          "button",
+          {
+            class: "sheet-reaction-more",
+            type: "button",
+            title: t("sheet.whatReactionsDo"),
+            "aria-label": t("sheet.whatReactionsDo"),
+            "aria-expanded": "false",
+            onclick: () => {
+              const open = more?.getAttribute("aria-expanded") !== "true";
+              more?.setAttribute("aria-expanded", String(open));
+              const list = open
+                ? el(
+                    "div",
+                    { class: "sheet-actions sheet-meanings" },
+                    ...REACTIONS.map((reaction) =>
+                      el(
+                        "button",
+                        { class: "sheet-action", type: "button", "aria-pressed": String(reacting.has(reaction.id)), onclick: () => pick(reaction.id) },
+                        el("span", { class: "sheet-emoji", "aria-hidden": "true" }, reaction.symbol),
+                        el("span", null, reaction.label),
+                      ),
+                    ),
+                  )
+                : actionList;
+              box.replaceChildren(...[facts.length === 0 || open ? null : el("div", { class: "sheet-facts" }, facts.join(" · ")), list].filter((part) => part !== null));
+              // A message with no menu of its own has no box in the group until its meanings are shown (the review).
+              if (box.childElementCount === 0) {
+                box.remove();
+              } else if (!stack.contains(box)) {
+                stack.append(box);
+              }
+              place();
+            },
+          },
+          icon("smilePlus"),
+        );
+  const reactionRow =
+    reacting === undefined
+      ? null
+      : el(
+          "div",
+          { class: "sheet-reactions", role: "group", "aria-label": t("sheet.react") },
+          ...REACTIONS.map((reaction) =>
+            el(
+              "button",
+              {
+                class: "sheet-reaction",
+                type: "button",
+                title: reaction.label,
+                "aria-label": reaction.label,
+                "aria-pressed": String(reacting.has(reaction.id)),
+                onclick: () => pick(reaction.id),
+              },
+              el("span", { "aria-hidden": "true" }, reaction.symbol),
+            ),
+          ),
+          more,
+        );
+  const preview = stillCopy(container);
+  const stack = el("div", { class: "sheet-stack" }, reactionRow, preview, box.childElementCount === 0 ? null : box);
+  dialog.append(stack);
+  const held = container.getBoundingClientRect();
+  // The group spans the message's side of the screen: from its left edge for Dot's, to its right edge for yours, so a
+  // short message keeps a menu of a readable width.
+  const edge = 12;
+  stack.style.left = `${mine ? edge : Math.max(edge, held.left)}px`;
+  stack.style.right = `${mine ? Math.max(edge, window.innerWidth - held.right) : edge}px`;
+  preview.style.width = `${Math.min(held.width, window.innerWidth - 2 * edge)}px`;
+  /** Put the group where the message stood, moved as little as the screen needs. */
+  function place() {
+    const seen = window.visualViewport;
+    const viewTop = (seen?.offsetTop ?? 0) + edge;
+    const viewBottom = (seen?.offsetTop ?? 0) + (seen?.height ?? window.innerHeight) - edge;
+    const gap = 8;
+    const spot = focusPlacement({
+      top: held.top,
+      height: held.height,
+      bar: reactionRow?.offsetHeight ?? 0,
+      menu: stack.contains(box) ? box.offsetHeight : 0,
+      gap,
+      viewTop,
+      viewBottom,
+    });
+    preview.style.height = `${spot.messageHeight}px`;
+    preview.classList.toggle("cut", spot.messageHeight < held.height - 1);
+    stack.style.top = `${spot.top}px`;
+  }
+  // A press on the dim around the group closes it.
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) {
-      const box = dialog.getBoundingClientRect();
-      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-      if (!inside) {
-        close();
-      }
-    }
-  });
-  // A swipe down from its top closes it.
-  let from = null;
-  dialog.addEventListener("pointerdown", (event) => {
-    if (event.target === handle || event.target === dialog || (event.target instanceof Node && dialog.firstChild?.contains(event.target))) {
-      from = event.clientY;
-    }
-  });
-  dialog.addEventListener("pointermove", (event) => {
-    if (from !== null) {
-      dialog.style.transform = `translateY(${Math.max(0, event.clientY - from)}px)`;
-    }
-  });
-  const settle = (event) => {
-    if (from === null) {
-      return;
-    }
-    const moved = event.clientY - from;
-    from = null;
-    dialog.style.transform = "";
-    if (moved > SWIPE_CLOSE_PX) {
+    if (event.target === dialog || event.target === stack) {
       close();
     }
-  };
-  dialog.addEventListener("pointerup", settle);
-  dialog.addEventListener("pointercancel", settle);
+  });
   dialog.addEventListener("close", () => {
     dialog.remove();
     // The focus goes back to the message, which takes it for that alone.
@@ -193,6 +248,7 @@ function openMessageSheet(container) {
   });
   document.body.append(dialog);
   dialog.showModal();
+  place();
   // The sheet itself takes the focus, not its first reaction, which would stand ringed as if chosen.
   dialog.focus();
   return dialog;

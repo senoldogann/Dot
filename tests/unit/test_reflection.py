@@ -44,11 +44,15 @@ from dotagent.agent.reflection import (
     wants_reflection,
 )
 from dotagent.agent.reflection_record import REFLECTION_KEY, Reflection, ReflectionFailure, summary_line
+from dotagent.agent.review import OwnerDraft, OwnerRequest
 from dotagent.agent.verify import CallFact
 from dotagent.cli_stats import render_reflection
 from dotagent.config import AppConfig, load_default_config
 from dotagent.harness.step import learns_from
 from dotagent.memory.service import OwnerSection, owner_lines_within, owner_prompt_lines
+from dotagent.proactive import WATCHER_SOURCE
+from dotagent.scheduler import SCHEDULE_SOURCE
+from dotagent.server import UI_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import MemoryRecord, MemoryScore, RunRecord, RunStatus
 
@@ -140,11 +144,73 @@ def test_the_owner_is_described_from_their_own_runs_never_from_code_reviews() ->
     from were all the pre-push hook's code reviews. A chat of the owner's tells who they are; a review or an eval does
     not."""
     assert describes_owner(_run("done", "chat", None, "ui"))
-    assert describes_owner(_run("done", "task", None, "schedule"))
+    assert not describes_owner(_run("done", "task", None, "schedule"))
+    assert describes_owner(_run("done", "task", None, "imessage"))
+    assert describes_owner(_run("done", "task", None, "mention"))
     assert not describes_owner(_run("done", "task", None, "review"))
     assert not describes_owner(_run("done", "task", None, "eval"))
     assert not describes_owner(_run("done", "task", "run_parent", "ui"))
     assert not describes_owner(_run("running", "chat", None, "ui"))
+
+
+async def test_only_untainted_owner_message_goals_reach_the_owner_writer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        thread = await store.create_thread("t", UI_SOURCE)
+        runs: list[RunRecord] = []
+        for goal, source, tainted in (
+            ("Owner's goal", UI_SOURCE, False),
+            ("Schedule's goal", SCHEDULE_SOURCE, False),
+            ("Watcher's goal", WATCHER_SOURCE, False),
+            ("Tainted owner's goal", UI_SOURCE, True),
+            ("Owner's goal that read a page later", UI_SOURCE, False),
+        ):
+            run: RunRecord = await store.create_run(
+                thread.id,
+                goal,
+                "task",
+                "scripted:any",
+                None,
+                source,
+                None,
+                "standard",
+                None,
+                "ask",
+                False,
+                None,
+                None,
+            )
+            await store.add_event(run.id, "run_queued", {"goal": goal, "tainted": tainted})
+            if goal.endswith("later"):
+                await store.add_event(run.id, "tool_result", {"tool": "web_fetch", "tainted": True})
+            await store.finish_run(run.id, "done", "")
+            runs.append(await store.get_run(run.id))
+
+        requests: list[OwnerRequest] = []
+
+        async def write(request: OwnerRequest) -> OwnerDraft:
+            requests.append(request)
+            return OwnerDraft(lines=[])
+
+        monkeypatch.setattr(reflection_module, "owner_writer_for", lambda *_args, **_kwargs: write)
+        monkeypatch.setattr(reflection_module, "known_secrets", lambda **_kwargs: ())
+        runtime = SimpleNamespace(
+            store=store,
+            router=None,
+            roles=SimpleNamespace(review=lambda: "review", after_review=lambda _models: ()),
+            config=SimpleNamespace(
+                agent=SimpleNamespace(model_call_timeout_s=30.0),
+                memory=SimpleNamespace(owner_chars=1500),
+            ),
+        )
+        owner_runs: list[RunRecord] = await reflection_module._owner_runs(store, runs)
+        await reflection_module._describe_owner(runtime, owner_runs, 3.0)  # type: ignore[arg-type]
+        assert len(requests) == 1
+        assert sorted(requests[0].goals) == ["Owner's goal", "Owner's goal that read a page later"]
+    finally:
+        await store.close()
 
 
 def test_a_run_on_one_of_zens_free_models_is_read_by_the_reflection_and_not_learned_from_by_a_step() -> None:

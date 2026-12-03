@@ -9,10 +9,10 @@ from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
-from dotagent.core.text import redact_secrets
+from dotagent.core.text import fold_menu_title, redact_secrets
 from dotagent.core.types import FrozenModel
 from dotagent.desktop.chords import Chord, parse_chord
-from dotagent.desktop.types import Rect, Step, WindowInfo
+from dotagent.desktop.types import Rect, Step, WindowInfo, presses_return
 from dotagent.policy.elements import (
     Element,
     StepAssessment,
@@ -339,8 +339,7 @@ def _runs_in_host(step: Step, context: StepContext) -> bool:
     break typed, Return, F5 or Cmd-R, or a button or a menu item whose name says it runs (item 555)."""
     match step.action:
         case "type" | "paste":
-            text: str = step.text or ""
-            return "\n" in text or "\r" in text
+            return presses_return(step.text or "")
         case "key" if step.key is not None:
             chord: Chord = parse_chord(step.key)
             return chord.key in _RUN_KEYS or (chord.key == "r" and "cmd" in chord.modifiers)
@@ -463,13 +462,13 @@ def _typing_parts(step: Step, context: StepContext) -> list[StepAssessment]:
         reasons.append("credential")
     parts: list[StepAssessment] = [assessment_for(reasons)]
     text: str = step.text or ""
-    if context.role == "messaging" and step.action == "type" and "\n" in text:
+    if context.role == "messaging" and step.action == "type" and presses_return(text):
         parts.append(
             StepAssessment(
                 risk="medium", flags=("external_send", "message_send"), reasons=("a newline sends the message",)
             )
         )
-    if step.action == "type" and ("\n" in text or "\r" in text):
+    if step.action == "type" and presses_return(text):
         parts.extend(_return_parts(context))
     return parts
 
@@ -520,7 +519,8 @@ def _menu_parts(path: Sequence[str]) -> list[StepAssessment]:
     parts: list[StepAssessment] = [
         assessment_for(clicking_reasons(Element(role="AXMenuItem", name=" ".join(path)), DESKTOP_CLICKABLE_ROLES))
     ]
-    if _key(path[0]) == _APPLE_MENU:
+    # Folded as the lookup that presses the entry folds it (item 2529): "Apple…" or "Äpple" opens the Apple menu.
+    if fold_menu_title(path[0]) == _APPLE_MENU:
         parts.append(_SETTINGS_ASSESSMENT)
     if _QUIT_ITEM.search(path[-1]) is not None:
         parts.append(StepAssessment(risk="medium", flags=(), reasons=("quits the application",)))

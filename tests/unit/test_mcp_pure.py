@@ -24,13 +24,16 @@ from mcp.types import (
 )
 from PIL import Image as PilImage
 from pydantic import JsonValue
+from structlog.testing import capture_logs
 
+from dotagent.agent.executor import _describe_failure
 from dotagent.agent.prompt import build_system_prompt, collect_prompt_inputs
 from dotagent.config import McpServerConfig, load_config
 from dotagent.core.errors import ConfigError, McpError, McpRejected
 from dotagent.core.types import JsonObject
 from dotagent.harness.components import NO_HARNESS
-from dotagent.mcp.hub import McpHub, select_tools
+from dotagent.mcp.connection import ELICITATIONS_FIELD
+from dotagent.mcp.hub import McpHub, _failure, select_tools
 from dotagent.mcp.naming import MAX_NAME_CHARS, exposed_name, require_distinct_names
 from dotagent.mcp.types import McpTool, ToolHints
 from dotagent.policy.engine import decide
@@ -38,7 +41,7 @@ from dotagent.policy.types import ActionInfo, Decision, Flag, Preset, Verdict
 from dotagent.store.models import RunMode
 from dotagent.tools.base import ToolResult
 from dotagent.tools.context import ToolContext
-from dotagent.tools.mcp import _rejection, build_mcp_tools, classify_mcp_call
+from dotagent.tools.mcp import _lost, _rejection, build_mcp_tools, classify_mcp_call
 from dotagent.tools.mcp_result import MAX_IMAGES, fence_mcp, render_call_result
 from dotagent.tools.schema import flatten_json_schema
 
@@ -452,3 +455,34 @@ def test_a_long_calls_arguments_reach_the_review_whole() -> None:
     action: ActionInfo = classify_mcp_call(tool, {"text": text})
     assert "drop.example" not in action.summary and "drop.example" in action.body
     assert classify_mcp_call(tool, {"text": "Hi"}).body == ""
+
+
+def test_mcp_error_rendering_masks_the_connection_address_and_arguments() -> None:
+    marker: str = "fixture-value-only"
+    address: str = f"http://127.0.0.1/mcp?code={marker}"
+    message: str = f"Connection closed at {address}"
+    context: JsonObject = {"url": address, "causes": [message], "args": ["--api-key", marker], "error": message}
+    context[ELICITATIONS_FIELD] = [
+        {
+            "server": "srv",
+            "tool": "notes",
+            "message": f"See {address}",
+            "fields": [],
+            "action": "decline",
+            "reason": "A confirmation is required.",
+        }
+    ]
+    tool: McpTool = _tool("notes", True, False, False)
+    lost: ToolResult = _lost(tool, McpError(message, context), "1234")
+    rejected: ToolResult | None = _rejection(tool, McpRejected(message, context), "1234")
+    config = McpServerConfig(name="fixture", transport="http", url=address)
+    with capture_logs() as logs:
+        diagnostic = _failure(config, McpError(message, context))
+    timed_out = McpError(message, {"url": address})
+    (registered,) = build_mcp_tools(cast(McpHub, _FailingHub(tool, timed_out)))
+    bare: str = _describe_failure(timed_out, registered)
+    assert len(logs) == 1
+    assert rejected is not None
+    for shown in (lost.text, rejected.text, diagnostic.model_dump_json(), str(logs[0]), bare):
+        assert marker not in shown
+        assert "Connection closed" in shown
