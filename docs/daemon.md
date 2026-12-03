@@ -791,7 +791,9 @@ code. A block of code, in an answer, in a message of yours, in a step's row or o
 its place; `text` when it named none; a step's boxes say Command, What Dot sent, Result or Error, an approval's Command or Target), at its right a switch
 that wraps the long lines of this block (Settings › Appearance › Type › long lines of code wrapped says how every block
 begins; a step's boxes begin wrapped) and the copy of its text as it was written (item 439), which, for a step's result
-the page shows only the first part of, is all of it; Show all puts all of it in the box. A table has a copy that takes
+the page shows only the first part of, is all of it; Show all puts all of it in the box. On the web and in Dot Next,
+approval targets show invisible formatting as code points such as `<U+202E>`. Copy keeps the original text.
+A table has a copy that takes
 it as
 markdown (item 403) at its top right corner, over its head row, shown where the pointer rests on the table or the
 keyboard is in it, and always on a touch screen (item 1186). Code shows its letters as
