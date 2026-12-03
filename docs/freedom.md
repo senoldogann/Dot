@@ -29,9 +29,9 @@ theirs), and a call's `tool_result` event keeps `waited_s`, the time it spent at
 that path for any step but a payment breaks the contract as an ask does. Outside the gate, a desktop step that would take the Mac's own pointer or
 keyboard while the owner is at the Mac waits for them to step away (item 1890, the owner's own rule of 2026-11-25,
 `[desktop] input_only_when_away`): it asks nothing, in every mode, and is in
-[Browser and computer use](browser-and-computer-use.md). The background driver of `[desktop] background_driver` (item
-2007) changes how such a step is sent, not what the gate answers about it (`test_freedom_contract.py` classifies
-every desktop row alike with it on).
+[Browser and computer use](browser-and-computer-use.md). The background driver of `[desktop] background_driver` (items
+2007 and 2489, `"auto"` by default) changes how such a step is sent, not what the gate answers about it
+(`test_freedom_contract.py` classifies every desktop row alike with it "auto" and "cua" as with it off).
 
 ## The exceptions, with the code that makes each
 
