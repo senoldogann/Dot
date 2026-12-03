@@ -21,7 +21,9 @@ struct PhoneTakeSheet: View {
                     header: String(localized: "A task asks for this iPhone", comment: "Handover sheet: what asks"),
                     footer: String(
                         localized: "Dot taps, types and opens apps for the task. It never opens your password managers, Wallet, Dot Next, Shortcuts or Settings, and every payment still waits for your yes. Lock the phone or switch apps to take it back.",
-                        comment: "Handover sheet: what Dot does with the phone and how to take it back")
+                        comment: "Handover sheet: what Dot does with the phone and how to take it back"),
+                    // Driving the iPhone is experimental (docs/maturity.md): no tap, type or screen of it is on record.
+                    experimental: true
                 ) {
                     ListRow(systemImage: "bubble.left", title: asked.chat, description: nil, accessory: .none)
                     ListRow(
@@ -86,7 +88,8 @@ struct PhoneHandoverSection: View {
                 header: String(localized: "Dot on this iPhone", comment: "This Mac section: the phone's handover"),
                 footer: String(
                     localized: "A task reads or drives this iPhone only once you hand it over, and gives it back when it ends or when you lock the phone or switch apps.",
-                    comment: "This Mac: footer under the handover")
+                    comment: "This Mac: footer under the handover"),
+                experimental: true
             ) {
                 Picker(
                     String(localized: "Hand it over", comment: "This Mac: how a task comes to hold the phone"),

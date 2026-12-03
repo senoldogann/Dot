@@ -499,6 +499,10 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
                 await expect(page.get_by_role("heading", name="Handing over your iPhone")).to_be_visible()
                 await expect(page.locator('[data-phone-lease="free"]')).to_contain_text("No task holds it")
                 await expect(page.get_by_text("Taken unasked while it charges")).to_be_visible()
+                # Driving the iPhone is experimental (docs/maturity.md, item 2492): both its sections say so.
+                for heading in ("Dot's link to your iPhone", "Handing over your iPhone"):
+                    badge: Locator = page.get_by_role("heading", name=heading).locator("[data-experimental]")
+                    await expect(badge).to_have_text("Experimental")
                 await page.screenshot(path=tmp_path / f"iphone-link-{name}.png", full_page=True)
                 # Item 2497: a card whose read fails shows its error in its own place, and hides none of the others.
                 await page.route("**/api/payments/keys", _refused)
@@ -508,6 +512,20 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
                 await expect(page.get_by_text("This could not be loaded")).to_be_visible()
                 await expect(page.locator(".toast")).to_have_count(0)
                 await context.close()
+            # The owner reads Turkish: the same badge says "Deneysel" there.
+            turkish: BrowserContext = await chromium.new_context(viewport={"width": 1280, "height": 900})
+            await turkish.add_init_script(
+                "sessionStorage.setItem('dot.opened', '1'); localStorage.setItem('dot.uiLanguage', 'tr')"
+            )
+            page = await turkish.new_page()
+            await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), _TOKEN))
+            await page.goto(f"{address}/#/settings/phone")
+            for heading in ("Dot'un iPhone'unuza bağlantısı", "iPhone'unuzu teslim etmek"):
+                await expect(page.get_by_role("heading", name=heading).locator("[data-experimental]")).to_have_text(
+                    "Deneysel"
+                )
+            await page.screenshot(path=tmp_path / "iphone-link-tr.png", full_page=True)
+            await turkish.close()
         finally:
             await chromium.close()
             await webkit.close()

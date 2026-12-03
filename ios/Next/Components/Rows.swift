@@ -82,14 +82,20 @@ struct ListRow: View {
 struct GroupedSection<Content: View>: View {
     let header: String?
     let footer: String?
+    /// Whether the section offers a feature `docs/maturity.md` lists as experimental (item 2492): its header then wears
+    /// the Experimental badge, as the web's section title does.
+    var experimental: Bool = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             if let header {
-                Text(header).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary)
-                    .padding(.horizontal, Space.xs)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: Space.xs) {
+                    Text(header).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary)
+                        .accessibilityAddTraits(.isHeader)
+                    if experimental { ExperimentalBadge() }
+                }
+                .padding(.horizontal, Space.xs)
             }
             VStack(spacing: 0) { content() }
                 .background(Tone.card, in: rounded(Radius.section))
@@ -99,6 +105,21 @@ struct GroupedSection<Content: View>: View {
                     .padding(.horizontal, Space.groupedGutter)
             }
         }
+    }
+}
+
+/// The mark of a feature `docs/maturity.md` lists as experimental (item 2492): not yet proven by a real run of the
+/// owner's own Dot. The web draws the same word beside the feature's name (`experimental.js`).
+struct ExperimentalBadge: View {
+    var body: some View {
+        Text(String(localized: "Experimental", comment: "Badge beside a feature not yet proven on the owner's real Mac or iPhone"))
+            .textRole(.caption).fontWeight(.medium)
+            .foregroundStyle(Tone.warn)
+            .padding(.horizontal, Space.xs)
+            .padding(.vertical, 1)
+            .background(Tone.warnFill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .accessibilityLabel(String(localized: "Experimental: not yet proven, it may not work as described", comment: "VoiceOver: the Experimental badge"))
+            .accessibilityIdentifier("experimental.badge")
     }
 }
 

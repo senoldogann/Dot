@@ -613,10 +613,10 @@ const CORE = {
   "tools.generateImage": "Make picture",
   "tools.judgeItems": "Judge list",
   "tools.mailDraft": "Draft mail",
-  "tools.meetingJoin": "Join meeting",
-  "tools.meetingLeave": "Leave meeting",
-  "tools.meetingPost": "Post in meeting",
-  "tools.meetingRead": "Read meeting",
+  "tools.meetingJoin": "Join meeting (experimental)",
+  "tools.meetingLeave": "Leave meeting (experimental)",
+  "tools.meetingPost": "Post in meeting (experimental)",
+  "tools.meetingRead": "Read meeting (experimental)",
   "tools.objectiveAdd": "Add objective",
   "tools.objectiveUpdate": "Update objective",
   "tools.objectives": "Read objectives",
@@ -1229,6 +1229,8 @@ const CORE = {
   "change.sourceHint": "Show the Markdown as it is written",
   "change.view": "View",
   "change.noDiff": "This file has no diff to show.",
+  "experimental.label": "Experimental",
+  "experimental.title": "Not yet proven on a real Mac or iPhone: it may not work as described.",
 };
 
 /** Every English key: the core words here, those of the screens in views/ and those of the other modules. */

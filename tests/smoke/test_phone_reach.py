@@ -493,7 +493,7 @@ async def test_the_pair_qr_opens_dot_next_with_the_address_and_the_code_on_scree
 
 
 @pytest.mark.browser
-async def test_a_shown_code_comes_with_the_qr_code_for_dot_next() -> None:
+async def test_a_shown_code_comes_with_the_qr_code_for_dot_next(tmp_path: Path) -> None:
     async with _daemon([_NAME]) as (_runtime, address), async_playwright() as playwright:
         chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
         try:
@@ -504,6 +504,11 @@ async def test_a_shown_code_comes_with_the_qr_code_for_dot_next() -> None:
             picture: Locator = page.get_by_alt_text("A QR code that opens Dot Next on the iPhone with this code")
             await expect(picture).to_be_visible()
             await expect(page.locator(".phone-pair-qr")).to_contain_text("scan it with the camera")
+            # Dot Next is experimental (docs/maturity.md, item 2492): its offer says so beside the code.
+            badge: Locator = page.locator(".phone-pair-qr [data-experimental]")
+            await expect(badge).to_have_text("Experimental")
+            await expect(badge).to_have_attribute("title", re.compile("Not yet proven"))
+            await page.locator(".phone-pair-qr").screenshot(path=tmp_path / "dot-next-qr.png")
         finally:
             await chromium.close()
 
