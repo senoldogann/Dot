@@ -1574,8 +1574,9 @@ event and approval.
   channel's limit of thirty messages a minute too, which a run that floods the chat would else keep it behind, item
   683), pairing a number
   and its code go on, and what Dot tells you of a run that ended still comes
-- with `[desktop] failsafe_corner = true` (the default), moving the pointer into the top-left corner of the screen
-  aborts the desktop step in progress, and Dot never clicks that corner: a text typed key by key, a scroll and a drag
+- with `[desktop] failsafe_corner = true` (the default), moving the pointer into the top-left corner of the main
+  screen, the one with the menu bar, aborts the desktop step in progress, and Dot never clicks that corner (the top of
+  a screen left of it or above it is not that corner, item 2528): a text typed key by key, a scroll and a drag
   look at the corner and at the `STOP` file between their events, while no key or button is held down, and end there
   (item 683); they look too at whether the run that asked for them stopped, or its tool ran out of time, and end there
   as well: stopping a run cancels its call to the desktop, but not the thread that types, which went on before item 747.

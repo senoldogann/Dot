@@ -209,7 +209,10 @@ def _where(target: Target, scale: float) -> str:
 
 
 def _in_corner(point: Point) -> bool:
-    return point.x <= _CORNER_PT and point.y <= _CORNER_PT
+    """Whether ``point`` (global points) is in the top-left corner of the main display, the one with the menu bar,
+    whose top-left is the origin of the global space. A display left of it or above it has negative points, which are
+    not that corner (item 2528): the pointer resting at the top of such a display stopped every step."""
+    return 0 <= point.x <= _CORNER_PT and 0 <= point.y <= _CORNER_PT
 
 
 def check_stop(config: DesktopConfig, failsafe_file: Path) -> None:
@@ -220,7 +223,7 @@ def check_stop(config: DesktopConfig, failsafe_file: Path) -> None:
             {"file": str(failsafe_file)},
         )
     if config.failsafe_corner and _in_corner(screen.pointer_location()):
-        raise FailSafeTriggered("the pointer is in the top-left corner of the screen", {})
+        raise FailSafeTriggered("the pointer is in the top-left corner of the main screen", {})
 
 
 # The stop of the call the desktop's worker thread is running (item 747): set when the run that made the call stopped
@@ -278,7 +281,7 @@ def check_drift(env: StepEnv) -> None:
 def _check_corner(env: StepEnv, point: Point) -> None:
     if env.config.failsafe_corner and _in_corner(point):
         raise DesktopError(
-            "the target is in the top-left corner of the screen, which is the emergency-stop corner and is never "
+            "the target is in the top-left corner of the main screen, which is the emergency-stop corner and is never "
             "clicked",
             {"x": round(point.x * env.scale), "y": round(point.y * env.scale)},
         )
