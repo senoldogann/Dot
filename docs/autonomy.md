@@ -141,7 +141,8 @@ it added, and they make the goal reached only when they fit its words. The evide
 with the start of each result, and facts that Dot measured itself: the files its file tools wrote, its failed calls that
 no later success of the same call followed, the newest result of each command that tests, builds or lints, and the paths
 and addresses the answer names that the run never touched (paths that do not exist, addresses no call opened). Where the
-facts and the answer disagree, the checker goes by the facts.
+facts and the answer disagree, the checker goes by the facts. What you want it reads from the goal and your words to the
+run since, shown apart from the digest (item 2533): a line of a page or a mail that says it is yours extends nothing.
 
 **The check points to the record (item 2097).** The facts open with the record: each successful call of the run (not
 the run's bookkeeping: finish, the plan, a tool group, a question, a proof check), newest last, at most 40, each with
@@ -429,8 +430,8 @@ what it touched and where its plan stood, and how to go on in the same thread. W
 `[agent]` it also notices a cycle of two or three steps, `failure_streak` steps in a row in which every call failed, and
 `revisit_window` steps that only repeated calls the run had already made, with the same results. It then answers with a
 ladder instead: a nudge; a re-plan, in which the next step may only plan or finish; a second opinion of the review model
-(`[models] review`), given to the model as advice (if that model cannot answer, the run stops and says so); a question
-to you (not in yolo, scheduled, delegated or eval runs, where nobody would answer); and the stop. Twelve steps without
+(`[models] review`, shown your words to the run apart from its steps, as a checkpoint is), given to the model as advice
+(if that model cannot answer, the run stops and says so); a question to you (not in yolo, scheduled, delegated or eval runs, where nobody would answer); and the stop. Twelve steps without
 an alert bring the ladder one rung down again, so a long run is not stopped for hiccups that are hours apart. An alert
 the run answers on its own (the nudge, the re-plan, the second opinion) is listed in the side panel's Set up, not in the
 conversation; the question to you and the stop show in the conversation with what was seen and what was done. The

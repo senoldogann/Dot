@@ -48,6 +48,7 @@ async def check_helper_result(agent: AgentRun, roles: ModelRoles, outcome: RunOu
     follow_ups: str = await follow_ups_of(agent.runtime, parent)
     request: GoalRequest = GoalRequest(
         goal=run.goal,
+        owner_words=agent.gate.instructions,
         plan=render_plan(plan.steps),
         targets=plan.targets,
         digest=case.digest,

@@ -46,6 +46,11 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "agent/loop.py:_route_step": (True,),
     "agent/recap.py:_write": (True,),
     "agent/review.py:_attempt": (True,),
+    # The owner's words, each masked whole before it is cut, for the action review, the goal check and the progress
+    # consultant (item 2533, finding 3 of its security review).
+    "agent/review.py:reviewer_for.review": (True,),
+    "agent/review.py:goal_checker_for.check": (True,),
+    "agent/review.py:progress_consultant_for.consult": (True,),
     # The words of a meeting, to the note maker (item 1138).
     "meetings/notes.py:make_notes": (True,),
     "mcp/hub.py:_failure": (True,),
