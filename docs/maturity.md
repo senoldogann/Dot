@@ -84,3 +84,19 @@ content of a run is copied here, only counts and dates.
 | A schedule's or watcher's check (item 1855) | 2026-12-03 | On the owner's Mac with a throwaway Dot: a check watcher told of a real file change twice, the second by its own look; a schedule's check kept one firing quiet and woke the next after the file changed, which started its run | Not yet used in the owner's own Dot |
 | Dollar estimates (item 1856) | 2026-12-03 | The owner's Dot priced 7 days of its runs from the price list it fetched on 2026-12-02 (`GET /api/usage`: about $40 on 2026-11-30), the plan's models named as on a plan | Not compared with a provider's bill |
 <!-- maturity:end -->
+
+## What Dot could not do
+
+The rows above say what was proven to work; [IMPOSSIBLE.md](https://github.com/senoldogann/Dot/blob/main/IMPOSSIBLE.md) at the root of the repository lists the
+tasks Dot was asked to do and could not (item 2484), each with the commit, roadmap item or line of these docs that
+records the failure, why it failed and what would make it possible. Only a failure on record goes in it.
+
+`dotx impossible check` runs each entry's check again, or one entry's with `--id <id>`, and prints a line per entry:
+**still impossible**, **may be possible now**, **skipped** with its reason, or **failed** when its server could not be
+reached (each request is tried three times; the command then exits 1). An MCP server's entry is checked without a
+model and without writing anything to the service: Dot's own sign-in client opens the server with an `initialize` and
+no token, follows the sign-in's metadata by GET through the MCP library's own discovery and checks, and stops before
+the registration. "May be possible now" is a lead, not a proof: only a Sign in in Settings › Connectors proves it, and
+the change that adds the service takes its entry out. An entry that needs the owner, a model or a sign-in in a browser
+(a Meet call, the iPhone) is skipped and says what it needs. `tests/smoke/test_impossible_reachable.py` (marked
+`internet`) runs the check of every server against the real services.

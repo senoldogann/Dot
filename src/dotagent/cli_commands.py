@@ -66,6 +66,10 @@ class DoctorCommand(FrozenModel):
     name: Literal["doctor"]
 
 
+class UpdatesCommand(FrozenModel):
+    name: Literal["updates"]
+
+
 class HealthCommand(FrozenModel):
     name: Literal["health"]
 
@@ -428,6 +432,12 @@ class McpListCommand(FrozenModel):
     name: Literal["mcp-list"]
 
 
+class ImportCommand(FrozenModel):
+    name: Literal["import"]
+    source: Literal["claude-code", "openclaw", "hermes"]
+    apply: bool
+
+
 class PlaybooksListCommand(FrozenModel):
     name: Literal["playbooks-list"]
 
@@ -557,6 +567,13 @@ class StatsCommand(FrozenModel):
     run: str | None
 
 
+class AutonomyReportCommand(FrozenModel):
+    """`dotx autonomy report` (item 2425): the autonomy scorecard of the tasks of the last ``days`` days."""
+
+    name: Literal["autonomy-report"]
+    days: int = Field(ge=1)
+
+
 class PerfCommand(FrozenModel):
     """`dotx perf` (item 2003): where the runs' seconds went in the last ``window``, stage by stage; a ``budget`` of
     ``stage=seconds`` lines asks the command to fail when the stage's slowest row is over (item 2196)."""
@@ -580,6 +597,14 @@ class UndoCommand(FrozenModel):
     run_id: str
     apply: bool
     force: bool
+
+
+class ImpossibleCheckCommand(FrozenModel):
+    """`dotx impossible check` (item 2484): run the check of every entry of IMPOSSIBLE.md again, or of the one ``id``
+    names."""
+
+    name: Literal["impossible-check"]
+    id: str | None
 
 
 class PruneCommand(FrozenModel):
@@ -626,6 +651,7 @@ type Command = Annotated[
     | AuthSetCommand
     | AuthStatusCommand
     | DoctorCommand
+    | UpdatesCommand
     | HealthCommand
     | SetupCommand
     | ReflectCommand
@@ -675,6 +701,7 @@ type Command = Annotated[
     | HooksRotateCommand
     | HooksRemoveCommand
     | McpListCommand
+    | ImportCommand
     | SkillsListCommand
     | SkillsLintCommand
     | SkillsVersionsCommand
@@ -694,6 +721,7 @@ type Command = Annotated[
     | ScopeRemoveCommand
     | ScopeCheckCommand
     | UndoCommand
+    | ImpossibleCheckCommand
     | EvalListCommand
     | EvalCheckCommand
     | EvalFromRunCommand
@@ -707,6 +735,7 @@ type Command = Annotated[
     | EvalAblateCommand
     | EvalCostsCommand
     | StatsCommand
+    | AutonomyReportCommand
     | PerfCommand
     | BenchCommand
     | DaemonCommand

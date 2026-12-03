@@ -235,7 +235,8 @@ def callback_address(origin: str) -> str:
     return f"{origin.rstrip('/')}{CALLBACK_PATH}"
 
 
-def _client_metadata(redirect_uri: str) -> OAuthClientMetadata:
+def client_metadata(redirect_uri: str) -> OAuthClientMetadata:
+    """The metadata Dot registers itself with: a client without a secret that comes back to ``redirect_uri``."""
     return OAuthClientMetadata(
         client_name=_CLIENT_NAME,
         redirect_uris=[AnyUrl(redirect_uri)],
@@ -258,7 +259,7 @@ def _provider(
         raise McpError("only an MCP server at a URL signs in", {"server": config.name})
     provider: OAuthClientProvider = OAuthClientProvider(
         server_url=config.url,
-        client_metadata=_client_metadata(redirect_uri),
+        client_metadata=client_metadata(redirect_uri),
         storage=storage,
         redirect_handler=redirect,
         callback_handler=callback,

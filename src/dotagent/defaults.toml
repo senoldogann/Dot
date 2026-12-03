@@ -958,14 +958,17 @@ show_pointer = true
 input_only_when_away = true
 away_after_s = 600
 away_wait_s = 120
-# A trial, off by default (item 2007): "cua" sends the clicks, typing, keys and scrolls of desktop_act to the
+# The background driver (items 2007 and 2489): the clicks, typing, keys and scrolls of desktop_act go to the
 # application's own window in the background through cua-driver (https://github.com/trycua/cua), which Dot starts as its
 # own child: the Mac's pointer, keyboard and front window stay yours, so these steps go while you are at the Mac. Hover,
 # drag, a click with a key held and bringing an application to the front still use the Mac's own pointer and wait for
 # you to step away. Everything else is as before: each step is judged and recorded as it is now. It relies on private
 # macOS interfaces that an update can break; Dot uses only cua-driver 0.28.2 signed by Cua AI and never installs it
-# (dotx doctor says the command). A step it cannot send fails and says why; it does not fall back to your pointer.
-background_driver = "off"
+# (dotx doctor says the command). "auto": cua-driver when that version is installed, else the Mac's own pointer and
+# keyboard, the batch's result saying so and why; "cua": cua-driver or the batch fails; "off": the Mac's own always.
+# A driver that is there but cannot send a step fails that step and says why, but for a step it refuses before
+# sending anything (an application it cannot reach in the background), which goes the Mac's own way, said so.
+background_driver = "auto"
 background_driver_path = "/Applications/CuaDriver.app/Contents/MacOS/cua-driver"
 launch_timeout_s = 20.0
 activate_timeout_s = 3.0
@@ -1569,3 +1572,15 @@ fallback_effort = "high"
 small_model = ""
 small_max_lines = 150
 max_minutes = 15
+
+[updates]
+# Dot keeps the programs it runs up to date (docs/daemon.md "Programs kept up to date", item 2488): Claude Code (to npm's
+# stable tag), OpenCode (below 2.0.0, as OpenCode 2 drops the API Dot speaks) and Firecrawl Local (crates.io), each with
+# the way it was installed (npm, Claude Code's own installer, cargo), as you and never with sudo. Once a day at time
+# (HH:MM in [scheduler] timezone, or "off": no check either) it reads each one's installed and newest version; with auto
+# it installs a newer one once no task works and none of the night's learning is under way, checks it and puts the
+# previous version back when the check fails, and tells you in one line. auto = false checks and reports only (dotx
+# doctor, dotx updates). skip names the programs it leaves alone: "claude_code", "opencode", "firecrawl_local".
+auto = true
+time = "04:30"
+skip = []

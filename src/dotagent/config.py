@@ -812,9 +812,10 @@ class DesktopConfig(FrozenModel):
     input_only_when_away: bool
     away_after_s: int = Field(ge=0)
     away_wait_s: int = Field(ge=0)
-    # What sends the steps that would take the Mac's own pointer or keyboard (item 2007): "off", the Mac's own, or
-    # "cua", cua-driver, to the application's window in the background; and where cua-driver is.
-    background_driver: Literal["off", "cua"]
+    # What sends the steps that would take the Mac's own pointer or keyboard (item 2007): "off", the Mac's own; "cua",
+    # cua-driver, to the application's window in the background, the batch failing without it; "auto" (item 2489),
+    # cua-driver when it is installed and passes the check, the Mac's own otherwise; and where cua-driver is.
+    background_driver: Literal["off", "auto", "cua"]
     background_driver_path: str = Field(min_length=1)
     launch_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     activate_timeout_s: float = Field(gt=0, allow_inf_nan=False)
@@ -1674,6 +1675,28 @@ def _model_or_none(value: str) -> str:
 type OptionalModelReference = Annotated[str, AfterValidator(_model_or_none)]
 
 
+# The programs Dot keeps up to date itself (item 2488, :mod:`dotagent.updates`), by the name ``[updates] skip`` takes.
+type UpdatedProgram = Literal["claude_code", "opencode", "firecrawl_local"]
+
+
+class UpdatesConfig(FrozenModel):
+    """Dot keeps the programs it runs up to date (item 2488, docs/daemon.md "Programs kept up to date"): once a day at
+    ``time`` (``"off"``: never) it reads each one's installed and newest version, and with ``auto`` installs a newer one
+    while Dot is idle, checks it and goes back when the check fails. ``skip`` names the programs it leaves alone; with
+    ``auto`` off it only checks and reports."""
+
+    auto: bool
+    time: str
+    skip: list[UpdatedProgram]
+
+    @field_validator("time")
+    @classmethod
+    def _time_of_day(cls, value: str) -> str:
+        if value != "off" and _TIME_OF_DAY.fullmatch(value) is None:
+            raise ValueError('[updates] time is a time of day as "04:30" (24-hour) or "off"')
+        return value
+
+
 class CodeReviewConfig(FrozenModel):
     """The pre-push review of Dot's own repository (``[code_review]``, docs/command-line.md), as ``dotx review plan``
     reads it for ``.claude/hooks/pre-push-review.sh``: the model that reviews a change at ``effort``, the models that
@@ -1736,6 +1759,7 @@ class AppConfig(FrozenModel):
     phone: PhoneConfig
     code: CodeConfig
     code_review: CodeReviewConfig
+    updates: UpdatesConfig
 
     @field_validator("mcp")
     @classmethod

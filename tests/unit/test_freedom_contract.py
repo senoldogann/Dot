@@ -27,7 +27,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any, Literal, cast
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -1054,19 +1054,26 @@ async def test_no_rule_of_the_owners_brings_a_question_back_into_yolo_or_free_mo
     assert asked == {row.tool for row in ROWS if row.asks & way.asks}
 
 
-async def test_the_background_driver_changes_how_a_desktop_step_goes_never_what_the_gate_answers(
-    room: Room, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """``[desktop] background_driver = "cua"`` (item 2007) sends a step through cua-driver instead of the Mac's own
-    pointer and keyboard: every desktop row is classified alike with it on, and the table holds as it does off, so a
-    yolo or free run asks nothing new and is refused nothing it was allowed."""
-    desktop_rows: list[Row] = [row for row in ROWS if row.id.startswith("desktop:")]
-    off: list[PreparedCall] = [await _prepared(room, row) for row in desktop_rows]
-    on: AppConfig = CONFIG.model_copy(
-        update={"desktop": CONFIG.desktop.model_copy(update={"background_driver": "cua"})}
+def _with_driver(mode: Literal["off", "auto", "cua"], monkeypatch: pytest.MonkeyPatch) -> None:
+    config: AppConfig = CONFIG.model_copy(
+        update={"desktop": CONFIG.desktop.model_copy(update={"background_driver": mode})}
     )
-    monkeypatch.setitem(globals(), "CONFIG", on)
-    monkeypatch.setitem(globals(), "TOOLS", {**TOOLS, **build_registry(_tool_groups(on, True)).tools})
+    monkeypatch.setitem(globals(), "CONFIG", config)
+    monkeypatch.setitem(globals(), "TOOLS", {**TOOLS, **build_registry(_tool_groups(config, True)).tools})
+
+
+@pytest.mark.parametrize("mode", ["auto", "cua"])
+async def test_the_background_driver_changes_how_a_desktop_step_goes_never_what_the_gate_answers(
+    room: Room, monkeypatch: pytest.MonkeyPatch, mode: Literal["auto", "cua"]
+) -> None:
+    """``[desktop] background_driver`` "cua" (item 2007) or "auto" (item 2489, the default) sends a step through
+    cua-driver instead of the Mac's own pointer and keyboard: every desktop row is classified alike with it as with it
+    off, and the table holds as it does off, so a yolo or free run asks nothing new and is refused nothing it was
+    allowed."""
+    desktop_rows: list[Row] = [row for row in ROWS if row.id.startswith("desktop:")]
+    _with_driver("off", monkeypatch)
+    off: list[PreparedCall] = [await _prepared(room, row) for row in desktop_rows]
+    _with_driver(mode, monkeypatch)
     for row, before in zip(desktop_rows, off, strict=True):
         after: PreparedCall = await _prepared(room, row)
         assert (after.action, after.weighed) == (before.action, before.weighed), row.id

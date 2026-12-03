@@ -50,6 +50,7 @@ _FAMILIES: dict[str, str] = {
     "auth-status": "dotagent.cli_models",
     "models-profile": "dotagent.cli_profile",
     "doctor": "dotagent.cli_doctor",
+    "updates": "dotagent.cli_doctor",
     "health": "dotagent.cli_health",
     "setup": "dotagent.cli_setup",
     "reflect": "dotagent.cli_reflect",
@@ -100,6 +101,7 @@ _FAMILIES: dict[str, str] = {
     "hooks-rotate": "dotagent.cli_hooks",
     "hooks-remove": "dotagent.cli_hooks",
     "mcp-list": "dotagent.cli_mcp",
+    "import": "dotagent.cli_import",
     "skills-list": "dotagent.cli_skills",
     "skills-lint": "dotagent.cli_skills_lint",
     "skills-versions": "dotagent.cli_playbooks",
@@ -123,6 +125,7 @@ _FAMILIES: dict[str, str] = {
     "scope-remove": "dotagent.cli_scope",
     "scope-check": "dotagent.cli_scope",
     "undo": "dotagent.cli_undo",
+    "impossible-check": "dotagent.cli_impossible",
     "eval-list": "dotagent.cli_eval",
     "eval-check": "dotagent.cli_eval",
     "eval-from-run": "dotagent.cli_eval",
@@ -136,6 +139,7 @@ _FAMILIES: dict[str, str] = {
     "eval-ablate": "dotagent.cli_eval_real",
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
+    "autonomy-report": "dotagent.cli_autonomy",
     "perf": "dotagent.cli_perf",
     "bench": "dotagent.cli_bench",
     "daemon": "dotagent.cli_daemon",
@@ -242,6 +246,11 @@ def build_parser() -> argparse.ArgumentParser:
     auth_commands.add_parser("status", help="show which API keys are present")
 
     commands.add_parser("doctor", help="check the setup")
+    commands.add_parser(
+        "updates",
+        help="check now the programs Dot keeps up to date (Claude Code, OpenCode, Firecrawl Local) and the packages it "
+        "pins, and say where each stands; installs nothing",
+    )
     commands.add_parser(
         "health", help="the health report of the last 24 hours, as Dot makes it each night; reads only (item 2486)"
     )
@@ -487,6 +496,17 @@ def build_parser() -> argparse.ArgumentParser:
     hooks_remove = hooks_commands.add_parser("remove", help="delete a hook")
     hooks_remove.add_argument("hook_id", help="the id shown by 'dotx hooks list'")
 
+    bring = commands.add_parser(
+        "import",
+        help="bring skills, MCP servers and notes from Claude Code, OpenClaw or Hermes into Dot",
+    )
+    bring.add_argument("source", choices=("claude-code", "openclaw", "hermes"))
+    bring.add_argument(
+        "--apply",
+        action="store_true",
+        help="write what was found; without it, only print what would be imported",
+    )
+
     mcp = commands.add_parser("mcp", help="the MCP tool servers that Dot connects to")
     mcp_commands = mcp.add_subparsers(dest="mcp_action", required=True)
     mcp_commands.add_parser(
@@ -607,6 +627,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="with --apply, also take back the files that changed after the run's last change to them",
     )
+
+    impossible = commands.add_parser("impossible", help="the tasks Dot could not do, from IMPOSSIBLE.md")
+    impossible_commands = impossible.add_subparsers(dest="impossible_action", required=True)
+    impossible_check = impossible_commands.add_parser(
+        "check",
+        help="run each entry's check again and say whether it is still impossible, may be possible now or needs you",
+    )
+    impossible_check.add_argument("--id", default=None, help="only the entry of this id")
 
     evaluation = commands.add_parser(
         "eval", help="measure how well Dot finishes tasks with a model: tasks with checks, and a score"
@@ -743,6 +771,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--run", metavar="ID", default=None, help="the numbers of one run instead: what it cost and where"
     )
 
+    autonomy = commands.add_parser("autonomy", help="how autonomous Dot is, measured from what its tasks really did")
+    autonomy_commands = autonomy.add_subparsers(dest="autonomy_action", required=True)
+    autonomy_report = autonomy_commands.add_parser(
+        "report",
+        help="the scorecard of the tasks: verified completion, asks per task, revert rate, time from evidence to "
+        "decision, and whether the revert rate rose week over week",
+    )
+    autonomy_report.add_argument("--days", type=int, default=7, help="only the tasks of the last N days")
+
     perf = commands.add_parser(
         "perf",
         help="where the runs' seconds went, stage by stage: n, p50, p95, p99, the longest and how many took over 3 s",
@@ -819,6 +856,7 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
     backup_action: object = raw.pop("backup_action", None)
     review_action: object = raw.pop("review_action", None)
     scope_action: object = raw.pop("scope_action", None)
+    impossible_action: object = raw.pop("impossible_action", None)
     models_action: object = raw.pop("models_action", None)
     if raw["name"] == "models" and models_action == "profile":
         raw["name"] = "models-profile"
@@ -850,10 +888,15 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
         raw["name"] = f"eval-{eval_action}"
     if raw["name"] == "scope":
         raw["name"] = f"scope-{scope_action}"
+    if raw["name"] == "impossible":
+        raw["name"] = f"impossible-{impossible_action}"
     if raw["name"] == "backup":
         raw["name"] = f"backup-{backup_action}"
     if raw["name"] == "review":
         raw["name"] = f"review-{review_action}"
+    autonomy_action: object = raw.pop("autonomy_action", None)
+    if raw["name"] == "autonomy":
+        raw["name"] = f"autonomy-{autonomy_action}"
     try:
         return COMMAND_ADAPTER.validate_python(raw)
     except ValidationError as exc:
