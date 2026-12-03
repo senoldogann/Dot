@@ -82,7 +82,8 @@ _MEDIA_SUFFIXES: frozenset[str] = frozenset(
 # Keep ordinary emoji presentation, joiners between emoji, and the selector in keycaps.
 _EMOJI: str = r"\p{Extended_Pictographic}[\ufe0e\ufe0f]?\p{Emoji_Modifier}?"
 _HIDDEN: regex.Pattern[str] = regex.compile(
-    rf"(?:{_EMOJI}(?:\u200d{_EMOJI})*|[#*0-9]\ufe0f\u20e3)(*SKIP)(*F)|[\p{{Default_Ignorable_Code_Point}}\p{{Cf}}]"
+    rf"(?:{_EMOJI}(?:\u200d{_EMOJI})*|[#*0-9]\ufe0f\u20e3)(*SKIP)(*F)|\A\ufeff(*SKIP)(*F)|"
+    rf"(?<=\p{{L}})\u00ad(?=\p{{L}})(*SKIP)(*F)|[\p{{Default_Ignorable_Code_Point}}\p{{Cf}}]"
 )
 _BASE64: re.Pattern[str] = re.compile(r"[A-Za-z0-9+/]{300,}={0,2}")
 _BASE64_LINE: re.Pattern[str] = re.compile(r"(?m)^[ \t]*([A-Za-z0-9+/]{16,299}={0,2})[ \t]*\r?$")

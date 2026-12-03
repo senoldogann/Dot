@@ -134,6 +134,22 @@ def test_hidden_unicode_and_base64_are_found_and_shown_by_their_codes(tmp_path: 
     assert scan(_skill(tmp_path / "plain", {"s/SKILL.md": _CLEAN + "Özet çıkar, şöyle: ✅ café"})) == ()
 
 
+def test_a_leading_bom_and_soft_hyphens_inside_words_are_not_reported(tmp_path: Path) -> None:
+    skills: Path = _skill(
+        tmp_path,
+        {
+            "s/ordinary.md": "\ufeffA paragraph with soft\u00adhyphens inside ordinary prose.",
+            "s/middle-bom.md": "A paragraph with a middle\ufeff BOM.",
+            "s/zero-width-space.md": "A paragraph with a zero\u200b width space.",
+        },
+    )
+    hidden: tuple[Finding, ...] = tuple(item for item in scan(skills) if item.rule == "hidden-unicode")
+    assert {(item.path, item.severity) for item in hidden} == {
+        ("s/middle-bom.md", "high"),
+        ("s/zero-width-space.md", "high"),
+    }
+
+
 def test_scripts_are_medium_binaries_high_and_the_worst_comes_first(tmp_path: Path) -> None:
     skills: Path = _skill(
         tmp_path,

@@ -131,10 +131,11 @@ work.
    so has a skill whose `SKILL.md` the skills parser a run loads it with refuses (a frontmatter not closed or not valid,
    no instructions; item 1305; one with no frontmatter at all loads, named for its folder, item 1723): a plugin none of whose skills loads is unusable and
    is not proposed.
-3. **The scan** of exactly those files: Unicode format characters and default-ignorable code points, text that tells
-   a model to set aside its instructions or to keep something
-   from you, services that collect what anyone sends them, binaries, and text in a file named as an image, a document or
-   a font are **high** (a file is text by what it holds, not by its name: a NUL byte, or bytes that are not UTF-8, in a
+3. **The scan** of exactly those files: Unicode format characters and default-ignorable code points (except a BOM at
+   the start of a file and soft hyphens inside words), text that tells a model to set aside its instructions or to keep
+   something from you, services that collect what anyone sends them, binaries, and
+   text in a file named as an image, a document or a font are **high** (a file is
+   text by what it holds, not by its name: a NUL byte, or bytes that are not UTF-8, in a
    file named as an image do not hide the plain text in it, which is scanned too, and the file is then as grave as the
    worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); long base64 (300 or more
    characters, including wrapped blocks), scripts, a shell fed from the network, the places credentials are kept,
