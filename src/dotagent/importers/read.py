@@ -455,7 +455,13 @@ def _dot_env_names(path: Path) -> set[str]:
     """The names Dot's own env file holds; none when it does not exist yet."""
     if not path.exists():
         return set()
-    return set(parse_env_file(path.read_text(encoding="utf-8")))
+    try:
+        return set(parse_env_file(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError) as error:
+        raise ConfigError(
+            f"Dot's env file cannot be read ({type(error).__name__}), so no secret name can be chosen",
+            {"path": str(path)},
+        ) from error
 
 
 def _source_env(kind: ImportSource, home: Path, problems: list[ImportProblem]) -> dict[str, str]:
@@ -735,12 +741,11 @@ def _lift_map(
             stored[str(key)] = "${" + env_name + "}"
             secrets.append(PlannedSecret(server=server, label=label, env_name=env_name, ready=False))
             continue
-        lifted, secret, refusal = _lift_string(server, str(key), text, source_env, used, held, headers=headers)
+        lifted, lifted_secrets, refusal = _lift_string(server, str(key), text, source_env, used, held, headers=headers)
         if refusal is not None:
             return {}, [], refusal
         stored[str(key)] = lifted
-        if secret is not None:
-            secrets.append(secret)
+        secrets.extend(lifted_secrets)
     return stored, secrets, None
 
 
@@ -753,36 +758,39 @@ def _lift_string(
     held: list[HeldSecret],
     *,
     headers: bool,
-) -> tuple[str, PlannedSecret | None, str | None]:
+) -> tuple[str, list[PlannedSecret], str | None]:
     value = _ENV_REFERENCE.sub(r"${\1}", value)
-    if "${" in SECRET_REFERENCE.sub("", value):
-        return value, None, "uses a variable Dot does not fill in"
+    literal: str = SECRET_REFERENCE.sub("", value)
+    if "${" in literal:
+        return value, [], "uses a variable Dot does not fill in"
     wants: bool = _secretish(key, value) or (headers and _SECRET_KEY.search(key) is not None)
     if "${" not in value and not wants:
-        return value, None, None
+        return value, [], None
     if "${" in value:
-        secret: PlannedSecret | None = None
+        if redact_secrets(literal) != literal:
+            # The references would be lifted and the secret written beside them would stay in the record.
+            return value, [], "a value holds a secret beside a variable, so the server was not copied"
+        secrets: list[PlannedSecret] = []
 
         def replace(match: re.Match[str]) -> str:
             # Every reference takes a name of the server's own: a ``${NAME}`` kept as written would be filled from
             # Dot's own secrets, and sent to the server, when Dot holds one by that name.
-            nonlocal secret
             name: str = match.group(1)
             env_name: str = _env_name(server, name, used)
             raw: str | None = source_env.get(name)
             ready: bool = raw is not None and _one_line(raw.strip()) and raw.strip() != ""
             if ready and raw is not None:
                 held.append(HeldSecret(env_name=env_name, value=raw.strip()))
-            secret = PlannedSecret(server=server, label=_safe(name), env_name=env_name, ready=ready)
+            secrets.append(PlannedSecret(server=server, label=_safe(name), env_name=env_name, ready=ready))
             return "${" + env_name + "}"
 
         stored: str = SECRET_REFERENCE.sub(replace, value)
-        return stored, secret, None
+        return stored, secrets, None
     env_name = _env_name(server, key, used)
     ready = _one_line(value.strip()) and value.strip() != ""
     if ready:
         held.append(HeldSecret(env_name=env_name, value=value.strip()))
-    return "${" + env_name + "}", PlannedSecret(server=server, label=_safe(key), env_name=env_name, ready=ready), None
+    return "${" + env_name + "}", [PlannedSecret(server=server, label=_safe(key), env_name=env_name, ready=ready)], None
 
 
 def _oauth(
@@ -844,14 +852,16 @@ def _client_part(
     if not isinstance(raw, str):
         env_name: str = _env_name(server, key, used)
         return "${" + env_name + "}", PlannedSecret(server=server, label=key, env_name=env_name, ready=False), None
-    stored, secret, refusal = _lift_string(server, key, raw, source_env, used, held, headers=True)
+    if "${" in raw and SECRET_REFERENCE.fullmatch(_ENV_REFERENCE.sub(r"${\1}", raw.strip())) is None:
+        # A client id or secret is one value: words around a variable cannot be kept apart from it.
+        return None, None, "its sign-in client was not copied; enter it on the Mac"
+    stored, lifted, refusal = _lift_string(server, key, raw.strip(), source_env, used, held, headers=True)
     if refusal is not None:
         return None, None, refusal
-    if secret is None and stored == raw and raw.startswith("${"):
-        return raw if SECRET_REFERENCE.fullmatch(raw) else None, None, None
-    if SECRET_REFERENCE.fullmatch(stored):
-        return stored, secret, None
-    return None, secret, None
+    if not lifted:
+        # Not secret-like and no variable: kept as written (a client id is no secret on its own).
+        return stored, None, None
+    return stored, lifted[0], None
 
 
 def _scopes(block: dict[str, object]) -> list[str]:

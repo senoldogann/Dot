@@ -1001,7 +1001,8 @@ nor removed. Every `${NAME}` in an environment or a header takes such a name of 
 source's own env file when it holds `NAME` (Hermes's `.env`; `${env:NAME}` is read as `${NAME}`, as Hermes reads it),
 so a server you import is never handed one of Dot's own secrets that happens to share the name. A value that is not
 one line, or a `${NAME}` the source's own env file does not hold as one line, is not copied, and the command says to
-enter it on the Mac. An argument or a URL that holds a secret is left out with the server, rather than stored. A
+enter it on the Mac. An argument, a URL, or a value that holds a secret beside a `${NAME}`, is left out with the
+server, rather than stored. A
 server that runs a command is saved with `enabled` false, so Dot does not start it, and it is listed as off until you
 set `"enabled": true` for it in that record and restart Dot. A server at a URL is saved on, unless the source had
 turned it off. What was not copied of a server (a tool filter with a wildcard, a sign-in client) is said under it.
@@ -1016,7 +1017,7 @@ What is read, from each app's own layout:
 
 - **Claude Code.** Skills in `~/.claude/skills` (`SKILL.md` folders, including one with no frontmatter, as Dot already
   loads those). Instructions in `~/.claude/CLAUDE.md`. MCP servers in the `mcpServers` object of `~/.claude.json`,
-  the servers of every project ([MCP](https://code.claude.com/docs/en/mcp)); a project's own servers
+  its user-scope servers ([MCP](https://code.claude.com/docs/en/mcp)); a project's own servers
   (`projects.<folder>.mcpServers` there, or a repository's `.mcp.json`) are not read.
 - **OpenClaw.** `~/.openclaw/openclaw.json` is JSON5
   ([Configuration — MCP, skills, and plugins](https://docs.openclaw.ai/gateway/config-extensions)). MCP servers are

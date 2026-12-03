@@ -494,3 +494,19 @@ def test_a_digit_int_cannot_read_is_a_file_that_is_not_json() -> None:
         loads("{a: ²}")
     with pytest.raises(Json5Error):
         loads("{a: " + "1" * 5000 + "}")
+
+
+def test_a_secret_beside_a_variable_leaves_the_server_out_and_each_variable_is_named(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    headers_mixed = {"X-Key": SECRET + "${SUFFIX}"}
+    headers_two = {"X-Pair": "${FIRST}:${SECOND}"}
+    servers = {
+        "mixed": {"url": "https://example.com/mcp", "headers": headers_mixed},
+        "two": {"url": "https://example.com/mcp", "headers": headers_two},
+    }
+    (home / ".claude.json").write_text(json.dumps({"mcpServers": servers}), encoding="utf-8")
+    outcome = inspect_import("claude-code", home, _into(tmp_path / "dot"))
+    assert outcome.plan.server_named("mixed").refusal is not None
+    assert SECRET not in outcome.model_dump_json()
+    assert {secret.env_name for secret in outcome.plan.secrets} == {"MCP_TWO_FIRST", "MCP_TWO_SECOND"}
