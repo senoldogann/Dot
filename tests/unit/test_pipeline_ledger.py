@@ -2,6 +2,7 @@
 owner's own text, an action begun before it goes out and never sent twice, an uncertain result never taken for a
 failure, outcomes apart from actions and dated, and the ways of acting compared from what was kept."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -79,6 +80,23 @@ def test_cells_keep_pipes_and_lose_line_breaks() -> None:
     )
     kept = parse(written("", ledger)).clients[0]
     assert (kept.name, kept.expecting) == ("Pipe | Oy", "a reply")
+
+
+def test_contact_holding_outcomes_block_a_new_action_until_the_client_is_reactivated() -> None:
+    for kind, hold in (("unsubscribed", "do-not-contact"), ("bounced", "paused"), ("declined", "paused")):
+        ledger, added = note_outcome(_one_client(), "ornek-leipomo", kind, "2026-11-19 10:00", "Fixture inbox")
+        assert added
+        saved: str = written(OWNERS_RECORD, ledger)
+        reread: Ledger = parse(saved)
+        legacy: Ledger = parse(saved.replace("; contact outcomes applied", "").replace(f"| {hold} |", "| new |"))
+        for kept in (reread, legacy):
+            with pytest.raises(LedgerRefusal, match=hold):
+                begin(kept, "ornek-leipomo", "reminder", "", "2026-11-20 09:00")
+
+        contact: str | None = "corrected@example.fi" if kind == "bounced" else None
+        resumed: Ledger = upsert_client(reread, "ornek-leipomo", replace(NOTHING, status="waiting", contact=contact))
+        assert begin(resumed, "ornek-leipomo", "reminder", "", "2026-11-20 09:00").actions[-1].state == "begun"
+        assert note_outcome(resumed, "ornek-leipomo", kind, "2026-11-19 10:00", "Fixture inbox") == (resumed, False)
 
 
 def test_an_action_is_never_begun_twice_while_its_result_is_unseen_and_never_sent_twice() -> None:

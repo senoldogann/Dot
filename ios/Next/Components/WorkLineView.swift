@@ -119,6 +119,9 @@ func workLineMoves(_ now: WorkNow) -> Bool {
 /// `speaker`) it opens the chat's This chat sheet, whose switch shows them (item 2128: off shows no step at all).
 struct WorkLineView: View {
     let now: WorkNow
+    /// The fast model's few words of what the run is doing (`workSummary`, item 2556), said in place of `now`'s own while
+    /// the run is at its own work (`summarySays`).
+    let summary: String?
     let stepsShown: Bool
     /// Who works, whose face stands in the mark's place.
     let face: WorkLineFace
@@ -128,7 +131,7 @@ struct WorkLineView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     var body: some View {
-        if let words = workLineWords(now) {
+        if let words = summary.flatMap({ summarySays(now) ? middleCut($0, 90) : nil }) ?? workLineWords(now) {
             Button(action: toggle) {
                 HStack(spacing: Space.xs) {
                     // The face, never a tool's mark: the words say what the work is (item 2472).

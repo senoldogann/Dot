@@ -38,6 +38,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.text import mask_known, redact_json, redact_known, strip_blobs_keep_text, truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData, ToolCall, ToolSpec, invalid_arguments_text
+from dotagent.mcp.masking import masked_error
 from dotagent.policy.types import TAINTING_KINDS, ActionInfo
 from dotagent.secrets import known_secrets
 from dotagent.tools.apple import APPLE_SCRIPT_TOOL, script_apps
@@ -182,6 +183,9 @@ def _describe_failure(exc: Exception, tool: RegisteredTool) -> str:
         return f"Not allowed: {exc.message}. Do not retry this action or look for a way around it."
     if isinstance(exc, HandedOff):
         return f"The user handled this step themselves ({exc.message}). Continue from there."
+    if isinstance(exc, McpError):
+        message, context = masked_error(exc)
+        return str(McpError(message, context))
     if isinstance(exc, DotError):
         return str(exc)
     if isinstance(exc, TimeoutError):
@@ -420,7 +424,8 @@ async def _run_checked(
             except (TimeoutError, DotError) as exc:
                 if attempt >= max_attempts:
                     raise
-                log.info("tool_retry", tool=tool.spec.name, attempt=attempt, error=str(exc))
+                error: str = _describe_failure(exc, tool) if isinstance(exc, McpError) else str(exc)
+                log.info("tool_retry", tool=tool.spec.name, attempt=attempt, error=error)
                 continue
             if not result.is_error:
                 break

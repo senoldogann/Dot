@@ -23,11 +23,12 @@ START_MARK: str = "<!-- dot:pipeline:start"
 END_MARK: str = "<!-- dot:pipeline:end -->"
 _START_LINE: str = (
     "<!-- dot:pipeline:start — Dot keeps the three tables below with its pipeline tools; a cell may be edited, the "
-    "columns stay{outside} -->"
+    "columns stay; contact outcomes applied{outside} -->"
 )
 # Said in the start line once a run that had read content third parties can author (a reply's) wrote the block: its
 # cells may hold a third party's words from then on, and a run that reads them is marked so.
 OUTSIDE_WORD: str = "; outside content was written here"
+_OUTCOMES_APPLIED: str = "; contact outcomes applied"
 _CLIENTS: str = "Clients"
 _ACTIONS: str = "Actions"
 _OUTCOMES: str = "Outcomes"
@@ -274,6 +275,15 @@ def parse(text: str) -> Ledger:
         Outcome(*cells) for cells in _table(sections.get(_OUTCOMES, []), _OUTCOME_COLUMNS, _OUTCOMES)
     )
     first_line: str = block.split("\n", 1)[0]
+    if _OUTCOMES_APPLIED not in first_line:
+        holds: dict[str, str] = {}
+        for outcome in outcomes:
+            status: str = holds.get(outcome.client, "new")
+            holds[outcome.client] = _status_after_outcome(status, outcome.kind)
+        clients = tuple(
+            replace(client, status=_stronger_status(client.status, holds[client.id])) if client.id in holds else client
+            for client in clients
+        )
     return Ledger(clients=clients, actions=tuple(actions), outcomes=outcomes, outside=OUTSIDE_WORD in first_line)
 
 
@@ -474,9 +484,25 @@ def end(ledger: Ledger, key: str, result: ActionResult, evidence: str, now: str)
     return replace(ledger, clients=clients, actions=actions)
 
 
+def _stronger_status(current: str, outcome_status: str) -> str:
+    """A pause does not change a do-not-contact hold, and a non-holding outcome leaves the status alone."""
+    if current == "do-not-contact" or outcome_status not in _HELD:
+        return current
+    return outcome_status
+
+
+def _status_after_outcome(current: str, kind: str) -> str:
+    if kind == "unsubscribed":
+        return "do-not-contact"
+    if kind in ("bounced", "declined"):
+        return _stronger_status(current, "paused")
+    return current
+
+
 def note_outcome(ledger: Ledger, client_id: str, kind: str, at: str, source: str) -> tuple[Ledger, bool]:
     """``ledger`` with what came of the work for a client: when (``at``, as the source dates it) and where that was
-    seen (``source``). The same outcome at the same moment is kept once (``False`` then: it was there)."""
+    seen (``source``). An unsubscribe, bounce or decline also holds the client. The same outcome at the same moment
+    is kept once (``False`` then: it was there)."""
     _client(ledger, client_id)
     if kind not in OUTCOME_KINDS:
         raise LedgerRefusal("", f"'{kind}' is no outcome: one of {', '.join(OUTCOME_KINDS)}")
@@ -489,7 +515,11 @@ def note_outcome(ledger: Ledger, client_id: str, kind: str, at: str, source: str
     if any(each.client == client_id and each.kind == kind and each.at == when for each in ledger.outcomes):
         return ledger, False
     added: Outcome = Outcome(client=client_id, kind=kind, at=when, source=source.strip())
-    return replace(ledger, outcomes=(*ledger.outcomes, added)), True
+    clients: tuple[Client, ...] = tuple(
+        replace(client, status=_status_after_outcome(client.status, kind)) if client.id == client_id else client
+        for client in ledger.clients
+    )
+    return replace(ledger, clients=clients, outcomes=(*ledger.outcomes, added)), True
 
 
 def pending(ledger: Ledger) -> tuple[Action, ...]:

@@ -7,6 +7,7 @@ key and throwaway folders of Dot; a pull request whose checks pass is merged wit
 asked for; one that changes a path REVIEW.md lists waits for the owner, merged never; a session that finds no defect
 lets the problem go; the plan's window refusing a session ends the night; the owner is told what is theirs."""
 
+import asyncio
 import json
 import os
 import stat
@@ -348,9 +349,16 @@ elif args[:2] == ["pr", "update-branch"]:
     with (here / "updates").open("a") as updates:
         updates.write(" ".join(args) + "\\n")
 elif args[:2] == ["pr", "list"]:
-    print("[]")
+    opened = here / "opened-prs"
+    branch = args[args.index("--head") + 1] if "--head" in args else None
+    rows = [json.loads(line) for line in opened.read_text().splitlines()] if branch and opened.exists() else []
+    print(json.dumps([row for row in rows if row["headRefName"] == branch]))
 elif args[:2] == ["pr", "create"]:
-    print("https://github.com/o/r/pull/7")
+    branch = args[args.index("--head") + 1]
+    url = "https://github.com/o/r/pull/7"
+    with (here / "opened-prs").open("a") as opened:
+        opened.write(json.dumps({"url": url, "headRefName": branch, "isCrossRepository": False}) + "\\n")
+    print(url)
 elif args[:2] == ["pr", "checks"]:
     print(json.dumps([{"name": "gate", "bucket": "pass", "link": "https://example.invalid/1"}]))
 elif args[:2] == ["api", "--paginate"]:
@@ -561,6 +569,44 @@ def _drained(feed: Subscription) -> list[EventRecord]:
 
 def _calls(stand_ins: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in (stand_ins / "calls.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+async def test_an_interrupted_pr_creation_is_recovered_before_another_repair(
+    login_env: dict[str, str], stand_ins: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = night_module.open_pr
+
+    async def interrupted(folder: Path, branch: str, title: str, body: str, env: dict[str, str]) -> str:
+        await real(folder, branch, title, body, env)
+        raise asyncio.CancelledError
+
+    async with _night(login_env, stand_ins, "pr", "ask") as (runtime, restarts):
+        with monkeypatch.context() as opening:
+            opening.setattr(night_module, "open_pr", interrupted)
+            with pytest.raises(asyncio.CancelledError):
+                await _play(runtime, restarts)
+        await _play(runtime, restarts)
+        opened: list[str] = (stand_ins / "opened-prs").read_text(encoding="utf-8").splitlines()
+        assert len(opened) == 1
+        book: Book = read_book(await runtime.store.kv_get(BOOK_KEY))
+        assert [(problem.status, problem.pr_url) for problem in book.problems] == [
+            ("waiting", "https://github.com/o/r/pull/7")
+        ]
+
+
+async def test_an_opening_for_a_problem_no_longer_in_the_book_does_not_stop_later_repairs(
+    login_env: dict[str, str], stand_ins: Path
+) -> None:
+    async with _night(login_env, stand_ins, "pr", "ask") as (runtime, restarts):
+        opening = night_module._OpeningPull(
+            problem_id="prb_missing", branch="repair/prb_missing-f11111", url="https://github.com/o/r/pull/42"
+        )
+        await runtime.store.kv_set(night_module._OPENING_PR_KEY, opening.model_dump_json())
+
+        sessions, told = await _play(runtime, restarts)
+        assert [session.pr_url for session in sessions] == ["https://github.com/o/r/pull/7"]
+        assert any("repair/prb_missing-f11111" in str(event.data["text"]) for event in told)
+        assert await runtime.store.kv_get(night_module._OPENING_PR_KEY) is None
 
 
 async def test_a_fix_whose_checks_pass_is_merged_and_the_restart_asked(

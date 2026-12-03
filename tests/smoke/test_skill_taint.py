@@ -330,3 +330,50 @@ async def test_a_run_whose_goal_a_learned_skill_was_made_from_reads_it_before_it
         assert [event.data["tool"] for event in results[1:]] == steps
         # What counts the use when a run of its own ends (an eval's run counts none).
         assert used_playbooks(await home.runtime.store.tool_calls_named(run.id, SKILL_TOOL)) == (name,)
+
+
+async def _following(home: Home, run: RunRecord) -> RunRecord:
+    """The run that followed ``run`` in its chat, once there is one."""
+    deadline: float = time.monotonic() + _TIME_LIMIT_S
+    while time.monotonic() < deadline:
+        newest: list[RunRecord] = await home.runtime.store.list_runs(1, run.thread_id)
+        if newest and newest[0].id != run.id:
+            return newest[0]
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"no run followed {run.id} in {_TIME_LIMIT_S} s")
+
+
+async def test_a_message_that_goes_on_from_a_failed_run_with_a_picked_skill_starts_tainted(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2521: the owner's message after a run that failed goes on from it, and the run starts as that run ended,
+    which was clean; the skill picked for the message is in its first message all the same, so it starts tainted."""
+    failing: ScriptedTurn = _turn(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Could not.", "success": False}))
+    finishing: ScriptedTurn = _turn(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}))
+    async with _home(login_env, [failing, finishing, finishing]) as home:
+        name: str = _skill(tainted=True)
+        first: RunRecord = await home.manager.start_picked(
+            GOAL, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask", False, (), NO_PICKS
+        )
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            assert (await home.manager.wait(first.id)).status == "failed"
+        await home.manager.queue(
+            first.thread_id,
+            GOAL,
+            (),
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "standard",
+            None,
+            RunPicks(plugins=(), skills=(name,), plan_first=False),
+            "ask",
+            False,
+            None,
+            EVAL_SOURCE,
+        )
+        newest: RunRecord = await _following(home, first)
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            await home.manager.wait(newest.id)
+        queued: EventRecord | None = await home.runtime.store.last_event(newest.id, "run_queued")
+        assert queued is not None and queued.data["tainted"] is True

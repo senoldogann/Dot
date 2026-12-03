@@ -9,7 +9,9 @@ from urllib.parse import urlsplit
 
 from pydantic import JsonValue
 
+from dotagent.core.errors import DotError
 from dotagent.core.text import redact_known
+from dotagent.core.types import JsonObject
 from dotagent.secrets import known_secrets
 
 # A segment of a URL's path that reads as a key rather than a word: 20 characters or more of those keys are written in,
@@ -32,11 +34,21 @@ def shown_command(command: str, arguments: list[str]) -> str:
     return redact_known(shlex.join([command, *arguments]), known_secrets(filled=True))
 
 
+def _masked_text(text: str, url: str | None, known: tuple[str, ...]) -> str:
+    """Mask a string with the server's own address and the secrets Dot holds."""
+    return redact_known(text if url is None else text.replace(url, shown_url(url)), known)
+
+
+def masked_mcp_text(text: str, url: str | None) -> str:
+    """Mask a server message before trimming it for display or diagnostics."""
+    return _masked_text(text, url, known_secrets(filled=True))
+
+
 def _hidden(value: JsonValue, url: str | None, known: tuple[str, ...]) -> JsonValue:
     """``value`` with its strings masked: the server's own address as :func:`shown_url` shows it wherever it is
     repeated, then the secrets Dot holds and those that have a form of their own."""
     if isinstance(value, str):
-        return redact_known(value if url is None else value.replace(url, shown_url(url)), known)
+        return _masked_text(value, url, known)
     if isinstance(value, list):
         return [_hidden(item, url, known) for item in value]
     if isinstance(value, dict):
@@ -44,12 +56,24 @@ def _hidden(value: JsonValue, url: str | None, known: tuple[str, ...]) -> JsonVa
     return value
 
 
-def masked_context(context: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
-    """What an error of an MCP server tells (its address and arguments, the causes httpx gives with the whole URL, the
-    tail of what the server printed), with a key in any of them masked."""
-    known: tuple[str, ...] = known_secrets(filled=True)
+def _context_url(context: Mapping[str, JsonValue]) -> str | None:
     address: JsonValue = context.get("url")
-    url: str | None = address if isinstance(address, str) else None
+    return address if isinstance(address, str) else None
+
+
+def masked_context(context: Mapping[str, JsonValue]) -> JsonObject:
+    """What an error of an MCP server tells, with keys in the address, arguments, causes and stderr masked."""
+    return _masked_context(context, _context_url(context), known_secrets(filled=True))
+
+
+def masked_error(error: DotError) -> tuple[str, JsonObject]:
+    """The message and context of an MCP error, both safe to show or log."""
+    known: tuple[str, ...] = known_secrets(filled=True)
+    url: str | None = _context_url(error.context)
+    return _masked_text(error.message, url, known), _masked_context(error.context, url, known)
+
+
+def _masked_context(context: Mapping[str, JsonValue], url: str | None, known: tuple[str, ...]) -> JsonObject:
     arguments: JsonValue = context.get("args")
     masked: dict[str, JsonValue] = {}
     for key, value in context.items():
@@ -57,7 +81,7 @@ def masked_context(context: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
             masked[key] = shown_url(url)
         elif key == "args" and isinstance(arguments, list) and all(isinstance(arg, str) for arg in arguments):
             # An option and its value are told apart by the text they make together: --api-key sk-...
-            words: str = redact_known(shlex.join(str(arg) for arg in arguments), known)
+            words: str = _masked_text(shlex.join(str(arg) for arg in arguments), url, known)
             try:
                 masked[key] = list(shlex.split(words))
             except ValueError:

@@ -43,7 +43,7 @@ from dotagent.mcp.connected import ConnectedServers, forget_connected, keep_conn
 from dotagent.mcp.github import read_only_of, with_read_only
 from dotagent.mcp.hub import McpHub
 from dotagent.mcp.launch import SECRET_REFERENCE
-from dotagent.mcp.masking import masked_context, shown_command, shown_url
+from dotagent.mcp.masking import masked_error, shown_command, shown_url
 from dotagent.mcp.signin import (
     CALLBACK_PATH,
     SIGN_IN_NEEDED,
@@ -590,7 +590,8 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             tries.pop(config.name, None)
             log.info("mcp_server_added", server=config.name, origin=attempt.origin, signs_in=signs)
         except DotError as error:
-            attempt.error = error.message
+            message, context = masked_error(error)
+            attempt.error = message
             # A try that failed after signing in keeps the sign-in, as one that succeeds is kept with it: Choose tools
             # and Try again connect with it (item 499).
             if not config.oauth and await asyncio.to_thread(signed_in, sign_in_path(config.name)):
@@ -599,8 +600,8 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             log.warning(
                 "mcp_server_not_added",
                 server=config.name,
-                error=error.message,
-                context=masked_context(error.context),
+                error=message,
+                context=context,
             )
         except Exception as error:
             # Not one of Dot's own errors: a fault in Dot or in the MCP library, as the hub reports it.

@@ -395,6 +395,12 @@ busy_parallel = true
 # unless the task has spoken by then (item 2018). The line costs one short call of the fast model a task and nothing of
 # the task's own steps; a schedule's, a helper's or a review's task has none. false: no first words.
 first_words = true
+# The live line beside Dot's face says what a task you start in a chat is doing in a few words of your language, written
+# by the fast model ([models] fast) from your message and the task's newest steps ("Gistsmith için kanal araştırıyor"),
+# never from what a page or a mail says (item 2555). One short call of the fast model each time the task's step changes,
+# at most once every 6 seconds; the words are only shown, never read by a model. false: the line says the step's own
+# words ("Web'de arıyor: “…”").
+work_words = true
 # The first task of a new chat you start asks the fast model for the chat's title: a few words of what it is about, in
 # your message's language, in place of its first line cut at 60 characters; a name you gave the chat meanwhile stays
 # (item 2261). One short call of the fast model a chat. false: a chat keeps its first line as its title.

@@ -30,6 +30,10 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # A new chat's title (item 2261): the fast model's words, which may repeat a key the owner's message holds.
     "agent/chat_title.py:_asked_title": (True,),
     "agent/first_words.py:_spoken_line": (True,),
+    # The live line's words (item 2555): the calls' arguments the fast model is shown, then its phrase, which may repeat
+    # a key the owner's message holds.
+    "agent/work_words.py:_phrase": (True,),
+    "agent/work_words.py:_tell": (True,),
     # The events of a call, then what its tool returned (item 857: before the run reads it).
     "agent/executor.py:_execute_one": (True, True),
     "agent/executor.py:_record_yolo": (True,),
@@ -46,11 +50,19 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "agent/loop.py:_route_step": (True,),
     "agent/recap.py:_write": (True,),
     "agent/review.py:_attempt": (True,),
+    # The owner's words, each masked whole before it is cut, for the action review, the goal check and the progress
+    # consultant (item 2533, finding 3 of its security review).
+    "agent/review.py:reviewer_for.review": (True,),
+    "agent/review.py:goal_checker_for.check": (True,),
+    "agent/review.py:progress_consultant_for.consult": (True,),
     # The words of a meeting, to the note maker (item 1138).
     "meetings/notes.py:make_notes": (True,),
     "mcp/hub.py:_failure": (True,),
     "mcp/masking.py:shown_command": (True,),
     "mcp/masking.py:masked_context": (True,),
+    # A server's error text, the messages added to a refusal and the connection warnings (item 2542).
+    "mcp/masking.py:masked_error": (True,),
+    "mcp/masking.py:masked_mcp_text": (True,),
     "opencode/run.py:_Follow.seen": (True,),
     "opencode/run.py:_Follow.tool": (True,),
     "opencode/run.py:_Follow.step_ended": (True,),

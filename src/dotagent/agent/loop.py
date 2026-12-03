@@ -2199,6 +2199,7 @@ async def _ask_checker(
     plan: PlanPayload = await current_plan(agent)
     request: GoalRequest = GoalRequest(
         goal=run.goal,
+        owner_words=agent.gate.instructions,
         plan=render_plan(plan.steps),
         targets=plan.targets,
         digest=goal_digest(render_transcript(_since_goal(history, goal))),
@@ -2441,6 +2442,7 @@ async def _consult(
     run: RunRecord = agent.run
     request: ProgressRequest = ProgressRequest(
         goal=run.goal,
+        owner_words=agent.gate.instructions,
         plan=plan if plan else _NO_PLAN,
         digest=goal_digest(render_transcript(_since_goal(history, goal))),
         pattern=alert.detail,

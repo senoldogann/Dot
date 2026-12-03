@@ -171,7 +171,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
 - What Dot knows about you opens the memory part of every prompt: a short section the nightly reflection keeps (your
   language, hours, the tools and sites you use by their names, the ways you ask, the limits you set), rewritten each
-  night from its previous version, your notes and the day's runs. The Memory page shows it first (**Tell Dot something
+  night from its previous version, your notes and the day's runs (a note kept while Dot had read outside content, as a
+  📌 of an answer that had read a page, is not among your notes there, item 2518). The Memory page shows it first (**Tell Dot something
   about you**, one line each, adds yours); the lines you write under it are yours, kept as they are, marked "(you said)" in the prompt, never rewritten, and the reflection never
   contradicts them (`GET`/`PUT /api/memories/owner`). A save of your lines changes only your lines, and the
   reflection's rewrite changes only its own, each from the lines as they stand at that write: saving yours while the
@@ -350,7 +351,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - Saving a note close to an existing one (`similar_threshold`) tells the model the notes that remain, which decides
   whether the old note is outdated.
 - A note a run saves while it has read content third parties can author is marked "saved while reading outside content"
-  (the Memory page, `dotx memory list`), and a `memory_search` that returns one counts as reading such content again:
+  (the Memory page, `dotx memory list`), and a `memory_search` that returns one, or a `memory_save` that shows one (the
+  note its words were saved as before, a note it replaced or kept, a note nearly the same, item 2519), counts as reading
+  such content again:
   the run is tainted, so its next save asks unless the approval mode answers that question itself, and the note it
   writes keeps the mark (`yolo` removes the approval, not the origin). Such a note is never among the notes a run
   starts with, is handed while it works or is in the note of a site a run reaches, nor among the notes the model that
@@ -562,7 +565,8 @@ chat's model and approval mode. The same sender is handed once in 12 hours; one 
 reply to the finder's own chat, stay with the finder; while a run works in that chat it is handed later. Only a run of
 a schedule or a watcher of yours hands a reply on, refused by the code for any other run: what the reply's run sends
 in your chat is judged as that chat's, so a run of Dot's own initiative, whose messages ask you in every mode but
-yolo (item 850), keeps its replies.
+yolo (item 850), keeps its replies. So does a research schedule's run, which has no `pass_reply` (item 2537): it only
+observes, and the reply's run would act in your chat.
 The reply's run is told, when the work keeps a record of its clients ([Continuing work](proactive.md#objectives)), to
 read it first, keep the reply there as a dated outcome with its sender, and begin an answer there before it sends it, so
 that a reply handed twice, or a run that broke off, sends nothing twice (item 1227). There is no watcher of the inbox:

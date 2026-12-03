@@ -20,7 +20,7 @@ from typing import Literal
 
 from pydantic import ValidationError
 
-from dotagent.core.errors import SignInError
+from dotagent.core.errors import SignInError, TokenPiecesLeftError
 from dotagent.core.text import truncate_middle
 from dotagent.oauth.providers import ProviderId
 from dotagent.oauth.tokens import Tokens
@@ -237,11 +237,24 @@ class Keychain:
                     "the account's tokens in the Keychain could not be read", {"provider": provider, "pieces": count}
                 ) from error
 
+    async def _sweep(self, provider: ProviderId, account: str, slot: Slot) -> None:
+        """Remove every piece of ``slot`` there is, past any gap an earlier sign-out cut short left (item 2506)."""
+        for index in range(_MOST_PIECES):
+            await self._remove(provider, _piece_item(account, slot, index))
+
     async def forget(self, provider: ProviderId, address: str) -> None:
         """Remove the account's tokens; an account the Keychain holds none of is gone already. The item that names the
-        slot goes first, so that pieces a failure leaves behind are never read as tokens."""
+        slot goes first, so that pieces a failure leaves behind are never read as tokens; a failure after it raises
+        :class:`TokenPiecesLeftError`, and forgetting again removes the pieces left, wherever they are in a slot."""
         account: str = item_account(provider, address)
         async with self._lock(account):
             await self._remove(provider, account)
-            await self._clear(provider, account, "a", 0)
-            await self._clear(provider, account, "b", 0)
+            try:
+                await self._sweep(provider, account, "a")
+                await self._sweep(provider, account, "b")
+            except SignInError as error:
+                raise TokenPiecesLeftError(
+                    "the account's tokens are removed but some of their pieces are still in the Keychain: sign out "
+                    "again to remove them",
+                    {"provider": provider, **error.context},
+                ) from error

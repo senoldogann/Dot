@@ -3270,7 +3270,7 @@
     }
   },
   {
-    "description": "Test the forms of a page you may test for SQL injection, reflected XSS, a login bypass and default credentials. Only a host you own or that a registered bug bounty scope allows is touched — scope_add registers a program's scope from its page — the payloads are read-only, and every form action must stay on that host. `depth = \"forms\"` lists the forms without sending anything.",
+    "description": "Test the forms of a page you may test for SQL injection, reflected XSS, a login bypass and default credentials. Only a host you own or that a registered bug bounty scope allows is touched — scope_add registers a program's scope from its page — and every form action must stay on that host. The payloads submit the forms, so a form that keeps what it is sent keeps them, and a research run may only list them: `depth = \"forms\"` lists the forms without sending anything.",
     "name": "security_scan",
     "parameters": {
       "additionalProperties": false,

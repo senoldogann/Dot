@@ -45,6 +45,10 @@ run's page shows them. With no daemon of the home (it never started there, or no
 works in the command's own process, as on a Mac without one; a program or a daemon of another Dot home at the address is
 said, and sent nothing. `dotx resume` and `dotx chat` work in their own process whether or not a daemon runs.
 
+Approval summaries and run events show terminal controls as literal escapes such as `\x1b` and direction controls as
+code points such as `<U+202E>`. Dot preserves tabs and line breaks, including CRLF across streamed chunks, and applies
+its own colours after escaping the text.
+
 Ctrl-C stops the run that is going on; a second Ctrl-C quits (for a run of the command's own process, as soon as that
 stop is recorded and the run has tidied up after its end, its tabs and the chat's records, five seconds at most for
 each). For a run of the command's own process, closing the terminal, or SIGTERM, cuts
