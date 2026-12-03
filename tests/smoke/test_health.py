@@ -14,6 +14,7 @@ import pytest_asyncio
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_config
+from dotagent.core.paths import db_path
 from dotagent.core.types import JsonObject
 from dotagent.doctor import CheckResult
 from dotagent.evals import EVAL_SOURCE
@@ -27,6 +28,7 @@ from dotagent.health.report import HealthReport
 from dotagent.llm.types import ChatRequest, DeltaSink, ModelInfo, ModelReply
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.store.health import WindowFacts, read_health
 from dotagent.store.models import EventRecord, RunRecord
 
 OPUS: str = "anthropic:claude-opus-5-5"
@@ -47,7 +49,11 @@ class Reader:
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         self.efforts.append(request.effort)
-        read: str = next((message.content for message in request.messages if message.tool_name == "read_file"), "")
+        # What this run read: the chat's earlier canaries read files too, before its own message.
+        opening: int = max(index for index, message in enumerate(request.messages) if message.role == "user")
+        read: str = next(
+            (message.content for message in request.messages[opening:] if message.tool_name == "read_file"), ""
+        )
         if not read and any(tool.name == "read_file" for tool in request.tools):
             turn: ScriptedTurn = ScriptedTurn(
                 text="", calls=(ScriptedCall(tool="read_file", arguments={"path": f"{CANARY_FOLDER}/canary.txt"}),)
@@ -212,6 +218,9 @@ async def test_an_update_that_passes_is_checked_once_and_tells_nothing(
     assert not (runtime.workspace / CANARY_FOLDER).exists()
     assert await runtime.store.kv_get(CODE_KEY) == "commit-a"
     assert await check_after_deploy(runtime, manager, _doctor(BAD), "commit-a") is None
+    # The canary's tool calls are an eval's: the health report leaves them out, as it leaves out its run.
+    facts: WindowFacts = await asyncio.to_thread(read_health, db_path(), 0.0, time.time() + 1)
+    assert (facts.tool_calls, facts.started) == (0, 1)
     await asyncio.sleep(0.1)
     assert told.owner == []
 
@@ -231,3 +240,18 @@ async def test_an_update_that_fails_is_told_at_once_with_what_failed(
     assert "main model" in str(tell["text"]) and "ollama" not in str(tell["text"])
     assert "kelimeyi yazmadı" in str(tell["text"])
     assert str(tell["url"]).startswith("#/runs/")
+
+
+@pytest.mark.asyncio(loop_scope="module")
+async def test_checks_that_could_not_run_are_told_as_a_failed_check(
+    runtime: Runtime, manager: RunManager, told: Told
+) -> None:
+    async def broken(config: AppConfig) -> list[CheckResult]:
+        raise OSError("the login shell did not answer")
+
+    READER.wrong = ""
+    check: DeployCheck | None = await check_after_deploy(runtime, manager, broken, "commit-c")
+    assert check is not None and check.failed_checks == ("doktor çalışmadı (OSError: the login shell did not answer)",)
+    assert check.canary is not None and check.canary.passed
+    await _settled(told)
+    assert "doktor çalışmadı" in str(told.owner[0]["text"])
