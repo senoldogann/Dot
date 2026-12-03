@@ -38,7 +38,9 @@ mode; it is a high-risk network action, so a mode that asks before such an actio
 
 A login form is found by its password field; every other form is tried field by field. Hidden fields keep the value
 the page gave them (a CSRF token is sent back), a checkbox and a radio keep the page's value, and a select keeps its
-selected option. A form that posts to another host is skipped and said to be.
+selected option. A form that posts to another host is skipped and said to be. A form's answer is read as it comes,
+for a GET form as for a POST one: a redirect is not followed, so no payload reaches another host through one (item
+2535).
 
 ## What it does not do
 

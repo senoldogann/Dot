@@ -16,6 +16,7 @@ import pytest
 from dotagent import scopes as dot_scopes
 from dotagent.config import ReconScope, load_default_config
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
+from dotagent.store.models import RunMode
 from dotagent.tools.context import ToolContext
 from dotagent.tools.security import SecurityArgs, _run, forms_on
 from dotagent.web.client import WebClient
@@ -36,6 +37,23 @@ _SEARCH = """<html><body>
 
 _CROSS = """<html><body>
 <form action="http://other.example/login" method="post"><input name="q" type="text"></form>
+</body></html>"""
+
+# A search form sent by GET whose answer redirects to another host (item 2535).
+_GET_AWAY = """<html><body>
+<form action="/go" method="get"><input name="q" type="search"></form>
+</body></html>"""
+
+# A login that sets a session cookie on every answer and refuses in words no list holds (item 2539).
+_COOKIE_LOGIN = """<html><body>
+<form action="/cookie-login" method="post">
+  <input name="username" type="text">
+  <input name="password" type="password">
+</form></body></html>"""
+
+# A form whose every submission is cut before any answer comes (item 2538).
+_DROPPED = """<html><body>
+<form action="/drop" method="post"><input name="q" type="search"></form>
 </body></html>"""
 
 
@@ -64,6 +82,19 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
                 self._send(200, _CROSS)
             elif path == "/no-forms":
                 self._send(200, "<html><body>no form here</body></html>")
+            elif path == "/get-away":
+                self._send(200, _GET_AWAY)
+            elif path == "/go":
+                hits["go"] += 1
+                port: int = int(self.server.server_address[1])
+                self._send(302, "", {"Location": f"http://localhost:{port}/elsewhere"})
+            elif path == "/elsewhere":
+                hits["elsewhere"] += 1
+                self._send(200, "<html><body>another host</body></html>")
+            elif path == "/cookie-login":
+                self._send(200, _COOKIE_LOGIN)
+            elif path == "/dropped":
+                self._send(200, _DROPPED)
             else:
                 self._send(404, "not found")
 
@@ -80,6 +111,14 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
                     self._send(302, "", {"Location": "/dashboard", "Set-Cookie": "sid=1; Path=/"})
                 else:
                     self._send(200, "<html><body>Invalid username or password</body></html>")
+            elif path == "/cookie-login":
+                self._send(
+                    200,
+                    "<html><body>Bad credentials. Welcome back, please sign in.</body></html>",
+                    {"Set-Cookie": f"sid={hits['post']}; Path=/"},
+                )
+            elif path == "/drop":
+                self.close_connection = True
             elif path == "/search":
                 query: str = (data.get("q") or [""])[0]
                 if "'" in query:
@@ -114,7 +153,9 @@ def _running_site() -> Iterator[tuple[int, Counter[str]]]:
         thread.join(timeout=5)
 
 
-def _context(owned: tuple[str, ...] = ("127.0.0.1",), scopes: tuple[ReconScope, ...] = ()) -> ToolContext:
+def _context(
+    owned: tuple[str, ...] = ("127.0.0.1",), scopes: tuple[ReconScope, ...] = (), mode: RunMode = "task"
+) -> ToolContext:
     base = load_default_config()
     config = base.model_copy(
         update={
@@ -125,7 +166,7 @@ def _context(owned: tuple[str, ...] = ("127.0.0.1",), scopes: tuple[ReconScope, 
     web = WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts, DEFAULT_PHONE_PORTS)
     return cast(
         ToolContext,
-        SimpleNamespace(runtime=SimpleNamespace(config=config, web=web), output_chars=40_000),
+        SimpleNamespace(runtime=SimpleNamespace(config=config, web=web), output_chars=40_000, mode=mode),
     )
 
 
@@ -185,6 +226,15 @@ async def test_the_attempts_are_capped() -> None:
     assert not result.is_error
     assert "2 attempt(s)" in result.text
     assert hits["post"] == 2
+
+
+async def test_a_get_form_whose_answer_redirects_to_another_host_sends_nothing_there() -> None:
+    """Item 2535: a GET form's answer is not followed, so no payload reaches a host the scan was not allowed on."""
+    with _running_site() as (port, hits):
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/get-away", max_attempts=4), _context())
+    assert not result.is_error
+    assert hits["go"] == 4
+    assert hits["elsewhere"] == 0
 
 
 def test_forms_keep_hidden_fields_and_the_selected_option() -> None:

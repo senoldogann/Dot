@@ -410,13 +410,14 @@ def _judge(attempt: _Attempt, document: FetchedDocument, body: str) -> _Finding 
 
 
 async def _submit(ctx: ToolContext, form: _Form, data: Mapping[str, str], max_bytes: int) -> FetchedDocument | str:
-    """Send the form's fields the way its method says, and return the answer or why it did not come."""
+    """Send the form's fields the way its method says, and return the answer or why it did not come. Neither method
+    follows a redirect (item 2535): the form's action is checked to stay on the host, and a hop could leave it."""
     try:
         if form.method == "post":
             return await ctx.runtime.web.post_form(form.action, data, max_bytes)
         query: str = urlencode(list(data.items()))
         separator: str = "&" if urlsplit(form.action).query else "?"
-        return await ctx.runtime.web.get(f"{form.action}{separator}{query}", max_bytes)
+        return await ctx.runtime.web.get_form(f"{form.action}{separator}{query}", max_bytes)
     except (WebError, ToolInputError) as exc:
         return exc.message
 
