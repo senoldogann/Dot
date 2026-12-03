@@ -18,6 +18,10 @@ The shell is one design on a Mac and on a phone, after the reference app's: plai
 or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's room larger; the sizes and the colours are
 the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_tokens.py`).
 
+- **Sidebar width** (`sidebarresize.js`, `shell.css`): drag the right edge of the docked sidebar or focus it and use the
+  Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,
+  whichever is smaller. Double-click the edge to restore 272 px. The browser remembers the chosen width through reloads
+  and when the sidebar is collapsed. Narrow windows keep the drawer at its own width.
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
   bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
   `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square and its name,
