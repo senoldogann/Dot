@@ -138,7 +138,8 @@ Dot pushes the branch, opens the pull request and merges it. It never takes a se
 - **What needs you.** Dot reads the files the branch changes, and then GitHub's own list of the pull request's. A
   change to one of these paths waits for you, whatever `merge` says:
   - a path REVIEW.md lists under "Always needs a human", as `main` holds REVIEW.md on GitHub, never a checkout's copy
-    a session could change (if REVIEW.md lists none there, every path counts);
+    a session could change (if REVIEW.md lists none there, every path counts); matches ignore case, while the review
+    record keeps the paths as GitHub returned them;
   - the sources of the rules a session is held to and the gate's own code, by Dot's code whatever REVIEW.md says
     (`PROTECTED`): REVIEW.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md, `.claude/`, `.github/`, `src/dotagent/repair/`,
     the scheduler that starts the night, and what marks and fences content third parties can author and the gate on
