@@ -39,7 +39,7 @@ from dotagent.store.models import (
     RunStatus,
     ThreadRecord,
 )
-from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL, MID_RUN_KEY
 from dotagent.tools.shell import read_login_env
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -377,6 +377,53 @@ async def test_a_question_asked_without_wait_in_a_run_the_user_watches_goes_on_a
     steers: list[EventRecord] = [event for event in events if event.kind == "steer"]
     assert [(event.data["text"], event.data["vouches"]) for event in steers] == [(CARRIED, False)]
     assert [record.id for record in on_thread] == [run.id]
+
+
+async def test_a_question_asked_while_the_run_works_is_marked_and_its_dismissal_tells_the_run_to_pick(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2457: ask_user's question carries the mark of one asked while the run works, which the chat draws as its
+    choice card; the owner dismisses the card, and the run at work is told to pick itself and go on, in the same run,
+    with words of Dot's that vouch for nothing. No run starts for it."""
+    turns: list[ScriptedTurn] = [ASK, _turn(READ), _finish("port.txt holds 8080, my pick.", True, "")]
+    model: _HeldModel = _HeldModel(turns, 2)
+    async with _session(login_env, model) as (runtime, manager):
+        async with runtime.bus.subscribe(None) as subscription:
+            run: RunRecord = await _start(manager, UI_SOURCE, "ask")
+            left: EventRecord = await _next(subscription, QUESTION_LEFT_EVENT)
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            await model.entered.wait()
+        approval_id: str = str(left.data["approval_id"])
+        decided: ApprovalRecord = await manager.decide(approval_id, False, UI_SOURCE, "", None)
+        model.release.set()
+        ended: RunRecord = await _ended(manager, run)
+        events: list[EventRecord] = await _events(runtime, run)
+        on_thread: list[RunRecord] = await runtime.store.list_runs(5, run.thread_id)
+    assert left.data["args"][MID_RUN_KEY] is True
+    assert decided.status == "denied"
+    assert ended.status == "done"
+    steers: list[EventRecord] = [event for event in events if event.kind == "steer"]
+    assert [(event.data["question_id"], event.data["vouches"]) for event in steers] == [(approval_id, False)]
+    assert f"dismissed your question “{QUESTION}”" in str(steers[0].data["text"])
+    assert [record.id for record in on_thread] == [run.id]
+
+
+async def test_a_question_a_finish_leaves_is_not_marked_as_asked_while_the_run_works(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2457: the decisions a finish leaves as its run ends stay the cards of the panel at the composer's place."""
+    finish: ScriptedTurn = _turn(
+        ScriptedCall(
+            tool=FINISH_TOOL,
+            arguments={"answer": "Waiting on you.", "success": False, "questions": [{"question": QUESTION}]},
+        )
+    )
+    async with _session(login_env, ScriptedProvider(_PROVIDER, [finish])) as (runtime, manager):
+        async with runtime.bus.subscribe(None) as subscription:
+            run: RunRecord = await _start(manager, UI_SOURCE, "ask")
+            left: EventRecord = await _next(subscription, QUESTION_LEFT_EVENT)
+        await _ended(manager, run)
+    assert MID_RUN_KEY not in left.data["args"]
 
 
 @pytest.mark.parametrize(("approvals", "tainted"), [("ask", True), ("yolo", False)])

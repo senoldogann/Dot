@@ -2682,6 +2682,17 @@
         }
       }
     },
+    "Agent projects like Dot": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a benzer ajan projeleri"
+          }
+        }
+      }
+    },
     "Agents": {
       "comment": "Chat header quick panel: the chat's helpers\nComponent gallery (debug builds): a heading or sample text\nTitle of the agents list\nTitle of the sheet of a chat's helpers\nWhere on the Mac: the Agents page",
       "localizations": {
@@ -6406,6 +6417,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Dismiss; Dot picks itself": {
+      "comment": "Choice card: the ✕ that dismisses Dot's question, so Dot picks an option itself",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat; Dot kendisi seçsin"
           }
         }
       }
@@ -12541,6 +12563,28 @@
         }
       }
     },
+    "New jobs in Oulu and remote": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oulu ve remote yeni iş ilanları"
+          }
+        }
+      }
+    },
+    "New launch channels for Gistsmith": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gistsmith için yeni tanıtım kanalları"
+          }
+        }
+      }
+    },
     "New login": {
       "comment": "Vault: the new login form's title",
       "localizations": {
@@ -14822,6 +14866,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçenekler"
+          }
+        }
+      }
+    },
+    "Or answer in the chat below": {
+      "comment": "Choice card: under Dot's question, the owner may write an answer of their own instead",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya da aşağıdaki sohbette yanıtla"
           }
         }
       }
@@ -23692,6 +23747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot neyi hatırlasın?"
+          }
+        }
+      }
+    },
+    "What should I research?": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neyi araştırayım?"
           }
         }
       }

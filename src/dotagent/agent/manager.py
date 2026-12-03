@@ -241,7 +241,7 @@ from dotagent.terminal.session import TerminalSession, ended_notices
 from dotagent.tools.context import ChatNote, DelegateOutcome
 from dotagent.tools.delegate import DELEGATE_SOURCE
 from dotagent.tools.groups import group_of, groups_of
-from dotagent.tools.meta import ASK_USER_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, MID_RUN_KEY
 from dotagent.tools.registry import tools_for_mode
 from dotagent.tools.team import TEAM_SOURCE
 
@@ -452,6 +452,24 @@ def _answer_said(answer: str) -> str:
     """What of an answer to a run's question the review model takes as the owner's instruction: their own words alone.
     The question is the run's, which a page it read may have written (the review of 2026-11-01)."""
     return f"(Answer to a question of the run) {answer}"
+
+
+def _dismissed_input(question: ApprovalRecord) -> UserInput:
+    """What the run at work that asked ``question`` while it worked reads once the owner dismissed its card (item 2457):
+    Dot's words, which vouch for nothing and which the review model reads as no instruction of the owner's."""
+    return UserInput(
+        text=(
+            f"The user dismissed your question “{question.summary}” without an answer: decide it yourself with your "
+            "best judgement, say your pick in one line, and go on."
+        ),
+        files=(),
+        question_id=question.id,
+        vouches=False,
+        said="",
+        # Named by the question, as an answer is: the card's own fold shows the dismissal, so a page draws no line of
+        # it.
+        answers_question=True,
+    )
 
 
 def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str, source: str) -> UserInput:
@@ -3457,6 +3475,8 @@ class RunManager:
                 raise InvalidValueError("the answer to the question is empty", {"approval_id": approval_id})
             if approve:
                 await self._carry_on(record, source, note)
+            elif record.args.get(MID_RUN_KEY) is True:
+                await self._tell_dismissed(record)
             return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
 
     async def resumable(self, run: RunRecord) -> bool:
@@ -4072,6 +4092,20 @@ class RunManager:
             for record in due:
                 await self._runtime.approvals.lapse(record)
         return len(due)
+
+    async def _tell_dismissed(self, question: ApprovalRecord) -> None:
+        """Tell the run at work that asked ``question`` while it worked that the owner dismissed it (item 2457), so it
+        picks itself and goes on instead of holding back what depends on it. A run that has ended is told nothing: the
+        dismissal only closes the question, as a skip does."""
+        asked: RunRecord = await self._runtime.store.get_run(question.run_id)
+        active: RunHandle | None = self._active_on(asked.thread_id)
+        if active is None or active.run_id != question.run_id:
+            return
+        try:
+            active.inbox.put_nowait(_dismissed_input(question))
+        except asyncio.QueueShutDown:
+            return
+        log.info("question_dismissed", approval_id=question.id, run_id=active.run_id)
 
     async def _carry_on(self, question: ApprovalRecord, source: str, answer: str) -> None:
         """Deliver the answer to a question a run left (see :meth:`decide`). A run whose end is being recorded reads

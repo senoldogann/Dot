@@ -292,14 +292,14 @@ with your answer under it (so its goal check and its title keep the task), with 
 approval mode and goal mode of the run that asked, and as the agent it ran as, within that agent's bounds (item 482), as
 a resumed run is; the page then opens that run once no other question of the run is open there. A run reads an answer
 that comes during its last step before it ends; one that reaches a run that is then stopped or fails stays in the
-conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, and a
-left question never expires. With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
+conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, but for a choice card's ✕ while the run that asked
+still works, which tells it to pick itself (item 2457); a left question never expires. With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
 
 **Questions in a run you watch.** A run you started in any mode but `yolo` (and with free mode off), in the daemon (from the web page, the phone
 or the menu bar), chooses for each question whether it waits for your answer (item 508). One asked with `wait`, which it
 uses only when nothing useful can be done until you answer, waits as before, for `approval_timeout_s` at most. Any other
 is left on the chat as above and the run goes on with what does not depend on the answer: its status stays `running`,
-the card waits in the panel at the composer's place (item 973), and your answer comes to the run as your instruction at once (a step whose model
+the card waits in the panel at the composer's place (item 973), or in the conversation as its choice card when one of its options is picked (item 2457, [The daemon](daemon.md)), and your answer comes to the run as your instruction at once (a step whose model
 is still answering is cut short and asked again with it, item 509), clearing no mark of untrusted content, as a waited
 answer does not ([Safety](safety.md#safety)), or, once it has ended, carries the work on as above, in a run that starts
 as untrusted as the run that asked ended. An answer that comes as a run is ending done, after its last step (while its goal is checked), is not lost: it goes to the chat's queue as the answer to its question and starts that continuation once the end is recorded; a run that was stopped, failed or was blocked keeps it in the chat instead, for the next run to find (item 2463). A run of a message sent with Plan first (your own word for that run, so free mode does not change it, item 1563), and a run of a `dotx` command that works in its own process, which
