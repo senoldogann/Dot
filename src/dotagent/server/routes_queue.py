@@ -35,6 +35,10 @@ from dotagent.store.models import QueuedMessage, RunRecord, ThreadRecord
 
 log = get_logger(__name__)
 
+# What a message sent with ``steer`` that went into the run at work came to (item 2441), as :func:`send_once` keeps it:
+# this prefix and the run's id, told apart from a run it started (a bare id) when the message is sent again.
+_STEERED: str = "steered:"
+
 
 def _picked(request: QueueMessageRequest) -> bool:
     """Whether the message carries picks of the composer (plugins, skills, accounts, plan first)."""
@@ -90,7 +94,8 @@ def queue_router(ctx: ServerContext) -> APIRouter:
     async def queue_message(thread_id: str, sent: QueueMessageRequest) -> QueueView:
         """Put a message at the end of the chat's queue; with no run at work there it starts at once, unless the queue
         is held. A choice the message leaves out is the chat's (item 2071: the iPhone sends none). The message sent
-        again with its ``key`` is not queued twice (:func:`send_once`)."""
+        again with its ``key`` is not queued twice (:func:`send_once`). Sent with ``steer`` (item 2441), it is routed
+        as any message is, and where the router leaves it here it goes into the run at work rather than the queue."""
         chosen: MessageChoices = await ctx.manager.chat_message_choices(
             thread_id, sent_choices(sent), sent.model_fields_set
         )
@@ -143,6 +148,11 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                 if beside is not None:
                     started.append(beside)
                     return beside.id
+            # Steer (item 2441): what the router left here goes into the run at work, as a steer did before routing.
+            if request.steer:
+                into: str | None = ctx.manager.steer_at_work(thread_id, request.text, files)
+                if into is not None:
+                    return _STEERED + into
             # What starts here, where it was sent, waits for a free task of a chat with several (item 2012).
             await ctx.manager.hold_for_free_task(thread_id)
             message: QueuedMessage = await ctx.manager.queue(
@@ -169,6 +179,8 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         shown: QueueView = await view(thread_id)
         if routes:
             shown = shown.model_copy(update={"routed": routes[0]})
+        if target.startswith(_STEERED):
+            return shown.model_copy(update={"steered_run_id": target.removeprefix(_STEERED)})
         # The same message sent again with its key (an answer that was lost) says the chat it started the first time,
         # so that the page learns of it then too (the pre-push review): the target of such a sending is a run's id.
         if not started and target.startswith("run_"):

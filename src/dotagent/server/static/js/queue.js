@@ -30,7 +30,8 @@ function oneLine(text) {
  * it lasts.
  *
  * Returns `{ element, add(body), steerFirst(), setActive(on), setForeign(on), editing(), saveEdit(text), cancelEdit(), count(),
- * expand(), dispose() }`: `add` queues a message (the body of `POST /threads/{id}/queue`), `editing()` is the id of the
+ * expand(), dispose() }`: `add` queues a message (the body of `POST /threads/{id}/queue`, or with `steer` routes it and
+ * steers the run at work with what stays here) and returns the queue's answer, `editing()` is the id of the
  * message the composer edits or null, `saveEdit` keeps the composer's text as that message's, `count()` is how many
  * messages wait and `expand()` opens their list. `onChange({ count, held, problem, sending })` is called on every change
  * of the queue (item 352: the line over the composer counts them; item 1383: on a phone it says whether the queue is
@@ -425,7 +426,7 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
       // A chat with several tasks (item 2013) says where the message went, with the way to it and Move.
       if (view.routed !== null && view.routed !== undefined) {
         onRouted(view.routed);
-        return;
+        return view;
       }
       // A request of its own started at once in a chat of its own (item 915): said, with the way to it.
       if (typeof view.beside_run_id === "string") {
@@ -437,6 +438,7 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
           },
         });
       }
+      return view;
     },
     // The queue as it was last shown, for the copy of the chat the phone keeps (item 1520); null while none was read.
     view: () => (shownRead === 0 ? null : { held, messages }),

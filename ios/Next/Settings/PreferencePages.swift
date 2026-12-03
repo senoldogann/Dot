@@ -120,7 +120,7 @@ struct GeneralPage: View {
                 ) { followUpRaw = FollowUp.queue.rawValue }
                 RadioRow(
                     title: String(localized: "Steer", comment: "Follow-up setting: sent into the run"),
-                    description: String(localized: "Goes into the running task at its next step", comment: "Follow-up setting: what Steer does"), isSelected: followUpRaw == FollowUp.steer.rawValue
+                    description: String(localized: "Goes into the running task; an unrelated request starts a task of its own", comment: "Follow-up setting: what Steer does"), isSelected: followUpRaw == FollowUp.steer.rawValue
                 ) { followUpRaw = FollowUp.steer.rawValue }
             }
             GroupedSection(header: String(localized: "Confirmations", comment: "General section: which actions ask first"), footer: nil) {
