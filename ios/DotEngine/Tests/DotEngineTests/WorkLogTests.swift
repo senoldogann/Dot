@@ -56,7 +56,7 @@ final class WorkLogTests: XCTestCase {
         let ids: (ToolCallMode) -> [String] = { transcript(of: self.working, pending: [], mode: $0, streaming: true, context: .none).map(\.id) }
         XCTAssertEqual(ids(.showAll), ["u:run_a", "t:ok", "th:run_a:1", "a:12", "t:bad", "t:open", "plan:run_a", "ask:apr_1"])
         XCTAssertEqual(ids(.hideSuccessful), ["u:run_a", "th:run_a:1", "a:12", "t:bad", "t:open", "plan:run_a", "ask:apr_1"], "running and failed stay")
-        XCTAssertEqual(ids(.hideAll), ["u:run_a", "a:12", "t:bad", "plan:run_a", "ask:apr_1"], "a failed tool still shows; the live line says the thinking")
+        XCTAssertEqual(ids(.hideAll), ["u:run_a", "a:12", "plan:run_a", "ask:apr_1"], "the live line replaces the tool rows")
         XCTAssertEqual(ids(.zen), ["u:run_a", "ask:apr_1"], "Zen: the owner's words and the asks; the reply may not be the last, no thinking")
     }
 
@@ -92,6 +92,22 @@ final class WorkLogTests: XCTestCase {
         XCTAssertTrue(fold.startsOpen, "a failed fold is drawn open beside the steps")
         XCTAssertEqual(fold.items.map(\.id), ["t:c1", "a:12"], "the passing words fold with the steps")
         XCTAssertEqual(transcript(of: finished, pending: [], mode: .zen, streaming: true, context: .none).map(\.id), ["u:run_a", "r:run_a"])
+    }
+
+    func testHideAllKeepsTheFailedStepFoldClosedAndShowsTheRunFailure() {
+        let finished: ChatProjection = chat(
+            [run("run_a", status: "failed")],
+            [
+                call(10, "c1", "shell"), result(11, "c1", ok: false),
+                event(12, "run_finished", ["status": .string("failed"),
+                    "error": .object(["message": .string("Command failed.")])]),
+            ])
+        let items: [TranscriptItem] = transcript(of: finished, pending: [], mode: .hideAll, streaming: true, context: .none)
+        guard items.count == 3, case .work(let fold) = items[1] else { return XCTFail("the steps fold and run end") }
+        XCTAssertFalse(fold.startsOpen)
+        XCTAssertEqual(fold.tally.failed, 1)
+        XCTAssertEqual(fold.items.map(\.id), ["t:c1"])
+        XCTAssertEqual(items.last, .ended(id: "e:run_a", status: "failed", detail: "Command failed."))
     }
 
     func testTheOwnersSteerSplitsTheFoldAndStaysVisible() {

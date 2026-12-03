@@ -17,6 +17,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2473](2473.md) | done | 2026-12-03 | The web's Connectors search finds skills and plugins too, and a service connected from the phone reaches the next task |
 | [2471](2471.md) | done | 2026-12-03 | The bots menu opens with the bots as they are when a newer reading of them begins on the way |
 | [2470](2470.md) | done | 2026-12-03 | A chat Dot opens at reads its run once, though its box claims the captures on the way |
+| [2469](2469.md) | done | 2026-12-03 | Hide failed steps when Dot Next hides steps |
 | [2468](2468.md) | done | 2026-12-03 | Resize the docked sidebar |
 | [2467](2467.md) | done | 2026-12-03 | The code box's stop test lets the program say it started before it stops it |
 | [2466](2466.md) | done | 2026-12-03 | Close the chat's live preview when its picture stops |
