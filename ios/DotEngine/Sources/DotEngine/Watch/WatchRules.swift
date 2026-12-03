@@ -129,6 +129,12 @@ public func liveAction(_ events: [EventRecord]) -> LiveAction? {
     return nil
 }
 
+/// Whether a fresh picture belongs over the chat. The Mac's capture can keep sending even after a desktop call ends.
+public func showsLiveMiniPlayer(surface: RunSurface, active: Bool, freshFrame: Bool, action: LiveAction?) -> Bool {
+    guard active, freshFrame else { return false }
+    return surface == .browser || action?.call.tool.hasPrefix("desktop_") == true
+}
+
 // MARK: Smoothness
 
 /// How the picture comes: when the first frame came after the view opened, and the frames of the last two seconds.

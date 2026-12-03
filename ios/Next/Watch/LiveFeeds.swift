@@ -8,8 +8,8 @@ import os
 
 // The two live pictures (items 1838-1839): the Mac's screen (H.264, `ScreenFeed`) and a run's browser tab (JPEG frames,
 // `CastFeed`). Each reads on a task of its own, off the main thread; the main thread hears the picture's size, the first
-// frame and the frame rate at most twice a second, so the chat under a mini player never stutters. Nothing is read while
-// no view shows the picture: the views start and stop the feeds, and stop them when the app leaves the screen.
+// frame and the frame rate at most twice a second, so the chat under a mini player never stutters. The views stop their
+// feeds when the app leaves the screen. A chat's browser feed listens while the preview is hidden to show new frames.
 
 /// What stands in place of the picture, or that it is live.
 enum FeedState: Equatable, Sendable {
@@ -22,6 +22,43 @@ enum FeedState: Equatable, Sendable {
     case stopped(reason: String)
     /// The run ended: its browser has no page left to cast.
     case ended
+}
+
+/// A frame keeps the chat preview visible for five seconds. Keep-alives do not renew it.
+@MainActor
+@Observable
+final class LiveFrameFreshness {
+    private(set) var isFresh: Bool = false
+    @ObservationIgnored private var deadline: ContinuousClock.Instant?
+    @ObservationIgnored private var expiry: Task<Void, Never>?
+
+    isolated deinit { expiry?.cancel() }
+
+    func arrived() {
+        deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        isFresh = true
+        guard expiry == nil else { return }
+        expiry = Task { [weak self] in
+            while let deadline = self?.deadline {
+                do {
+                    try await ContinuousClock().sleep(until: deadline)
+                } catch {
+                    return
+                }
+                if self?.deadline == deadline {
+                    self?.reset()
+                    return
+                }
+            }
+        }
+    }
+
+    func reset() {
+        expiry?.cancel()
+        expiry = nil
+        deadline = nil
+        isFresh = false
+    }
 }
 
 /// What the reading task tells the main thread.
@@ -80,7 +117,12 @@ enum WatchProbe {
 @MainActor
 @Observable
 final class ScreenFeed {
-    private(set) var state: FeedState = .idle
+    let freshness: LiveFrameFreshness = LiveFrameFreshness()
+    private(set) var state: FeedState = .idle {
+        didSet {
+            if state != .live { freshness.reset() }
+        }
+    }
     private(set) var pictureSize: CGSize = CGSize(width: 1920, height: 1248)
     private(set) var fps: Double = 0
     private(set) var firstFrameMs: Int?
@@ -148,8 +190,8 @@ final class ScreenFeed {
         state = .connecting
         let quality: WatchQuality = quality
         let feeder: H264Feeder = H264Feeder(renderer: picture.displayLayer.sampleBufferRenderer)
-        let report: @Sendable (FeedReport) -> Void = { [weak self] report in
-            Task { @MainActor in self?.heard(report, quality: quality) }
+        let report: @Sendable (FeedReport) async -> Void = { [weak self] report in
+            await self?.heard(report, quality: quality)
         }
         task = Task { [weak self] in
             var attempt: Int = 0
@@ -185,11 +227,12 @@ final class ScreenFeed {
     }
 
     private func heard(_ report: FeedReport, quality: WatchQuality) {
-        guard quality == self.quality, task != nil else { return }
+        guard !Task.isCancelled, quality == self.quality, task != nil else { return }
         switch report {
         case .size(let size):
             pictureSize = size
         case .meter(let first, let rate):
+            freshness.arrived()
             if state != .live { state = .live }
             if firstFrameMs == nil, let first {
                 firstFrameMs = first
@@ -208,7 +251,7 @@ final class ScreenFeed {
 
     /// Reads the stream until it ends, drawing each frame; tells the main thread what it needs, at most twice a second.
     private nonisolated static func pump(
-        api: DaemonAPI, quality: WatchQuality, feeder: H264Feeder, opened: Double, report: @escaping @Sendable (FeedReport) -> Void
+        api: DaemonAPI, quality: WatchQuality, feeder: H264Feeder, opened: Double, report: @escaping @Sendable (FeedReport) async -> Void
     ) async throws {
         var rest: Data = Data()
         var meter: LiveFrameMeter = LiveFrameMeter(opened: opened)
@@ -221,17 +264,17 @@ final class ScreenFeed {
             for frame in split.frames {
                 // A reader that was replaced (a quality change) draws nothing more: the new one owns the layer.
                 try Task.checkCancellation()
-                if let size: CGSize = try feeder.feed(frame) { report(.size(size)) }
+                if let size: CGSize = try feeder.feed(frame) { await report(.size(size)) }
                 let now: Double = ProcessInfo.processInfo.systemUptime
                 meter = meter.seeing(at: now)
                 lag = lag.seeing(micros: frame.micros, arrival: now)
                 if lag.tooSlow, !toldBehind {
                     toldBehind = true
-                    report(.behind)
+                    await report(.behind)
                 }
                 if meter.frames == 1 || now - told >= 0.5 {
                     told = now
-                    report(.meter(firstFrameMs: meter.firstFrameMs, fps: meter.fps(at: now)))
+                    await report(.meter(firstFrameMs: meter.firstFrameMs, fps: meter.fps(at: now)))
                 }
             }
         }
@@ -245,7 +288,12 @@ final class ScreenFeed {
 @Observable
 final class CastFeed {
     let run: String
-    private(set) var state: FeedState = .idle
+    let freshness: LiveFrameFreshness = LiveFrameFreshness()
+    private(set) var state: FeedState = .idle {
+        didSet {
+            if state != .live { freshness.reset() }
+        }
+    }
     private(set) var pictureSize: CGSize = CGSize(width: 1280, height: 800)
     private(set) var address: String = ""
     private(set) var fps: Double = 0
@@ -271,15 +319,19 @@ final class CastFeed {
         firstFrameMs = nil
         state = .connecting
         let run: String = run
-        let show: @Sendable (Shown) -> Void = { [weak self] frame in
-            Task { @MainActor in self?.show(frame) }
+        let show: @Sendable (Shown) async -> Void = { [weak self] frame in
+            await self?.show(frame)
+        }
+        let idle: @Sendable () async -> Void = { [weak self] in
+            guard !Task.isCancelled else { return }
+            await self?.freshness.reset()
         }
         task = Task { [weak self] in
             var attempt: Int = 0
             while !Task.isCancelled {
                 let opened: Double = ProcessInfo.processInfo.systemUptime
                 do {
-                    try await Self.pump(api: api, run: run, opened: opened, show: show)
+                    try await Self.pump(api: api, run: run, opened: opened, show: show, idle: idle)
                     if Task.isCancelled { return }
                     // The cast ends with the run.
                     self?.state = .ended
@@ -323,10 +375,11 @@ final class CastFeed {
     }
 
     private func show(_ frame: Shown) {
-        guard task != nil else { return }
+        guard !Task.isCancelled, task != nil else { return }
         picture.image = frame.image
         if frame.image.size != pictureSize { pictureSize = frame.image.size }
         if address != frame.address { address = frame.address }
+        freshness.arrived()
         if state != .live { state = .live }
         if firstFrameMs == nil, let first = frame.firstFrameMs {
             firstFrameMs = first
@@ -337,12 +390,18 @@ final class CastFeed {
 
     /// Reads the cast until it ends; decodes only the newest frame of what came at once, so a slow phone shows the page
     /// as it is now.
-    private nonisolated static func pump(api: DaemonAPI, run: String, opened: Double, show: @escaping @Sendable (Shown) -> Void) async throws {
+    private nonisolated static func pump(
+        api: DaemonAPI, run: String, opened: Double, show: @escaping @Sendable (Shown) async -> Void, idle: @escaping @Sendable () async -> Void
+    ) async throws {
         var parser: SSEParser = SSEParser()
         var meter: LiveFrameMeter = LiveFrameMeter(opened: opened)
         var noted: Double = 0
         for try await chunk in api.screencast(run: run) {
-            guard let frame: CastFrame = parser.feed(chunk).compactMap(castFrame(of:)).last else { continue }
+            let messages: [SSEMessage] = parser.feed(chunk)
+            let lastIdle: Int? = messages.lastIndex { $0.event == "cast_idle" }
+            if lastIdle != nil { await idle() }
+            let frames: ArraySlice<SSEMessage> = messages.suffix(from: (lastIdle ?? -1) + 1)
+            guard let frame: CastFrame = frames.compactMap(castFrame(of:)).last else { continue }
             guard let image: UIImage = await UIImage(data: frame.jpeg)?.byPreparingForDisplay() else { continue }
             let now: Double = ProcessInfo.processInfo.systemUptime
             meter = meter.seeing(at: now)
@@ -351,7 +410,7 @@ final class CastFeed {
                 noted = now
                 WatchProbe.note("cast fps=\(String(format: "%.1f", fps))")
             }
-            show(Shown(image: image, address: frame.url, firstFrameMs: meter.firstFrameMs, fps: fps))
+            await show(Shown(image: image, address: frame.url, firstFrameMs: meter.firstFrameMs, fps: fps))
         }
     }
 }
