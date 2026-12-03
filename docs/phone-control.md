@@ -5,6 +5,10 @@ type, swipe and open apps (item 2334; the rules and why are in [roadmap item 233
 WebDriverAgent, an XCUITest runner app (`[phone] runner_bundle`), whose server on port 8100 Dot reaches at the first of
 `[phone] wda_urls` that answers (for example the Tailscale address, then the home network's).
 
+**Experimental (Deneysel).** Only `phone_status` has answered on the owner's iPhone; no tap, typing or screen of the
+phone is on record yet ([Maturity](maturity.md)). Settings › Phone on the web and Dot Next's handover wear an
+Experimental badge.
+
 A run has four tools for it, in the group `phone`:
 
 - `phone_status`: whether the phone answers and whether it is locked, with the address that answered. It says only what
