@@ -57,6 +57,7 @@ MACOS_ONLY: tuple[str, ...] = (
     "test_desktop_pointer.py",
     "test_desktop_press_click.py",
     "test_desktop_readback.py",
+    "test_desktop_return_text.py",
     "test_desktop_review.py",
     "test_desktop_screenshots.py",
     "test_desktop_secrets.py",
