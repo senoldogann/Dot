@@ -63,7 +63,7 @@ async def test_a_chat_whose_last_run_has_an_end_the_store_refused_takes_no_run_u
 ) -> None:
     async with _session(login_env) as (runtime, manager):
         store: Store = runtime.store
-        end_run = store.end_run
+        end_run = store.end_run_as
         refused: list[str] = []
 
         async def refusing_once(run_id: str, *args: object, **kwargs: object) -> EventRecord:
@@ -72,7 +72,7 @@ async def test_a_chat_whose_last_run_has_an_end_the_store_refused_takes_no_run_u
                 raise StoreError("the disk is full", {})
             return await end_run(run_id, *args, **kwargs)  # type: ignore[arg-type]
 
-        monkeypatch.setattr(store, "end_run", refusing_once)
+        monkeypatch.setattr(store, "end_run_as", refusing_once)
         first: RunRecord = await _send(manager, None)
         async with asyncio.timeout(WAIT_S):
             await manager.wait(first.id)

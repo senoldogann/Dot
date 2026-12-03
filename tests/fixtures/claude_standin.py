@@ -16,6 +16,8 @@ first message on its input, and answers as the message says:
   (the owner's screenshot of 2026-11-11: the chat showed both);
 - ``talk with me``: an init line, a second's pause, an answer and a ``result``; then the same for each message that
   comes on its input, taken in first (item 1076: a run the owner holds waits for their next message);
+- ``make a short plan``: a call of ``finish`` that succeeded with a numbered plan as text and showed no page, then the
+  same finish again when Dot's note says to call it again (item 2581: the run ends partly done);
 - ``needs a code``: an init line, then a call of ``finish`` that did not succeed and needs a code from the owner, and
   a ``result`` (item 1076);
 - ``slow command``: an init line, then a call of ``shell`` that sleeps before it writes ``late.txt`` in the workspace,
@@ -87,6 +89,8 @@ FLOOR: int = 53_000
 
 # The answer of the last result the stand-in said, which a note of Dot's telling it to finish is answered with.
 LAST_ANSWER: str = ""
+# The plan ``make a short plan`` answers with, as text.
+PLAN_TEXT: str = "Plan:\n1. Pack.\n2. Move.\n3. Unpack."
 
 
 def _say(item: dict[str, object]) -> None:
@@ -338,6 +342,16 @@ async def _work(
                         "session_id": SESSION,
                     }
                 )
+            return
+        if "make a short plan" in said:
+            # Item 2581: a plan asked for and answered as text, with no page; a note that says to call finish again is
+            # answered with the same answer (:func:`_answer_notes`).
+            global LAST_ANSWER
+            LAST_ANSWER = PLAN_TEXT
+            _step([("tool_use", f"mcp__{door}__finish")], "tool_use")
+            await client.call_tool("finish", {"answer": PLAN_TEXT, "success": True})
+            _step([("text", "")], "end_turn")
+            _say({"type": "result", "subtype": "success", "is_error": False, "result": "", "session_id": SESSION})
             return
         if "needs a code" in said:
             _step([("tool_use", f"mcp__{door}__finish")], "tool_use")

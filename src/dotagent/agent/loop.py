@@ -82,6 +82,7 @@ from dotagent.agent.limits import (
     limits_of,
 )
 from dotagent.agent.loop_state import KeptLoopState, LoopState, load_loop_state, remember_loop_state
+from dotagent.agent.owed import OwedCheck, emit_outcome_reminder, missing_of, outcome_note, waits_on_owner
 from dotagent.agent.peers import peers_note
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picked_groups, picks_event_data, with_picks
 from dotagent.agent.plan import (
@@ -3763,7 +3764,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     plan_handed: bool = False if restored is None else restored.plan_handed
     failure_reminded: bool = False
     paths_reminded: bool = False
-    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096).
+    # Whether the run was sent back once for acts no call of it was seen to hold (item 2096), or for an outcome the
+    # owner's request owes that its record does not show delivered (item 2581): one reminder for both.
     evidence_reminded: bool = False
     # The step of the newest reminder of the goal (weak tier); 0 before the first.
     reminded_at: int = 0
@@ -4566,6 +4568,22 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 if not agent.inbox.asks():
                     return run_end(agent, history, goal, _with_restated(restating, recorded), facts)
                 continue
+            # An outcome the owner's request owes and the record does not show delivered (item 2581) sends the finish
+            # back once, with the same budget as the acts above: one reminder in all. The end itself is assessed where
+            # the run's end is stored, so a run that does not deliver after it ends partly done.
+            if (
+                ended.status == "done"
+                and not evidence_reminded
+                and not waits_on_owner(ended.needs, ended.owner_questions)
+            ):
+                undelivered: tuple[OwedCheck, ...] = await missing_of(runtime.store, run.id)
+                if undelivered:
+                    evidence_reminded = True
+                    nudges = 0
+                    watch = clear_window(watch)
+                    history.append(await _stored_note(agent, outcome_note(undelivered)))
+                    await emit_outcome_reminder(runtime.bus, run.id, undelivered)
+                    continue
             if unclosed and checker is not None and not plan_handed:
                 # The reminder bound is spent. Goal mode's checker takes the finish; an open plan still blocks a
                 # finish the checker does not accept, and one more finish with steps open reaches the progress stop.

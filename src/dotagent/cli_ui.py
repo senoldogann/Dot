@@ -698,6 +698,7 @@ class TerminalUi:
             "blocked": f"run {before} was blocked",
             "failed": f"run {before} failed",
             "unverified": f"run {before} ended not verified",
+            "partial": f"run {before} ended partly done",
             "unaccepted": f"the goal check did not accept the end of run {before}",
             "stopped": f"you stopped run {before}",
             "continued": f"you said to continue run {before}",

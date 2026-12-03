@@ -136,6 +136,13 @@ def test_the_keys_are_made_once_private_and_reused(tmp_path: Path) -> None:
             task_notice("A task is not verified", "run-1", "failed"),
         ),
         (
+            # Item 2581: a run that ended partly done says so, not "failed".
+            "run_finished",
+            {"status": "failed", "end_reason": "partial", "result": "1. Pack.", "needs": ""},
+            None,
+            task_notice("A task is partly done", "run-1", "failed"),
+        ),
+        (
             "run_finished",
             {"status": "failed", "goal_blocked": True, "result": "private obstacle"},
             None,

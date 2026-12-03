@@ -112,6 +112,9 @@ def test_only_the_newest_run_of_a_thread_that_the_daemon_cut_off_can_be_resumed(
     failed: RunRecord = _run("failed", "the report was not written", UI_SOURCE, None)
     assert handoff_of(blocked) == "blocked" and can_resume(blocked, "run_1")
     assert handoff_of(failed) == "failed" and can_resume(failed, "run_1")
+    # A run that ended partly done (item 2581) is handed on as such: Continue tells the next run what is missing.
+    partial: RunRecord = failed.model_copy(update={"result": "1. Pack.", "end_reason": "partial"})
+    assert handoff_of(partial) == "partial" and can_resume(partial, "run_1")
     assert not resumes_on_start(failed, "run_1", [])
     assert not can_resume(RESTARTED, "run_2")
     assert not can_resume(_run("failed", RESULT_RESTARTED, UI_SOURCE, "run_0"), "run_1")

@@ -27,6 +27,7 @@ _ENDINGS: dict[str, str] = {
     "goal_check_refused": "hedef kontrolü kabul etmedi",
     "goal_check_unavailable": "hedef kontrolü çalışmadı",
     "unverified": "doğrulanamadı",
+    "partial": "kısmen bitti",
     "stalled": "ilerleme bekçisi durdurdu",
     "limit": "süre ya da token sınırı",
     "empty_replies": "model boş yanıt verdi",

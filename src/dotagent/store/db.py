@@ -50,7 +50,7 @@ from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
 from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs, uses_of_schedules
 from dotagent.store.daily import DailyMetric, read_day
-from dotagent.store.endings import RESULT_RESTARTED, classify_ending
+from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
 from dotagent.store.models import (
@@ -4359,32 +4359,38 @@ class Store:
     @_writing
     async def finish_run(self, run_id: str, status: RunStatus, result: str) -> bool:
         """End a run that has not ended; whether it did (item 1045: an end is never written over another)."""
-        ended: bool = await self._set_end(run_id, status, result, time.time())
+        ended: bool = await self._set_end(run_id, status, result, time.time(), classify_ending(status, result))
         await self._db.commit()
         return ended
 
     async def end_run(self, run_id: str, status: RunStatus, result: str, data: JsonObject) -> EventRecord | None:
-        """Store how run ``run_id`` ended: its status and result, the scores of the notes it was handed
-        (:meth:`close_memory_uses`) and its ``run_finished`` event with ``data``, which is returned. One transaction:
-        all of it is stored or none, so an end stored here never lacks the event that tells of it. The time of the end
-        is taken once the transaction holds the write lock, as :meth:`finish_run` takes it. A run that ended already
-        (closed as its command's process seemed gone, by the daemon's start, by an end stored late) keeps that end:
-        nothing is stored and ``None`` is returned (item 1045), so no run has two ends nor its notes scored twice."""
+        """Store how run ``run_id`` ended (:meth:`end_run_as`), with the reason the status and the result tell."""
+        return await self.end_run_as(run_id, status, result, data, classify_ending(status, result))
+
+    async def end_run_as(
+        self, run_id: str, status: RunStatus, result: str, data: JsonObject, reason: Ending
+    ) -> EventRecord | None:
+        """Store how run ``run_id`` ended: its status and result, the reason given by the code that ended it (item 2581:
+        ``partial`` is never read from the answer), the scores of the notes it was handed (:meth:`close_memory_uses`)
+        and its ``run_finished`` event with ``data``, which is returned. One transaction: all of it is stored or none,
+        so an end stored here never lacks the event that tells of it, nor the assessment of the outcomes it owed that
+        ``data`` holds. The time of the end is taken once the transaction holds the write lock, as :meth:`finish_run`
+        takes it. A run that ended already (closed as its command's process seemed gone, by the daemon's start, by an
+        end stored late) keeps that end: nothing is stored and ``None`` is returned (item 1045), so no run has two ends
+        nor its notes scored twice."""
 
         async def statements() -> EventRecord | None:
             now: float = time.time()
-            if not await self._set_end(run_id, status, result, now):
+            if not await self._set_end(run_id, status, result, now, reason):
                 return None
             await self._score_memory_uses(run_id, status)
             return await self._insert_event(run_id, now, "run_finished", data)
 
         return await self._unit(statements)
 
-    async def _set_end(self, run_id: str, status: RunStatus, result: str, now: float) -> bool:
+    async def _set_end(self, run_id: str, status: RunStatus, result: str, now: float, reason: Ending) -> bool:
         """Write the end of a run that has not ended, including one already marked ``ending``; whether it was written.
-        The reason is stored beside the text, from the same reading :func:`classify_ending` uses, so a later edit of
-        the words does not change what the end was."""
-        reason: str = classify_ending(status, result)
+        The reason is stored beside the text, so a later edit of the words does not change what the end was."""
         cursor = await self._db.execute(
             "UPDATE runs SET status = ?, result = ?, finished_at = ?, end_reason = ?"
             f" WHERE id = ? AND status IN ({_OCCUPIED_SQL})",
@@ -6679,6 +6685,11 @@ class Store:
         )
         await self._db.commit()
         return page
+
+    async def shown_page_ids(self, run_id: str) -> frozenset[str]:
+        """The ids of the pages run ``run_id`` showed, as their rows keep them (item 2581's receipts of a page)."""
+        rows = await self._all("SELECT id FROM shown_pages WHERE run_id = ?", (run_id,))
+        return frozenset(str(row["id"]) for row in rows)
 
     async def get_shown_page(self, page_id: str) -> ShownPage:
         row = await self._one("SELECT * FROM shown_pages WHERE id = ?", (page_id,))

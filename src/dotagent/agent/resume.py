@@ -149,6 +149,7 @@ type HandOff = Literal[
     "blocked",
     "failed",
     "unverified",
+    "partial",
     "unaccepted",
     "stopped",
     "continued",
@@ -169,6 +170,11 @@ _HANDOFF_TEXT: dict[HandOff, str] = {
     "unverified": (
         "The run that worked on this goal ended not verified: it made an act that no call of it was seen to hold "
         "(its answer lists them). Look at each before you build on it."
+    ),
+    "partial": (
+        "The run that worked on this goal ended partly done: its answer stands, and an outcome the owner asked for "
+        "was not delivered (a plan or a ranked list they asked for was not shown as a page). Deliver it before you "
+        "finish."
     ),
     "unaccepted": (
         "The run that worked on this goal ended not verified: the goal check did not accept its end, or could not "
@@ -252,6 +258,8 @@ def handoff_of(run: RunRecord) -> HandOff | None:
         ending: Ending = classify_ending(run.status, run.result, run.end_reason)
         if ending == "unverified":
             return "unverified"
+        if ending == "partial":
+            return "partial"
         return "unaccepted" if ending in NOT_CONFIRMED else "failed"
     stopped: bool = run.status == "cancelled" and classify_ending(run.status, run.result, run.end_reason) in (
         "stopped",

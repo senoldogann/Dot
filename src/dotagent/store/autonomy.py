@@ -11,6 +11,7 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
+from dotagent.agent.owed import ASSESSMENT_KEY, OUTCOME_REMINDER_EVENT, OWED_EVENT
 from dotagent.agent.proof import PROOF_CHECKED_EVENT
 from dotagent.autonomy import REVERTED_EVENT
 from dotagent.autonomy.scorecard import (
@@ -19,6 +20,7 @@ from dotagent.autonomy.scorecard import (
     TaskOutcome,
     TaskSource,
     is_ask,
+    owed_page,
     owner_wait,
     repair_task,
     task_source,
@@ -29,6 +31,7 @@ from dotagent.repair.night import SESSIONS_KEY, RepairSession, read_sessions
 
 _BUSY_TIMEOUT_S: float = 10.0
 _GOAL_CHECK_EVENT: str = "goal_check"
+_FINISHED_EVENT: str = "run_finished"
 
 # Every run of each task, the task itself and the runs it delegated to, however deep, with the task's id.
 _FAMILY: str = """
@@ -53,6 +56,17 @@ _ASKS_SQL: str = (
 )
 _REVERTS_SQL: str = (
     _FAMILY + "SELECT DISTINCT family.root FROM events JOIN family ON family.id = events.run_id WHERE events.kind = ?"
+)
+# The tasks that owed an outcome or were sent back for one (item 2581), and the reason and the assessment their end
+# kept: those two fields alone, so that no words of a run are read.
+_OWED_SQL: str = (
+    _FAMILY + "SELECT DISTINCT events.run_id, events.kind FROM events JOIN family ON family.id = events.run_id"
+    " WHERE family.id = family.root AND events.kind IN (?, ?)"
+)
+_ENDS_SQL: str = (
+    _FAMILY + "SELECT events.run_id, json_extract(events.data, '$.end_reason'), json_extract(events.data, '$.' || ?)"
+    " FROM events JOIN family ON family.id = events.run_id WHERE family.id = family.root AND events.kind = ?"
+    " ORDER BY events.id"
 )
 _FIRST_REVERT_SQL: str = "SELECT MIN(ts) FROM events WHERE kind = ?"
 _KV_SQL: str = "SELECT value FROM kv WHERE key = ?"
@@ -95,6 +109,12 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
                 _filled(_REVERTS_SQL), (*scope, REVERTED_EVENT)
             ).fetchall()
             kept: tuple[object, ...] | None = connection.execute(_KV_SQL, (SESSIONS_KEY,)).fetchone()
+            owed_rows: list[tuple[object, ...]] = connection.execute(
+                _filled(_OWED_SQL), (*scope, OWED_EVENT, OUTCOME_REMINDER_EVENT)
+            ).fetchall()
+            end_rows: list[tuple[object, ...]] = connection.execute(
+                _filled(_ENDS_SQL), (*scope, ASSESSMENT_KEY, _FINISHED_EVENT)
+            ).fetchall()
     except sqlite3.Error as error:
         raise StoreError(
             "the run history could not be read", {"database": str(database), "error": str(error)}
@@ -120,6 +140,12 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
         if wait is not None:
             waits.setdefault(str(root), []).append(wait)
     taken_back: set[str] = {str(root) for (root,) in reverts}
+    owing: set[str] = {str(run_id) for run_id, kind in owed_rows if kind == OWED_EVENT}
+    reminded: set[str] = {str(run_id) for run_id, kind in owed_rows if kind == OUTCOME_REMINDER_EVENT}
+    ends: dict[str, tuple[str | None, JsonValue]] = {
+        str(run_id): (None if reason is None else str(reason), None if kept is None else _data(kept))
+        for run_id, reason, kept in end_rows
+    }
     outcomes: list[TaskOutcome] = []
     for run_id, source, created, status in tasks:
         kind_of: TaskSource | None = task_source(str(source))
@@ -135,6 +161,7 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
                 asks=asked.get(key, 0),
                 reverted=key in taken_back,
                 decision_waits=tuple(waits.get(key, [])),
+                page=owed_page(*ends.get(key, (None, None)), key in reminded) if key in owing else None,
             )
         )
     nights: tuple[RepairSession, ...] = read_sessions(None if kept is None else str(kept[0]))

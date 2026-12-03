@@ -75,6 +75,7 @@ type Ending = Literal[
     "malformed_verdict",
     "unavailable",
     "unverified",
+    "partial",
     "stalled",
     "limit",
     "empty_replies",
@@ -103,6 +104,7 @@ ENDING_LABELS: dict[Ending, str] = {
     "malformed_verdict": "the reviewer returned malformed output",
     "unavailable": "goal check could not run (answer not verified)",
     "unverified": "not verified (an act of the run that no call of it was seen to hold)",
+    "partial": "partly done (an outcome the owner asked for, such as a plan's page, was not delivered)",
     "stalled": "stopped by the progress watchdog",
     "limit": "stopped at its limit of minutes or tokens",
     "empty_replies": "empty replies from the model",
@@ -165,6 +167,13 @@ def goal_check_cause(note: str) -> Ending:
     """The ending of a goal-check note, the same reading :func:`_goal_check_ending` uses under the mark."""
     return _goal_check_ending(f"{GOAL_CHECK_MARK}{note}")
 
+
+# A run that ended partly done (item 2581): its finish claimed success, and an outcome the owner's request owed (a plan
+# asked for, owed as a page) was not delivered after one reminder. It is stored ``failed``, so that nothing that counts
+# ``done`` counts it, with this reason, which only the run's own end writes (``Store.end_run_as``), never read from the
+# answer: the answer is kept whole, and the pages say "Partly done", not "Failed". A schedule does not try it again nor
+# count it toward its switch-off.
+PARTIAL: Ending = "partial"
 
 # Failed ends whose work was not confirmed. A schedule does not try them again, and a page says not verified rather
 # than that the task failed. ``goal_check_unavailable`` is the name stored before ``unavailable``.

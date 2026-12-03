@@ -385,6 +385,34 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   and is not held to it. What the record cannot tell: that a look was careful. A model can read a file back without
   reading what it holds; the goal check, in goal mode, reads the looks against the goal. Nothing is asked or refused
   that was not before, in any approval mode.
+- **What you asked for is owed (item 2581).** A plan or a ranked list you ask for in a task or research run of your own
+  (your chat or `dotx run`; not a schedule's, a helper's or Dot's own) is owed as a page, as the prompt asks (item
+  2575): "bir plan yap", "planı oluştur", "plan ne olmalı", "make a plan", "what should the plan be", "roadmap",
+  "ranked list", "shortlist". The verb alone ("plan the launch", "tatilimi planla") is not read: it tells a run to plan
+  before it acts as often as it asks for a plan. Only your own words are read: not text in quotation marks, a quoted (`>`) or fenced block,
+  a paragraph in brackets (a note a client adds), the attachments or Dot's earlier answers. A request for text wins
+  ("metin olarak", "sayfa yapma", "as plain text", "no page"), and a subscription is no plan ("Claude plan", "plan
+  limit"). As the run starts it writes an `outcome_owed` event: an id, the kind (`page`), that your words set it, the
+  version of the rule and the run whose request set it; it is only ever added to. A run that goes on from another
+  (Continue, a resume) takes over what that run did not deliver, and your words there can withdraw it (a request for
+  text writes `outcome_superseded`). The page is delivered when the run's record has a `page_shown` event (only
+  `show_page` writes one) whose page is a row the same run showed; nothing else is read, no browser, file or command.
+  That proves a page was shown, not that it is a good plan.
+
+  A `finish` with success that has not shown it is sent back once (`outcome_reminder`: show it with `show_page`, then
+  finish with a line that names it), on Dot's own loop and on your Claude plan; that one send-back is shared with the
+  acts above, and a run past its limit, or on OpenCode (which has no send-back), is not sent back. Where the end is
+  stored, in the same write as its `run_finished` event, every run that owes something is assessed, whichever harness
+  ran it and however it ended (its `finish`, a plain reply, the limit, OpenCode's last reply): `run_finished` keeps the
+  assessment (`outcomes`: each outcome held, with the ids of the events that show it, or missing). A run that ended
+  done (not waiting for you, not a part handed back) with a page still missing ends **partly done**: stored `failed`
+  with `end_reason` `partial`, which only that end writes and nothing reads from the answer, and its answer kept whole.
+  The web UI and Dot Next say "Partly done: the plan you asked for was not shown as a page" in amber, not "Failed";
+  the chat list says "partly done" ("Partly done" on the phone while unread); the push says "A task is partly done";
+  Continue goes on with what is missing. A schedule does not try it again, and it does not count toward a schedule's
+  switch-off. A wait for you, a stop, a failure and a part handed back stay as they were, the assessment recorded with
+  them. `dotx autonomy report` counts the plan pages ([Autonomy](autonomy.md#the-autonomy-scorecard)). Nothing is
+  asked or refused that was not before, in any approval mode.
 - A run has no step limit. Outside a chat, `finish` does not end it while the plan has a step that is not done, failed
   or skipped: the run is sent back, up to `stall_limit` times, and then the goal check or the progress stop takes over
   (see [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)). It ends when the model calls `finish` with the plan closed, when the progress watchdog stops it (see

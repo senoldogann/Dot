@@ -22,6 +22,7 @@ from dotagent.agent import manager as manager_module
 from dotagent.agent.attachments import RunInbox
 from dotagent.agent.gate import RunGate
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owed import OutcomeAssessment
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import RunConflict, StoreError
 from dotagent.core.paths import db_path
@@ -33,7 +34,7 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.secrets import hold_filled
 from dotagent.server import UI_SOURCE
-from dotagent.store.endings import RESULT_STOPPED
+from dotagent.store.endings import RESULT_STOPPED, Ending
 from dotagent.store.models import EventRecord, RunRecord, RunStatus, ThreadRecord
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.shell import read_login_env
@@ -73,6 +74,8 @@ class _SteeredAtTheEnd(RunManager):
         pending_questions: int,
         pending_approvals: int,
         wait_noted: bool,
+        given_reason: Ending | None,
+        assessment: OutcomeAssessment | None,
     ) -> bool:
         try:
             self.steer(run.id, "One more thing.", ())
@@ -92,6 +95,8 @@ class _SteeredAtTheEnd(RunManager):
             pending_questions,
             pending_approvals,
             wait_noted,
+            given_reason,
+            assessment,
         )
 
 
@@ -111,6 +116,8 @@ class _StoreFailsAtTheEnd(RunManager):
         pending_questions: int,
         pending_approvals: int,
         wait_noted: bool,
+        given_reason: Ending | None,
+        assessment: OutcomeAssessment | None,
     ) -> bool:
         raise StoreError("the database is locked", {"run_id": run.id})
 
@@ -367,6 +374,8 @@ async def test_the_end_of_a_run_masks_the_secrets_dot_holds_in_its_answer_its_ne
                 pending_questions=0,
                 pending_approvals=0,
                 wait_noted=False,
+                given_reason=None,
+                assessment=None,
             )
             stored: RunRecord = await runtime.store.get_run(run.id)
             finished = await runtime.store.last_event(run.id, "run_finished")

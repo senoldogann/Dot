@@ -81,6 +81,7 @@ from dotagent.agent.loop import AgentRun, RunEnd, RunOpening, RunOutcome, run_ag
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.agent.orders import WorkDesk
+from dotagent.agent.owed import ASSESSMENT_KEY, OutcomeAssessment, assessment_of, declare_owed, owed_ending
 from dotagent.agent.owners import RunOwner, clear_gone_owners, owner_alive
 from dotagent.agent.parking import (
     EXACT_KEY,
@@ -405,6 +406,7 @@ class _LeftEnd:
     result: str
     needs: str
     data: JsonObject
+    reason: Ending
 
 
 class FollowedUp(FrozenModel):
@@ -974,8 +976,8 @@ class RunManager:
         (:meth:`recover`). Returns the number of ends stored."""
         stored: int = 0
         for left in list(self._left_ends.values()):
-            ended: EventRecord | None = await self._runtime.store.end_run(
-                left.run.id, left.status, left.result, left.data
+            ended: EventRecord | None = await self._runtime.store.end_run_as(
+                left.run.id, left.status, left.result, left.data, left.reason
             )
             del self._left_ends[left.run.id]
             if ended is None:
@@ -5196,7 +5198,9 @@ class RunManager:
             ended: EventRecord | None = await self._runtime.store.end_run(run.id, "failed", RESULT_NOT_STARTED, data)
         except DotError as exc:
             log.error("run_end_not_recorded", run_id=run.id, status="failed", error=exc.message, context=exc.context)
-            self._left_ends[run.id] = _LeftEnd(run=run, status="failed", result=RESULT_NOT_STARTED, needs="", data=data)
+            self._left_ends[run.id] = _LeftEnd(
+                run=run, status="failed", result=RESULT_NOT_STARTED, needs="", data=data, reason=ending
+            )
             return
         if ended is not None:
             self._runtime.bus.publish(ended)
@@ -5361,6 +5365,10 @@ class RunManager:
         pending_questions: int = 0
         pending_approvals: int = 0
         wait_noted: bool = False
+        # What the record shows of the outcomes the run owes (item 2581), and the reason its own end gives: ``partial``
+        # when its finish claimed success and an owed outcome was not delivered.
+        assessment: OutcomeAssessment | None = None
+        given_reason: Ending | None = None
         first_words: asyncio.Task[None] | None = None
         work_words: asyncio.Task[None] | None = None
         first_text: asyncio.Task[None] | None = None
@@ -5372,6 +5380,11 @@ class RunManager:
                     raise RunAlreadyEnded("the run ended before it started", {"run_id": run.id})
                 await runtime.bus.emit(
                     run.id, "run_started", {"model": run.model, "parent_run_id": run.parent_run_id}, True
+                )
+                # What the owner's request owes, and what the run it goes on from did not deliver (item 2581), before
+                # any harness takes its first step: each reads it at its end.
+                await declare_owed(
+                    runtime.bus, runtime.store, run, None if opening.resumed is None else opening.resumed.from_run_id
                 )
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
@@ -5395,7 +5408,14 @@ class RunManager:
                 runtime.browsers.unattended(run.thread_id, await self._nobody_watches(run))
                 ended: RunEnd = await run_way(parse_model_ref(run.model).provider)(agent)
                 outcome: RunOutcome = await check_helper_result(agent, runtime.roles, ended.outcome)
+                # The end the run reached is held to the outcomes it owes (item 2581), whichever harness ran it: the
+                # record shows each delivered or not, and a finish with success that left one undelivered ends partly
+                # done. A wait for the owner, a hand-back and every other end stay as they are.
+                assessment = await assessment_of(runtime.store, run.id)
+                given_reason = None if assessment is None else owed_ending(outcome.status, outcome.result, assessment)
                 status, result, needs = outcome.status, outcome.result, outcome.needs
+                if given_reason is not None:
+                    status = "failed"
                 lessons = ended.lessons
                 restated = outcome.restated
                 goal_blocked = outcome.goal_blocked
@@ -5460,6 +5480,8 @@ class RunManager:
                 pending_questions,
                 pending_approvals,
                 wait_noted,
+                given_reason,
+                assessment,
             )
         # Registered before anything awaits, so that a waiter that ``finished`` wakes finds it.
         learns: bool = recorded and not self._stopping and not self._learning_dropped
@@ -5525,6 +5547,8 @@ class RunManager:
         pending_questions: int,
         pending_approvals: int,
         wait_noted: bool,
+        given_reason: Ending | None,
+        assessment: OutcomeAssessment | None,
     ) -> bool:
         """Record the end of the run (:meth:`_record_end`), then release its handle and set ``finished`` whatever
         happens; returns whether the end was recorded. A stop that comes meanwhile waits for the record and stops
@@ -5545,6 +5569,8 @@ class RunManager:
                     pending_questions,
                     pending_approvals,
                     wait_noted,
+                    given_reason,
+                    assessment,
                 )
             )
             # The orders a Stop ends are ended under the same shield: a second stop meanwhile cuts nothing short (the
@@ -5588,6 +5614,8 @@ class RunManager:
         pending_questions: int,
         pending_approvals: int,
         wait_noted: bool,
+        given_reason: Ending | None,
+        assessment: OutcomeAssessment | None,
     ) -> bool:
         """Store how the run ended and tell about it: its waiters are released, the answers that reached its inbox
         (shut by :meth:`_drive`) too late are kept, the status and result are stored with the scores of the notes it
@@ -5600,7 +5628,8 @@ class RunManager:
         held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
         clean: str = truncate_tail(redact_known(result, held), _RESULT_CHARS)
         needed: str = redact_known(needs, held)
-        ending: Ending = classify_ending(status, clean)
+        # The reason the code that ended it gave (item 2581's ``partial``), else the one the status and result tell.
+        ending: Ending = classify_ending(status, clean) if given_reason is None else given_reason
         # Why it ended, in the store's own words (`store/endings.py`), so that a page says the reason without reading it
         # out of the answer (the owner's report of 2026-11-30: a failed run's line said its answer's first heading, and
         # a refusal of the goal check read as a fault of Dot's).
@@ -5620,13 +5649,18 @@ class RunManager:
         if restated:
             # The steps of the replies the answer restates, which the run's page leaves out (item 620).
             data["restated"] = list(restated)
+        if assessment is not None:
+            # What the record showed of the outcomes it owed, bound to this end in the same write (item 2581).
+            data[ASSESSMENT_KEY] = assessment.model_dump(mode="json")
         try:
             await self._keep_answers(run, status, [inbox.get_nowait() for _ in range(inbox.qsize())])
             # Before the end itself: if that write is refused, the row is already ``ending``, not running.
             await runtime.store.mark_run_ending(run.id)
-            ended: EventRecord | None = await runtime.store.end_run(run.id, status, clean, data)
+            ended: EventRecord | None = await runtime.store.end_run_as(run.id, status, clean, data, ending)
         except DotError:
-            self._left_ends[run.id] = _LeftEnd(run=run, status=status, result=clean, needs=needed, data=data)
+            self._left_ends[run.id] = _LeftEnd(
+                run=run, status=status, result=clean, needs=needed, data=data, reason=ending
+            )
             raise
         if ended is None:
             # The run was closed while it worked (its command's process seemed gone): that end stands, and was told
