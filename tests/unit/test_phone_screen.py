@@ -506,8 +506,14 @@ def test_a_held_phones_writes_are_refused_but_its_reads_and_the_take_back() -> N
         assert held_phone_refusal(method, path, False) is None
     assert held_phone_refusal("GET", "/api/runs", True) is None
     assert held_phone_refusal("delete", "/api/phone/lease", True) is None
-    assert held_phone_refusal("POST", "/api/phone/lease/ask_1", True) is None
-    assert held_phone_refusal("POST", "/api/phone/leases", True) is not None
+    # Item 2499: the take back alone, by its method and its whole path; an answer to a handover question is a write.
+    for method, path in (
+        ("POST", "/api/phone/lease/ask_1"),
+        ("POST", "/api/phone/lease"),
+        ("DELETE", "/api/phone/lease/ask_1"),
+        ("POST", "/api/phone/leases"),
+    ):
+        assert held_phone_refusal(method, path, True) is not None, (method, path)
 
 
 def test_a_held_phone_still_keeps_its_alert_tokens_and_answers_dots_asks_but_not_the_owners_choices() -> None:

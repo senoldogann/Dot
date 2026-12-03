@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
+| [2499](2499.md) | done | 2026-12-02 | A held phone's take back is exempted by its method and its whole path |
 | [2498](2498.md) | done | 2026-12-02 | A kept payment's yes is proven before the work is carried on |
 | [2497](2497.md) | done | 2026-12-02 | Settings › Phone loads its iPhone, handover and payments cards each on its own |
 | [2496](2496.md) | done | 2026-12-02 | The notice of free mode switched on from a phone says a payment is still asked |
