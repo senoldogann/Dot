@@ -73,6 +73,20 @@ extension DaemonAPI {
         try await get("/api/schedules/results", query: [URLQueryItem(name: "days", value: String(days))])
     }
 
+    /// The schedules whose runs keep finding nothing new, each with the watched source offered (item 2362).
+    public func idleSchedules() async throws(DaemonRequestError) -> [IdleSchedule] { try await get("/api/schedule-offers", query: []) }
+
+    /// Takes the offer of item 2362: the schedule watches the source offered, everything else of it kept; 409 when
+    /// there is no offer for it now.
+    public func watchIdleSchedule(_ id: String) async throws(DaemonRequestError) -> ScheduleView {
+        try await send("POST", "/api/schedule-offers/\(id)/watch", body: nil)
+    }
+
+    /// Dismisses the offer of item 2362 for the schedule: it is not made again.
+    public func dismissIdleSchedule(_ id: String) async throws(DaemonRequestError) {
+        try await sendVoid("POST", "/api/schedule-offers/\(id)/dismiss", body: nil)
+    }
+
     public func setSchedule(_ id: String, enabled: Bool) async throws(DaemonRequestError) -> ScheduleView {
         try await send("POST", "/api/schedules/\(id)/\(enabled ? "enable" : "disable")", body: nil)
     }

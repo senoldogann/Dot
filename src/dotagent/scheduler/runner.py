@@ -83,6 +83,7 @@ from dotagent.scheduler.history import (
     history_digest,
     with_owner_wait,
 )
+from dotagent.scheduler.idle import note_end
 from dotagent.scheduler.metrics import metrics_path, roll_up
 from dotagent.scheduler.notices import BY_HAND_LEVEL, notify_level, said_nothing_new, tells
 from dotagent.scheduler.owner_wait import owner_wait_of
@@ -1842,6 +1843,18 @@ class Scheduler:
                     error=exc.message,
                     context=exc.context,
                 )
+            if not by_hand:
+                # Whether it found nothing new, and what it read, for the offer to watch a source instead (item 2362).
+                try:
+                    await note_end(self._runtime.store, schedule_id, finished)
+                except DotError as exc:
+                    log.error(
+                        "schedule_idle_end_not_written",
+                        schedule_id=schedule_id,
+                        run_id=run_id,
+                        error=exc.message,
+                        context=exc.context,
+                    )
             try:
                 if finished.status == "failed" and failed_in_row is not None:
                     await self._stop_if_failing(schedule_id, failed_in_row)

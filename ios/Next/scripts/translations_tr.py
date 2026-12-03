@@ -20,6 +20,13 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2362: the offer to run a schedule only when its source changed.
+    "This routine found nothing new in %lld of its last %lld tasks; run it only when something changes?": "Bu zamanlama son %2$lld çalışmasında %1$lld kez yeni bir şey bulmadı; yalnızca bir şey değişince çalışsın mı?",
+    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır.",
+    "Each time, Dot first reads, with no model: %@. It runs only when something there changed.": "Dot her seferinde önce, model kullanmadan şuraya bakar: %@. Yalnızca orada bir şey değiştiyse çalıştırır.",
+    "Nothing changes until you choose.": "Siz seçmeden hiçbir şey değişmez.",
+    "Run only when it changes": "Yalnızca değişince çalışsın",
+    "“%@” now runs only when something changed.": "“%@” artık yalnızca bir şey değişince çalışacak.",
     # Item 2432: the strip of the pictures a run made, under its answer.
     "A picture Dot made": "Dot'un yaptığı resim",
     "Pictures Dot made": "Dot'un yaptığı resimler",

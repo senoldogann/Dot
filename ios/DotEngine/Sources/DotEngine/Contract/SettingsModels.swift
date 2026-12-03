@@ -286,6 +286,34 @@ public struct UsageView: Codable, Sendable, Hashable {
     }
 }
 
+/// The offer to run a schedule only when something changed (item 2362), of `GET /api/schedule-offers`: `quiet` of its
+/// last `looked` runs found nothing new, and `sources` would wake it: `mail` (`kind` `mail`) or the pages its runs
+/// opened (`kind` `page`).
+public struct IdleSchedule: Codable, Sendable, Hashable, Identifiable {
+    public let scheduleId: String
+    public let name: String
+    public let quiet: Int
+    public let looked: Int
+    public let sources: [String]
+    public let kind: String
+
+    public var id: String { scheduleId }
+
+    public init(scheduleId: String, name: String, quiet: Int, looked: Int, sources: [String], kind: String) {
+        self.scheduleId = scheduleId
+        self.name = name
+        self.quiet = quiet
+        self.looked = looked
+        self.sources = sources
+        self.kind = kind
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, quiet, looked, sources, kind
+        case scheduleId = "schedule_id"
+    }
+}
+
 /// What runs came to beside what they cost (item 2139): `results` of `GET /api/usage` (no `scheduleId`) or a schedule's
 /// of `GET /api/schedules/results`. `verified` ended done; `quiet` firings started no run, their watched sources
 /// unchanged (item 2138), and `savedTokens` is what those would have spent at the runs' mean.

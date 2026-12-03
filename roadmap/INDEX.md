@@ -102,6 +102,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2365](2365.md) | done | 2026-12-01 | A `[phone] wda_urls` address that writes out port 443 or 80 no longer closes the whole web |
 | [2364](2364.md) | done | 2026-12-01 | A command in the sandbox cannot reach an iPhone through usbmuxd |
 | [2363](2363.md) | done | 2026-12-01 | Dot's browser loads no extension while the iPhone is on |
+| [2362](2362.md) | done | 2026-12-03 | A schedule whose runs keep finding nothing new is offered to run only when its source changed |
 | [2361](2361.md) | done | 2026-12-01 | A schedule a run makes can watch its sources, and a run can set what one watches |
 | [2360](2360.md) | done | 2026-12-01 | The language switch test runs without the service worker |
 | [2359](2359.md) | done | 2026-12-01 | Prepared posts are drafts to share, and a Social Media bot drafts them daily |

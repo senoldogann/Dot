@@ -103,6 +103,27 @@ func resultsWords(_ results: RunResults, locale: Locale) -> String {
     return parts.joined(separator: " · ")
 }
 
+/// What the offer of item 2362 says of a schedule's runs, as the web's Schedules page says it (pure).
+func idleOfferWords(_ offer: IdleSchedule) -> String {
+    String(
+        localized: "This routine found nothing new in \(offer.quiet) of its last \(offer.looked) tasks; run it only when something changes?",
+        comment: "Schedules: the offer to run a schedule only when its source changed; runs that found nothing new, of the last ones")
+}
+
+/// What the sources an offer names are read as first, with no model (item 2362, pure): the mail the tasks read, or the
+/// pages they opened.
+func idleSourceWords(_ offer: IdleSchedule) -> String {
+    if offer.kind == "mail" {
+        return String(
+            localized: "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.",
+            comment: "Schedules: what the offered mail source reads before a run")
+    }
+    let pages: String = offer.sources.joined(separator: ", ")
+    return String(
+        localized: "Each time, Dot first reads, with no model: \(pages). It runs only when something there changed.",
+        comment: "Schedules: what the offered pages are read as before a run; the argument is their addresses")
+}
+
 /// The watched sources a box holds (item 2138), one a line, blank lines left out (pure).
 func watchedSources(_ text: String) -> [String] {
     text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -159,6 +180,8 @@ struct SchedulesPage: View {
     @State private var history: ScheduleView?
     /// Each schedule's runs of the last seven days by its id (item 2139), read with the list.
     @State private var results: [String: RunResults] = [:]
+    /// The offers to run a schedule only when something changed (item 2362), read with the list.
+    @State private var offers: [IdleSchedule] = []
     @Environment(\.locale) private var locale: Locale
 
     var body: some View {
@@ -183,6 +206,15 @@ struct SchedulesPage: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         if let mac = model.macName {
                             Label(mac, systemImage: "laptopcomputer").textRole(.footnote).foregroundStyle(Tone.secondary).padding(.horizontal, Space.xs)
+                        }
+                        let shown: [IdleSchedule] = offers.filter { offer in schedules.contains { $0.id == offer.scheduleId } }
+                        if !shown.isEmpty {
+                            GroupedSection(
+                                header: String(localized: "Run only when something changed", comment: "Schedules: the section of the offers to watch a source"),
+                                footer: String(localized: "Nothing changes until you choose.", comment: "Schedules: an offer changes no schedule by itself")
+                            ) {
+                                ForEach(shown) { offer in offerRow(offer) }
+                            }
                         }
                         GroupedSection(header: nil, footer: scope.makesNew ? nil : chatsWords) {
                             ForEach(schedules) { schedule in row(schedule) }
@@ -277,6 +309,50 @@ struct SchedulesPage: View {
         .frame(minHeight: Metric.rowWithDescription)
     }
 
+    /// An offer of item 2362: what the schedule's runs found, what it would look at first, and the two buttons.
+    private func offerRow(_ offer: IdleSchedule) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text(offer.name).textRole(.body).foregroundStyle(Tone.text)
+            Text(idleOfferWords(offer)).textRole(.footnote).foregroundStyle(Tone.text).fixedSize(horizontal: false, vertical: true)
+            Text(idleSourceWords(offer)).textRole(.footnote).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: Space.s) {
+                Button(String(localized: "Run only when it changes", comment: "Schedules: takes the offer to watch a source")) { Task { await watchIdle(offer) } }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("schedules.idle.watch")
+                Button(String(localized: "Dismiss", comment: "Schedules: dismisses the offer to watch a source")) { Task { await dismissIdle(offer) } }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("schedules.idle.dismiss")
+            }
+            .disabled(switching.contains(offer.scheduleId))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.groupedGutter).padding(.vertical, Space.s)
+    }
+
+    private func watchIdle(_ offer: IdleSchedule) async {
+        switching.insert(offer.scheduleId)
+        switch await model.write({ api throws(DaemonRequestError) in try await api.watchIdleSchedule(offer.scheduleId) }) {
+        case .success(let saved):
+            replace(saved)
+            offers.removeAll { $0.id == offer.id }
+            problem = nil
+            said = String(localized: "“\(offer.name)” now runs only when something changed.", comment: "Schedules: an offer was taken; the argument is its name")
+        case .failure(let box): problem = box.failure
+        }
+        switching.remove(offer.scheduleId)
+    }
+
+    private func dismissIdle(_ offer: IdleSchedule) async {
+        switching.insert(offer.scheduleId)
+        switch await model.write({ api throws(DaemonRequestError) in try await api.dismissIdleSchedule(offer.scheduleId) }) {
+        case .success:
+            offers.removeAll { $0.id == offer.id }
+            problem = nil
+        case .failure(let box): problem = box.failure
+        }
+        switching.remove(offer.scheduleId)
+    }
+
     private func load() async {
         let read: Loadable<[ScheduleView]> = await model.read { api throws(DaemonRequestError) in try await api.schedules() }
         guard case .loaded(let all) = read else {
@@ -288,6 +364,13 @@ struct SchedulesPage: View {
         switch await model.write({ api throws(DaemonRequestError) in try await api.scheduleResults(days: 7) }) {
         case .success(let week): results = Dictionary(uniqueKeysWithValues: week.compactMap { entry in entry.scheduleId.map { ($0, entry) } })
         case .failure(let box): problem = box.failure
+        }
+        // The offers (item 2362) are read on their own; a Mac from before them has none to make, which is no problem.
+        switch await model.read({ api throws(DaemonRequestError) in try await api.idleSchedules() }) {
+        case .loaded(let found): offers = found
+        case .failed(.daemonTooOld): offers = []
+        case .failed(let failure): problem = failure
+        case .loading: break
         }
     }
 

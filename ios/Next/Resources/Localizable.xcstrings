@@ -6378,7 +6378,7 @@
       }
     },
     "Dismiss": {
-      "comment": "Ask dock: lets an ask that ended go\nVoiceOver: the ✕ that closes a notice",
+      "comment": "Ask dock: lets an ask that ended go\nSchedules: dismisses the offer to watch a source\nVoiceOver: the ✕ that closes a notice",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7667,6 +7667,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her rol, kendisine bir model seçilmedikçe inceleme modelinde çalışır."
+          }
+        }
+      }
+    },
+    "Each time, Dot first reads, with no model: %@. It runs only when something there changed.": {
+      "comment": "Schedules: what the offered pages are read as before a run; the argument is their addresses",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot her seferinde önce, model kullanmadan şuraya bakar: %@. Yalnızca orada bir şey değiştiyse çalıştırır."
+          }
+        }
+      }
+    },
+    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.": {
+      "comment": "Schedules: what the offered mail source reads before a run",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır."
           }
         }
       }
@@ -13593,6 +13615,17 @@
         }
       }
     },
+    "Nothing changes until you choose.": {
+      "comment": "Schedules: an offer changes no schedule by itself",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siz seçmeden hiçbir şey değişmez."
+          }
+        }
+      }
+    },
     "Nothing connected yet": {
       "comment": "Connect apps: no service is connected",
       "localizations": {
@@ -17276,8 +17309,19 @@
         }
       }
     },
+    "Run only when it changes": {
+      "comment": "Schedules: takes the offer to watch a source",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca değişince çalışsın"
+          }
+        }
+      }
+    },
     "Run only when something changed": {
-      "comment": "Schedule edit: the watched sources",
+      "comment": "Schedule edit: the watched sources\nSchedules: the section of the offers to watch a source",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -21709,6 +21753,23 @@
         }
       }
     },
+    "This routine found nothing new in %lld of its last %lld tasks; run it only when something changes?": {
+      "comment": "Schedules: the offer to run a schedule only when its source changed; runs that found nothing new, of the last ones",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This routine found nothing new in %1$lld of its last %2$lld tasks; run it only when something changes?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu zamanlama son %2$lld çalışmasında %1$lld kez yeni bir şey bulmadı; yalnızca bir şey değişince çalışsın mı?"
+          }
+        }
+      }
+    },
     "This task read web pages or messages others wrote": {
       "comment": "Handover sheet: the task read outside content",
       "localizations": {
@@ -25975,6 +26036,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” şimdi çalışıyor; sohbetinde görebilirsin."
+          }
+        }
+      }
+    },
+    "“%@” now runs only when something changed.": {
+      "comment": "Schedules: an offer was taken; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” artık yalnızca bir şey değişince çalışacak."
           }
         }
       }

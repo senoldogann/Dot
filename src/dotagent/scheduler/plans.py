@@ -10,6 +10,7 @@ from dotagent.core.types import FrozenModel
 from dotagent.llm.router import parse_model_ref
 from dotagent.scheduler import DAEMON_NOTE
 from dotagent.scheduler.command import command_goal
+from dotagent.scheduler.idle import forget_idle
 from dotagent.scheduler.precheck import ready_check
 from dotagent.scheduler.timing import (
     Timing,
@@ -302,6 +303,7 @@ async def remove_schedule(store: Store, schedule_id: str) -> ScheduleRecord:
     record: ScheduleRecord = await store.get_schedule(schedule_id)
     await store.delete_schedule(schedule_id)
     await forget_state(store, schedule_id)
+    await forget_idle(store, schedule_id)
     return record
 
 

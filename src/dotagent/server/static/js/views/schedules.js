@@ -280,6 +280,42 @@ function firingsList(firings) {
   );
 }
 
+/** What the sources an offer names are read as first, with no model (item 2362): the mail the tasks read, or the pages they
+ * opened. */
+function idleSourceWords(offer) {
+  return offer.kind === "mail" ? t("views.schedules.idleLooksAtMail") : t("views.schedules.idleLooksAtPages", { sources: offer.sources.join(", ") });
+}
+
+/** The offer for a schedule whose runs keep finding nothing new (item 2362): what its runs found, the source it would
+ * watch, and the two buttons, one that has it run only when that source changed and one that dismisses the offer. */
+function idleRow(offer, handlers) {
+  const row = setRow({
+    title: el("span", { class: "row-title" }, offer.name),
+    lead: el(
+      "div",
+      { class: "idle-offer-text" },
+      el("div", null, t("views.schedules.idleFoundNothingNew", { quiet: offer.quiet, looked: offer.looked })),
+      el("div", { class: "row-text muted" }, idleSourceWords(offer)),
+    ),
+    control: el(
+      "div",
+      { class: "sched-actions" },
+      el(
+        "button",
+        { class: "btn primary sm", type: "button", "aria-label": t("views.schedules.idleWatchName", { name: offer.name }), onclick: () => handlers.onWatch(offer) },
+        t("views.schedules.idleWatch"),
+      ),
+      el(
+        "button",
+        { class: "btn ghost sm", type: "button", "aria-label": t("views.schedules.idleDismissName", { name: offer.name }), onclick: () => handlers.onDismiss(offer) },
+        t("views.schedules.idleDismiss"),
+      ),
+    ),
+  });
+  row.dataset.idle = offer.schedule_id;
+  return row;
+}
+
 function scheduleRow(view, handlers) {
   const { record, agent } = view;
   const open = handlers.firingsOpen(record.id);
@@ -833,6 +869,8 @@ function mountList(root, ctx) {
   let views = null;
   // Each schedule's results of the last week by its id (item 2139).
   let results = new Map();
+  // The offers to run a schedule only when something changed (item 2362).
+  let offers = [];
   // The schedules whose Firings are open: they stay open, and are read again, as the list is painted again.
   const openFirings = new Set();
   const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
@@ -886,6 +924,16 @@ function mountList(root, ctx) {
       resultsOf: (id) => results.get(id),
     };
     const sections = [];
+    if (thread === "" && offers.length > 0) {
+      const offerHandlers = { onWatch: (offer) => attempt(() => watchIdle(offer)), onDismiss: (offer) => attempt(() => dismissIdle(offer)) };
+      sections.push(
+        setSection({
+          title: t("views.schedules.idleTitle"),
+          lead: t("views.schedules.idleLead"),
+          body: setCard(...offers.map((offer) => idleRow(offer, offerHandlers))),
+        }),
+      );
+    }
     if (thread === "") {
       sections.push(
         setSection({
@@ -952,6 +1000,35 @@ function mountList(root, ctx) {
     ctx.navigate(`/runs/${run.id}`);
   }
 
+  // The owner's tap on an offer (item 2362): the schedule watches the source offered, nothing else of it changes.
+  async function watchIdle(offer) {
+    await api.post(`/schedule-offers/${offer.schedule_id}/watch`, null);
+    toast("ok", t("views.schedules.idleWatching", { name: offer.name }));
+    await reload();
+  }
+
+  // A dismissed offer is not made again for that schedule.
+  async function dismissIdle(offer) {
+    await api.post(`/schedule-offers/${offer.schedule_id}/dismiss`, null);
+    offers = offers.filter((shown) => shown.schedule_id !== offer.schedule_id);
+    paint();
+  }
+
+  async function loadOffers(mine) {
+    try {
+      const idle = await api.get("/schedule-offers");
+      if (disposed || mine !== ticket) {
+        return;
+      }
+      offers = idle;
+      paint();
+    } catch (error) {
+      if (!disposed && mine === ticket) {
+        readFailed("readFailed.scheduleOffers", error);
+      }
+    }
+  }
+
   async function reload() {
     const mine = ++ticket;
     try {
@@ -963,6 +1040,8 @@ function mountList(root, ctx) {
       views = fresh;
       results = new Map(week.map((entry) => [entry.schedule_id, entry]));
       paint();
+      // The offers (item 2362) are read on their own: one that cannot be read is said, and leaves the list standing.
+      attempt(() => loadOffers(mine));
       attempt(brief.reload);
       attempt(checkin.reload);
       attempt(initiative.reload);
