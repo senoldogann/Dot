@@ -50,6 +50,7 @@ OPENING: bytes = b": open\n\n"
 RESYNC: bytes = b"event: resync\ndata: {}\n\n"
 # The event of the screencast stream (``GET /runs/{id}/screencast``).
 FRAME_EVENT: str = "frame"
+CAST_IDLE: bytes = b"event: cast_idle\ndata: {}\n\n"
 
 # What the lifecycle stream carries: the moments a client must refetch its lists for (the Activity sections among them:
 # a takeover moves a run between them; a chat's queue and its terminal sessions; the rules), what becomes of the lessons
@@ -131,7 +132,8 @@ async def follow_screencast(ctx: ServerContext, run_id: str) -> AsyncIterator[by
     nobody reads. Ends when the run is over or the daemon starts to stop. The browser is the daemon's, the one the run
     works in, so that the picture and the input from the screen (item 470) come from the same page. While the run holds
     the owner's iPhone (item 2334) the frames are the phone's instead (:func:`phone_frames`), and the browser's again
-    once it gave the phone back."""
+    once it gave the phone back. The existing keep-alive tick also lets the cast signal when its last page closes,
+    without ending the stream: a page opened later can send frames on the same connection."""
     run: RunRecord = await ctx.runtime.store.get_run(run_id)
     phone: PhoneDesk | None = ctx.runtime.phone
 
@@ -141,9 +143,11 @@ async def follow_screencast(ctx: ServerContext, run_id: str) -> AsyncIterator[by
     def holds_phone() -> bool:
         return phone is not None and phone.handover.holder(run_id) is not None
 
+    showing: bool = False
     while going():
         if phone is not None and holds_phone():
             async for chunk in phone_frames(phone, run_id, going):
+                showing = showing or chunk != KEEPALIVE
                 yield chunk
             continue
         async with aclosing(ctx.runtime.browser.screencast(run.thread_id)) as frames:
@@ -152,7 +156,14 @@ async def follow_screencast(ctx: ServerContext, run_id: str) -> AsyncIterator[by
                     return
                 if frame is None and holds_phone():
                     break
-                yield KEEPALIVE if frame is None else encode_frame(frame)
+                if not ctx.runtime.browser.has_cast_tab(run.thread_id):
+                    yield CAST_IDLE if showing else KEEPALIVE
+                    showing = False
+                elif frame is None:
+                    yield KEEPALIVE
+                else:
+                    showing = True
+                    yield encode_frame(frame)
             else:
                 return
 

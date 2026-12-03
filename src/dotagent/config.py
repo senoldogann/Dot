@@ -235,11 +235,21 @@ class ClaudeCodeConfig(FrozenModel):
     shell's PATH and in the usual places. A program that writes no line for ``silence_s`` while none of Dot's tools is
     at work for it is ended, and its run fails. A program that ends before its result with nobody ending it (killed from
     outside, crashed) is started again in the same session and the same run, after 2 s and after 10 s, at most
-    ``continue_cut`` times in a run (item 1581); 0 turns it off, and the run fails as it did."""
+    ``continue_cut`` times in a run (item 1581); 0 turns it off, and the run fails as it did.
+
+    A chat's session that was ``renew_tokens`` or more as its last run ended (its last step's input) is not resumed
+    (item 2474): the next run starts a new one, told Dot's note of the chat's older part, the owner's own words from it
+    within ``seed_owner_tokens`` and the newest whole messages within ``seed_tail_tokens``. The note is written again
+    only once the messages after it come to more than ``summary_rewrite_tokens``; 0 ``renew_tokens`` turns renewal
+    off."""
 
     command: str = Field(min_length=1)
     silence_s: float = Field(gt=0, allow_inf_nan=False)
     continue_cut: int = Field(ge=0)
+    renew_tokens: int = Field(ge=0)
+    seed_tail_tokens: int = Field(ge=1)
+    seed_owner_tokens: int = Field(ge=0)
+    summary_rewrite_tokens: int = Field(ge=1)
 
 
 class AntigravityConfig(FrozenModel):
@@ -591,6 +601,9 @@ class AgentConfig(FrozenModel):
     # A run the owner starts in a chat says its first words at once, then the fast model's line of what it looks at
     # first while its own first step has said nothing yet (item 2018, ``agent/first_words.py``).
     first_words: bool
+    # The live line says what a run the owner started in a chat is doing in a few words of the fast model's, written as
+    # its step changes (item 2555, ``agent/work_words.py``).
+    work_words: bool
     # A chat keeps the instructions it began with, and what they list that changed since is told under the message
     # (item 2268, ``agent/prompt_pin.py``); off, every run's instructions are written from the state of the moment.
     pinned_instructions: bool

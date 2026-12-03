@@ -26,6 +26,7 @@ from dotagent.agent.reaction_words import (
     step_message,
 )
 from dotagent.agent.reactions import note_text
+from dotagent.agent.work_report import WorkReport
 from dotagent.store.models import ReactionName
 
 _LETTERS: str = "abcdefghijklmnopqrstuvwxyz"
@@ -206,6 +207,38 @@ def test_the_steer_event_of_a_note_says_which_kind_it_is_and_that_it_vouches_for
     }
     own: UserInput = _input("Count them again.", None)
     assert steer_event(own, True) == {"text": "Count them again.", "files": []}
+
+
+def test_the_steer_event_of_a_work_orders_note_carries_its_fields_for_the_pages() -> None:
+    """A work order's note to its lead (item 2451): the model reads the note, the pages draw the order from its
+    fields."""
+    report: WorkReport = WorkReport(
+        order_id="wo_1", order_title="Check the export", agent="Scout", ended_as="failed", report="It broke."
+    )
+    sent: UserInput = UserInput(
+        text="[Note from Dot: work order wo_1 ...]\nIt broke.",
+        files=(),
+        question_id=None,
+        vouches=False,
+        said="",
+        reaction="note",
+        of_dot=True,
+        work_report=report,
+    )
+    assert steer_event(sent, False) == {
+        "text": "[Note from Dot: work order wo_1 ...]\nIt broke.",
+        "files": [],
+        "vouches": False,
+        "tainted": False,
+        "reaction": "note",
+        "of_dot": True,
+        "source": "work_report",
+        "order_id": "wo_1",
+        "order_title": "Check the export",
+        "agent": "Scout",
+        "ended_as": "failed",
+        "report": "It broke.",
+    }
 
 
 def test_the_steer_event_of_a_note_that_carries_the_owners_own_words_on_names_them_for_the_page_to_draw() -> None:

@@ -697,6 +697,21 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             raise InvalidValueError("Dot is not an agent to resume", {"agent_id": agent_id})
         return await store.set_agent_paused(agent_id, None)
 
+    @router.post("/agents/{agent_id}/hide")
+    async def hide_agent(agent_id: str) -> AgentRecord:
+        """Hide the agent from the lists (item 2465): its row moves under Hidden. Its schedules, watchers and runs go
+        on, and its asks still reach the owner; Dot is always in sight."""
+        if agent_id == DOT_AGENT_ID:
+            raise InvalidValueError("Dot is not an agent to hide", {"agent_id": agent_id})
+        return await store.set_agent_hidden(agent_id, time.time())
+
+    @router.post("/agents/{agent_id}/unhide")
+    async def unhide_agent(agent_id: str) -> AgentRecord:
+        """Bring a hidden agent back into the lists (item 2465)."""
+        if agent_id == DOT_AGENT_ID:
+            raise InvalidValueError("Dot is not an agent to bring back", {"agent_id": agent_id})
+        return await store.set_agent_hidden(agent_id, None)
+
     @router.post("/agents/{agent_id}/welcome", status_code=201)
     async def welcome_agent(agent_id: str, request: AgentWelcomeRequest) -> RunRecord:
         """Start the first meeting of an agent the owner has just made (item 993): its first message, on the fast model

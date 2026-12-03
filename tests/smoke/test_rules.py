@@ -1026,3 +1026,48 @@ async def test_the_page_uses_no_technical_word_until_the_details_of_a_rule_are_o
             await page.close()
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+@pytest.mark.parametrize(
+    ("label", "endpoint"),
+    [
+        ("Free mode: Dot asks you only before a payment", "/api/policy/free"),
+        ("Keep Dot's commands in a safe box", "/api/shell/sandbox"),
+    ],
+)
+async def test_mac_rules_write_only_when_the_switch_is_activated(
+    runtime: Runtime, client: httpx.AsyncClient, label: str, endpoint: str, width: int
+) -> None:
+    host, port = _address(client)
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page = await _rules_page(browser, host, port, width, "light")
+            await page.locator("details.rule-advanced > summary").click()
+            button = page.get_by_role("switch", name=label)
+            await expect(button).to_be_enabled()
+            lead = page.locator(".set-row").filter(has=button).locator(".set-row-lead")
+            writes: list[str] = []
+            page.on("request", lambda request: writes.append(request.url) if request.method == "PUT" else None)
+            if width < 720:
+                await lead.tap()
+            else:
+                await lead.click()
+            await lead.get_by_text("[policy] free" if endpoint.endswith("/free") else "[shell] sandbox").dblclick()
+            assert await page.evaluate("window.getSelection().toString()")
+            assert writes == []
+            before: str | None = await button.get_attribute("aria-checked")
+            await button.focus()
+            async with page.expect_response(
+                lambda response: response.url.endswith(endpoint) and response.request.method == "PUT"
+            ) as written:
+                if width < 720:
+                    await button.tap()
+                else:
+                    await page.keyboard.press("Space")
+            assert (await written.value).ok
+            await expect(button).to_have_attribute("aria-checked", "true" if before == "false" else "false")
+            assert writes == [f"http://{host}:{port}{endpoint}"]
+        finally:
+            await browser.close()

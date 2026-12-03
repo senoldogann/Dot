@@ -17,6 +17,17 @@ test("a run whose end the goal check did not accept shows not verified, not fail
   assert.equal(isUnverified("failed", "goal_check_unavailable"), true);
 });
 
+test("each cause of a goal check has its own end line (item 2502)", () => {
+  assert.equal(outcomeOf("failed", "", false, "unmet_evidence"), "unmet");
+  assert.equal(outcomeOf("failed", "", false, "provider_refusal"), "refused");
+  assert.equal(outcomeOf("failed", "", false, "malformed_verdict"), "malformed");
+  assert.equal(outcomeOf("failed", "", false, "unavailable"), "unavailable");
+  assert.equal(outcomeOf("failed", "", false, "goal_check_unavailable"), "unavailable");
+  assert.equal(isUnverified("failed", "unmet_evidence"), true);
+  assert.equal(isUnverified("failed", "provider_refusal"), true);
+  assert.equal(outcomeOf("done", "", true, "owner_wait"), "waiting");
+});
+
 test("any other end shows as before", () => {
   assert.equal(outcomeOf("failed", "", false, "failed"), "failed");
   assert.equal(outcomeOf("failed", "", false, null), "failed");

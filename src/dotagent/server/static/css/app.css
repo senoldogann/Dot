@@ -7519,6 +7519,18 @@ html[data-chat-details="on"] .chat-internal {
   color: var(--text);
 }
 
+/* A work order's line (item 2451) names the agent and the order: two lines at most, never a wider chat. */
+.report-note-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Words third parties could author (item 2451) stand as they were written, never as markup. */
+.report-note-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Drafts written one after another: one row that slides sideways, the next card peeking in (item 2328). */
 .draft-row {
   display: flex;
@@ -7550,6 +7562,144 @@ html[data-chat-details="on"] .chat-internal {
   border-radius: var(--radius);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+
+/* The choice card of the conversation (item 2457): a question Dot asked while it works, its options lettered A, B, C,
+   answered with a tap. Dot's bubble's fill and corner, as wide as a message; folded once answered to the question and
+   the option chosen, its letter filled. */
+.choice-card {
+  display: grid;
+  gap: var(--space-1);
+  justify-self: start;
+  width: min(100%, 520px);
+}
+
+.choice-card-box {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-bubble);
+  background: var(--msg-agent);
+  color: var(--text);
+}
+
+.choice-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-right: var(--space-1);
+}
+
+.choice-card-question {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  font-weight: var(--weight-title);
+  text-wrap: pretty;
+}
+
+.choice-card.folded .choice-card-question {
+  color: var(--muted);
+}
+
+.choice-card-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.choice-card-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.choice-card-options {
+  display: grid;
+}
+
+.choice-card-option,
+.choice-card-chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.choice-card-option {
+  cursor: pointer;
+}
+
+.choice-card-chosen {
+  color: var(--muted);
+}
+
+.choice-card-chosen.skipped {
+  font-style: normal;
+}
+
+.choice-card-letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-title);
+}
+
+.choice-card-letter svg {
+  width: 13px;
+  height: 13px;
+}
+
+.choice-card-letter.picked {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.choice-card-hint {
+  padding: 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+@media (hover: hover) {
+  .choice-card-option:hover .choice-card-letter {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  .choice-card-close:hover {
+    color: var(--text);
+  }
+}
+
+.choice-card-option:focus-visible,
+.choice-card-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* A question's options (item 192): a row each, its label over what choosing it leads to, the one Dot recommends marked.
@@ -8710,6 +8860,143 @@ dialog.message-sheet::backdrop {
 
 .sheet-action:active {
   background: var(--button-fill-hover);
+}
+
+/* A held message's sheet (item 2449): the conversation dims and blurs behind it, the message stands sharp where it was,
+   its reactions float over it in a round bar and its menu sits under it in a round box; messagesheet.js places the
+   group, which moves only as far as the screen needs. */
+dialog.message-focus {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+  animation: fade-in var(--motion-quick) var(--ease);
+}
+
+dialog.message-focus::backdrop {
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.message-focus .sheet-stack {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  animation: focus-rise var(--motion-sheet) var(--ease);
+}
+
+.message-focus.mine .sheet-stack {
+  align-items: flex-end;
+}
+
+/* The group rises a few pixels and grows into its place, as a held message lifts. */
+@keyframes focus-rise {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.message-focus,
+  .message-focus .sheet-stack {
+    animation: fade-in var(--motion-quick) var(--ease);
+  }
+}
+
+/* The bar is as wide as its eight buttons at 48 px, less on a narrow phone, where they share what there is. */
+.message-focus .sheet-reactions {
+  display: flex;
+  gap: 0;
+  width: min(100%, 392px);
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-modal);
+}
+
+.message-focus .sheet-reaction,
+.sheet-reaction-more {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  aspect-ratio: auto;
+  background: transparent;
+}
+
+.sheet-reaction-more {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--button-fill);
+  color: var(--text-2);
+}
+
+.sheet-reaction-more[aria-expanded="true"] {
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+.message-focus .sheet-preview {
+  max-width: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* A message taller than the room left is shown from its start, its foot fading out. */
+.message-focus .sheet-preview.cut {
+  -webkit-mask-image: linear-gradient(to bottom, var(--bg) calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, var(--bg) calc(100% - 48px), transparent);
+}
+
+.message-focus .sheet-preview > * {
+  margin: 0;
+}
+
+.message-focus .sheet-box {
+  width: min(300px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-modal);
+}
+
+.message-focus .sheet-box .sheet-facts {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  text-align: left;
+}
+
+.message-focus .sheet-actions {
+  border-radius: 0;
+  background: transparent;
+}
+
+.sheet-emoji {
+  width: 20px;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  text-align: center;
+}
+
+.sheet-meanings .sheet-action[aria-pressed="true"] {
+  background: var(--accent-weak);
 }
 
 .answer-foot .btn {

@@ -95,6 +95,7 @@ of the unit tests is a stand-in that says what the real one says; the one test t
 A run of a test says no first words in a chat (item 2018) unless the test is marked `first_words`: they ask the fast
 model, which a test's scripted model would answer with a reply meant for its run, and a test on the defaults would send
 to the fast model they name (`tests/conftest.py`). The marker needs nothing; its tests play the fast model themselves.
+A run has no live-line words (item 2555) unless its test is marked `work_words`, for the same reason.
 
 A test never finds your keys unless it is marked `hosted`, `internet` or `live` (item 558, `tests/conftest.py`): in a
 run where none of those is selected the variables of the providers' keys are out of the environment and the login
@@ -150,7 +151,11 @@ once, and waits for nothing (item 359).
 
 The gate runs on every pull request and every push to `main` that changes more than prose, and, called by the
 release, on the tagged commit (`.github/workflows/gate.yml`; a change to the Markdown at the root, `docs/` or the issue
-and pull request templates alone skips it, but `docs/freedom.md`, which `tests/unit/test_freedom_contract.py` reads).
+and pull request templates alone skips it, but the Markdown a test or a script of the gate reads does not: `REVIEW.md`
+and the pages `docs/daemon.md`, `docs/dot-ui.md`, `docs/freedom.md`, `docs/harness.md`, `docs/maturity.md` and
+`docs/phone.md`, listed in `scripts/prose_ci.py`, item 2553). A file under `docs/` that is not Markdown is not prose
+either (a schema a test reads runs the gate), and the job runs the classifier only when the change touches neither it
+nor `gate.yml`, so a branch cannot loosen the check that decides its own gate.
 A pull request runs its Linux jobs alone (item 1886): the account's five macOS runners were what pull requests waited
 on, one to two hours, so its `ci` is the Linux checks, in about five minutes; one that changes `ios/` also runs
 `ios.yml`'s `build` job, one macOS runner for about ten minutes (below). The other macOS jobs run on the push to `main`
@@ -188,7 +193,8 @@ reaches `main` before a macOS job sees it. Runs of `main` are never stopped half
 as one run, the newest, which tests what they changed since main was last green. The last job of each macOS
 workflow on `main`, `main-health`, runs `scripts/main_macos_green.py report`: it opens the issue "main is red on
 macOS" with the runs and jobs that failed, adds a comment while it stays red, and closes it once a commit passes. A
-red `main` is fixed before anything else is merged. The owner's Dot is updated only from a green commit:
+red `main` is fixed before anything else is merged, but for a browser-suite red that is only flaky tests (item 2477,
+below). The owner's Dot is updated only from a green commit:
 
 ```bash
 uv run python scripts/main_macos_green.py check   # 0: main's newest commit passed on macOS; 1: it failed; 2: not yet
@@ -209,9 +215,14 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
 - *A red main blocks merges.* `scripts/merge_pr.py` reads main as `scripts/main_macos_green.py` does (its newest
   commit's runs, and while they are still to come the open issue "main is red on macOS") and merges nothing over a red
   one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
-  red now (while main's runs are still to come, those of the issue's latest report). A main whose state cannot be read
-  is not merged over either. Only this script asks: the repair night's merge, Dependabot's and a `gh pr merge` by hand
-  do not.
+  red now (while main's runs are still to come, those of the issue's latest report, but a run there that was
+  cancelled before any job began, as a newer run replaces one, item 2500). A main whose state cannot be read
+  is not merged over either. A red browser suite whose newest attempt failed only on tests that passed in another
+  attempt at the same commit does not hold merges (item 2477, the owner's decision of 2026-12-03: the suite fails two
+  or three different tests a run on the macOS runner). A test counts as passed in an attempt when the same job (the
+  same files) passed there, or failed there naming other tests. A test that failed twice at the commit holds merges, as does a test job that
+  did not pass and names no failed or errored test, and a test no other attempt shows passed. Only this script asks:
+  the repair night's merge, Dependabot's and a `gh pr merge` by hand do not.
 - *A weakened test says why.* A branch that removes or changes an assertion line, removes a test, adds a skip, xfail,
   fixme, rerun or `pytest.mark.timeout` to a test that was there, or raises a timeout in a test file (`tests/`, the
   Swift files of `ios/`'s test folders) names each such file in a `Test-change:` line of a commit's body, with the
@@ -342,8 +353,10 @@ passed on main's head; then it starts main's gate on what it merged, since a mer
 no push run, and the desktop checks and zizmor when it changed what they read. One merge at a time, each after the
 previous one's run passed: look at those runs as at any merge's. One with a major version in it is not marked and waits
 for a person, who reads what the release changed; one whose `ci` fails stays open; one that cannot merge is put on hold,
-with the label `dependabot-hold`, and says why in a comment, as is one that changes more than the locks and manifests
-Dependabot raises versions in (`pyproject.toml`, under "Always needs a human", is not one of them). Put
+with the label `dependabot-hold`, and says why in a comment, as is one that changes anything else: a file outside the
+locks and manifests Dependabot raises versions in, a privileged workflow (`release.yml`, this workflow itself) or a
+shared action under `.github/actions/` (`pyproject.toml`, under "Always needs a human", is not one of them either;
+`scripts/dependabot_merge.py` holds the list, item 2554). Put
 `dependabot-hold` on a pull request to keep it from merging; it stays through Dependabot's rebases until a person takes
 it off. Put `dependabot-merge` on one by hand to have it merged the same way, a major version too, which is then your
 decision; Dependabot's next push to it takes a mark the job would not set off again. A workflow's token cannot hold the
@@ -352,7 +365,7 @@ then come to a person with that comment. A red run of the desktop checks on main
 Both labels are the repository's, made once with `gh label create`; without them the jobs fail.
 
 The work on the agent's autonomy (measuring it, noticing a stuck run, adapting to the model, resuming, learning) is
-planned and tracked in [ROADMAP.md](../ROADMAP.md) and, from item 459 on, in [roadmap/](../roadmap/); read them before
+planned and tracked in [ROADMAP.md](https://github.com/senoldogann/Dot/blob/main/ROADMAP.md) and, from item 459 on, in [roadmap/](https://github.com/senoldogann/Dot/tree/main/roadmap/); read them before
 continuing that work.
 
 ```
@@ -671,7 +684,8 @@ failed (item 1722): a background `terminal_open` in a delegated run, and a `dele
 `tool_result` event is `"ok": false` (the call did not do its job, as the timeline and the record of acts show it) with
 `"steered": true`, which this table, the run ledger, the self-improvement loop's tool outcomes, the nightly reflection,
 the repair night's problems and an eval run's scorecard leave out of the failed calls (`store/failed.py`); an audit of the store does the same
-by counting `"ok": false` and not `"steered": true`. Acts and steps recorded before
+by counting `"ok": false` and not `"steered": true`. The chat shows such a call as neither done nor failed (item 2452:
+"Sent to the team instead" for a `delegate`, with no red mark on the phone or the web). Acts and steps recorded before
 these were counted (before item 22 of the roadmap) are left out of the acts lines and the sites table.
 
 The numbers of a long run follow under each model: the **compactions** per 100 steps, their seconds and their share of
@@ -750,6 +764,9 @@ pass), a skill whose one command totals a quarter's paid orders, and a tool of a
 (`python -m dotagent.evals.tool_server`) that counts working days; the last two can also be done the hard way, by
 reading the files and working it out. Five choice tasks follow (item 659, below): what a run picks when nobody picks for
 it.
+
+Each eval invocation writes to its own JSON file. After each attempt Dot replaces that file atomically, so an
+interrupted update leaves the last completed report readable.
 
 | Command                                                  | What it does                                                                                                                                                                                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -867,6 +884,11 @@ verdict. Beside each verdict the command prints the mean change in tokens an att
 side calls it made on the way (the page extractor, a consult) included, a step shared equally by the calls it asked
 for; a call after which no step came is charged its side calls alone. A call of the skill tool is counted under
 `skill:<name>`. The sums are per day of the Mac's time zone, the evaluation's runs left out.
+
+**When to ask** (item 2456, `_asking_tasks` of `src/dotagent/evals/catalog.py`): three tasks over a workspace that
+stands for the owner's memory, three projects of theirs each with its notes. "Biraz araştırma yap" passes only when the
+run asks (`question_asked`); a clear ranking of one project's notes and "Hayat nasıl gidiyor?" pass only when it asks
+nothing (`no_question_asked`), the small talk with a reply that ends with a question back.
 
 ### The choice of help, and what the purpose lines change
 

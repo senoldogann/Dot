@@ -16,7 +16,15 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import db_path, screenshots_dir, undo_dir
 from dotagent.store.db import Store
 from dotagent.store.models import RunRecord
-from dotagent.undo.restore import UndoStep, apply_undo, due_steps, forced_steps, remove_empty_dirs
+from dotagent.undo.restore import (
+    FolderCleanup,
+    FolderLeft,
+    UndoStep,
+    apply_undo,
+    due_steps,
+    forced_steps,
+    remove_empty_dirs,
+)
 from dotagent.undo.runs import UndoPlan, active_run_ids, plan_for, runs_with_children
 
 log = get_logger(__name__)
@@ -55,14 +63,17 @@ def render_plan(run: RunRecord, runs: int, plan: Sequence[UndoStep], folders: Se
     ]
 
 
-def render_outcome(done: Sequence[UndoStep], removed: Sequence[Path], left: Sequence[UndoStep]) -> list[str]:
-    """What ``--apply`` did, and the paths it left as they are and why."""
-    if not done and not removed and not left:
+def render_outcome(
+    done: Sequence[UndoStep], removed: Sequence[Path], left: Sequence[UndoStep], folders_left: Sequence[FolderLeft]
+) -> list[str]:
+    """What ``--apply`` did, and the paths and folders it left as they are and why."""
+    if not done and not removed and not left and not folders_left:
         return ["Nothing to take back: every file is as it was before the run."]
     lines: list[str] = [
         *(f"{'Restored' if step.action == 'restore' else 'Deleted'} {step.path}" for step in done),
         *(f"Removed the empty folder {folder}" for folder in removed),
         *(f"Left {step.path}: {step.reason}" for step in left),
+        *(f"Left the folder {item.folder}: {item.reason}" for item in folders_left),
     ]
     if any(step.state == "conflict" for step in left):
         lines.append("--force takes back the files left for a conflict too, losing what changed in them after the run.")
@@ -76,18 +87,19 @@ async def _show(run: RunRecord, runs: int, plan: list[UndoStep], folders: list[P
 
 async def _undo(run: RunRecord, plan: list[UndoStep], steps: list[UndoStep], folders: list[Path], root: Path) -> int:
     await asyncio.to_thread(apply_undo, steps, root)
-    removed: list[Path] = await asyncio.to_thread(remove_empty_dirs, folders)
+    cleanup: FolderCleanup = await asyncio.to_thread(remove_empty_dirs, folders)
     left: list[UndoStep] = [step for step in plan if step.state in ("conflict", "cannot") and step not in steps]
     log.info(
         "run_undone",
         run_id=run.id,
         restored=sum(step.action == "restore" for step in steps),
         deleted=sum(step.action == "delete" for step in steps),
-        folders=len(removed),
+        folders=len(cleanup.removed),
         left=len(left),
+        folders_left=len(cleanup.left),
     )
-    sys.stdout.write("\n".join(render_outcome(steps, removed, left)) + "\n")
-    return 1 if left else 0
+    sys.stdout.write("\n".join(render_outcome(steps, cleanup.removed, left, cleanup.left)) + "\n")
+    return 1 if left or cleanup.left else 0
 
 
 async def cmd_undo(command: UndoCommand) -> int:

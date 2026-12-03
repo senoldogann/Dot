@@ -424,6 +424,34 @@ def _switch_job(config: DesktopConfig, env: StepEnv, state: ThreadDesktop, app: 
     )
 
 
+def _sent_unmeasured(index: int, step: Step, effect: Effect, error: DesktopError) -> StepReport:
+    """The report of step ``index``, which went out, when what came after it could not be read (``error``): done and
+    sent, with the checks it made of itself and one uncertain check that says what was not read."""
+    unread: OutcomeCheck = OutcomeCheck(
+        condition="the application in front after the step",
+        status="uncertain",
+        evidence=f"reading it failed: {error.message}",
+        reason="look at the screen before going on, and do not send the step again",
+    )
+    return StepReport(
+        index=index,
+        description=describe_step(step),
+        outcome="done",
+        detail=effect.detail,
+        dispatched="sent",
+        checks=(*effect.checks, unread),
+    )
+
+
+def _unmeasured_stop(index: int, error: DesktopError) -> str:
+    """Why a batch stops after step ``index``, which went out, when the application in front could not be read after
+    it (``error`` says why): the next keys' target is not known."""
+    return (
+        f"step {index} was sent, and the application in front could not be read after it ({error.message}): do not "
+        "send it again; look at the screen before going on"
+    )
+
+
 @dataclass(slots=True)
 class _Front:
     before: int | None
@@ -1145,7 +1173,18 @@ class DesktopSession:
             env = replace(env, expected_pointer=pointer)
             if effect.switched_to is not None:
                 state = memory.targeting(state, effect.switched_to.pid)
-                env = await self._call(partial(_switch_job, self._config, env, state, effect.switched_to))
+                try:
+                    env = await self._call(partial(_switch_job, self._config, env, state, effect.switched_to))
+                except (FailSafeTriggered, DesktopPermissionError):
+                    raise
+                except DesktopError as error:
+                    # The step went out: its report is kept and the batch stops (a review of 2026-11-19), since a
+                    # run told only that the call failed sent the steps again. The batch's application is the one
+                    # the step brought forward, as the thread's target is: the window read after the batch is its.
+                    reports.append(_sent_unmeasured(index, step, effect, error))
+                    stopped = _unmeasured_stop(index, error)
+                    env = replace(env, app=effect.switched_to)
+                    continue
             sights: tuple[OutcomeCheck, ...] = ()
             if step.expect_text is not None:
                 began: float = time.monotonic()
@@ -1171,7 +1210,16 @@ class DesktopSession:
             if index < last:
                 pause: float = self._config.settle_ms / 3000 if effect.opens_ui else _STEP_GAP_S
                 await asyncio.sleep(pause)
-                remeasured: StepEnv = await self._call(partial(_remeasure, env))
+                try:
+                    remeasured: StepEnv = await self._call(partial(_remeasure, env))
+                except (FailSafeTriggered, DesktopPermissionError):
+                    raise
+                except DesktopError as error:
+                    # The step's report is in: the batch stops with it, as the next keys' target is not known. A stop
+                    # the step already gave (what it was expected to show, not seen) stands, and says the same.
+                    _log.warning("desktop_front_unread", step=index, error=error.message)
+                    stopped = stopped if stopped is not None else _unmeasured_stop(index, error)
+                    continue
                 # A step that brought another application forward (a link opened in the browser, a dialog of another
                 # program) leaves the next keys with it: the batch stops where the model can look (item 749). An
                 # ``activate`` step chose the front itself.

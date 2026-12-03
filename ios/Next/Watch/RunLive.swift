@@ -25,6 +25,7 @@ final class LiveFollow {
     }
 
     var state: FeedState { cast?.state ?? screen?.state ?? .idle }
+    var freshFrame: Bool { cast?.freshness.isFresh ?? screen?.freshness.isFresh ?? false }
     var picture: UIView { cast?.picture ?? screen?.picture ?? UIView() }
     var pictureSize: CGSize { cast?.pictureSize ?? screen?.pictureSize ?? CGSize(width: 16, height: 10) }
     var fps: Double { cast?.fps ?? screen?.fps ?? 0 }
@@ -83,8 +84,13 @@ func liveRunFacts(_ chat: ChatProjection?, chosen: String?) -> LiveRunFacts? {
     } else {
         call = view.helpers.first(where: { $0.runId == pick.run })?.step
     }
-    let action: LiveAction? = liveAction(events) ?? call.flatMap { step in
-        step.tool.hasPrefix("browser_") || step.tool.hasPrefix("desktop_") ? LiveAction(call: step) : nil
+    let work: WorkNow? = pick.surface == .desktop ? workNow(of: chat, run: pick.run, stopping: false) : nil
+    let action: LiveAction? = if work == .waitingAway || work == .waitingForYou || work == .queued {
+        nil
+    } else {
+        liveAction(events) ?? (pick.helper != nil && events.isEmpty ? call : nil).flatMap { step in
+            step.tool.hasPrefix("browser_") || step.tool.hasPrefix("desktop_") ? LiveAction(call: step) : nil
+        }
     }
     return LiveRunFacts(
         run: pick.run, surface: pick.surface, active: true, hold: runHold(events), action: action, workCall: call, workWords: words,
@@ -110,9 +116,14 @@ struct LiveFollowModifier: ViewModifier {
         // Only with a daemon to read the picture from: a chat drawn from a fixture (no daemon) shows no player that would
         // wait forever.
         let current: LiveRunFacts? = model.settingsAPI == nil ? nil : liveRunFacts(model.chat(thread), chosen: chosen)
+        let visible: Bool = if let follow, let current, follow.run == current.run, follow.surface == current.surface {
+            showsLiveMiniPlayer(surface: current.surface, active: current.active, freshFrame: follow.freshFrame, action: current.action)
+        } else {
+            false
+        }
         return content
             .overlay(alignment: leading ? .topLeading : .topTrailing) {
-                if let follow, current != nil, !fullScreen {
+                if let follow, visible, !fullScreen {
                     mini(follow, facts: current)
                         .padding(.horizontal, Space.s)
                         .padding(.top, Space.xs)
@@ -139,16 +150,17 @@ struct LiveFollowModifier: ViewModifier {
             }
             .onChange(of: current, initial: true) { _, now in adopt(now) }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { startIfShown() } else { follow?.stop() }
+                if phase == .active { updateFeed() } else { follow?.stop() }
             }
-            .onChange(of: collapsed) { _, _ in startIfShown() }
-            .onChange(of: fullScreen) { _, _ in startIfShown() }
+            .onChange(of: fullScreen) { _, _ in updateFeed() }
+            .onAppear { updateFeed() }
             .onDisappear {
                 if !fullScreen { follow?.stop() }
             }
     }
 
     private func adopt(_ now: LiveRunFacts?) {
+        let previous: LiveRunFacts? = facts
         if let now {
             facts = now
         } else if let last = facts, last.active {
@@ -160,7 +172,9 @@ struct LiveFollowModifier: ViewModifier {
         if let now, follow?.run != now.run || follow?.surface != now.surface {
             follow?.stop()
             follow = LiveFollow(run: now.run, surface: now.surface)
-            startIfShown()
+        }
+        if now?.run != previous?.run || now?.surface != previous?.surface || now?.action != previous?.action {
+            updateFeed()
         }
         // After the follow is made: a run held already (the web's Use it here, this phone before it was reopened) shows
         // Hand back and takes the owner's touches at once.
@@ -183,10 +197,12 @@ struct LiveFollowModifier: ViewModifier {
         }
     }
 
-    /// The picture is read while it shows: the mini player open, or the full screen.
-    private func startIfShown() {
+    /// Keep a browser subscription ready for new frames, even while the preview is hidden or folded.
+    private func updateFeed() {
         guard let follow, let api = model.settingsAPI else { return }
-        if (fullScreen || !collapsed) && scenePhase == .active {
+        let preview: Bool = facts?.active == true
+            && (follow.surface == .browser || facts?.action?.call.tool.hasPrefix("desktop_") == true)
+        if scenePhase == .active && (preview || (fullScreen && facts?.active == true)) {
             follow.start(api: api)
         } else {
             follow.stop()
@@ -260,18 +276,6 @@ struct LiveMiniPlayer: View {
         let height: CGFloat = (width * size.height / max(size.width, 1)).rounded()
         ZStack(alignment: .bottom) {
             PictureHost(picture: follow.picture)
-                .opacity(follow.state == .live ? 1 : 0.5)
-            switch follow.state {
-            case .live:
-                EmptyView()
-            case .stopped, .ended:
-                // Why the picture is not coming, as the full screen says it (where Try again is).
-                Text(feedLine(follow.state, connecting: "", fps: 0, quality: nil))
-                    .textRole(.micro).fontWeight(.medium).foregroundStyle(.white).multilineTextAlignment(.center)
-                    .lineLimit(3).padding(Space.s).frame(maxWidth: .infinity, maxHeight: .infinity)
-            default:
-                ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
             // A shade under the caption only, so the page keeps its own colours.
             LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: UnitPoint(x: 0.5, y: 0.62), endPoint: .bottom)
                 .allowsHitTesting(false)
@@ -372,15 +376,17 @@ struct RunLiveScreen: View {
             : model.macName ?? String(localized: "Your Mac", comment: "Watch: title when the Mac's name is not known")
     }
 
+    private var state: FeedState { facts?.active == false ? .ended : follow.state }
+
     private var status: String {
-        let line: String = feedLine(follow.state, connecting: connecting, fps: follow.fps, quality: follow.screen?.quality)
-        guard follow.state == .live, let host = follow.cast.flatMap({ URL(string: $0.address)?.host() }) else { return line }
+        let line: String = feedLine(state, connecting: connecting, fps: follow.fps, quality: follow.screen?.quality)
+        guard state == .live, let host = follow.cast.flatMap({ URL(string: $0.address)?.host() }) else { return line }
         return "\(line) · \(host)"
     }
 
     var body: some View {
         LiveViewer(
-            title: title, state: follow.state, status: status, connecting: connecting, retry: retry, picture: follow.picture,
+            title: title, state: state, status: status, connecting: connecting, retry: retry, picture: follow.picture,
             pictureSize: follow.pictureSize, control: follow.control.controlling ? follow.control : nil, fitToken: fitToken, menu: menu, close: close
         ) {
             foot
@@ -461,7 +467,7 @@ struct RunLiveScreen: View {
     }
 
     private func retry() {
-        guard let api = model.settingsAPI, follow.state != .ended else { return }
+        guard let api = model.settingsAPI, state != .ended else { return }
         follow.start(api: api)
     }
 }

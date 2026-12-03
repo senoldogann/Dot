@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import re
 import select
 import sys
 import termios
@@ -348,6 +349,16 @@ class PromptReply(FrozenModel):
     decided: ApprovalRecord | None
 
 
+_TERMINAL_CONTROL: re.Pattern[str] = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+_BIDI_CONTROL: re.Pattern[str] = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def _terminal_text(text: str) -> str:
+    """Show terminal and direction controls literally, keeping tabs and normalizing CRLF line breaks."""
+    shown: str = _TERMINAL_CONTROL.sub(lambda match: f"\\x{ord(match.group()):02x}", text.replace("\r\n", "\n"))
+    return _BIDI_CONTROL.sub(lambda match: f"<U+{ord(match.group()):04X}>", shown)
+
+
 def preview_args(args: JsonObject) -> str:
     """One line describing a tool call: the most telling argument first, then the others."""
     ordered: list[str] = [name for name in _PREFERRED_ARGS if name in args]
@@ -356,7 +367,7 @@ def preview_args(args: JsonObject) -> str:
     for name in ordered:
         value: JsonValue = args[name]
         rendered: str = value if isinstance(value, str) else dumps_compact(value)
-        flat: str = " ".join(rendered.split())
+        flat: str = " ".join(_terminal_text(rendered).split())
         parts.append(flat if name == ordered[0] else f"{name}={flat}")
     return truncate_tail(" ".join(parts), _ARG_PREVIEW_CHARS)
 
@@ -415,6 +426,7 @@ class TerminalUi:
         self._out: TextIO = sys.stderr
         self._color: bool = self._out.isatty()
         self._open_line: bool = False
+        self._pending_return: DeltaPayload | None = None
         self._streamed_steps: set[int] = set()
         self._streamed_text: str = ""
         self._delegated: set[str] = set()
@@ -428,9 +440,11 @@ class TerminalUi:
         return self._needs
 
     def _paint(self, text: str, code: str) -> str:
-        return f"\x1b[{code}m{text}\x1b[0m" if self._color else text
+        shown: str = _terminal_text(text)
+        return f"\x1b[{code}m{shown}\x1b[0m" if self._color else shown
 
     def _line(self, text: str) -> None:
+        self._flush_return()
         if self._open_line:
             self._out.write("\n")
             self._open_line = False
@@ -486,6 +500,7 @@ class TerminalUi:
                     self._line(self._paint(f"↳ {event.run_id} · {payload.model}", "36"))
             case "run_finished":
                 if not delegated:
+                    self._flush_return()
                     self._needs = RunFinishedPayload.model_validate(data).needs.strip()
             case "delta":
                 if not delegated:
@@ -590,28 +605,54 @@ class TerminalUi:
 
     def _on_delta(self, delta: DeltaPayload) -> None:
         if delta.kind == "reset":
+            self._flush_return()
             if self._options.stream_text:
                 self._line(self._paint("  … retrying the model call", "2"))
             self._streamed_text = ""
             return
         if delta.kind == "thinking":
             if self._options.show_thinking:
-                self._inline(self._paint(delta.text, "2"))
+                self._stream_delta(delta)
             return
         if self._options.stream_text:
             if delta.step not in self._streamed_steps:
                 self._streamed_steps.add(delta.step)
                 self._streamed_text = ""
             self._streamed_text += delta.text
-            self._inline(delta.text)
+            self._stream_delta(delta)
+
+    def _write_delta(self, delta: DeltaPayload, text: str) -> None:
+        self._inline(self._paint(text, "2") if delta.kind == "thinking" else _terminal_text(text))
+
+    def _flush_return(self) -> None:
+        if self._pending_return is not None:
+            self._write_delta(self._pending_return, "\r")
+            self._pending_return = None
+
+    def _stream_delta(self, delta: DeltaPayload) -> None:
+        """Hold a trailing carriage return until the next chunk tells whether it belongs to a CRLF."""
+        text: str = delta.text
+        pending: DeltaPayload | None = self._pending_return
+        if pending is not None:
+            if pending.kind == delta.kind and pending.step == delta.step:
+                text = "\r" + text
+                self._pending_return = None
+            else:
+                self._flush_return()
+        if text.endswith("\r"):
+            self._pending_return = delta
+            text = text[:-1]
+        if text:
+            self._write_delta(delta, text)
 
     def _on_assistant(self, assistant: AssistantPayload, run_id: str) -> None:
+        self._flush_return()
         if self._open_line:
             self._out.write("\n")
             self._open_line = False
         streamed: bool = run_id not in self._delegated and assistant.step in self._streamed_steps
         if assistant.text.strip() and not streamed:
-            self._line(assistant.text.strip())
+            self._line(_terminal_text(assistant.text).strip())
         if self._options.verbose:
             self._line(
                 self._paint(
@@ -622,7 +663,7 @@ class TerminalUi:
 
     def _on_tool_result(self, result: ToolResultPayload) -> None:
         mark: str = self._paint("✓", "32") if result.ok else self._paint("✗", "31")
-        shown: str = first_line(result.text)
+        shown: str = first_line(_terminal_text(result.text))
         images: str = f" [{len(result.images)} image]" if result.images else ""
         detail: str = f"  {shown}" if shown else ""
         self._line(f"  {mark} {self._paint(f'{result.seconds:.1f}s', '2')}{images}{detail}")
@@ -636,7 +677,7 @@ class TerminalUi:
         if plan.targets:
             self._line(self._paint(f"    ◎ {plan.targets}", "1"))
         for step in plan.steps:
-            self._line(f"    {marks[step.status]} {step.text}")
+            self._line(f"    {marks[step.status]} {_terminal_text(step.text)}")
 
     def _on_limit(self, limit: LimitPayload) -> None:
         reached: LimitReached = LimitReached(

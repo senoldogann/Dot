@@ -466,6 +466,38 @@ async def test_a_denial_or_no_answer_ends_the_call_and_take_back_ends_a_hold() -
     assert ended == [("run_c", "taken_back")] and handover.lease is None
 
 
+async def test_a_hold_whose_time_is_up_ends_as_expired() -> None:
+    """Item 2494: a hold whose time ran out is ended as ``expired`` when the handover next looks (a run's next take, the
+    phone's look at the hold), and one the run's end finds run out is recorded as expired, not done."""
+    clock: _Clock = _Clock()
+    ended: list[tuple[str, LeaseEnd]] = []
+    handover: PhoneHandover = _handover(clock, [], ended)
+    handover.give_idle("run_a", 5)
+    assert await handover.expire() is None and ended == []
+    clock.now = 300.0
+    assert await handover.expire() == "run_a"
+    assert ended == [("run_a", "expired")] and not await handover.end("run_a", "done")
+    handover.give_idle("run_b", 5)
+    clock.now = 900.0
+    assert await handover.end("run_b", "done")
+    assert ended[-1] == ("run_b", "expired")
+
+
+async def test_take_back_between_the_owners_allow_and_the_run_going_on_hands_nothing() -> None:
+    """Item 2494: the owner's Take back after their Allow, before the run that asked went on, is not lost: no hold
+    comes of the Allow."""
+    clock: _Clock = _Clock()
+    asked: list[TakeAsk] = []
+    handover: PhoneHandover = _handover(clock, asked, [])
+    waiting: asyncio.Task[PhoneLease] = asyncio.create_task(handover.ask("run_a", "thr_a", False, 10, 5.0))
+    await asyncio.sleep(0)
+    handover.answer(asked[0].id, True, "phone_1")
+    assert await handover.take_back() is None
+    with pytest.raises(PhoneNotHanded, match="took the iPhone back"):
+        await waiting
+    assert handover.lease is None and handover.waiting is None
+
+
 def test_a_held_phones_writes_are_refused_but_its_reads_and_the_take_back() -> None:
     """Item 2338, the owner's yes of 2026-12-01."""
     for method, path in (("POST", "/api/approvals/a1/decision"), ("PUT", "/api/policy/free"), ("DELETE", "/api/x")):
@@ -474,8 +506,14 @@ def test_a_held_phones_writes_are_refused_but_its_reads_and_the_take_back() -> N
         assert held_phone_refusal(method, path, False) is None
     assert held_phone_refusal("GET", "/api/runs", True) is None
     assert held_phone_refusal("delete", "/api/phone/lease", True) is None
-    assert held_phone_refusal("POST", "/api/phone/lease/ask_1", True) is None
-    assert held_phone_refusal("POST", "/api/phone/leases", True) is not None
+    # Item 2499: the take back alone, by its method and its whole path; an answer to a handover question is a write.
+    for method, path in (
+        ("POST", "/api/phone/lease/ask_1"),
+        ("POST", "/api/phone/lease"),
+        ("DELETE", "/api/phone/lease/ask_1"),
+        ("POST", "/api/phone/leases"),
+    ):
+        assert held_phone_refusal(method, path, True) is not None, (method, path)
 
 
 def test_a_held_phone_still_keeps_its_alert_tokens_and_answers_dots_asks_but_not_the_owners_choices() -> None:

@@ -326,6 +326,13 @@ _INDEPENDENT_ACTIONS: frozenset[str] = frozenset({"set_value", "type", "paste", 
 EXPECT_VALUE_CHARS: int = 80
 
 
+def presses_return(text: str) -> bool:
+    """Whether typing ``text`` presses Return (item 2530): a line break of any kind, ``\\n``, ``\\r\\n`` or a bare
+    ``\\r``, which Dot types as the Return key. The review that judges a typed text and the typing that sends it read
+    a line break by this one test."""
+    return "\n" in text or "\r" in text
+
+
 class Step(BaseModel):
     """One desktop step. Which fields apply depends on ``action``; the others must be left out."""
 
@@ -450,4 +457,4 @@ class Step(BaseModel):
         a line break or a tab presses Return or Tab."""
         if self.action not in _INDEPENDENT_ACTIONS:
             return True
-        return self.text is not None and self.action != "set_value" and any(key in self.text for key in "\n\r\t")
+        return self.text is not None and self.action != "set_value" and (presses_return(self.text) or "\t" in self.text)

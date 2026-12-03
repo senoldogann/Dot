@@ -355,6 +355,7 @@ struct MemoryNoteSheet: View {
                             ListRow(systemImage: nil, title: String(localized: "Edit", comment: "Schedule menu: edit"), description: nil, accessory: .none)
                         }
                         .buttonStyle(RowPressStyle())
+                        .accessibilityIdentifier("memory.note.edit")
                         Button { Task { await run(.pin(note.pinnedAt == nil)) } } label: {
                             ListRow(
                                 systemImage: nil,
@@ -362,10 +363,12 @@ struct MemoryNoteSheet: View {
                                 description: nil, accessory: .none)
                         }
                         .buttonStyle(RowPressStyle())
+                        .accessibilityIdentifier("memory.note.pin")
                         Button { forgetAsked = true } label: {
                             ListRow(systemImage: nil, title: String(localized: "Forget", comment: "Memory: sends a note to the trash"), description: nil, accessory: .none)
                         }
                         .buttonStyle(RowPressStyle())
+                        .accessibilityIdentifier("memory.note.forget")
                     }
                     .disabled(working)
                 }

@@ -201,6 +201,9 @@ class ThreadSummary(FrozenModel):
     # Why the newest run ended as the store keeps it (``end_reason``, item 2096: the pages say "Not verified" for
     # ``unverified``, not "Failed"); ``None`` while it works or when no reason was kept.
     latest_end_reason: str | None = None
+    # When the owner hid the chat (item 2465): the lists show it under Hidden, unless it waits on the owner; ``None``
+    # for a chat in sight. A hidden chat's runs, asks and notifications go on as any chat's do.
+    hidden_at: float | None = None
 
 
 class ThreadRevision(FrozenModel):
@@ -396,6 +399,9 @@ class AgentRecord(FrozenModel):
     # The address its instructions came from (item 2286): the file of a catalogue template, or what an import read;
     # empty for an agent the owner wrote or one of Dot's own templates.
     source: str = ""
+    # When the owner hid the agent from the lists (item 2465); ``None`` while it is in sight. Its schedules, watchers,
+    # runs and asks go on as any agent's do: hiding only moves its row.
+    hidden_at: float | None = None
 
 
 class BotLoadRow(FrozenModel):

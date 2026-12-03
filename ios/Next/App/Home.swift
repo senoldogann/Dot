@@ -127,6 +127,13 @@ struct HomeList: View {
     @State private var profileOf: String?
     @State private var problem: SettingsFailure?
     @State private var nextUnread: Int = 0
+    /// A bot just hidden, said with its Undo (item 2465), and the bot each toast brings back.
+    @State private var toast: ToastMessage?
+    @State private var undoHides: [UUID: String] = [:]
+    /// The Hidden list, opened from its row at the list's foot (item 2465).
+    @State private var showsHidden: Bool = false
+    /// When a bot's row last moved under a swipe (`swipedJustNow`).
+    @State private var swipedAt: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
     @FocusState private var searchFocused: Bool
 
@@ -240,6 +247,15 @@ struct HomeList: View {
                 localized: "Only the team goes. Its bots stay yours, and so do its chats, which stay as chats with Dot.",
                 comment: "Confirmation of deleting a group chat: what happens"))
         }
+        .toastHost($toast, seconds: 5) { message in
+            if let bot = undoHides.removeValue(forKey: message.id) { Task { problem = await model.hideBot(bot, hidden: false) } }
+        }
+        .sheet(isPresented: $showsHidden) {
+            HiddenBotsSheet(open: { route in
+                showsHidden = false
+                open(route)
+            }, close: { showsHidden = false })
+        }
         .navigationDestination(item: $profileOf) { id in
             TeamProfile(id: id) { thread in
                 profileOf = nil
@@ -286,15 +302,33 @@ struct HomeList: View {
             if bots.count > 1 { sectionHeader(String(localized: "Bots", comment: "Title of the home: the list of bots")) }
         }
         LazyVStack(spacing: 0) {
-            ForEach(bots.dropFirst()) { bot in
-                Button { open(BotRoute(bot: bot.id, thread: nil, find: nil)) } label: {
+            // A bot the owner hid stands under Hidden at the foot (item 2465), unless it waits on them.
+            ForEach(bots.dropFirst().filter { !standsHidden($0) }) { bot in
+                Button {
+                    // The release of a swipe reaches the Button too: it opens nothing then.
+                    guard !swipedJustNow(swipedAt, now: .now) else { return }
+                    open(BotRoute(bot: bot.id, thread: nil, find: nil))
+                } label: {
+                    // The swipe inside the Button's label, so that its pan comes before the Button's own tap (a child's
+                    // gesture first); a touch the pan does not begin for, a tap or a scroll, stays the Button's.
                     BotRowView(bot: bot, muted: model.mutedBots.contains(bot.id), pinned: model.pinnedBots.contains(bot.id), now: .now)
+                        .swipeToHide(
+                            String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash",
+                            moved: { swipedAt = .now }
+                        ) { hide(bot) }
                 }
                 .buttonStyle(RowPressStyle())
                 .background(selection?.bot == bot.id ? Tone.nested : Color.clear)
                 .contextMenu { menu(bot) }
                 .id(bot.id)
             }
+        }
+        let hidden: Int = bots.filter(standsHidden).count
+        if hidden > 0 {
+            // A swipe that hid the row above moves this one under the finger: its release opens nothing.
+            Button { if !swipedJustNow(swipedAt, now: .now) { showsHidden = true } } label: { HiddenRowLabel(count: hidden).padding(.horizontal, Space.gutter) }
+                .buttonStyle(RowPressStyle())
+                .accessibilityIdentifier("home.hidden")
         }
         if bots.count == 1, model.list.freshness == .live {
             Text(String(localized: "Make a bot with + to give a job its own chat.", comment: "Home: the hint when the owner has no agent yet"))
@@ -354,6 +388,13 @@ struct HomeList: View {
             Button(String(localized: "Mark as read", comment: "Home: marks every chat of a bot read"), systemImage: "checkmark.message") { Task { problem = await model.markRead(bot) } }
         }
         if !bot.isDot {
+            if bot.record.hiddenAt == nil {
+                Button(String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash") { hide(bot) }
+            } else {
+                Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list"), systemImage: "eye") {
+                    Task { problem = await model.hideBot(bot.id, hidden: false) }
+                }
+            }
             Divider()
             Button(String(localized: "Delete…", comment: "Context menu of a chat: asks before deleting"), systemImage: "trash", role: .destructive) {
                 // A bot's deletion always asks: the switch of Settings › General is about chats, and an agent goes for good.
@@ -465,6 +506,82 @@ struct HomeList: View {
     private func open(_ route: BotRoute) {
         searchFocused = false
         selection = route
+    }
+
+    /// Hides the bot (item 2465): a flag on the Mac, and the toast says its work goes on, with an Undo.
+    private func hide(_ bot: Bot) {
+        Task {
+            problem = await model.hideBot(bot.id, hidden: true)
+            guard problem == nil else { return }
+            let message: ToastMessage = ToastMessage(
+                id: UUID(),
+                text: String(localized: "\(bot.record.name) is hidden. Its schedules and watchers keep running.", comment: "Toast: a bot was hidden; the argument is its name"),
+                systemImage: "eye.slash", actionTitle: String(localized: "Undo", comment: "Toast action: takes back what was just done"))
+            undoHides = [message.id: bot.id]
+            toast = message
+        }
+    }
+}
+
+/// The bots the owner hid (item 2465), each with Unhide (its button, a swipe or its menu); a tap opens its chat. A
+/// hidden bot works on: its schedules, watchers and runs go on, and its questions and notifications still come.
+struct HiddenBotsSheet: View {
+    let open: (BotRoute) -> Void
+    let close: () -> Void
+    @Environment(AppModel.self) private var model: AppModel
+    @State private var problem: SettingsFailure?
+
+    private var hidden: [Bot] { model.bots.filter(standsHidden) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let problem {
+                    FailureBanner(failure: problem, macPlace: agentsOnTheMac, retry: nil).listRowBackground(Tone.ground)
+                }
+                Text(String(localized: "Hidden bots keep working: their schedules and watchers run, and their questions reach you.", comment: "Hidden bots list: what hiding does"))
+                    .textRole(.footnote).foregroundStyle(Tone.secondary)
+                    .listRowBackground(Tone.ground).listRowSeparator(.hidden)
+                ForEach(hidden) { bot in
+                    HStack(spacing: Space.s) {
+                        Button { open(BotRoute(bot: bot.id, thread: nil, find: nil)) } label: {
+                            BotRowView(bot: bot, muted: model.mutedBots.contains(bot.id), pinned: false, now: .now)
+                        }
+                        .buttonStyle(.plain)
+                        Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list")) { unhide(bot) }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("hidden.unhide")
+                    }
+                    .listRowBackground(Tone.ground)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: Space.gutter))
+                    .swipeActions(edge: .trailing) {
+                        Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list"), systemImage: "eye") { unhide(bot) }
+                            .tint(Tone.glyph)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .pageGround()
+            .overlay {
+                if hidden.isEmpty {
+                    EmptyState(
+                        title: String(localized: "Nothing hidden", comment: "Hidden chats list: empty state title"), systemImage: "eye",
+                        detail: String(localized: "Swipe a bot to the left to hide it from the list.", comment: "Hidden bots list: empty state detail"),
+                        actionTitle: nil, action: {})
+                }
+            }
+            .navigationTitle(String(localized: "Hidden", comment: "Title of the list of hidden chats or bots"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "Done", comment: "Hidden bots sheet: closes it"), systemImage: "checkmark", role: .confirm, action: close)
+                }
+            }
+        }
+    }
+
+    private func unhide(_ bot: Bot) {
+        Task { problem = await model.hideBot(bot.id, hidden: false) }
     }
 }
 

@@ -336,3 +336,29 @@ async def test_the_bell_leads_to_the_chat_that_asks_and_not_to_the_list_of_chats
                     await page.close()
             finally:
                 await browser.close()
+
+
+@pytest.mark.browser
+async def test_an_approval_target_shows_hidden_formatting(login_env: dict[str, str]) -> None:
+    command: str = "touch 'sample\u202etext\u00ad'"
+    turns: list[ScriptedTurn] = [
+        ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": command}),)),
+        ScriptedTurn(text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Left.", "success": True}),)),
+    ]
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env, turns) as (runtime, manager, address), async_playwright() as playwright:
+            browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            async with await browser.new_context(permissions=["clipboard-read", "clipboard-write"]) as context:
+                page = await context.new_page()
+                await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+                run, _ = await _asking(runtime, manager, "Show sample text")
+                await page.goto(f"{address}/#/runs/{run.id}")
+                card = page.locator(".approval").filter(has=page.get_by_role("button", name="Not now"))
+                target = card.get_by_label("What the action acts on")
+                shown: str = "touch 'sample<U+202E>text<U+00AD>'"
+                await expect(target).to_have_text(shown)
+                assert shown in await target.aria_snapshot()
+                await card.locator(".approval-target").get_by_role("button", name="Copy").click()
+                assert await page.evaluate("navigator.clipboard.readText()") == command
+                await card.get_by_role("button", name="Not now").click()
+            await browser.close()

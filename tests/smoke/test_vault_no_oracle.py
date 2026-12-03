@@ -377,7 +377,7 @@ async def test_a_habit_the_proposer_of_the_harness_writes_is_kept_alike_for_the_
 
 async def _owner_line(login_env: dict[str, str], guess: str) -> str:
     secrets.hold_filled(RIGHT)
-    async with owner_session(login_env, [f"Signs in to the shop with {guess}."]) as (runtime, run):
+    async with owner_session(login_env, [f"Signs in to the shop with {guess}."], []) as (runtime, run):
         write_env_value(env_file_path(), "SHOP_SERVICE_KEY", ENV_KEY)
         old = OwnerSection(dot_lines=("An old line.",), owner_lines=(), updated_at=1.0)
         await set_owner_section(runtime.store, old)

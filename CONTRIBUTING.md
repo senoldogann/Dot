@@ -110,9 +110,9 @@ uvx zizmor@1.31.1 --min-severity low .
   branches, commits and worktrees hold numbers; run it once, as each call reserves new ones); `uv run python scripts/pr_body.py <item>... [--title]` makes the pull request's title
   and body from the roadmap entries of its items.
 - A change in what Dot does changes the page under [docs/](docs/) that describes it, in the same pull request.
-- `roadmap/INDEX.md` lists every item from 459 on; `uv run python scripts/roadmap_index.py` writes it again from the
-  `roadmap/<item>.md` files and goes in the item's commit, and the gate's item-records check fails on a stale one
-  (item 1317).
+- `uv run python scripts/roadmap_index.py` writes `roadmap/INDEX.md`, a table of every item from 459 on, from the
+  `roadmap/<item>.md` files, for reading. Git does not keep it (item 2570): a row every pull request added made each
+  merge conflict every other one. The gate's item-records check fails an item file it cannot read into a row.
 - Its changelog entry is a file of its own, `changes/<item>.md`, and its roadmap item `roadmap/<item>.md`
   ([changes/README.md](changes/README.md), [roadmap/README.md](roadmap/README.md)): pull requests made side by side then
   add files instead of conflicting at the top of CHANGELOG.md and the end of ROADMAP.md.

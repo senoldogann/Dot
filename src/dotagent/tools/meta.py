@@ -55,6 +55,9 @@ NOTIFY_TOOL: str = "notify"
 ASK_USER_TOOL: str = "ask_user"
 # Asks the owner for a key, a token or a password on a card of its own (item 857); the value never reaches the run.
 ASK_SECRET_TOOL: str = "ask_secret"
+# The mark of a question ask_user put while its run works (item 2457), as against one a finish leaves as the run ends:
+# the chat draws it as a card in the conversation, answered with a tap, and its dismissal tells the run to pick itself.
+MID_RUN_KEY: str = "mid_run"
 UPDATE_PLAN_TOOL: str = "update_plan"
 MARK_PLAN_STEP_TOOL: str = "mark_plan_step"
 USE_TOOLS_TOOL: str = "use_tools"
@@ -286,9 +289,15 @@ def secret_asked(question: str) -> tuple[str, str] | None:
 
 
 class AskUserArgs(ToolArgs):
-    question: str = Field(description="One precise question. Only ask what you cannot find out or decide yourself.")
+    question: str = Field(
+        description="One short, precise question. Only ask what you cannot find out or decide yourself."
+    )
     options: list[Option] | None = Field(
-        default=None, description="Answers to pick from; the user may also write their own."
+        default=None,
+        description=(
+            "Two to four short answers to pick from, built from what you know of the user; they pick one with a tap "
+            "or write their own."
+        ),
     )
     multiple: bool = Field(default=False, description="True if several may be chosen.")
     wait: bool = Field(
@@ -320,6 +329,8 @@ def _ask_user_tool() -> RegisteredTool:
             "question": args.question,
             "options": [option.model_dump() for option in options],
             "multiple": args.multiple,
+            # Asked while the run works, not left as it ends (item 2457): the chat draws it as its choice card.
+            MID_RUN_KEY: True,
         }
         # Where the run chooses (item 508), a question asked without wait is left as one nobody answers during the run
         # is: the answer reaches the run as the user's message while it works (``RunManager.decide``).
@@ -347,8 +358,10 @@ def _ask_user_tool() -> RegisteredTool:
         description=(
             "Ask the user a question. With wait, the result is their answer. Without it the question stays on the "
             "chat for them and you go on: the result says so, and their answer comes to you later as their message. "
-            "In a run nobody watches the question is always left for the user. Use sparingly: prefer deciding "
-            "yourself. A question that asks for a secret (a password, a key, a code from their phone) is refused: "
+            "In a run nobody watches the question is always left for the user. Ask only when judgement says so: the "
+            "request leads to materially different outcomes, a wrong guess would waste real work, and neither memory "
+            "nor the conversation settles it. A clear request, small talk or a choice you can make yourself is never "
+            "asked about. A question that asks for a secret (a password, a key, a code from their phone) is refused: "
             "ask_secret is the card for those."
         ),
         args_model=AskUserArgs,

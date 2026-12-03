@@ -48,6 +48,9 @@ first message on its input, and answers as the message says:
 - ``wait for the owner``: a call of ``wait_until`` for a file that never comes (a minute), then a second one of three
   seconds, both before the program reads its input again, then the message that came meanwhile is taken in and the
   model answers with what the two waits said (item 1685: the owner's message ends the first wait, not the second);
+- ``a session of N tokens``: each step of the work says its input was N tokens, as a long session's would (item 2474);
+  a first message that says its conversation goes on in a new session (a renewed one) makes each step say Claude
+  Code's own measured floor, 53,000 tokens, plus the message's characters at 3.5 a token;
 - anything else: an init line naming the door's tools, a step that calls ``write_file`` twice through the door's MCP
   endpoint with the config file it was given (once into the workspace's ``.claude`` folder, once into ``notes.txt``)
   and reads ``notes.txt`` back, a step that answers with what the calls said, and a ``result``; then it waits for its
@@ -76,6 +79,11 @@ SESSION: str = "ses-standin-1"
 # The folder the test reads what the program was started with from (the first argument).
 RECORD: Path = Path(".")
 
+
+# The input tokens each step of the work says (``a session of N tokens``, item 2474); ``None`` for the usual 120.
+SIZE: int | None = None
+# What a fresh session of Claude Code reads before any message: the floor measured on the owner's Mac (2026-12-03).
+FLOOR: int = 53_000
 
 # The answer of the last result the stand-in said, which a note of Dot's telling it to finish is answered with.
 LAST_ANSWER: str = ""
@@ -119,7 +127,8 @@ def _event(event: dict[str, object]) -> None:
 
 def _step(blocks: list[tuple[str, str]], stop: str) -> None:
     """A reply of blocks (``text`` with its words, or ``tool_use`` with the tool's name), streamed."""
-    _event({"type": "message_start", "message": {"usage": {"input_tokens": 100, "cache_read_input_tokens": 20}}})
+    read: int = 100 if SIZE is None else SIZE - 20
+    _event({"type": "message_start", "message": {"usage": {"input_tokens": read, "cache_read_input_tokens": 20}}})
     for index, (kind, value) in enumerate(blocks):
         if kind == "text":
             _event({"type": "content_block_start", "index": index, "content_block": {"type": "text", "text": ""}})
@@ -503,6 +512,13 @@ def main() -> None:
     # the run was started, whose words, "once" among them, would read as a mode).
     said: str = re.sub(r"\[system note\] How this run was started.*?(?:\\n\\n|$)", "", json.dumps(message["content"]))
     resumed: str | None = _flag(args, "--resume") if "--resume" in args else None
+    global SIZE
+    sized: re.Match[str] | None = re.search(r"a session of (\d+) tokens", said)
+    if sized is not None:
+        SIZE = int(sized.group(1))
+    if "goes on in a new session of yours" in said:
+        blocks: list[dict[str, object]] = message["content"]  # type: ignore[assignment]  # Dot's user line
+        SIZE = FLOOR + round(sum(len(str(block.get("text", ""))) for block in blocks) / 3.5)
     plan: dict[str, object] | None = _plan_of(record, said, resumed)
     if resumed is not None and plan is None and "my old session is gone" in said:
         with (record / "starts.log").open("a", encoding="utf-8") as starts:

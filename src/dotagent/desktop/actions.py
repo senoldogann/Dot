@@ -44,6 +44,7 @@ from dotagent.desktop.types import (
     Step,
     WindowInfo,
     parse_ref,
+    presses_return,
 )
 from dotagent.policy.elements import Element, typing_reasons
 
@@ -209,7 +210,10 @@ def _where(target: Target, scale: float) -> str:
 
 
 def _in_corner(point: Point) -> bool:
-    return point.x <= _CORNER_PT and point.y <= _CORNER_PT
+    """Whether ``point`` (global points) is in the top-left corner of the main display, the one with the menu bar,
+    whose top-left is the origin of the global space. A display left of it or above it has negative points, which are
+    not that corner (item 2528): the pointer resting at the top of such a display stopped every step."""
+    return 0 <= point.x <= _CORNER_PT and 0 <= point.y <= _CORNER_PT
 
 
 def check_stop(config: DesktopConfig, failsafe_file: Path) -> None:
@@ -220,7 +224,7 @@ def check_stop(config: DesktopConfig, failsafe_file: Path) -> None:
             {"file": str(failsafe_file)},
         )
     if config.failsafe_corner and _in_corner(screen.pointer_location()):
-        raise FailSafeTriggered("the pointer is in the top-left corner of the screen", {})
+        raise FailSafeTriggered("the pointer is in the top-left corner of the main screen", {})
 
 
 # The stop of the call the desktop's worker thread is running (item 747): set when the run that made the call stopped
@@ -239,6 +243,23 @@ def check_failsafe(env: StepEnv) -> None:
     stop: threading.Event | None = getattr(_call_stop, "event", None)
     if stop is not None and stop.is_set():
         raise FailSafeTriggered("the run stopped, or its step ran out of time, while the step was under way", {})
+
+
+def check_typing(env: StepEnv, inspection: Inspection) -> None:
+    """Between the keys of a text typed key by key: the emergency stop (:func:`check_failsafe`), and the keyboard
+    still with the application the step was reviewed in (``inspection.pid``, item 2527). Keys go to whichever
+    application holds the keyboard: a notification clicked or a window that came forward over seconds of typing would
+    take the rest of the text, Return included, without its own review, a terminal's shell running its lines."""
+    check_failsafe(env)
+    front: int | None = apps.frontmost_pid()
+    if front == inspection.pid:
+        return
+    holder: str = "no application" if front is None else _app_for(env, front, "").name
+    raise DesktopError(
+        f"{holder} took the keyboard focus while the text was typed into {inspection.target}, so the rest of the "
+        "text was not typed: part of it may be in the field; read it before typing again",
+        {"pid": front, "expected_pid": inspection.pid},
+    )
 
 
 def check_drift(env: StepEnv) -> None:
@@ -261,7 +282,7 @@ def check_drift(env: StepEnv) -> None:
 def _check_corner(env: StepEnv, point: Point) -> None:
     if env.config.failsafe_corner and _in_corner(point):
         raise DesktopError(
-            "the target is in the top-left corner of the screen, which is the emergency-stop corner and is never "
+            "the target is in the top-left corner of the main screen, which is the emergency-stop corner and is never "
             "clicked",
             {"x": round(point.x * env.scale), "y": round(point.y * env.scale)},
         )
@@ -542,8 +563,7 @@ def _presses_return(step: Step) -> bool:
     """Whether a step presses Return with no modifier, the key or a line break typed: it presses the default button of
     the window the keyboard is in (item 555)."""
     if step.action == "type":
-        text: str = step.text or ""
-        return "\n" in text or "\r" in text
+        return presses_return(step.text or "")
     if step.action == "key" and step.key is not None:
         chord = parse_chord(step.key)
         return chord.key == "return" and not chord.modifiers
@@ -936,7 +956,7 @@ def _written_checks(field: _Field | None, text: str) -> tuple[OutcomeCheck, ...]
     in it one more time than before; otherwise uncertain, never contradicted, as the keys may still be on their way.
     Nothing is checked for a text that presses Return or Tab (it may send or leave the field), for a field that is not
     read back, and for one that can no longer be read."""
-    if field is None or field.held is None or hid.presses_keys(text) or "\r" in text:
+    if field is None or field.held is None or hid.presses_keys(text):
         return ()
     waited: float = 0.0
     while True:
@@ -979,8 +999,9 @@ def _type(env: StepEnv, step: Step, inspection: Inspection) -> Effect:
         _focus(env, step.ref)
         _require_keyboard(env)
     field: _Field | None = _field_of(env, step.ref)
-    # A long text is typed key by key over seconds: the emergency stop ends it between keys (item 683).
-    hid.post(hid.text_events(env.source, text), partial(check_failsafe, env))
+    # A long text is typed key by key over seconds: the emergency stop ends it between keys (item 683), and so does
+    # another application taking the keyboard (item 2527).
+    hid.post(hid.text_events(env.source, text), partial(check_typing, env, inspection))
     typed: Effect = _effect(f"typed {len(text)} chars into {inspection.target}", None, False, aim)
     return replace(typed, checks=_written_checks(field, text))
 

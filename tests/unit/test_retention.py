@@ -118,6 +118,39 @@ async def test_a_run_that_ended_tainted_still_does_when_its_events_were_pruned(t
         await store.close()
 
 
+async def test_a_run_the_owner_vouched_for_after_a_page_still_read_one_when_its_events_were_pruned(
+    tmp_path: Path,
+) -> None:
+    """Item 2520: the owner's word clears how a run ends, not what it read. A prune keeps both, apart: a run resumed
+    from it starts clean, and the readers of what a run or a chat ever read still find the page."""
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        thread = await store.create_thread("t", "test")
+        other = await store.create_thread("o", "test")
+        steered: RunRecord = await _run_ending(
+            store,
+            thread.id,
+            [
+                ("tool_result", {"tool": "browser_open", "tainted": True}),
+                ("steer", {"text": "go on", "tainted": False}),
+            ],
+        )
+        clean: RunRecord = await _run_ending(
+            store, other.id, [("run_queued", {"tainted": False}), ("tool_result", {"tool": "shell"})]
+        )
+        await store.delete_events_of_runs_ended_before(time.time() + 60, TAINT_EVENTS)
+        assert await store.list_events(steered.id, 0, 10) == []
+        assert not await _ended_tainted(store, steered)
+        assert not await store.pruned_run_tainted(steered.id)
+        assert await store.run_ever_tainted(steered.id)
+        assert await store.run_read_outside(steered.id)
+        assert await store.chat_ever_tainted(thread.id)
+        assert not await store.run_ever_tainted(clean.id)
+        assert not await store.chat_ever_tainted(other.id)
+    finally:
+        await store.close()
+
+
 async def test_a_lesson_the_owner_saved_is_still_theirs_after_the_events_of_its_run_were_pruned(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:

@@ -27,6 +27,21 @@ const OUTCOMES = {
   waiting: { label: "outcome.waiting", empty: "outcome.waitingEmpty" },
   // A run stored failed because an act of it was never seen to hold (item 2096): its work may be there, unchecked.
   unverified: { label: "outcome.unverified", empty: "outcome.unverifiedEmpty" },
+  // An end the goal check did not accept, not verified too, each with its cause (item 2502, `runoutcome.js`).
+  unmet: { label: "outcome.unverified", empty: "outcome.unmetEmpty" },
+  refused: { label: "outcome.unverified", empty: "outcome.checkRefusedEmpty" },
+  malformed: { label: "outcome.unverified", empty: "outcome.malformedEmpty" },
+  unavailable: { label: "outcome.unverified", empty: "outcome.checkUnavailableEmpty" },
+};
+
+/** The line over a not verified answer, by its cause; the phone's run end card says the same (`RunEndCards.swift`).
+ * @type {Record<string, import("./i18n.js").WordKey>} */
+const UNVERIFIED_ALERTS = {
+  unverified: "outcome.unverifiedAlert",
+  unmet: "outcome.unmetAlert",
+  refused: "outcome.checkRefusedAlert",
+  malformed: "outcome.malformedAlert",
+  unavailable: "outcome.checkUnavailableAlert",
 };
 
 export { outcomeOf } from "./runoutcome.js";
@@ -45,8 +60,9 @@ function outcomeAlert(status) {
   if (status === "waiting") {
     return el("div", { class: "answer-alert answer-waiting" }, icon("hand"), el("strong", null, t("outcome.waiting")));
   }
-  if (status === "unverified") {
-    return el("div", { class: "answer-alert answer-waiting" }, icon("alert"), el("strong", null, t("outcome.unverifiedAlert")));
+  const unverified = UNVERIFIED_ALERTS[status];
+  if (unverified !== undefined) {
+    return el("div", { class: "answer-alert answer-waiting" }, icon("alert"), el("strong", null, t(unverified)));
   }
   return null;
 }
@@ -385,7 +401,7 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
   return el(
     "article",
     { class: `answer answer-${status}`, "aria-label": t("outcome.answer") },
-    el("span", { class: "turn-face" }, actorFace(actorId, faceStateAtEnd(status === "waiting" || status === "unverified" ? "blocked" : status), null)),
+    el("span", { class: "turn-face" }, actorFace(actorId, faceStateAtEnd(status === "waiting" || status in UNVERIFIED_ALERTS ? "blocked" : status), null)),
     ...(failure === null
       ? [
           outcomeAlert(status),

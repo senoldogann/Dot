@@ -30,7 +30,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "chat-menu-test-token"
 # The seeded chats are unread (item 131): their runs are over, and nobody opened them.
-_ITEMS: list[str] = ["Pin", "Mark read", "Rename", "Copy link", "Select", "Delete"]
+_ITEMS: list[str] = ["Pin", "Mark read", "Rename", "Copy link", "Select", "Hide", "Delete"]
 # How long the page may take to store a name it already shows (it checks the daemon's proof first, item 143).
 _STORED_WITHIN_S: float = 5.0
 

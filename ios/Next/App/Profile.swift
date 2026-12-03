@@ -119,8 +119,10 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
             if chats.isEmpty {
                 ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
             }
-            // The newest three here; every chat on its own page.
-            ForEach(chats.prefix(3), id: \.id) { chat in chatRow(chat) }
+            // The newest three here, but those the owner hid (item 2465, under All chats' Hidden row); every chat on its
+            // own page.
+            let pending: [String: Bool] = model.hidesOnTheirWay
+            ForEach(chats.filter { !isHidden($0, pending: pending) || $0.latestStatus == "blocked" }.prefix(3), id: \.id) { chat in chatRow(chat) }
             if !chats.isEmpty {
                 NavigationRow(
                     systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),

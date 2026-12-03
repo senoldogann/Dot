@@ -490,7 +490,10 @@ may be made), each asking the policy for what a delegation asks:
 An order is `assigned` (recorded, its run starting), `working`, `in_review` (a try ended, or ran past its due time, or
 failed, and the lead has not judged it), `returned`, `accepted`, `escalated` or `cancelled`; the store refuses any other
 move, so a try that ends late cannot undo a verdict. When a try's run ends the order is `in_review` and the lead is
-told in a note (Dot's words, not yours: it vouches for nothing) if a run of its chat is at work; a lead whose turn ended
+told in a note (Dot's words, not yours: it vouches for nothing) if a run of its chat is at work. The chat on the phone
+and the web shows that note as one folded line, "Research Desk finished: <the order's title> · waits for review", that
+opens to the bot's own words (item 2451: its `steer` event carries `source: "work_report"`, `order_id`, `order_title`,
+`agent`, `ended_as` and `report`, so neither reads the note's words to the model). A lead whose turn ended
 (a run on your Claude plan ends its turn as it gives the order) has a run of its chat started for it (item 1075), as a
 command that ends in the background does: Dot's note in the chat, the bot's answer read first, untrusted when the
 order is, with the chat's model and approvals; not while a run works there or its queue waits or holds, after you

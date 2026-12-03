@@ -1,7 +1,7 @@
 # Dot and your iPhone
 
 With `[phone] enabled = true` Dot keeps a link to your iPhone and can use it as it uses the Mac: read its screen, tap,
-type, swipe and open apps (item 2334; the rules and why are in [roadmap item 2333](../roadmap/2333.md)). The phone runs
+type, swipe and open apps (item 2334; the rules and why are in [roadmap item 2333](https://github.com/senoldogann/Dot/blob/main/roadmap/2333.md)). The phone runs
 WebDriverAgent, an XCUITest runner app (`[phone] runner_bundle`), whose server on port 8100 Dot reaches at the first of
 `[phone] wda_urls` that answers (for example the Tailscale address, then the home network's).
 
@@ -48,10 +48,11 @@ a helper asks for itself. `GET /api/phone/lease` says who holds it and which que
 
 While a task holds the phone, the daemon serves no write made with that phone's own key (item 2338): an approval
 answered, a message or a share sent, free mode or the rule switched from it is refused with 403, "Dot is using this
-iPhone for a task", whatever screen of the phone it came from. Reads are served, and so is `/api/phone/lease`, where
-you take the phone back, and Dot Next's own plumbing (item 2393): the tokens APNs gives it for its alerts and Live
-Activities, and the answer to an ask Dot put to the phone (a calendar's events, a reminder made), which is the phone's
-data, not your answer. Its notification choices, a pairing and a payment key are yours and stay refused. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
+iPhone for a task", whatever screen of the phone it came from. Reads are served, and so is `DELETE /api/phone/lease`,
+where you take the phone back, and nothing else below it (item 2499), and Dot Next's own plumbing (item 2393): the
+tokens APNs gives it for its alerts and Live Activities, and the answer to an ask Dot put to the phone (a calendar's
+events, a reminder made), which is the phone's data, not your answer. Its notification choices, a pairing and a payment
+key are yours and stay refused. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
 (item 2344): which of them a task drives is not known for sure. The Mac and the web UI on a computer answer as before.
 So a task's question to Dot Next (its calendars, reminders or location) fails at once while the phone is held,
 saying so, rather than waiting out its time for an answer the daemon would refuse; one the phone took before the
@@ -64,6 +65,9 @@ of the live view Dot looks at the app in front, and another app than the one it 
 came in) or a locked phone ends the hold; a frame taken while a task's batch runs, which changes apps itself, tells
 no switch (item 2366), the first one after it does. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
 same app is not seen; the next step is judged on the live screen, so a screen you moved stops the batch.
+A hold whose time is up is ended as `expired` (item 2494) at the next look at it: the task's next phone call, or
+Dot Next and Settings › Phone reading who holds the phone. **Take back** pressed after you allowed and before the task
+went on hands it nothing either: its call ends with "the owner took the iPhone back".
 
 A locked phone can be neither read nor driven: WebDriverAgent cannot enter a passcode. After you Allow (Face ID has just
 unlocked the phone) Dot goes past the lock screen with a swipe up; a phone still locked ends the call with "unlock it,
@@ -156,3 +160,5 @@ how the link stands and for how long, locked included, and a run that looks with
 phone unlocked while it charges when Dot is to work on it: Settings › Display & Brightness ›
 Auto-Lock › Never, with Low Power Mode off (it holds Auto-Lock at 30 seconds). `GET /api/iphone` gives the state of
 the last look.
+That card, the handover's and the payments' are each read on their own (item 2497): one whose read fails says "This
+could not be loaded" with Try again in its place, and the others show as ever.

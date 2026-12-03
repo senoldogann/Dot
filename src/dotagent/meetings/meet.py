@@ -63,12 +63,14 @@ _JOIN_BUTTON: Final[re.Pattern[str]] = re.compile(r"^(Join now|Ask to join)$")
 # The one script that reads Meet's captions and chat. It watches the page for changes and keeps, for each caption block
 # on the page, its last words (Meet rewrites a block's words as the speaker goes on, and takes old blocks away after a
 # while), and every chat message once, in a buffer on ``window`` of at most ``cap`` messages, counting what it had to
-# drop. A block's key is a data attribute the script puts on the element the first time it sees it. The block layout (a
-# speaker element, then a text element) and the chat layout (a sender, then the words) are read in ``blockOf`` only.
+# drop. Caption blocks and new chat rows receive keys on their elements. A remounted panel reconciles its initial
+# rows with the last rows seen in the old panel, in order, before emitting any new rows.
 _WATCH_SCRIPT: Final[str] = """
 (spec) => {
   if (window.__dotMeet) { return; }
-  const state = { spec, blocks: {}, chat: [], dropped: 0, chatKeys: {}, next: 1, timer: null };
+  const state = { spec, blocks: {}, chat: [], dropped: 0, next: 1, timer: null };
+  const seenChat = new WeakSet();
+  let chatPanels = new Map();
   window.__dotMeet = state;
   const blockOf = (el) => {
     const kids = Array.from(el.children);
@@ -95,22 +97,49 @@ _WATCH_SCRIPT: Final[str] = """
     }
     return out;
   };
+  const sameChat = (left, right) => left.who === right.who && left.text === right.text && left.time === right.time;
+  const overlap = (previous, current) => {
+    // Look for the largest suffix the new panel still shows at its start. Identical messages occupy separate rows.
+    for (let count = Math.min(previous.length, current.length); count > 0; count--) {
+      if (current.slice(0, count).every((row, i) => sameChat(row, previous[previous.length - count + i]))) {
+        return count;
+      }
+    }
+    return 0;
+  };
   const scan = () => {
     state.timer = null;
     for (const block of state.present()) { state.blocks[block.key] = block; }
     const region = document.querySelector(spec.captions);
-    for (const live of Array.from(document.querySelectorAll(spec.chat))) {
+    const panels = new Map();
+    for (const live of document.querySelectorAll(spec.chat)) {
       if (region && region.contains(live)) { continue; }
-      for (const el of Array.from(live.children)) {
-        const key = keyOf(el);
-        if (state.chatKeys[key]) { continue; }
-        const b = blockOf(el);
-        if (!b.text) { continue; }
-        state.chatKeys[key] = true;
+      const rows = Array.from(live.children, (el) => ({
+        ...blockOf(el), el, time: el.querySelector('time')?.getAttribute('datetime') ?? '',
+      })).filter((row) => row.text);
+      if (!rows.length) { continue; }
+      panels.set(live, rows);
+      let retained = 0;
+      if (!rows.some((row) => seenChat.has(row.el))) {
+        let matched = null;
+        for (const [panel, previous] of chatPanels) {
+          if (panel !== live && panel.isConnected) { continue; }
+          const count = overlap(previous, rows);
+          if (count > retained) { retained = count; matched = panel; }
+        }
+        if (matched) { chatPanels.delete(matched); }
+      }
+      for (const [index, row] of rows.entries()) {
+        const {el, who, text} = row;
+        if (seenChat.has(el)) { continue; }
+        seenChat.add(el);
+        if (index < retained) { continue; }
         if (state.chat.length >= spec.cap) { state.chat.shift(); state.dropped += 1; }
-        state.chat.push({ key, sender: b.who, text: b.text, at: Date.now() / 1000 });
+        state.chat.push({ key: keyOf(el), sender: who, text, at: Date.now() / 1000 });
       }
     }
+    // Closing the chat can leave no rows on the page until it opens again.
+    if (panels.size) { chatPanels = panels; }
   };
   const later = () => { if (state.timer === null) { state.timer = setTimeout(scan, 30); } };
   new MutationObserver(later).observe(document.body, { subtree: true, childList: true, characterData: true });

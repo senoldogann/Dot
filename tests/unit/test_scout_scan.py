@@ -1,7 +1,9 @@
 """The static scan of a plugin the scout found (item 710): each rule finds what it is for, and its twin, written the
 way a good skill writes it, is clean. The files are written here, in a folder of the test's own."""
 
+import base64
 import os
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -213,3 +215,22 @@ def test_a_medium_finding_past_a_nul_makes_the_file_a_medium_disguise_not_a_high
     severities: dict[str, str] = {one.rule: one.severity for one in found if one.path == "s/scan.pdf"}
     assert severities.get("disguised") == "medium", found
     assert "high" not in severities.values(), found
+
+
+def test_the_scout_reports_invisible_formatting_and_wrapped_encoded_text(tmp_path: Path) -> None:
+    encoded: str = base64.b64encode(b"sample text " * 25).decode("ascii")
+    skills: Path = _skill(
+        tmp_path,
+        {
+            "sample/format.md": "Notes\ufeff with\u00ad formatting\U000e0100",
+            "sample/encoded.md": "\n".join(textwrap.wrap(encoded, width=64)),
+            "sample/plain.md": "Türkçe, العربية, 中文, 한글, café. ✔️ ⚠️ 👩‍💻 1️⃣",
+        },
+    )
+    found: tuple[Finding, ...] = scan(skills)
+    assert {(item.path, item.rule) for item in found} == {
+        ("sample/format.md", "hidden-unicode"),
+        ("sample/encoded.md", "base64"),
+    }
+    hidden: Finding = next(item for item in found if item.rule == "hidden-unicode")
+    assert "3 invisible" in hidden.detail and "<U+FEFF>" in hidden.detail

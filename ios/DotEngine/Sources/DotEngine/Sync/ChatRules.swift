@@ -73,6 +73,12 @@ public struct AskOption: Sendable, Equatable, Hashable {
     public let label: String
     public let detail: String
     public let recommended: Bool
+
+    public init(label: String, detail: String, recommended: Bool) {
+        self.label = label
+        self.detail = detail
+        self.recommended = recommended
+    }
 }
 
 /// One ask as the dock shows it.
@@ -105,6 +111,27 @@ public struct Ask: Sendable, Equatable, Identifiable {
     public let service: KnownService?
     /// The fields of a card of several secrets (item 2040); empty for a card of one value, as cards were before.
     public var secretFields: [SecretField] = []
+    /// A question asked while its run works, with options of which one is picked (item 2457): the conversation's choice
+    /// card answers it, in the transcript where it was asked, and the dock leaves it out.
+    public var choiceCard: Bool = false
+}
+
+/// A question's options from its record's or event's `args` (item 192); a question stored before options had
+/// descriptions holds its options as words alone. Pure.
+public func askOptions(_ args: [String: JSONValue]) -> [AskOption] {
+    (args["options"]?.array ?? []).compactMap { option in
+        if let label: String = option.string { return AskOption(label: label, detail: "", recommended: false) }
+        guard let label: String = option["label"]?.string else { return nil }
+        return AskOption(label: label, detail: option["description"]?.string ?? "", recommended: option["recommended"]?.bool == true)
+    }
+}
+
+/// The options of the conversation's choice card (item 2457): those of a question ask_user put while its run worked
+/// (`mid_run`), of which one is picked; empty for any other ask, a finish's questions among them, which stay the dock's.
+/// Pure.
+public func choiceOptions(severity: String, args: [String: JSONValue], kept: Bool) -> [AskOption] {
+    guard severity == "question", !kept, args["mid_run"]?.bool == true, args["multiple"]?.bool != true else { return [] }
+    return askOptions(args)
 }
 
 /// Where an ask stands for the owner (plan §13 B1).
@@ -154,11 +181,7 @@ public func ask(of record: ApprovalRecord, chatRuns: Set<String>) -> Ask {
         default: .approval
         }
     let kept: Bool = record.keptUntil != nil
-    let options: [AskOption] = (args["options"]?.array ?? []).compactMap { option in
-        if let label: String = option.string { return AskOption(label: label, detail: "", recommended: false) }
-        guard let label: String = option["label"]?.string else { return nil }
-        return AskOption(label: label, detail: option["description"]?.string ?? "", recommended: option["recommended"]?.bool == true)
-    }
+    let options: [AskOption] = askOptions(args)
     let flags: [String] = (args["flags"]?.array ?? []).compactMap(\.string)
     let typedShell: Bool = args["kind"]?.string == "shell" && record.tool != "shell"
     let rememberable: Bool =
@@ -178,6 +201,7 @@ public func ask(of record: ApprovalRecord, chatRuns: Set<String>) -> Ask {
         fromHelper: !chatRuns.contains(record.runId), createdAt: record.createdAt, flags: kind == .approval ? flags : [],
         service: kind == .approval && !kept ? args["target"]?.string.flatMap { knownService(address: $0) } : nil)
     if kind == .secret { made.secretFields = secretFields(of: args) }
+    made.choiceCard = !choiceOptions(severity: record.severity, args: args, kept: kept).isEmpty
     return made
 }
 
@@ -237,6 +261,16 @@ public func dockEntries(
         }
     }
     return (waiting + left).sorted { ($0.ask.createdAt, $0.id) < ($1.ask.createdAt, $1.id) }
+}
+
+/// The dock's entries without the choice cards (item 2457), which the transcript draws where they were asked.
+public func dockedEntries(_ entries: [DockEntry]) -> [DockEntry] {
+    entries.filter { !$0.ask.choiceCard }
+}
+
+/// The choice cards' entries by approval id (item 2457), for the transcript's cards to answer through.
+public func choiceEntries(_ entries: [DockEntry]) -> [String: DockEntry] {
+    Dictionary(entries.filter(\.ask.choiceCard).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 }
 
 /// The one text that answers a question: the labels chosen joined by "; ", then what was written on a line of its own
