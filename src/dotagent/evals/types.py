@@ -237,10 +237,16 @@ class ScriptedCall(FrozenModel):
 
 
 class ScriptedTurn(FrozenModel):
-    """One reply of a scripted model: some text and the tool calls it makes."""
+    """One reply of a scripted model: some text and the tool calls it makes.
+
+    ``finish`` is the provider's stop reason when the turn is not a normal stop or tool call (a refusal). ``fault``
+    makes the turn raise instead of answering: ``unavailable`` is a provider that will not answer the check for now.
+    """
 
     text: str
     calls: tuple[ScriptedCall, ...]
+    finish: str | None = None
+    fault: Literal["unavailable"] | None = None
 
 
 class EvalTask(FrozenModel):

@@ -47,7 +47,7 @@ from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
 from dotagent.skills.types import SKILL_TOOL
-from dotagent.store.endings import Ending, classify_ending
+from dotagent.store.endings import NOT_CONFIRMED, Ending, classify_ending
 from dotagent.store.models import EventRecord, ProofCheck, RunRecord
 from dotagent.tools.base import PreparedCall, RegisteredTool
 from dotagent.tools.context import ToolContext
@@ -252,7 +252,7 @@ def handoff_of(run: RunRecord) -> HandOff | None:
         ending: Ending = classify_ending(run.status, run.result, run.end_reason)
         if ending == "unverified":
             return "unverified"
-        return "unaccepted" if ending in ("goal_check_refused", "goal_check_unavailable") else "failed"
+        return "unaccepted" if ending in NOT_CONFIRMED else "failed"
     stopped: bool = run.status == "cancelled" and classify_ending(run.status, run.result, run.end_reason) in (
         "stopped",
         "emergency_stop",

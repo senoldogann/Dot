@@ -939,6 +939,8 @@ class _Follow:
                 status="done" if finished.success else "failed",
                 result=finished.answer,
                 needs=finished.needs_from_user or "",
+                # The questions it named: a claim of success is not reached while they are pending (item 2502).
+                owner_questions=len(finished.questions or []),
             )
         )
         if hands_back(ended, self.agent.run) and not self.agent.inbox.asks():
@@ -1485,7 +1487,15 @@ def _outcome(follow: _Follow, answer: str, run: RunRecord, finished: FinishArgs 
         said = f"{said}\n\n{fast_off_words(follow.fast_off)}"
     if settled is not None:
         # As the goal check, the plan's reminders or the nudges to finish settled it (item 1694).
-        return RunOutcome(status=settled.status, result=said, needs=settled.needs)
+        # What validated a wait on the owner goes with it to the run's end (item 2502).
+        return RunOutcome(
+            status=settled.status,
+            result=said,
+            needs=settled.needs,
+            pending_questions=settled.pending_questions,
+            pending_approvals=settled.pending_approvals,
+            wait_noted=settled.wait_noted,
+        )
     if finished is not None:
         ended: RunOutcome = RunOutcome(
             status="done" if finished.success else "failed", result=said, needs=finished.needs_from_user or ""

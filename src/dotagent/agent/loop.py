@@ -57,6 +57,7 @@ from dotagent.agent.continuity import (
 from dotagent.agent.executor import ToolOutcome, batch_steps, execute_calls, reached_sites, with_nested
 from dotagent.agent.gate import RunGate
 from dotagent.agent.goal_chain import goal_checker_for_run
+from dotagent.agent.goal_faults import goal_check_fault_note
 from dotagent.agent.goal_read import read_written
 from dotagent.agent.helpers import (
     MODEL_SWITCHED_EVENT,
@@ -343,18 +344,21 @@ from dotagent.skills.catalog import load_skills, playbook_root, unreported
 from dotagent.skills.types import SKILL_TOOL, Skill, SkillCatalog
 from dotagent.store.endings import (
     GOAL_CHECK_MARK,
-    GOAL_CHECK_UNAVAILABLE,
     HANDED_BACK_NOTE,
     OWNER_WAIT_NOTE,
     PREFIX_CUT_SHORT,
     PREFIX_MODEL_REFUSED,
     RESULT_EMPTY_REPLIES,
+    UNMET_EVIDENCE_NOTE,
     UNVERIFIED_MARK,
+    classify_ending,
+    goal_check_cause,
 )
 from dotagent.store.kinds import KindPlan, kind_plan
 from dotagent.store.models import (
     NO_PICKS,
     AgentRecord,
+    ApprovalRecord,
     EventRecord,
     MemoryRecord,
     ProofCheck,
@@ -633,6 +637,13 @@ class RunOutcome(FrozenModel):
     # them into the run's ``run_finished`` event once the run's inbox is shut.
     restated: tuple[int, ...] = ()
     goal_blocked: bool = False
+    # Decisions the finish named for the owner. A claim of success beside them is not reached while they are pending.
+    owner_questions: int = 0
+    # What validated an ``owner_wait``: cards still open, and a schedule's note that the owner was asked already. They
+    # go on ``run_finished`` (item 2502), which the API serves as the record of why a run waits; no page shows them.
+    pending_questions: int = 0
+    pending_approvals: int = 0
+    wait_noted: bool = False
 
 
 class RunEnd(FrozenModel):
@@ -1424,7 +1435,15 @@ def _failed_finish_note(failed: Sequence[ToolOutcome]) -> str:
 
 def _finish_result(outcome: ToolOutcome) -> RunOutcome:
     args: FinishArgs = FinishArgs.model_validate(outcome.call.arguments)
-    return RunOutcome(status="done" if args.success else "failed", result=args.answer, needs=args.needs_from_user or "")
+    questions: int = len(args.questions or [])
+    # ``success`` stays what the model claimed. A question it named is not a reached goal while that question is
+    # still pending; the end is decided once the cards are read (:func:`asked_owner_end`, :func:`_agree_owner_wait`).
+    return RunOutcome(
+        status="done" if args.success else "failed",
+        result=args.answer,
+        needs=args.needs_from_user or "",
+        owner_questions=questions,
+    )
 
 
 class SendBack(FrozenModel):
@@ -1680,13 +1699,19 @@ async def _owner_blocked_end(
     if verdict.decision != "blocked":
         return settled
     asked: bool = ended.needs.strip() != ""
+    noted: bool = False
     if await _is_firing(agent.runtime, agent.run):
-        waits: bool = asked or OWNER_WAIT_OPEN in goal.content
+        noted = OWNER_WAIT_OPEN in goal.content
+        waits: bool = asked or noted
     elif agent.run.parent_run_id is not None:
         waits = False
     else:
         waits = asked or await _left_for_the_owner(agent.runtime, agent.run.id)
-    return owner_wait_end(shorten_reason(verdict.reason), ended) if waits else settled
+    if not waits:
+        return settled
+    # What made it a wait goes with the end (item 2502): the cards still open, or the schedule's note that asked.
+    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    return _marked_wait(ended, shorten_reason(verdict.reason), questions, approvals, noted)
 
 
 async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
@@ -1696,21 +1721,54 @@ async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A helper and a
     run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply;
     resumed ones too), whose own follow-ups read a failed end, keep their end."""
-    if ended.status != "failed" or agent.run.parent_run_id is not None:
+    # A reached goal keeps its end. A finish that named questions has not reached it while they are still pending,
+    # whatever ``success`` said (item 2502: a claim of success then is premature).
+    if ended.status != "failed" and ended.owner_questions == 0:
         return ended
-    # An origin that cannot be read (a resume chain whose first run is gone) may be a firing: it keeps its end too.
+    if not await _watched_top(agent):
+        return ended
+    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    # A finish that claimed success waits on a question it named; one without success on any card it left.
+    waits: bool = questions > 0 if ended.status != "failed" else questions + approvals > 0
+    return _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False) if waits else ended
+
+
+async def _watched_top(agent: AgentRun) -> bool:
+    """Whether ``agent``'s run is at the top of a chat the owner watches: not a helper, and not a run nobody watches
+    (:data:`UNWATCHED_SOURCES`). An origin that cannot be read (a resume chain whose first run is gone) may be a
+    firing: it is not one either."""
+    if agent.run.parent_run_id is not None:
+        return False
     origin: str | None = await origin_source(agent.runtime, agent.run)
-    if origin is None or origin in UNWATCHED_SOURCES:
-        return ended
-    if not await _left_for_the_owner(agent.runtime, agent.run.id):
-        return ended
-    return owner_wait_end("its questions wait on the chat.", ended)
+    return origin is not None and origin not in UNWATCHED_SOURCES
+
+
+def _marked_wait(ended: RunOutcome, reason: str, questions: int, approvals: int, noted: bool) -> RunOutcome:
+    """``ended`` as a wait on the owner, with the cards that made it one (item 2502)."""
+    return owner_wait_end(reason, ended).model_copy(
+        update={"pending_questions": questions, "pending_approvals": approvals, "wait_noted": noted}
+    )
+
+
+async def _pending_counts(runtime: Runtime, run_id: str) -> tuple[int, int]:
+    """The questions and the other approvals ``run_id`` left still open. A question is ``ask_user`` or a card whose
+    severity says it is one; every other open card is an approval."""
+    left: list[ApprovalRecord] = [
+        record for record in await runtime.store.run_approvals(run_id) if record.status == "left"
+    ]
+    questions: int = sum(1 for record in left if record.tool == ASK_USER_TOOL or record.severity == "question")
+    return questions, len(left) - questions
 
 
 async def _left_for_the_owner(runtime: Runtime, run_id: str) -> bool:
     """Whether the run ``run_id`` left the owner a card that is still open: a question or an approval it left, or a step
     it kept for them (``left``), which their answer carries on in the chat (item 2070)."""
     return any(record.status == "left" for record in await runtime.store.run_approvals(run_id))
+
+
+def _unmet(text: str) -> str:
+    """A goal-check note whose cause is that the evidence does not show the goal reached."""
+    return f"{UNMET_EVIDENCE_NOTE}. {text}"
 
 
 def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, patience: int) -> RunOutcome | SendBack:
@@ -1723,7 +1781,7 @@ def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, pati
     if verdict.decision == "blocked":
         return RunOutcome(
             status="failed",
-            result=_with_check_note(ended.result, f"the goal cannot be reached from here. {reason}"),
+            result=_with_check_note(ended.result, _unmet(f"the goal cannot be reached from here. {reason}")),
             needs=ended.needs,
             goal_blocked=True,
         )
@@ -1737,7 +1795,7 @@ def _after_verdict(verdict: GoalVerdict, ended: RunOutcome, sent_back: int, pati
         return RunOutcome(
             status="failed",
             result=_with_check_note(
-                ended.result, f"the goal is still not reached after {patience} rounds of further work. {reason}"
+                ended.result, _unmet(f"the goal is still not reached after {patience} rounds of further work. {reason}")
             ),
             needs=ended.needs,
         )
@@ -1808,13 +1866,15 @@ def _after_limit_verdict(verdict: GoalVerdict, ended: RunOutcome) -> RunOutcome:
     if verdict.decision == "blocked":
         return RunOutcome(
             status="failed",
-            result=_with_check_note(ended.result, f"the goal cannot be reached from here. {reason}"),
+            result=_with_check_note(ended.result, _unmet(f"the goal cannot be reached from here. {reason}")),
             needs=ended.needs,
             goal_blocked=True,
         )
     return RunOutcome(
         status="failed",
-        result=_with_check_note(ended.result, f"the goal is not reached, and the run's limit is reached. {reason}"),
+        result=_with_check_note(
+            ended.result, _unmet(f"the goal is not reached, and the run's limit is reached. {reason}")
+        ),
         needs=ended.needs,
     )
 
@@ -2179,11 +2239,13 @@ async def _ask_checker(
         verdict: GoalVerdict = await _checked(agent, checker, request, facts)
     except (ProviderError, MissingSecretError) as error:
         log.error("goal_check_failed", run_id=run.id, error=error.message, context=error.context)
+        note: str = goal_check_fault_note(error)
         await agent.runtime.bus.emit(
             run.id,
             "goal_check",
             {
                 "decision": "error",
+                "cause": goal_check_cause(note),
                 "reason": shorten_reason(error.message),
                 # No step was judged; every goal check says how many it could not bear out, which the evals count.
                 "unproven_steps": [],
@@ -2197,9 +2259,7 @@ async def _ask_checker(
         )
         return RunOutcome(
             status="failed",
-            result=_with_check_note(
-                ended.result, f"{GOAL_CHECK_UNAVAILABLE} ({error.message}); this answer is not verified."
-            ),
+            result=_with_check_note(ended.result, note),
             needs=ended.needs,
         )
     if verdict.decision == "scheduled" and not request.follow_ups:
@@ -2249,6 +2309,23 @@ async def follow_ups_of(runtime: Runtime, run: RunRecord) -> str:
     return "\n".join(lines)
 
 
+async def _agree_owner_wait(agent: AgentRun, ended: RunOutcome, settled: RunOutcome) -> RunOutcome:
+    """``settled``, or a wait on the owner when it is a reached goal and ``ended``, the finish, named questions that
+    are still pending (item 2502): a claim of success is not reached while they are open. Only a done end becomes a
+    wait, which is done too: an end the check did not accept stays failed with its own cause, so no check is loosened.
+    A helper, a run nobody watches and an end that already waits or was handed back stay as they are."""
+    if settled.status != "done" or ended.owner_questions == 0:
+        return settled
+    if classify_ending(settled.status, settled.result) != "finished" or not await _watched_top(agent):
+        return settled
+    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    return (
+        settled
+        if questions == 0
+        else _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False)
+    )
+
+
 async def check_goal(
     agent: AgentRun,
     checker: GoalChecker,
@@ -2272,6 +2349,8 @@ async def check_goal(
         before: list[EventRecord] = await agent.runtime.store.events_of_kind(agent.run.id, "goal_check", patience + 1)
         decisions: list[str] = [str(event.data.get("decision")) for event in before]
         settled = held_verdict(asked, plain, blocked_in_a_row(decisions), patience)
+    if isinstance(settled, RunOutcome):
+        settled = await _agree_owner_wait(agent, ended, settled)
     await agent.runtime.bus.emit(
         agent.run.id,
         "goal_check",
@@ -2319,7 +2398,8 @@ async def _check_goal_at_limit(
         },
         True,
     )
-    return await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
+    limited: RunOutcome = await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
+    return await _agree_owner_wait(agent, ended, limited)
 
 
 class StallAnswer(FrozenModel):

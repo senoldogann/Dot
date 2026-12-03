@@ -129,11 +129,7 @@ struct RunEndCard: View {
         case .limit:
             return String(localized: "The Claude plan's usage limit was reached", comment: "Usage limit card title")
         case .ended(let status, _):
-            if unverified {
-                return String(
-                    localized: "Not verified: Dot could not confirm all of it",
-                    comment: "Notice at the end of a run whose acts the record never showed to hold, or whose end Dot's check did not accept (items 2096 and 2249)")
-            }
+            if unverified { return unverifiedTitle }
             switch status {
             case "failed": return String(localized: "The run failed", comment: "Notice at the end of a failed run")
             case waitingEnd: return String(localized: "Waiting for you", comment: "Notice at the end of a run that waits on the owner")
@@ -152,6 +148,26 @@ struct RunEndCard: View {
         case .ended(_, let detail):
             if offer.cutOff != nil { return String(localized: "Continue picks it up where it was cut off.", comment: "Run end card of a run a restart cut off") }
             return detail.isEmpty ? nil : detail
+        }
+    }
+
+    /// The title of a not verified end, by the cause the goal check gave (item 2502), in the web's words (`messages.js`).
+    private var unverifiedTitle: String {
+        switch unverifiedCause(endReason: run?.endReason) {
+        case .unmetEvidence:
+            String(localized: "Not verified: the evidence is not enough", comment: "Notice at the end of a run whose goal check did not see the goal reached (item 2502)")
+        case .providerRefusal:
+            String(localized: "Not verified: the model refused to check this task", comment: "Notice at the end of a run whose goal check the model refused (item 2502)")
+        case .malformedVerdict:
+            String(
+                localized: "Not verified: the check came back in a form Dot could not read",
+                comment: "Notice at the end of a run whose goal check returned no verdict Dot could read (item 2502)")
+        case .unavailable:
+            String(localized: "Not verified: the check could not run", comment: "Notice at the end of a run whose goal check no model could answer (item 2502)")
+        case nil:
+            String(
+                localized: "Not verified: Dot could not confirm all of it",
+                comment: "Notice at the end of a run whose acts the record never showed to hold, or whose end Dot's check did not accept (items 2096 and 2249)")
         }
     }
 
