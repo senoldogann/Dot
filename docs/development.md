@@ -258,12 +258,16 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   (`roadmap/<n>.md`) are not held to it (item 2591).
 - *The owner's local files stay local.* `tests/unit/test_local_files_untracked.py` fails when git tracks `PLAN.md`,
   anything under `reports/` or the root's `config.toml`, which `.gitignore` alone keeps out until a `git add -f`
-  (item 2592). `scripts/local_files.py check` fails a branch any commit of which adds one, as a file one commit adds
-  and the next deletes is still pushed; the gate's `guards` job and the pre-push hook run it.
+  (item 2592). `scripts/local_files.py check` fails a branch any commit of which adds one, a merge against each of
+  its parents included, as a file one commit adds and the next deletes is still pushed; the gate's `guards` job and
+  the pre-push hook run it.
 - *A check made from a review stays listed.* `scripts/review_checks.py check` fails a branch whose
-  `tests/review_checks.md` (REVIEW.md's own section before item 2594) no longer names a test it named where the branch
-  left main, unless a commit message line `Review-check-change: <path>::<test>: <why>` answers for it. The gate's
-  `guards` job and the pre-push hook run it; the review judges the why. A reworded line is the review's to see.
+  `tests/review_checks.md` (REVIEW.md's own section before item 2594) no longer holds an entry as it was where the
+  branch left main (gone, pointed at another test, or its words changed), unless a commit message line
+  `Review-check-change: <path>::<test>: <why>` answers for it; a lookup of main's tree that fails stops it rather than
+  read as no list. The gate's `guards` job and the pre-push hook run it; the review judges the why, and the pre-push
+  review is given the list as origin/main holds it. An author's own line is enough, as a `Test-change:` line is: a
+  code owner's review, once branch protection requires one, is what closes that.
 - *A commit made without the hooks is seen.* The commit hook `.claude/hooks/commit-msg.sh` adds the trailer
   `Dot-Hooks: commit-msg`; a commit made with the hooks off (`git -c core.hooksPath=/dev/null commit`, `git commit
   --no-verify`) has none, and `scripts/hook_stamps.py` makes the pre-push hook refuse it and the gate fail the pull
