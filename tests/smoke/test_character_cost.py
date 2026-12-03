@@ -1,7 +1,7 @@
-"""What the moving characters cost (ROADMAP item 106): the main-thread time per frame of the home (one moving face
+"""What the moving characters cost (ROADMAP item 106): the main-thread time per second of the home (one moving face
 with its greeting and composer) with the faces on and off, and of the character gallery (fourteen moving at once),
 read from Chrome's performance metrics over a few seconds of frames. The numbers are printed; the cap keeps one
-moving face under a few milliseconds a frame."""
+moving face under a few milliseconds of each frame Chrome draws at 60 a second."""
 
 import asyncio
 import time
@@ -25,9 +25,12 @@ from dotagent.server.links import ui_url
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "cost-test-token"
-# How long each reading lasts, and the most one moving face may cost a frame on the home.
+# How long each reading lasts, and the most main-thread time a second that one moving face may cost on the home: 6 ms
+# of each of the 60 frames a second headless Chrome draws. It is read per second, not per frame: a runner that draws
+# fewer frames (main's macOS runner drew 15 to 19 a second) cuts the same work into fewer frames, and read 6 ms a frame
+# for what costs a second there what it costs on a Mac that read 1.3 ms a frame (item 2448).
 WINDOW_MS: int = 4000
-HOME_CAP_MS: float = 6.0
+HOME_CAP_MS_A_SECOND: float = 6.0 * 60
 _SETTLE_MS: int = 1200
 _COUNT_FRAMES: str = """
 (ms) => new Promise((done) => {
@@ -102,26 +105,29 @@ async def _metrics(cdp: CDPSession) -> dict[str, float]:
     return {entry["name"]: float(entry["value"]) for entry in answer["metrics"]}
 
 
-async def _per_frame_ms(page: Page, cdp: CDPSession) -> dict[str, float]:
-    """The main-thread time a frame takes on the page as it is: the task time, and the script, style and layout
-    shares of it, in milliseconds per frame over the window."""
+async def _per_second_ms(page: Page, cdp: CDPSession) -> dict[str, float]:
+    """The main-thread time a second takes on the page as it is: the task time, and the script, style and layout
+    shares of it, in milliseconds a second over the window, with the frames drawn in it."""
     before: dict[str, float] = await _metrics(cdp)
     frames: int = await page.evaluate(_COUNT_FRAMES, WINDOW_MS)
     after: dict[str, float] = await _metrics(cdp)
     assert frames > 0
+    # The frames are counted until WINDOW_MS has passed, so the window lasts it to a frame.
+    seconds: float = WINDOW_MS / 1000
     return {
         "frames": float(frames),
-        "task": (after["TaskDuration"] - before["TaskDuration"]) * 1000 / frames,
-        "script": (after["ScriptDuration"] - before["ScriptDuration"]) * 1000 / frames,
-        "style": (after["RecalcStyleDuration"] - before["RecalcStyleDuration"]) * 1000 / frames,
-        "layout": (after["LayoutDuration"] - before["LayoutDuration"]) * 1000 / frames,
+        "task": (after["TaskDuration"] - before["TaskDuration"]) * 1000 / seconds,
+        "script": (after["ScriptDuration"] - before["ScriptDuration"]) * 1000 / seconds,
+        "style": (after["RecalcStyleDuration"] - before["RecalcStyleDuration"]) * 1000 / seconds,
+        "layout": (after["LayoutDuration"] - before["LayoutDuration"]) * 1000 / seconds,
     }
 
 
 def _line(name: str, reading: dict[str, float]) -> str:
     return (
-        f"{name}: {reading['task']:.2f} ms a frame on the main thread over {int(reading['frames'])} frames "
-        f"(script {reading['script']:.2f}, style {reading['style']:.2f}, layout {reading['layout']:.2f})"
+        f"{name}: {reading['task']:.0f} ms a second on the main thread, {int(reading['frames'])} frames drawn in "
+        f"{WINDOW_MS / 1000:.0f} s (script {reading['script']:.0f}, style {reading['style']:.0f}, "
+        f"layout {reading['layout']:.0f})"
     )
 
 
@@ -142,24 +148,24 @@ async def test_one_moving_face_costs_a_few_milliseconds_a_frame_at_most(
             await page.goto(ui_url(host, port, TOKEN))
             await page.wait_for_timeout(_SETTLE_MS)
             assert await page.locator(".home-who .character[data-still='false']").count() == 1
-            home_on: dict[str, float] = await _per_frame_ms(page, cdp)
+            home_on: dict[str, float] = await _per_second_ms(page, cdp)
             await page.evaluate("localStorage.setItem('dot.characters', 'off')")
             await page.reload()
             await page.wait_for_timeout(_SETTLE_MS)
             assert await page.locator(".home-who .character[data-still='true']").count() == 1
-            home_off: dict[str, float] = await _per_frame_ms(page, cdp)
+            home_off: dict[str, float] = await _per_second_ms(page, cdp)
             await page.evaluate("localStorage.removeItem('dot.characters')")
             await page.goto(f"http://{host}:{port}/#/controls")
             await page.wait_for_timeout(_SETTLE_MS)
             moving: int = await page.locator(".character[data-still='false']").count()
             assert moving >= 14, moving
-            gallery: dict[str, float] = await _per_frame_ms(page, cdp)
+            gallery: dict[str, float] = await _per_second_ms(page, cdp)
             lines: list[str] = [
                 _line("home, one moving face", home_on),
                 _line("home, faces off", home_off),
                 _line(f"gallery, {moving} moving", gallery),
             ]
             print("\n" + "\n".join(lines))
-            assert home_on["task"] < HOME_CAP_MS, lines
+            assert home_on["task"] < HOME_CAP_MS_A_SECOND, lines
         finally:
             await browser.close()

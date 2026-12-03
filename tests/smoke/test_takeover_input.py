@@ -746,11 +746,15 @@ async def test_a_phone_uses_the_page_from_its_screen(
                 assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 await page.screenshot(path=str(tmp_path / "phone-control-390-dark.png"))
                 # A finger held still on an empty corner of the page presses there; dragged off the picture and lifted
-                # there, it is let go at the page's edge.
+                # there, it is let go at the page's edge. It presses while the next frame loads too, when Chrome reads
+                # the picture as 0 by 0 though it draws the last frame (item 2476: browser.yml run 47026748921 dropped
+                # the press then): the picture is made to read so until the press is down.
                 held_at: tuple[float, float] = (box["x"] + box["width"] * 0.9, box["y"] + box["height"] * 0.9)
+                await image.evaluate(_LOADING)
                 await _touch(cdp, "touchStart", [held_at])
                 await asyncio.sleep(0.7)
                 await _until(runtime, run.thread_id, "window.pressed", 1)
+                await image.evaluate(_LOADED)
                 await _touch(cdp, "touchMove", [(held_at[0], 830.0)])
                 await _touch(cdp, "touchEnd", [])
                 await _until(runtime, run.thread_id, "window.pressed", 0)
@@ -850,6 +854,14 @@ async def test_a_hand_off_of_a_browser_step_offers_to_use_the_page_from_this_scr
         manager.cancel(run.id)
         async with asyncio.timeout(_RUN_WAIT_S):
             await manager.wait(run.id)
+
+
+# The picture read as Chrome reads it while its next frame loads, 0 by 0, and as it reads again once that is decoded.
+_LOADING: str = (
+    "(image) => { for (const name of ['naturalWidth', 'naturalHeight']) "
+    "Object.defineProperty(image, name, { get: () => 0, configurable: true }); }"
+)
+_LOADED: str = "(image) => { delete image.naturalWidth; delete image.naturalHeight; }"
 
 
 async def _until(runtime: Runtime, thread_id: str, script: str, value: object) -> None:
