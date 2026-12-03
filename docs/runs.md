@@ -405,7 +405,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   stored, in the same write as its `run_finished` event, every run that owes something is assessed, whichever harness
   ran it and however it ended (its `finish`, a plain reply, the limit, OpenCode's last reply): `run_finished` keeps the
   assessment (`outcomes`: each outcome held, with the ids of the events that show it, or missing). A run that ended
-  done (not waiting for you, not a part handed back) with a page still missing ends **partly done**: stored `failed`
+  done (not waiting for you, not a part handed back, not a finish that says what it needs from you or names a question
+  for you) with a page still missing ends **partly done**: stored `failed`
   with `end_reason` `partial`, which only that end writes and nothing reads from the answer, and its answer kept whole.
   The web UI and Dot Next say "Partly done: the plan you asked for was not shown as a page" in amber, not "Failed";
   the chat list says "partly done" ("Partly done" on the phone while unread); the push says "A task is partly done";

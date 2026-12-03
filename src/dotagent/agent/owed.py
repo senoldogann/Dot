@@ -138,12 +138,18 @@ def assess(owed: Sequence[Owed], receipts: Sequence[int]) -> OutcomeAssessment:
     )
 
 
-def owed_ending(status: RunStatus, result: str, assessment: OutcomeAssessment) -> Ending | None:
-    """The reason the end of a run gives when it ended with ``status`` and ``result`` and ``assessment`` is what its
-    record showed: ``partial`` for a finish with success (an end the status and the answer tell as finished, so not a
-    wait for the owner nor a part handed back) whose answer holds the work and that left an owed outcome undelivered;
-    ``None`` otherwise, the end standing as it is. An empty answer is no part delivered: that end stays as it is."""
+def owed_ending(
+    status: RunStatus, result: str, needs: str, owner_questions: int, assessment: OutcomeAssessment
+) -> Ending | None:
+    """The reason the end of a run gives when it ended with ``status``, ``result``, what it said it ``needs`` from the
+    owner and the questions it named for them, and ``assessment`` is what its record showed: ``partial`` for a finish
+    with success (an end the status and the answer tell as finished, so not a wait for the owner nor a part handed back)
+    whose answer holds the work and that left an owed outcome undelivered; ``None`` otherwise, the end standing as it
+    is. A finish that waits on the owner (:func:`waits_on_owner`) is never sent back for an outcome, and is not held to
+    one at its end either; an empty answer is no part delivered: those ends stay as they are."""
     if status != "done" or classify_ending(status, result) != "finished" or not missing(assessment):
+        return None
+    if waits_on_owner(needs, owner_questions):
         return None
     return PARTIAL if result.strip() else None
 

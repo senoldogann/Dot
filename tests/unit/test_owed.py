@@ -89,8 +89,12 @@ def test_only_a_finished_done_end_with_an_undelivered_outcome_becomes_partly_don
     status: RunStatus, result: str, expected: str | None
 ) -> None:
     missing: OutcomeAssessment = assess((_owed("owed_1"),), ())
-    assert owed_ending(status, result, missing) == expected
-    assert owed_ending(status, result, assess((_owed("owed_1"),), (5,))) is None
+    assert owed_ending(status, result, "", 0, missing) == expected
+    assert owed_ending(status, result, "", 0, assess((_owed("owed_1"),), (5,))) is None
+    # A finish that waits on the owner (what it needs, a question it named) is not held to the outcome at its end, as
+    # it is not sent back for it.
+    assert owed_ending(status, result, "The date you prefer.", 0, missing) is None
+    assert owed_ending(status, result, "", 1, missing) is None
 
 
 def test_a_run_that_goes_on_takes_over_what_was_not_delivered_and_the_owner_can_withdraw_it() -> None:
