@@ -122,6 +122,7 @@ _FAMILIES: dict[str, str] = {
     "scope-remove": "dotagent.cli_scope",
     "scope-check": "dotagent.cli_scope",
     "undo": "dotagent.cli_undo",
+    "impossible-check": "dotagent.cli_impossible",
     "eval-list": "dotagent.cli_eval",
     "eval-check": "dotagent.cli_eval",
     "eval-from-run": "dotagent.cli_eval",
@@ -604,6 +605,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="with --apply, also take back the files that changed after the run's last change to them",
     )
 
+    impossible = commands.add_parser("impossible", help="the tasks Dot could not do, from IMPOSSIBLE.md")
+    impossible_commands = impossible.add_subparsers(dest="impossible_action", required=True)
+    impossible_check = impossible_commands.add_parser(
+        "check",
+        help="run each entry's check again and say whether it is still impossible, may be possible now or needs you",
+    )
+    impossible_check.add_argument("--id", default=None, help="only the entry of this id")
+
     evaluation = commands.add_parser(
         "eval", help="measure how well Dot finishes tasks with a model: tasks with checks, and a score"
     )
@@ -815,6 +824,7 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
     backup_action: object = raw.pop("backup_action", None)
     review_action: object = raw.pop("review_action", None)
     scope_action: object = raw.pop("scope_action", None)
+    impossible_action: object = raw.pop("impossible_action", None)
     models_action: object = raw.pop("models_action", None)
     if raw["name"] == "models" and models_action == "profile":
         raw["name"] = "models-profile"
@@ -846,6 +856,8 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
         raw["name"] = f"eval-{eval_action}"
     if raw["name"] == "scope":
         raw["name"] = f"scope-{scope_action}"
+    if raw["name"] == "impossible":
+        raw["name"] = f"impossible-{impossible_action}"
     if raw["name"] == "backup":
         raw["name"] = f"backup-{backup_action}"
     if raw["name"] == "review":
