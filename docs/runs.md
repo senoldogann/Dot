@@ -82,7 +82,15 @@ conversation says what the run does now, in plain words and never by a tool's na
 "Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The words the run said on the way stand
 right above it as that message, so the line says the call at hand rather than them again (item 2472, Grok Bot's line
 under its message); the iPhone's line does the same in every mode but Zen, which folds those words away, and wears the
-bot's face in every mode, as the web's does. The daemon still records a `narration` event
+bot's face in every mode, as the web's does. While a task you started in a chat is at its own work (a call, its model
+typing or thinking), the line says in a few words of your language what it is doing ("Gistsmith için kanal
+araştırıyor"), on the web and the iPhone alike (items 2555 and 2556, `agent/work_words.py`, `[agent] work_words`): the
+fast model (`[models] fast`) writes them from your message, the first line of what the newest step said and its last
+four calls (each tool and the one argument that says what it is about, masked as a `narration` names it), never from a
+page or a mail, each time the step changes and at most once every 6 seconds, as a `work_words` event the task's model
+never reads. Its calls are the task's own, counted in its usage; a call that fails or takes more than 15 s is logged and
+the line keeps the step's own words. Waiting to start, for you, for you to leave the Mac and for its stop are said as
+before. A schedule's, a helper's or a review's task has none. The daemon still records a `narration` event
 beside a call's `tool_call` (`agent/narration.py`), in every harness; no model is asked for it, and neither the web
 nor the iPhone draws it as a line. A task you start in a chat says its first words
 the moment it starts (item 2018, `agent/first_words.py`, `[agent] first_words`): *Looking into it…* at once, then in its
