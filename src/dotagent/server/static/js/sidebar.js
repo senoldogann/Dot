@@ -785,6 +785,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // The owner's agents as `GET /agents` last gave them, Dot first and the others the conversation that moved last first.
   let agentList = [];
   let facesTicket = 0;
+  // The newest reading of the agents (`loadFaces`).
+  let facesReading = Promise.resolve();
   let agentsNamed = null;
   let agentsLooked = null;
   // The group chats' faces as last drawn: none before the first reading, so that a home with no team draws its rows once.
@@ -884,8 +886,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     openMenu({ label: t("sidebar.yourAgents"), items, at: { x: box.left, y: box.bottom + 4 }, back: agentsButton, button: agentsButton });
   }
 
-  async function loadFaces() {
-    const mine = ++facesTicket;
+  /** Read the agents and the group chats and draw them; what it gives settles once the newest reading has drawn. */
+  function loadFaces() {
+    const reading = readFaces(++facesTicket);
+    facesReading = reading;
+    return reading;
+  }
+
+  async function readFaces(mine) {
     let found;
     // The group chats are read beside the bots and are not needed for them: a list of teams that fails leaves the bots
     // (as the Agents page reads them apart, views/agents.js), its rows wait for the next reading.
@@ -901,7 +909,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     const read = await teamsRead;
     const teams = read ?? teamList;
-    if (!disposed && mine === facesTicket) {
+    if (!disposed && mine !== facesTicket) {
+      // A newer reading began while this one was on its way, and only the newest draws: who waits on this one waits on
+      // that one, so that the bots menu, which reads them as it opens, opens with them as they are and not with the list
+      // of before its press, an entry that led to a chat's page or to an older chat (item 2471).
+      await facesReading;
+      return;
+    }
+    if (!disposed) {
       teamList = teams;
       const entries = teamEntries(teams, [], new Set());
       const marks = JSON.stringify(entries.map((team) => [team.id, team.members]));
