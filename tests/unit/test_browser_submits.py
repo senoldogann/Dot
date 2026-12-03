@@ -3,6 +3,12 @@ whatever its role (a shop's ``div`` that pays is a ``generic`` with a pointer), 
 field by the buttons near it that it may press, a composer's Send beside its box or its form's button. Before, a click
 on an element of no known role was judged by nothing, and Enter in a field by the field's name alone."""
 
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
 from dotagent.browser.safety import (
     assess_step,
     keys_go_to,
@@ -13,7 +19,10 @@ from dotagent.browser.safety import (
 )
 from dotagent.browser.snapshot import controls_near, parse_snapshot
 from dotagent.browser.types import Step
+from dotagent.config import load_default_config
 from dotagent.policy.elements import Element
+from dotagent.tools.browser import _act_tool
+from dotagent.tools.context import ToolContext
 
 COMPOSER: str = """- main [ref=e1]:
   - list "Messages" [ref=e2]:
@@ -152,3 +161,94 @@ def test_a_key_that_names_no_field_goes_where_the_batch_put_the_focus_or_asks_as
     assert keys_go_to(named_tab, [step.ref for step in named_tab]) == ["e12", None]
     assert submits_unnamed(Step(action="press", key="Meta+Enter"))
     assert not submits_unnamed(Step(action="press", key="Tab"))
+
+
+class _FocusedBrowser:
+    def __init__(self, focused: Element | None) -> None:
+        self.focused = focused
+        self.focus_reads = 0
+
+    def peek_line(self, thread_id: str, ref: str) -> None:
+        del thread_id, ref
+        return None
+
+    def peek_near(self, thread_id: str, ref: str) -> tuple[str, ...]:
+        del thread_id, ref
+        return ()
+
+    def current_url(self, thread_id: str) -> str:
+        del thread_id
+        return "https://example.test/"
+
+    async def focused_element(self, thread_id: str) -> Element | None:
+        del thread_id
+        self.focus_reads += 1
+        return self.focused
+
+
+def _browser_context(browser: _FocusedBrowser, approvals: str, free: bool = False) -> ToolContext:
+    return ToolContext(
+        runtime=SimpleNamespace(
+            config=load_default_config(),
+            approvals=SimpleNamespace(free=free),
+        ),  # type: ignore[arg-type]
+        browser=browser,  # type: ignore[arg-type]
+        run_id="run",
+        agent_id=None,
+        thread_id="thread",
+        mode="task",
+        approvals=approvals,  # type: ignore[arg-type]
+        questions="wait",
+        workspace=Path("."),
+        gate=SimpleNamespace(),  # type: ignore[arg-type]
+        cancel=asyncio.Event(),
+        output_chars=1000,
+        facts=lambda: None,  # type: ignore[arg-type,return-value]
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "name", "flag"),
+    [
+        ("Enter", "Delete account", "destructive"),
+        ("Space", "Post", "public_post"),
+    ],
+)
+async def test_supervised_keyboard_activation_is_judged_by_live_focus(key: str, name: str, flag: str) -> None:
+    """A page's live focus, not the unref'd key, names what a supervised activation does."""
+    browser = _FocusedBrowser(Element(role="button", name=name))
+    prepared = await _act_tool().prepare(
+        {"steps": [{"action": "press", "key": key}]},
+        _browser_context(browser, "supervised"),
+    )
+
+    assert flag in prepared.action.flags
+    assert name in prepared.action.summary
+    assert browser.focus_reads == 1
+
+
+async def test_supervised_enter_falls_back_to_send_when_live_focus_is_unreadable() -> None:
+    browser = _FocusedBrowser(None)
+    prepared = await _act_tool().prepare(
+        {"steps": [{"action": "press", "key": "Enter"}]},
+        _browser_context(browser, "supervised"),
+    )
+
+    assert {"external_send", "message_send"} <= set(prepared.action.flags)
+    assert browser.focus_reads == 1
+
+
+@pytest.mark.parametrize(("approvals", "free"), [("yolo", False), ("supervised", True)])
+@pytest.mark.parametrize(("key", "expected"), [("Enter", {"external_send", "message_send"}), ("Space", set())])
+async def test_yolo_and_free_do_not_resolve_keyboard_focus(
+    approvals: str, free: bool, key: str, expected: set[str]
+) -> None:
+    browser = _FocusedBrowser(Element(role="button", name="Delete account"))
+    prepared = await _act_tool().prepare(
+        {"steps": [{"action": "press", "key": key}]},
+        _browser_context(browser, approvals, free),
+    )
+
+    assert expected <= set(prepared.action.flags)
+    assert "destructive" not in prepared.action.flags
+    assert browser.focus_reads == 0

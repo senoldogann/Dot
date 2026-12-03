@@ -38,6 +38,7 @@ from dotagent.browser.render import (
     render_text_wait,
 )
 from dotagent.browser.safety import (
+    activates_control,
     assess_step,
     check_browser_url,
     hides_secrets,
@@ -629,7 +630,7 @@ def _assessed(
 ) -> StepAssessment:
     """How the policy weighs ``step``, which acts on ``ref`` (its own, or the field the batch last named): Enter or a
     line break where no field is named at all sends what is not known, and is judged as a send (item 682)."""
-    if ref is None and submits_unnamed(step):
+    if ref is None and submits_unnamed(step) and (element is None or submits_field(step, element)):
         return combine_assessments([assess_step(step, None, target), assessment_for(["send"])])
     return assess_step(step, element, target, _near(step, ref, element, ctx))
 
@@ -832,7 +833,13 @@ def _act_tool() -> RegisteredTool:
             (under[0] if under else None) if step.action in _PIXEL_ACTIONS else ref
             for step, ref, under in zip(steps, keys_go_to(steps, [step.ref for step in steps]), pixels, strict=True)
         ]
-        elements: list[Element | None] = [_element_at(ref, ctx) for ref in refs]
+        elements: list[Element | None] = []
+        can_read_focus: bool = ctx.approvals != "yolo" and not ctx.runtime.approvals.free
+        for index, (step, ref) in enumerate(zip(steps, refs, strict=True)):
+            element: Element | None = _element_at(ref, ctx)
+            if ref is None and index == 0 and can_read_focus and activates_control(step):
+                element = await ctx.browser.focused_element(ctx.thread_id)
+            elements.append(element)
         others: list[list[Element]] = [
             [element for ref in under[1:] if (element := _element_at(ref, ctx)) is not None] for under in pixels
         ]

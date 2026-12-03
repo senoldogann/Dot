@@ -59,6 +59,7 @@ from dotagent.browser.driver import (
     document_of,
     fill_login_field,
     focus_landed,
+    focused_control,
     go_back,
     holds_field_focus,
     holds_secret_field,
@@ -226,6 +227,7 @@ from dotagent.core.outcomes import (
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.desktop.types import AppInfo
+from dotagent.policy.elements import Element
 from dotagent.store.models import BrowserMode
 from dotagent.vault.hosts import SameOrigin
 from dotagent.vault.masking import in_address, mask_error, masked
@@ -3290,6 +3292,13 @@ class BrowserSession:
         async with self._locked(thread_id) as thread:
             tab: Tab = await self._current_tab(thread)
             return await self._full_view(thread, tab, hide_secrets)
+
+    async def focused_element(self, thread_id: str) -> Element | None:
+        """The control that has the keyboard focus in the current tab, or ``None`` when it cannot be read."""
+        async with self._locked(thread_id) as thread:
+            tab: Tab = await self._current_tab(thread)
+            await self._enforce_landing(tab)
+            return await focused_control(tab.page)
 
     async def find(self, thread_id: str, needle: str, limit: int, hide_secrets: bool) -> FindResult:
         """Search the whole page, also outside the viewport, for elements whose role or name contains ``needle``; a

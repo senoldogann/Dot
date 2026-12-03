@@ -347,6 +347,11 @@ def parse_element(line: str) -> Element | None:
 def _activates(step: Step) -> bool:
     """Whether ``step`` is a key that presses the control it is given (:data:`_ACTIVATING_KEYS`), with or without a
     modifier, as a click on it does."""
+    return activates_control(step)
+
+
+def activates_control(step: Step) -> bool:
+    """Whether ``step`` presses the control it is given (:data:`_ACTIVATING_KEYS`), with or without a modifier."""
     if step.action != "press" or not step.key:
         return False
     key: str = step.key if step.key == " " else step.key.rsplit("+", 1)[-1]

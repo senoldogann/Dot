@@ -89,6 +89,8 @@ _PAGES: dict[str, str] = {
 <iframe src="/frame" title="inner" width="400" height="120"></iframe>
 <input type="password" aria-label="Account password">
 <ul>{_ITEMS}</ul>""",
+    "/activation": """<!doctype html><title>Activation</title>
+<button>Send message</button><button>Post update</button><button>Delete account</button>""",
     "/form": """<!doctype html><title>Form</title>
 <form action="/done" method="get">
 <label>Name <input name="name"></label>
@@ -762,6 +764,13 @@ async def test_dialogs_are_resolved_and_reported(browser: BrowserSession, site: 
     accepted: ActOutcome = await act(browser, "dialog", [Step(action="click", ref=ask_ref)], True)
     assert any("confirm dialog accepted" in note for note in accepted.view.notes)
     assert "accepted" in (await browser.read_text("dialog", None, 0, 4000)).text
+
+
+async def test_keyboard_focus_reads_the_live_control_after_tab(browser: BrowserSession, site: str) -> None:
+    await browser.open_url("activation", f"{site}/activation", True)
+    await act(browser, "activation", [Step(action="press", key="Tab")], False)
+
+    assert await browser.focused_element("activation") == Element(role="button", name="Send message")
 
 
 async def test_download_is_saved_under_a_safe_name(browser: BrowserSession, site: str, downloads: Path) -> None:

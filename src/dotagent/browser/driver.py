@@ -14,7 +14,7 @@ from playwright.async_api import CDPSession, Cookie, ElementHandle, Frame, JSHan
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from dotagent.browser.safety import key_enters_text, secret_kind, secret_selector
+from dotagent.browser.safety import key_enters_text, parse_element, secret_kind, secret_selector
 from dotagent.browser.snapshot import (
     SnapshotLine,
     closest_first,
@@ -42,6 +42,7 @@ from dotagent.core.errors import BrowserError, RefGoneError, StepNotSent, TabSil
 from dotagent.core.logs import get_logger
 from dotagent.core.outcomes import OutcomeCheck, judge_added, judge_chosen, judge_replaced, judge_ticked
 from dotagent.core.text import truncate_middle
+from dotagent.policy.elements import Element
 
 _log = get_logger("dotagent.browser.driver")
 
@@ -1533,6 +1534,33 @@ async def _focused_marking(page: Page) -> object:
             inner: Frame | None = await element.content_frame()
             if inner is None:
                 return await element.evaluate(_FIELD_MARKING_SCRIPT)
+        finally:
+            await handle.dispose()
+        frame = inner
+
+
+async def focused_control(page: Page) -> Element | None:
+    """The accessible role and name of the control with the keyboard focus, including one in a frame or open shadow
+    root; ``None`` when the page cannot say what has focus."""
+    frame: Frame = page.main_frame
+    while True:
+        try:
+            handle: JSHandle = await frame.evaluate_handle(_FOCUSED_SCRIPT)
+        except PlaywrightError:
+            return None
+        try:
+            element: ElementHandle | None = handle.as_element()
+            if element is None:
+                return None
+            inner: Frame | None = await element.content_frame()
+            if inner is None:
+                try:
+                    snapshot: str = await frame.locator(":focus").aria_snapshot(timeout=_FIELD_PROBE_TIMEOUT_MS)
+                except PlaywrightError:
+                    return None
+                return parse_element(snapshot)
+        except PlaywrightError:
+            return None
         finally:
             await handle.dispose()
         frame = inner
