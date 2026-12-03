@@ -466,6 +466,8 @@ answer keeps its words, Ollama's too.
   run's approval mode, and asks you, the review model or nobody as for any run; a refusal tells the agent why, and it
   goes on. A subagent it asks for is refused, as its session would not be the run's. An edit is weighed by every file
   it writes (a patch of several files by the one your policy weighs most), and a command in the folder it runs in.
+  OpenCode names the file of a read or an edit relative to its own root, the top folder of the repository the workspace
+  is in, else `/`; Dot reads it from there (item 2586), so a file outside the workspace is weighed where it is.
   Outside `yolo`, and in every mode for a run nobody started (item 2016), the server and all it runs work in Dot's
   sandbox, as Dot's own commands do (Settings › Rules ›
   Advanced › Keep Dot's commands in a safe box, item 677): from a home of their own (`opencode/sandboxed`), whose
@@ -489,7 +491,10 @@ answer keeps its words, Ollama's too.
   each call goes through the run's approvals and time limit as a call of Dot's own loop does, and shows on the timeline
   under the tool's own name. A call that waits for your answer tells OpenCode so every 20 s, so a slow approval does not
   time it out. The run's timeline shows the agent's text and thinking as they come, each tool call (`opencode_bash`,
-  `opencode_edit`, `browser_open`, ...) with its result and each step with its tokens; your messages reach the agent
+  `opencode_edit`, `browser_open`, ...; OpenCode's own read as the Dot tool that does the same, "Command" or "Read
+  file", on the web and the phone) with its result and each step with its tokens. The summary OpenCode writes of the
+  conversation when its context fills is its agent's own note: it is not shown, is no step and never the answer, and
+  its tokens count (item 2586); your messages reach the agent
   while it works, and Stop stops it. A chat keeps its OpenCode session from run to run, so the agent remembers it, and a
   session that missed what the chat said on another model hears it with the next message; after a run you stopped, the
   next message goes on in it, told that the stopped task is no longer in force, and none of what it took in is sent

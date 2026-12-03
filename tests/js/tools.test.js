@@ -55,6 +55,11 @@ test("a tool's row names it in words: Dot's in its own, an MCP tool by its serve
   assert.equal(toolWords("browser_requests"), "Read page requests");
   assert.equal(toolWords("code_run"), "Run code");
   assert.equal(toolWords("wait_until"), "Wait");
+  // OpenCode's own tools on a Zen free model read as the Dot tool that does the same (item 2586), not "Opencode bash".
+  assert.equal(toolWords("opencode_bash"), toolWords("shell"));
+  assert.equal(toolWords("opencode_read"), "Read file");
+  assert.equal(toolWords("opencode_write"), "Edit file");
+  assert.equal(toolWords("opencode_todowrite"), "Opencode todowrite");
   // The server's name is taken off the tool's own, and the server is named as a title.
   assert.equal(toolWords("mcp__tavily__tavily_search"), "Tavily · Search");
   assert.equal(toolWords("mcp__linear__create_issue"), "Linear · Create issue");

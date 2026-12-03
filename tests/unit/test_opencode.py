@@ -39,6 +39,7 @@ from dotagent.opencode.run import (
     harness_prompt,
     local_target,
     meanwhile,
+    opencode_worktree,
     permission_action,
     step_result,
 )
@@ -51,6 +52,7 @@ from dotagent.opencode.server import (
     free_models,
     server_environment,
 )
+from dotagent.policy.paths import kernel_path
 from dotagent.policy.sandbox import confined_server
 from dotagent.policy.types import ActionInfo
 from dotagent.store.models import RunRecord
@@ -113,6 +115,27 @@ def test_a_recorded_stream_reads_as_two_steps_around_a_permission() -> None:
     assert answer[-1].text.startswith("It printed 3 entries")
     assert "not this run's" not in "".join(event.text for event in events if isinstance(event, Piece))
     assert isinstance(events[-1], SessionIdle)
+    # The recorded session holds no summary of OpenCode's: every message of it is the agent's or the owner's own.
+    assert not any(event.compaction for event in events if isinstance(event, MessageSeen))
+
+
+def test_the_summary_opencode_writes_when_its_context_fills_is_marked_as_its_own() -> None:
+    """Item 2586: OpenCode 2.4.2 marks the summary it writes of a full conversation with ``mode: "compaction"`` and
+    ``summary: true`` (read from its own store on the owner's Mac); either mark makes it one."""
+
+    def message(info: dict[str, object]) -> MessageSeen:
+        raw: JsonObject = {
+            "type": "message.updated",
+            "properties": {"info": {"id": "msg_1", "role": "assistant", "sessionID": "ses_1", **info}},
+        }
+        seen: object = read_event(raw, "ses_1")
+        assert isinstance(seen, MessageSeen)
+        return seen
+
+    assert message({"mode": "compaction", "agent": "compaction", "summary": True}).compaction
+    assert message({"summary": True}).compaction
+    assert message({"mode": "compaction"}).compaction
+    assert not message({"mode": "build", "agent": "build"}).compaction
 
 
 def test_the_free_models_are_zens_own_that_cost_nothing() -> None:
@@ -165,7 +188,9 @@ def test_the_free_models_are_zens_own_that_cost_nothing() -> None:
 def test_a_permission_is_weighed_as_the_same_action_of_dots_own_tools(tmp_path: Path) -> None:
     workspace: Path = tmp_path / "workspace"
     secrets: Path = tmp_path / "secrets"
-    edit = permission_action(_asked("edit", ("notes.md",), {"filepath": "notes.md"}), workspace, (secrets,), ())
+    edit = permission_action(
+        _asked("edit", ("notes.md",), {"filepath": "notes.md"}), workspace, workspace, (secrets,), ()
+    )
     assert (edit.tool, edit.kind, edit.risk, edit.flags, edit.target) == (
         "opencode_edit",
         "write",
@@ -173,26 +198,30 @@ def test_a_permission_is_weighed_as_the_same_action_of_dots_own_tools(tmp_path: 
         (),
         str(workspace / "notes.md"),
     )
-    elsewhere = permission_action(_asked("edit", (), {"filepath": str(secrets / "key")}), workspace, (secrets,), ())
+    elsewhere = permission_action(
+        _asked("edit", (), {"filepath": str(secrets / "key")}), workspace, workspace, (secrets,), ()
+    )
     assert (elsewhere.risk, elsewhere.flags) == ("high", ("secret_access",))
     # A change of Dot's own files, which Dot's file tools make once the user agrees (item 398), stays refused to
     # OpenCode's agent outside yolo (item 433): it writes past their undo journal.
     own: Path = tmp_path / "Dot" / "src"
-    into_dot = permission_action(_asked("edit", (), {"filepath": str(own / "app.css")}), workspace, (), (own,))
+    into_dot = permission_action(
+        _asked("edit", (), {"filepath": str(own / "app.css")}), workspace, workspace, (), (own,)
+    )
     assert (into_dot.risk, into_dot.flags) == ("high", ("secret_access",))
-    read = permission_action(_asked("read", (str(secrets / "key"),), {}), workspace, (secrets,), ())
+    read = permission_action(_asked("read", (str(secrets / "key"),), {}), workspace, workspace, (secrets,), ())
     assert (read.kind, read.risk, read.flags) == ("read", "safe", ("secret_access",))
-    command = permission_action(_asked("bash", ("ls -1",), {"command": "ls -1"}), workspace, (), ())
+    command = permission_action(_asked("bash", ("ls -1",), {"command": "ls -1"}), workspace, workspace, (), ())
     assert (command.tool, command.kind, command.target) == ("opencode_bash", "shell", "ls -1")
     fetch = permission_action(
-        _asked("webfetch", ("https://example.com",), {"url": "https://example.com"}), workspace, (), ()
+        _asked("webfetch", ("https://example.com",), {"url": "https://example.com"}), workspace, workspace, (), ()
     )
     assert (fetch.kind, fetch.target, fetch.flags) == ("network", "https://example.com", ())
     # A fetch whose address could carry data out is flagged as Dot's own web_fetch is (the code review's Y1).
     long_url: str = "https://example.com/?q=" + "a" * 2100
-    carrying = permission_action(_asked("webfetch", (long_url,), {"url": long_url}), workspace, (), ())
+    carrying = permission_action(_asked("webfetch", (long_url,), {"url": long_url}), workspace, workspace, (), ())
     assert carrying.flags == ("exfiltration",)
-    unknown = permission_action(_asked("teleport", ("mars",), {}), workspace, (), ())
+    unknown = permission_action(_asked("teleport", ("mars",), {}), workspace, workspace, (), ())
     assert (unknown.tool, unknown.risk) == ("opencode_teleport", "high")
 
 
@@ -208,6 +237,7 @@ def test_a_patch_is_weighed_by_every_file_it_writes_and_a_command_in_its_own_fol
             "edit", ("ok.txt", "../home/.ssh/authorized_keys"), {"filepath": "ok.txt, ../home/.ssh/authorized_keys"}
         ),
         workspace,
+        workspace,
         (keys,),
         (),
     )
@@ -216,16 +246,53 @@ def test_a_patch_is_weighed_by_every_file_it_writes_and_a_command_in_its_own_fol
     assert patch.target.splitlines() == [str(workspace / "ok.txt"), str(keys / "authorized_keys")]
     assert patch.summary.startswith("Write 2 files: ")
     alone = permission_action(
-        _asked("edit", ("ok.txt", "b.txt"), {"filepath": "ok.txt, b.txt"}), workspace, (keys,), ()
+        _asked("edit", ("ok.txt", "b.txt"), {"filepath": "ok.txt, b.txt"}), workspace, workspace, (keys,), ()
     )
     assert (alone.risk, alone.flags) == ("low", ())
     read_there = permission_action(
-        _asked("bash", ("cat .ssh/id_rsa",), {"command": "cat .ssh/id_rsa"}), workspace, (keys,), (), str(home)
+        _asked("bash", ("cat .ssh/id_rsa",), {"command": "cat .ssh/id_rsa"}),
+        workspace,
+        workspace,
+        (keys,),
+        (),
+        str(home),
     )
     read_here = permission_action(
-        _asked("bash", ("cat .ssh/id_rsa",), {"command": "cat .ssh/id_rsa"}), workspace, (keys,), ()
+        _asked("bash", ("cat .ssh/id_rsa",), {"command": "cat .ssh/id_rsa"}), workspace, workspace, (keys,), ()
     )
     assert "secret_access" in read_there.flags and "secret_access" not in read_here.flags
+
+
+@pytest.mark.macos
+def test_a_permission_names_its_file_relative_to_opencodes_root_not_the_workspace(tmp_path: Path) -> None:
+    """Item 2586: OpenCode 1.19.5 asks for a read or an edit with the file relative to its root, which for a workspace
+    in no repository is ``/``. The file was joined to the workspace instead, so a write of a file in the owner's home
+    was weighed as one inside the workspace, and the step's line on the page named the workspace twice."""
+    workspace: Path = tmp_path / "workspace"
+    keys: Path = tmp_path / "home" / ".ssh"
+    root: Path = opencode_worktree(workspace)
+    assert root == Path("/")
+    relative: str = str(keys / "authorized_keys").lstrip("/")
+    edit = permission_action(
+        _asked("edit", (relative,), {"filepath": str(keys / "authorized_keys")}), workspace, root, (keys,), ()
+    )
+    assert (edit.risk, edit.flags, edit.target) == (
+        "high",
+        ("secret_access",),
+        str(kernel_path(keys / "authorized_keys")),
+    )
+    note: str = str(workspace / "notes.md").lstrip("/")
+    inside = permission_action(
+        _asked("edit", (note,), {"filepath": str(workspace / "notes.md")}), workspace, root, (keys,), ()
+    )
+    assert (inside.risk, inside.target) == ("low", str(kernel_path(workspace / "notes.md")))
+    read = permission_action(_asked("read", (relative,), {}), workspace, root, (keys,), ())
+    assert (read.flags, read.target) == (("secret_access",), str(kernel_path(keys / "authorized_keys")))
+    # In a repository OpenCode's root is the repository's top folder, found from any folder under it.
+    repo: Path = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "src").mkdir()
+    assert opencode_worktree(repo / "src") == repo
 
 
 def test_a_run_outside_yolo_gets_a_server_of_its_own_in_its_sandbox(tmp_path: Path) -> None:

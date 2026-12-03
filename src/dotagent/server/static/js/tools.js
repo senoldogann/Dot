@@ -422,6 +422,10 @@ export function toolWords(tool) {
   if (Object.hasOwn(TOOL_WORDS, tool)) {
     return t(TOOL_WORDS[tool]);
   }
+  const twin = opencodeTwin(tool);
+  if (twin !== null && Object.hasOwn(TOOL_WORDS, twin)) {
+    return t(TOOL_WORDS[twin]);
+  }
   const mcp = /^mcp__(.+?)__(.+)$/.exec(tool);
   if (mcp === null) {
     return sentence(tool);
@@ -431,6 +435,36 @@ export function toolWords(tool) {
   const rest = name.toLowerCase().startsWith(`${own}_`) && name.length > own.length + 1 ? name.slice(own.length + 1) : name;
   return `${titled(server)} · ${sentence(rest)}`;
 }
+
+/**
+ * The Dot tool that does what one of OpenCode's own tools does (item 2586), as `opencode_call` tells it on the Mac
+ * (`agent/narration.py`): a run on a Zen free model calls "opencode_bash", which reads as Dot's "Command", not
+ * "Opencode bash"; `null` for any other tool, or one of OpenCode's with no such twin.
+ * @param {string} tool
+ * @returns {string | null}
+ */
+function opencodeTwin(tool) {
+  if (!tool.startsWith("opencode_")) {
+    return null;
+  }
+  return OPENCODE_TWINS.get(tool.slice("opencode_".length)) ?? null;
+}
+
+/** @type {Map<string, string>} */
+const OPENCODE_TWINS = new Map([
+  ["bash", "shell"],
+  ["read", "read_file"],
+  ["edit", "edit_file"],
+  ["write", "edit_file"],
+  ["patch", "edit_file"],
+  ["multiedit", "edit_file"],
+  ["list", "list_dir"],
+  ["glob", "search_files"],
+  ["grep", "search_files"],
+  ["webfetch", "web_fetch"],
+  ["websearch", "web_search"],
+  ["codesearch", "web_search"],
+]);
 
 /**
  * What a call a rule sent another way says it became (item 2452): a `delegate` the team's agents should take was sent to
