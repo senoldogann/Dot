@@ -831,7 +831,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await sign_in.close()
             await expect(signed.locator(".badge")).to_have_text("Ready", timeout=READY_WITHIN_S * 1000)
             await expect(signed).to_contain_text("1 action: whoami")
-            await expect(signed.get_by_role("button", name="Sign in again")).to_be_visible()
+            await expect(signed.get_by_role("button", name="Authorize")).to_be_visible()
             await expect(page.get_by_label("Name of the connected app")).to_have_count(0)
             await page.screenshot(path=str(tmp_path / "connect-mcp-1280-light.png"), full_page=True)
             # Removed, after a yes.

@@ -317,7 +317,7 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 await expect(_tile(page, "canva")).to_have_count(0)
                 await expect(_tile(page, "vercel").locator(".chip")).to_have_text("Sign in")
                 await expect(_tile(page, "linear").locator(".chip")).to_have_text("Sign in")
-                await expect(_tile(page, "linear").get_by_role("button", name="Add Linear")).to_be_visible()
+                await expect(_tile(page, "linear").get_by_role("button", name="Connect Linear")).to_be_visible()
                 # Nothing is wider than the screen.
                 wide: int = await page.evaluate("document.scrollingElement.scrollWidth - window.innerWidth")
                 assert wide <= 0, wide
@@ -495,7 +495,7 @@ async def test_a_keyed_services_tile_asks_for_its_key_in_a_dialog_and_keeps_none
                 await page.goto(f"{address}/#/customize/connectors")
                 await page.locator("[data-chip='all']").click()
                 tavily: Locator = _tile(page, "tavily")
-                opener: Locator = tavily.get_by_role("button", name="Add Tavily")
+                opener: Locator = tavily.get_by_role("button", name="Connect Tavily")
                 await expect(tavily).to_be_visible()
                 await expect(opener).to_have_attribute("aria-haspopup", "dialog")
                 dialog: Locator = await open_form(page, opener, "Add Tavily")
@@ -590,7 +590,7 @@ async def test_search_console_add_dialog_shows_local_adc_setup_on_wide_and_narro
                 await page.goto(f"{address}/#/customize/connectors")
                 await page.locator("[data-chip='all']").click()
                 tile = _tile(page, "google-search-console")
-                button = tile.get_by_role("button", name="Add Google Search Console")
+                button = tile.get_by_role("button", name="Connect Google Search Console")
                 dialog = await open_form(page, button, "Add Google Search Console")
                 await expect(dialog).to_contain_text("webmasters.readonly")
                 await expect(dialog.get_by_label("Google Search Console: Local ADC file path")).to_have_attribute(
@@ -639,7 +639,7 @@ async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_s
                 await page.locator("[data-chip='all']").click()
                 gmail: Locator = _tile(page, "gmail")
                 await expect(gmail.locator(".chip")).to_have_text("Sign in")
-                dialog: Locator = await open_form(page, gmail.get_by_role("button", name="Add Gmail"), "Add Gmail")
+                dialog: Locator = await open_form(page, gmail.get_by_role("button", name="Connect Gmail"), "Add Gmail")
                 await expect(dialog).to_contain_text("Use this client for an AI-powered agent")
                 await expect(dialog.get_by_label("Redirect address")).to_have_value(f"{address}/oauth/callback")
                 await dialog.get_by_label("Gmail: OAuth client ID").fill("id-1.apps.googleusercontent.com")

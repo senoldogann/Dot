@@ -363,33 +363,36 @@ The ways a service connects:
   the service; **Remove** takes the key out of `.env` with the service's own server, and nothing else does (`keep` in
   `routes_mcp.py` says so): a try that fails leaves the key for **Try again**, an add after a failed one writes it
   anew, and a daemon's restart forgets a failed try but not its key. The addresses, keys and commands are as the
-  services' own docs read on
-  2026-10-19, and item 505's on 2026-10-21 (`mcp/catalogue.py`). **Connect** (Add before item 2460) tries the server first and keeps it only once
-  it answered with its tools, which go to the runs that start next, without a restart. A server that asks for a sign-in
-  gets one in the browser you are using: its tile says **Waiting for your sign-in**, and its page has **Open the sign-in
-  page**, the service's own page, which sends you back to Dot's `/oauth/callback` on the address you added it from (the
-  Mac's, or your phone's through `[server] reach`), to a page that names the service and its mark and says Dot is
-  finishing the sign-in, because the service's code is traded for its tokens after that page; then the tile turns
-  **Ready**. A tile's button says **Connect**, **Connecting…** while Dot adds or tries the server, and **Authorize**
-  once the server's sign-in ran out and it was left out (item 2460), as the phone's sheet does. From the phone (item
-  2459) a service of the list that signs in with Dot's own client and takes no key, no client of yours and no address
-  (`phone` in `GET /api/mcp/servers`) is added too, from Connect apps: the system's sign-in sheet opens the service's
-  page, which comes back to `/oauth/callback` at the address the phone reaches Dot at (`[server] reach`), where the
-  daemon trades the code and keeps the tokens, and the daemon then sends the sheet on to the app's own
-  `dotnext://connect-apps/signed-in?server=…&outcome=…` (`back: "app"`), which ends it and carries no code and no
+  services' own docs read on 2026-10-19, and item 505's on 2026-10-21 (`mcp/catalogue.py`). **Connect** (Add before item
+  2460) tries the server first and keeps it only once it answered with its tools, which go to the runs that start next,
+  without a restart. A server that asks for a sign-in gets one in the browser you are using: its tile says **Waiting for
+  your sign-in**, and its page has **Open the sign-in page**, the service's own page, which sends you back to Dot's
+  `/oauth/callback` on the address you added it from (the Mac's, or your phone's through `[server] reach`), to a page
+  that names the service and its mark and says Dot is finishing the sign-in, because the service's code is traded for
+  its tokens after that page; then the tile turns **Ready**. A tile's button says **Connect**, **Connecting…** while Dot
+  adds or tries the server, and **Authorize** once the server's sign-in ran out and it was left out (item 2460), as the
+  phone's sheet does.
+
+  From the phone (item 2459) a service of the list that signs in with Dot's own client and takes no key, no client of
+  yours and no address (`phone` in `GET /api/mcp/servers`) is added too, from Connect apps: the system's sign-in sheet
+  opens the service's page, which comes back to `/oauth/callback` at the address the phone reaches Dot at
+  (`[server] reach`), where the daemon trades the code and keeps the tokens, and the daemon then sends the sheet on to the app's
+  own `dotnext://connect-apps/signed-in?server=…&outcome=…` (`back: "app"`), which ends it and carries no code and no
   token; the daemon logs `mcp_server_added_from_phone` with the phone. A service whose authorization server takes this
   Mac's own address alone (`mac_callback_only`: Canva, Semrush, New Relic, Vercel, Stytch, Dropbox and Shortcut, as
   Dot's client found on 2026-12-02) is signed in to on the Mac. Item 2461 added Canva, Higgsfield, Datadog's US1 site,
-  Plaid's dashboard, Railway, Otter.ai and Ahrefs, each seen to open its sign-in page to Dot's own client on
-  2026-12-02; what is still left out, and why, is in `mcp/catalogue.py`. This is MCP's own authorization: OAuth with PKCE, Dot registering itself with the service as a client
-  without a secret. A service that registers it with a secret all the same and names no way of sending it (Supabase)
-  is sent the secret the way its metadata lists, `client_secret_basic` as the standard has it unless it lists only
+  Plaid's dashboard, Railway, Otter.ai and Ahrefs, each seen to open its sign-in page to Dot's own client on 2026-12-02;
+  what is still left out, and why, is in `mcp/catalogue.py`.
+
+  This is MCP's own authorization: OAuth with PKCE, Dot registering itself with the service as a client without a
+  secret. A service that registers it with a secret all the same and names no way of sending it (Supabase) is sent the
+  secret the way its metadata lists, `client_secret_basic` as the standard has it unless it lists only
   `client_secret_post` (item 816: the sign-in failed with "Required parameter: client_secret" and the service was left
   out). Dot keeps the tokens in `mcp-sign-ins/<server>.json` (mode 0600), with where the service's
   authorization server renews them (item 795: without it a token was renewed at `/token` of the server's own address,
   which a service whose token endpoint is elsewhere answered 404, and Dot asked to sign in again at every start; a
   sign-in made before keeps asking once more), and renews them before they run out, after a restart too; a run never signs in, so a server whose sign-in is gone is left out with words that bring
-  you back here (**Sign in again**). **Remove** takes a server added here out, with its tools and its sign-in, and takes
+  you back here (**Authorize**). **Remove** takes a server added here out, with its tools and its sign-in, and takes
   one added from another agent of this Mac back from Dot, stopped at once (item 497; the agent keeps it). A server of a
   plugin goes with its plugin: **Remove plugin** stops the plugin's servers now, its skills leave the runs that start
   after, and its folder in Dot's plugins goes to the Trash, from which it can be put back
@@ -444,7 +447,7 @@ API, and so on), set up the consent screen under Google Auth Platform (an Extern
 address as a test user), and under Clients create a client of type Web application with the redirect address the
 dialog shows (this page's own `/oauth/callback`) as an authorized redirect URI and **Use this client for an AI-powered
 agent** ticked. One client serves the three servers; the dialog asks for it with each. In Testing, Google ends a sign-in
-after 7 days, and the server is then left out with **Sign in again**. The scopes Dot asks for are the fewest with which
+after 7 days, and the server is then left out with **Authorize**. The scopes Dot asks for are the fewest with which
 the server's tools work, as its own metadata lists the scopes of each tool: Gmail `gmail.modify` alone (it reads,
 writes drafts, sends, labels and trashes), which every Gmail tool takes but `create_filter`, which needs
 `gmail.settings.basic`, not asked for, so it is refused; Drive `drive.readonly` and `drive.file` (changes to the files
@@ -492,7 +495,7 @@ unless the server lists only `client_secret_post`. The tokens go to `mcp-sign-in
 of the client: it is read again from `.env` each time a token is renewed. A service of the list names the authorization
 server its client was registered with (Google's: `accounts.google.com`), and Dot sends the secret to no other, whatever
 the server's metadata says; a token endpoint that is not https (or http on this Mac) is refused. A kept sign-in sends no
-request without a token: a token that cannot be renewed leaves the server out with **Sign in again**, where a server that
+request without a token: a token that cannot be renewed leaves the server out with **Authorize**, where a server that
 answers without one would have looked ready while every call failed. **Remove** takes the ID and the secret out of `.env`.
 
 **GitHub's server** (item 2113) is reached in lockdown: Dot sends `X-MCP-Lockdown: true` to `api.githubcopilot.com`
@@ -767,7 +770,7 @@ Tools, resources and prompts are used (no sampling): a resource a server lists i
 tool, and a prompt it lists is a starter in the composer, expanded into editable text without starting a run.
 A server at a URL may
 sign in as MCP's authorization asks (OAuth): `oauth = true` has
-Dot send the token it keeps for it, which **Sign in again** on [Settings › Connectors](#settings--connectors) gets, and the servers added
+Dot send the token it keeps for it, which **Authorize** on [Settings › Connectors](#settings--connectors) gets, and the servers added
 there sign in by themselves. The tool list is read when Dot starts and when a server is added, removed or has its tools
 chosen on Connectors, for the runs that start after; a server that dies is started again by the next call. A
 server reached at a URL whose session of the older protocol (one with a ping; the modern protocol holds no session to go

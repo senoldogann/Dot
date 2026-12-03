@@ -357,7 +357,6 @@ export const TR_VIEWS = {
   "views.connectors.switchedOffItsSwitchStarts": "Kapalı. Anahtarı onu başlatır.",
   "views.connectors.switchedOffInDotS": "Dot'un ayar dosyasında kapalı.",
   "views.connectors.openTheSignInPage": "Oturum açma sayfasını aç",
-  "views.connectors.signInAgain": "Yeniden oturum aç",
   "views.connectors.tryAgain": "Yeniden dene",
   "views.connectors.chooseActions": "Eylemleri seç",
   "views.connectors.remove": "Kaldır",
