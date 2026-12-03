@@ -336,7 +336,12 @@ reminder, a resumed run) and, in goal mode, to the goal check.
     alias a script takes pains to hide (a function of the page's handed to the script's own as a parameter and called
     there). Your rules and the policy still take every script as a step of medium risk,
     whatever its text;
-  - an input on the screen: a later look at the screen, or such an act.
+  - an input on the screen: a later look at the same screen, or such an act. The Mac's screen and the iPhone's are
+    two (item 2493): a look at one is no look at the other. A `phone_act` batch shows the iPhone's screen after its
+    steps with its result, so it is its own look; one whose screen could not be read or shown is proved by a later
+    `phone_snapshot`, `phone_screenshot` or such a batch. Verified here means the screen after the steps was shown
+    to the model with the result, not that Dot read the screen and found each step took effect: the model judges
+    that from the screen it was shown.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
   a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
