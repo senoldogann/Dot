@@ -413,7 +413,10 @@ def _held_bytes(path: Path) -> bytes:
     """The bytes the regular file at the resolved ``path`` holds, opened as ``read_file`` opens it (:func:`_opened`).
     Blocking."""
     with os.fdopen(_opened(path), "rb") as handle:
-        return handle.read()
+        try:
+            return handle.read()
+        except OSError as exc:
+            raise ToolExecutionError("the file could not be read", {"path": str(path), "error": str(exc)}) from exc
 
 
 class ReadBackError(ToolExecutionError):

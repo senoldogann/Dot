@@ -326,10 +326,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   a later look, each by the kind the policy gave the call and only when it succeeded:
   - a file a tool wrote or edited whose result does not say it read the file back (`write_file` and `edit_file` do,
     below): a later read of that file (by any spelling of its path), a later write of it that its tool read back, a
-    later command
-    whose program reads it by name or runs it (`cat`, `wc`, `python3 main.py`, `./hello.sh`; not one that only
-    lists, tests or moves it: `ls`,
-    `stat`, `test`, `mv`) or prints lines of it as a search does (`src/a.py:3: ...`), or a later check that succeeds, run as a command of its line (a test
+    later command whose program reads it by name or runs it (`cat`, `wc`, `python3 main.py`, `./hello.sh`; not one
+    that only lists, tests or moves it: `ls`, `stat`, `test`, `mv`) or prints lines of it as a search does (`src/a.py:3: ...`), or a later check that succeeds, run as a command of its line (a test
     runner, a build or a lint, or a test file run by its name, such as `python3 test_calc.py`; `pip install pytest` or
     `echo make` runs no check); a listing of names (`ls`) is not a look;
   - an input or a click on a page: a later read of a page of the same site (a snapshot, its text, a screenshot; the
