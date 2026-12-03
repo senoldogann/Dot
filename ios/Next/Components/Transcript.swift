@@ -117,10 +117,21 @@ struct AnswerText: View {
 struct CodeBlock: View {
     let language: String
     let code: String
+    let copyText: String
     @AppStorage(PrefKey.codeFontSize) private var codeSize: Double = 0
     @AppStorage(PrefKey.codeWordBreak) private var wordBreak: Bool = true
     @State private var copied: Int = 0
     @State private var showsCopied: Bool = false
+
+    init(language: String, code: String) {
+        self.init(language: language, code: code, copyText: code)
+    }
+
+    init(language: String, code: String, copyText: String) {
+        self.language = language
+        self.code = code
+        self.copyText = copyText
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -128,7 +139,7 @@ struct CodeBlock: View {
                 Text(language).textRole(.caption).fontWeight(.medium).foregroundStyle(Tone.secondary)
                 Spacer()
                 Button {
-                    UIPasteboard.general.string = code
+                    UIPasteboard.general.string = copyText
                     copied += 1
                     showsCopied = true
                 } label: {

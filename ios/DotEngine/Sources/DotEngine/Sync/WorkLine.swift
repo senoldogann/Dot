@@ -66,6 +66,25 @@ public func workNowBesideMessages(of chat: ChatProjection, run: String, stopping
     return callAtHand(chat.runs[run]?.events ?? [])
 }
 
+/// The fast model's few words of what `run` is doing (its newest `work_words` event, items 2555 and 2556: "Gistsmith
+/// için kanal araştırıyor"), or `nil` while it has written none. Pure.
+public func workSummary(of chat: ChatProjection, run: String) -> String? {
+    guard let event: EventRecord = chat.runs[run]?.events.last(where: { $0.kind == "work_words" }),
+        let text: String = event.data["text"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
+    else { return nil }
+    return text
+}
+
+/// Whether the line says the fast model's words in place of what `now` says (item 2556): while the run is at its own
+/// work (its model typing or thinking, a call, a handoff, what its message told), as Grok Bot's line says the work rather
+/// than the call at hand. A wait, its stop and words being written in sight are said as before. Pure.
+public func summarySays(_ now: WorkNow) -> Bool {
+    switch now {
+    case .typing, .thinking, .tool, .handoff, .told: true
+    case .queued, .writing, .waitingForYou, .waitingAway, .stopping: false
+    }
+}
+
 /// The first call of the newest step that has not come back and that the line says, or typing once none is open (the
 /// model is asked again when the last of the step's calls came back). Pure.
 private func callAtHand(_ events: [EventRecord]) -> WorkNow {

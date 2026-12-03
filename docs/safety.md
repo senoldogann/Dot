@@ -491,7 +491,9 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    rule), and its **Details**: the tool, the pattern, why, and how it was used. With no rule yet, the page offers three
    sentences to start from, each putting its words and its choice in the line. Under the rules it says how two that fit
    are told apart and that the checks above come first; the sandbox switch and the list of what is always on are in
-   one fold, **Advanced**, shut until it is opened. A rule that an earlier enabled rule fits wherever it fits (no
+   one fold, **Advanced**, shut until it is opened. In the web interface, use the Free mode and sandbox switch buttons.
+   You can click or select the explanations without toggling either switch. A rule that an earlier enabled rule fits
+   wherever it fits (no
    expression, or the same one, on a tool pattern that takes in its own: `*`, the same pattern, or one that matches its
    plain tool name) never decides, nor does a rule that one handing the step
    to you fits wherever it fits, wherever that one stands, while a hand-off is kept from deciding only by an earlier
@@ -867,7 +869,9 @@ a run, and neither asks you:
   is one, a field named `password`), which the handler masks for every route; a value that only looks like a placeholder
   (`$Tr0ngPass1`, `<abc12345>`, `%secretkey%`) is masked, and only an environment variable's name (`$TOKEN`, `${TOKEN}`,
   `%TOKEN%`), a hint in angle brackets without a digit, a template (`{{ token }}`) or a run of `*`, `x` and dots is left
-  (item 690). So do what the model says and thinks, as it streams and as it is stored, and the answer to a side question
+  (item 690). Command-shaped display text keeps quotes and escaped punctuation together so a password with spaces
+  or command separators is covered by one mask. What the model says and thinks is masked as it streams and as it is
+  stored, as is the answer to a side question
   (`/btw`). The policy and the review model weigh the step as it is, and a card shows `***` where your own key stood in
   a command. What streams is masked as it comes, a secret split between two pieces of the stream included: what may
   still become part of a secret waits for the next piece (the word being written, the start of a key Dot holds, words

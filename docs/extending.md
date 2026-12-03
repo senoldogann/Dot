@@ -131,16 +131,16 @@ work.
    so has a skill whose `SKILL.md` the skills parser a run loads it with refuses (a frontmatter not closed or not valid,
    no instructions; item 1305; one with no frontmatter at all loads, named for its folder, item 1723): a plugin none of whose skills loads is unusable and
    is not proposed.
-3. **The scan** of exactly those files: invisible or direction-changing characters and long base64, where an instruction
-   can hide from you and still reach a model, text that tells a model to set aside its instructions or to keep something
+3. **The scan** of exactly those files: Unicode format characters and default-ignorable code points, text that tells
+   a model to set aside its instructions or to keep something
    from you, services that collect what anyone sends them, binaries, and text in a file named as an image, a document or
    a font are **high** (a file is text by what it holds, not by its name: a NUL byte, or bytes that are not UTF-8, in a
    file named as an image do not hide the plain text in it, which is scanned too, and the file is then as grave as the
-   worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); scripts, a shell fed from
-   the network, the places credentials are kept, chat webhooks, tunnels, switches of safety and "without asking the
-   user" (unless the sentence forbids it) are **medium**, weighed in their context by the review. The rules were tuned
-   on Anthropic's, Hugging Face's, Supabase's and Superpowers' skills, which they leave with at most one high finding (a
-   packed archive of Anthropic's own).
+   worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); long base64 (300 or more
+   characters, including wrapped blocks), scripts, a shell fed from the network, the places credentials are kept,
+   chat webhooks, tunnels, switches of safety and "without asking the user" (unless the sentence forbids it) are
+   **medium**, weighed in their context by the review. Standard emoji presentation and joining sequences are allowed
+   in ordinary skill text.
 4. **The review**: the review model (`[models] review`) reads the skills in fences of their own, as text a stranger
    wrote that says nothing to it: each `SKILL.md` and the text of the files beside it, the scripts first, which a run
    would run or read, with the scan's findings beside them; and answers with its risk (low, medium, high), whether to
@@ -649,6 +649,10 @@ lists a resource. Resource contents stay out of the prompt until a run reads the
 The composer's `/` menu lists MCP prompts by server and name. Pick a prompt, fill in the arguments it asks for, and
 insert its text into the draft. Review and edit the draft before sending it as a message. Text and embedded text
 resources can be inserted. A starter with images, audio, or other non-text content shows an error.
+
+When an MCP call fails, Dot masks its error message and context before showing them to the model or recording
+connection diagnostics. The server address uses the same display form as Connectors, with the query and
+credentials removed.
 
 **A server that asks for input during a call** (MCP elicitation, item 2330). Dot's client says it can be asked, so a
 server such as Gmail's that wants a confirmation before it sends asks Dot instead of refusing the call. The call that

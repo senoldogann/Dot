@@ -135,6 +135,7 @@ from dotagent.agent.review import reviewer_for, shorten_reason
 from dotagent.agent.task_kind import task_kind
 from dotagent.agent.welcome import WELCOME_SOURCE
 from dotagent.agent.work_report import WorkReport
+from dotagent.agent.work_words import tell_work_words, tells_work_words
 from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, InputTally, MouseButton, ScreenHold
 from dotagent.browser.session import BrowserSession
 from dotagent.claude_code.run import run_in_claude_code
@@ -5346,6 +5347,7 @@ class RunManager:
         pending_approvals: int = 0
         wait_noted: bool = False
         first_words: asyncio.Task[None] | None = None
+        work_words: asyncio.Task[None] | None = None
         first_text: asyncio.Task[None] | None = None
         titling: asyncio.Task[None] | None = None
         try:
@@ -5359,6 +5361,9 @@ class RunManager:
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
+                # The live line says the work in a few words of the fast model's as the step changes (item 2555).
+                if tells_work_words(run.source, run.parent_run_id, runtime.config.agent.work_words, UI_SOURCE):
+                    work_words = asyncio.create_task(tell_work_words(runtime, run))
                 # When the owner sees the run's own first words (item 2303), for the daily numbers.
                 if measures_first_text(run.source, run.parent_run_id, UI_SOURCE):
                     first_text = asyncio.create_task(record_first_text(runtime.bus, run))
@@ -5414,6 +5419,8 @@ class RunManager:
         finally:
             if first_words is not None:
                 first_words.cancel()
+            if work_words is not None:
+                work_words.cancel()
             if first_text is not None:
                 first_text.cancel()
             if titling is not None:

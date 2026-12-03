@@ -8,7 +8,20 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2563](2563.md) | done | 2026-12-03 | A unit test catches stale smoke-test signatures |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
+| [2560](2560.md) | done | 2026-12-03 | Repair review paths match regardless of case |
+| [2559](2559.md) | done | 2026-12-03 | Owner reflection uses only clean goals from their own messages |
+| [2556](2556.md) | done | 2026-12-03 | The live line says the fast model's words of the work on the web and the iPhone |
+| [2555](2555.md) | done | 2026-12-03 | The fast model sums up what a run is doing in a few words for the live line |
+| [2554](2554.md) | done | 2026-12-03 | A Dependabot bump of a privileged workflow or a shared action waits for a person |
+| [2553](2553.md) | done | 2026-12-03 | A pull request that changes only the Markdown a test reads runs the gate |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
+| [2546](2546.md) | done | 2026-12-03 | Show hidden approval text |
+| [2545](2545.md) | done | 2026-12-03 | Use dedicated rules switches |
+| [2544](2544.md) | done | 2026-12-03 | Skip invalid themes |
+| [2543](2543.md) | done | 2026-12-03 | Scan hidden plugin text |
+| [2542](2542.md) | done | 2026-12-03 | Redact MCP failures |
+| [2541](2541.md) | done | 2026-12-03 | Mask quoted passwords |
+| [2540](2540.md) | done | 2026-12-03 | Escape terminal controls |
 | [2539](2539.md) | done | 2026-12-03 | A security scan measures a login's answer against the refusal of a login nobody has |
 | [2538](2538.md) | done | 2026-12-03 | A security scan whose attempts got no answer no longer reports the forms clean |
 | [2537](2537.md) | done | 2026-12-03 | A research run hands no reply to another chat |

@@ -14,6 +14,10 @@
 // rise in turn in the face's place, and "Typing…". The model's own thinking, when it streams one, is "Thinking…" beside
 // the face, as before.
 //
+// While the run is at its own work, the fast model's few words of what it is doing (a `work_words` event, items 2555 and
+// 2556, written as its step changes: "Gistsmith için kanal araştırıyor") stand in place of the step's own words, as Grok
+// Bot's line says the work rather than the call at hand; a run with none says the step's words as before.
+//
 // The states a run is in, each from an event: waiting to start (a queued run, until `run_started`), at work (the
 // words of its latest call or its model), waiting for you (an approval it asked, until it is answered),
 // and stopping (Stop was pressed, until it ends). A change of state, never of words, is said to a screen reader through
@@ -49,6 +53,8 @@ const UNSAID_TOOLS = new Set(["finish", "react"]);
 // (`question_left`) is no wait: the run goes on, and its next event says what it does.
 // How much of what a call is about the line says, so that it stays one line on a phone.
 const DETAIL_CHARS = 48;
+// How much of the fast model's words the line says, as the phone's line says them (90).
+const SUMMARY_CHARS = 90;
 // The kinds of work said with what they are about, by the call's main argument (tools.js describeArguments): the rest
 // keep their phrases, as a click's or an app's argument says nothing to the reader.
 const DETAILED = {
@@ -171,6 +177,8 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   // What the run's latest message said it does next (item 1131), "" once a step says nothing: the line says it while
   // the step's calls run and the model is asked again, as the message folded with the steps.
   let told = "";
+  // The fast model's few words of what the run is doing (a `work_words` event), "" until it has written some.
+  let summary = "";
   // The state last said to a screen reader, so that each is said once.
   let said = "";
 
@@ -206,6 +214,10 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     }
     if (now === "away") {
       return t("work.awayWaiting");
+    }
+    // At its own work, the fast model's words say what the run is doing (item 2556), whichever call is at hand.
+    if (summary !== "") {
+      return clip(summary, SUMMARY_CHARS);
     }
     // "Messages only" draws those words as the message right above the line, which then says the call at hand rather
     // than the same sentence again (item 2472, Grok Bot's line under its message).
@@ -345,14 +357,16 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       open = Math.max(0, open - 1);
     }
     // The model is asked again once the last of the step's calls came back, and `model_call` is told when an answer
-    // came: in between the run waits for the model, which is it typing.
+    // came: in between the run waits for the model, which is it typing. Only a call of the run's own steps says so: a
+    // side call of the run (the fast model's words of item 2555, which come at every change of step) leaves a call at
+    // work and a wait for the owner as they are.
     if (record.kind === "assistant") {
       const text = typeof data.text === "string" ? data.text : "";
       told = text.trim() !== "" && narrates(Array.isArray(data.tool_calls) ? data.tool_calls : []) ? toldWords(text) : "";
       asking = false;
       writing = false;
       paint();
-    } else if (record.kind === "model_call" || (record.kind === "tool_result" && open === 0)) {
+    } else if ((record.kind === "model_call" && data.purpose === "step") || (record.kind === "tool_result" && open === 0)) {
       become("typing", "", "");
     } else if (record.kind === "delta" && data.kind === "thinking") {
       become("thinking", "", "");
@@ -370,6 +384,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       const next = callKind(data.tool);
       const about = describeArguments(data.args).trim();
       become(next, "", Object.hasOwn(DETAILED, next) && about !== "" ? DETAILED[next](about) : "");
+    } else if (record.kind === "work_words") {
+      summary = typeof data.text === "string" ? data.text.trim() : "";
+      paint();
     } else if (record.kind === "desktop_waiting_away") {
       // A desktop step waits for the owner to step away from the Mac (item 1890): the line says so, not "Working on the
       // Mac", which read as a step that hung (item 2222). `desktop_away` ends the wait, and the line says the work again
@@ -394,6 +411,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     if (value !== working) {
       working = value;
       told = "";
+      summary = "";
       kind = "typing";
       name = "";
       detail = "";
