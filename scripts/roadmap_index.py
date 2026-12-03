@@ -5,11 +5,15 @@ them by. This reads each file's `### <n>. <title>` line and its `**Status: ...**
 clause, and the date in it) and writes a table, newest item first. It reads the files that exist and nothing else, so a
 branch that adds `roadmap/<n>.md` changes the table by one row, and the table does not depend on git.
 
-Usage:
-    uv run python scripts/roadmap_index.py           write roadmap/INDEX.md
-    uv run python scripts/roadmap_index.py --check   exit 1 when roadmap/INDEX.md is not what the files make
+The index is not kept in git (item 2570): every pull request added a row to it, so each merge made every other open
+pull request conflict and wait for its checks again. It is written on demand, for reading, and git ignores it; what
+the gate checks is that every item file can be read into a row.
 
-`scripts/check_item_records.py` runs the check, so the gate fails on an index that was not written again.
+Usage:
+    uv run python scripts/roadmap_index.py           write roadmap/INDEX.md (git ignores it)
+    uv run python scripts/roadmap_index.py --check   exit 1 when an item file cannot be read into a row
+
+`scripts/check_item_records.py` runs the check, so the gate fails on an item file with no title line of its number.
 """
 
 from __future__ import annotations
@@ -35,8 +39,8 @@ _CLAUSE_END: re.Pattern[str] = re.compile(r"\s*[(;,.]")
 HEADER: str = """# Roadmap index
 
 Every item that has a file here (456, and 459 on), newest first, made by `uv run python scripts/roadmap_index.py` from
-the `roadmap/<item>.md` files: run it again when an item is added or its title or status changes (`--check` fails on
-a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROADMAP.md).
+the `roadmap/<item>.md` files. Git does not keep this file (item 2570): run the script again to bring it up to date.
+Items up to 458 are in [ROADMAP.md](../ROADMAP.md).
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
@@ -91,26 +95,29 @@ def render(items: list[Entry]) -> str:
     return HEADER + "\n".join(rows) + "\n"
 
 
-def is_current(folder: Path = ROADMAP) -> bool:
-    """Whether INDEX.md in `folder` is what its item files make."""
-    index: Path = folder / "INDEX.md"
-    return index.is_file() and index.read_text(encoding="utf-8") == render(entries(folder))
-
-
-STALE: str = (
-    "roadmap/INDEX.md is not what roadmap/*.md make: run `uv run python scripts/roadmap_index.py` and commit it"
-)
+def errors(folder: Path = ROADMAP) -> list[str]:
+    """Why item files of `folder` cannot be read into rows: one line each, none when every one can."""
+    found: list[str] = []
+    for path in sorted(folder.iterdir()):
+        match = _FILE.match(path.name)
+        if match is None:
+            continue
+        try:
+            entry(int(match.group(1)), path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            found.append(str(exc))
+    return found
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="fail when roadmap/INDEX.md is stale, write nothing")
+    parser.add_argument("--check", action="store_true", help="fail when an item file cannot be read, write nothing")
     args = parser.parse_args(argv)
     if args.check:
-        if is_current():
-            return 0
-        print(f"error: {STALE}", file=sys.stderr)
-        return 1
+        broken: list[str] = errors()
+        for line in broken:
+            print(f"error: {line}", file=sys.stderr)
+        return 1 if broken else 0
     INDEX.write_text(render(entries()), encoding="utf-8")
     print(f"wrote {INDEX.relative_to(ROOT)}")
     return 0
