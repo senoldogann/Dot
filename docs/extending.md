@@ -658,8 +658,12 @@ makes up a value: a field you would type (a name, an amount), a choice with no p
 you to open (a sign-in or a payment page), a request during a call the server declares read-only, one that comes while
 no call of Dot's is out to that server, and one that comes while several are and none of them is the one acting call
 (the protocol does not say which call a request is about). The call's step shows each request: Dot's line with what it
-answered and why, then the server's own words, fenced as data. Nothing new is asked in any mode, and a call the gate
-holds (a payment, a message in a chat Dot opened itself) is not sent until you say yes, as before.
+answered and why, then the server's own words, fenced as data. A call the server refuses because the client did not
+provide a capability it requires (a confirmation form, a page for you to open) says that in the result, in Dot's words,
+with what the server said still fenced as data (item 2491). A send that does not go out for that reason, or because the
+confirmation was not one Dot answers, is kept as a draft card in the conversation: it waits for you, and nothing goes
+out until you press Send. Nothing new is asked in any mode, and a call the gate holds (a payment, a message in a chat
+Dot opened itself) is not sent until you say yes, as before.
 
 **A server comes with Dot** (item 583): `web-research`, the MCP server of the package `dotagent-web-research` (1.4.9,
 item 653), which Dot's own package depends on, so that every install has it ready and on. Its search is a rung of Dot's

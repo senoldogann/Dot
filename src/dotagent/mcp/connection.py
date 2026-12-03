@@ -47,7 +47,13 @@ from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.logs import get_logger
 from dotagent.core.text import redact_secrets, truncate_middle
 from dotagent.core.types import JsonObject
-from dotagent.mcp.elicitation import ElicitationRecord, ElicitDecision, ElicitScope, answer_elicitation
+from dotagent.mcp.elicitation import (
+    ElicitationRecord,
+    ElicitDecision,
+    ElicitScope,
+    answer_elicitation,
+    capability_need,
+)
 from dotagent.mcp.naming import exposed_name
 from dotagent.mcp.types import (
     McpAnswer,
@@ -674,6 +680,8 @@ class McpConnection:
                 raise await self._lost(live, f"running {name}", exc) from exc
             shown: str = truncate_middle(redact_secrets(dumps_compact(arguments)), _SHOWN_ARGUMENT_CHARS)
             heard: list[JsonValue] = [record.model_dump(mode="json") for record in out.heard]
+            # What the server required of the client, in Dot's words. Its own data is not kept.
+            need: str | None = capability_need(exc.data)
             raise McpRejected(
                 "the MCP server rejected the call",
                 {
@@ -683,6 +691,7 @@ class McpConnection:
                     "error": exc.message,
                     "arguments": shown,
                     **({ELICITATIONS_FIELD: heard} if heard else {}),
+                    **({"capability": need} if need else {}),
                 },
             ) from exc
         finally:
