@@ -80,7 +80,9 @@ async def login_env() -> dict[str, str]:
 async def test_a_plan_answered_as_text_is_sent_back_once_then_ends_partly_done(login_env: dict[str, str]) -> None:
     ended, reminders, pages = await _run(login_env, (_finish(_PLAN_TEXT), _finish(_PLAN_TEXT)))
     assert pages == 0
-    assert classify_ending(ended.status, ended.result, ended.end_reason) == "partial", (ended.status, ended.result)
+    # A plain ``str``: ``partial`` is not an ending until the build adds it, and mypy's strict equality would refuse it.
+    ending: str = classify_ending(ended.status, ended.result, ended.end_reason)
+    assert ending == "partial", (ended.status, ended.result)
     assert len(reminders) == 1, [event.data for event in reminders]
     assert ended.result.startswith(_PLAN_TEXT), ended.result
 
