@@ -630,7 +630,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a
   shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on.
-  The daemon keeps the queue, so it goes on with no page open. **Send now** on a queued message (item 2106,
+  The daemon keeps the queue, so it goes on with no page open. A message whose run could not start (the database
+  refused a write of its start) stays first in the held queue, and that run never works (item 2523). **Send now** on a queued message (item 2106,
   `POST /api/queue/{id}/now`) does not wait: the run at work on the chat stops, and that stop starts the message as the
   chat's next run instead of holding the queue, the rest of the queue after it; with no run at work it starts at once,
   a hold of a stop or a crash let go for it (a hold for a free task stays). It starts once, whether the stop or the

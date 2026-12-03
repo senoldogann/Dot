@@ -5115,6 +5115,13 @@ class RunManager:
                 # their yes starts there takes it.
                 if source != EVAL_SOURCE:
                     gate.keep_sends_for(send_parking(thread_id, schedule_id))
+            # The owner wrote in the chat, and their run is about to start: what a deleted run left marked there is
+            # theirs to have read now (item 952). Cleared before the run's task starts, as every write of its start is
+            # (item 2523): a write the store refuses there ends the run as one that never started, and its caller
+            # (the queue) keeps the message; past the start, the run is under way and nothing may say it is not. The
+            # mark stays cleared then: the owner wrote in the chat, so the kept message runs later as their own.
+            if _owners_message(parent, source, opening) and await runtime.store.thread_tainted(thread_id):
+                await runtime.store.clear_thread_taint(thread_id)
             cancel: asyncio.Event = asyncio.Event()
             inbox: RunInbox = RunInbox()
             finished: asyncio.Event = asyncio.Event()
@@ -5135,10 +5142,6 @@ class RunManager:
             self._watch_asks()
             if parent_run_id is None and self._untold.get(thread_id):
                 await self._hand_reports_to_new_run(thread_id, run.id)
-            # The owner wrote in the chat, and their run is under way: what a deleted run left marked there is theirs
-            # to have read now (item 952).
-            if _owners_message(parent, source, opening) and await runtime.store.thread_tainted(thread_id):
-                await runtime.store.clear_thread_taint(thread_id)
             return run, handle
         finally:
             try:
