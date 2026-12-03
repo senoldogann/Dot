@@ -11,7 +11,7 @@ from dotagent.config import load_default_config
 from dotagent.core.errors import ConfigError, ElsewhereError, McpError
 from dotagent.help.added import add_skill, remove_skill
 from dotagent.help.elsewhere import ADDED_MARKER, SKILL_COPY_LIMIT
-from dotagent.importers.read import Bundle, _ServerWrite, bundle_of
+from dotagent.importers.read import Bundle, ServerWrite, bundle_of
 from dotagent.importers.types import ImportInto, ImportOutcome
 from dotagent.mcp.connected import keep_connected
 from dotagent.memory.service import MemoryIndex, save_memory
@@ -52,7 +52,7 @@ def _copy_skills(folder: Path, bundle: Bundle) -> None:
             ) from error
 
 
-def _write_servers(dest: ImportInto, servers: tuple[_ServerWrite, ...]) -> None:
+def _write_servers(dest: ImportInto, servers: tuple[ServerWrite, ...]) -> None:
     for server in servers:
         written: list[str] = []
         try:
@@ -81,7 +81,9 @@ async def _write_notes(
         saved: int = 0
         already: int = 0
         for text, tags in notes:
-            result = await save_memory(index, text, tags, None, None, None, False)
+            # Another app's notes may hold words its runs read on pages or in mail: each is saved as a note from
+            # outside content, never handed to a run at its start, until the owner vouches for it on the Memory page.
+            result = await save_memory(index, text, tags, None, None, None, True)
             if result.created:
                 saved += 1
             else:

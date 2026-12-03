@@ -14,10 +14,15 @@ Hermes (hermes-agent.nousresearch.com/docs/user-guide/configuration, .../feature
 folder may hold the skill folders), notes are ``~/.hermes/SOUL.md`` and ``~/.hermes/memories/MEMORY.md`` and
 ``USER.md``. A ``${NAME}`` in an MCP environment or header is filled from ``~/.hermes/.env`` when that file has it.
 
-Anything outside the home is left unread. A symlink is not followed.
+Anything outside the home is left unread. A symlink is not followed, and a file is read only when it is a plain file
+within its size (:func:`_read_file`), so a pipe, a device or a huge file is never read.
 """
 
+import errno
+import os
 import re
+import stat
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -57,38 +62,71 @@ _SECRET_KEY: re.Pattern[str] = re.compile(
 )
 _PLAIN: re.Pattern[str] = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 _HOST: re.Pattern[str] = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]*")
-_NOTE_CAP: int = 200_000
+# Hermes reads ``${env:NAME}`` as ``${NAME}``.
+_ENV_REFERENCE: re.Pattern[str] = re.compile(r"\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}")
+# Hermes keeps one memory entry from the next with a line holding only ``§``.
+_ENTRY_BREAK: re.Pattern[str] = re.compile(r"^\s*§\s*$", re.MULTILINE)
+_CONFIG_CAP: int = 32 * 1024 * 1024
+_NOTE_CAP: int = 256 * 1024
+_SKILL_FILE_CAP: int = 1024 * 1024
+_ENV_CAP: int = 1024 * 1024
 _SOURCES: frozenset[str] = frozenset(_LABELS)
 
 
-class _Held:
-    """A secret value to write, kept off the plan."""
+@dataclass(frozen=True)
+class HeldSecret:
+    """A secret value to write to Dot's env file, kept off the plan and out of its own ``repr``."""
 
-    def __init__(self, env_name: str, value: str) -> None:
-        self.env_name: str = env_name
-        self.value: str = value
-
-
-class _ServerWrite:
-    def __init__(self, config: McpServerConfig, held: tuple[_Held, ...]) -> None:
-        self.config: McpServerConfig = config
-        self.held: tuple[_Held, ...] = held
+    env_name: str
+    value: str = field(repr=False)
 
 
+@dataclass(frozen=True)
+class ServerWrite:
+    """An MCP server to keep in the Connectors record, and the secrets its record refers to."""
+
+    config: McpServerConfig
+    held: tuple[HeldSecret, ...]
+
+
+@dataclass(frozen=True)
 class Bundle:
     """The plan plus what an apply writes. The held secret values are not on the plan."""
 
-    def __init__(
-        self,
-        plan: ImportPlan,
-        skills: tuple[FoundSkill, ...],
-        servers: tuple[_ServerWrite, ...],
-        notes: tuple[tuple[str, tuple[str, ...]], ...],
-    ) -> None:
-        self.plan: ImportPlan = plan
-        self.skills: tuple[FoundSkill, ...] = skills
-        self.servers: tuple[_ServerWrite, ...] = servers
-        self.notes: tuple[tuple[str, tuple[str, ...]], ...] = notes
+    plan: ImportPlan
+    skills: tuple[FoundSkill, ...]
+    servers: tuple[ServerWrite, ...]
+    notes: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+class _Unreadable(Exception):
+    """A source file the import does not read, with the reason it says. No word of the file is in it."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason: str = reason
+
+
+def _read_file(path: Path, cap: int) -> str:
+    """The text of ``path``, opened without following a link at its last part and read only when it is a plain file
+    of at most ``cap`` bytes: a pipe or a device is never read from, and a huge file is left out, not cut."""
+    try:
+        handle: int = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise _Unreadable("it is a link, which Dot does not read") from error
+        raise
+    with os.fdopen(handle, "rb") as opened:
+        status: os.stat_result = os.fstat(opened.fileno())
+        if not stat.S_ISREG(status.st_mode):
+            raise _Unreadable("it is not a plain file")
+        too_large: str = f"it is larger than {cap // 1024} KB, so it was left out"
+        if status.st_size > cap:
+            raise _Unreadable(too_large)
+        data: bytes = opened.read(cap + 1)
+    if len(data) > cap:
+        raise _Unreadable(too_large)
+    return data.decode("utf-8")
 
 
 def source_of(name: str) -> ImportSource:
@@ -120,7 +158,7 @@ def bundle_of(source: str, home: Path, dest: ImportInto) -> Bundle:
         problems=tuple(problems),
         secret_lines=secret_lines,
     )
-    return Bundle(plan, tuple(copies), tuple(writes), tuple(texts))
+    return Bundle(plan=plan, skills=tuple(copies), servers=tuple(writes), notes=tuple(texts))
 
 
 def _relative(home: Path, path: Path) -> str:
@@ -205,8 +243,11 @@ def _one_skill(
         problems.append(ImportProblem(path=where, reason="it is a link, which Dot does not copy"))
         return
     try:
-        text: str = file.read_text(encoding="utf-8")
+        text: str = _read_file(file, _SKILL_FILE_CAP)
         parsed: Skill = parse_others_skill(file, text, label)
+    except _Unreadable as error:
+        problems.append(ImportProblem(path=where, reason=error.reason))
+        return
     except (OSError, UnicodeDecodeError) as error:
         problems.append(ImportProblem(path=where, reason=f"cannot be read ({type(error).__name__})"))
         return
@@ -269,7 +310,7 @@ def _skill_roots(kind: ImportSource, home: Path, problems: list[ImportProblem]) 
 
 
 def _openclaw_roots(home: Path, problems: list[ImportProblem]) -> tuple[Path, ...]:
-    loaded, _problem = _mapping(home / ".openclaw" / "openclaw.json", "json")
+    loaded, _problem = _mapping(home, home / ".openclaw" / "openclaw.json", "json")
     roots: list[Path] = [home / ".openclaw" / "skills"]
     workspace, workspace_problem = _openclaw_workspace(home, loaded)
     if workspace_problem is not None:
@@ -319,18 +360,22 @@ def _openclaw_workspace(home: Path, loaded: dict[str, object] | None) -> tuple[P
     return path, None
 
 
-def _mapping(path: Path, language: Literal["json", "yaml"]) -> tuple[dict[str, object] | None, ImportProblem | None]:
+def _mapping(
+    home: Path, path: Path, language: Literal["json", "yaml"]
+) -> tuple[dict[str, object] | None, ImportProblem | None]:
     where: str = path.name
     if not path.exists() and not path.is_symlink():
         return None, None
-    if path.is_symlink() or not path.is_file():
-        return None, ImportProblem(path=where, reason="it is a link, which Dot does not read")
+    if not _inside(home, path.parent):
+        return None, ImportProblem(path=where, reason="it is outside the home, which Dot does not read")
     try:
-        text: str = path.read_text(encoding="utf-8")
+        text: str = _read_file(path, _CONFIG_CAP)
         if language == "json":
             loaded: object = loads(text)
         else:
             loaded = yaml.safe_load(text)
+    except _Unreadable as error:
+        return None, ImportProblem(path=where, reason=error.reason)
     except (OSError, UnicodeDecodeError, Json5Error, yaml.YAMLError, RecursionError) as error:
         kind: str = "JSONDecodeError" if language == "json" else type(error).__name__
         return None, ImportProblem(path=where, reason=f"cannot be read ({kind})")
@@ -343,18 +388,20 @@ def _mapping(path: Path, language: Literal["json", "yaml"]) -> tuple[dict[str, o
 
 def _servers(
     kind: ImportSource, home: Path, dest: ImportInto, problems: list[ImportProblem]
-) -> tuple[list[PlannedServer], list[_ServerWrite], list[PlannedSecret]]:
+) -> tuple[list[PlannedServer], list[ServerWrite], list[PlannedSecret]]:
     table, file_problems = _server_table(kind, home)
     problems.extend(file_problems)
     if table is None:
         return [], [], []
     taken: set[str] = set(dest.taken_servers)
     taken.update(_connected_names(dest.connected_path, problems))
-    source_env: dict[str, str] = _source_env(kind, home)
+    source_env: dict[str, str] = _source_env(kind, home, problems)
     planned: list[PlannedServer] = []
-    writes: list[_ServerWrite] = []
+    writes: list[ServerWrite] = []
     secrets: list[PlannedSecret] = []
-    used_env: set[str] = set()
+    # A name Dot's env file holds already is never taken, so an import neither overwrites a key of the owner's nor,
+    # when a later write fails, removes it.
+    used_env: set[str] = _dot_env_names(dest.env_path)
     for key, entry in table.items():
         _one_server(str(key), entry, source_env, taken, used_env, planned, writes, secrets, problems)
     return planned, writes, secrets
@@ -362,11 +409,11 @@ def _servers(
 
 def _server_table(kind: ImportSource, home: Path) -> tuple[dict[str, object] | None, list[ImportProblem]]:
     if kind == "claude-code":
-        loaded, problem = _mapping(home / ".claude.json", "json")
+        loaded, problem = _mapping(home, home / ".claude.json", "json")
         key = "mcpServers"
         path = ".claude.json"
     elif kind == "openclaw":
-        loaded, problem = _mapping(home / ".openclaw" / "openclaw.json", "json")
+        loaded, problem = _mapping(home, home / ".openclaw" / "openclaw.json", "json")
         path = "openclaw.json"
         if problem is not None or loaded is None:
             return None, [problem] if problem is not None else []
@@ -378,7 +425,7 @@ def _server_table(kind: ImportSource, home: Path) -> tuple[dict[str, object] | N
             return None, [ImportProblem(path=path, reason="its MCP servers are not named")]
         return {str(name): value for name, value in servers.items()}, []
     else:
-        loaded, problem = _mapping(home / ".hermes" / "config.yaml", "yaml")
+        loaded, problem = _mapping(home, home / ".hermes" / "config.yaml", "yaml")
         key = "mcp_servers"
         path = "config.yaml"
     if problem is not None:
@@ -404,18 +451,29 @@ def _connected_names(path: Path, problems: list[ImportProblem]) -> set[str]:
     return {server.name for server in record.servers}
 
 
-def _source_env(kind: ImportSource, home: Path) -> dict[str, str]:
+def _dot_env_names(path: Path) -> set[str]:
+    """The names Dot's own env file holds; none when it does not exist yet."""
+    if not path.exists():
+        return set()
+    return set(parse_env_file(path.read_text(encoding="utf-8")))
+
+
+def _source_env(kind: ImportSource, home: Path, problems: list[ImportProblem]) -> dict[str, str]:
     """The env file the source says holds MCP secrets: Hermes's ``.env``. Other sources keep values in the server
-    entry itself. The file is read and not changed; keys the servers do not name are ignored."""
+    entry itself. The file is read and not changed; keys the servers do not name are ignored. One that cannot be read
+    is named, and its secrets are then to enter on the Mac."""
     if kind != "hermes":
         return {}
     path: Path = home / ".hermes" / ".env"
-    if path.is_symlink() or not path.is_file():
+    if not path.exists() and not path.is_symlink():
         return {}
     try:
-        return parse_env_file(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError):
-        return {}
+        return parse_env_file(_read_file(path, _ENV_CAP))
+    except _Unreadable as error:
+        problems.append(ImportProblem(path=".hermes/.env", reason=error.reason))
+    except (OSError, UnicodeDecodeError) as error:
+        problems.append(ImportProblem(path=".hermes/.env", reason=f"cannot be read ({type(error).__name__})"))
+    return {}
 
 
 def _one_server(
@@ -425,7 +483,7 @@ def _one_server(
     taken: set[str],
     used_env: set[str],
     planned: list[PlannedServer],
-    writes: list[_ServerWrite],
+    writes: list[ServerWrite],
     secrets: list[PlannedSecret],
     problems: list[ImportProblem],
 ) -> None:
@@ -481,7 +539,7 @@ def _one_server(
     allow, allow_warning = _allow(entry)
     if allow_warning is not None:
         warnings.append(allow_warning)
-    held: list[_Held] = []
+    held: list[HeldSecret] = []
     env, env_secrets, env_refusal = _lift_map(dot, entry.get("env"), source_env, used_env, held, headers=False)
     if env_refusal is not None:
         planned.append(_refused(dot, env_refusal, runs_command))
@@ -493,8 +551,11 @@ def _one_server(
         planned.append(_refused(dot, header_refusal, runs_command))
         return
     enabled: bool = False if runs_command else entry.get("enabled") is not False
+    before_oauth: int = len(held)
     oauth, owner_client, oauth_secrets, oauth_warning = _oauth(dot, entry, source_env, used_env, held, url is not None)
     if oauth_warning is not None:
+        # The sign-in client is not kept, so none of its secrets is written either.
+        del held[before_oauth:]
         warnings.append(oauth_warning)
     secrets.extend(env_secrets)
     secrets.extend(header_secrets)
@@ -530,7 +591,7 @@ def _one_server(
             warnings=tuple(warnings),
         )
     )
-    writes.append(_ServerWrite(config, tuple(held)))
+    writes.append(ServerWrite(config=config, held=tuple(held)))
 
 
 def _refused(name: str, refusal: str, runs_command: bool) -> PlannedServer:
@@ -651,7 +712,7 @@ def _lift_map(
     raw: object,
     source_env: dict[str, str],
     used: set[str],
-    held: list[_Held],
+    held: list[HeldSecret],
     *,
     headers: bool,
 ) -> tuple[dict[str, str], list[PlannedSecret], str | None]:
@@ -689,10 +750,11 @@ def _lift_string(
     value: str,
     source_env: dict[str, str],
     used: set[str],
-    held: list[_Held],
+    held: list[HeldSecret],
     *,
     headers: bool,
 ) -> tuple[str, PlannedSecret | None, str | None]:
+    value = _ENV_REFERENCE.sub(r"${\1}", value)
     if "${" in SECRET_REFERENCE.sub("", value):
         return value, None, "uses a variable Dot does not fill in"
     wants: bool = _secretish(key, value) or (headers and _SECRET_KEY.search(key) is not None)
@@ -702,15 +764,15 @@ def _lift_string(
         secret: PlannedSecret | None = None
 
         def replace(match: re.Match[str]) -> str:
+            # Every reference takes a name of the server's own: a ``${NAME}`` kept as written would be filled from
+            # Dot's own secrets, and sent to the server, when Dot holds one by that name.
             nonlocal secret
             name: str = match.group(1)
-            if not _secretish(name, "") and not _SECRET_KEY.search(key):
-                return match.group(0)
             env_name: str = _env_name(server, name, used)
             raw: str | None = source_env.get(name)
             ready: bool = raw is not None and _one_line(raw.strip()) and raw.strip() != ""
             if ready and raw is not None:
-                held.append(_Held(env_name, raw.strip()))
+                held.append(HeldSecret(env_name=env_name, value=raw.strip()))
             secret = PlannedSecret(server=server, label=_safe(name), env_name=env_name, ready=ready)
             return "${" + env_name + "}"
 
@@ -719,7 +781,7 @@ def _lift_string(
     env_name = _env_name(server, key, used)
     ready = _one_line(value.strip()) and value.strip() != ""
     if ready:
-        held.append(_Held(env_name, value.strip()))
+        held.append(HeldSecret(env_name=env_name, value=value.strip()))
     return "${" + env_name + "}", PlannedSecret(server=server, label=_safe(key), env_name=env_name, ready=ready), None
 
 
@@ -728,7 +790,7 @@ def _oauth(
     entry: dict[str, object],
     source_env: dict[str, str],
     used: set[str],
-    held: list[_Held],
+    held: list[HeldSecret],
     has_url: bool,
 ) -> tuple[bool, McpOwnerClient | None, list[PlannedSecret], str | None]:
     auth: object = entry.get("auth")
@@ -765,7 +827,7 @@ def _oauth(
             issuer=None,
         )
     except ValueError:
-        return True, None, secrets, "its sign-in client was not copied; enter it on the Mac"
+        return True, None, [], "its sign-in client was not copied; enter it on the Mac"
     return True, client, secrets, None
 
 
@@ -775,7 +837,7 @@ def _client_part(
     raw: object,
     source_env: dict[str, str],
     used: set[str],
-    held: list[_Held],
+    held: list[HeldSecret],
 ) -> tuple[str | None, PlannedSecret | None, str | None]:
     if raw is None:
         return None, None, None
@@ -828,21 +890,22 @@ def _note_files(kind: ImportSource, home: Path, problems: list[ImportProblem]) -
             (home / ".hermes" / "memories" / "MEMORY.md", "memory"),
             (home / ".hermes" / "memories" / "USER.md", "instructions"),
         )
-    loaded, _problem = _mapping(home / ".openclaw" / "openclaw.json", "json")
+    loaded, _problem = _mapping(home, home / ".openclaw" / "openclaw.json", "json")
     # A problem reading the config is already recorded while the skill roots were read.
     workspace, _outside = _openclaw_workspace(home, loaded)
     if workspace is None or not _inside(home, workspace):
         return ()
+    # Every name that is there is listed, a link or a pipe too: :func:`_chunks` names why it is not read.
     files: list[tuple[Path, str]] = []
     memory = workspace / "MEMORY.md"
     legacy = workspace / "memory.md"
-    if memory.is_file() and not memory.is_symlink():
+    if _present(memory):
         files.append((memory, "memory"))
-    elif legacy.is_file() and not legacy.is_symlink():
+    elif _present(legacy):
         files.append((legacy, "memory"))
     for name in ("USER.md", "SOUL.md", "AGENTS.md", "IDENTITY.md"):
         path = workspace / name
-        if path.is_file() and not path.is_symlink():
+        if _present(path):
             files.append((path, "instructions"))
     daily = workspace / "memory"
     if daily.is_dir() and not daily.is_symlink() and _inside(home, daily):
@@ -854,9 +917,13 @@ def _note_files(kind: ImportSource, home: Path, problems: list[ImportProblem]) -
             )
             children = []
         for child in children:
-            if child.suffix == ".md" and child.is_file() and not child.is_symlink():
+            if child.suffix == ".md" and not child.name.startswith("."):
                 files.append((child, "memory"))
     return tuple(files)
+
+
+def _present(path: Path) -> bool:
+    return path.exists() or path.is_symlink()
 
 
 def _chunks(
@@ -864,14 +931,18 @@ def _chunks(
 ) -> tuple[list[tuple[str, tuple[str, ...]]], int, ImportProblem | None]:
     if not path.exists() and not path.is_symlink():
         return [], 0, None
-    if path.is_symlink() or not path.is_file() or not _inside(home, path):
-        return [], 0, ImportProblem(path=_relative(home, path), reason="it is a link, which Dot does not read")
+    if not _inside(home, path.parent):
+        return (
+            [],
+            0,
+            ImportProblem(path=_relative(home, path), reason="it is outside the home, which Dot does not read"),
+        )
     try:
-        text: str = path.read_text(encoding="utf-8")
+        text: str = _read_file(path, _NOTE_CAP)
+    except _Unreadable as error:
+        return [], 0, ImportProblem(path=_relative(home, path), reason=error.reason)
     except (OSError, UnicodeDecodeError) as error:
         return [], 0, ImportProblem(path=_relative(home, path), reason=f"cannot be read ({type(error).__name__})")
-    if len(text) > _NOTE_CAP:
-        text = text[:_NOTE_CAP]
     dropped: int = 0
     kept: list[str] = []
     for line in text.splitlines():
@@ -880,7 +951,10 @@ def _chunks(
             continue
         kept.append(line)
     tags: tuple[str, ...] = ("imported", kind, note_kind)
-    return list(_pack("\n".join(kept), path.name, limit, tags)), dropped, None
+    chunks: list[tuple[str, tuple[str, ...]]] = []
+    for entry in _ENTRY_BREAK.split("\n".join(kept)):
+        chunks.extend(_pack(entry, path.name, limit, tags))
+    return chunks, dropped, None
 
 
 def _pack(text: str, file_name: str, limit: int, tags: tuple[str, ...]) -> tuple[tuple[str, tuple[str, ...]], ...]:

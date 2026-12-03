@@ -23,7 +23,8 @@ def render_import(outcome: ImportOutcome) -> str:
         lines.extend(_skill(skill) for skill in plan.skills)
     if plan.servers:
         lines.append("MCP servers:")
-        lines.extend(_server(server) for server in plan.servers)
+        for server in plan.servers:
+            lines.extend(_server_lines(server))
     if plan.secrets:
         lines.append("Secrets:")
         lines.extend(_secret(secret, outcome.wrote) for secret in plan.secrets)
@@ -59,6 +60,10 @@ def _server(server: PlannedServer) -> str:
         return f"  {server.name} — command {server.reaches}, off until you turn it on"
     state: str = "on" if server.enabled else "off"
     return f"  {server.name} — {server.reaches}, {state}"
+
+
+def _server_lines(server: PlannedServer) -> list[str]:
+    return [_server(server), *(f"    {warning}" for warning in server.warnings)]
 
 
 def _secret(secret: PlannedSecret, wrote: bool) -> str:

@@ -197,5 +197,13 @@ def loads(text: str) -> object:
     """``text`` as JSON, or as the JSON5 subset :class:`_Reader` accepts."""
     try:
         return json.loads(text)
-    except json.JSONDecodeError:
+    except ValueError:
+        # Not strict JSON (or a number past Python's digit limit): read as JSON5, which refuses it if it is not.
+        pass
+    try:
         return _Reader(text.lstrip("\ufeff")).parse()
+    except Json5Error:
+        raise
+    except ValueError as error:
+        # A digit ``str.isdigit`` takes that ``int`` does not (``²``), or a number past the digit limit.
+        raise Json5Error("the file is not JSON") from error

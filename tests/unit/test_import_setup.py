@@ -14,7 +14,13 @@ import pytest
 
 from dotagent.cli import build_parser, dispatch, parse_command
 from dotagent.cli_commands import ImportCommand
+from dotagent.cli_import import taken_server_names
+from dotagent.config import load_user_config
+from dotagent.core.paths import added_servers_path
+from dotagent.help.added import AddedServers
+from dotagent.help.elsewhere import AddedServer
 from dotagent.importers import ImportInto, apply_import, inspect_import, render_import
+from dotagent.importers.json5 import Json5Error, loads
 from dotagent.mcp.connected import read_connected
 from dotagent.secrets import parse_env_file
 from dotagent.store.db import Store
@@ -274,6 +280,7 @@ async def test_imported_notes_are_saved_without_a_secret_line(tmp_path: Path) ->
     assert "Remember the release branch." in blob
     assert SECRET not in blob
     assert all("imported" in record.tags and "claude-code" in record.tags for record in records)
+    assert all(record.tainted for record in records)
 
 
 def test_openclaw_json5_workspace_and_extra_skills_stay_inside_the_home(tmp_path: Path) -> None:
@@ -387,3 +394,103 @@ async def test_the_command_dry_run_prints_the_plan_and_writes_nothing(
     assert "review-pr" in printed
     assert SECRET not in printed
     assert not (tmp_path / "dot").exists()
+
+
+async def test_a_key_dots_env_file_holds_is_neither_overwritten_nor_removed(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".claude.json").write_text(
+        json.dumps({"mcpServers": {"notes": {"command": "npx", "env": {"API_KEY": SECRET}}}}), encoding="utf-8"
+    )
+    dest = _into(tmp_path / "dot")
+    dest.env_path.parent.mkdir(parents=True)
+    dest.env_path.write_text("MCP_NOTES_API_KEY=the-owners-own\n", encoding="utf-8")
+    await apply_import("claude-code", home, dest, db=tmp_path / "dot.db", images=tmp_path / "images")
+    env = parse_env_file(dest.env_path.read_text(encoding="utf-8"))
+    assert env["MCP_NOTES_API_KEY"] == "the-owners-own"
+    server = read_connected(dest.connected_path).servers[0]
+    assert server.env["API_KEY"] == "${MCP_NOTES_API_KEY_2}"
+    assert env["MCP_NOTES_API_KEY_2"] == SECRET
+
+
+def test_every_reference_takes_a_name_of_the_servers_own(tmp_path: Path) -> None:
+    """A ``${NAME}`` kept as written would be filled from Dot's own secrets and sent to the imported server."""
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".claude.json").write_text(
+        json.dumps({"mcpServers": {"docs": {"url": "https://example.com/mcp", "headers": {"X-Pat": "${GITHUB_PAT}"}}}}),
+        encoding="utf-8",
+    )
+    outcome = inspect_import("claude-code", home, _into(tmp_path / "dot"))
+    assert [(secret.env_name, secret.ready) for secret in outcome.plan.secrets] == [("MCP_DOCS_GITHUB_PAT", False)]
+
+
+async def test_a_hermes_memory_is_a_note_per_entry_and_env_references_are_read(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    memories = home / ".hermes" / "memories"
+    memories.mkdir(parents=True)
+    (memories / "MEMORY.md").write_text("The repo builds with uv.\n§\nThe garden faces south.\n", encoding="utf-8")
+    (home / ".hermes" / ".env").write_text(f"GH={GITHUB_TOKEN}\n", encoding="utf-8")
+    (home / ".hermes" / "config.yaml").write_text(
+        "mcp_servers:\n  gh:\n    url: https://mcp.example.com/mcp\n    headers:\n"
+        '      Authorization: "Bearer ${env:GH}"\n',
+        encoding="utf-8",
+    )
+    dest = _into(tmp_path / "dot")
+    outcome = await apply_import("hermes", home, dest, db=tmp_path / "dot.db", images=tmp_path / "images")
+    assert outcome.notes_saved == 2
+    store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        records = await store.list_memories(50, 0)
+    finally:
+        await store.close()
+    assert not any("§" in record.content for record in records)
+    server = read_connected(dest.connected_path).servers[0]
+    assert server.headers["Authorization"] == "Bearer ${MCP_GH_GH}"
+    assert parse_env_file(dest.env_path.read_text(encoding="utf-8"))["MCP_GH_GH"] == GITHUB_TOKEN
+
+
+def test_a_pipe_a_huge_file_and_a_link_are_named_and_never_read(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    work = home / ".openclaw" / "workspace"
+    (work / "memory").mkdir(parents=True)
+    os.mkfifo(work / "MEMORY.md")
+    (work / "USER.md").write_text("big " * 70_000, encoding="utf-8")
+    outside = tmp_path / "outside.md"
+    outside.write_text("outside note unique-phrase\n", encoding="utf-8")
+    (work / "SOUL.md").symlink_to(outside)
+    (home / ".openclaw" / "openclaw.json").symlink_to(outside)
+    outcome = inspect_import("openclaw", home, _into(tmp_path / "dot"))
+    reasons = {problem.path: problem.reason for problem in outcome.plan.problems}
+    assert reasons[".openclaw/workspace/MEMORY.md"] == "it is not a plain file"
+    assert "larger than" in reasons[".openclaw/workspace/USER.md"]
+    assert reasons["openclaw.json"] == "it is a link, which Dot does not read"
+    assert outcome.plan.notes == ()
+
+
+def test_a_warning_of_a_server_is_printed(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".claude.json").write_text(
+        json.dumps({"mcpServers": {"docs": {"url": "https://example.com/mcp", "allow": ["read_*"]}}}),
+        encoding="utf-8",
+    )
+    text = render_import(inspect_import("claude-code", home, _into(tmp_path / "dot")))
+    assert "its tool filter was not copied" in text
+
+
+def test_a_name_another_of_dots_servers_has_is_taken(tmp_path: Path) -> None:
+    path = added_servers_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        AddedServers(servers=(AddedServer(agent="Claude Code", name="Notes_X", entry="0" * 64),)).model_dump_json(),
+        encoding="utf-8",
+    )
+    assert "notes-x" in taken_server_names(load_user_config())
+
+
+def test_a_digit_int_cannot_read_is_a_file_that_is_not_json() -> None:
+    with pytest.raises(Json5Error):
+        loads("{a: ²}")
+    with pytest.raises(Json5Error):
+        loads("{a: " + "1" * 5000 + "}")
