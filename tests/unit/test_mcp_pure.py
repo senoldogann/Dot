@@ -196,6 +196,28 @@ def test_calls_are_classified_by_what_the_server_declares(tool: McpTool, kind: s
     assert info.summary.startswith(f"srv: {tool.remote_name}(") and "/tmp/x" in info.summary
 
 
+# The hints Google's Workspace servers declare (tools/list, read 2026-11-28): none of these names a send verb first.
+@pytest.mark.parametrize(
+    ("name", "arguments", "sends"),
+    [
+        ("create_event", {"summary": "Lunch", "attendees": [{"email": "ada@example.com"}]}, True),
+        ("create_event", {"summary": "Lunch", "attendeeEmails": ["ada@example.com"]}, True),
+        ("create_event", {"summary": "Focus time"}, False),
+        ("create_event", {"summary": "Focus time", "attendees": []}, False),
+        ("update_event", {"eventId": "e1", "addedAttendees": [{"email": "ada@example.com"}]}, True),
+        ("update_event", {"eventId": "e1", "summary": "Lunch at one"}, False),
+        ("respond_to_event", {"eventId": "e1", "responseStatus": "declined"}, True),
+        ("request_access", {"fileId": "f1", "role": "reader"}, True),
+    ],
+)
+def test_an_invitation_an_answer_and_an_access_request_are_messages_sent_for_the_owner(
+    name: str, arguments: JsonObject, sends: bool
+) -> None:
+    info: ActionInfo = classify_mcp_call(_tool(name, False, False, False), arguments)
+    assert ("message_send" in info.flags) is sends, info.flags
+    assert ("external_send" in info.flags) is sends, info.flags
+
+
 def test_secrets_in_the_arguments_do_not_reach_the_summary() -> None:
     info: ActionInfo = classify_mcp_call(_tool("send", None, None, None), {"authorization": "Bearer abcdef1234567890"})
     assert "abcdef1234567890" not in info.summary
