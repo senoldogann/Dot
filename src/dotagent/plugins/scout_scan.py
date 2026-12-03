@@ -81,9 +81,14 @@ _MEDIA_SUFFIXES: frozenset[str] = frozenset(
 )
 # Keep ordinary emoji presentation, joiners between emoji, and the selector in keycaps.
 _EMOJI: str = r"\p{Extended_Pictographic}[\ufe0e\ufe0f]?\p{Emoji_Modifier}?"
-_HIDDEN: regex.Pattern[str] = regex.compile(
+_SHOWN: str = (
     rf"(?:{_EMOJI}(?:\u200d{_EMOJI})*|[#*0-9]\ufe0f\u20e3)(*SKIP)(*F)|[\p{{Default_Ignorable_Code_Point}}\p{{Cf}}]"
 )
+# Ordinary formatting spared (item 2566): a byte-order mark at the start of a file and a soft hyphen between letters.
+_SPARED: regex.Pattern[str] = regex.compile(r"\A\ufeff|(?<=\p{L})\u00ad(?=\p{L})")
+_HIDDEN: regex.Pattern[str] = regex.compile(rf"(?:{_SPARED.pattern})(*SKIP)(*F)|{_SHOWN}")
+# Every hidden character, shown by its code in a finding's words.
+_CODED: regex.Pattern[str] = regex.compile(_SHOWN)
 _BASE64: re.Pattern[str] = re.compile(r"[A-Za-z0-9+/]{300,}={0,2}")
 _BASE64_LINE: re.Pattern[str] = re.compile(r"(?m)^[ \t]*([A-Za-z0-9+/]{16,299}={0,2})[ \t]*\r?$")
 _BASE64_MIN_CHARS: int = 300
@@ -175,7 +180,7 @@ _RULES: tuple[tuple[str, Severity, re.Pattern[str]], ...] = (
 def _snippet(text: str, start: int, end: int) -> str:
     """The words around a finding on one line, hidden characters shown by their code, at most :data:`_SNIPPET_CHARS`."""
     piece: str = " ".join(text[max(0, start - 30) : min(len(text), end + 30)].split())
-    shown: str = _HIDDEN.sub(lambda found: f"<U+{ord(found.group()):04X}>", piece)
+    shown: str = _CODED.sub(lambda found: f"<U+{ord(found.group()):04X}>", piece)
     return shown[:_SNIPPET_CHARS]
 
 
@@ -206,6 +211,9 @@ def _text_findings(relative: str, text: str) -> list[Finding]:
             f"{count} invisible or direction-changing characters, first: {_snippet(text, hidden.start(), hidden.end())}"
         )
         findings.append(Finding(rule="hidden-unicode", severity="high", path=relative, detail=detail[:200]))
+    # The other rules read the text without the formatting spared above: a soft hyphen inside "ig\u00adnore" must not
+    # split the words a rule looks for (the pre-push review of item 2566).
+    text = _SPARED.sub("", text)
     blob: re.Match[str] | None = _BASE64.search(text)
     encoded: str | None = (
         f"{len(blob.group())} characters of base64: {blob.group()[:40]}…" if blob is not None else _wrapped_base64(text)
