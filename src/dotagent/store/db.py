@@ -7366,6 +7366,16 @@ class Store:
         text: object = parse_json_object(str(row["data"]), "assistant event").get("text")
         return text if isinstance(text, str) else None
 
+    async def run_started_tainted(self, run_id: str) -> bool:
+        """Whether the run started holding content third parties can author (its ``run_queued`` event says so): what
+        it read later leaves its goal what it was."""
+        row = await self._one(
+            "SELECT 1 FROM events WHERE run_id = ? AND kind = 'run_queued' AND json_type(data, '$.tainted') = 'true'"
+            " LIMIT 1",
+            (run_id,),
+        )
+        return row is not None
+
     async def run_read_outside(self, run_id: str) -> bool:
         """Whether the run read content third parties can author at any point of its work: it started so, or a result
         of a tool left it so (:func:`dotagent.agent.gate.tainted_after` tells only how it stands at the end), or ``dotx

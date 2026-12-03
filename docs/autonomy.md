@@ -592,11 +592,13 @@ its first and last day when it read more than a day and a quarter, after a daemo
 the proposals that wait for you, which later runs would otherwise be handed through the note (item 557). The
 reflection touches only the notes Dot wrote, never yours. It also keeps what Dot knows about you (see Memory): after a
 day with runs, one call of the review model rewrites Dot's lines of that section from the section as it stands, your own
-lines, your notes and the goals of the day's runs of yours (your chats too, never a code review's, an eval's or a
-helper's: item 2260), the newest first, at most `[memory] owner_chars` (1500) characters. A line of them that the one
-gate for learned texts refuses (a link, which a site named by its domain is, an address, an account name, a secret, a
-character that does not print, the mark `(you said)`) is dropped and logged, and a night in which every line is refused
-keeps the lines of the nights before (see Memory). A night the Mac slept through is caught up once when it wakes. A
+lines, your notes and the goals of clean top-level runs started by your own messages (in the UI, `dotx`, your channel
+or your own post; not schedules, watchers, replies, initiative, team work, code reviews or evals, nor runs that started
+holding outside content; one that read a page later keeps the goal you wrote: items 2260 and 2559), the newest first, at most `[memory] owner_chars` (1500) characters.
+A line of them that the one gate for learned texts refuses (a link, which a site named by its domain is, an address, an
+account name, a secret, a character that does not print, the mark `(you said)`) is dropped and logged. A night in which
+every line is refused keeps the lines of the nights before (see Memory). A night the Mac slept through is caught up once
+when it wakes. A
 daemon that was off at that time, or whose stop cut the reflection (a stop does not wait for one, and it records nothing
 until its end), reflects at the next `reflection_time` on everything since the last reflection. The home's Today strip,
 when a new chat shows the day (Settings › General › Chat, item 640), lists the reflection among what ended today;
