@@ -7,6 +7,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
 | [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
+| [2496](2496.md) | done | 2026-12-02 | The notice of free mode switched on from a phone says a payment is still asked |
 | [2495](2495.md) | done | 2026-12-02 | Undo keeps a run's order, plans past a file it cannot read, and notes a change without reading the journal |
 | [2494](2494.md) | done | 2026-12-02 | A phone hold whose time is up ends as expired, and Take back right after Allow hands the phone to nobody |
 | [2493](2493.md) | done | 2026-12-02 | A phone batch that shows the screen after it is its own look, and the Mac's screen is no look at the iPhone |

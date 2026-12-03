@@ -530,10 +530,10 @@ switch off a rule that asks, delete or switch off an allow rule that a pre-appro
 (an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. Free mode (item 922) is yours to switch
 on from the phone, as you asked (item 2125): the daemon takes the switch from a phone's key only with `confirmed`
 (403 without it), which the phone's app sends once you said yes to what free mode means: Dot Next's Settings ›
-Permissions opens a sheet that says it (no task asks you anything, a payment, a mail or message sent for you, a post or
-a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
+Permissions opens a sheet that says it (no task asks you anything but a payment, which still waits for your yes; a
+mail or message sent for you, a post or a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
 2126), and the web UI on a phone shows the same words in a dialog. The Mac shows a notification
-naming the phone before free mode is on (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
+naming the phone before free mode is on, which says that a payment is still asked (item 2496) (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
 under a Focus or with notifications off, Dot cannot know of), and the daemon log keeps every switch with who made it
 (`free_mode_set`). Switches are taken one at a time, so the last one asked holds, and a phone removed meanwhile
 switches nothing. The daemon cannot check how the phone confirmed: a key taken from the phone can send the
