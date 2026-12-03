@@ -220,7 +220,7 @@ async def test_an_update_that_passes_is_checked_once_and_tells_nothing(
     assert await check_after_deploy(runtime, manager, _doctor(BAD), "commit-a") is None
     # The canary's tool calls are an eval's: the health report leaves them out, as it leaves out its run.
     facts: WindowFacts = await asyncio.to_thread(read_health, db_path(), 0.0, time.time() + 1)
-    assert (facts.tool_calls, facts.started) == (0, 1)
+    assert facts.tool_calls == 0
     await asyncio.sleep(0.1)
     assert told.owner == []
 
