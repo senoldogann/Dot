@@ -62,7 +62,19 @@ the fewest that let every tool of the server work, but Gmail's filters (``gmail.
 
 GitHub's server is reached in lockdown (item 2113: ``X-MCP-Lockdown``, as github/github-mcp-server's
 docs/remote-server.md names it): on a public repository it hides what people without push access wrote, the issues and
-comments a stranger could plant words in. GitHub calls it a best-effort filter; Dot still fences what a tool returns."""
+comments a stranger could plant words in. GitHub calls it a best-effort filter; Dot still fences what a tool returns.
+
+The services item 2461 added (Canva, Higgsfield, Datadog's US1 site, Plaid's dashboard, Railway, Otter.ai, Ahrefs) were
+each tried on 2026-12-02 by Dot's own client: it read their metadata by GET, registered with each and was shown its
+sign-in page, from this Mac's address and from the tailnet address a phone reaches Dot at (item 2459), Canva from this
+Mac's alone. Every service here that signs in with Dot's client was tried the same way that day from the tailnet
+address: those whose authorization server refuses it are ``mac_callback_only`` (Canva, Semrush, New Relic, Vercel,
+Stytch, Dropbox and Shortcut). Heroku's sent the browser straight back with an error and Clerk's failed before its page,
+from either address. Left out on 2026-12-02: Gamma (it refuses both addresses), Semgrep and Replicate (the slash, as
+above), Figma's own server (its registration answers 403), ElevenLabs (no registration: it takes client id metadata
+documents, which Dot does not publish), Slack, Asana, Box, HubSpot's own server, Zoom, Render, PagerDuty's and
+Microsoft's (no registration), Square (as above), Firecrawl's hosted sign-in (no metadata at its address) and
+TubeAlfred (its server answered with an error)."""
 
 import re
 import sys
@@ -92,7 +104,9 @@ class McpService(FrozenModel):
     ``headers``, which may refer to its ``secrets``); a local one a ``command`` with ``args`` and ``env`` that may
     refer to them. ``signs_in``: Dot signs in to it in the owner's browser; with ``owner_client``, with an OAuth client
     the owner registers with the service (its id and secret are among ``secrets``). The credential dialog shows
-    ``setup`` when supplied. ``allow`` selects the initial set of tools available to Dot."""
+    ``setup`` when supplied. ``allow`` selects the initial set of tools available to Dot. ``mac_callback_only``: its
+    authorization server sends the browser back to this Mac's own address alone (``http://127.0.0.1``), and refuses the
+    address a phone reaches Dot at, so a sign-in for it starts on the Mac (item 2459)."""
 
     id: str
     name: str
@@ -107,6 +121,11 @@ class McpService(FrozenModel):
     owner_client: McpOwnerClient | None = None
     setup: str | None = None
     allow: tuple[str, ...] = ()
+    mac_callback_only: bool = False
+    # A service that can move the owner's money (payments, banking, cards): a paired phone may not add it, as a phone
+    # stolen unlocked could connect Dot to the owner's accounts through its browser's signed-in sessions; it is added on
+    # the Mac (the security review of item 2459). Payments still wait for the owner's yes either way (item 2140).
+    moves_money: bool = False
 
     @property
     def kind(self) -> ServiceKind:
@@ -118,6 +137,8 @@ class McpService(FrozenModel):
             raise ValueError("a service is reached at a url or started by a command, one of the two")
         if self.signs_in and self.url is None:
             raise ValueError("only a service at a url signs in")
+        if self.mac_callback_only and not self.signs_in:
+            raise ValueError("only a service that signs in has an address its sign-in comes back to")
         if self.owner_client is not None and not self.signs_in:
             raise ValueError("a service with a client of the owner's signs in")
         if self.owner_client is not None and self.setup is None:
@@ -135,6 +156,22 @@ class McpService(FrozenModel):
             differ: str = ", ".join(sorted(names ^ used))
             raise ValueError(f"the secrets a service names and the ones its headers and env refer to differ: {differ}")
         return self
+
+
+def phone_may_add(service: McpService) -> bool:
+    """Whether a paired phone may add ``service`` (item 2459): one reached at its address, that signs in in the owner's
+    browser with the client Dot registers itself, and takes no key and no client of the owner's. Its server runs no
+    command on this Mac and nothing the phone sends is kept but the service's name; the sign-in's code is traded for
+    tokens by the daemon, which keeps them. A service whose sign-in comes back to this Mac alone, one that moves money,
+    a key, a client of the owner's, a command and an address of the owner's own are added on the Mac (item 678)."""
+    return (
+        service.url is not None
+        and service.signs_in
+        and not service.secrets
+        and service.owner_client is None
+        and not service.mac_callback_only
+        and not service.moves_money
+    )
 
 
 type Registry = Literal["npm", "pypi"]
@@ -376,6 +413,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look up and manage customers, payments, invoices and products in Stripe.",
         url="https://mcp.stripe.com",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="todoist",
@@ -797,6 +835,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Research keywords, domains, backlinks and traffic with Semrush's data.",
         url="https://mcp.semrush.com/v2/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="parallel-search",
@@ -867,6 +906,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Query your New Relic telemetry, alerts and incidents.",
         url="https://mcp.newrelic.com/mcp/",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="paypal",
@@ -874,6 +914,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look up and manage invoices, orders, payments, subscriptions and disputes in PayPal.",
         url="https://mcp.paypal.com/mcp",
         signs_in=True,
+        moves_money=True,
     ),
     # Item 535: those that sign in, each taken through Dot's sign-in to the service's own page (the docstring).
     McpService(
@@ -881,6 +922,58 @@ MCP_SERVICES: tuple[McpService, ...] = (
         name="Vercel",
         does="Look into your Vercel projects, their deployments and logs, and search Vercel's docs.",
         url="https://mcp.vercel.com",
+        signs_in=True,
+        mac_callback_only=True,
+    ),
+    McpService(
+        id="canva",
+        name="Canva",
+        does="Make, find, edit and resize Canva designs, and export them as files.",
+        url="https://mcp.canva.com/mcp",
+        signs_in=True,
+        mac_callback_only=True,
+    ),
+    McpService(
+        id="higgsfield",
+        name="Higgsfield",
+        does="Make images and videos with Higgsfield's models.",
+        url="https://mcp.higgsfield.ai/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="datadog",
+        name="Datadog (US1)",
+        does="Search the logs, metrics, traces, monitors and dashboards of your Datadog account on its US1 site.",
+        url="https://mcp.datadoghq.com/api/unstable/mcp-server/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="plaid",
+        name="Plaid Dashboard",
+        does="Look into your Plaid team's dashboard: Link conversion, the health of its Items and its API usage.",
+        url="https://api.dashboard.plaid.com/mcp/sse",
+        signs_in=True,
+        moves_money=True,
+    ),
+    McpService(
+        id="railway",
+        name="Railway",
+        does="Deploy and look after your Railway projects, their services, variables and logs.",
+        url="https://mcp.railway.com/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="otter",
+        name="Otter.ai",
+        does="Search and read your Otter.ai meeting transcripts and their summaries.",
+        url="https://mcp.otter.ai/mcp",
+        signs_in=True,
+    ),
+    McpService(
+        id="ahrefs",
+        name="Ahrefs",
+        does="Look up keywords, backlinks, rankings and site audits in Ahrefs.",
+        url="https://api.ahrefs.com/mcp/mcp",
         signs_in=True,
     ),
     McpService(
@@ -994,6 +1087,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Work with your Stytch projects and their sign-in settings.",
         url="https://mcp.stytch.dev/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="clerk",
@@ -1099,6 +1193,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Search, read and organize the files and folders of your Dropbox.",
         url="https://mcp.dropbox.com/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="cal-com",
@@ -1148,6 +1243,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Find, create and update stories, epics and iterations in Shortcut.",
         url="https://mcp.shortcut.com/mcp",
         signs_in=True,
+        mac_callback_only=True,
     ),
     McpService(
         id="productboard",
@@ -1197,6 +1293,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look at your Mercury bank accounts, balances and transactions.",
         url="https://mcp.mercury.com/mcp",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="ramp",
@@ -1204,6 +1301,7 @@ MCP_SERVICES: tuple[McpService, ...] = (
         does="Look into your Ramp cards, transactions, bills and spend.",
         url="https://mcp.ramp.com/mcp",
         signs_in=True,
+        moves_money=True,
     ),
     McpService(
         id="greenhouse",

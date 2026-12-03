@@ -313,17 +313,19 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 slack: Locator = _tile(page, "slack")
                 await expect(slack.locator(".badge")).to_have_text("Not signed in")
                 await expect(slack.get_by_role("button")).to_have_count(0)
-                # A service Dot cannot reach is not listed (item 542); Vercel, untried until item 535, signs in now.
-                await expect(_tile(page, "canva")).to_have_count(0)
+                # A service Dot cannot reach is not listed (item 542); Vercel, untried until item 535, signs in now, and
+                # Canva since item 2461.
+                await expect(_tile(page, "asana")).to_have_count(0)
+                await expect(_tile(page, "canva").locator(".chip")).to_have_text("Sign in")
                 await expect(_tile(page, "vercel").locator(".chip")).to_have_text("Sign in")
                 await expect(_tile(page, "linear").locator(".chip")).to_have_text("Sign in")
-                await expect(_tile(page, "linear").get_by_role("button", name="Add Linear")).to_be_visible()
+                await expect(_tile(page, "linear").get_by_role("button", name="Connect Linear")).to_be_visible()
                 # Nothing is wider than the screen.
                 wide: int = await page.evaluate("document.scrollingElement.scrollWidth - window.innerWidth")
                 assert wide <= 0, wide
                 await page.screenshot(path=str(tmp_path / f"connectors-{width}-{scheme}.png"), full_page=True)
                 # The search, and Connected next to All.
-                search: Locator = page.get_by_role("searchbox", name="Search connectors")
+                search: Locator = page.get_by_role("searchbox", name="Search apps and skills")
                 # Typed a key at a time, the search keeps its focus while the tiles are drawn anew.
                 await search.press_sequentially("linked")
                 await expect(search).to_be_focused()
@@ -333,6 +335,11 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 # The sections the search leaves empty are not drawn, not even as a word.
                 await expect(page.locator(".plugin-section-title")).to_have_text(["Communication"])
                 await expect(page.locator(".settings-pane")).not_to_contain_text("null")
+                # The search finds the skills too, as the phone's does (item 2473), each leading to its page.
+                await search.fill("site-report")
+                found: Locator = page.locator(".plugin-section[data-section='skills'] .plugin-name")
+                await expect(found).to_have_text(["site-report"])
+                await expect(found).to_have_attribute("href", "#/settings/skills")
                 await search.fill("")
                 await page.get_by_role("button", name=re.compile(r"^Connected \d+$")).click()
                 await expect(tiles).to_have_count(3)
@@ -495,7 +502,7 @@ async def test_a_keyed_services_tile_asks_for_its_key_in_a_dialog_and_keeps_none
                 await page.goto(f"{address}/#/customize/connectors")
                 await page.locator("[data-chip='all']").click()
                 tavily: Locator = _tile(page, "tavily")
-                opener: Locator = tavily.get_by_role("button", name="Add Tavily")
+                opener: Locator = tavily.get_by_role("button", name="Connect Tavily")
                 await expect(tavily).to_be_visible()
                 await expect(opener).to_have_attribute("aria-haspopup", "dialog")
                 dialog: Locator = await open_form(page, opener, "Add Tavily")
@@ -590,7 +597,7 @@ async def test_search_console_add_dialog_shows_local_adc_setup_on_wide_and_narro
                 await page.goto(f"{address}/#/customize/connectors")
                 await page.locator("[data-chip='all']").click()
                 tile = _tile(page, "google-search-console")
-                button = tile.get_by_role("button", name="Add Google Search Console")
+                button = tile.get_by_role("button", name="Connect Google Search Console")
                 dialog = await open_form(page, button, "Add Google Search Console")
                 await expect(dialog).to_contain_text("webmasters.readonly")
                 await expect(dialog.get_by_label("Google Search Console: Local ADC file path")).to_have_attribute(
@@ -639,7 +646,7 @@ async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_s
                 await page.locator("[data-chip='all']").click()
                 gmail: Locator = _tile(page, "gmail")
                 await expect(gmail.locator(".chip")).to_have_text("Sign in")
-                dialog: Locator = await open_form(page, gmail.get_by_role("button", name="Add Gmail"), "Add Gmail")
+                dialog: Locator = await open_form(page, gmail.get_by_role("button", name="Connect Gmail"), "Add Gmail")
                 await expect(dialog).to_contain_text("Use this client for an AI-powered agent")
                 await expect(dialog.get_by_label("Redirect address")).to_have_value(f"{address}/oauth/callback")
                 await dialog.get_by_label("Gmail: OAuth client ID").fill("id-1.apps.googleusercontent.com")

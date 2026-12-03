@@ -6,14 +6,25 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2483](2483.md) | done | 2026-12-03 | A phone adds no service that moves money, and never replaces a server added on the Mac |
+| [2482](2482.md) | done | 2026-12-03 | The browser tests that open Dot with its key wait for it to open before they go to a page of it |
+| [2481](2481.md) | done | 2026-12-03 | The moving faces' tests read the ticker once the faces scrolled into sight are drawn |
+| [2480](2480.md) | done | 2026-12-03 | The height a form's dialog is measured against is the page's, not the curtain's |
+| [2479](2479.md) | done | 2026-12-03 | What a page sends or reads by itself in the browser tests goes once the step's look is over |
+| [2478](2478.md) | done | 2026-12-03 | The wait that times out on a page still loading leaves only once the click has returned |
 | [2477](2477.md) | done | 2026-12-03 | A browser-suite red whose failed tests all passed in another attempt does not hold merges |
 | [2476](2476.md) | done | 2026-12-03 | A press, a tap or a click from the screen lands while the run's picture loads its next frame |
+| [2473](2473.md) | done | 2026-12-03 | The web's Connectors search finds skills and plugins too, and a service connected from the phone reaches the next task |
 | [2471](2471.md) | done | 2026-12-03 | The bots menu opens with the bots as they are when a newer reading of them begins on the way |
 | [2470](2470.md) | done | 2026-12-03 | A chat Dot opens at reads its run once, though its box claims the captures on the way |
 | [2469](2469.md) | done | 2026-12-03 | Hide failed steps when Dot Next hides steps |
 | [2468](2468.md) | done | 2026-12-03 | Resize the docked sidebar |
 | [2467](2467.md) | done | 2026-12-03 | The code box's stop test lets the program say it started before it stops it |
+| [2466](2466.md) | done | 2026-12-03 | Close the chat's live preview when its picture stops |
 | [2463](2463.md) | done | 2026-12-02 | An answer that reaches a finishing run too late carries the work on |
+| [2461](2461.md) | done | 2026-12-03 | Seven more services in the list, each seen to open its sign-in page to Dot's own client |
+| [2460](2460.md) | done | 2026-12-03 | Connect apps says Connect, Connecting, Connected or Authorize, on the phone and the web, and the phone's search finds plugins |
+| [2459](2459.md) | done | 2026-12-03 | A service of the list that signs in with Dot's own client is added and signed in to from the phone |
 | [2455](2455.md) | done | 2026-12-02 | The vault's open over 200 items is timed without XCTest's one-second wait |
 | [2454](2454.md) | done | 2026-12-02 | The table test of the iPhone chat finds its table by kind, not by reading every element of the chat |
 | [2453](2453.md) | done | 2026-12-02 | The loop mark's motion is read in the same look as its row is found |

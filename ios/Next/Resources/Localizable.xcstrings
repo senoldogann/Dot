@@ -3501,6 +3501,17 @@
         }
       }
     },
+    "Authorize": {
+      "comment": "Connect apps: the pill of a service whose sign-in ran out; signs in to it again",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yetkilendir"
+          }
+        }
+      }
+    },
     "Auto": {
       "comment": "Approval mode: a review model decides\nApproval mode: a second AI answers for the owner\nChat mode: the message's own words settle the mode",
       "localizations": {
@@ -5103,6 +5114,17 @@
         }
       }
     },
+    "Connecting": {
+      "comment": "Connect apps: the pill of a service Dot is connecting or macOS asks about",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlanıyor"
+          }
+        }
+      }
+    },
     "Connecting to the Mac's screen…": {
       "comment": "Watch: the live screen is being opened (web watch.connecting)",
       "localizations": {
@@ -5220,6 +5242,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Devam et onu kesildiği yerden sürdürür."
+          }
+        }
+      }
+    },
+    "Continue signing in": {
+      "comment": "Connect apps detail: opens the sign-in page this phone closed again",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişe devam et"
           }
         }
       }
@@ -7114,6 +7147,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot seni bekliyor: 20 € kapora ödensin mi?"
+          }
+        }
+      }
+    },
+    "Dot waits for your sign-in. Continue it here.": {
+      "comment": "Connect apps detail: a sign-in this phone started waits",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot girişini bekliyor. Buradan devam et."
           }
         }
       }
@@ -10347,6 +10391,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlaması eklenmedi: %@"
+          }
+        }
+      }
+    },
+    "Its sign-in ran out. Authorize Dot again to use it.": {
+      "comment": "Connect apps detail: the service's sign-in ran out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişin süresi doldu. Kullanmak için Dot'u yeniden yetkilendir."
           }
         }
       }
@@ -15249,6 +15304,17 @@
         }
       }
     },
+    "Plugins": {
+      "comment": "Connect apps: the header of the installed plugins a search found",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentiler"
+          }
+        }
+      }
+    },
     "Point the camera at the code in Dot › Settings › Phone on your Mac.": {
       "comment": "QR scan: what to point at",
       "localizations": {
@@ -18846,6 +18912,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yan yanıt"
+          }
+        }
+      }
+    },
+    "Sign in to %@ here. Your Mac keeps the sign-in; this phone keeps nothing of it.": {
+      "comment": "Connect apps detail: the service is signed in to from the phone; the argument is the service",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hesabına buradan giriş yap. Girişi Mac'in saklar; bu telefon ondan hiçbir şey saklamaz."
           }
         }
       }
@@ -22693,17 +22770,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seni bekledi"
-          }
-        }
-      }
-    },
-    "Waiting": {
-      "comment": "Connect apps: the pill of a service Dot is connecting or macOS asks about",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bekliyor"
           }
         }
       }

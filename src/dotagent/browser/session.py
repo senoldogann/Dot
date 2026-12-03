@@ -3985,6 +3985,14 @@ class BrowserSession:
             return
         recording.take(source, payload)
 
+    def has_cast_tab(self, thread_id: str) -> bool:
+        """Whether the current tab has a page to cast, without opening a browser or waiting for the chat's lock."""
+        tab: Tab | None = self._tab_of(thread_id)
+        if tab is None:
+            return False
+        url: str = tab.page.url
+        return url not in _BLANK_URLS and not url.startswith("about:blank")
+
     async def screencast(self, thread_id: str) -> AsyncGenerator[Frame | None]:
         """Frames of the thread's current tab as Chrome paints it (``Page.startScreencast``), for as long as the caller
         reads them: a tab that does not change sends nothing, and ``None`` comes once a second in between so the caller
