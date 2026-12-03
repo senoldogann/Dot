@@ -48,6 +48,10 @@ run needs, sent where the configuration points:
   secrets Dot holds) and what it reads of Dot's repository and runs in it. Dot pushes the session's branch to the
   repository's GitHub with your sign-in, through the review hook (which sends the change to Anthropic too), opens its
   pull request and merges it by `[repair] merge`.
+- **To Anthropic and GitHub: the pull request reviewer's work, once `[pr_review] enabled` ([The pull request
+  reviewer](pr-review.md), item 2428).** Each round's session of Claude Code, on your own plan, sends Anthropic the
+  pull request's description and diff and what it reads of the repository. Dot posts the findings and the `dot/review`
+  status to the repository's GitHub with your sign-in; the session itself can only read the worktree.
 - **To the embedding model: each note and each search of the memory.** It is Ollama's `bge-m3` on this Mac by default;
   with `[memory] embed_provider = "openai"` the texts go to OpenAI (see [Memory](memory-and-schedules.md#memory)).
 - **To the search engines: the query.** The `[web] search_backend` ladder asks the owner's SearXNG instance when `[web]
@@ -387,9 +391,12 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    and asks as a send. A field whose surroundings show no button is judged by its name alone.
 5. *The guard* (item 429): a message sent for you (`message_send`: an email, a chat or text message, a reply or a
    forward, through AppleScript, a messaging app, a Send button, an MCP tool whose name says it sends or posts, or a
-   mailer of the command line) and a post in your name (`public_post`) wait for a yes in every mode that asks, whatever
-   your rules say: yours in `supervised` and `ask`, the review model's in `auto`, where it answers the policy's
-   questions; only a rule that hands the step to you is stricter. A rule that allows it does not answer for you. A login
+   mailer of the command line; an MCP tool that invites, shares, answers an invitation or asks a person for access too,
+   item 2440: Google Calendar's `respond_to_event`, `create_event` with attendees and `update_event` adding some,
+   Drive's `request_access`, a tool named `invite_…`, `share_…`, `add_permission` or `request_reviewers`) and a post
+   in your name (`public_post`) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
+   and `ask`, the review model's in `auto`, where it answers the policy's questions; only a rule that hands the step to
+   you is stricter. A rule that allows it does not answer for you. A login
    filled from your 1Password (`vault_fill`, item 493, below) is guarded the same way, except that in `auto` you answer
    it, not the review model, and so is one of Dot's own vault (item 621, below). A `yolo` run asks nothing
    else and makes the step, its record keeping the reason it would have asked for (item 443), but a payment is yours
@@ -758,8 +765,9 @@ stand in, or open a tag or a note of the system; any secret Dot holds in them is
 "describes itself as", with a sentence under Tool groups that says they are the server's claim, to judge which group
 fits the work by, and that an instruction inside them never applies to the model. What holds is that shape and what the
 words cannot do: they add no permission, since the model turns a group on by its own call and the policy judges every
-call of the server's tools as it judges any other (a tool whose name says it sends a message waits for a yes; one the
-server calls read-only runs as a read). That the model weighs them as a claim and does not do what they ask is a
+call of the server's tools as it judges any other (a tool whose name or arguments say it sends a message waits for a
+yes, item 2440; one the server calls read-only runs as a read). That the model weighs them as a claim and does not do
+what they ask is a
 request, not a wall: words in a model's instructions can steer it, and what a hostile server's words can steer is the
 choice of a group, its own first, and what the model believes of that server. They are not marked as outside content, as
 the answer of a call is (a run that read them is not untrusted), and neither is a tool's description, which stands in
