@@ -301,7 +301,8 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case automation(id: String, title: String, prompt: String)
     /// Dot's first words as a run the owner started begins (a `first_words` event, item 2018): the fast model's line of what
     /// it looks at first, or empty for the words said at once ("Looking into it…"), which the app says in its language.
-    /// Drawn in every way of showing the work and in the conversation: they are Dot's words, not a step.
+    /// Drawn in every way of showing the work and in the conversation: they are Dot's words, not a step; the run's own
+    /// words take their place once it says them (`speakingOnce`, item 2573).
     case firstWords(id: String, text: String)
     /// The helpers a run started, each with its current step (plan §18).
     case helpers(id: String, runId: String, helpers: [HelperView])
@@ -466,12 +467,28 @@ public func conversation(of chat: ChatProjection, pending: [PendingMessage], str
 
 /// The rows of one run in the conversation (`conversation`): every row but its steps. Pure.
 func conversed(_ built: [Built]) -> [TranscriptItem] {
-    built.filter { row in
-        switch row.category {
-        case .tool, .thought, .helpers: false
-        default: true
+    speakingOnce(
+        built.filter { row in
+            switch row.category {
+            case .tool, .thought, .helpers: false
+            default: true
+            }
         }
-    }.map(\.item)
+    ).map(\.item)
+}
+
+/// `rows` (one run's, as drawn) without Dot's first words once the run's own words are among them (item 2573): the
+/// line said at once ("Looking into it…") holds the place of Dot's reply, and the reply, streamed or stored, takes it,
+/// so the owner reads one message of Dot's for their one message, never the line and then the answer. A run that says
+/// nothing of its own (stopped or failed before it spoke) keeps them. Pure.
+func speakingOnce(_ rows: [Built]) -> [Built] {
+    let speaks: Bool = rows.contains { row in
+        switch row.category {
+        case .answer, .writing: true
+        default: false
+        }
+    }
+    return speaks ? rows.filter { $0.category != .firstWords } : rows
 }
 
 /// The reaction target of an answer: its run and the message key the daemon names it by (`answer`, `step-N`).
@@ -907,7 +924,7 @@ let silentTools: Set<String> = ["ask_user", "ask_secret", "update_plan", "mark_p
 /// the owner who hides the steps reads no "Worked for" line either): an ended run keeps the rows it showed while it
 /// worked; its steps are a tap on the live line away while it works, and in Show all or Hide successful after.
 func shaped(_ built: [Built], finished: Bool, mode: ToolCallMode) -> [TranscriptItem] {
-    let kept: [Built] = built.filter { shows($0.category, mode: mode) }
+    let kept: [Built] = speakingOnce(built.filter { shows($0.category, mode: mode) })
     guard finished, mode != .hideAll else { return kept.map(\.item) }
     var out: [TranscriptItem] = []
     var stretch: [Built] = []
