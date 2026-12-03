@@ -428,6 +428,12 @@ class McpListCommand(FrozenModel):
     name: Literal["mcp-list"]
 
 
+class ImportCommand(FrozenModel):
+    name: Literal["import"]
+    source: Literal["claude-code", "openclaw", "hermes"]
+    apply: bool
+
+
 class PlaybooksListCommand(FrozenModel):
     name: Literal["playbooks-list"]
 
@@ -690,6 +696,7 @@ type Command = Annotated[
     | HooksRotateCommand
     | HooksRemoveCommand
     | McpListCommand
+    | ImportCommand
     | SkillsListCommand
     | SkillsLintCommand
     | SkillsVersionsCommand
